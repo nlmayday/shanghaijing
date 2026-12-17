@@ -9,23 +9,25 @@ stage: P1
 classes: [qmj]
 maps:
   - id: w01
-    navmesh_version: 2
+    navmesh_version: 3
     # 2026-12-08 地标标记加 art_id、有图的两个启用：不是几何，navmesh_version 不变，只更新哈希。
     # 2026-12-10 P2-D06 加青丘驿 NPC 站位标记（不是几何，navmesh_version 不变）；用户批准更新哈希。
     # 2026-12-15 ISS-305④ 三个普通带各加 18 个固定刷怪点、ISS-304 开发练功点挪出安全区 18 米（刷怪圆不是阻挡几何，navmesh_version 不变）；用户批准更新哈希。
     # 2026-12-16 DEC-173 w01 布局 v2/v3：不规则阻挡、平滑道路、营地石面（几何变了，navmesh_version 1→2）；NPC 朝向、三名任务 NPC、观景/叙事/事件/劫痕标记。用户批准更新哈希与 navmesh_version。
     # 2026-12-16 DEC-173（总指挥）：两个区域出口启用、东侧水道口加落点 qh_arr_bs、精英点 EL-QH-1 三个刷怪点（不是几何，navmesh_version 不变）；用户批准更新哈希。
     # 2026-12-17 DEC-173（总指挥）：摆件 props、三处路途地标 art_id、NPC 朝向改朝镜头一侧（不是几何，navmesh_version 不变）；用户 2026-12-17 批准更新哈希。
-    bake_content_hash: 5488b3be8f482cdb88ce38dfc957155d5823c332935706aa96a9a1c6688a8d8f
+    # 2026-12-17 P2-D18（总指挥裁定）：营地木栅、帐篷、驿棚、补给、火塘按 data/maps/prop_footprints.yaml 变成实体阻挡，加 7 块营地补缝阻挡（几何变了，navmesh_version 2→3）。待用户批准哈希与 navmesh_version 2→3。
+    bake_content_hash: 3c2b9b8c116543469f536b4d23be60d52e16f0a770a65737ad596f52729e4a44
   # DEC-173（总指挥 2026-12-16）：黑水泽 w02、山海城 town01 白盒；用户 2026-12-16 批准哈希。
   - id: w02
     navmesh_version: 1
     bake_content_hash: 010343be0a7cb872e7d76f7bf9f658ba0414cdf811bd1af19c4e4649a8e56cdf
   - id: town01
-    navmesh_version: 2
+    navmesh_version: 3
     # 2026-12-17 P2-D17（总指挥审定）：城墙与补墙阻挡（几何变了，navmesh_version 1→2）、城市铺地材质、四个功能点挪离环街、
     # NPC 站位与朝向、摆件改为顶层 props（原 deco_* 标记删除）。用户 2026-12-17 批准哈希与 navmesh_version 1→2。
-    bake_content_hash: 1c7df52da2939de5d1bf585f4c7fd8541df0ad42b4bc3d1a6925ea26942f2fa9
+    # 2026-12-17 P2-D18（总指挥裁定）：屋舍、摊位、巷口门与十处功能建筑按 data/maps/prop_footprints.yaml 变成实体阻挡，加 4 块摆件补缝阻挡（几何变了，navmesh_version 2→3）。待用户批准哈希与 navmesh_version 2→3。
+    bake_content_hash: 724f439c13b81888f7531eca8e3a25f2cc5de374d7b4aa3b4253f5a39d36387d
 # 2026-12-16 总指挥：青丘妖卫 m104 进本阶段（精英点 EL-QH-1）。
 monsters: [m101, m102, m103, m104]
 skills:

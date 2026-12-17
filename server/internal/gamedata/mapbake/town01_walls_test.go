@@ -142,11 +142,22 @@ func TestTown01GateGaps(t *testing.T) {
 
 // 城内无 <2.5 m 死缝: on a 0.25 m grid inside the wall outline, every free
 // cell must be covered by some 2.5 m disk that fits in free space; any
-// connected uncovered patch of 1.5 m² or more fails.
+// connected uncovered patch of 1.5 m² or more fails. Prop blockers (P2-D18:
+// houses, stalls, alley portals, function buildings) count.
 func TestTown01NoNarrowSlits(t *testing.T) {
-	m := town01Map(t)
+	checkNoSlits(t, solidMap(t, "town01"), town01WallOutline)
+}
+
+// P2-D18: the same rule inside the w01 camp fence, with the fence, tents,
+// shed, supplies and campfire blocking.
+func TestW01CampNoNarrowSlits(t *testing.T) {
+	checkNoSlits(t, solidMap(t, "w01"), w01FenceOutline)
+}
+
+func checkNoSlits(t *testing.T, m *Map, outline [][2]float64) {
+	t.Helper()
 	n := int(metres(m.Size.X) / slitGridM)
-	free := slitFree(m, n)
+	free := slitFree(m, n, outline)
 	r := int(slitBodyM / 2 / slitGridM)
 	var disk [][2]int
 	for dx := -r; dx <= r; dx++ {
@@ -181,14 +192,14 @@ func TestTown01NoNarrowSlits(t *testing.T) {
 	}
 	for _, c := range components(slit, n) {
 		if area := float64(c.cells) * slitGridM * slitGridM; area >= slitMaxArea {
-			t.Errorf("narrow slit %.1f m² near (%.1f, %.1f)", area, float64(c.i)*slitGridM, float64(c.j)*slitGridM)
+			t.Errorf("%s: narrow slit %.1f m² near (%.1f, %.1f)", m.ID, area, float64(c.i)*slitGridM, float64(c.j)*slitGridM)
 		}
 	}
 }
 
-// slitFree marks the grid cells (centre points) inside the wall outline and
+// slitFree marks the grid cells (centre points) inside the outline and
 // strictly outside every blocker.
-func slitFree(m *Map, n int) []bool {
+func slitFree(m *Map, n int, outline [][2]float64) []bool {
 	type poly struct {
 		b  box
 		pm [][2]float64
@@ -201,7 +212,7 @@ func slitFree(m *Map, n int) []bool {
 	for i := 0; i < n; i++ {
 		for j := 0; j < n; j++ {
 			p := [2]float64{(float64(i) + 0.5) * slitGridM, (float64(j) + 0.5) * slitGridM}
-			if !inPolygon(town01WallOutline, p) {
+			if !inPolygon(outline, p) {
 				continue
 			}
 			ok := true

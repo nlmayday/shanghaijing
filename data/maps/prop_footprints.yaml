@@ -1,0 +1,40 @@
+# 摆件与地标的实体占地（P2-D18，总指挥 2026-12-17 裁定：w01 营地构件、town01 屋舍摊位巷口与功能建筑挡路）。
+# 格式见 data/maps/README.md §2.7；Schema data/schema/maps/prop_footprints.schema.yaml。
+# 按 art_id 写：地图里 art_id 在本表里的摆件（props）与启用的标记（markers，带 art_id）烘焙时各变成一块阻挡，
+# ID 为 prop:<摆件或标记 ID>，进阻挡边表与导航网格。表里没有的美术件照旧只有画面、不挡路。
+# 尺寸取 art/map_landmarks/BATCH.md 与 data/assets/landmark_fits.yaml 行尾注释的“占地 东×北”；
+# 锚点不在占地中心的（town01 服务建筑，按 BATCH 的锚点写法）给 offset_m（占地中心 = 锚点 + 偏移）。
+# 不挡路（不列入）：树、草、灌丛、岩石（贴崖摆）、街灯、盆栽、营地复活地印与驿路界台（平板）、城门（门墩已在城墙阻挡里）、
+# 城墙件（城墙另有阻挡）、归命地印（5×5 地印，可走）、昆仑主门（身后城墙阻挡已封住）。
+format_version: 1
+footprints:
+  # ---- W01 青丘营地（ENV_W01CAMP_*，BATCH DEC-173 营地构件）----
+  # 木栅直段：成排件，沿所在段 0.4 米厚的细条，长 = 成排间距（相邻件首尾相接）；南北段自动镜像即南北向。
+  - {art_id: ENV_W01CAMP_FENCESTRAIGHT_LANDMARK_V001, shape: strip, thickness_m: 0.4}
+  # 木栅转角（占地 2×2）：成排的中间顶点上，沿进出两段各伸 1 米的 L 形（厚 0.4 米），补住转角。
+  - {art_id: ENV_W01CAMP_FENCECORNER_LANDMARK_V001, shape: corner, arm_m: 1, thickness_m: 0.4}
+  - {art_id: ENV_W01CAMP_TENTA_LANDMARK_V001, shape: rect, size_m: [6, 4]}
+  - {art_id: ENV_W01CAMP_TENTB_LANDMARK_V001, shape: rect, size_m: [5, 4]}
+  - {art_id: ENV_W01CAMP_SERVICESHED_LANDMARK_V001, shape: rect, size_m: [6, 4]}
+  - {art_id: ENV_W01CAMP_SUPPLIES_LANDMARK_V001, shape: rect, size_m: [2.8, 2]}
+  - {art_id: ENV_W01CAMP_CAMPFIRE_LANDMARK_V001, shape: rect, size_m: [2, 2]}
+  # ---- TOWN01 山海城：屋舍、摊位、巷口门（props）----
+  - {art_id: ENV_TOWN01_HOUSELOW_LANDMARK_V001, shape: rect, size_m: [6, 4.5]}
+  - {art_id: ENV_TOWN01_HOUSEDEEP_LANDMARK_V001, shape: rect, size_m: [8, 7]}
+  - {art_id: ENV_TOWN01_STALLPLAIN_LANDMARK_V001, shape: rect, size_m: [2.8, 2.35]}
+  - {art_id: ENV_TOWN01_STALLCLOTH_LANDMARK_V001, shape: rect, size_m: [3.5, 2.8]}
+  - {art_id: ENV_TOWN01_ALLEYPORTAL_LANDMARK_V001, shape: rect, size_m: [3.5, 1.8]}
+  # ---- TOWN01 功能建筑（LANDMARK 标记的 art_id；归命地印与昆仑主门不列入）----
+  - {art_id: ENV_TOWN01_HISTORYSTELE_LANDMARK_V001, shape: rect, size_m: [5.6, 4.8]}
+  - {art_id: ENV_TOWN01_ACADEMY_LANDMARK_V001, shape: rect, size_m: [10, 8]}
+  - {art_id: ENV_TOWN01_COUNCIL_LANDMARK_V001, shape: rect, size_m: [12, 11]}
+  - {art_id: ENV_TOWN01_OBSERVATORY_LANDMARK_V001, shape: rect, size_m: [9, 8]}
+  # 南入口：锚点在占地南边中点。
+  - {art_id: ENV_TOWN01_MARKETENTRY_LANDMARK_V001, shape: rect, size_m: [7, 4], offset_m: [0, 2]}
+  - {art_id: ENV_TOWN01_WAREHOUSE_LANDMARK_V001, shape: rect, size_m: [8, 6], offset_m: [0, 3]}
+  # 东侧门：锚点在占地东边中点。
+  - {art_id: ENV_TOWN01_FORGE_LANDMARK_V001, shape: rect, size_m: [7, 5], offset_m: [-3.5, 0]}
+  - {art_id: ENV_TOWN01_TRANSPORT_LANDMARK_V001, shape: rect, size_m: [5.5, 5], offset_m: [-2.75, 0]}
+  - {art_id: ENV_TOWN01_GUILDREGISTER_LANDMARK_V001, shape: rect, size_m: [5, 3.5], offset_m: [-2.5, 0]}
+  # 西侧门：锚点在占地西边中点。
+  - {art_id: ENV_TOWN01_TIANQUEENTRY_LANDMARK_V001, shape: rect, size_m: [8, 6], offset_m: [4, 0]}

@@ -153,7 +153,7 @@ func bakeW01(t *testing.T) baked {
 
 func TestW01BakesWithDistanceRules(t *testing.T) {
 	b := bakeW01(t)
-	if b.MapID != "w01" || b.Navmesh != 2 { // layout v2 geometry (DEC-173)
+	if b.MapID != "w01" || b.Navmesh != 3 { // layout v2 geometry (DEC-173), prop blockers (P2-D18)
 		t.Fatalf("map_id %q navmesh %d", b.MapID, b.Navmesh)
 	}
 	if b.SizeMM.X != 220000 || b.SizeMM.Y != 220000 || b.Grid.Cols != 440 || b.Grid.Rows != 440 {
@@ -250,8 +250,9 @@ func TestW01HasTheWhiteBoxObjects(t *testing.T) {
 	// dev-only high-damage monster's circle (sp_qh_brute), plus the three
 	// fixed points of elite spot EL-QH-1 (controller 2026-12-16).
 	const elitePoints = 3
-	if want := 3 + 3*bandPoints + 2 + elitePoints; len(b.Blockers) != 5 || len(b.SpawnCircles) != want {
-		t.Errorf("%d blockers, %d spawn circles, want 5 and %d", len(b.Blockers), len(b.SpawnCircles), want)
+	src := len(b.Blockers) - len(propBlockerIDs(b.Blockers))
+	if want := 3 + 3*bandPoints + 2 + elitePoints; src != 5+len(w01CampFillIDs) || len(b.SpawnCircles) != want {
+		t.Errorf("%d source blockers, %d spawn circles, want %d and %d", src, len(b.SpawnCircles), 5+len(w01CampFillIDs), want)
 	}
 	for _, sc := range b.SpawnCircles {
 		if !sc.Enabled {

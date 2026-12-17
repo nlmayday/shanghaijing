@@ -135,6 +135,14 @@ var (
 	sizeBig = xy{1_000_000, 1_000_000}
 	// w01 blk_qh_1 (data/maps/w01/map.yaml, metres × 1000).
 	w01Cliff = []xy{{6000, 60_000}, {18_000, 62_000}, {20_000, 100_000}, {6000, 104_000}}
+	// w01 camp fence south-west corner: prop-derived blockers (P2-D18,
+	// data/maps/prop_footprints.yaml) prop:qh_fence_sw#4 (strip), #5 (corner
+	// L) and #6 (strip), as the bake writes them (millimetres).
+	w01FenceCorner = [][]xy{
+		boxXY(10_000, 9800, 14_000, 10_200),
+		{{9800, 9800}, {11_000, 9800}, {11_000, 10_200}, {10_200, 10_200}, {10_200, 11_000}, {9800, 11_000}},
+		boxXY(9800, 10_000, 10_200, 14_000),
+	}
 )
 
 func vectorCases() []vectorCase {
@@ -232,6 +240,10 @@ func miscCases() []vectorCase {
 			xy{21_000_000, 96_000_000}, xy{-56_569, -56_569}, 200),
 		one("w01 west cliff east face, server 50 ms steps SW", xy{220_000, 220_000}, [][]xy{w01Cliff},
 			xy{21_000_000, 96_000_000}, xy{-d, -d}, 200),
+		one("w01 camp fence SW corner (prop blockers), client 80 mm frames SW", xy{220_000, 220_000}, w01FenceCorner,
+			xy{13_000_000, 12_000_000}, xy{-56_569, -56_569}, 60),
+		one("w01 camp fence SW corner (prop blockers), slide W along the south fence", xy{220_000, 220_000}, w01FenceCorner,
+			xy{13_000_000, 10_300_000}, xy{-60_000, -20_000}, 60),
 	}
 }
 

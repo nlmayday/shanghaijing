@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata"
@@ -87,8 +88,13 @@ func MM(v any) (int64, bool) {
 		if len(frac) > 3 {
 			return 0, false
 		}
-		var n int64
-		if _, err := fmt.Sscan(whole+(frac + "000")[:3], &n); err != nil {
+		digits := whole + (frac + "000")[:3]
+		if whole == "" || strings.Trim(digits, "0123456789") != "" {
+			return 0, false
+		}
+		// base 10: a value under one metre ("0400") is not octal
+		n, err := strconv.ParseInt(digits, 10, 64)
+		if err != nil {
 			return 0, false
 		}
 		if neg {

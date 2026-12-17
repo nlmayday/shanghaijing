@@ -9,10 +9,12 @@
 #   城墙图在 props：直段成排（4 米一件），转角与端墩单件；只有东+北转角图，其余三个方向的转角暂用端墩（美术他方请求）。
 # - 补墙：7 块 blk_sh_fill_* 把坊院阻挡与城墙之间不足 2.5 米的死缝填实（城内无 <2.5 米死缝）。
 # - 豁免：城墙阻挡离出口、地标圈不足 2 米的只有城墙接自家城门的 9 对（青丘门 3、黑水门 2、赤炎门 3、昆仑主门 1），测试逐对列出。
-# - 摆件全部在顶层 props（README §2.6），原 deco_* 标记删除；摆件不阻挡、不进导航网格。
+# - 摆件全部在顶层 props（README §2.6），原 deco_* 标记删除。
+# P2-D18（总指挥 2026-12-17）：屋舍、摊位、巷口门与十处功能建筑（LANDMARK 标记的 art_id）按 data/maps/prop_footprints.yaml
+# 变成实体阻挡（烘焙为 prop:<ID>）；归命地印、昆仑主门、城门、城墙件、街灯、树木盆栽不阻挡。新增 pfill_sh_* 补缝；navmesh_version 2→3。
 map_id: town01
 format_version: 1
-navmesh_version: 2
+navmesh_version: 3
 sources: [03_content/10§3.6, 03_content/10§2.1, 02_requirements/24§4]
 size_m: {x_m: 160, y_m: 160}
 camera_zoom: 1
@@ -93,6 +95,12 @@ blockers:
   - {id: blk_sh_fill_e_4, polygon: [[154, 100], [156.6, 100], [156.6, 150], [154, 150]]}
   - {id: blk_sh_fill_s_1, polygon: [[40, 3.4], [72, 3.4], [72, 6], [40, 6]]}
   - {id: blk_sh_fill_s_2, polygon: [[88, 3.4], [120, 3.4], [120, 6], [88, 6]]}
+  # 摆件补缝（P2-D18，屋舍与功能建筑实体阻挡后）：屋舍与坊院、屋舍与屋舍、屋舍与市场之间不足 2.5 米的死缝填实（城内无 <2.5 米死缝）。
+  # pfill_ 开头的补缝阻挡藏在摆件之间，客户端和 prop:* 一样不画岩台（README §2.7）。
+  - {id: pfill_sh_house24, polygon: [[58, 28.6], [66, 27], [66, 30.6], [58, 30.6]]}  # 屋舍 24—南坊院（西）
+  - {id: pfill_sh_house25, polygon: [[94, 27], [102, 28.6], [102, 30.6], [94, 30.6]]}  # 屋舍 25—南坊院（东）
+  - {id: pfill_sh_market, polygon: [[109, 101.4], [113, 101.4], [113, 103.85], [109, 103.85]]}  # 市场—屋舍 28
+  - {id: pfill_sh_house27, polygon: [[137, 69.4], [142, 69.4], [142, 71.85], [137, 71.85]]}  # 屋舍 27—屋舍 30
 safe_zones:
   # SAFE-SH：全图（§3.6，投射物、召唤物和持续区域进入即失效）。
   - {id: safe_sh, polygon: [[0, 0], [160, 0], [160, 160], [0, 160]], projectile_rule: VOID_ON_ENTER, summon_rule: VOID_ON_ENTER,

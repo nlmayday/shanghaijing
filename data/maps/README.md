@@ -12,6 +12,7 @@
 data/maps/
   README.md                      本文件
   <地图ID>/map.yaml              地图源文件（手写或由白盒坐标表录入），进 git
+  prop_footprints.yaml           摆件与地标的实体占地表（第 2.7 节，P2-D18），进 git
   test_s05_square/               P1-S05 样例地图（20 米见方）
     map.yaml
     expected.bake.json           期望烘焙结果（逐字节）
@@ -23,7 +24,7 @@ dist/maps/<地图ID>/              make maps 的输出（P1-D02），不进 git
 
 - 地图 ID 就是配置 `world/maps` 的 `map_id`，按 `data/README.md`§4 小写（DEC-2026-081）：白盒坐标表的 `W01` 在这里是 `w01`，目录是 `data/maps/w01/`。
 - `test_` 开头的地图是测试样例，只供测试读；配置里任何字段引用它都被 data-check 拒绝。
-- Schema：`data/schema/maps/map.schema.yaml`。`make data-check` 校验每个地图源文件（第 2.5 节）以及配置对地图点位、区域的引用（第 6 节）。
+- Schema：`data/schema/maps/map.schema.yaml`；占地表 `data/schema/maps/prop_footprints.schema.yaml`。`make data-check` 校验每个地图源文件（第 2.5 节）以及配置对地图点位、区域的引用（第 6 节）。
 
 ## 2. 地图源文件 `map.yaml`
 
@@ -55,7 +56,7 @@ YAML 写法限制与配置文件相同（`data/README.md`§3：一个文档、�
 | `spawn_circles` | 是 | 刷新池圆（L3），`world/spawn_groups.points` 引用它 |
 | `routes` | 是 | 路线折线 |
 | `markers` | 否 | 其他点位：出口、撤离点、精英点、妖王场地、洞天入口、渡劫台、地标、NPC 站位、交互点 |
-| `props` | 否 | 摆件（第 2.6 节）：只有画面，不阻挡、不进导航网格 |
+| `props` | 否 | 摆件（第 2.6 节）：只有画面；美术件在占地表（第 2.7 节）里的才阻挡 |
 | `probe_segments` | 否 | 手选探针线段（第 5.1 节，DEC-2026-111①）：每项 `{name, a, b}`，`name` 写法同对象 ID、在本列表内唯一（不与对象 ID 共用命名空间），`a`、`b` 是两端点 `[x, y]`（米）。只写端点，`blocked` 由烘焙工具算 |
 
 没有的对象写空列表。表里没列的键一律拒绝。
@@ -88,7 +89,8 @@ YAML 写法限制与配置文件相同（`data/README.md`§3：一个文档、�
 1. 通过 Schema（必填、类型、多余键、坐标精度、`camera_zoom ≥ 0.6`、`ground` 的材质枚举与 `width_m > 0`、`props` 的单件与成排二选一、`spacing_m > 0`）；
 2. `map_id` 等于目录名；
 3. 对象 ID 在整张地图内唯一；
-4. 目录里有 `expected.bake.json`、`expected.probes.json` 时：其 `source_hash` 等于本源文件的哈希，`content_hash` 与文件内容一致，文件是规范 JSON（改了源文件忘了更新期望文件即失败）。
+4. 占地表 `data/maps/prop_footprints.yaml` 通过它的 Schema（第 2.7 节）；
+5. 目录里有 `expected.bake.json`、`expected.probes.json` 时：其 `source_hash` 等于本源文件的哈希，`content_hash` 与文件内容一致，文件是规范 JSON（改了源文件忘了更新期望文件即失败）。
 
 几何本身的检查（多边形自相交、顶点越界、点位落在阻挡里、可达性、距离规则）由烘焙工具做（P1-D02）。可达性按 DEC-2026-111②：0.5 米网格八邻接、斜走不切角，地图内所有出生点、复活点两两可达，失败时报出两个点的 ID；`enabled: false` 的对象只做边界检查（DEC-2026-111④）。
 
@@ -111,7 +113,7 @@ YAML 写法限制与配置文件相同（`data/README.md`§3：一个文档、�
 
 ### 2.6 摆件 `props`（DEC-173，D 线 2026-12-17 合同）
 
-摆件是只为画面摆的美术件：帐篷、木栅、松树、岩石、草丛、出口门等。它们**不阻挡、不进导航网格、不参加任何检查和玩法**（占地检查、距离规则、探针都不读它），服务端加载烘焙产物时可以忽略。要阻挡就另画 `blockers`，要玩法就用 `markers`。W02、山海城里用 `markers` 加 `enabled: false` 记的 `deco_*` 摆件维持原样，新摆件一律写 `props`。
+摆件是只为画面摆的美术件：帐篷、木栅、松树、岩石、草丛、出口门等。默认**不阻挡、不进导航网格、不参加任何检查和玩法**（占地检查、距离规则、探针都不读它），服务端加载烘焙产物时可以忽略 `props`。例外（P2-D18）：美术件列在占地表（第 2.7 节）里的摆件烘焙成阻挡，和其他阻挡一样进边表、网格和全部检查。要玩法就用 `markers`。W02、山海城里用 `markers` 加 `enabled: false` 记的 `deco_*` 摆件维持原样，新摆件一律写 `props`。
 
 ```yaml
 props:
@@ -143,6 +145,33 @@ props:
 5. 展开不出一件（折线比一个间距还短）是错误。
 
 镜像规则的依据（`docs/architecture/world-projection.md` §2）：屏幕 x = (x − y) × 30、屏幕 y = −(x + y) × 15，向东一米在屏幕上是右上 (30, −15)，向北一米是左上 (−30, −15)，两者正好互为水平镜像。所以按东西轴画的直段图水平镜像后就沿南北走向，不用另画一张；同理，按东西轴画的门（如 `ENV_GATEQHCITY…` 占地 7.2×2.4，门道南北向）镜像后门道变东西向。代价是光照方向跟着镜像（左上光变右上光），细长件看不出来，体量大的件要另画南北版本时用新的资源 ID。斜着走的段（不是正东西、正南北）没有对应的图，展开时按主方向取镜像，摆木栅这类件请把折线画成东西、南北的直角折线。
+
+### 2.7 实体摆件：占地表 `prop_footprints.yaml`（P2-D18，总指挥 2026-12-17）
+
+`data/maps/prop_footprints.yaml` 按 `art_id` 写美术件的实体占地。地图里 `art_id` 在表里的**摆件**和**启用的标记**（`enabled` 不为 `false` 且带 `art_id`，如山海城的功能建筑 LANDMARK）烘焙时各变成一块阻挡，ID 为 `prop:<摆件或标记 ID>`（成排件是 `prop:<id>#<n>`），按 ID 字节序接在源文件 `blockers` 之后，进阻挡边表（第 4.4 节）和导航网格，服务端判定、客户端移动预测、可达性和距离规则都照常读。表里没有的美术件照旧只有画面。`make maps`、游戏服务端（进程内烘焙）与 `make data-check`（CFG-X-MAP-BAKE）读同一份表；目录里没有这个文件时没有实体摆件。
+
+```yaml
+format_version: 1
+footprints:
+  - {art_id: ENV_W01CAMP_TENTA_LANDMARK_V001, shape: rect, size_m: [6, 4]}
+  - {art_id: ENV_TOWN01_FORGE_LANDMARK_V001, shape: rect, size_m: [7, 5], offset_m: [-3.5, 0]}
+  - {art_id: ENV_W01CAMP_FENCESTRAIGHT_LANDMARK_V001, shape: strip, thickness_m: 0.4}
+  - {art_id: ENV_W01CAMP_FENCECORNER_LANDMARK_V001, shape: corner, arm_m: 1, thickness_m: 0.4}
+```
+
+| `shape` | 字段 | 阻挡多边形 |
+|---|---|---|
+| `rect` | `size_m: [东, 北]`，可选 `offset_m: [东, 北]` | 以“锚点 + 偏移”为中心的轴对齐矩形。锚点不在占地中心的件（山海城服务建筑的锚点在门所在的边上）用 `offset_m`。`mirror: true` 的件东北两轴互换，偏移也互换（第 2.6 节的镜像规则）。单件、成排件、标记都可以用 |
+| `strip` | `thickness_m` | 只用于成排的直段件：沿该件所在的段、长度等于 `spacing_m`（从弧长 `(k+½)·spacing − ½·spacing` 到 `+½·spacing`，相邻件首尾相接）、厚 `thickness_m` 的细条。段必须正东西或正南北，斜段是烘焙错误 |
+| `corner` | `arm_m`、`thickness_m` | 只用于成排的转角件：从顶点沿进、出两段各伸 `arm_m`、厚 `thickness_m` 的 L 形，外角补满。两段必须一东西一南北、成直角，否则烘焙错误 |
+
+- 长度换毫米同第 4.2 节（十进制精确），半厚、半长取整到毫米（向下）。
+- 尺寸取 `art/map_landmarks/BATCH.md` 与 `data/assets/landmark_fits.yaml` 行尾注释的“占地 东×北”；木栅细条统一 0.4 米厚。
+- 现在列入的件：w01 营地木栅（直段 `strip`、转角 `corner`）、帐篷两种、驿棚、补给、火塘；山海城屋舍两种、摊位两种、巷口门，以及十处功能建筑（山海碑、书院、议事堂、观星台、市场、仓库、城内工坊、驿站、宗门登记、天阙）。
+- 不列入（不挡路）：树、草、灌丛、岩石（贴崖摆，崖面已是阻挡）、街灯、盆栽、营地复活地印与驿路界台（平板）、出口门与城门（门墩由城墙阻挡管）、城墙件（城墙另有阻挡）、归命地印（5×5 地印，可走）、昆仑主门（身后城墙阻挡已封住）。
+- 实体摆件和其他阻挡守同样的规则：营地木栅内、城墙内不留 <2.5 米死缝（不够宽的缝用 ID 以 `pfill_` 开头的补缝阻挡填实），门前 6×6 空地、城门缺口保持可走，出生点、复活点、NPC 站位、出口、门前空地按游戏的碰撞半径（`WORLD-RUNTIME-V1.world_runtime.body_radius_m`）从出生点可达（`mapbake` 的 `maps_propblock_test`）。
+- 画法：ID 以 `prop:` 开头的阻挡（实体摆件）和以 `pfill_` 开头的阻挡（摆件补缝，藏在摆件背后或之间）由摆件美术表现，客户端不把它们画成岩台或矮石台；移动判定、寻路、小地图照常读它们。
+- 改表或改实体摆件的位置就是改几何：`navmesh_version` 加一，`stage_scope` 的哈希一起更新（第 2.2 节）。
 
 ## 3. 场景镜头系数
 
@@ -198,10 +227,10 @@ ground:
 | `spawn_circles[]` | `{id, x_mm, y_mm, radius_mm, enabled}` |
 | `routes[]` | `{id, route_type, enabled, points_mm: [[x, y], …]}` |
 | `markers[]` | `{id, marker_type, enabled, x_mm, y_mm, radius_mm}`；源文件写了 `art_id` 时多一个 `art_id`（字符串），没写则没有该键；写了 `facing_deg` 时多一个 `facing_deg`（整数度），没写则没有该键 |
-| `props[]` | 可选：源文件有摆件才有。展开后的每一件 `{id, art_id, x_mm, y_mm, mirror}`（第 2.6 节），单件的 `id` 照抄，成排的是 `<id>#<n>`；按源 `id`（字节序）再按件号 `n` 排序，与源文件里的顺序无关。只供客户端画，服务端可以忽略 |
+| `props[]` | 可选：源文件有摆件才有。展开后的每一件 `{id, art_id, x_mm, y_mm, mirror}`（第 2.6 节），单件的 `id` 照抄，成排的是 `<id>#<n>`；按源 `id`（字节序）再按件号 `n` 排序，与源文件里的顺序无关。只供客户端画，服务端可以忽略（实体摆件的阻挡已在 `blockers[]` 里） |
 | `content_hash` | 去掉 `content_hash` 键后整份产物的规范 JSON 的 SHA-256 |
 
-- 除 `props` 外，所有列表保持源文件里的顺序；`enabled` 一律写出（默认 `true`）。
+- 除 `props` 外，所有列表保持源文件里的顺序；`blockers` 是源文件的阻挡在前、实体摆件的 `prop:*` 阻挡（第 2.7 节）按 ID 字节序在后；`enabled` 一律写出（默认 `true`）。
 - 所有多边形（`polygon_mm` 和阻挡）都转成逆时针：源文件是顺时针时保留首顶点、其余顶点倒序。
 - 米换毫米是十进制精确换算（`3.5` → `3500`），不经浮点。
 - 加载时必须重算 `content_hash`，并在能拿到源文件时（开发环境、测试、data-check）核对 `source_hash`；任一不符拒绝加载，不退回旧产物（P1-A02）。

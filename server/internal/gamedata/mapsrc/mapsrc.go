@@ -23,6 +23,9 @@ const (
 	SourceFile   = "map.yaml"
 	ExpectedBake = "expected.bake.json"
 	ExpectedProb = "expected.probes.json"
+	// FootprintsFile is the prop footprint table in the map directory root
+	// (data/maps/README.md §2.7, P2-D18).
+	FootprintsFile = "prop_footprints.yaml"
 	// TestPrefix marks sample maps that configuration may not reference.
 	TestPrefix = "test_"
 )
@@ -140,6 +143,9 @@ func (m *Map) Circle(id string) (Circle, bool) {
 type Set struct {
 	Maps   map[string]*Map
 	Issues []schema.Issue
+	// Footprints is the raw prop footprint table (FootprintsFile, P2-D18),
+	// nil when the directory has none; the baker parses it.
+	Footprints []byte
 }
 
 // Map returns a loaded map by ID.
@@ -185,7 +191,32 @@ func Load(reg *schema.Registry, dir string) (*Set, error) {
 			set.Maps[m.ID] = m
 		}
 	}
+	var issues []schema.Issue
+	set.Footprints, issues = loadFootprints(reg, dir)
+	set.Issues = append(set.Issues, issues...)
 	return set, nil
+}
+
+// FootprintsDocument names the footprint table schema
+// data/schema/maps/prop_footprints.schema.yaml.
+const FootprintsDocument = "maps/prop_footprints"
+
+// loadFootprints reads and validates the prop footprint table; a directory
+// without it has none.
+func loadFootprints(reg *schema.Registry, dir string) ([]byte, []schema.Issue) {
+	file := filepath.ToSlash(filepath.Join(dir, FootprintsFile))
+	raw, err := os.ReadFile(filepath.Join(dir, FootprintsFile))
+	if os.IsNotExist(err) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, []schema.Issue{{Check: CheckSource, File: file, Message: err.Error()}}
+	}
+	doc, err := yamlx.Parse(raw)
+	if err != nil {
+		return raw, []schema.Issue{{Check: CheckSource, File: file, Message: err.Error()}}
+	}
+	return raw, reg.ValidateDocument(FootprintsDocument, file, doc)
 }
 
 func loadOne(reg *schema.Registry, dir, name string) (*Map, []schema.Issue) {

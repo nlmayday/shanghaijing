@@ -165,8 +165,8 @@ func streetDist(b box, streets []GroundPath, band bool) float64 {
 
 func TestTown01BakeLayout(t *testing.T) {
 	b := bakeRepoMap(t, "town01")
-	if b.Navmesh != 2 {
-		t.Errorf("town01 navmesh_version %d, want 2 (walls and fillers are geometry)", b.Navmesh)
+	if b.Navmesh != 3 {
+		t.Errorf("town01 navmesh_version %d, want 3 (walls, fillers and, P2-D18, prop blockers are geometry)", b.Navmesh)
 	}
 	straight := 0
 	for _, raw := range b.Props {
@@ -191,8 +191,8 @@ func TestTown01BakeLayout(t *testing.T) {
 		ids = append(ids, "blk_sh_fill_"+s)
 	}
 	hasIDs(t, "town01", b, ids...)
-	if len(b.Blockers) != 6+len(town01WallIDs)+len(town01FillIDs) {
-		t.Errorf("town01 has %d blockers, want 26", len(b.Blockers))
+	if n := len(b.Blockers) - len(propBlockerIDs(b.Blockers)); n != 6+len(town01WallIDs)+len(town01FillIDs)+len(town01PropFillIDs) {
+		t.Errorf("town01 has %d source blockers, want 30", n)
 	}
 	for _, mk := range b.Markers {
 		if strings.HasPrefix(mk.ID, "deco_") {

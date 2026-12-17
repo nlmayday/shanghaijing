@@ -91,6 +91,7 @@ func formalRules(t *testing.T) Rules {
 	if err != nil {
 		t.Fatal(err)
 	}
+	r.Footprints = repoFootprints(t)
 	if !r.Distance || r.SpawnSafeGapMM <= 0 || r.BlockerLoopGapMM <= 0 || r.CampToPoolWalkMS <= 0 ||
 		r.PoolToExtractWalkMS <= 0 || r.WalkSpeedMMPerS <= 0 {
 		t.Fatalf("rules %+v", r)

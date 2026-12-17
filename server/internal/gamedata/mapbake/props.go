@@ -10,8 +10,9 @@ import (
 )
 
 // Props are decorative pieces (data/maps/README.md "摆件 props"): art only,
-// no gameplay meaning. They never block, never reach the grid or the probes
-// and the checks do not read them. A source item is a single piece at
+// no gameplay meaning. A prop whose art the footprint table lists becomes a
+// blocker (propblock.go, README §2.7); otherwise it never blocks, never
+// reaches the grid or the probes and the checks do not read it. A source item is a single piece at
 // (x_m, y_m) or a run along a polyline; Parse expands both into Map.Props.
 
 // Prop is one expanded piece.
@@ -22,14 +23,22 @@ type Prop struct {
 	Mirror bool // horizontal mirror of the image
 	base   string
 	n      int // 0 for a single piece, 1.. for run pieces
+	// Run geometry, for footprints: spacing is 0 for a single piece; a
+	// straight run piece has dirA = its segment end minus start; a corner
+	// piece has dirA, dirB = the previous and next polyline points minus
+	// the corner.
+	spacing    int64
+	corner     bool
+	dirA, dirB Pt
 }
 
 // runPiece is a run piece before numbering: its arc position orders it.
 type runPiece struct {
-	arc    int64
-	corner bool
-	at     Pt
-	mirror bool
+	arc        int64
+	corner     bool
+	at         Pt
+	mirror     bool
+	dirA, dirB Pt
 }
 
 // props reads and expands the props list; ids are unique by the source's
@@ -92,7 +101,8 @@ func (p *parser) run(o map[string]any, id, art string) []Prop {
 		if rp.corner {
 			a = corner
 		}
-		out[i] = Prop{ID: fmt.Sprintf("%s#%d", id, i+1), ArtID: a, At: rp.at, Mirror: rp.mirror, base: id, n: i + 1}
+		out[i] = Prop{ID: fmt.Sprintf("%s#%d", id, i+1), ArtID: a, At: rp.at, Mirror: rp.mirror, base: id, n: i + 1,
+			spacing: spacing, corner: rp.corner, dirA: rp.dirA, dirB: rp.dirB}
 	}
 	return out
 }
@@ -117,13 +127,14 @@ func runPieces(pts []Pt, spacing int64, corners bool) []runPiece {
 			seg++
 		}
 		a, b := pts[seg], pts[seg+1]
-		out = append(out, runPiece{arc: s, at: lerp(a, b, s-start, lens[seg]), mirror: northSouth(a, b)})
+		out = append(out, runPiece{arc: s, at: lerp(a, b, s-start, lens[seg]), mirror: northSouth(a, b), dirA: rgeom.Sub(b, a)})
 	}
 	if corners {
 		var arc int64
 		for i := 1; i < len(pts)-1; i++ {
 			arc += lens[i-1]
-			out = append(out, runPiece{arc: arc, corner: true, at: pts[i]})
+			out = append(out, runPiece{arc: arc, corner: true, at: pts[i],
+				dirA: rgeom.Sub(pts[i-1], pts[i]), dirB: rgeom.Sub(pts[i+1], pts[i])})
 		}
 	}
 	sort.SliceStable(out, func(i, j int) bool {

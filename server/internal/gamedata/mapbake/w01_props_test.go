@@ -322,8 +322,8 @@ func TestW01NPCFacings(t *testing.T) {
 
 func TestW01DecorationAnchors(t *testing.T) {
 	m := w01Map(t)
-	if len(m.Blockers) != 5 || m.NavmeshVersion != 2 {
-		t.Errorf("%d blockers navmesh %d: decoration leaves the geometry alone (5, 2)", len(m.Blockers), m.NavmeshVersion)
+	if len(m.Blockers) != 5+len(w01CampFillIDs) || m.NavmeshVersion != 3 {
+		t.Errorf("%d source blockers navmesh %d: 5 cliffs plus the P2-D18 camp fillers, navmesh 3 (prop blockers)", len(m.Blockers), m.NavmeshVersion)
 	}
 	byID := markerByID(m)
 	for id, art := range map[string]string{

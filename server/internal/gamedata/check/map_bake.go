@@ -62,6 +62,12 @@ func (c *Context) bakeOne(sm ScopeMap) []Finding {
 	if err != nil {
 		return bad(m.File, "", "distance rules: %v", err)
 	}
+	// Solid props (P2-D18): the footprint table next to the map sources.
+	if c.Maps.Footprints != nil {
+		if rules.Footprints, err = mapbake.ParseFootprints(c.Maps.Footprints); err != nil {
+			return bad(m.File, "", "prop footprint table: %v", err)
+		}
+	}
 	res, err := mapbake.Bake(src, rules)
 	var ie *mapbake.IssuesError
 	switch {

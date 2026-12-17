@@ -44,7 +44,7 @@ func w01(t *testing.T) *mapdata.Map {
 			w01Map.err = err
 			return
 		}
-		w01Map.m, w01Map.err = mapdata.Load(res.Bake, mapdata.Options{Scene: mapdata.Scene{MapID: "w01", SceneType: "FIELD", NavmeshVersion: 2}})
+		w01Map.m, w01Map.err = mapdata.Load(res.Bake, mapdata.Options{Scene: mapdata.Scene{MapID: "w01", SceneType: "FIELD", NavmeshVersion: 3}})
 	})
 	if w01Map.err != nil {
 		t.Fatal(w01Map.err)

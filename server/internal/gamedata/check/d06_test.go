@@ -331,6 +331,38 @@ func contentHashOf(t *testing.T, bake []byte) string {
 	return v.Hash
 }
 
+// P2-D18: CFG-X-MAP-BAKE bakes with the footprint table next to the map
+// sources, so a prop whose art the table lists is a blocker in the pinned
+// product (the same bytes make maps and the game server produce).
+func TestMapBakeSolidProps(t *testing.T) {
+	const art = "ENV_W01CAMP_CAMPFIRE_LANDMARK_V001"
+	table := []byte("format_version: 1\nfootprints:\n  - {art_id: " + art + ", shape: rect, size_m: [2, 2]}\n")
+	set := mapSet(t, func(s string) string {
+		return strings.Replace(s, "probe_segments:", "props:\n  - {id: fire, art_id: "+art+", x_m: 17, y_m: 8}\nprobe_segments:", 1)
+	})
+	set.Footprints = table
+	m, _ := set.Map("fx_square")
+	src, err := os.ReadFile(m.File)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fp, err := mapbake.ParseFootprints(table)
+	if err != nil {
+		t.Fatal(err)
+	}
+	solid, err := mapbake.Bake(src, mapbake.Rules{Footprints: fp})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(solid.Bake), `"prop:fire"`) {
+		t.Fatal("the solid bake has no prop:fire blocker")
+	}
+	sm := ScopeMap{ID: "fx_square", NavmeshVersion: m.NavmeshVersion, BakeContentHash: contentHashOf(t, solid.Bake)}
+	mustPass(t, runBake(t, set, sm))
+	set.Footprints = []byte("format_version: 1\nfootprints:\n  - {art_id: " + art + ", shape: blob}\n")
+	mustFail(t, runBake(t, set, sm), ExtraMapBake, "fx_square", "footprint")
+}
+
 // ISS-160①: telegraph_asset accepts a lowercase fx_ registry entry (or the
 // old resource ID until P1-F03) and rejects anything else.
 func TestTelegraphAssetSchemaAcceptsFxEntries(t *testing.T) {

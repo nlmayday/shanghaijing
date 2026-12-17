@@ -1,0 +1,50 @@
+# 摆件与地标的实体占地表 data/maps/prop_footprints.yaml（P2-D18；格式说明 data/maps/README.md §2.7）。
+# 不是配置表：没有公共元数据，不进配置快照；由 shj-cfg check 的 CFG-X-MAP-SOURCE 校验，烘焙工具读它。
+# 长度单位米，最多三位小数（毫米）。art_id 在表内唯一（烘焙工具检查）。
+$schema: https://json-schema.org/draft/2020-12/schema
+type: object
+additionalProperties: false
+required: [format_version, footprints]
+properties:
+  format_version: {const: 1}
+  footprints:
+    type: array
+    items:
+      type: object
+      required: [art_id, shape]
+      oneOf:
+        # rect：占地矩形，size_m 为 [东, 北]；可选 offset_m 为占地中心相对锚点的偏移 [东, 北]。镜像时两轴都互换。
+        - properties:
+            art_id: {$ref: ../_common/types.schema.yaml#/$defs/resource_id}
+            shape: {const: rect}
+            size_m: {$ref: "#/$defs/pair_pos"}
+            offset_m: {$ref: "#/$defs/pair"}
+          required: [size_m]
+          additionalProperties: false
+        # strip：只用于成排件，沿所在段的细条，长 = 成排间距，厚 thickness_m。
+        - properties:
+            art_id: {$ref: ../_common/types.schema.yaml#/$defs/resource_id}
+            shape: {const: strip}
+            thickness_m: {$ref: "#/$defs/length"}
+          required: [thickness_m]
+          additionalProperties: false
+        # corner：只用于成排的转角件，沿进出两段各伸 arm_m 的 L 形，厚 thickness_m。
+        - properties:
+            art_id: {$ref: ../_common/types.schema.yaml#/$defs/resource_id}
+            shape: {const: corner}
+            arm_m: {$ref: "#/$defs/length"}
+            thickness_m: {$ref: "#/$defs/length"}
+          required: [arm_m, thickness_m]
+          additionalProperties: false
+$defs:
+  length: {type: number, exclusiveMinimum: 0, multipleOf: 0.001, x-unit: m}
+  pair_pos:
+    type: array
+    prefixItems: [{$ref: "#/$defs/length"}, {$ref: "#/$defs/length"}]
+    minItems: 2
+    maxItems: 2
+  pair:
+    type: array
+    prefixItems: [{type: number, multipleOf: 0.001, x-unit: m}, {type: number, multipleOf: 0.001, x-unit: m}]
+    minItems: 2
+    maxItems: 2

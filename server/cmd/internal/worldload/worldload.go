@@ -48,6 +48,10 @@ func Maps(dir string, snap *gamedata.Snapshot) ([]Map, error) {
 	if err != nil {
 		return nil, err
 	}
+	// Solid props (P2-D18): the same footprint table as make maps.
+	if rules.Footprints, err = mapbake.LoadFootprints(dir); err != nil {
+		return nil, fmt.Errorf("地图源目录 %s：%w", dir, err)
+	}
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		return nil, fmt.Errorf("地图源目录 %s：%w", dir, err)

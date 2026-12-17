@@ -64,6 +64,11 @@ type Rules struct {
 	CampToPoolWalkMS    int64 // 02_requirements/09§3.1
 	PoolToExtractWalkMS int64 // 02_requirements/09§3.1
 	WalkSpeedMMPerS     int64 // CLASS-BASE-STATS-V1 base_move_speed_mm_s
+	// Footprints is the prop footprint table (data/maps/prop_footprints.yaml,
+	// README §2.7): props and enabled markers whose art it lists become
+	// blockers prop:<id>. Nil makes no prop solid (unit fixtures only; make
+	// maps, the game server and data-check always pass the table).
+	Footprints Footprints
 }
 
 // RulesFromParams reads the distance rules from WORLD-MAP-RULES-V1 and the
@@ -147,6 +152,9 @@ type Result struct {
 func Bake(src []byte, rules Rules) (*Result, error) {
 	m, err := Parse(src)
 	if err != nil {
+		return nil, err
+	}
+	if err := addPropBlockers(m, rules.Footprints); err != nil {
 		return nil, err
 	}
 	if issues := Check(m, rules); len(issues) > 0 {

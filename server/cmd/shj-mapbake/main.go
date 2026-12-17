@@ -16,7 +16,9 @@
 // from CLASS-BASE-STATS-V1); -distance auto (default) switches them
 // off for test_ sample maps only. A map that fails loses its old outputs, so
 // nothing stale is left to load. Probe segments come from the map source's
-// probe_segments (DEC-2026-111①); expected.probes.json is never read. Exit
+// probe_segments (DEC-2026-111①); expected.probes.json is never read. Props
+// and markers whose art <maps>/prop_footprints.yaml lists bake as blockers
+// (P2-D18, README §2.7). Exit
 // status: 0 all baked, 1 some map rejected, 2 usage or
 // setup error.
 package main
@@ -123,7 +125,14 @@ func setup(o options) (*schema.Registry, mapbake.Rules, error) {
 		return nil, mapbake.Rules{}, fmt.Errorf("configuration has no parameter set %s", mapbake.ClassParamSet)
 	}
 	rules, err := mapbake.RulesFromParams(ps, class)
-	return reg, rules, err
+	if err != nil {
+		return nil, mapbake.Rules{}, err
+	}
+	// Solid props (P2-D18): <maps>/prop_footprints.yaml, absent = none.
+	if rules.Footprints, err = mapbake.LoadFootprints(o.maps); err != nil {
+		return nil, mapbake.Rules{}, fmt.Errorf("map sources: %w", err)
+	}
+	return reg, rules, nil
 }
 
 func allMaps(dir string) ([]string, error) {

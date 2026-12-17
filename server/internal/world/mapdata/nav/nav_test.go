@@ -65,7 +65,7 @@ func w01(t testing.TB) *mapdata.Map {
 			w01Cache.err = err
 			return
 		}
-		w01Cache.m, w01Cache.err = mapdata.Load(res.Bake, mapdata.Options{Scene: mapdata.Scene{MapID: "w01", SceneType: "FIELD", NavmeshVersion: 2}}) // layout v2 (DEC-173)
+		w01Cache.m, w01Cache.err = mapdata.Load(res.Bake, mapdata.Options{Scene: mapdata.Scene{MapID: "w01", SceneType: "FIELD", NavmeshVersion: 3}}) // layout v2 (DEC-173), solid props (P2-D18)
 	})
 	if w01Cache.err != nil {
 		t.Fatal(w01Cache.err)

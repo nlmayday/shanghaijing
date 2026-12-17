@@ -7,9 +7,11 @@
 # 布局 v3（总指挥 12-16 审过 v2）：NPC 站位带 facing_deg；加三名任务 NPC 站位；观景、叙事、事件、劫痕点录为标记（未启用）。
 # 摆件（DEC-173，总指挥 2026-12-17）：已交付的青丘美术录为 props（营地构件、自然模块、出口门、营地功能件），只有画面；
 # 三处路途地标的 art_id 加在原 LANDMARK 标记上。阻挡、地表、路线、刷怪圈、navmesh_version 都不动。
+# P2-D18（总指挥 2026-12-17）：营地木栅、帐篷、驿棚、补给、火塘按 data/maps/prop_footprints.yaml 变成实体阻挡（烘焙为 prop:<摆件 ID>），
+# 帐篷等背后与木栅之间不足 2.5 米的死缝用 pfill_qh_* 填实（补缝阻挡藏在摆件背后，客户端不画岩台）；navmesh_version 2→3。
 map_id: w01
 format_version: 1
-navmesh_version: 2
+navmesh_version: 3
 sources: [03_content/10§3.1, 02_requirements/09§3.1]
 size_m: {x_m: 220, y_m: 220}
 camera_zoom: 1
@@ -77,6 +79,14 @@ blockers:
         [216.5, 161.9], [216.5, 165.1], [214.9, 168.4], [214.5, 169.6], [211, 168.9], [207.3, 169.5], [206.1, 166.4], [207, 163.2],
         [207, 160], [206.6, 156.8], [204.8, 153.6], [206.1, 150.4], [206.2, 147.2], [207.6, 144], [206.3, 140.8], [205.4, 137.6],
         [205.4, 134.4], [205.7, 131.2], [207.4, 128], [206, 124.8], [205.9, 121.6]]}
+  # 营地补缝（P2-D18，摆件实体阻挡后）：帐篷、驿棚、补给背后与木栅之间不足 2.5 米的死缝填实（营地内无 <2.5 米死缝，玩家不会卡进帐篷背后）。
+  - {id: pfill_qh_tent_sw, polygon: [[10, 18.5], [12.6, 18.5], [12.6, 22.5], [10, 22.5]]}  # 西南帐篷—西木栅
+  - {id: pfill_qh_supplies_sw, polygon: [[18, 22.4], [18.6, 22.4], [18.6, 23.1], [18, 23.1]]}  # 西南帐篷—补给接缝
+  - {id: pfill_qh_tent_nw, polygon: [[15, 46.9], [20, 46.9], [20, 48], [15, 48]]}  # 西北帐篷—北木栅
+  - {id: pfill_qh_ne_n, polygon: [[38.1, 46.4], [48, 46.4], [48, 48], [38.1, 48]]}  # 东北补给、帐篷—北木栅
+  - {id: pfill_qh_ne_e, polygon: [[46.9, 43], [48, 43], [48, 46.5], [46.9, 46.5]]}  # 东北帐篷—东木栅
+  - {id: pfill_qh_shed, polygon: [[46.4, 18.5], [48, 18.5], [48, 22.5], [46.4, 22.5]]}  # 驿棚—东木栅
+  - {id: pfill_qh_tent_shop, polygon: [[47.4, 26], [48, 26], [48, 30], [47.4, 30]]}  # 商帐—东木栅
 safe_zones:
   - {id: safe_qh, circle: {x_m: 28, y_m: 28, radius_m: 18}, projectile_rule: VOID_ON_ENTER, summon_rule: VOID_ON_ENTER,
     enter_exit_notice_key: loc.world.safe_zone.qh_camp}
@@ -236,7 +246,7 @@ markers:
   - {id: int_qh_djq101_1, marker_type: INTERACT, x_m: 36, y_m: 146, radius_m: 2.5, enabled: false}
   - {id: int_qh_djq101_2, marker_type: INTERACT, x_m: 45, y_m: 131, radius_m: 2.5, enabled: false}
   - {id: int_qh_djq101_3, marker_type: INTERACT, x_m: 27, y_m: 131, radius_m: 2.5, enabled: false}
-# 摆件（data/maps/README.md §2.6；DEC-173 总指挥 2026-12-17）：只有画面，不阻挡、不进导航网格、没有玩法意义。
+# 摆件（data/maps/README.md §2.6；DEC-173 总指挥 2026-12-17）：只有画面、没有玩法意义；营地构件按 §2.7 占地表阻挡（P2-D18），其余不阻挡。
 # 占地按 art/map_landmarks/BATCH.md 的美术规格（东×北），mirror 时两轴互换；mapbake 的 w01_props_test 检查：
 # 不压道路（石面、土路）与刷怪圈；营地件离 NPC 站位、出生点、复活点、四个路口 ≥3 米；服务 NPC 面前与驿棚门前（南侧）6×6 米空地不放东西；
 # NPC 屏幕下方（西南）3 米内不放高摆件。

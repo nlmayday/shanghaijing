@@ -60,7 +60,7 @@ func TestW02AndTown01BakeWithDistanceRules(t *testing.T) {
 		id      string
 		size    int64
 		navmesh int64
-	}{{"w02", 220_000, 1}, {"town01", 160_000, 2}} {
+	}{{"w02", 220_000, 1}, {"town01", 160_000, 3}} {
 		b := bakeRepoMap(t, c.id)
 		if b.MapID != c.id || b.Navmesh != c.navmesh {
 			t.Errorf("%s: map_id %q navmesh %d, want %d", c.id, b.MapID, b.Navmesh, c.navmesh)
