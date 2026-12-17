@@ -237,7 +237,7 @@ func TestW01HasTheWhiteBoxObjects(t *testing.T) {
 			have[x.ID] = true
 		}
 	}
-	for _, id := range []string{"safe_qh", "spawn_qh", "respawn_qh", "sp_qh_a", "sp_qh_b", "sp_qh_c",
+	for _, id := range []string{"safe_qh", "spawn_qh", "qh_arr_sh", "respawn_qh", "sp_qh_a", "sp_qh_b", "sp_qh_c",
 		"blk_qh_1", "blk_qh_2", "blk_qh_3", "blk_qh_4", "blk_qh_5",
 		"loop_qh_grass", "loop_qh_fox", "loop_qh_shrine", "gate_qh_city", "gate_qh_bs",
 		"el_qh_1", "el_qh_2", "rare_qh_m106", "boss_qh", "cave_qh_moon", "ex_qh_1", "ex_qh_2", "ex_qh_3", "dj_qh"} {

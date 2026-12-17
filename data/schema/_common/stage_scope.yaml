@@ -17,7 +17,8 @@ maps:
     # 2026-12-16 DEC-173（总指挥）：两个区域出口启用、东侧水道口加落点 qh_arr_bs、精英点 EL-QH-1 三个刷怪点（不是几何，navmesh_version 不变）；用户批准更新哈希。
     # 2026-12-17 DEC-173（总指挥）：摆件 props、三处路途地标 art_id、NPC 朝向改朝镜头一侧（不是几何，navmesh_version 不变）；用户 2026-12-17 批准更新哈希。
     # 2026-12-17 P2-D18（总指挥裁定）：营地木栅、帐篷、驿棚、补给、火塘按 data/maps/prop_footprints.yaml 变成实体阻挡，加 7 块营地补缝阻挡（几何变了，navmesh_version 2→3）。用户 2026-12-17 批准哈希与 navmesh_version 2→3。
-    bake_content_hash: 3c2b9b8c116543469f536b4d23be60d52e16f0a770a65737ad596f52729e4a44
+    # 2026-12-17 ISS-313（总指挥）：西北驿路口加山海城来的落点 qh_arr_sh（不是几何，navmesh_version 不变）；更新哈希待用户批准。
+    bake_content_hash: e97291012e7475ccafc9c7c569d958f9bae212d8b38930b025b5a1dfcd43a5ae
   # DEC-173（总指挥 2026-12-16）：黑水泽 w02、山海城 town01 白盒；用户 2026-12-16 批准哈希。
   - id: w02
     navmesh_version: 1

@@ -14,7 +14,7 @@ import (
 )
 
 // 开发机 6b51d41e 试玩报告（2026-12-17）：山海城东南门 gate_sh_qh 走进去后切到青丘外围，客户端显示的
-// 位置仍是门口坐标 (149.65, 20.35)，应为 portal_sh_qh 的落点 spawn_qh。用仓库的正式地图与配置
+// 位置仍是门口坐标 (149.65, 20.35)，应为 portal_sh_qh 的落点（原为 spawn_qh，ISS-313 后是西北驿路口内的 qh_arr_sh）。用仓库的正式地图与配置
 // 逐个走六个区域出口，断言落点在服务端实体、MAP_CHANGE 快照的 self.position 和存档三处都是
 // 出口配置的 arrival_point_id。
 
@@ -24,7 +24,7 @@ type gateCase struct {
 }
 
 var formalGates = []gateCase{
-	{"portal_sh_qh", "gate_sh_qh", "spawn_qh", "town01", "w01"},
+	{"portal_sh_qh", "gate_sh_qh", "qh_arr_sh", "town01", "w01"},
 	{"portal_qh_city", "gate_qh_city", "town_arr_qh", "w01", "town01"},
 	{"portal_qh_bs", "gate_qh_bs", "bs_arr_qh", "w01", "w02"},
 	{"portal_bs_qh", "gate_bs_qh", "qh_arr_bs", "w02", "w01"},
@@ -115,6 +115,12 @@ func TestFormalGatesLandAtTheArrivalPoint(t *testing.T) {
 			if !ok || st.Map != c.to || int64(st.PosXMM) != want.Center.X || int64(st.PosYMM) != want.Center.Y {
 				t.Errorf("saved %s (%d,%d), want %s %v", st.Map, st.PosXMM, st.PosYMM, c.to, want.Center)
 			}
+			// The landing is outside every gate circle of the destination:
+			// standing there for a second does not cross back.
+			r.settle(20)
+			if m := r.mapOf(9); m != c.to {
+				t.Errorf("1 s after landing at %s the character is on %s, want %s", c.arrival, m, c.to)
+			}
 			calls := r.reloc.list()
 			if len(calls) != 1 || calls[0].PortalID != c.portal || int64(calls[0].PosXMM) != want.Center.X || int64(calls[0].PosYMM) != want.Center.Y {
 				t.Errorf("position transactions %+v", calls)
@@ -142,7 +148,7 @@ func TestStaleClickToMoveAfterGateDoesNotWalkOnTheNewMap(t *testing.T) {
 	_, maps := regionRuntime(t)
 	town, w01 := maps["town01"], maps["w01"]
 	start, _ := town.SpawnPoint("town_arr_qh")
-	land, _ := w01.SpawnPoint("spawn_qh")
+	land, _ := w01.SpawnPoint("qh_arr_sh")
 	end := geom.Pt{X: 149_650, Y: 20_350}
 	r := regionHarness(t, "town01", start.Center)
 	var seq uint32
@@ -197,7 +203,7 @@ func TestNewSessionWalksAfterTheGate(t *testing.T) {
 	_, maps := regionRuntime(t)
 	town, w01 := maps["town01"], maps["w01"]
 	gate, _ := town.Marker("gate_sh_qh")
-	land, _ := w01.SpawnPoint("spawn_qh")
+	land, _ := w01.SpawnPoint("qh_arr_sh")
 	r := regionHarness(t, "town01", town.SpawnPoints()[0].Center)
 	r.placeAt("town01", 9, gate.Center)
 	if !r.waitMap(9, "w01", 400) {

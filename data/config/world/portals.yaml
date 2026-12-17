@@ -24,7 +24,7 @@ rows:
 - {id: portal_bs_qh, display_name_key: loc.world.portal.bs_qh, portal_id: portal_bs_qh, map_id: w02, gate_marker_id: gate_bs_qh, destination_map_id: w01, arrival_point_id: qh_arr_bs, blocked_states: [IN_COMBAT]}
 # 黑水泽 → 山海城：落东门内 10 米（安全区内）。
 - {id: portal_bs_city, display_name_key: loc.world.portal.bs_city, portal_id: portal_bs_city, map_id: w02, gate_marker_id: gate_bs_city, destination_map_id: town01, arrival_point_id: town_arr_bs, blocked_states: [IN_COMBAT]}
-# 山海城 → 青丘外围：同 portal_bs_qh，w01 西北驿路口 gate_qh_city (14,38) 旁没有专用落点，占位落青丘驿出生点 spawn_qh（离出口圈 11 米）。
-- {id: portal_sh_qh, display_name_key: loc.world.portal.sh_qh, portal_id: portal_sh_qh, map_id: town01, gate_marker_id: gate_sh_qh, destination_map_id: w01, arrival_point_id: spawn_qh, blocked_states: [IN_COMBAT]}
+# 山海城 → 青丘外围：落 w01 西北驿路口 gate_qh_city (14,38) 南侧木栅内的 qh_arr_sh（ISS-313，总指挥 2026-12-17；原占位落出生点 spawn_qh）。
+- {id: portal_sh_qh, display_name_key: loc.world.portal.sh_qh, portal_id: portal_sh_qh, map_id: town01, gate_marker_id: gate_sh_qh, destination_map_id: w01, arrival_point_id: qh_arr_sh, blocked_states: [IN_COMBAT]}
 # 山海城 → 黑水泽：落泽畔寨西北驿路口内（安全区内）。
 - {id: portal_sh_bs, display_name_key: loc.world.portal.sh_bs, portal_id: portal_sh_bs, map_id: town01, gate_marker_id: gate_sh_bs, destination_map_id: w02, arrival_point_id: bs_arr_city, blocked_states: [IN_COMBAT]}
