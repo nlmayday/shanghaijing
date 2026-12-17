@@ -50,6 +50,7 @@ type Map struct {
 	nameKeys       []NameKey
 	hazards        []NameKey
 	artIDs         []NameKey
+	propArtIDs     []NameKey
 	safe           []area
 }
 
@@ -116,6 +117,11 @@ func (m *Map) RespawnNameKeys() []NameKey { return m.nameKeys }
 // MarkerArtIDs lists the art_id of every marker that has one, in source
 // order; NameKey.Key holds the resource ID and ID the marker ID.
 func (m *Map) MarkerArtIDs() []NameKey { return m.artIDs }
+
+// PropArtIDs lists the art_id and corner_art_id of every prop
+// (data/maps/README.md §2.6), in source order; NameKey.Key holds the
+// resource ID, ID the prop ID and Path names the field.
+func (m *Map) PropArtIDs() []NameKey { return m.propArtIDs }
 
 // Kind returns the object kind of an ID (data/maps/README.md §2.4).
 func (m *Map) Kind(id string) (string, bool) {
@@ -207,7 +213,8 @@ func loadOne(reg *schema.Registry, dir, name string) (*Map, []schema.Issue) {
 
 // sections are the object lists of a map source and their kinds
 // (data/maps/README.md §2.4); markers take markers/<marker_type>.
-var sections = []string{"blockers", "safe_zones", "spawn_points", "respawn_points", "spawn_circles", "routes", "camera_zones", "markers", "slow_zones"}
+var sections = []string{"blockers", "safe_zones", "spawn_points", "respawn_points", "spawn_circles", "routes", "camera_zones", "markers", "slow_zones",
+	"props"}
 
 // pointSections hold point-like objects (x_m, y_m, radius_m).
 var pointSections = map[string]bool{"spawn_points": true, "respawn_points": true, "spawn_circles": true, "markers": true}
@@ -236,6 +243,9 @@ func index(root map[string]any, file string) *Map {
 			if a, ok := o["art_id"].(string); ok && sec == "markers" {
 				m.artIDs = append(m.artIDs, NameKey{ID: id, Path: fmt.Sprintf("/markers/%d/art_id", i), Key: a})
 			}
+			if sec == "props" {
+				m.indexPropArt(o, id, i)
+			}
 			if _, dup := m.kinds[id]; !dup {
 				m.kinds[id] = kindOf(sec, o)
 			}
@@ -248,6 +258,14 @@ func index(root map[string]any, file string) *Map {
 		}
 	}
 	return m
+}
+
+func (m *Map) indexPropArt(o map[string]any, id string, i int) {
+	for _, field := range []string{"art_id", "corner_art_id"} {
+		if a, ok := o[field].(string); ok {
+			m.propArtIDs = append(m.propArtIDs, NameKey{ID: id, Path: fmt.Sprintf("/props/%d/%s", i, field), Key: a})
+		}
+	}
 }
 
 func kindOf(section string, o map[string]any) string {

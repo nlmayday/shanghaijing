@@ -15,6 +15,8 @@ maps:
     # 2026-12-15 ISS-305④ 三个普通带各加 18 个固定刷怪点、ISS-304 开发练功点挪出安全区 18 米（刷怪圆不是阻挡几何，navmesh_version 不变）；用户批准更新哈希。
     # 2026-12-16 DEC-173 w01 布局 v2/v3：不规则阻挡、平滑道路、营地石面（几何变了，navmesh_version 1→2）；NPC 朝向、三名任务 NPC、观景/叙事/事件/劫痕标记。用户批准更新哈希与 navmesh_version。
     # 2026-12-16 DEC-173（总指挥）：两个区域出口启用、东侧水道口加落点 qh_arr_bs、精英点 EL-QH-1 三个刷怪点（不是几何，navmesh_version 不变）；用户批准更新哈希。
+    # 2026-12-17 DEC-173（总指挥）：摆件 props、三处路途地标 art_id、NPC 朝向改朝镜头一侧（不是几何，navmesh_version 不变）。
+    # 新哈希待用户批准，批准前 CFG-X-MAP-BAKE 对 w01 报哈希不符是预期的；下面仍是旧哈希。
     bake_content_hash: 6dd29a05645254e9cad95e473de9cb5bcfafb2db0f7a37cc93e37551a2b013d2
   # DEC-173（总指挥 2026-12-16）：黑水泽 w02、山海城 town01 白盒；用户 2026-12-16 批准哈希。
   - id: w02
@@ -68,6 +70,25 @@ resources:
   # w01 叙事点摆件（DEC-173 v3，markers np_qh_1、np_qh_2 的 art_id）。
   - ENV_NPQH1_DEFAULT_LANDMARK_V001
   - ENV_NPQH2_DEFAULT_LANDMARK_V002
+  # DEC-173 w01 摆件与路途地标（总指挥 2026-12-17）：地图源文件 props[].art_id 与 markers[].art_id。
+  - ENV_LMQHDUANWEI_DEFAULT_LANDMARK_V001
+  - ENV_LMQHHUOHUOLIN_DEFAULT_LANDMARK_V002
+  - ENV_LMQHLIEXI_DEFAULT_LANDMARK_V001
+  - ENV_GATEQHCITY_DEFAULT_LANDMARK_V001
+  - ENV_GATEQHBS_DEFAULT_LANDMARK_V001
+  - ENV_W01CAMP_TENTA_LANDMARK_V001
+  - ENV_W01CAMP_TENTB_LANDMARK_V001
+  - ENV_W01CAMP_SERVICESHED_LANDMARK_V001
+  - ENV_W01CAMP_FENCESTRAIGHT_LANDMARK_V001
+  - ENV_W01CAMP_FENCECORNER_LANDMARK_V001
+  - ENV_W01CAMP_CAMPFIRE_LANDMARK_V001
+  - ENV_W01CAMP_SUPPLIES_LANDMARK_V001
+  - ENV_W01SET_PINEA_LANDMARK_V001
+  - ENV_W01SET_PINEB_LANDMARK_V001
+  - ENV_W01SET_PALEGRASS_LANDMARK_V001
+  - ENV_W01SET_SCRUB_LANDMARK_V001
+  - ENV_W01SET_ROCKA_LANDMARK_V001
+  - ENV_W01SET_ROCKB_LANDMARK_V001
   # DEC-173 w02 黑水泽、town01 山海城：图集（world/maps.art_bundle_id）与地图源文件 markers[].art_id（地标、功能点、城门、营地件、摆件）。
   - ENV_W02_MARSH_ATLAS_V001
   - ENV_TOWN01_CITY_ATLAS_V001

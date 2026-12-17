@@ -2,6 +2,7 @@ package check
 
 import (
 	"fmt"
+	"path"
 	"strings"
 
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata"
@@ -56,8 +57,9 @@ func checkMapRefs(c *Context) []Finding {
 	return append(out, c.newCharacterSpawn()...)
 }
 
-// markerArtIDs checks every marker's art_id against the asset manifest's
-// resource IDs. Without a catalog (no -text) nothing is checked.
+// markerArtIDs checks every marker's art_id and every prop's art_id and
+// corner_art_id against the asset manifest's resource IDs. Without a
+// catalog (no -text) nothing is checked.
 func (c *Context) markerArtIDs() []Finding {
 	if c.Text == nil || c.Text.Resources == nil {
 		return nil
@@ -69,6 +71,13 @@ func (c *Context) markerArtIDs() []Finding {
 			if !c.Text.Resources[a.Key] {
 				out = append(out, Finding{Check: ExtraMapRefs, File: m.File, Row: a.ID, Path: a.Path, Blocking: true,
 					Message: fmt.Sprintf("marker %s art_id %s not in the asset manifest", a.ID, a.Key)})
+			}
+		}
+		for _, a := range m.PropArtIDs() {
+			if !c.Text.Resources[a.Key] {
+				field := path.Base(a.Path)
+				out = append(out, Finding{Check: ExtraMapRefs, File: m.File, Row: a.ID, Path: a.Path, Blocking: true,
+					Message: fmt.Sprintf("prop %s %s %s not in the asset manifest", a.ID, field, a.Key)})
 			}
 		}
 	}

@@ -55,6 +55,7 @@ YAML 写法限制与配置文件相同（`data/README.md`§3：一个文档、�
 | `spawn_circles` | 是 | 刷新池圆（L3），`world/spawn_groups.points` 引用它 |
 | `routes` | 是 | 路线折线 |
 | `markers` | 否 | 其他点位：出口、撤离点、精英点、妖王场地、洞天入口、渡劫台、地标、NPC 站位、交互点 |
+| `props` | 否 | 摆件（第 2.6 节）：只有画面，不阻挡、不进导航网格 |
 | `probe_segments` | 否 | 手选探针线段（第 5.1 节，DEC-2026-111①）：每项 `{name, a, b}`，`name` 写法同对象 ID、在本列表内唯一（不与对象 ID 共用命名空间），`a`、`b` 是两端点 `[x, y]`（米）。只写端点，`blocked` 由烘焙工具算 |
 
 没有的对象写空列表。表里没列的键一律拒绝。
@@ -78,13 +79,13 @@ YAML 写法限制与配置文件相同（`data/README.md`§3：一个文档、�
 
 ### 2.4 类型名
 
-跨表校验和烘焙产物用列表名作对象类型：`blockers`、`safe_zones`、`spawn_points`、`respawn_points`、`spawn_circles`、`routes`、`camera_zones`；`markers` 按 `marker_type` 细分为 `markers/<marker_type>`，如 `markers/EXTRACTION`。
+跨表校验和烘焙产物用列表名作对象类型：`blockers`、`safe_zones`、`spawn_points`、`respawn_points`、`spawn_circles`、`routes`、`camera_zones`、`props`；`markers` 按 `marker_type` 细分为 `markers/<marker_type>`，如 `markers/EXTRACTION`。
 
 ### 2.5 data-check 检查什么
 
 `make data-check`（`shj-cfg check`）对每个 `data/maps/*/map.yaml`：
 
-1. 通过 Schema（必填、类型、多余键、坐标精度、`camera_zoom ≥ 0.6`、`ground` 的材质枚举与 `width_m > 0`）；
+1. 通过 Schema（必填、类型、多余键、坐标精度、`camera_zoom ≥ 0.6`、`ground` 的材质枚举与 `width_m > 0`、`props` 的单件与成排二选一、`spacing_m > 0`）；
 2. `map_id` 等于目录名；
 3. 对象 ID 在整张地图内唯一；
 4. 目录里有 `expected.bake.json`、`expected.probes.json` 时：其 `source_hash` 等于本源文件的哈希，`content_hash` 与文件内容一致，文件是规范 JSON（改了源文件忘了更新期望文件即失败）。
@@ -107,6 +108,41 @@ YAML 写法限制与配置文件相同（`data/README.md`§3：一个文档、�
 | `MAP-EXTRACT-WALK` | 每个启用刷新圆圆心到最近的启用撤离点的步行时间不超过上限 | `map_rules.pool_to_extraction_walk_max_ms`（`02_requirements/09`§3.1） |
 
 步行时间在导航网格上量：与可达性同一套走法，正交一步 500 毫米、斜走一步 707 毫米，格心到格心；步行距离（毫米）×1000 ≤ 上限（毫秒）× `CLASS-BASE-STATS-V1.base_move_speed_mm_s` 即通过。地图没有启用的刷新圆（或撤离点）时，对应规则无可量之物，不报。
+
+### 2.6 摆件 `props`（DEC-173，D 线 2026-12-17 合同）
+
+摆件是只为画面摆的美术件：帐篷、木栅、松树、岩石、草丛、出口门等。它们**不阻挡、不进导航网格、不参加任何检查和玩法**（占地检查、距离规则、探针都不读它），服务端加载烘焙产物时可以忽略。要阻挡就另画 `blockers`，要玩法就用 `markers`。W02、山海城里用 `markers` 加 `enabled: false` 记的 `deco_*` 摆件维持原样，新摆件一律写 `props`。
+
+```yaml
+props:
+  # 单件
+  - {id: qh_tent_ne, art_id: ENV_W01CAMP_TENTA_LANDMARK_V001, x_m: 44, y_m: 45}
+  # 可选 mirror: true：图片水平镜像
+  - {id: qh_gate_city, art_id: ENV_GATEQHCITY_DEFAULT_LANDMARK_V001, x_m: 14, y_m: 38, mirror: true}
+  # 成排：沿折线等距摆（木栅、一排芦苇……）
+  - {id: qh_fence_nw, art_id: ENV_W01CAMP_FENCESTRAIGHT_LANDMARK_V001, along: [[10, 44], [10, 48], [26, 48]], spacing_m: 4,
+     corner_art_id: ENV_W01CAMP_FENCECORNER_LANDMARK_V001}
+```
+
+| 字段 | 说明 |
+|---|---|
+| `id` | 对象 ID，与其他对象共用地图内的 ID 空间（第 2.3 节） |
+| `art_id` | 资源 ID；`make data-check` 在有资源清单时核对它在清单里（CFG-X-MAP-REFS），`make assets` 把它收进资源包 |
+| `x_m`、`y_m` | 单件的位置（脚底锚点对应的世界坐标），与 `along` 二选一 |
+| `mirror` | 可选，只用于单件：`true` 时图片水平镜像，默认 `false` |
+| `along` | 成排的折线，至少 2 个点，与 `x_m`、`y_m` 二选一 |
+| `spacing_m` | 成排必填，`> 0`：相邻两件的间距 |
+| `corner_art_id` | 可选，只用于成排：每个中间顶点放一件转角件 |
+
+成排的展开规则（烘焙工具做，客户端只读展开结果）：
+
+1. 折线总长 `L`（各段长度取整到毫米后相加），放 `floor(L / spacing)` 件，第 `k` 件（从 0 数）在弧长 `(k + ½) × spacing` 处，也就是从起点半个间距开始，每件都整个落在折线上。坐标按段内线性插值，四舍五入到毫米。
+2. 一件所在的那段主要是南北走向（`|Δy| > |Δx|`）时自动 `mirror: true`，主要是东西走向（含正好 45°）时 `mirror: false`。
+3. 写了 `corner_art_id` 时每个中间顶点放一件转角件，`mirror: false`。
+4. 展开后的 ID 是 `<id>#<n>`，`n` 从 1 起，按弧长顺序编号，转角件和直段件一起编（同一弧长直段件在前）。
+5. 展开不出一件（折线比一个间距还短）是错误。
+
+镜像规则的依据（`docs/architecture/world-projection.md` §2）：屏幕 x = (x − y) × 30、屏幕 y = −(x + y) × 15，向东一米在屏幕上是右上 (30, −15)，向北一米是左上 (−30, −15)，两者正好互为水平镜像。所以按东西轴画的直段图水平镜像后就沿南北走向，不用另画一张；同理，按东西轴画的门（如 `ENV_GATEQHCITY…` 占地 7.2×2.4，门道南北向）镜像后门道变东西向。代价是光照方向跟着镜像（左上光变右上光），细长件看不出来，体量大的件要另画南北版本时用新的资源 ID。斜着走的段（不是正东西、正南北）没有对应的图，展开时按主方向取镜像，摆木栅这类件请把折线画成东西、南北的直角折线。
 
 ## 3. 场景镜头系数
 
@@ -162,9 +198,10 @@ ground:
 | `spawn_circles[]` | `{id, x_mm, y_mm, radius_mm, enabled}` |
 | `routes[]` | `{id, route_type, enabled, points_mm: [[x, y], …]}` |
 | `markers[]` | `{id, marker_type, enabled, x_mm, y_mm, radius_mm}`；源文件写了 `art_id` 时多一个 `art_id`（字符串），没写则没有该键；写了 `facing_deg` 时多一个 `facing_deg`（整数度），没写则没有该键 |
+| `props[]` | 可选：源文件有摆件才有。展开后的每一件 `{id, art_id, x_mm, y_mm, mirror}`（第 2.6 节），单件的 `id` 照抄，成排的是 `<id>#<n>`；按源 `id`（字节序）再按件号 `n` 排序，与源文件里的顺序无关。只供客户端画，服务端可以忽略 |
 | `content_hash` | 去掉 `content_hash` 键后整份产物的规范 JSON 的 SHA-256 |
 
-- 所有列表保持源文件里的顺序；`enabled` 一律写出（默认 `true`）。
+- 除 `props` 外，所有列表保持源文件里的顺序；`enabled` 一律写出（默认 `true`）。
 - 所有多边形（`polygon_mm` 和阻挡）都转成逆时针：源文件是顺时针时保留首顶点、其余顶点倒序。
 - 米换毫米是十进制精确换算（`3.5` → `3500`），不经浮点。
 - 加载时必须重算 `content_hash`，并在能拿到源文件时（开发环境、测试、data-check）核对 `source_hash`；任一不符拒绝加载，不退回旧产物（P1-A02）。

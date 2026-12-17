@@ -140,6 +140,7 @@ type Map struct {
 	SpawnCircles   []SpawnCircle
 	Routes         []Route
 	Markers        []Marker
+	Props          []Prop        // expanded decorative pieces (never block)
 	ProbeSegments  []SegmentSpec // hand-picked probe segments (README §5.1)
 }
 
@@ -206,6 +207,7 @@ func Parse(src []byte) (*Map, error) {
 		}
 		m.Markers = append(m.Markers, mk)
 	}
+	m.Props = p.props(root)
 	for i, o := range p.list(root, "probe_segments") {
 		at := fmt.Sprintf("probe_segments[%d]", i)
 		ends := p.points([]any{o["a"], o["b"]}, at)

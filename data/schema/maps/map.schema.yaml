@@ -149,6 +149,37 @@ properties:
         # 资源须在资源清单里（CFG-X-MAP-REFS，有 -text 清单时核对）。
         art_id: {$ref: ../_common/types.schema.yaml#/$defs/resource_id}
       unevaluatedProperties: false
+  # 摆件（data/maps/README.md §2.6，DEC-173 D 线 2026-12-17）：只有画面，不阻挡、不进导航网格，没有玩法意义。
+  # 单件写 x_m、y_m（可选 mirror 水平镜像）；成排写 along（≥2 点）与 spacing_m（>0），可选 corner_art_id。二选一。
+  # id 与其他对象共用地图内的 ID 空间（CFG-X-MAP-SOURCE）；art_id、corner_art_id 须在资源清单里（CFG-X-MAP-REFS）。
+  props:
+    type: array
+    items:
+      type: object
+      required: [id, art_id]
+      properties:
+        id: {$ref: "#/$defs/id"}
+        art_id: {$ref: ../_common/types.schema.yaml#/$defs/resource_id}
+      oneOf:
+        - required: [x_m, y_m]
+          additionalProperties: false
+          properties:
+            id: true
+            art_id: true
+            x_m: {$ref: "#/$defs/coord"}
+            y_m: {$ref: "#/$defs/coord"}
+            mirror: {type: boolean}
+        - required: [along, spacing_m]
+          additionalProperties: false
+          properties:
+            id: true
+            art_id: true
+            along:
+              type: array
+              minItems: 2
+              items: {$ref: "#/$defs/vertex"}
+            spacing_m: {type: number, exclusiveMinimum: 0, multipleOf: 0.001, x-unit: m}
+            corner_art_id: {$ref: ../_common/types.schema.yaml#/$defs/resource_id}
   # 手选探针线段（data/maps/README.md §5.1，DEC-2026-111①）：名称在本列表内唯一（shj-mapbake 检查），两端点米制。
   # blocked 不写在这里，由烘焙工具按 README §4.5 算出写进 map.probes.json。
   probe_segments:

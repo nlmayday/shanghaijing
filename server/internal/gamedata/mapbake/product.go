@@ -83,6 +83,9 @@ func Product(m *Map) []byte {
 	if len(m.SlowZones) > 0 { // likewise: maps without slow zones keep their hashes (ISS-224③)
 		tree["slow_zones"] = slowZonesTree(m)
 	}
+	if len(m.Props) > 0 { // likewise: maps without props keep their hashes
+		tree["props"] = propsTree(m.Props)
+	}
 	tree["content_hash"] = gamedata.TreeHash(tree)
 	return append(gamedata.CanonicalJSON(tree), '\n')
 }

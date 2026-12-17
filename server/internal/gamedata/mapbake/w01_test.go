@@ -271,13 +271,24 @@ func TestW01HasTheWhiteBoxObjects(t *testing.T) {
 	}
 }
 
-// Landmark art (world-projection.md §4): the two Qingqiu landmarks with
-// delivered art name it in art_id and are enabled; the others have none.
+// Landmark art (world-projection.md §4): the Qingqiu landmarks with
+// delivered art name it in art_id. The moon shrine and the hunters' camp
+// are enabled; broken tail, foxfire wood and the Blackwater fissure got
+// their art on 2026-12-17 (DEC-173) but their discovery stays off; the
+// tribulation terrace has no art.
 func TestW01LandmarkArt(t *testing.T) {
 	b := bakeW01(t)
-	want := map[string]string{
-		"lm_qh_guci":    "ENV_W01MOONSHRINE_DEFAULT_LANDMARK_V001",
-		"lm_qh_lieying": "ENV_W01HUNTERCAMP_DEFAULT_LANDMARK_V001",
+	type want struct {
+		art     string
+		enabled bool
+	}
+	wants := map[string]want{
+		"lm_qh_guci":      {"ENV_W01MOONSHRINE_DEFAULT_LANDMARK_V001", true},
+		"lm_qh_lieying":   {"ENV_W01HUNTERCAMP_DEFAULT_LANDMARK_V001", true},
+		"lm_qh_duanwei":   {"ENV_LMQHDUANWEI_DEFAULT_LANDMARK_V001", false},
+		"lm_qh_huohuolin": {"ENV_LMQHHUOHUOLIN_DEFAULT_LANDMARK_V002", false},
+		"lm_qh_liexi":     {"ENV_LMQHLIEXI_DEFAULT_LANDMARK_V001", false},
+		"lm_qh_dujietai":  {"", false},
 	}
 	seen := 0
 	for _, m := range b.Markers {
@@ -285,13 +296,13 @@ func TestW01LandmarkArt(t *testing.T) {
 			continue
 		}
 		seen++
-		art, has := want[m.ID]
-		if m.ArtID != art || m.Enabled != has {
-			t.Errorf("landmark %s: art_id %q enabled %v, want %q %v", m.ID, m.ArtID, m.Enabled, art, has)
+		w := wants[m.ID]
+		if m.ArtID != w.art || m.Enabled != w.enabled {
+			t.Errorf("landmark %s: art_id %q enabled %v, want %q %v", m.ID, m.ArtID, m.Enabled, w.art, w.enabled)
 		}
 	}
-	if seen != 6 {
-		t.Errorf("%d landmarks, want 6", seen)
+	if seen != len(wants) {
+		t.Errorf("%d landmarks, want %d", seen, len(wants))
 	}
 }
 
