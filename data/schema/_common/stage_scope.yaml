@@ -24,7 +24,7 @@ maps:
   - id: town01
     navmesh_version: 2
     # 2026-12-17 P2-D17（总指挥审定）：城墙与补墙阻挡（几何变了，navmesh_version 1→2）、城市铺地材质、四个功能点挪离环街、
-    # NPC 站位与朝向、摆件改为顶层 props（原 deco_* 标记删除）。总指挥指示同提交更新哈希。
+    # NPC 站位与朝向、摆件改为顶层 props（原 deco_* 标记删除）。用户 2026-12-17 批准哈希与 navmesh_version 1→2。
     bake_content_hash: 1c7df52da2939de5d1bf585f4c7fd8541df0ad42b4bc3d1a6925ea26942f2fa9
 # 2026-12-16 总指挥：青丘妖卫 m104 进本阶段（精英点 EL-QH-1）。
 monsters: [m101, m102, m103, m104]
