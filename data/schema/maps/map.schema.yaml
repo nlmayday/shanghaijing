@@ -196,7 +196,7 @@ $defs:
   id: {type: string, pattern: "^[a-z][a-z0-9_.-]*$"}
   coord: {type: number, minimum: 0, multipleOf: 0.001, x-unit: m}
   zoom: {type: number, minimum: 0.6, multipleOf: 0.01}
-  ground_material: {enum: [grass, dirt, stone, shallow_water]}
+  ground_material: {enum: [grass, dirt, stone, shallow_water, street, plaza, courtyard, verge]}
   vertex:
     type: array
     prefixItems: [{$ref: "#/$defs/coord"}, {$ref: "#/$defs/coord"}]

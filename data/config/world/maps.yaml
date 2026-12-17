@@ -73,6 +73,6 @@ rows:
   portal_refs: [portal_sh_qh, portal_sh_bs]
   npc_refs: []
   event_refs: []
-  navmesh_version: 1
+  navmesh_version: 2
   recall_mode: IN_CITY
   art_bundle_id: ENV_TOWN01_CITY_ATLAS_V001

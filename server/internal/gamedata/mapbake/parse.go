@@ -101,7 +101,9 @@ type Marker struct {
 // material of everything the layer does not cover.
 const DefaultGround = "grass"
 
-var groundMaterials = map[string]bool{"grass": true, "dirt": true, "stone": true, "shallow_water": true}
+var groundMaterials = map[string]bool{"grass": true, "dirt": true, "stone": true, "shallow_water": true,
+	// City paving (P2-D17, ENV_TOWN01_CITY_ATLAS_V001): client-only like the rest.
+	"street": true, "plaza": true, "courtyard": true, "verge": true}
 
 // GroundArea is a material polygon of the ground layer.
 type GroundArea struct {

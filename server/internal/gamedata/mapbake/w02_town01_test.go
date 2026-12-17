@@ -57,12 +57,13 @@ func bakeRepoMap(t *testing.T, id string) baked {
 
 func TestW02AndTown01BakeWithDistanceRules(t *testing.T) {
 	for _, c := range []struct {
-		id   string
-		size int64
-	}{{"w02", 220_000}, {"town01", 160_000}} {
+		id      string
+		size    int64
+		navmesh int64
+	}{{"w02", 220_000, 1}, {"town01", 160_000, 2}} {
 		b := bakeRepoMap(t, c.id)
-		if b.MapID != c.id || b.Navmesh != 1 {
-			t.Errorf("%s: map_id %q navmesh %d", c.id, b.MapID, b.Navmesh)
+		if b.MapID != c.id || b.Navmesh != c.navmesh {
+			t.Errorf("%s: map_id %q navmesh %d, want %d", c.id, b.MapID, b.Navmesh, c.navmesh)
 		}
 		if b.SizeMM.X != c.size || b.SizeMM.Y != c.size {
 			t.Errorf("%s: size %+v, want %d mm square", c.id, b.SizeMM, c.size)

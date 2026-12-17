@@ -104,15 +104,16 @@ type baked struct {
 		Rows     int      `json:"rows"`
 		Walkable []string `json:"walkable"`
 	} `json:"grid"`
-	Zoom          float64       `json:"camera_zoom"`
-	Blockers      []bakedID     `json:"blockers"`
-	SafeZones     []bakedID     `json:"safe_zones"`
-	SpawnPoints   []bakedCircle `json:"spawn_points"`
-	RespawnPoints []bakedCircle `json:"respawn_points"`
-	SpawnCircles  []bakedCircle `json:"spawn_circles"`
-	Markers       []bakedCircle `json:"markers"`
-	Routes        []bakedID     `json:"routes"`
-	ContentHash   string        `json:"content_hash"`
+	Zoom          float64           `json:"camera_zoom"`
+	Blockers      []bakedID         `json:"blockers"`
+	SafeZones     []bakedID         `json:"safe_zones"`
+	SpawnPoints   []bakedCircle     `json:"spawn_points"`
+	RespawnPoints []bakedCircle     `json:"respawn_points"`
+	SpawnCircles  []bakedCircle     `json:"spawn_circles"`
+	Markers       []bakedCircle     `json:"markers"`
+	Routes        []bakedID         `json:"routes"`
+	Props         []json.RawMessage `json:"props"`
+	ContentHash   string            `json:"content_hash"`
 }
 
 // w01Baked caches the w01 bake: every w01 test reads the same product, and

@@ -22,8 +22,10 @@ maps:
     navmesh_version: 1
     bake_content_hash: 010343be0a7cb872e7d76f7bf9f658ba0414cdf811bd1af19c4e4649a8e56cdf
   - id: town01
-    navmesh_version: 1
-    bake_content_hash: ea75799ab44b6baaee4e938f4e087320b24aa4899a62374b17a11c12610f6ebf
+    navmesh_version: 2
+    # 2026-12-17 P2-D17（总指挥审定）：城墙与补墙阻挡（几何变了，navmesh_version 1→2）、城市铺地材质、四个功能点挪离环街、
+    # NPC 站位与朝向、摆件改为顶层 props（原 deco_* 标记删除）。总指挥指示同提交更新哈希。
+    bake_content_hash: 1c7df52da2939de5d1bf585f4c7fd8541df0ad42b4bc3d1a6925ea26942f2fa9
 # 2026-12-16 总指挥：青丘妖卫 m104 进本阶段（精英点 EL-QH-1）。
 monsters: [m101, m102, m103, m104]
 skills:
@@ -140,6 +142,10 @@ resources:
   - ENV_TOWN01SET_COURTYARDPINE_LANDMARK_V001
   - ENV_TOWN01SET_PLANTERCLUSTER_LANDMARK_V001
   - ENV_TOWN01SET_SHADETREE_LANDMARK_V001
+  # P2-D17 山海城城墙件（地图源文件 props[].art_id）。
+  - ENV_TOWN01WALL_STRAIGHT_LANDMARK_V001
+  - ENV_TOWN01WALL_CORNER_LANDMARK_V001
+  - ENV_TOWN01WALL_END_LANDMARK_V001
   - UI_SAFEZONE_DEFAULT_ICON_V001
   - UI_DEATH_DEFAULT_ICON_V001
   - UI_RESPAWN_DEFAULT_ICON_V001
