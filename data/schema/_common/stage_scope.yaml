@@ -24,7 +24,9 @@ maps:
     navmesh_version: 2
     # 2026-12-18 w02 正式摆位 v1.1（总指挥审过）：沼泽地表、深泽减速区 slow_zones、断堤 blk_bs_3 北沿拉直、泽畔寨木棚摊棚火盆与玄蛇碑成实体阻挡
     # （几何变了，navmesh_version 1→2）、摆件改为顶层 props、NPC 朝向与乌伯站位、沉舟启用。待用户批准哈希与 navmesh_version 1→2。
-    bake_content_hash: b0444fc474baa4c468b7d56641b5b3f6f4e51432ca155915536c01cd4d18b0b8
+    # 2026-12-18 w02 泽地装饰补摆（总指挥）：脚本撒点加 255 件不挡路的 bs_deco_* 摆件、城门与西侧水道口土岸路接进出口圈
+    # （摆件不挡路、地表只供客户端，阻挡与网格不变，navmesh_version 不变）。待用户批准哈希。
+    bake_content_hash: 0c82296c94419c9f77b3f741656257b3bc0a878fae477fef49ad69ff6ade0b2f
   - id: town01
     navmesh_version: 3
     # 2026-12-17 P2-D17（总指挥审定）：城墙与补墙阻挡（几何变了，navmesh_version 1→2）、城市铺地材质、四个功能点挪离环街、
