@@ -8,7 +8,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { enterAs, openDevice, ROLE_JIA, ROLE_YI, type Player } from "../p1/players";
 import { ensureAtW01Spawn } from "../p1/home";
-import { CLIFF_APPROACH, cliffEdgeX, QUIET, SPAWN } from "../p1/w01";
+import { CLIFF_APPROACH, cliffEdgeX, FAR_FROM_QUIET, QUIET, SPAWN } from "../p1/w01";
 import { corrections, holdKeys, position, settle, walkLine, walkTo, type Pos } from "../p1/world";
 import { SHOT_DIR } from "./shots";
 import { LOCAL_DIST_LAUNCH_ARGS, localDistDir } from "./local-dist";
@@ -65,6 +65,10 @@ const CLIFF_SOUTH_END_Y = 63.6;
  * 先沿崖南往东到崖东南的空地，再到 QUIET，再回出生点。
  */
 const SOUTH_CORNER_RETURN: readonly Pos[] = [{ x: 24, y: 60 }, QUIET];
+/** 西崖东面北端（blk_qh_1 折点 (20.8,98.4)，再往北崖边折向西）：贴墙往北滑越过它同样算合法结束（2026-12-18 滑到北边 (9.9,101.6) 回不来）。 */
+const CLIFF_NORTH_END_Y = 98.4;
+/** 从北角外回去：先沿崖北边外往东，再经 FAR_FROM_QUIET 与 QUIET 之间那条无阻挡的直路南下。 */
+const NORTH_CORNER_RETURN: readonly Pos[] = [{ x: 24, y: 103 }, FAR_FROM_QUIET, QUIET];
 
 interface Sample {
   readonly t: number;
@@ -154,6 +158,33 @@ function* fieldsOf(buf: Uint8Array): Generator<[number, number, number | Uint8Ar
   }
 }
 
+interface Residual {
+  readonly t: number;
+  readonly errM: number;
+  /** 乙离上一条更新到达的毫秒数（超过 YI_STALE_MS 才有）与这个采样允许的偏差。 */
+  readonly staleMs?: number;
+  readonly allowM?: number;
+}
+
+/**
+ * 甲本段的移速（米/秒）：每个 SPEED_WINDOW_MS 窗口内走过的直线距离 ÷ 时间，取 95 分位。不取最大：一次纠正回拉或服务端重启的跳点
+ * 能把最大值抬到几十米/秒，放宽陈旧采样的上限（2026-12-18 部署中途那一跑量出 34 米/秒）。
+ */
+function topSpeedMps(samples: readonly Sample[]): number {
+  const speeds: number[] = [];
+  let j = 0;
+  for (let i = 0; i < samples.length; i += 1) {
+    const a = samples[i] as Sample;
+    while (j < samples.length && (samples[j] as Sample).t - a.t < SPEED_WINDOW_MS) j += 1;
+    if (j >= samples.length) break;
+    const b = samples[j] as Sample;
+    speeds.push((Math.hypot(b.x - a.x, b.y - a.y) * 1000) / (b.t - a.t));
+  }
+  if (speeds.length === 0) return 0;
+  speeds.sort((x, y) => x - y);
+  return speeds[Math.floor((speeds.length - 1) * SPEED_PERCENTILE)] as number;
+}
+
 function envelopeTick(buf: Uint8Array): number | undefined {
   for (const [f, , v] of fieldsOf(buf)) if (f === 5 && typeof v === "number") return v;
   return undefined;
@@ -164,8 +195,19 @@ const WORLD_TICK_UPDATE_FIELD = 201;
 const TICK_MS = 50;
 /** 甲的预测每帧最多推进这么多毫秒（web/src/world/predict/predict-config.json maxStepMs）：帧间隔超过它的部分丢掉，预测落后服务端。 */
 const PREDICT_MAX_STEP_MS = 100;
-/** 乙离上一条 WorldTickUpdate 到达超过这么久就算在等迟到的包（正常间隔 p90 约 56 毫秒）。 */
+/** 乙手里最新的 tick 比按中位到达偏移该到的时刻晚了这么久，就算在等迟到的包（正常 0–50 毫秒，一个 tick 内）。 */
 const YI_STALE_MS = 65;
+/**
+ * 等迟到包的采样另有上限（总指挥 2026-12-18）：0.5 米 + 甲的移速 × 超出一个 tick（50 毫秒）的陈旧时间，包晚到能解释的偏差放过，
+ * 超出的仍算位置分歧；这类采样占比不超过 15%，超了报网络抖动、不判位置分歧。
+ */
+const STALE_BASE_M = 0.5;
+const STALE_MAX_SHARE = 0.15;
+/** 算陈旧度时本段前后各多取这么久的更新（开头的采样要有前一条可比）。 */
+const STALE_CONTEXT_MS = 1_000;
+/** 量甲移速的窗口：取本段采样里 200 毫秒内走得最远的那一段（移速随属性与增益变，不写死）。 */
+const SPEED_WINDOW_MS = 200;
+const SPEED_PERCENTILE = 0.95;
 
 function decodeMove(buf: Uint8Array, payload: number): MoveFrame {
   let envSeq: number | null = null;
@@ -407,25 +449,44 @@ async function measure(label: string, jiaName: string, act: (t0: number) => Prom
     }
     if (n > 0 && sum / n < best.meanM) best = { d, meanM: sum / n };
   }
-  // 乙在等一条迟到的 WorldTickUpdate（离上一条到达超过 YI_STALE_MS）时画面停在旧 tick，偏差随甲走动线性涨、包一到就回落：
-  // 那是乙这条连接的网络抖动，不是两边位置分歧（2026-12-18 第 2 跑 tick 20043 晚 132 毫秒，偏差冲到 0.59 米）。单独列出，不进上限。
-  const arrivals = yiFrames.filter((f) => f.field === WORLD_TICK_UPDATE_FIELD).map((f) => f.t);
-  const waitingAt = (t: number): boolean => {
-    const last = arrivals.filter((a) => a <= t).pop();
-    return last !== undefined && t - last > YI_STALE_MS;
+  // 乙手里最新那条 WorldTickUpdate 已经旧了（晚到）时画面停在旧 tick，偏差随甲走动线性涨、包一到就回落：那是乙这条连接的网络抖动，
+  // 不是两边位置分歧（2026-12-18 第 2 跑 tick 20043 晚 132 毫秒，偏差冲到 0.59 米）。陈旧度 = 采样时刻 − 乙已收到的最大 tick 按中位
+  // 到达偏移本该到达的时刻：不能用“离上一包到达多久”，晚到的包常成串一起到，到了的仍是旧 tick（同日复跑量出 0.9 米被误算成新鲜）；
+  // 偏移基准取中位数，不取最小值，开头几条特别快的包会把基准拉低、把整段都算成陈旧。
+  // 只取本段前后的更新：整个会话的到达偏移会随两台机器的时钟漂移慢慢变，拿几分钟前的包算中位数会把本段整体算偏。
+  const tickArrivals = yiFrames
+    .filter((f) => f.field === WORLD_TICK_UPDATE_FIELD && f.serverTick !== undefined && f.t >= t0 - STALE_CONTEXT_MS && f.t <= tEnd + 1_000 + STALE_CONTEXT_MS)
+    .map((f) => ({ t: f.t, tick: f.serverTick as number }));
+  const offsets = tickArrivals.map((a) => a.t - a.tick * TICK_MS).sort((a, b) => a - b);
+  const medianOffset = offsets[Math.floor(offsets.length / 2)] ?? 0;
+  const staleMsAt = (t: number): number | null => {
+    let newest: number | null = null;
+    for (const a of tickArrivals) if (a.t <= t && (newest === null || a.tick > newest)) newest = a.tick;
+    if (newest === null) return null;
+    const stale = t - (newest * TICK_MS + medianOffset);
+    return stale > YI_STALE_MS ? stale : null;
   };
+  const speedMps = topSpeedMps(mine.samples);
   const residual = seen
-    .map((s) => {
+    .map((s): Residual | null => {
       const m = seenAt(mine.samples, s.t - best.d);
-      return m === null ? null : { t: s.t - t0, errM: Math.round(Math.hypot(m.x - s.x, m.y - s.y) * 100) / 100, ...(waitingAt(s.t) ? { waiting: true } : {}) };
+      if (m === null) return null;
+      const errM = Math.round(Math.hypot(m.x - s.x, m.y - s.y) * 100) / 100;
+      const staleMs = staleMsAt(s.t);
+      return staleMs === null ? { t: s.t - t0, errM } : { t: s.t - t0, errM, staleMs, allowM: Math.round((STALE_BASE_M + (speedMps * (staleMs - TICK_MS)) / 1000) * 100) / 100 };
     })
-    .filter((r): r is { t: number; errM: number; waiting?: boolean } => r !== null);
-  const counted = residual.filter((r) => r.waiting !== true);
-  const waiting = residual.filter((r) => r.waiting === true);
+    .filter((r): r is Residual => r !== null);
+  const counted = residual.filter((r) => r.staleMs === undefined);
+  const waiting = residual.filter((r) => r.staleMs !== undefined);
   const maxResidualM = counted.length === 0 ? Number.NaN : Math.max(...counted.map((r) => r.errM));
-  if (waiting.length > 0) {
-    console.log(`[${label}] 乙等迟到更新时的采样 ${waiting.length} 个（不计入上限），其中最大偏差 ${Math.max(...waiting.map((r) => r.errM)).toFixed(2)} 米，时刻 ${waiting.slice(0, 12).map((r) => r.t).join(" ")} 毫秒`);
-  }
+  const staleShare = residual.length === 0 ? 0 : waiting.length / residual.length;
+  const staleOver = waiting.filter((r) => r.errM > (r.allowM ?? STALE_BASE_M));
+  console.log(
+    `[${label}] 乙等迟到更新的采样 ${waiting.length}/${residual.length}（${(staleShare * 100).toFixed(1)}%，上限 ${STALE_MAX_SHARE * 100}%），甲移速 ${speedMps.toFixed(2)} 米/秒；` +
+      `超出“0.5 米 + 移速 × 超出 50 毫秒的陈旧时间”的 ${staleOver.length} 个${staleOver.slice(0, 6).map((r) => ` ${r.t}ms ${r.errM}>${r.allowM}`).join("")}`,
+  );
+  expect.soft(staleShare, `网络抖动：乙等迟到更新的采样占 ${(staleShare * 100).toFixed(1)}%，超过 ${STALE_MAX_SHARE * 100}%（这是网络问题，不是位置分歧）`).toBeLessThanOrEqual(STALE_MAX_SHARE);
+  expect.soft(staleOver, "乙等迟到更新时的偏差超出包晚到能解释的范围（0.5 米 + 移速 × 超出 50 毫秒的陈旧时间）").toEqual([]);
   const moveOut = frames.filter((f) => f.dir === "out").map((f) => f.t);
   const gaps = moveOut.slice(1).map((t, i) => t - (moveOut[i] as number));
   console.log(`[${label}] 乙所见相对甲预测的时差约 ${best.d} 毫秒（负值为乙领先）；扣掉后平均偏差 ${best.meanM.toFixed(2)} 米，最大 ${maxResidualM.toFixed(2)} 米`);
@@ -450,7 +511,7 @@ async function measure(label: string, jiaName: string, act: (t0: number) => Prom
   const gapsIn = ups.slice(1).map((f, i) => f.t - (ups[i] as Frame).t);
   console.log(`[${label}] 乙收更新 ${ups.length} 条，到达间隔 ${spread(gapsIn)}；时钟偏移样本（相对最小值）${spread(rel)}；相邻跳 40 毫秒以上 ${jumps.length} 次：${jumps.slice(0, 20).map((x) => `${x.t}ms${x.d > 0 ? "+" : ""}${x.d}`).join(" ") || "无"}`);
   const yiUpdates = ups.map((f, i) => ({ t: f.t - t0, tick: f.serverTick, offsetMs: rel[i] }));
-  const report = { label, t0, jiaName, watcher, farthestM, seenGaps, mineGaps, lagMs: best.d, lagMaxMs: LAG_MAX_MS, turns, stalls, lostMs, yiUpdates, observerDelayMs: best.d, residual, corrections: fixes, sends, rows, keys: mine.keys.map((k) => ({ ...k, t: k.t - t0 })), frames: frames.map((f) => ({ ...f, t: f.t - t0 })) };
+  const report = { label, t0, jiaName, watcher, farthestM, seenGaps, mineGaps, lagMs: best.d, lagMaxMs: LAG_MAX_MS, turns, stalls, lostMs, yiUpdates, observerDelayMs: best.d, residual, staleShare, staleOver, speedMps, corrections: fixes, sends, rows, keys: mine.keys.map((k) => ({ ...k, t: k.t - t0 })), frames: frames.map((f) => ({ ...f, t: f.t - t0 })) };
   mkdirSync(SHOT_DIR, { recursive: true });
   writeFileSync(`${SHOT_DIR}diag-drift-${label}.json`, JSON.stringify(report, null, 1));
   console.log(`[${label}] 纠正：${JSON.stringify(fixes)}`);
@@ -494,22 +555,23 @@ test("DRIFT 诊断：甲斜着推西崖墙 20 秒（沿墙滑、正撞、来回�
   test.setTimeout(180_000);
   await walkTo(yi.page, WALL_WATCH, { arriveM: 2, timeoutMs: 120_000 });
   await walkTo(jia.page, CLIFF_APPROACH, { arriveM: 1.5 });
-  let pastSouthEnd = false;
+  let pastEnd: readonly Pos[] | null = null;
   const { fixes, maxResidualM } = await measure("wall", await jiaNameOf(), async (t0) => {
     for (let i = 0; Date.now() < t0 + WALK_MS; i += 1) {
       const seg = WALL_PUSH[i % WALL_PUSH.length] as (typeof WALL_PUSH)[number];
       await holdKeys(jia.page, seg.keys, seg.ms);
       const at = await position(jia.page);
-      if (at.y < CLIFF_SOUTH_END_Y) {
-        pastSouthEnd = true;
-        console.log(`[wall] 第 ${Date.now() - t0} 毫秒贴墙滑出南角到 ${at.x.toFixed(2)},${at.y.toFixed(2)}，合法结束推墙段`);
+      if (at.y < CLIFF_SOUTH_END_Y || at.y > CLIFF_NORTH_END_Y) {
+        const south = at.y < CLIFF_SOUTH_END_Y;
+        pastEnd = south ? SOUTH_CORNER_RETURN : NORTH_CORNER_RETURN;
+        console.log(`[wall] 第 ${Date.now() - t0} 毫秒贴墙滑出${south ? "南" : "北"}角到 ${at.x.toFixed(2)},${at.y.toFixed(2)}，合法结束推墙段`);
         break;
       }
     }
   });
   const p = await position(jia.page);
   console.log(`[wall] 结束位置 ${p.x.toFixed(2)},${p.y.toFixed(2)}；西崖东边此处 x=${cliffEdgeX(p.y).toFixed(2)}`);
-  if (pastSouthEnd) for (const q of SOUTH_CORNER_RETURN) await walkLine(jia.page, q, { arriveM: 2 });
+  for (const q of pastEnd ?? []) await walkLine(jia.page, q, { arriveM: 2 });
   expect.soft(fixes, "斜推墙 20 秒没有位置纠正").toEqual([]);
   expect.soft(maxResidualM, "扣掉乙的显示延迟后偏差不超过 0.5 米").toBeLessThanOrEqual(0.5);
   await walkTo(jia.page, SPAWN, { arriveM: 2 });
