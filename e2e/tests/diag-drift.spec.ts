@@ -116,6 +116,16 @@ function watchFrames(page: Page): { t: number; dir: "out" | "in"; field: number 
 const GAP_MS = 200;
 /** 固定时差的搜索范围（毫秒，两个方向）。 */
 const DELAY_SEARCH_MS = 500;
+/**
+ * 最优时差本身的上限（总指挥 2026-12-18）：双向搜时差不能变相放宽，±500 毫秒在 4.5 米/秒下能吞掉 2.25 米真偏差。
+ * 超过就单独报“时差异常”（哪一侧领先、多少毫秒），不算进位置偏差、也不判过。
+ */
+const LAG_MAX_MS = 200;
+
+/** 时差的说法：正值乙所见落后甲预测，负值乙领先。 */
+function lagText(d: number): string {
+  return d === 0 ? "两边同步" : d > 0 ? `乙所见落后甲预测 ${d} 毫秒` : `乙所见领先甲预测 ${-d} 毫秒`;
+}
 /** 乙站的位置离甲不超过它（40 米可见范围留 10 米余量，总指挥 2026-12-18）。 */
 const WATCH_MAX_M = 30;
 
@@ -235,12 +245,14 @@ async function measure(label: string, jiaName: string, act: (t0: number) => Prom
   const gaps = moveOut.slice(1).map((t, i) => t - (moveOut[i] as number));
   console.log(`[${label}] 乙所见相对甲预测的时差约 ${best.d} 毫秒（负值为乙领先）；扣掉后平均偏差 ${best.meanM.toFixed(2)} 米，最大 ${maxResidualM.toFixed(2)} 米`);
   console.log(`[${label}] 甲发出帧 ${moveOut.length} 条，间隔 p50 ${[...gaps].sort((a, b) => a - b)[Math.floor(gaps.length / 2)] ?? "-"} 毫秒，最短 ${Math.min(...gaps)} 毫秒`);
-  const report = { label, t0, jiaName, watcher, farthestM, seenGaps, mineGaps, observerDelayMs: best.d, residual, corrections: fixes, rows, keys: mine.keys.map((k) => ({ ...k, t: k.t - t0 })), frames: frames.map((f) => ({ ...f, t: f.t - t0 })) };
+  const report = { label, t0, jiaName, watcher, farthestM, seenGaps, mineGaps, lagMs: best.d, lagMaxMs: LAG_MAX_MS, observerDelayMs: best.d, residual, corrections: fixes, rows, keys: mine.keys.map((k) => ({ ...k, t: k.t - t0 })), frames: frames.map((f) => ({ ...f, t: f.t - t0 })) };
   mkdirSync(SHOT_DIR, { recursive: true });
   writeFileSync(`${SHOT_DIR}diag-drift-${label}.json`, JSON.stringify(report, null, 1));
   console.log(`[${label}] 纠正：${JSON.stringify(fixes)}`);
   console.log(`[${label}] 偏差（每 250 毫秒，米）：${rows.map((r) => `${(r.t / 1000).toFixed(2)}s:${r.errM ?? "-"}`).join(" ")}`);
   expect.soft(farthestM, `甲离乙不超过 ${WATCH_MAX_M} 米（场景前提：乙一直看得见甲）`).toBeLessThanOrEqual(WATCH_MAX_M);
+  console.log(`[${label}] 时差 lag=${best.d} 毫秒（${lagText(best.d)}；上限 ±${LAG_MAX_MS}）`);
+  expect.soft(Math.abs(best.d), `时差异常：${lagText(best.d)}，超过 ${LAG_MAX_MS} 毫秒（位置偏差是扣掉这段时差后算的，这一项单独看）`).toBeLessThanOrEqual(LAG_MAX_MS);
   return { fixes, maxResidualM };
 }
 
