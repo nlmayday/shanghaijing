@@ -9,7 +9,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { enterAs, openDevice, ROLE_JIA, ROLE_YI, type Player } from "../p1/players";
 import { ensureAtW01Spawn } from "../p1/home";
 import { CLIFF_APPROACH, cliffEdgeX, SPAWN } from "../p1/w01";
-import { corrections, holdKeys, position, walkTo, type Pos } from "../p1/world";
+import { corrections, holdKeys, position, settle, walkTo, type Pos } from "../p1/world";
 import { SHOT_DIR } from "./shots";
 import { webBaseURL } from "./targets";
 
@@ -114,6 +114,8 @@ function watchFrames(page: Page): { t: number; dir: "out" | "in"; field: number 
  * 甲走出乙的视野后乙那边没有采样，插出来的“服务端位置”是一条慢慢挪的直线（2026-12-18 西崖那次误判成服务端每秒只挪 0.8 米）。
  */
 const GAP_MS = 200;
+/** 固定时差的搜索范围（毫秒，两个方向）。 */
+const DELAY_SEARCH_MS = 500;
 /** 乙站的位置离甲不超过它（40 米可见范围留 10 米余量，总指挥 2026-12-18）。 */
 const WATCH_MAX_M = 30;
 
@@ -169,7 +171,19 @@ test.afterAll(async () => {
 });
 
 /** 一段采样：act 期间甲本地预测与乙所见逐帧记录，算乙的显示延迟、扣掉后的剩余偏差和纠正，写 reports/e2e/diag-drift-<label>.json。 */
+/** 甲停稳、乙看到的甲与甲的本地预测重合（0.1 米内）再开始量：免得把走到起点那一下的余波算进去（2026-12-18 西崖段开头 100 毫秒 1.7 米）。 */
+async function settleBoth(jiaName: string): Promise<void> {
+  await settle(jia.page);
+  const gap = async (): Promise<number> => {
+    const mine = await jia.page.evaluate(() => (window as unknown as { __shjDebug?: { predicted(): { x: number; y: number } | null } }).__shjDebug?.predicted() ?? null);
+    const seen = await yi.page.evaluate((n) => (window as unknown as { __shjDebug?: { entities(): { name: string; kind: string; x: number; y: number }[] } }).__shjDebug?.entities().find((e) => e.kind === "player" && e.name === n) ?? null, jiaName);
+    return mine === null || seen === null ? Number.POSITIVE_INFINITY : Math.hypot(mine.x - seen.x, mine.y - seen.y);
+  };
+  await expect.poll(gap, { timeout: 10_000, message: "开始量之前乙看到的甲与甲的预测应重合" }).toBeLessThanOrEqual(0.1);
+}
+
 async function measure(label: string, jiaName: string, act: (t0: number) => Promise<void>): Promise<{ fixes: readonly unknown[]; maxResidualM: number }> {
+  await settleBoth(jiaName);
   frames.length = 0;
   const before = (await corrections(jia.page)).length;
   const t0 = Date.now();
@@ -195,9 +209,11 @@ async function measure(label: string, jiaName: string, act: (t0: number) => Prom
     const s = seenAt(seen, t);
     rows.push({ t: t - t0, mine: m, seen: s, errM: s === null ? null : Math.round(Math.hypot(m.x - s.x, m.y - s.y) * 100) / 100 });
   }
-  // 乙的显示延迟：在 0–500 毫秒里找让“甲 t−d 时刻的预测”与“乙 t 时刻看到的”最接近的 d，扣掉这段固定滞后后看剩余偏差。
+  // 乙所见与甲预测的固定时差：在 −500…500 毫秒里找让“甲 t−d 时刻的预测”与“乙 t 时刻看到的”最接近的 d，扣掉后看剩余偏差。
+  // 负值是乙看到的权威位置领先甲的本地预测（2026-12-18 西崖段：移动中乙一直领先约 190 毫秒，偏差随速度成比例、停下归零、
+  // 没有纠正；原先只搜 0–500 毫秒，最优卡在 0，这段时差全被算成了偏差）。
   let best = { d: 0, meanM: Number.POSITIVE_INFINITY };
-  for (let d = 0; d <= 500; d += 10) {
+  for (let d = -DELAY_SEARCH_MS; d <= DELAY_SEARCH_MS; d += 10) {
     let sum = 0;
     let n = 0;
     for (const s of seen) {
@@ -217,7 +233,7 @@ async function measure(label: string, jiaName: string, act: (t0: number) => Prom
   const maxResidualM = residual.length === 0 ? Number.NaN : Math.max(...residual.map((r) => r.errM));
   const moveOut = frames.filter((f) => f.dir === "out").map((f) => f.t);
   const gaps = moveOut.slice(1).map((t, i) => t - (moveOut[i] as number));
-  console.log(`[${label}] 乙的显示延迟约 ${best.d} 毫秒；扣掉后平均偏差 ${best.meanM.toFixed(2)} 米，最大 ${maxResidualM.toFixed(2)} 米`);
+  console.log(`[${label}] 乙所见相对甲预测的时差约 ${best.d} 毫秒（负值为乙领先）；扣掉后平均偏差 ${best.meanM.toFixed(2)} 米，最大 ${maxResidualM.toFixed(2)} 米`);
   console.log(`[${label}] 甲发出帧 ${moveOut.length} 条，间隔 p50 ${[...gaps].sort((a, b) => a - b)[Math.floor(gaps.length / 2)] ?? "-"} 毫秒，最短 ${Math.min(...gaps)} 毫秒`);
   const report = { label, t0, jiaName, watcher, farthestM, seenGaps, mineGaps, observerDelayMs: best.d, residual, corrections: fixes, rows, keys: mine.keys.map((k) => ({ ...k, t: k.t - t0 })), frames: frames.map((f) => ({ ...f, t: f.t - t0 })) };
   mkdirSync(SHOT_DIR, { recursive: true });
