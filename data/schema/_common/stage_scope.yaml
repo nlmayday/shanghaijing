@@ -17,15 +17,15 @@ maps:
     # 2026-12-16 DEC-173（总指挥）：两个区域出口启用、东侧水道口加落点 qh_arr_bs、精英点 EL-QH-1 三个刷怪点（不是几何，navmesh_version 不变）；用户批准更新哈希。
     # 2026-12-17 DEC-173（总指挥）：摆件 props、三处路途地标 art_id、NPC 朝向改朝镜头一侧（不是几何，navmesh_version 不变）；用户 2026-12-17 批准更新哈希。
     # 2026-12-17 P2-D18（总指挥裁定）：营地木栅、帐篷、驿棚、补给、火塘按 data/maps/prop_footprints.yaml 变成实体阻挡，加 7 块营地补缝阻挡（几何变了，navmesh_version 2→3）。用户 2026-12-17 批准哈希与 navmesh_version 2→3。
-    # 2026-12-17 ISS-313（总指挥）：西北驿路口加山海城来的落点 qh_arr_sh（不是几何，navmesh_version 不变）；更新哈希待用户批准。
+    # 2026-12-17 ISS-313（总指挥）：西北驿路口加山海城来的落点 qh_arr_sh（不是几何，navmesh_version 不变）；用户批准更新哈希（2026-12-18）。
     bake_content_hash: e97291012e7475ccafc9c7c569d958f9bae212d8b38930b025b5a1dfcd43a5ae
   # DEC-173（总指挥 2026-12-16）：黑水泽 w02、山海城 town01 白盒；用户 2026-12-16 批准哈希。
   - id: w02
     navmesh_version: 2
     # 2026-12-18 w02 正式摆位 v1.1（总指挥审过）：沼泽地表、深泽减速区 slow_zones、断堤 blk_bs_3 北沿拉直、泽畔寨木棚摊棚火盆与玄蛇碑成实体阻挡
-    # （几何变了，navmesh_version 1→2）、摆件改为顶层 props、NPC 朝向与乌伯站位、沉舟启用。待用户批准哈希与 navmesh_version 1→2。
+    # （几何变了，navmesh_version 1→2）、摆件改为顶层 props、NPC 朝向与乌伯站位、沉舟启用。用户批准哈希与 navmesh_version 1→2（2026-12-18）。
     # 2026-12-18 w02 泽地装饰补摆（总指挥）：脚本撒点加 255 件不挡路的 bs_deco_* 摆件、城门与西侧水道口土岸路接进出口圈
-    # （摆件不挡路、地表只供客户端，阻挡与网格不变，navmesh_version 不变）。待用户批准哈希。
+    # （摆件不挡路、地表只供客户端，阻挡与网格不变，navmesh_version 不变）。后端按用户授权自行更新哈希（2026-12-18 起地图哈希与 navmesh 由后端判断）。
     bake_content_hash: 0c82296c94419c9f77b3f741656257b3bc0a878fae477fef49ad69ff6ade0b2f
   - id: town01
     navmesh_version: 3
