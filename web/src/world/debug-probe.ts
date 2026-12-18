@@ -36,6 +36,23 @@ export interface ProbeCorrection {
   readonly reason: CorrectionReason;
   readonly errorMm: number;
   readonly action: "snap" | "smooth";
+  /** 诊断读数（2026-12-18 贴墙 BLOCKED 排查）：纠正给的权威位置、朝向、最后确认序号与本地收到时刻。 */
+  readonly lastAcceptedSeq?: number;
+  readonly position?: { readonly xMm: number; readonly yMm: number };
+  readonly facingMdeg?: number;
+  readonly atMs?: number;
+}
+
+/** 一次发出的移动消息与当时的本地预测（预测器的 SendRecord，原样给出）。 */
+export interface ProbeSend {
+  readonly atMs: number;
+  readonly seq: number;
+  readonly kind: string;
+  readonly reported: { readonly xMm: number; readonly yMm: number };
+  readonly angleMdeg?: number;
+  readonly facingMdeg?: number;
+  readonly posUm: { readonly x: number; readonly y: number };
+  readonly leg: { readonly startMm: { readonly x: number; readonly y: number }; readonly angleMdeg: number; readonly distUm: number } | null;
 }
 
 export interface ProbeSource {
@@ -44,6 +61,8 @@ export interface ProbeSource {
   readonly net: () => string;
   /** 本人位置纠正记录（预测器）；没有预测器时不给。 */
   readonly corrections?: () => readonly ProbeCorrection[];
+  /** 最近发出的移动消息；没有预测器时不给。 */
+  readonly sends?: () => readonly ProbeSend[];
   /** 本地预测的实时位置（米，画面上的位置）；没有自身时为 null。 */
   readonly predicted?: () => { readonly x: number; readonly y: number } | null;
 }
@@ -54,6 +73,12 @@ export interface ProbeCorrectionView {
   readonly reason: string;
   readonly errorM: number;
   readonly action: "snap" | "smooth";
+  /** 纠正给的权威位置（米）、朝向、最后确认序号、本地收到时刻（毫秒）；预测器没给时缺省。 */
+  readonly x?: number;
+  readonly y?: number;
+  readonly facingMdeg?: number;
+  readonly lastAcceptedSeq?: number;
+  readonly t?: number;
 }
 
 export interface ProbeSelfView {
@@ -132,6 +157,8 @@ export interface DebugProbe {
   deaths(): readonly { readonly id: string; readonly tick: number }[];
   /** 本人位置纠正（第 6 步“被拉回”定位用）。 */
   corrections(): readonly ProbeCorrectionView[];
+  /** 最近发出的移动消息（贴墙排查用）。 */
+  sends(): readonly ProbeSend[];
   /** 收到 DamageDealt 时由世界会话调用；只记目标是本人的，记下当时来源与本人的坐标。 */
   recordHit(hit: ProbeHit): void;
   /** 本人最近受到的伤害（第 13 步查谁打死的）。 */
@@ -207,6 +234,16 @@ export function createDebugProbe(src: ProbeSource): DebugProbe {
     },
     deaths: () => deaths.map((d) => ({ ...d })),
     corrections: () =>
-      (src.corrections?.() ?? []).map((c) => ({ tick: c.tick, reason: CorrectionReason[c.reason] ?? String(c.reason), errorM: c.errorMm / MM_PER_M, action: c.action })),
+      (src.corrections?.() ?? []).map((c) => ({
+        tick: c.tick,
+        reason: CorrectionReason[c.reason] ?? String(c.reason),
+        errorM: c.errorMm / MM_PER_M,
+        action: c.action,
+        ...(c.position === undefined ? {} : { x: c.position.xMm / MM_PER_M, y: c.position.yMm / MM_PER_M }),
+        ...(c.facingMdeg === undefined ? {} : { facingMdeg: c.facingMdeg }),
+        ...(c.lastAcceptedSeq === undefined ? {} : { lastAcceptedSeq: c.lastAcceptedSeq }),
+        ...(c.atMs === undefined ? {} : { t: c.atMs }),
+      })),
+    sends: () => [...(src.sends?.() ?? [])],
   };
 }

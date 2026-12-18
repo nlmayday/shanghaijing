@@ -25,6 +25,7 @@ import {
   verifyPath,
   type BakedMap,
   type CorrectionRecord,
+  type SendRecord,
   type Predictor,
 } from "./predict";
 
@@ -65,6 +66,8 @@ export interface WorldController {
   frame(dtMs: number, nowMs: number): void;
   selfView(nowMs: number): SelfView | null;
   corrections(): readonly CorrectionRecord[];
+  /** 最近发出的移动消息（诊断读数）。 */
+  sends(): readonly SendRecord[];
   /**
    * 换图时马上停掉（town01 2026-12-17 过门坐标 bug）：之后不再发任何意图，丢弃在途路径、不再推进预测。
    * 新图的会话建好之前旧会话还在跑帧，不停的话会按旧图坐标继续重发点地路径，服务端在新图上照着走。
@@ -253,6 +256,7 @@ export function createWorldController(deps: WorldControllerDeps): WorldControlle
       return { x: v.position.xMm / MM_PER_M, y: v.position.yMm / MM_PER_M, facingMdeg: v.facingMdeg };
     },
     corrections: () => predictor.corrections(),
+    sends: () => predictor.sends(),
     halt() {
       if (halted) return;
       halted = true;

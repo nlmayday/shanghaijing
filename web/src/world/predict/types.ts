@@ -50,6 +50,24 @@ export interface CorrectionRecord {
   readonly lastAcceptedSeq: number;
   /** 被确认而丢弃的未确认输入个数。 */
   readonly dropped: number;
+  /** 纠正给出的权威位置与朝向、本地收到的时刻（诊断读数，2026-12-18 贴墙 BLOCKED 排查）。 */
+  readonly position: PositionMm;
+  readonly facingMdeg: number;
+  readonly atMs: number;
+}
+
+/** 一次发出的移动消息与当时的本地预测（诊断读数，不影响行为）。 */
+export interface SendRecord {
+  readonly atMs: number;
+  readonly seq: number;
+  readonly kind: OutgoingMove["kind"];
+  readonly reported: PositionMm;
+  readonly angleMdeg?: number;
+  readonly facingMdeg?: number;
+  /** 发出时本地预测位置（微米，未取整到毫米）。 */
+  readonly posUm: { readonly x: number; readonly y: number };
+  /** 当时方向行走的腿：起点（整毫米）、角度、已走微米；没有腿为 null。 */
+  readonly leg: { readonly startMm: { readonly x: number; readonly y: number }; readonly angleMdeg: number; readonly distUm: number } | null;
 }
 
 export interface PredictView {
@@ -79,4 +97,6 @@ export interface Predictor {
   pendingCount(): number;
   /** 最近的位置纠正记录（新的在后），供调试面板显示原因码。 */
   corrections(): readonly CorrectionRecord[];
+  /** 最近发出的移动消息（诊断读数）。 */
+  sends(): readonly SendRecord[];
 }

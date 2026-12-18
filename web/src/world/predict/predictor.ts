@@ -11,7 +11,7 @@ import type { PositionMm } from "../../state/world/types";
 import type { BakedMap } from "./bake-types";
 import { advanceLeg, startLeg, type Leg } from "./leg";
 import { angleMdegOf, stepClear, type Pos } from "./step";
-import type { CorrectionInput, CorrectionRecord, MoveCommand, OutgoingMove, PredictConfig, PredictNotice, Predictor } from "./types";
+import type { CorrectionInput, CorrectionRecord, MoveCommand, OutgoingMove, PredictConfig, PredictNotice, Predictor, SendRecord } from "./types";
 
 export interface PredictorDeps {
   readonly map: BakedMap;
@@ -45,6 +45,8 @@ const CANCELS_PATH: ReadonlySet<CorrectionReason> = new Set([
 ]);
 
 const MAX_PENDING = 64;
+/** 发帧诊断记录条数（约 20 秒的推墙段）。 */
+const SEND_LOG_SIZE = 512;
 const UM_PER_MM = 1000;
 
 const mm = (p: Pos): PositionMm => ({ xMm: Math.round(p.x), yMm: Math.round(p.y) });
@@ -73,6 +75,7 @@ export function createPredictor(deps: PredictorDeps): Predictor {
   let offset: Pos = { x: 0, y: 0 };
   let offsetAt = 0;
   let log: readonly CorrectionRecord[] = [];
+  let sendLog: readonly SendRecord[] = [];
   /**
    * 方向行走的腿（与服务端 world/move 同一模型）及它最后给出的位置对象。位置被别处改过（纠正、重置、点地路径）、
    * 方向变了或上一步被完全挡住，就在当前位置取整到毫米处起新腿，和服务端收到新方向意图时一样。
@@ -85,7 +88,19 @@ export function createPredictor(deps: PredictorDeps): Predictor {
     lastSendAt = nowMs;
     recent = [...recent.filter((t) => nowMs - t < config.sendWindowMs), nowMs];
     dirty = false;
-    deps.send(build(seq));
+    const msg = build(seq);
+    const entry: SendRecord = {
+      atMs: nowMs,
+      seq: msg.seq,
+      kind: msg.kind,
+      reported: msg.reported,
+      ...(msg.kind === "direction" ? { angleMdeg: msg.angleMdeg } : {}),
+      ...(msg.kind === "stop" ? { facingMdeg: msg.facingMdeg } : {}),
+      posUm: { x: Math.round(pos.x * UM_PER_MM), y: Math.round(pos.y * UM_PER_MM) },
+      leg: leg === null ? null : { startMm: { x: leg.leg.start.x, y: leg.leg.start.y }, angleMdeg: leg.angleMdeg, distUm: leg.leg.dist },
+    };
+    sendLog = [...sendLog, entry].slice(-SEND_LOG_SIZE);
+    deps.send(msg);
   };
 
   const sendMode = (nowMs: number): void => {
@@ -196,8 +211,18 @@ export function createPredictor(deps: PredictorDeps): Predictor {
     return { position: mm({ x: pos.x + offset.x * f, y: pos.y + offset.y * f }), facingMdeg: facing };
   };
 
-  const record = (c: CorrectionInput, errorMm: number, action: "snap" | "smooth", dropped: number): void => {
-    const entry: CorrectionRecord = { tick: c.tick, reason: c.reason, errorMm, action, lastAcceptedSeq: c.lastAcceptedSeq, dropped };
+  const record = (c: CorrectionInput, errorMm: number, action: "snap" | "smooth", dropped: number, nowMs: number): void => {
+    const entry: CorrectionRecord = {
+      tick: c.tick,
+      reason: c.reason,
+      errorMm,
+      action,
+      lastAcceptedSeq: c.lastAcceptedSeq,
+      dropped,
+      position: c.position,
+      facingMdeg: c.facingMdeg,
+      atMs: nowMs,
+    };
     log = [...log, entry].slice(-config.debugLogSize);
   };
 
@@ -284,10 +309,11 @@ export function createPredictor(deps: PredictorDeps): Predictor {
       // 传送、回城、GM 移动后服务端丢弃旧位置的意图，直到从落点 1 米内上报（a/placement-guard）：还在走就马上按发包闸门补报，
       // 不等 200 毫秒的定期重发（那时可能已走出 1 米，之后的上报全被丢弃）。
       if (c.reason === CorrectionReason.TELEPORT && mode.kind !== "idle") dirty = true;
-      record(c, errorMm, smooth ? "smooth" : "snap", before - pending.length);
+      record(c, errorMm, smooth ? "smooth" : "snap", before - pending.length, nowMs);
     },
     view,
     pendingCount: () => pending.length,
     corrections: () => log,
+    sends: () => sendLog,
   };
 }

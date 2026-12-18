@@ -8,8 +8,8 @@ import { expect, test, type Page } from "@playwright/test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { enterAs, openDevice, ROLE_JIA, ROLE_YI, type Player } from "../p1/players";
 import { ensureAtW01Spawn } from "../p1/home";
-import { CLIFF_APPROACH, cliffEdgeX, SPAWN } from "../p1/w01";
-import { corrections, holdKeys, position, settle, walkTo, type Pos } from "../p1/world";
+import { CLIFF_APPROACH, cliffEdgeX, QUIET, SPAWN } from "../p1/w01";
+import { corrections, holdKeys, position, settle, walkLine, walkTo, type Pos } from "../p1/world";
 import { SHOT_DIR } from "./shots";
 import { LOCAL_DIST_LAUNCH_ARGS, localDistDir } from "./local-dist";
 import { webBaseURL } from "./targets";
@@ -55,6 +55,16 @@ function payloadField(buf: Uint8Array): number | null {
 const MIDDLE: Pos = { x: (SPAWN.x + CLIFF_APPROACH.x) / 2, y: (SPAWN.y + CLIFF_APPROACH.y) / 2 };
 /** 西崖那段乙站的位置：崖东面外 11 米、与 CLIFF_APPROACH 同纬度，甲沿墙南北滑 20 米以内都在 30 米内。 */
 const WALL_WATCH: Pos = { x: 30, y: 80 };
+/**
+ * 西崖东面南端（blk_qh_1 折点 (18.7,63.6)）：甲贴墙往南滑，有时会越过 y≈70 的凸起、一路滑出南角（服务端与客户端一致、合法），
+ * 低于它就算推墙段合法结束、不再推（总指挥 2026-12-18）。
+ */
+const CLIFF_SOUTH_END_Y = 63.6;
+/**
+ * 从南角外回出生点走东边：直接 walkTo 出生点会经营地西路口 (13,39)，路上有怪，甲被打死后在复活点、走不回来（2026-12-18 两次误判）。
+ * 先沿崖南往东到崖东南的空地，再到 QUIET，再回出生点。
+ */
+const SOUTH_CORNER_RETURN: readonly Pos[] = [{ x: 24, y: 60 }, QUIET];
 
 interface Sample {
   readonly t: number;
@@ -154,6 +164,8 @@ const WORLD_TICK_UPDATE_FIELD = 201;
 const TICK_MS = 50;
 /** 甲的预测每帧最多推进这么多毫秒（web/src/world/predict/predict-config.json maxStepMs）：帧间隔超过它的部分丢掉，预测落后服务端。 */
 const PREDICT_MAX_STEP_MS = 100;
+/** 乙离上一条 WorldTickUpdate 到达超过这么久就算在等迟到的包（正常间隔 p90 约 56 毫秒）。 */
+const YI_STALE_MS = 65;
 
 function decodeMove(buf: Uint8Array, payload: number): MoveFrame {
   let envSeq: number | null = null;
@@ -360,7 +372,12 @@ async function measure(label: string, jiaName: string, act: (t0: number) => Prom
   await jia.page.waitForTimeout(1_000);
   const mine = await stopSampler(jia.page);
   const seen = (await stopSampler(yi.page)).samples;
-  const fixes = (await corrections(jia.page)).slice(before);
+  // 纠正与发帧记录的时刻是页面 performance.now()，加 timeOrigin 换成与 t0 同一时基（2026-12-18 后端要贴墙 BLOCKED 的前后几帧）。
+  const origin = await jia.page.evaluate(() => performance.timeOrigin);
+  const fixes = (await corrections(jia.page)).slice(before).map((c) => (c.t === undefined ? c : { ...c, t: Math.round(origin + c.t - t0) }));
+  const sends = (await jia.page.evaluate(() => window.__shjDebug?.sends?.() ?? []))
+    .map((s) => ({ ...s, t: Math.round(origin + s.atMs - t0) }))
+    .filter((s) => s.t >= 0 && s.t <= tEnd + 1_000 - t0);
   const watcher = await position(yi.page);
   const farthestM = Math.max(0, ...mine.samples.map((m) => Math.hypot(m.x - watcher.x, m.y - watcher.y)));
   const seenGaps = gapsOf(seen, t0, tEnd);
@@ -390,13 +407,25 @@ async function measure(label: string, jiaName: string, act: (t0: number) => Prom
     }
     if (n > 0 && sum / n < best.meanM) best = { d, meanM: sum / n };
   }
+  // 乙在等一条迟到的 WorldTickUpdate（离上一条到达超过 YI_STALE_MS）时画面停在旧 tick，偏差随甲走动线性涨、包一到就回落：
+  // 那是乙这条连接的网络抖动，不是两边位置分歧（2026-12-18 第 2 跑 tick 20043 晚 132 毫秒，偏差冲到 0.59 米）。单独列出，不进上限。
+  const arrivals = yiFrames.filter((f) => f.field === WORLD_TICK_UPDATE_FIELD).map((f) => f.t);
+  const waitingAt = (t: number): boolean => {
+    const last = arrivals.filter((a) => a <= t).pop();
+    return last !== undefined && t - last > YI_STALE_MS;
+  };
   const residual = seen
     .map((s) => {
       const m = seenAt(mine.samples, s.t - best.d);
-      return m === null ? null : { t: s.t - t0, errM: Math.round(Math.hypot(m.x - s.x, m.y - s.y) * 100) / 100 };
+      return m === null ? null : { t: s.t - t0, errM: Math.round(Math.hypot(m.x - s.x, m.y - s.y) * 100) / 100, ...(waitingAt(s.t) ? { waiting: true } : {}) };
     })
-    .filter((r): r is { t: number; errM: number } => r !== null);
-  const maxResidualM = residual.length === 0 ? Number.NaN : Math.max(...residual.map((r) => r.errM));
+    .filter((r): r is { t: number; errM: number; waiting?: boolean } => r !== null);
+  const counted = residual.filter((r) => r.waiting !== true);
+  const waiting = residual.filter((r) => r.waiting === true);
+  const maxResidualM = counted.length === 0 ? Number.NaN : Math.max(...counted.map((r) => r.errM));
+  if (waiting.length > 0) {
+    console.log(`[${label}] 乙等迟到更新时的采样 ${waiting.length} 个（不计入上限），其中最大偏差 ${Math.max(...waiting.map((r) => r.errM)).toFixed(2)} 米，时刻 ${waiting.slice(0, 12).map((r) => r.t).join(" ")} 毫秒`);
+  }
   const moveOut = frames.filter((f) => f.dir === "out").map((f) => f.t);
   const gaps = moveOut.slice(1).map((t, i) => t - (moveOut[i] as number));
   console.log(`[${label}] 乙所见相对甲预测的时差约 ${best.d} 毫秒（负值为乙领先）；扣掉后平均偏差 ${best.meanM.toFixed(2)} 米，最大 ${maxResidualM.toFixed(2)} 米`);
@@ -421,7 +450,7 @@ async function measure(label: string, jiaName: string, act: (t0: number) => Prom
   const gapsIn = ups.slice(1).map((f, i) => f.t - (ups[i] as Frame).t);
   console.log(`[${label}] 乙收更新 ${ups.length} 条，到达间隔 ${spread(gapsIn)}；时钟偏移样本（相对最小值）${spread(rel)}；相邻跳 40 毫秒以上 ${jumps.length} 次：${jumps.slice(0, 20).map((x) => `${x.t}ms${x.d > 0 ? "+" : ""}${x.d}`).join(" ") || "无"}`);
   const yiUpdates = ups.map((f, i) => ({ t: f.t - t0, tick: f.serverTick, offsetMs: rel[i] }));
-  const report = { label, t0, jiaName, watcher, farthestM, seenGaps, mineGaps, lagMs: best.d, lagMaxMs: LAG_MAX_MS, turns, stalls, lostMs, yiUpdates, observerDelayMs: best.d, residual, corrections: fixes, rows, keys: mine.keys.map((k) => ({ ...k, t: k.t - t0 })), frames: frames.map((f) => ({ ...f, t: f.t - t0 })) };
+  const report = { label, t0, jiaName, watcher, farthestM, seenGaps, mineGaps, lagMs: best.d, lagMaxMs: LAG_MAX_MS, turns, stalls, lostMs, yiUpdates, observerDelayMs: best.d, residual, corrections: fixes, sends, rows, keys: mine.keys.map((k) => ({ ...k, t: k.t - t0 })), frames: frames.map((f) => ({ ...f, t: f.t - t0 })) };
   mkdirSync(SHOT_DIR, { recursive: true });
   writeFileSync(`${SHOT_DIR}diag-drift-${label}.json`, JSON.stringify(report, null, 1));
   console.log(`[${label}] 纠正：${JSON.stringify(fixes)}`);
@@ -465,14 +494,22 @@ test("DRIFT 诊断：甲斜着推西崖墙 20 秒（沿墙滑、正撞、来回�
   test.setTimeout(180_000);
   await walkTo(yi.page, WALL_WATCH, { arriveM: 2, timeoutMs: 120_000 });
   await walkTo(jia.page, CLIFF_APPROACH, { arriveM: 1.5 });
+  let pastSouthEnd = false;
   const { fixes, maxResidualM } = await measure("wall", await jiaNameOf(), async (t0) => {
     for (let i = 0; Date.now() < t0 + WALK_MS; i += 1) {
       const seg = WALL_PUSH[i % WALL_PUSH.length] as (typeof WALL_PUSH)[number];
       await holdKeys(jia.page, seg.keys, seg.ms);
+      const at = await position(jia.page);
+      if (at.y < CLIFF_SOUTH_END_Y) {
+        pastSouthEnd = true;
+        console.log(`[wall] 第 ${Date.now() - t0} 毫秒贴墙滑出南角到 ${at.x.toFixed(2)},${at.y.toFixed(2)}，合法结束推墙段`);
+        break;
+      }
     }
   });
   const p = await position(jia.page);
   console.log(`[wall] 结束位置 ${p.x.toFixed(2)},${p.y.toFixed(2)}；西崖东边此处 x=${cliffEdgeX(p.y).toFixed(2)}`);
+  if (pastSouthEnd) for (const q of SOUTH_CORNER_RETURN) await walkLine(jia.page, q, { arriveM: 2 });
   expect.soft(fixes, "斜推墙 20 秒没有位置纠正").toEqual([]);
   expect.soft(maxResidualM, "扣掉乙的显示延迟后偏差不超过 0.5 米").toBeLessThanOrEqual(0.5);
   await walkTo(jia.page, SPAWN, { arriveM: 2 });

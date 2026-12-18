@@ -36,7 +36,9 @@ interface ShjDebug {
   entities(): readonly DebugEntity[];
   net(): string;
   deaths(): readonly DebugDeath[];
-  corrections(): readonly { tick: number; reason: string; errorM: number; action: string }[];
+  corrections(): readonly Correction[];
+  /** 最近发出的移动消息（部署了带它的版本才有）：上报点、未取整的微米位置、当时的腿；atMs 是页面 performance.now()。 */
+  sends?(): readonly SentMove[];
   /** 本人最近 20 次受伤（部署了带它的版本才有）。 */
   hitsTaken?(): readonly HitTaken[];
   /** 本地预测的实时位置（部署了带它的版本才有）。 */
@@ -111,8 +113,32 @@ export async function deaths(page: Page): Promise<readonly DebugDeath[]> {
   return page.evaluate(() => window.__shjDebug?.deaths() ?? []);
 }
 
+/** 一条位置纠正；x、y（米）、facingMdeg、lastAcceptedSeq、t（页面 performance.now()）是 2026-12-18 起的诊断读数。 */
+export interface Correction {
+  readonly tick: number;
+  readonly reason: string;
+  readonly errorM: number;
+  readonly action: string;
+  readonly x?: number;
+  readonly y?: number;
+  readonly facingMdeg?: number;
+  readonly lastAcceptedSeq?: number;
+  readonly t?: number;
+}
+
+export interface SentMove {
+  readonly atMs: number;
+  readonly seq: number;
+  readonly kind: string;
+  readonly reported: { readonly xMm: number; readonly yMm: number };
+  readonly angleMdeg?: number;
+  readonly facingMdeg?: number;
+  readonly posUm: { readonly x: number; readonly y: number };
+  readonly leg: { readonly startMm: { readonly x: number; readonly y: number }; readonly angleMdeg: number; readonly distUm: number } | null;
+}
+
 /** 本人位置纠正记录（第 6 步失败时附在消息里，看是哪种原因被拉回）。 */
-export async function corrections(page: Page): Promise<readonly { tick: number; reason: string; errorM: number; action: string }[]> {
+export async function corrections(page: Page): Promise<readonly Correction[]> {
   await ensureProbe(page);
   return page.evaluate(() => window.__shjDebug?.corrections() ?? []);
 }

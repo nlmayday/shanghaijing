@@ -32,6 +32,7 @@ function spy() {
     view: () => ({ position: { xMm: 0, yMm: 0 }, facingMdeg: 0 }),
     pendingCount: () => 0,
     corrections: () => [],
+    sends: () => [],
   };
   return { p, calls, corrections, speed: () => speed, locked: () => locked };
 }
