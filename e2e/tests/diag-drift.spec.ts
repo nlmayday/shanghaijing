@@ -486,7 +486,14 @@ async function measure(label: string, jiaName: string, act: (t0: number) => Prom
       `超出“0.5 米 + 移速 × 超出 50 毫秒的陈旧时间”的 ${staleOver.length} 个${staleOver.slice(0, 6).map((r) => ` ${r.t}ms ${r.errM}>${r.allowM}`).join("")}`,
   );
   expect.soft(staleShare, `网络抖动：乙等迟到更新的采样占 ${(staleShare * 100).toFixed(1)}%，超过 ${STALE_MAX_SHARE * 100}%（这是网络问题，不是位置分歧）`).toBeLessThanOrEqual(STALE_MAX_SHARE);
-  expect.soft(staleOver, "乙等迟到更新时的偏差超出包晚到能解释的范围（0.5 米 + 移速 × 超出 50 毫秒的陈旧时间）").toEqual([]);
+  // 陈旧占比超过上限的段是网络抖动段（总指挥 2026-12-18 选 2）：包成串连续晚到时 0.5 米底数扛不住，“超出可解释范围”只报告不断言。
+  const jitterSegment = staleShare > STALE_MAX_SHARE;
+  if (jitterSegment) {
+    const worst = staleOver.reduce((m, r) => Math.max(m, r.errM - (r.allowM ?? STALE_BASE_M)), 0);
+    console.log(`[${label}] 网络抖动段：超出可解释范围的采样 ${staleOver.length} 个，最大超出 ${worst.toFixed(2)} 米（只报告、不断言）`);
+  } else {
+    expect.soft(staleOver, "乙等迟到更新时的偏差超出包晚到能解释的范围（0.5 米 + 移速 × 超出 50 毫秒的陈旧时间）").toEqual([]);
+  }
   const moveOut = frames.filter((f) => f.dir === "out").map((f) => f.t);
   const gaps = moveOut.slice(1).map((t, i) => t - (moveOut[i] as number));
   console.log(`[${label}] 乙所见相对甲预测的时差约 ${best.d} 毫秒（负值为乙领先）；扣掉后平均偏差 ${best.meanM.toFixed(2)} 米，最大 ${maxResidualM.toFixed(2)} 米`);
@@ -511,7 +518,7 @@ async function measure(label: string, jiaName: string, act: (t0: number) => Prom
   const gapsIn = ups.slice(1).map((f, i) => f.t - (ups[i] as Frame).t);
   console.log(`[${label}] 乙收更新 ${ups.length} 条，到达间隔 ${spread(gapsIn)}；时钟偏移样本（相对最小值）${spread(rel)}；相邻跳 40 毫秒以上 ${jumps.length} 次：${jumps.slice(0, 20).map((x) => `${x.t}ms${x.d > 0 ? "+" : ""}${x.d}`).join(" ") || "无"}`);
   const yiUpdates = ups.map((f, i) => ({ t: f.t - t0, tick: f.serverTick, offsetMs: rel[i] }));
-  const report = { label, t0, jiaName, watcher, farthestM, seenGaps, mineGaps, lagMs: best.d, lagMaxMs: LAG_MAX_MS, turns, stalls, lostMs, yiUpdates, observerDelayMs: best.d, residual, staleShare, staleOver, speedMps, corrections: fixes, sends, rows, keys: mine.keys.map((k) => ({ ...k, t: k.t - t0 })), frames: frames.map((f) => ({ ...f, t: f.t - t0 })) };
+  const report = { label, t0, jiaName, watcher, farthestM, seenGaps, mineGaps, lagMs: best.d, lagMaxMs: LAG_MAX_MS, turns, stalls, lostMs, yiUpdates, observerDelayMs: best.d, residual, staleShare, staleOver, jitterSegment: staleShare > STALE_MAX_SHARE, speedMps, corrections: fixes, sends, rows, keys: mine.keys.map((k) => ({ ...k, t: k.t - t0 })), frames: frames.map((f) => ({ ...f, t: f.t - t0 })) };
   mkdirSync(SHOT_DIR, { recursive: true });
   writeFileSync(`${SHOT_DIR}diag-drift-${label}.json`, JSON.stringify(report, null, 1));
   console.log(`[${label}] 纠正：${JSON.stringify(fixes)}`);
