@@ -26,7 +26,9 @@ maps:
     # （几何变了，navmesh_version 1→2）、摆件改为顶层 props、NPC 朝向与乌伯站位、沉舟启用。用户批准哈希与 navmesh_version 1→2（2026-12-18）。
     # 2026-12-18 w02 泽地装饰补摆（总指挥）：脚本撒点加 255 件不挡路的 bs_deco_* 摆件、城门与西侧水道口土岸路接进出口圈
     # （摆件不挡路、地表只供客户端，阻挡与网格不变，navmesh_version 不变）。后端按用户授权自行更新哈希（2026-12-18 起地图哈希与 navmesh 由后端判断）。
-    bake_content_hash: 0c82296c94419c9f77b3f741656257b3bc0a878fae477fef49ad69ff6ade0b2f
+    # 2026-12-18 w02 深泽 bog 岛不规则轮廓（总指挥）：tools/maps/w02_bog_outline.py 细分加平滑噪声（固定种子），地表 bog 与减速区 dz_bs_1/2/3
+    # 同一多边形，随后重跑 w02_deco.py（泽地装饰 255→251 件）。阻挡与网格不变，navmesh_version 不变。后端按用户授权自行更新哈希。
+    bake_content_hash: 78832cc2d743ba67ee925c8944d70dca1e0c8f81783a8334a88c9ebd49f0b7d1
   - id: town01
     navmesh_version: 3
     # 2026-12-17 P2-D17（总指挥审定）：城墙与补墙阻挡（几何变了，navmesh_version 1→2）、城市铺地材质、四个功能点挪离环街、
