@@ -194,7 +194,7 @@ ground:
     - {material: dirt, width_m: 3, points: [[42, 35], [86, 30], [112, 58]]}
 ```
 
-- 材质枚举：`grass`、`dirt`、`stone`、`shallow_water`，以及城市铺地 `street`（街面）、`plaza`（广场）、`courtyard`（坊院）、`verge`（路肩）（P2-D17，山海城铺地图集 `ENV_TOWN01_CITY_ATLAS_V001`）；Schema 与解析都拒绝别的值。城市铺地同样只供客户端，服务端判定不读；客户端不认识的材质按默认材质画。
+- 材质枚举：`grass`、`dirt`、`stone`、`shallow_water`，以及城市铺地 `street`（街面）、`plaza`（广场）、`courtyard`（坊院）、`verge`（路肩）（P2-D17，山海城铺地图集 `ENV_TOWN01_CITY_ATLAS_V001`），以及黑水泽沼泽地表 `dry`（干土）、`mud`（泥滩）、`bank`（堤岸土路）、`bog`（深泽烂泥）、`deep`（深水）（w02，图集 `ENV_W02_MARSH_ATLAS_V001`）；Schema 与解析都拒绝别的值。城市铺地与沼泽地表同样只供客户端，服务端判定不读；客户端不认识的材质按默认材质画。
 - `areas[]`：`{material, polygon}`，多边形至少 3 个顶点。`paths[]`：`{material, width_m, points}`，`width_m` 大于 0，`points` 至少 2 个点。三者都不带 `id`，不进对象 ID 命名空间。
 - 铺贴顺序：先用 `default` 铺满，再按 `areas`、`paths` 列表顺序依次覆盖（后写的在上）。
 - 检查（烘焙工具，`MAP-GROUND`）：多边形顶点和路线点都在地图范围内，多边形不自交、不退化；材质合法与宽度大于 0 由 Schema 与解析拒绝。路线带的两侧边缘允许越出地图外沿（只检查点列）。

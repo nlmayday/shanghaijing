@@ -2,6 +2,7 @@ package mapbake
 
 import (
 	"encoding/json"
+	"strings"
 	"testing"
 )
 
@@ -138,6 +139,30 @@ func TestGroundParseRejectsBadValues(t *testing.T) {
 	} {
 		if _, err := Parse([]byte(withGround(t, ground))); err == nil {
 			t.Errorf("%s: parsed without error", name)
+		}
+	}
+}
+
+// The w02 marsh materials (ENV_W02_MARSH_ATLAS_V001) are client-only like the
+// city paving: they parse and carry into the product, and an unknown material
+// is refused with a message that names the whole allowed set.
+func TestGroundMarshMaterials(t *testing.T) {
+	marsh := []string{"dry", "mud", "bank", "bog", "deep"}
+	for _, m := range marsh {
+		src := withGround(t, "ground:\n  areas:\n    - {material: "+m+", polygon: [[1, 1], [1, 5], [5, 5], [5, 1]]}\n"+
+			"  paths:\n    - {material: "+m+", width_m: 2, points: [[14, 14], [20, 14]]}\n")
+		p, _ := bakeGround(t, src)
+		if p.Ground == nil || p.Ground.Areas[0].Material != m || p.Ground.Paths[0].Material != m {
+			t.Errorf("%s: not carried into the product: %+v", m, p.Ground)
+		}
+	}
+	_, err := Parse([]byte(withGround(t, "ground:\n  default: lava\n")))
+	if err == nil {
+		t.Fatal("unknown material parsed")
+	}
+	for _, m := range append([]string{"grass", "dirt", "stone", "shallow_water", "street", "verge"}, marsh...) {
+		if !strings.Contains(err.Error(), m) {
+			t.Errorf("error does not name %q: %v", m, err)
 		}
 	}
 }

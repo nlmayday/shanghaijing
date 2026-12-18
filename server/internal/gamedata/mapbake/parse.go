@@ -2,6 +2,8 @@ package mapbake
 
 import (
 	"fmt"
+	"sort"
+	"strings"
 
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata"
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata/mapsrc"
@@ -103,7 +105,19 @@ const DefaultGround = "grass"
 
 var groundMaterials = map[string]bool{"grass": true, "dirt": true, "stone": true, "shallow_water": true,
 	// City paving (P2-D17, ENV_TOWN01_CITY_ATLAS_V001): client-only like the rest.
-	"street": true, "plaza": true, "courtyard": true, "verge": true}
+	"street": true, "plaza": true, "courtyard": true, "verge": true,
+	// Marsh ground (w02, ENV_W02_MARSH_ATLAS_V001): client-only too.
+	"dry": true, "mud": true, "bank": true, "bog": true, "deep": true}
+
+// groundMaterialList is the allowed set, sorted, for error messages.
+func groundMaterialList() string {
+	names := make([]string, 0, len(groundMaterials))
+	for m := range groundMaterials {
+		names = append(names, m)
+	}
+	sort.Strings(names)
+	return strings.Join(names, ", ")
+}
 
 // GroundArea is a material polygon of the ground layer.
 type GroundArea struct {
@@ -330,7 +344,7 @@ func (p *parser) material(o map[string]any, key, at, def string) string {
 	}
 	s, _ := v.(string)
 	if !groundMaterials[s] {
-		p.fail(at, "%s %v is not one of grass, dirt, stone, shallow_water", key, v)
+		p.fail(at, "%s %v is not one of %s", key, v, groundMaterialList())
 	}
 	return s
 }
