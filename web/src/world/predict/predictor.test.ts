@@ -87,9 +87,9 @@ describe("按权威移速预测", () => {
     a.p.apply({ kind: "direction", dx: 1, dy: 0 }, 0);
     tickTo(a.p, 0, 20);
     a.p.apply({ kind: "stop" }, 20);
-    tickTo(a.p, 20, 40);
-    a.p.apply({ kind: "direction", dx: 1, dy: 0 }, 40);
-    tickTo(a.p, 40, 1000);
+    tickTo(a.p, 20, 30); // 上一条在 t=10 发出，t=30 还不到 minTurnGapMs，停步没发
+    a.p.apply({ kind: "direction", dx: 1, dy: 0 }, 30);
+    tickTo(a.p, 30, 1000);
     const b = setup({ xMm: 1000, yMm: 7000 });
     b.p.apply({ kind: "direction", dx: 1, dy: 0 }, 0);
     tickTo(b.p, 0, 1000);
@@ -110,7 +110,7 @@ describe("按权威移速预测", () => {
     }
     expect(stoppedAt).not.toBeNull();
     expect(p.view(300).position.xMm).toBe(stoppedAt);
-    // 停步最早在上一条发出后 minSendGapMs 才能发，这段时间里照原方向走了。
+    // 停步最早在上一条发出后 minTurnGapMs 才能发，这段时间里照原方向走了。
     expect(stoppedAt as number).toBeGreaterThan(1000 + (SPEED * 20) / 1000);
   });
 

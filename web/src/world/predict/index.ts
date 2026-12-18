@@ -19,5 +19,7 @@ export const DEFAULT_PREDICT_CONFIG: PredictConfig = {
   collinearEpsMm: params.collinearEpsMm,
   debugLogSize: params.debugLogSize,
   reportIntervalMs: params.reportIntervalMs,
-  minSendGapMs: params.minSendGapMs,
+  minTurnGapMs: params.minTurnGapMs,
+  sendWindowMax: params.sendWindowMax,
+  sendWindowMs: params.sendWindowMs,
 };

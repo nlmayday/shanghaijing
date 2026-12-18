@@ -2,6 +2,7 @@
 // 甲、乙各自一个上下文；登录走真实登录页，发请求前按 auth-budget.ts 等出限流余量。
 import { expect, type APIRequestContext, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { account, type Credentials } from "../tests/accounts";
+import { serveLocalDist } from "../tests/local-dist";
 import { webBaseURL } from "../tests/targets";
 import { ensureAlive, ensureCharacter } from "../tests/world-entry";
 import { recordAuth, waitAuthBudget, watchAuth } from "./auth-budget";
@@ -85,6 +86,8 @@ export async function openDevice(browser: Browser, device: string): Promise<Play
     [DEVICE_ID_KEY, device] as const,
   );
   watchAuth(context, device);
+  // 设了 SHJ_LOCAL_DIST 时页面与静态资源取本机构建（未设时不做任何事）；启动参数见 tests/local-dist.ts。
+  await serveLocalDist(context);
   const net = await installNetSwitch(context);
   return { device, context, page: await context.newPage(), net };
 }

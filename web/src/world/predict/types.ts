@@ -12,8 +12,11 @@ export interface PredictConfig {
   readonly debugLogSize: number;
   /** 方向不变时定期重发的间隔（毫秒），不按 tick 频率（P1-C14 第 6 步回拉）。 */
   readonly reportIntervalMs: number;
-  /** 两条移动消息的最小间隔（毫秒）；间隔内的变化合并，到点按最终状态发。 */
-  readonly minSendGapMs: number;
+  /** 两条移动消息的最小间隔（毫秒）；够了当帧发出，不够时变化先记下，本地照服务端最后听到的状态走。 */
+  readonly minTurnGapMs: number;
+  /** 任意 sendWindowMs 毫秒内最多发 sendWindowMax 条移动消息（含定期重发），守在网关 MOVE 限流之内。 */
+  readonly sendWindowMax: number;
+  readonly sendWindowMs: number;
 }
 
 /** 输入层产出的移动指令（世界坐标，方向为单位向量）。 */
@@ -60,7 +63,7 @@ export interface Predictor {
   setSpeed(mmPerS: number): void;
   /** 前摇、动作锁定、死亡期间为 true：不预测位移，也不向服务端发移动意图。 */
   setLocked(locked: boolean, nowMs: number): void;
-  /** 移动指令：离上一条移动消息够 minSendGapMs 就立刻发，否则记下、在之后的 tick 里按最终状态发。 */
+  /** 移动指令：离上一条够 minTurnGapMs 且发送窗口未满就在本帧发，否则记下、在之后的 tick 里按最终状态发。 */
   apply(command: MoveCommand, nowMs: number): void;
   /**
    * 不等下一帧，马上按发包闸门发出未发的变化（失焦停步：切后台后没有帧）。

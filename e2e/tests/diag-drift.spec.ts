@@ -11,9 +11,10 @@ import { ensureAtW01Spawn } from "../p1/home";
 import { CLIFF_APPROACH, cliffEdgeX, SPAWN } from "../p1/w01";
 import { corrections, holdKeys, position, settle, walkTo, type Pos } from "../p1/world";
 import { SHOT_DIR } from "./shots";
+import { LOCAL_DIST_LAUNCH_ARGS, localDistDir } from "./local-dist";
 import { webBaseURL } from "./targets";
 
-test.use({ baseURL: webBaseURL() });
+test.use({ baseURL: webBaseURL(), ...(localDistDir() === null ? {} : { launchOptions: { args: [...LOCAL_DIST_LAUNCH_ARGS] } }) });
 test.skip(process.env["SHJ_DIAG"] !== "1", "诊断用例，只在 SHJ_DIAG=1 时跑");
 
 const WALK_MS = 20_000;

@@ -1,10 +1,12 @@
 {
-  "note": "本地移动预测的表现参数（P1-C06）：只影响画面，不影响权威状态。纠偏阈值不在这里，取握手下发的 correction_threshold_mm（DEC-2026-120②）；移速不在这里，取自自身属性 MOVE_SPEED。reportIntervalMs：方向不变时定期重发的间隔；minSendGapMs：两条移动消息的最小间隔，间隔内的变化合并、到点按最终状态发（P1-C14 第 6 步回拉：网关 MOVE 每秒 20、突发 30，客户端任意 1 秒不超过 15 条）。",
+  "note": "本地移动预测的表现参数（P1-C06）：只影响画面，不影响权威状态。纠偏阈值不在这里，取握手下发的 correction_threshold_mm（DEC-2026-120②）；移速不在这里，取自自身属性 MOVE_SPEED。reportIntervalMs：方向不变时定期重发的间隔； minTurnGapMs：两条移动消息（换向、起步、停步、续段）的最小间隔，不再等原 70 毫秒闸门、够了当帧发出；sendWindowMax/sendWindowMs：任意 sendWindowMs 毫秒内最多发 sendWindowMax 条（定期重发也算），严格在网关 MOVE 令牌桶（data/config/govern/anti_cheat_rules.yaml：每秒 20、突发 30，超出静默丢弃，60 秒丢 100 次断线）之内，由 turn-send.test.ts 按网关桶回放核对。间隔或窗口不够时变化先不发，本地照服务端最后听到的方向走（或不动），发出那一刻从当前位置起新方向，上报点就是真正的转向点（总指挥 2026-12-18）。",
   "smoothMs": 150,
   "maxStepMs": 100,
   "arriveRadiusMm": 100,
   "collinearEpsMm": 10,
   "debugLogSize": 32,
   "reportIntervalMs": 200,
-  "minSendGapMs": 70
+  "minTurnGapMs": 30,
+  "sendWindowMax": 15,
+  "sendWindowMs": 1000
 }

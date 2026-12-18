@@ -64,7 +64,7 @@ describe("移动意图发包频率（不超过网关 MOVE 限流）", () => {
     frames(500);
     const before = sent.length;
     frame([LEFT_UP, UP]);
-    frames(cfg.minSendGapMs);
+    frames(cfg.minTurnGapMs);
     const changed = sent.slice(before).filter((s) => s.m.kind === "direction");
     expect(changed[0]?.m).toMatchObject({ kind: "direction", angleMdeg: 90_000 });
     // 同帧松开两键：只发一条停步。
@@ -80,7 +80,7 @@ describe("移动意图发包频率（不超过网关 MOVE 限流）", () => {
     const dirs = [LEFT, LEFT_UP, UP];
     for (let i = 0; i < 300; i++) frame([dirs[i % dirs.length] as MoveCommand]);
     frame([STOP]);
-    frames(cfg.minSendGapMs * 2);
+    frames(cfg.minTurnGapMs * 2);
     expect(maxInAnyWindow(sent.map((s) => s.at))).toBeLessThanOrEqual(MAX_PER_SECOND);
     expect(sent[sent.length - 1]?.m.kind).toBe("stop");
   });
@@ -98,7 +98,7 @@ describe("移动意图发包频率（不超过网关 MOVE 限流）", () => {
     p.apply(STOP, now() + 10);
     const wait = p.flushNow(now() + 10);
     expect(wait).toBeGreaterThan(0);
-    expect(wait).toBeLessThanOrEqual(cfg.minSendGapMs);
+    expect(wait).toBeLessThanOrEqual(cfg.minTurnGapMs);
     expect(p.flushNow(now() + 10 + wait)).toBe(0);
     expect(sent.at(-1)?.m.kind).toBe("stop");
   });

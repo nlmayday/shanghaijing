@@ -57,13 +57,15 @@ export function createPredictor(deps: PredictorDeps): Predictor {
   let locked = false;
   let mode: Mode = { kind: "idle" };
   /**
-   * 停步已记下、还没发出去时沿用的原方向（2026-12-08 DRIFT 排查）：服务端在收到停步之前一直在走，本地也照走；
-   * 停步真的发出时清掉。停步还没发出就又按了方向，停步被合并掉，两边都没停过。
+   * 服务端最后听到的方向（null：停着、点地或纠正后不确定）。变化还没发出去时本地照它走（2026-12-08 停步、
+   * 2026-12-18 换向“乙领先”）：服务端在收到新帧之前一直按它走，发出那一刻再从当前位置起新方向，上报点就是转向点。
    */
-  let coast: Extract<Mode, { kind: "direction" }> | null = null;
+  let heard: Extract<Mode, { kind: "direction" }> | null = null;
   let seq = 0;
   let pending: number[] = [];
   let lastSendAt = Number.NEGATIVE_INFINITY;
+  /** 最近 sendWindowMs 内的发送时刻（守网关 MOVE 限流）。 */
+  let recent: number[] = [];
   /** 本地状态变了、还没发给服务端（apply 只记下，tick 里按最终状态发）。 */
   let dirty = false;
   /** 服务端最后收到的是移动（方向或路径）还是停步。 */
@@ -81,6 +83,7 @@ export function createPredictor(deps: PredictorDeps): Predictor {
     seq = (seq + 1) >>> 0;
     pending = [...pending, seq].slice(-MAX_PENDING);
     lastSendAt = nowMs;
+    recent = [...recent.filter((t) => nowMs - t < config.sendWindowMs), nowMs];
     dirty = false;
     deps.send(build(seq));
   };
@@ -88,6 +91,7 @@ export function createPredictor(deps: PredictorDeps): Predictor {
   const sendMode = (nowMs: number): void => {
     const reported = mm(pos);
     reportedMoving = true;
+    heard = mode.kind === "direction" ? mode : null;
     if (mode.kind === "direction") {
       const angleMdeg = mode.angleMdeg;
       emit((s) => ({ kind: "direction", seq: s, angleMdeg, reported }), nowMs);
@@ -104,14 +108,22 @@ export function createPredictor(deps: PredictorDeps): Predictor {
     const reported = mm(pos);
     const facingMdeg = facing;
     reportedMoving = false;
-    coast = null;
+    heard = null;
     emit((s) => ({ kind: "stop", seq: s, facingMdeg, reported }), nowMs);
   };
 
-  // 发包闸门（P1-C14 第 6 步回拉）：两条移动消息至少隔 minSendGapMs，间隔内的变化合并、到点按最终状态发；
-  // 停着没报过移动就不发停步。网关 MOVE 每秒 20、突发 30，超出静默丢弃。
+  /** 还要等多少毫秒才能再发一条：两条至少隔 minTurnGapMs，任意 sendWindowMs 内不超过 sendWindowMax 条。 */
+  const sendWait = (nowMs: number): number => {
+    const gap = config.minTurnGapMs - (nowMs - lastSendAt);
+    const live = recent.filter((t) => nowMs - t < config.sendWindowMs);
+    const full = live.length >= config.sendWindowMax ? (live[live.length - config.sendWindowMax] as number) + config.sendWindowMs - nowMs : 0;
+    return Math.max(0, gap, full);
+  };
+
+  // 发包（总指挥 2026-12-18 换向当帧发出，替代 P1-C14 第 6 步的 70 毫秒闸门）：换向、起步、停步够 sendWait 就在本帧发；
+  // 不够时变化合并、本地照 heard 走，到点按最终状态发。停着没报过移动就不发停步。网关 MOVE 每秒 20、突发 30，超出静默丢弃。
   const flush = (nowMs: number): void => {
-    if (!dirty || locked || nowMs - lastSendAt < config.minSendGapMs) return;
+    if (!dirty || locked || sendWait(nowMs) > 0) return;
     if (mode.kind !== "idle") sendMode(nowMs);
     else if (reportedMoving) sendStop(nowMs);
     else dirty = false;
@@ -121,7 +133,8 @@ export function createPredictor(deps: PredictorDeps): Predictor {
    * 移动中定期重发：方向不变时重发方向，点地走时重发路径（2026-12-15 走路卡顿：只在点地那一刻上报，
    * 走超过约 1.1 秒下一条上报就超出服务端位移预算被拒、拉回）。移动中固定频率上报是与后端约定的协议。
    */
-  const reportDue = (nowMs: number): boolean => mode.kind !== "idle" && !dirty && nowMs - lastSendAt >= config.reportIntervalMs;
+  const reportDue = (nowMs: number): boolean =>
+    mode.kind !== "idle" && !dirty && nowMs - lastSendAt >= config.reportIntervalMs && sendWait(nowMs) === 0;
 
   /** 重发当前路径段：只带这段里还没走到的点，终点与提交时一致（服务端按终点不变判为普通上报，不当转向）。 */
   const resendPath = (m: Extract<Mode, { kind: "path" }>, nowMs: number): void => {
@@ -198,7 +211,7 @@ export function createPredictor(deps: PredictorDeps): Predictor {
       pos = { x: position.xMm, y: position.yMm };
       facing = facingMdeg;
       mode = { kind: "idle" };
-      coast = null;
+      heard = null;
       pending = [];
       offset = { x: 0, y: 0 };
       dirty = false;
@@ -219,11 +232,9 @@ export function createPredictor(deps: PredictorDeps): Predictor {
       // 只记下最终状态，不在按键事件上逐条发：同一帧的多次变化在 tick 里合成一条。
       if (command.kind === "stop") {
         if (mode.kind !== "idle") dirty = true;
-        coast = mode.kind === "direction" && reportedMoving ? mode : null;
         mode = { kind: "idle" };
         return;
       }
-      coast = null;
       if (command.kind === "direction") {
         if (command.dx === 0 && command.dy === 0) return;
         const angleMdeg = angleMdegOf(command.dx, command.dy);
@@ -238,15 +249,17 @@ export function createPredictor(deps: PredictorDeps): Predictor {
     flushNow(nowMs) {
       flush(nowMs);
       if (!dirty || locked) return 0;
-      return Math.max(0, config.minSendGapMs - (nowMs - lastSendAt));
+      return sendWait(nowMs);
     },
     tick(dtMs, nowMs) {
       flush(nowMs);
       if (locked || speed <= 0) return;
-      if (mode.kind === "idle") {
-        if (coast !== null) walkDirection(coast.angleMdeg, dtMs);
+      if (dirty && mode.kind !== "path" && !(mode.kind === "direction" && heard?.angleMdeg === mode.angleMdeg)) {
+        // 换向或停步还没发出：服务端仍按 heard 走（或停着），本地照它。
+        if (heard !== null) walkDirection(heard.angleMdeg, dtMs);
         return;
       }
+      if (mode.kind === "idle") return;
       if (mode.kind === "path") {
         followPath(mode, (speed * Math.min(dtMs, config.maxStepMs)) / UM_PER_MM, nowMs);
         if (mode.kind === "path" && reportDue(nowMs)) resendPath(mode, nowMs);
@@ -267,7 +280,7 @@ export function createPredictor(deps: PredictorDeps): Predictor {
       offset = smooth ? { x: shown.xMm - pos.x, y: shown.yMm - pos.y } : { x: 0, y: 0 };
       offsetAt = nowMs;
       applyModeEffects(c.reason);
-      if (c.reason !== CorrectionReason.DRIFT) coast = null;
+      if (c.reason !== CorrectionReason.DRIFT) heard = null;
       // 传送、回城、GM 移动后服务端丢弃旧位置的意图，直到从落点 1 米内上报（a/placement-guard）：还在走就马上按发包闸门补报，
       // 不等 200 毫秒的定期重发（那时可能已走出 1 米，之后的上报全被丢弃）。
       if (c.reason === CorrectionReason.TELEPORT && mode.kind !== "idle") dirty = true;
