@@ -13,6 +13,8 @@ test.use({ baseURL: webBaseURL() });
 test.describe.configure({ mode: "serial" });
 
 const SKILL = "qmj_a1";
+/** 放技能后等冷却读数出现、往下数的上限：qmj_a1 冷却 5 秒，读数必须在冷却结束前看到。 */
+const CD_SHOW_MS = 4_000;
 /** 走路时两次采样之间离目标变远不超过这么多米，算没有被拉回。 */
 const PULLBACK_TOL_M = 1;
 const PUSH_MS = 3_000;
@@ -199,11 +201,14 @@ test("第 11 步 按破军斩快捷键：朝鼠标方向立即释放，进入冷
   const castAt = Date.now();
   const mp0 = await castByKey(page, SKILL);
   await expect.poll(async () => (await selfBars(page)).mp, { message: "放技能后灵力应减少" }).toBeLessThan(mp0);
-  const cd0 = await cooldownLeft(page, SKILL);
-  expect(cd0, "冷却读数").not.toBeNull();
-  await page.waitForTimeout(1_100);
-  const cd1 = await cooldownLeft(page, SKILL);
-  if (cd1 !== null) expect(cd1, "冷却在倒计时").toBeLessThan(cd0 ?? 0);
+  // 冷却读数来自服务端下发的冷却（技能键 cooldownLeftMs）；第 10 步留下的自动普攻每次出手都有动作锁定，
+  // 锁定期间键显示 action-locked、不渲染读数（2026-12-17 读到 null）。所以轮询等读数出现，再轮询等它变小。
+  let cd0: number | null = null;
+  await expect.poll(async () => (cd0 = await cooldownLeft(page, SKILL)), { timeout: CD_SHOW_MS, message: "放技能后应显示冷却读数" }).not.toBeNull();
+  const first = cd0 ?? 0;
+  await expect
+    .poll(async () => (await cooldownLeft(page, SKILL)) ?? -1, { timeout: CD_SHOW_MS + 1_000, message: `冷却应从 ${first} 秒往下数` })
+    .toBeLessThan(first);
   // 灵力自然回复（后端 ed6b32a：变了才发本人的 ResourceSync，约每秒 1.35 点）：按时间等，不按 tick。
   // 战斗中也会回（02_requirements/05 §2.1 MP_REGEN）。不涨时把这段时间的资源同步与出招记录交给后端（总指挥 2026-12-02）。
   const mpLow = (await selfBars(page)).mp;

@@ -182,9 +182,12 @@ export async function selfBars(page: Page): Promise<{ readonly hp: number; reado
 
 /** 目标框的生命；没有目标时为 null。 */
 export async function targetHp(page: Page): Promise<{ readonly hp: number; readonly hpMax: number } | null> {
-  const bar = page.getByTestId("hud-target").getByRole("progressbar");
-  if ((await bar.count()) === 0) return null;
-  return { hp: Number(await bar.first().getAttribute("aria-valuenow")), hpMax: Number(await bar.first().getAttribute("aria-valuemax")) };
+  // 一次 DOM 查询读完：先数再读会撞上目标框在两次调用之间消失（目标死了或被取消），getAttribute 就一直等到用例超时（2026-12-17 第 11 步卡死）。
+  return page.evaluate(() => {
+    const bar = document.querySelector('[data-testid="hud-target"] [role="progressbar"]');
+    if (bar === null) return null;
+    return { hp: Number(bar.getAttribute("aria-valuenow")), hpMax: Number(bar.getAttribute("aria-valuemax")) };
+  });
 }
 
 export async function cycleTarget(page: Page): Promise<void> {

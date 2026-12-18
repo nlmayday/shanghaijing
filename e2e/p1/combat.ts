@@ -50,9 +50,12 @@ export async function waitReady(page: Page, skillId: string, timeoutMs = 20_000)
 
 /** 冷却读数（秒）；不在冷却时为 null。 */
 export async function cooldownLeft(page: Page, skillId: string): Promise<number | null> {
-  const cd = page.getByTestId(`skill-cd-${skillId}`);
-  if ((await cd.count()) === 0) return null;
-  return Number(await cd.textContent());
+  // 一次 DOM 查询读完，理由同 targetHp。读数只在键处于 cooldown 状态时渲染：普攻出手的动作锁定（action-locked）
+  // 和等服务端回执（pending）优先于冷却，这两段时间读不到，调用方要轮询等它出现，不能读一次就断言。
+  return page.evaluate((id) => {
+    const cd = document.querySelector(`[data-testid="skill-cd-${id}"]`);
+    return cd === null ? null : Number(cd.textContent);
+  }, skillId);
 }
 
 const CAST_TRIES = 3;
