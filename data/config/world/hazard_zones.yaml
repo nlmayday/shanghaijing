@@ -1,0 +1,19 @@
+# 地形效果区（world/hazard_zones，P2-S02；黑水泽深泽区 DZ-BS-1/2/3，03_content/10§3.2，02_requirements/09）。
+# 形状只在地图源文件 data/maps/w02/map.yaml 的 slow_zones（dz_bs_1/2/3 都写 hazard_id hz_bs_deep_marsh）；减速量写在效果行
+# skill/effects 的 eff_deep_marsh_slow 上，本表不写数值。
+# applies_to 只写 PLAYER：设计没写对怪物是否生效，总指挥 2026-12-17 裁定只对玩家，待设计复核（ISS-224①）。
+table: hazard_zones
+sources: [06_data/04§8.2, 02_requirements/09, 03_content/10§3.2]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-12-18T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-DEC-173
+rows:
+- {id: hz_bs_deep_marsh, display_name_key: loc.world.hazard.bs_deep_marsh, hazard_id: hz_bs_deep_marsh, kind: SLOW_ZONE, apply_effect_id: eff_deep_marsh_slow, applies_to: [PLAYER]}

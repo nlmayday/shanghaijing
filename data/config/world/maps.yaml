@@ -52,7 +52,7 @@ rows:
   portal_refs: [portal_bs_qh, portal_bs_city]
   npc_refs: []
   event_refs: []
-  navmesh_version: 1
+  navmesh_version: 2  # w02 正式摆位（断堤北沿拉直、泽畔寨实体摆件，总指挥 2026-12-18 审过 v1.1）：1→2
   camp_point_id: lm_bs_waystone
   recall_mode: CAMP
   art_bundle_id: ENV_W02_MARSH_ATLAS_V001

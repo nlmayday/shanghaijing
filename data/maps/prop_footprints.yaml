@@ -1,4 +1,4 @@
-# 摆件与地标的实体占地（P2-D18，总指挥 2026-12-17 裁定：w01 营地构件、town01 屋舍摊位巷口与功能建筑挡路）。
+# 摆件与地标的实体占地（P2-D18，总指挥 2026-12-17 裁定：w01 营地构件、town01 屋舍摊位巷口与功能建筑挡路；2026-12-18 加 w02 泽畔寨木棚、摊棚、火盆与玄蛇碑）。
 # 格式见 data/maps/README.md §2.7；Schema data/schema/maps/prop_footprints.schema.yaml。
 # 按 art_id 写：地图里 art_id 在本表里的摆件（props）与启用的标记（markers，带 art_id）烘焙时各变成一块阻挡，
 # ID 为 prop:<摆件或标记 ID>，进阻挡边表与导航网格。表里没有的美术件照旧只有画面、不挡路。
@@ -38,3 +38,10 @@ footprints:
   - {art_id: ENV_TOWN01_GUILDREGISTER_LANDMARK_V001, shape: rect, size_m: [5, 3.5], offset_m: [-2.5, 0]}
   # 西侧门：锚点在占地西边中点。
   - {art_id: ENV_TOWN01_TIANQUEENTRY_LANDMARK_V001, shape: rect, size_m: [8, 6], offset_m: [4, 0]}
+  # ---- W02 黑水泽泽畔寨（总指挥 2026-12-18 审过 w02 摆位 v1.1）----
+  # 栈桥、绳栏、门、地印、芦苇、枯荷、垂柳、湿岩、水闸、断堤、芦荡带不列入（不挡路）。
+  - {art_id: ENV_W02CAMP_STILTSHED_LANDMARK_V001, shape: rect, size_m: [6.5, 4.5]}
+  - {art_id: ENV_W02CAMP_STALL_LANDMARK_V001, shape: rect, size_m: [4, 3]}
+  - {art_id: ENV_W02CAMP_BRAZIER_LANDMARK_V001, shape: rect, size_m: [1.4, 1.4]}
+  # 玄蛇碑（启用的地标 lm_bs_xuanshebei 的 art_id，自动成实体）。
+  - {art_id: ENV_W02SERPENTSTELE_DEFAULT_LANDMARK_V001, shape: rect, size_m: [3.5, 3.2]}

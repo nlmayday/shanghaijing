@@ -1,69 +1,135 @@
 # W02 黑水泽白盒地图（DEC-173 先做看得见的：地图）。坐标与几何只在本文件；配置只引用点位 ID（DEC-2026-107）。格式见 data/maps/README.md。
 # 取值出处：03_content/10§3.2 白盒坐标表（ID 转小写下划线）、§2.1 世界连接、§5.1 刷新点位、§6 间距；地标与摆件 ID 取 art/map_landmarks/BATCH.md
 # DEC-173 第 4、8、9、11、13、14、16、18 组。形状（总指挥）：阻挡是不规则多边形，道路是带弯的平滑曲线（离白盒折线 ≤4.5 米）。
-# 本阶段启用：营地安全区、出生/复活点、两个出口、三个普通带范围与 54 个固定刷怪点（刷新池暂不引用，怪物未上线）、
-# 两条主环路、四块阻挡、有图的地标、泽畔寨界碑与服务 NPC 站位。其余对象只录位置（enabled: false）。
-# 摆件（deco_*）用 LANDMARK 标记带 art_id、enabled: false：客户端按 art_id 画（不管 enabled），不参加占地检查，不是地标玩法。
+# 本阶段启用：营地安全区、出生/复活点、两个出口、三个普通带范围与 54 个固定刷怪点、两条主环路、四块阻挡、深泽减速区、
+# 有图的地标、泽畔寨界碑与服务 NPC 站位。其余对象只录位置（enabled: false）。
+# 正式摆位（总指挥 2026-12-18 审过 v1.1，navmesh_version 1→2）：沼泽地表、深泽减速区 slow_zones、断堤北沿拉直、
+# 摆件改为顶层 props（吊脚木棚、摊棚、火盆与玄蛇碑按 prop_footprints.yaml 成实体阻挡）、NPC 一律朝 225、沉舟启用。
 map_id: w02
 format_version: 1
-navmesh_version: 1
+navmesh_version: 2
 sources: [03_content/10§3.2, 03_content/10§2.1, 03_content/10§5.1, 03_content/10§6, 02_requirements/09§3.1]
 size_m: {x_m: 220, y_m: 220}
 camera_zoom: 1
 # 地表材质层（DEC-2026-149）：只供客户端铺贴，服务端判定不读。客户端按地图选黑水泽图集（ENV_W02_MARSH_ATLAS_V001）。
+# 沼泽地表（总指挥 2026-12-18 审过 v1.1）：先铺默认 mud，再按下面顺序一层层往上盖，29 块面、7 条路。
 ground:
-  default: grass
+  default: mud
   areas:
-    # 泽畔寨：木台石面（出生、复活、七名 NPC 围着它），栈桥与木棚是美术摆件，不是阻挡。
-    - {material: stone, polygon: [[121.9, 194.9], [119, 199.9], [115.1, 204.4], [109.2, 203.8], [103.8, 202.4], [99.5, 198.2], [99.8, 192.2], [101.4, 186.6],
-        [106.5, 184.1], [111.9, 182], [117.1, 184.7], [120.3, 189.4]]}
-    # 寨北浅水湾（栈桥伸进去，只是画面）。
-    - {material: shallow_water, polygon: [[111.9, 212.3], [112.5, 217.8], [116.2, 219.6], [119.1, 219.9], [125.1, 219.5], [128.1, 217.7], [131.1, 218.7], [139.9, 219.9],
-        [142.8, 217.9], [145.8, 218.2], [146.9, 215.3], [148.6, 212.7], [147.8, 210.2], [139.8, 206], [139.6, 202.8], [137.5, 201.3],
-        [133.9, 204], [132, 204.6], [129.5, 204.4], [127.7, 202.9], [126.3, 202.6], [123.3, 205.3], [121.8, 205.6], [119.1, 207.9],
-        [110.7, 209.7]]}
-    # 枯荷潭（地标 lm_bs_kuhetan 周边浅水；西侧水道口小路从潭中穿过，当作土埂）。
-    - {material: shallow_water, polygon: [[31.8, 80.1], [35.3, 84.1], [39.8, 86.1], [41.5, 89], [44.1, 89.6], [45.2, 89], [47, 90], [53.2, 84.9],
-        [52, 82.3], [48.5, 78.2], [47.8, 76.6], [41.4, 71], [37.6, 71.9], [34.2, 71.3], [32.6, 71.7], [31.8, 73],
-        [31, 77.5]]}
-    # 深泽区 DZ-BS-1/2/3（03_content/10§3.2，减速 15%）：先只画成浅水；服务端减速走地图 slow_zones + world/hazard_zones，
-    # 本次未接（需要减速效果与 hazard 行，见报告），所以这里只是地表。
-    # 浅水轮廓（总指挥 2026-12-16）：白盒块加几处伸向环路的水湾，按不规则阻挡的做法起伏、圆角，
-    # 再让开主环路与沉船捷径中线 3 米（路宽 3 米，留 1.5 米岸），水边顺着路有进有出。只是画面，不是阻挡。
-    - {material: shallow_water, polygon: [[79, 151.1], [81.1, 153.1], [82.8, 155.5], [85.1, 156.9], [86.1, 158.1], [86, 161.1], [88.4, 163.8], [88.7, 169.4],
-        [89.2, 170.7], [95.6, 171.4], [97.6, 169.2], [97.6, 167.3], [99, 163.4], [106.8, 160], [106.2, 158.9], [107, 153.4],
-        [106.8, 147.7], [104.3, 145.4], [103.1, 142.7], [103.3, 137.8], [105, 135.2], [104.2, 131.9], [97.2, 131.9], [96.1, 133.4],
-        [93.6, 135.2], [92.3, 137.7], [93.5, 140.1], [93.4, 144.1], [88.5, 146.3], [85, 145.1], [82.3, 146], [80.1, 148.7]]}
-    - {material: shallow_water, polygon: [[113.1, 143.1], [113.6, 146.1], [114.8, 148.7], [118.3, 150.3], [124.1, 148.8], [126.9, 147.3], [129.4, 147.1], [132.3, 149.9],
-        [134.9, 149.8], [136.7, 148.6], [138.4, 146.4], [138.6, 145.1], [136.3, 143.5], [134.8, 141.3], [131.4, 140.9], [127.9, 138.9],
-        [125.6, 136.9], [123.8, 131.4], [123.9, 128.9], [125.3, 126.9], [125, 125.4], [117.3, 125.2], [116, 126.2], [114.6, 128.4],
-        [115.6, 131.4], [115.6, 133.3], [115.1, 133.8], [113.3, 134.1], [111.7, 138.1], [111.4, 140.8]]}
-    - {material: shallow_water, polygon: [[47.2, 49.7], [51.6, 48.8], [52.4, 49], [53.6, 51.6], [53.5, 56.9], [55.3, 59.3], [59.5, 57.3], [60.2, 57.4],
-        [61.8, 58.8], [63.9, 62.1], [64.3, 64.6], [66.7, 65.8], [69.6, 63.1], [70.1, 60.8], [68.9, 58.1], [70.2, 55.9],
-        [71.2, 55.5], [72.8, 56.2], [74.4, 54.7], [73.9, 51.7], [74.1, 48.5], [71.7, 45.6], [71.8, 39.2], [70.8, 38.5],
-        [65, 39.3], [61.9, 37.7], [53.2, 40.1], [51.7, 42.1], [47.4, 42.4], [46.1, 46.8]]}
+    # 水面 shallow_water：原五块浅泽各外扩 5 米；泽心环与沉船捷径两侧各加约 4.5 米浅水（中间 3 米路），
+    # 扩出的水与两侧水带连成一片；西岸芦荡阻挡外扩 3 米也铺浅水。
+    - {material: shallow_water, polygon: [[71.8, 152.6], [74, 152.4], [80.7, 160.2], [81.5, 163.3], [83.4, 165.9], [83.9, 170.7], [85.6, 174.2], [88.1, 175.6],
+        [95.6, 176.4], [98.6, 175.4], [101.6, 172.2], [103.2, 167.1], [110.7, 163.1], [111.8, 160.5], [111.9, 154.8], [112.8, 153.8],
+        [118.6, 155.3], [127.5, 152.8], [131, 154.7], [136, 154.7], [139.9, 152.4], [144.5, 147.1], [147.8, 148], [151.8, 147.4],
+        [160.4, 153.8], [165.5, 152.9], [167.4, 150.7], [168, 147.3], [166.9, 144.5], [164.2, 142], [164.3, 140.3], [168.8, 137.3],
+        [184.6, 130.1], [188.8, 125.9], [192.6, 116.4], [193.3, 107.4], [192.3, 102.1], [186.5, 90.9], [185.4, 78.4], [182, 72.8],
+        [176, 68.6], [159.9, 61.3], [155.1, 60.4], [146.5, 60.7], [134.9, 57], [128.8, 57.3], [122.6, 60.2], [106.7, 73.1],
+        [91.5, 88], [90, 92.2], [91.6, 96], [95.1, 97.9], [99.5, 96.9], [114.6, 82.1], [131.5, 69.1], [133.7, 69.1],
+        [145.2, 72.7], [156.6, 72.9], [171, 79.5], [173.8, 82], [174.9, 94.2], [181.3, 108.1], [180.9, 114.1], [179, 118.8],
+        [174.8, 122], [163.2, 126.7], [153.1, 132.6], [146, 128.6], [137.1, 119.7], [130.3, 116.8], [108.2, 115.4], [102.4, 117.1],
+        [92.9, 122.5], [83.2, 124], [78.5, 126.3], [74.7, 129.9], [61.1, 147], [50.4, 165.8], [50.1, 169.2], [51.8, 172.3],
+        [56.1, 174], [60.3, 172.2]]}
+    - {material: shallow_water, polygon: [[107.9, 219.7], [150.6, 219.7], [153.3, 214.5], [153.5, 211.7], [151.3, 206.7], [145.1, 203.1], [143.3, 199.4], [139.6, 196.8],
+        [136.2, 196.5], [131.6, 199.2], [125.4, 197.7], [116.7, 203.3], [109.1, 205], [106.8, 206.6], [105.7, 209.9]]}
+    - {material: shallow_water, polygon: [[43.2, 52.8], [48.1, 55.2], [49, 59.1], [52.4, 63.4], [55, 64.3], [58.4, 63.9], [61.7, 68.9], [65.9, 70.7],
+        [68.8, 70.3], [73.6, 66], [75.2, 60.8], [79.3, 55.8], [79.1, 47.8], [76.8, 43.7], [76.3, 37], [72.4, 33.8],
+        [66.1, 34.1], [61.9, 32.7], [45.2, 37.9], [43, 40.1], [41.1, 46.3]]}
+    - {material: shallow_water, polygon: [[28, 83.4], [31.9, 87.8], [36.1, 90], [38.9, 93.3], [46.5, 95], [49.7, 94.2], [56.4, 88.8], [58.2, 85.2],
+        [56.3, 79.8], [51.5, 73.3], [44.3, 67], [41.7, 66], [33, 66.4], [28.6, 68.7], [27, 71.6], [26, 77.1]]}
+    - {material: shallow_water, polygon: [[4, 150.1], [3.8, 154.5], [1.5, 161.3], [4, 171.2], [2.4, 174.3], [2.1, 181.4], [4.2, 187.7], [2, 198.1],
+        [3.7, 201.7], [3.4, 204.6], [4.2, 206.5], [11.3, 208.7], [26.5, 201], [27.9, 199.1], [27.6, 190.9], [25.5, 187.6],
+        [27.2, 178.2], [25, 168.2], [27, 160.8], [24.2, 151.2], [25.7, 147.3], [24.8, 145.5], [21.5, 143.3], [16.7, 143.5],
+        [12.9, 146.4], [6.2, 147.2]]}
+    # 深水 deep：北岸 blk_bs_2、东岸 blk_bs_4 两块阻挡外扩 2 米。
+    - {material: deep, polygon: [[148.1, 189.7], [146.8, 191.8], [149, 195.5], [147, 205.7], [148.7, 213.1], [150.8, 215.1], [158.5, 217.2], [168.2, 213.9],
+        [171.8, 215.5], [178.9, 215.1], [182.1, 213.2], [188.7, 214], [192.5, 211.2], [192.6, 206.8], [190.7, 203.4], [190.5, 197.7],
+        [192.2, 193.7], [189.3, 185.8], [179.7, 183.9], [173.1, 185], [170.2, 187.1], [160.8, 186], [157.1, 186.9], [154.3, 188.7]]}
+    - {material: deep, polygon: [[203.9, 70.2], [203.2, 75], [205.3, 84.2], [203.3, 87.6], [203.4, 94.4], [205.1, 98], [202.9, 110.5], [204.7, 114.3],
+        [204.4, 120.7], [206.4, 125.6], [214.8, 125.4], [216.3, 124.2], [218.7, 115.8], [216.9, 105.7], [218.4, 102.6], [219.4, 95.3],
+        [217.2, 91.4], [217.1, 85.6], [219, 81.9], [217.7, 74.6], [216, 69.1], [211.7, 66.8], [206.9, 67.4]]}
+    # 断堤 bank：blk_bs_3 外扩 1.5 米。
+    - {material: bank, polygon: [[59.2, 6.7], [57.8, 11.3], [59.5, 14.9], [60.7, 21.2], [58.9, 25.1], [61.8, 32.8], [93.6, 33.1], [94.8, 32.5],
+        [95.9, 28.4], [95.3, 19.4], [97.5, 16.1], [97.9, 9.6], [97.2, 8.3], [84.7, 4.9], [81.1, 4.7], [77.8, 6.2],
+        [71.9, 5.5], [68.3, 3.3], [61.1, 4.7]]}
+    # 深泽 bog：DZ-BS-1/2/3（03_content/10§3.2），不出白盒框外 2 米的不规则形；服务端减速见下面 slow_zones。
+    - {material: bog, polygon: [[103.2, 142.2], [84.4, 146.3], [88.3, 163.6], [93.5, 163.3], [107.6, 159.7], [104.2, 142.9]]}
+    - {material: bog, polygon: [[128.1, 135.9], [126.6, 133.1], [123.2, 131.5], [112.5, 134.1], [111.9, 138.3], [113, 141.7], [111.8, 145.1], [113, 148.5],
+        [117.3, 150.6], [127.5, 147.9], [128.1, 143.7], [127, 140.3]]}
+    - {material: bog, polygon: [[71.2, 38.1], [52.4, 40.3], [54.3, 57.6], [59.5, 58], [73.6, 55.7], [72.1, 39]]}
+    # 刷怪带岛：三个带各铺一圈 bank（带半径 +5 米），里面盖 mud 岛（带半径 +2.5 米），54 个刷怪点都落在泥上。
+    - {material: bank, polygon: [[75.6, 127.1], [62.8, 113.6], [58.8, 110.8], [54, 109.8], [44.7, 112.6], [40.5, 115.1], [37.2, 118.6], [35.3, 123],
+        [34.4, 141.4], [35.9, 146.4], [39.7, 150], [44.6, 151.5], [58.5, 151.7], [62.9, 150.4], [70, 144.8], [75.9, 137],
+        [77, 132]]}
+    - {material: bank, polygon: [[136.2, 82.5], [134.5, 77.2], [130.4, 73.3], [112, 65], [106.6, 64.3], [101.4, 66], [93.7, 73.4], [90.9, 77.9],
+        [89.4, 82.8], [89.7, 88], [96.7, 107.1], [100.9, 111], [106.5, 112.2], [121.3, 107.4], [125.8, 105.3], [129.7, 102.1],
+        [134.3, 93.1]]}
+    - {material: bank, polygon: [[194.6, 106.8], [193.7, 101.6], [191.4, 96.5], [187.2, 92.9], [181.9, 91.5], [161.7, 90.7], [156.6, 92.7], [152.9, 96.7],
+        [149.5, 106.9], [149, 112], [149.8, 117.1], [152.2, 121.5], [161.9, 132.9], [166.4, 136.4], [172, 137.5], [177.4, 135.7],
+        [192.2, 121.7], [194.3, 117.1]]}
+    - {material: mud, polygon: [[72.2, 127.8], [70.9, 123.9], [66.1, 116.8], [62.6, 114.2], [58.3, 113.3], [38.7, 119.8], [35.9, 123.3], [34.9, 127.6],
+        [36.2, 136.1], [39.9, 143.3], [54, 151.2], [58.5, 151.9], [62.8, 150.3], [65.8, 146.8], [71, 135.9], [72.3, 132]]}
+    - {material: mud, polygon: [[131.1, 83.6], [130.6, 79], [128.4, 74.9], [125.1, 71.6], [116.8, 67], [112, 66.4], [107.4, 67.8], [93.4, 79],
+        [90.4, 83.1], [89.7, 88], [91.2, 92.8], [93.7, 96.8], [99.5, 103.7], [103.4, 105.9], [107.7, 106.9], [121.5, 107.7],
+        [126.2, 105.8], [129.3, 101.8]]}
+    - {material: mud, polygon: [[193, 116.8], [187.7, 99.5], [185.1, 95.5], [181.2, 92.8], [176.7, 91.4], [167.2, 91.1], [162.8, 92.9], [159.4, 96.2],
+        [150.6, 112], [150, 117], [152, 121.6], [155.6, 125.1], [163.4, 129.8], [167.6, 131.4], [172, 131.8], [176.4, 131.1],
+        [185, 128.3], [189.4, 125.8], [192.4, 121.8]]}
+    # 垫脚 bank：玄蛇碑、鳄骨滩、三个撤离点、两个洞口、西出口、两个精英点脚下各一块，免得泡在水里。
+    - {material: bank, polygon: [[150.2, 172.7], [143.5, 165.2], [140, 164.5], [133.3, 166.8], [131.1, 169.5], [130.3, 172.9], [129.3, 179.5], [130.2, 183.2],
+        [133.2, 185.4], [143.3, 186.2], [146.3, 184.6], [151.3, 179.7], [152, 176]]}
+    - {material: bank, polygon: [[139.4, 58.3], [136.9, 55.5], [128, 50.7], [124.4, 50.9], [121.3, 52.8], [117.5, 58.6], [119.1, 68.5], [120.9, 71.8],
+        [124.3, 73.2], [134.3, 70.6], [138.4, 65.4], [139.6, 62]]}
+    - {material: bank, polygon: [[49.9, 173.4], [49, 170.9], [46.8, 169.4], [39.5, 168.3], [36.9, 169], [35.3, 171.1], [34, 176], [37.4, 182.3],
+        [39.3, 184.3], [42, 184.7], [48.2, 180.5], [49.6, 178.5]]}
+    - {material: bank, polygon: [[111.7, 49.5], [109, 45.1], [106.6, 44.1], [99.3, 45.5], [97, 46.9], [96, 49.4], [96.5, 54.5], [97.7, 56.6],
+        [101.6, 59.3], [104, 60.6], [106.7, 60.4], [111.2, 54.3]]}
+    - {material: bank, polygon: [[197.6, 139.5], [194.8, 135.4], [190, 133.7], [183.7, 137.4], [181.8, 139.3], [181.4, 142], [185.4, 148.3], [192.6, 150],
+        [195.2, 149.2], [196.6, 146.8]]}
+    - {material: bank, polygon: [[35.9, 60.6], [32.9, 51.3], [28, 49.7], [25.4, 50.1], [19.4, 58], [19.7, 60.7], [25.6, 65.4], [32.9, 64.7],
+        [35.2, 63.2]]}
+    - {material: bank, polygon: [[210.5, 158], [204.6, 150], [202, 149.7], [197.1, 151.3], [195.7, 153.4], [193.9, 160.6], [194.9, 163.2], [199.6, 165.3],
+        [204.4, 165.4], [210.3, 160.7]]}
+    - {material: bank, polygon: [[16.2, 57.3], [10.4, 52.7], [8, 51.6], [5.4, 52], [1.4, 55.2], [0.5, 57.5], [1.3, 64.9], [2.8, 67.2],
+        [5.4, 67.9], [12.6, 66.3], [15.7, 62.5], [16.6, 60]]}
+    - {material: bank, polygon: [[87.1, 72.4], [85.6, 69], [82.3, 67.3], [72.4, 65], [69.1, 66.5], [66.9, 69.4], [65, 76], [69.4, 85.1],
+        [72.2, 87.6], [76, 87.7], [84.7, 82.3], [86.4, 79.4]]}
+    - {material: bank, polygon: [[175, 158], [173.3, 151.2], [171, 148.4], [167.4, 147.5], [157.3, 148.8], [154.4, 151], [153.2, 154.5], [153.6, 161.4],
+        [155.5, 164.2], [160.6, 168.5], [164, 170.1], [167.7, 169.3], [174.1, 161.3]]}
+    # 营地泽畔寨：bank 外缘（dry 再外扩 3.5 米），dry 干土（原石面外扩 2 米，包进乌伯新站位）。
+    - {material: bank, polygon: [[94.9, 189.3], [91.6, 190.3], [89.3, 192.8], [88.5, 196.2], [89.6, 199.4], [92.3, 201.7], [95.8, 202.3], [101.3, 207.3],
+        [108.1, 209.2], [115.3, 209.9], [118.2, 208.9], [123.5, 203.1], [127.3, 196.1], [125.4, 187.3], [121.6, 181.5], [113, 176.6],
+        [110, 176.8], [98.3, 182.1], [96.4, 184.3]]}
+    - {material: dry, polygon: [[96.3, 198.5], [103.1, 204.3], [115.4, 206.4], [120.6, 201], [123.9, 194.6], [122.1, 188.6], [118.6, 183.4], [111.6, 180],
+        [100.2, 185], [97.5, 192.9], [94.4, 192.9], [92.7, 193.9], [92, 195.8], [92.7, 197.7], [94.4, 198.7]]}
   paths:
-    # 泥路宽 3 米：两条主环路、沉船捷径（点列同 routes），以及寨南口、寨西北驿路口、西侧水道口三段小路。
-    - {material: dirt, width_m: 3, points: [[104, 176], [100, 175.3], [96, 174.5], [92, 173.9], [87.9, 173.6], [83.9, 173.1], [79.9, 172.2], [76, 170.9],
+    # 路：干岸环 bank 4 米、中线 dry 1.6 米；泽心环、沉船捷径与寨南口、寨西北驿路口、西侧水道口三段小路 bank 3 米。
+    # 斜向栈道与铺板路等美术（E 线他方请求）。
+    - {material: bank, width_m: 4, points: [[104, 176], [100, 175.3], [96, 174.5], [92, 173.9], [87.9, 173.6], [83.9, 173.1], [79.9, 172.2], [76, 170.9],
         [72, 169.9], [68, 169.5], [63.8, 169.3], [59.8, 168.2], [56.3, 165.8], [53.8, 162.4], [51.8, 158.9], [49.5, 155.6],
         [46.5, 152.7], [43.5, 149.8], [41.2, 146.4], [39.9, 142.4], [38.8, 138.3], [37.1, 134.7], [34.7, 131.5], [32.5, 127.8],
         [31.9, 123.5], [33.3, 119.4], [35.9, 116], [38.4, 112.8], [39.9, 109], [40.7, 104.8], [41.9, 100.8], [44, 97.3],
         [46.8, 94.2], [49.8, 91.5], [52.7, 89], [55.9, 86.7], [59.9, 85.3], [64.1, 85.5], [68, 86.7], [71.9, 88],
         [75.9, 88.8], [79.9, 89.3], [84, 89.7], [88, 90.4], [92, 91.2], [96, 92]]}
-    - {material: dirt, width_m: 3, points: [[96, 92], [99, 89.3], [102.1, 86.6], [105, 83.7], [107.7, 80.6], [110.5, 77.7], [113.7, 75.1], [117.1, 72.8],
+    - {material: dry, width_m: 1.6, points: [[104, 176], [100, 175.3], [96, 174.5], [92, 173.9], [87.9, 173.6], [83.9, 173.1], [79.9, 172.2], [76, 170.9],
+        [72, 169.9], [68, 169.5], [63.8, 169.3], [59.8, 168.2], [56.3, 165.8], [53.8, 162.4], [51.8, 158.9], [49.5, 155.6],
+        [46.5, 152.7], [43.5, 149.8], [41.2, 146.4], [39.9, 142.4], [38.8, 138.3], [37.1, 134.7], [34.7, 131.5], [32.5, 127.8],
+        [31.9, 123.5], [33.3, 119.4], [35.9, 116], [38.4, 112.8], [39.9, 109], [40.7, 104.8], [41.9, 100.8], [44, 97.3],
+        [46.8, 94.2], [49.8, 91.5], [52.7, 89], [55.9, 86.7], [59.9, 85.3], [64.1, 85.5], [68, 86.7], [71.9, 88],
+        [75.9, 88.8], [79.9, 89.3], [84, 89.7], [88, 90.4], [92, 91.2], [96, 92]]}
+    - {material: bank, width_m: 3, points: [[96, 92], [99, 89.3], [102.1, 86.6], [105, 83.7], [107.7, 80.6], [110.5, 77.7], [113.7, 75.1], [117.1, 72.8],
         [120.3, 70.2], [123.2, 67.5], [126.4, 64.9], [130.2, 63.1], [134.5, 63], [138.5, 64.4], [142.3, 66.1], [146.3, 66.8],
         [150.5, 66.6], [154.7, 66.4], [158.7, 67.2], [162.5, 69], [166.2, 71], [169.7, 72.7], [173.4, 74], [177.1, 76.2],
         [179.6, 79.8], [180.2, 84], [180.1, 88.3], [180.6, 92.4], [182.2, 96.1], [184.5, 99.7], [186.4, 103.4], [187.3, 107.4],
         [187.3, 111.6], [186.7, 115.5], [185.6, 119.1], [183.8, 122.6], [180.8, 125.5], [177.2, 127.5], [173.4, 128.9], [169.5, 130.3],
         [165.8, 132.1], [162.4, 134.3], [158.9, 136.5], [155.3, 138.4], [151.6, 140.2], [148, 142]]}
-    - {material: dirt, width_m: 3, points: [[56, 168], [58.2, 164.6], [60.5, 161.1], [62.5, 157.6], [64.2, 153.8], [66.1, 150.2], [68.6, 146.9], [71.4, 143.9],
+    - {material: bank, width_m: 3, points: [[56, 168], [58.2, 164.6], [60.5, 161.1], [62.5, 157.6], [64.2, 153.8], [66.1, 150.2], [68.6, 146.9], [71.4, 143.9],
         [74.2, 141], [76.6, 137.7], [78.9, 134.2], [81.9, 131.2], [85.7, 129.5], [90, 128.9], [94.1, 128.5], [97.9, 127.1],
         [101.5, 124.7], [105.1, 122.5], [109, 121.3], [113.3, 121.5], [117.4, 122.2], [121.3, 122.6], [125.4, 122.4], [129.7, 122.8],
         [133.5, 124.5], [136.6, 127.4], [139.3, 130.6], [142.3, 133.4], [145.7, 135.6], [149.3, 137.7], [152.6, 140.1], [155.7, 142.8],
         [158.8, 145.5], [162, 148]]}
-    - {material: dirt, width_m: 3, points: [[108, 184], [106, 180], [104, 176]]}
-    - {material: dirt, width_m: 3, points: [[104, 198], [101, 201.5], [98, 204]]}
-    - {material: dirt, width_m: 3, points: [[8, 60], [16, 61], [24, 66], [30, 74], [38, 80.5], [46, 83], [52, 84]]}
+    - {material: bank, width_m: 3, points: [[108, 184], [106, 180], [104, 176]]}
+    - {material: bank, width_m: 3, points: [[104, 198], [101, 201.5], [98, 204]]}
+    - {material: bank, width_m: 3, points: [[8, 60], [16, 61], [24, 66], [30, 74], [38, 80.5], [46, 83], [52, 84]]}
 # 阻挡（L1）：白盒四块改不规则多边形（轮廓离白盒原边 ≤2.3 米），距主环路与捷径 ≥4.5 米（03_content/10§6 要求 4 米）。
 blockers:
   # 西岸芦荡
@@ -79,11 +145,10 @@ blockers:
         [188.9, 200.6], [188.6, 203.9], [190.6, 207.1], [190.7, 210.3], [188.4, 212], [185, 211.4], [181.6, 211.2], [178.4, 213.2],
         [175, 213], [171.7, 213.5], [168.3, 211.7], [165, 213.2], [161.6, 213.6], [158.4, 215.2], [155, 214], [151.6, 213.3],
         [150.6, 212.4], [150, 208.9], [149, 205.5], [150.3, 202], [150.5, 198.5], [151.1, 195.1], [148.8, 191.6]]}
-  # 南岸断堤
+  # 南岸断堤（北沿拉直到 y 31.6，与断堤美术 bs_levee 一排对齐，总指挥 2026-12-18 审过 v1.1）
   - {id: blk_bs_3, polygon: [[61.6, 6.1], [64.9, 5.9], [68.2, 4.8], [71.4, 7], [74.7, 7], [78, 7.8], [81.3, 6.2], [84.6, 6.4],
         [87.8, 7.4], [91.1, 8.5], [94.3, 9.2], [96.4, 9.6], [95.8, 12.7], [96, 15.9], [93.8, 18.9], [93.7, 22],
-        [94.1, 25.2], [94.4, 28.4], [92.4, 31], [89.2, 29], [86, 29.3], [82.8, 28.8], [79.6, 30.8], [76.4, 30.7],
-        [73.2, 30], [70, 29.4], [66.8, 28.9], [63.6, 30.9], [61.3, 28.5], [60.4, 25], [62.3, 21.4], [61.3, 18],
+        [94.1, 25.2], [94.4, 28.4], [93.6, 31.6], [62.6, 31.6], [61.3, 28.5], [60.4, 25], [62.3, 21.4], [61.3, 18],
         [61, 14.5], [59.3, 11.2], [60.4, 7.6]]}
   # 东岸深水
   - {id: blk_bs_4, polygon: [[207.6, 69.3], [211, 68.7], [214.4, 70.3], [215, 71.6], [215.7, 75], [216.2, 78.4], [217, 81.8], [215.1, 85.1],
@@ -91,6 +156,13 @@ blockers:
         [216.7, 115.6], [215.7, 119], [214.6, 122.4], [214.5, 123.4], [210.9, 123.3], [207.3, 123.8], [206.4, 120.4], [206.2, 117.1],
         [206.8, 113.9], [204.9, 110.6], [205, 107.4], [205.7, 104.1], [206.6, 100.9], [207.2, 97.6], [205.4, 94.4], [205.7, 91.1],
         [205.3, 87.9], [207.4, 84.6], [206.8, 81.4], [206.5, 78.1], [205.2, 74.9], [205.3, 71.6]]}
+# 深泽减速区（服务端判定，ISS-224③）：形状同地表 bog，效果在 world/hazard_zones 的 hz_bs_deep_marsh（减速 15% 写在效果行上）。
+slow_zones:
+  - {id: dz_bs_1, hazard_id: hz_bs_deep_marsh, polygon: [[103.2, 142.2], [98.5, 142.7], [84.4, 146.3], [88.3, 163.6], [93.5, 163.3], [107.6, 159.7], [104.2, 142.9]]}
+  - {id: dz_bs_2, hazard_id: hz_bs_deep_marsh, polygon: [[128.1, 135.9], [126.6, 133.1], [123.2, 131.5], [121.1, 131.7], [118.9, 133], [112.5, 134.1], [111.9, 138.3], [113, 141.7],
+        [111.8, 145.1], [113, 148.5], [115.2, 150.1], [117.3, 150.6], [119.4, 150.1], [121.1, 149], [127.5, 147.9], [128.1, 143.7],
+        [127, 140.3], [128.1, 138]]}
+  - {id: dz_bs_3, hazard_id: hz_bs_deep_marsh, polygon: [[71.2, 38.1], [66.5, 38], [52.4, 40.3], [54.3, 57.6], [59.5, 58], [73.6, 55.7], [72.1, 39]]}
 safe_zones:
   - {id: safe_bs, circle: {x_m: 110, y_m: 194, radius_m: 18}, projectile_rule: VOID_ON_ENTER, summon_rule: VOID_ON_ENTER,
     enter_exit_notice_key: loc.world.safe_zone.bs_camp}
@@ -107,7 +179,7 @@ respawn_points:
   - {id: respawn_bs, name_key: loc.world.respawn.respawn_bs, x_m: 118, y_m: 190, radius_m: 2, rotation_deg: 0}
 spawn_circles:
   # 三个普通带的范围（白盒 SP-BS-A/B/C：M201/M202、M201/M203、M202/M203），小地图按它画刷怪带。
-  # 怪物（m201–m203）未进本阶段范围，world/spawn_groups 的 heishui_normal 还没有 map_id 与点位，所以现在不刷怪。
+  # 普通怪 m201–m203 由 world/spawn_groups 的 heishui_a/b/c_normal 引用下面的固定点刷新（总指挥 2026-12-17）。
   - {id: sp_bs_a, x_m: 54, y_m: 132, radius_m: 16}
   - {id: sp_bs_b, x_m: 112, y_m: 88, radius_m: 18}
   - {id: sp_bs_c, x_m: 172, y_m: 112, radius_m: 18}
@@ -203,9 +275,10 @@ markers:
   - {id: ex_bs_3, marker_type: EXTRACTION, x_m: 190, y_m: 142, radius_m: 5, enabled: false}
   - {id: dj_bs, marker_type: TRIBULATION, x_m: 146, y_m: 26, radius_m: 20, enabled: false}
   # 地标发现半径 8 m（03_content/10§6）。有图的地标启用、带 art_id（BATCH.md 第 13 组世界锚点）；
-  # 沉舟 (76,132) 圈边离普通带 SP-BS-A 圈边只有 6 米，按 8 米半径会与刷怪圆重叠（MAP-FOOTPRINT），先不启用（客户端照样画图）。
+  # 沉舟 (76,132) 圈边离普通带 SP-BS-A 圈边只有 6 米：发现半径缩到 5.5 米后与刷怪圆相切不重叠（MAP-FOOTPRINT 相切不算），
+  # 启用（总指挥 2026-12-18 审过 v1.1）。
   # 泽心祭台承载渡劫台、不单独出图（BATCH.md 第 13 组），不启用。
-  - {id: lm_bs_chenzhou, marker_type: LANDMARK, x_m: 76, y_m: 132, radius_m: 8, enabled: false, art_id: ENV_W02SUNKENBOAT_DEFAULT_LANDMARK_V001}
+  - {id: lm_bs_chenzhou, marker_type: LANDMARK, x_m: 76, y_m: 132, radius_m: 5.5, enabled: true, art_id: ENV_W02SUNKENBOAT_DEFAULT_LANDMARK_V001}
   - {id: lm_bs_xuanshebei, marker_type: LANDMARK, x_m: 140, y_m: 176, radius_m: 8, enabled: true, art_id: ENV_W02SERPENTSTELE_DEFAULT_LANDMARK_V001}
   - {id: lm_bs_kuhetan, marker_type: LANDMARK, x_m: 42, y_m: 80, radius_m: 8, enabled: true, art_id: ENV_W02LOTUSPOND_DEFAULT_LANDMARK_V001}
   - {id: lm_bs_egutan, marker_type: LANDMARK, x_m: 128, y_m: 62, radius_m: 8, enabled: true, art_id: ENV_W02CROCBONEBANK_DEFAULT_LANDMARK_V001}
@@ -214,16 +287,17 @@ markers:
   # 白盒表没给位置，占位放在出生、复活与 NPC 之间的空地；半径 1.5 米是小界台的占地（发现半径在配置 discover_radius_m）。
   - {id: lm_bs_waystone, marker_type: LANDMARK, x_m: 110, y_m: 188, radius_m: 1.5, enabled: true, art_id: ENV_FIELD_CAMPTRANSIT_LANDMARK_V001}
   # 营地服务 NPC 站位（03_content/10§3.2，24§4 NPC-BS-01/02/04/05）：坐标取白盒表，半径 1 米是占位。
-  # facing_deg：0 朝东、逆时针增加，八方向，面朝营地中心 (110,194)。
+  # facing_deg：0 朝东、逆时针增加；一律 225（朝镜头一侧，同 w01，总指挥 2026-12-18 审过 v1.1）。
+  # 乌伯 npc_bs_02 从 (95,199) 挪到 (95,195.8)：离城门出口圈边 3.73 米，离摊棚 1.53 米，仍在安全区内。
   # 营地任务 NPC（§3.2“任务NPC”，人物 ID 取 03_content/08§7.1：石见微 NPC-ZY-02、乌照江 NPC-XS-01、鹿青崖 NPC-WL-02）。
   # 鹿青崖已在 w01 站位（npc_wl_02），一个 npc_id 只能站一张图：这里只录位置，不启用（见报告）。
-  - {id: npc_bs_01_stand, marker_type: NPC, x_m: 102, y_m: 192, radius_m: 1, enabled: true, facing_deg: 0}
-  - {id: npc_bs_02_stand, marker_type: NPC, x_m: 95, y_m: 199, radius_m: 1, enabled: true, facing_deg: 0}
+  - {id: npc_bs_01_stand, marker_type: NPC, x_m: 102, y_m: 192, radius_m: 1, enabled: true, facing_deg: 225}
+  - {id: npc_bs_02_stand, marker_type: NPC, x_m: 95, y_m: 195.8, radius_m: 1, enabled: true, facing_deg: 225}
   - {id: npc_bs_04_stand, marker_type: NPC, x_m: 121, y_m: 202, radius_m: 1, enabled: true, facing_deg: 225}
-  - {id: npc_bs_05_stand, marker_type: NPC, x_m: 125, y_m: 188, radius_m: 1, enabled: true, facing_deg: 180}
-  - {id: npc_wl_02_bs_stand, marker_type: NPC, x_m: 100, y_m: 184, radius_m: 1, enabled: false, facing_deg: 45}
-  - {id: npc_zy_02_stand, marker_type: NPC, x_m: 112, y_m: 180, radius_m: 1, enabled: true, facing_deg: 90}
-  - {id: npc_xs_01_stand, marker_type: NPC, x_m: 124, y_m: 196, radius_m: 1, enabled: true, facing_deg: 180}
+  - {id: npc_bs_05_stand, marker_type: NPC, x_m: 125, y_m: 188, radius_m: 1, enabled: true, facing_deg: 225}
+  - {id: npc_wl_02_bs_stand, marker_type: NPC, x_m: 100, y_m: 184, radius_m: 1, enabled: false, facing_deg: 225}
+  - {id: npc_zy_02_stand, marker_type: NPC, x_m: 112, y_m: 180, radius_m: 1, enabled: true, facing_deg: 225}
+  - {id: npc_xs_01_stand, marker_type: NPC, x_m: 124, y_m: 196, radius_m: 1, enabled: true, facing_deg: 225}
   # 观景点、叙事点（§3.2）：只录数据，不接玩法；叙事点带摆件图（BATCH.md 第 18 组 NPBS1、NPBS2）。半径同 w01（观景 12、叙事占位 2.5）。
   - {id: vp_bs, marker_type: VIEWPOINT, x_m: 60, y_m: 186, radius_m: 12, enabled: false}
   - {id: np_bs_1, marker_type: NARRATIVE, x_m: 26, y_m: 104, radius_m: 2.5, enabled: false, art_id: ENV_NPBS1_DEFAULT_LANDMARK_V001}
@@ -237,60 +311,54 @@ markers:
   - {id: int_bs_djq201_1, marker_type: INTERACT, x_m: 146, y_m: 36, radius_m: 2.5, enabled: false}
   - {id: int_bs_djq201_2, marker_type: INTERACT, x_m: 155, y_m: 21, radius_m: 2.5, enabled: false}
   - {id: int_bs_djq201_3, marker_type: INTERACT, x_m: 137, y_m: 21, radius_m: 2.5, enabled: false}
-  # 摆件（DEC-173 美术第 4、8、9、11、14、16 组）：营地木棚、摊棚、栈桥、绳栏、火盆、归命地印，出口门，断堤与芦苇、枯荷、垂柳、湿岩、水闸。
-  # 世界坐标由本文件定（BATCH.md 写“由 D 线确认”）；只影响画面。
-  - {id: deco_bs_gate_qh, marker_type: LANDMARK, x_m: 8, y_m: 60, radius_m: 1, enabled: false, art_id: ENV_GATEBSQH_DEFAULT_LANDMARK_V001}
-  - {id: deco_bs_gate_city, marker_type: LANDMARK, x_m: 98, y_m: 204, radius_m: 1, enabled: false, art_id: ENV_GATEBSCITY_DEFAULT_LANDMARK_V001}
-  - {id: deco_bs_respawn_seal, marker_type: LANDMARK, x_m: 118, y_m: 190, radius_m: 1, enabled: false, art_id: ENV_FIELD_CAMPRESPAWN_LANDMARK_V001}
-  - {id: deco_bs_shed_cang, marker_type: LANDMARK, x_m: 122, y_m: 207, radius_m: 1, enabled: false, art_id: ENV_W02CAMP_STILTSHED_LANDMARK_V001}
-  - {id: deco_bs_shed_forge, marker_type: LANDMARK, x_m: 130.5, y_m: 188, radius_m: 1, enabled: false, art_id: ENV_W02CAMP_STILTSHED_LANDMARK_V001}
-  - {id: deco_bs_stall_yao, marker_type: LANDMARK, x_m: 101.5, y_m: 188.4, radius_m: 1, enabled: false, art_id: ENV_W02CAMP_STALL_LANDMARK_V001}
-  - {id: deco_bs_pier_end, marker_type: LANDMARK, x_m: 113.8, y_m: 211, radius_m: 1, enabled: false, art_id: ENV_W02CAMP_PIEREND_LANDMARK_V001}
-  - {id: deco_bs_pier_1, marker_type: LANDMARK, x_m: 117, y_m: 211, radius_m: 1, enabled: false, art_id: ENV_W02CAMP_PIERSTRAIGHT_LANDMARK_V001}
-  - {id: deco_bs_pier_2, marker_type: LANDMARK, x_m: 120.5, y_m: 211, radius_m: 1, enabled: false, art_id: ENV_W02CAMP_PIERSTRAIGHT_LANDMARK_V001}
-  - {id: deco_bs_pier_3, marker_type: LANDMARK, x_m: 124.1, y_m: 211, radius_m: 1, enabled: false, art_id: ENV_W02CAMP_PIERSTRAIGHT_LANDMARK_V001}
-  - {id: deco_bs_pier_4, marker_type: LANDMARK, x_m: 127.7, y_m: 211, radius_m: 1, enabled: false, art_id: ENV_W02CAMP_PIERSTRAIGHT_LANDMARK_V001}
-  - {id: deco_bs_fence_1, marker_type: LANDMARK, x_m: 97.5, y_m: 181, radius_m: 1, enabled: false, art_id: ENV_W02CAMP_ROPEFENCE_LANDMARK_V001}
-  - {id: deco_bs_fence_2, marker_type: LANDMARK, x_m: 101, y_m: 179.4, radius_m: 1, enabled: false, art_id: ENV_W02CAMP_ROPEFENCE_LANDMARK_V001}
-  - {id: deco_bs_fence_3, marker_type: LANDMARK, x_m: 119, y_m: 179.4, radius_m: 1, enabled: false, art_id: ENV_W02CAMP_ROPEFENCE_LANDMARK_V001}
-  - {id: deco_bs_fence_4, marker_type: LANDMARK, x_m: 122.5, y_m: 181, radius_m: 1, enabled: false, art_id: ENV_W02CAMP_ROPEFENCE_LANDMARK_V001}
-  - {id: deco_bs_brazier_1, marker_type: LANDMARK, x_m: 106.5, y_m: 190.5, radius_m: 1, enabled: false, art_id: ENV_W02CAMP_BRAZIER_LANDMARK_V001}
-  - {id: deco_bs_brazier_2, marker_type: LANDMARK, x_m: 115.5, y_m: 199.5, radius_m: 1, enabled: false, art_id: ENV_W02CAMP_BRAZIER_LANDMARK_V001}
-  - {id: deco_bs_levee_end_w, marker_type: LANDMARK, x_m: 63.4, y_m: 31.6, radius_m: 1, enabled: false, art_id: ENV_W02BANK_EARTHEND_LANDMARK_V002}
-  - {id: deco_bs_levee_1, marker_type: LANDMARK, x_m: 66.3, y_m: 31.6, radius_m: 1, enabled: false, art_id: ENV_W02BANK_EARTHSTRAIGHT_LANDMARK_V001}
-  - {id: deco_bs_levee_2, marker_type: LANDMARK, x_m: 69.8, y_m: 31.6, radius_m: 1, enabled: false, art_id: ENV_W02BANK_EARTHSTRAIGHT_LANDMARK_V001}
-  - {id: deco_bs_levee_3, marker_type: LANDMARK, x_m: 73.4, y_m: 31.6, radius_m: 1, enabled: false, art_id: ENV_W02BANK_EARTHSTRAIGHT_LANDMARK_V001}
-  - {id: deco_bs_levee_4, marker_type: LANDMARK, x_m: 76.9, y_m: 31.6, radius_m: 1, enabled: false, art_id: ENV_W02BANK_EARTHSTRAIGHT_LANDMARK_V001}
-  - {id: deco_bs_levee_5, marker_type: LANDMARK, x_m: 80.5, y_m: 31.6, radius_m: 1, enabled: false, art_id: ENV_W02BANK_EARTHSTRAIGHT_LANDMARK_V001}
-  - {id: deco_bs_levee_6, marker_type: LANDMARK, x_m: 84, y_m: 31.6, radius_m: 1, enabled: false, art_id: ENV_W02BANK_EARTHSTRAIGHT_LANDMARK_V001}
-  - {id: deco_bs_levee_7, marker_type: LANDMARK, x_m: 87.6, y_m: 31.6, radius_m: 1, enabled: false, art_id: ENV_W02BANK_EARTHSTRAIGHT_LANDMARK_V001}
-  - {id: deco_bs_levee_8, marker_type: LANDMARK, x_m: 91.1, y_m: 31.6, radius_m: 1, enabled: false, art_id: ENV_W02BANK_EARTHSTRAIGHT_LANDMARK_V001}
-  - {id: deco_bs_reed_w1, marker_type: LANDMARK, x_m: 26.5, y_m: 150.5, radius_m: 1, enabled: false, art_id: ENV_W02SET_REEDA_LANDMARK_V001}
-  - {id: deco_bs_reed_w2, marker_type: LANDMARK, x_m: 27, y_m: 160, radius_m: 1, enabled: false, art_id: ENV_W02SET_REEDB_LANDMARK_V001}
-  - {id: deco_bs_reed_w3, marker_type: LANDMARK, x_m: 27.5, y_m: 170, radius_m: 1, enabled: false, art_id: ENV_W02SET_REEDA_LANDMARK_V001}
-  - {id: deco_bs_reed_w4, marker_type: LANDMARK, x_m: 28, y_m: 180, radius_m: 1, enabled: false, art_id: ENV_W02SET_REEDB_LANDMARK_V001}
-  - {id: deco_bs_reed_w5, marker_type: LANDMARK, x_m: 27.5, y_m: 190, radius_m: 1, enabled: false, art_id: ENV_W02SET_REEDA_LANDMARK_V001}
-  - {id: deco_bs_reed_w6, marker_type: LANDMARK, x_m: 26.5, y_m: 199, radius_m: 1, enabled: false, art_id: ENV_W02SET_REEDB_LANDMARK_V001}
-  - {id: deco_bs_sluice_1, marker_type: LANDMARK, x_m: 96, y_m: 116, radius_m: 1, enabled: false, art_id: ENV_W02SLUICE_OPEN_LANDMARK_V001}
-  - {id: deco_bs_sluice_2, marker_type: LANDMARK, x_m: 140, y_m: 140, radius_m: 1, enabled: false, art_id: ENV_W02SLUICE_OPEN_LANDMARK_V001}
-  - {id: deco_bs_lotus_1, marker_type: LANDMARK, x_m: 36, y_m: 75, radius_m: 1, enabled: false, art_id: ENV_W02SET_DEADLOTUSA_LANDMARK_V001}
-  - {id: deco_bs_lotus_2, marker_type: LANDMARK, x_m: 48.5, y_m: 85, radius_m: 1, enabled: false, art_id: ENV_W02SET_DEADLOTUSB_LANDMARK_V001}
-  - {id: deco_bs_lotus_3, marker_type: LANDMARK, x_m: 35.5, y_m: 86, radius_m: 1, enabled: false, art_id: ENV_W02SET_DEADLOTUSB_LANDMARK_V001}
-  - {id: deco_bs_lotus_4, marker_type: LANDMARK, x_m: 92, y_m: 150, radius_m: 1, enabled: false, art_id: ENV_W02SET_DEADLOTUSA_LANDMARK_V001}
-  - {id: deco_bs_lotus_5, marker_type: LANDMARK, x_m: 120, y_m: 141, radius_m: 1, enabled: false, art_id: ENV_W02SET_DEADLOTUSB_LANDMARK_V001}
-  - {id: deco_bs_lotus_6, marker_type: LANDMARK, x_m: 62, y_m: 48, radius_m: 1, enabled: false, art_id: ENV_W02SET_DEADLOTUSA_LANDMARK_V001}
-  - {id: deco_bs_willow_1, marker_type: LANDMARK, x_m: 140, y_m: 200, radius_m: 1, enabled: false, art_id: ENV_W02SET_WILLOW_LANDMARK_V001}
-  - {id: deco_bs_willow_2, marker_type: LANDMARK, x_m: 70, y_m: 186, radius_m: 1, enabled: false, art_id: ENV_W02SET_WILLOW_LANDMARK_V001}
-  - {id: deco_bs_willow_3, marker_type: LANDMARK, x_m: 20, y_m: 120, radius_m: 1, enabled: false, art_id: ENV_W02SET_WILLOW_LANDMARK_V001}
-  - {id: deco_bs_willow_4, marker_type: LANDMARK, x_m: 196, y_m: 60, radius_m: 1, enabled: false, art_id: ENV_W02SET_WILLOW_LANDMARK_V001}
-  - {id: deco_bs_rock_1, marker_type: LANDMARK, x_m: 160, y_m: 60, radius_m: 1, enabled: false, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001}
-  - {id: deco_bs_rock_2, marker_type: LANDMARK, x_m: 198, y_m: 96, radius_m: 1, enabled: false, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001}
-  - {id: deco_bs_rock_3, marker_type: LANDMARK, x_m: 40, y_m: 112, radius_m: 1, enabled: false, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001}
-  - {id: deco_bs_rock_4, marker_type: LANDMARK, x_m: 176, y_m: 176, radius_m: 1, enabled: false, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001}
-  - {id: deco_bs_rock_5, marker_type: LANDMARK, x_m: 118, y_m: 40, radius_m: 1, enabled: false, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001}
-  - {id: deco_bs_reed_1, marker_type: LANDMARK, x_m: 86, y_m: 140, radius_m: 1, enabled: false, art_id: ENV_W02SET_REEDB_LANDMARK_V001}
-  - {id: deco_bs_reed_2, marker_type: LANDMARK, x_m: 110, y_m: 160, radius_m: 1, enabled: false, art_id: ENV_W02SET_REEDA_LANDMARK_V001}
-  - {id: deco_bs_reed_3, marker_type: LANDMARK, x_m: 130, y_m: 130, radius_m: 1, enabled: false, art_id: ENV_W02SET_REEDB_LANDMARK_V001}
-  - {id: deco_bs_reed_4, marker_type: LANDMARK, x_m: 50, y_m: 62, radius_m: 1, enabled: false, art_id: ENV_W02SET_REEDA_LANDMARK_V001}
-  - {id: deco_bs_reed_5, marker_type: LANDMARK, x_m: 70, y_m: 36, radius_m: 1, enabled: false, art_id: ENV_W02SET_REEDB_LANDMARK_V001}
-  - {id: deco_bs_reed_6, marker_type: LANDMARK, x_m: 36, y_m: 92, radius_m: 1, enabled: false, art_id: ENV_W02SET_REEDA_LANDMARK_V001}
+# 摆件（DEC-173 美术第 4、8、9、11、14、16 组；data/maps/README.md §2.6）：原 deco_bs_* 标记改写，ID 去掉 deco_ 前缀、坐标不变。
+# 吊脚木棚、摊棚、火盆在 prop_footprints.yaml 里，烘焙成 prop:* 实体阻挡；栈桥、绳栏、门、地印、芦苇、枯荷、垂柳、湿岩、
+# 水闸、断堤、芦荡带不挡路。栈桥、断堤、西岸芦荡带写成成排；摊棚 bs_stall_yao、火盆 bs_brazier_2 挪位（v1.1）。水闸只摆开态。
+props:
+  - {id: bs_brazier_1, art_id: ENV_W02CAMP_BRAZIER_LANDMARK_V001, x_m: 106.5, y_m: 190.5}
+  - {id: bs_brazier_2, art_id: ENV_W02CAMP_BRAZIER_LANDMARK_V001, x_m: 114, y_m: 199.5}
+  - {id: bs_fence_1, art_id: ENV_W02CAMP_ROPEFENCE_LANDMARK_V001, x_m: 97.5, y_m: 181}
+  - {id: bs_fence_2, art_id: ENV_W02CAMP_ROPEFENCE_LANDMARK_V001, x_m: 101, y_m: 179.4}
+  - {id: bs_fence_3, art_id: ENV_W02CAMP_ROPEFENCE_LANDMARK_V001, x_m: 119, y_m: 179.4}
+  - {id: bs_fence_4, art_id: ENV_W02CAMP_ROPEFENCE_LANDMARK_V001, x_m: 122.5, y_m: 181}
+  - {id: bs_gate_city, art_id: ENV_GATEBSCITY_DEFAULT_LANDMARK_V001, x_m: 98, y_m: 204}
+  - {id: bs_gate_qh, art_id: ENV_GATEBSQH_DEFAULT_LANDMARK_V001, x_m: 8, y_m: 60}
+  - {id: bs_levee, art_id: ENV_W02BANK_EARTHSTRAIGHT_LANDMARK_V001, along: [[64.5, 31.6], [92.9, 31.6]], spacing_m: 3.55}
+  - {id: bs_levee_end_w, art_id: ENV_W02BANK_EARTHEND_LANDMARK_V002, x_m: 63.4, y_m: 31.6}
+  - {id: bs_lotus_1, art_id: ENV_W02SET_DEADLOTUSA_LANDMARK_V001, x_m: 36, y_m: 75}
+  - {id: bs_lotus_2, art_id: ENV_W02SET_DEADLOTUSB_LANDMARK_V001, x_m: 48.5, y_m: 85}
+  - {id: bs_lotus_3, art_id: ENV_W02SET_DEADLOTUSB_LANDMARK_V001, x_m: 35.5, y_m: 86}
+  - {id: bs_lotus_4, art_id: ENV_W02SET_DEADLOTUSA_LANDMARK_V001, x_m: 92, y_m: 150}
+  - {id: bs_lotus_5, art_id: ENV_W02SET_DEADLOTUSB_LANDMARK_V001, x_m: 120, y_m: 141}
+  - {id: bs_lotus_6, art_id: ENV_W02SET_DEADLOTUSA_LANDMARK_V001, x_m: 62, y_m: 48}
+  - {id: bs_pier, art_id: ENV_W02CAMP_PIERSTRAIGHT_LANDMARK_V001, along: [[115.2, 211], [129.5, 211]], spacing_m: 3.57}
+  - {id: bs_pier_end, art_id: ENV_W02CAMP_PIEREND_LANDMARK_V001, x_m: 113.8, y_m: 211}
+  - {id: bs_reed_1, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 86, y_m: 140}
+  - {id: bs_reed_2, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 110, y_m: 160}
+  - {id: bs_reed_3, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 130, y_m: 130}
+  - {id: bs_reed_4, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 50, y_m: 62}
+  - {id: bs_reed_5, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 70, y_m: 36}
+  - {id: bs_reed_6, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 36, y_m: 92}
+  - {id: bs_reed_w1, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 26.5, y_m: 150.5}
+  - {id: bs_reed_w2, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 27, y_m: 160}
+  - {id: bs_reed_w3, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 27.5, y_m: 170}
+  - {id: bs_reed_w4, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 28, y_m: 180}
+  - {id: bs_reed_w5, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 27.5, y_m: 190}
+  - {id: bs_reed_w6, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 26.5, y_m: 199}
+  - {id: bs_reedbank, art_id: ENV_W02BANK_MARSHREEDSTRAIGHT_LANDMARK_V001, along: [[26.5, 148.3], [26.5, 194.4]], spacing_m: 3.55}
+  - {id: bs_reedbank_end_s, art_id: ENV_W02BANK_MARSHREEDEND_LANDMARK_V001, x_m: 26.5, y_m: 146.5}
+  - {id: bs_respawn_seal, art_id: ENV_FIELD_CAMPRESPAWN_LANDMARK_V001, x_m: 118, y_m: 190}
+  - {id: bs_rock_1, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 160, y_m: 60}
+  - {id: bs_rock_2, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 198, y_m: 96}
+  - {id: bs_rock_3, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 40, y_m: 112}
+  - {id: bs_rock_4, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 176, y_m: 176}
+  - {id: bs_rock_5, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 118, y_m: 40}
+  - {id: bs_shed_cang, art_id: ENV_W02CAMP_STILTSHED_LANDMARK_V001, x_m: 122, y_m: 207}
+  - {id: bs_shed_forge, art_id: ENV_W02CAMP_STILTSHED_LANDMARK_V001, x_m: 130.5, y_m: 188}
+  - {id: bs_sluice_1, art_id: ENV_W02SLUICE_OPEN_LANDMARK_V001, x_m: 96, y_m: 116}
+  - {id: bs_sluice_2, art_id: ENV_W02SLUICE_OPEN_LANDMARK_V001, x_m: 140, y_m: 140}
+  - {id: bs_stall_yao, art_id: ENV_W02CAMP_STALL_LANDMARK_V001, x_m: 98.5, y_m: 194}
+  - {id: bs_willow_1, art_id: ENV_W02SET_WILLOW_LANDMARK_V001, x_m: 140, y_m: 200}
+  - {id: bs_willow_2, art_id: ENV_W02SET_WILLOW_LANDMARK_V001, x_m: 70, y_m: 186}
+  - {id: bs_willow_3, art_id: ENV_W02SET_WILLOW_LANDMARK_V001, x_m: 20, y_m: 120}
+  - {id: bs_willow_4, art_id: ENV_W02SET_WILLOW_LANDMARK_V001, x_m: 196, y_m: 60}

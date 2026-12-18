@@ -21,8 +21,10 @@ maps:
     bake_content_hash: e97291012e7475ccafc9c7c569d958f9bae212d8b38930b025b5a1dfcd43a5ae
   # DEC-173（总指挥 2026-12-16）：黑水泽 w02、山海城 town01 白盒；用户 2026-12-16 批准哈希。
   - id: w02
-    navmesh_version: 1
-    bake_content_hash: 010343be0a7cb872e7d76f7bf9f658ba0414cdf811bd1af19c4e4649a8e56cdf
+    navmesh_version: 2
+    # 2026-12-18 w02 正式摆位 v1.1（总指挥审过）：沼泽地表、深泽减速区 slow_zones、断堤 blk_bs_3 北沿拉直、泽畔寨木棚摊棚火盆与玄蛇碑成实体阻挡
+    # （几何变了，navmesh_version 1→2）、摆件改为顶层 props、NPC 朝向与乌伯站位、沉舟启用。待用户批准哈希与 navmesh_version 1→2。
+    bake_content_hash: b0444fc474baa4c468b7d56641b5b3f6f4e51432ca155915536c01cd4d18b0b8
   - id: town01
     navmesh_version: 3
     # 2026-12-17 P2-D17（总指挥审定）：城墙与补墙阻挡（几何变了，navmesh_version 1→2）、城市铺地材质、四个功能点挪离环街、
@@ -124,6 +126,9 @@ resources:
   - ENV_W02CROCBONEBANK_DEFAULT_LANDMARK_V001
   - ENV_W02BANK_EARTHEND_LANDMARK_V002
   - ENV_W02BANK_EARTHSTRAIGHT_LANDMARK_V001
+  # 2026-12-18 w02 正式摆位 v1.1（总指挥审过）：西岸芦荡带的端件与直段。
+  - ENV_W02BANK_MARSHREEDEND_LANDMARK_V001
+  - ENV_W02BANK_MARSHREEDSTRAIGHT_LANDMARK_V001
   - ENV_W02CAMP_BRAZIER_LANDMARK_V001
   - ENV_W02CAMP_PIEREND_LANDMARK_V001
   - ENV_W02CAMP_PIERSTRAIGHT_LANDMARK_V001

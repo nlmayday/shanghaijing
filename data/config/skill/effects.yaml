@@ -1896,3 +1896,20 @@ rows:
   tick_interval_ms: 1000
   max_mp_ratio_bps: 400
   change_id: CHG-ISS-263
+# 黑水泽深泽减速（03_content/10§3.2 深泽区减速 15%；world/hazard_zones hz_bs_deep_marsh 引用，总指挥 2026-12-18 审过 w02 v1.1）。
+# 挂通用减速状态 slow（SLOW 类，HIGHEST，按来源分实例 ISS-273②）：与技能减速同时在时取较高的那个、不相乘（09§4.2）。
+# 区域实例没有到期，离开深泽区即移除（LEAVE_AREA）；站在区里被净化也会马上补回（world/scene hazards），等于不可净化。
+- id: eff_deep_marsh_slow
+  display_name_key: loc.effect.eff_deep_marsh_slow.name
+  effect_id: eff_deep_marsh_slow
+  effect_kind: STAT
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: []
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  status_id: slow
+  stat_id: MOVE_SPEED_BONUS
+  flat_value: -1500
+  change_id: CHG-DEC-173
