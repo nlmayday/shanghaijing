@@ -31,7 +31,7 @@ var w01Map struct {
 
 // w01 is the baked w01 map (since layout v2, DEC-173, blk_qh_1 is an
 // irregular outline about (4,60)–(21,104) metres; see data/maps/w01/map.yaml).
-func w01(t *testing.T) *mapdata.Map {
+func w01(t testing.TB) *mapdata.Map {
 	t.Helper()
 	w01Map.once.Do(func() {
 		src, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "data", "maps", "w01", "map.yaml"))

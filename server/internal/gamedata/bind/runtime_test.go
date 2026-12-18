@@ -82,6 +82,9 @@ func TestRuntimeBindingsFromFormalConfig(t *testing.T) {
 	if ac.PathGrid != 500 || !ac.CrossLayerLinksOnly || ac.DashSlack != 500 || ac.ClientCorrection != 1000 {
 		t.Errorf("path %+v", ac)
 	}
+	if ac.PathSlideTolerance != 5 || ac.PathSlideMaxSteps != 4 || ac.PathSlideDetour != 50 {
+		t.Errorf("path slide tolerance %d steps %d detour %d", ac.PathSlideTolerance, ac.PathSlideMaxSteps, ac.PathSlideDetour)
+	}
 	if len(ac.RateBuckets) != 6 || ac.RateBuckets[0] != (RateBucket{CommandClass: "MOVE", RatePerSec: 20, Burst: 30, Action: "DROP"}) {
 		t.Errorf("rate buckets %+v", ac.RateBuckets)
 	}

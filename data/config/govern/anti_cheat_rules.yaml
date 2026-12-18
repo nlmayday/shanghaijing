@@ -27,7 +27,10 @@ rows:
     speed_windows:
       - {window_ms: 10000, reject_count: 3, action: SIGNAL}
       - {window_ms: 60000, reject_count: 10, action: DISCONNECT}
-    path_check: {grid_m: 0.5, cross_layer_via_links_only: true}
+    # slide_*：路径检查按贴墙滑判定（总指挥 2026-12-18）。从上一主张点或最近权威点按 geom.Slide 朝主张点滑，
+    # 最多 slide_max_steps 次（凸角处一次滑步停在角上），终点离主张点不超过 slide_tolerance_m、
+    # 滑行总长不超过直线长加 slide_detour_m 才算通过。占位，设计未给。
+    path_check: {grid_m: 0.5, cross_layer_via_links_only: true, slide_tolerance_m: 0.005, slide_max_steps: 4, slide_detour_m: 0.05}
     path_max_points: 32 # 占位，设计未给（DEC-2026-129）
     dash_slack_m: 0.5
     client_correction_m: 1

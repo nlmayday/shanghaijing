@@ -30,14 +30,28 @@ type GuardRules struct {
 	History int
 	// SignalModel is signal_model_version, stamped on cheat signals.
 	SignalModel int64
+	// Slide is path_check.slide_* (the wall-slide path check).
+	Slide SlideRules
+}
+
+// SlideRules are the wall-slide path check's limits (path_check.slide_*,
+// 总指挥 2026-12-18).
+type SlideRules struct {
+	// Tolerance is how far (mm) a slide may end from the claim.
+	Tolerance int64
+	// Steps bounds the Slide calls (a step stops at a convex corner).
+	Steps int
+	// Detour is how much longer (mm) than the straight line the slide may be.
+	Detour int64
 }
 
 // GuardRulesFrom converts the bound anti_cheat_rules for a loop running at
 // tickHz.
 func GuardRulesFrom(ac bind.AntiCheat, tickHz int64) (GuardRules, error) {
-	if tickHz < 1 || ac.LagThreshold < 1 || ac.MoveBucketWindow < 1 || ac.MoveTolerance < 1 || ac.PathMaxPoints < 1 {
-		return GuardRules{}, fmt.Errorf("move: anti_cheat_rules incomplete (tick_hz %d, lag %d, window %d, tolerance %d, path max %d)",
-			tickHz, ac.LagThreshold, ac.MoveBucketWindow, ac.MoveTolerance, ac.PathMaxPoints)
+	if tickHz < 1 || ac.LagThreshold < 1 || ac.MoveBucketWindow < 1 || ac.MoveTolerance < 1 || ac.PathMaxPoints < 1 ||
+		ac.PathSlideMaxSteps < 1 || ac.PathSlideTolerance < 0 || ac.PathSlideDetour < 0 {
+		return GuardRules{}, fmt.Errorf("move: anti_cheat_rules incomplete (tick_hz %d, lag %d, window %d, tolerance %d, path max %d, slide steps %d)",
+			tickHz, ac.LagThreshold, ac.MoveBucketWindow, ac.MoveTolerance, ac.PathMaxPoints, ac.PathSlideMaxSteps)
 	}
 	r := GuardRules{
 		Budget:        BudgetRules{Tolerance: ac.MoveTolerance, Window: ac.MoveBucketWindow, Slack: int64(ac.MoveBucketSlack)},
@@ -46,6 +60,8 @@ func GuardRulesFrom(ac bind.AntiCheat, tickHz int64) (GuardRules, error) {
 		PathMaxPoints: int(ac.PathMaxPoints),
 		History:       int((2*int64(ac.LagThreshold)*tickHz+999)/1000) + 1,
 		SignalModel:   ac.SignalModelVersion,
+		Slide: SlideRules{Tolerance: int64(ac.PathSlideTolerance), Steps: int(ac.PathSlideMaxSteps),
+			Detour: int64(ac.PathSlideDetour)},
 	}
 	for _, w := range ac.SpeedWindows {
 		if w.Window < 1 || w.RejectCount < 1 {

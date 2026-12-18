@@ -45,9 +45,10 @@ import (
 // (the latest of equally close points), never off the overshoot the client
 // already left: that would count a standstill as walking time.
 //
-// After the budget a claimed segment is checked against the map (P1-A05):
-// outside it is OUT_OF_BOUNDS, through or into a blocker BLOCKED, both
-// rejections counted like the budget's.
+// After the budget a claimed segment is checked against the map (P1-A05;
+// pathslide.go): outside it is OUT_OF_BOUNDS, into a blocker or not
+// reachable by the wall-slide rule BLOCKED, both rejections counted like
+// the budget's.
 //
 // Non-LAG rejections enter the speed windows; reaching a window's count
 // raises a signal or a disconnect request, never a ban (auto_punish=false).
@@ -97,8 +98,13 @@ type Guard struct {
 	stateUntil num.Millis
 	anchors    anchors // where the client was put and has not yet claimed from
 	windows    windows
-	legFrom    uint64 // trail index of the latest adopted turn point
+	legFrom    uint64     // trail index of the latest adopted turn point
+	walls      []geom.Seg // scratch for WallsNear (path check)
 }
+
+// wallsCap is the wall scratch's initial room, so a check near a few
+// blockers does not grow it; more edges grow it once and it is kept.
+const wallsCap = 64
 
 // maxAnchors bounds the corrections a guard tracks in flight at once; an
 // older one is forgotten first.
@@ -135,7 +141,11 @@ func (g *Guard) Ready() bool { return g.ready }
 // buffers once; nothing after it allocates.
 func (g *Guard) Init(r *GuardRules, pos geom.Pt, now num.Millis, speed int64) {
 	// Twice History: room for the turn points adoption adds between ticks.
-	*g = Guard{ready: true, path: newTrail(2 * r.History), claim: pos, lastAccept: now, windows: newWindows(r)}
+	walls := g.walls[:0]
+	if walls == nil {
+		walls = make([]geom.Seg, 0, wallsCap)
+	}
+	*g = Guard{ready: true, path: newTrail(2 * r.History), claim: pos, lastAccept: now, windows: newWindows(r), walls: walls}
 	g.budget.Reset(r.Budget, now, speed)
 	g.path.add(pos, now)
 }
@@ -183,7 +193,7 @@ func (g *Guard) Check(r *GuardRules, now num.Millis, speed int64, pos, rep geom.
 		return g.reject(r, now, speed, pos, v, 0)
 	}
 	near, d2 := g.path.nearest(rep)
-	if reason := pathReason(terr, from, near, rep); reason != 0 {
+	if reason := g.pathReason(r, terr, from, near, rep, r.Budget.Cap(speed)); reason != 0 {
 		return g.reject(r, now, speed, pos, v, reason)
 	}
 	g.budget.TrySpend(seg)
@@ -192,27 +202,6 @@ func (g *Guard) Check(r *GuardRules, now num.Millis, speed int64, pos, rep geom.
 		g.anchors.taken(chosen)
 	}
 	return g.deviation(r, pos, rep, change, now, near, d2)
-}
-
-// pathReason checks a claimed segment against the map after the budget
-// (05_technology/01 §8.1 “路径”, P1-A05): a claim outside the map is
-// OUT_OF_BOUNDS; one inside a blocker, or reached from neither the previous
-// claim nor the nearest authoritative point without touching a blocker,
-// is BLOCKED. Allowing either start keeps a claim just past a corner the
-// client walked round (whose chord from the previous claim may clip the
-// corner) from counting as cutting it.
-func pathReason(terr Terrain, from, near, rep geom.Pt) pb.CorrectionReason {
-	if terr == nil {
-		return 0
-	}
-	size := terr.Size()
-	switch {
-	case rep.X < 0 || rep.Y < 0 || rep.X > size.X || rep.Y > size.Y:
-		return pb.CorrectionReason_CORRECTION_REASON_OUT_OF_BOUNDS
-	case !terr.Standable(rep) || (terr.SegmentBlocked(from, rep) && terr.SegmentBlocked(near, rep)):
-		return pb.CorrectionReason_CORRECTION_REASON_BLOCKED
-	}
-	return 0
 }
 
 // deviation compares an accepted claim with the authority's recent path

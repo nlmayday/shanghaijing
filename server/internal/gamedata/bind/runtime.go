@@ -154,6 +154,11 @@ type AntiCheat struct {
 	SpeedWindows        []SpeedWindow
 	PathGrid            num.Millimetres
 	CrossLayerLinksOnly bool
+	// PathSlideTolerance, PathSlideMaxSteps and PathSlideDetour are
+	// path_check.slide_* (the wall-slide path check, 总指挥 2026-12-18).
+	PathSlideTolerance num.Millimetres
+	PathSlideMaxSteps  int64
+	PathSlideDetour    num.Millimetres
 	// PathMaxPoints bounds a MovePath's waypoints (placeholder,
 	// DEC-2026-129).
 	PathMaxPoints      int64
@@ -381,6 +386,9 @@ func BindAntiCheat(src Source) (AntiCheat, error) {
 		LagThreshold:        num.Millis(intOf(row, "lag_threshold_ms")),
 		PathGrid:            rowMetres(rd, pc["grid_m"], "path_check.grid_m"),
 		CrossLayerLinksOnly: pc["cross_layer_via_links_only"] == true,
+		PathSlideTolerance:  rowMetres(rd, pc["slide_tolerance_m"], "path_check.slide_tolerance_m"),
+		PathSlideMaxSteps:   intOf(pc, "slide_max_steps"),
+		PathSlideDetour:     rowMetres(rd, pc["slide_detour_m"], "path_check.slide_detour_m"),
 		PathMaxPoints:       intOf(row, "path_max_points"),
 		DashSlack:           rowMetres(rd, row["dash_slack_m"], "dash_slack_m"),
 		ClientCorrection:    rowMetres(rd, row["client_correction_m"], "client_correction_m"),
