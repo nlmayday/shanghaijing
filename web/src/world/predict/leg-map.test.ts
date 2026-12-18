@@ -57,3 +57,50 @@ describe("腿在地图上推进", () => {
     }
   });
 });
+
+// w01 西崖 blk_qh_1 真实轮廓（毫米，data/maps/w01/map.yaml），与服务端 move/wallvertex_test.go 同一组点。
+// 复现（diag-drift，build a08f5439）：沿东面往西南滑、过内折点 (18.9, 79.4) 米时，直线步长的外框够不着下一段墙，
+// 贴墙滑看不到它就进了崖（服务端 bcb5bc65 同一毛病）。查墙范围要以起点为中心、半边长 |dx|+|dy|。
+const CLIFF: readonly (readonly [number, number])[] = [
+  [7700, 59700], [10700, 60000], [13300, 62100], [16300, 62300], [18700, 63600], [19000, 66700], [19200, 69900], [18600, 73100], [18800, 76300],
+  [18900, 79400], [19900, 82500], [20000, 85700], [19400, 88900], [19600, 92100], [19700, 95200], [20800, 98400], [18600, 100800], [15900, 101700],
+  [12900, 101800], [9900, 101600], [7600, 103900], [5500, 102400], [4600, 99300], [5700, 96100], [6900, 93000], [6100, 89800], [6000, 86700],
+  [4300, 83600], [5800, 80400], [6100, 77300], [6900, 74200], [6300, 71000], [4700, 67900], [5600, 64700], [5500, 61600],
+];
+
+/** 点（微米）是否在多边形（毫米）里或边上（射线法；边上按在里算，和 geom.InsideOrOn 一致取保守）。 */
+function insideOrOnUM(poly: readonly (readonly [number, number])[], p: { x: number; y: number }): boolean {
+  let c = false;
+  for (let i = 0; i < poly.length; i += 1) {
+    const [x1, y1] = (poly[i] as readonly [number, number]).map((v) => v * 1000) as [number, number];
+    const [x2, y2] = (poly[(i + 1) % poly.length] as readonly [number, number]).map((v) => v * 1000) as [number, number];
+    const cross = (x2 - x1) * (p.y - y1) - (y2 - y1) * (p.x - x1);
+    if (cross === 0 && p.x >= Math.min(x1, x2) && p.x <= Math.max(x1, x2) && p.y >= Math.min(y1, y2) && p.y <= Math.max(y1, y2)) return true;
+    if (y1 > p.y !== y2 > p.y && p.x < ((x2 - x1) * (p.y - y1)) / (y2 - y1) + x1) c = !c;
+  }
+  return c;
+}
+
+describe("w01 西崖内折点（服务端 bcb5bc65 的客户端对应）", () => {
+  const map = polyMap(CLIFF, 220_000);
+  const walk = (leg0: Leg, n: number, what: string): Leg | null => {
+    let leg: Leg | null = leg0;
+    for (let i = 0; i < n && leg !== null; i += 1) {
+      const step = advanceLeg(map, leg, ADV_UM);
+      if (insideOrOnUM(CLIFF, step.posUM)) throw new Error(`${what}：第 ${i} 帧落在崖内 ${JSON.stringify(step.posUM)}`);
+      leg = step.leg;
+    }
+    return leg;
+  };
+
+  it("沿东面往西南滑，任一时刻转正西、西南西、正南等方向，没有一帧落在崖内", () => {
+    for (let k = 0; k < 60; k += 1) {
+      for (const turn of [180_000, 200_000, 160_000, 225_000, 270_000]) {
+        const slid = walk(startLeg({ x: 19_800, y: 82_000 }, 225_000), k, `滑 ${k} 帧`);
+        if (slid === null) continue;
+        const at = legPosUM(slid, slid.dist);
+        walk(startLeg({ x: Math.floor(at.x / 1000), y: Math.floor(at.y / 1000) }, turn), 40, `滑 ${k} 帧后转 ${turn}`);
+      }
+    }
+  });
+});

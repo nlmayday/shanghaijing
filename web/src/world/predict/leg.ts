@@ -9,7 +9,7 @@ const UNIT_SCALE = 1 << 24;
 const MDEG_PER_RAD = 180_000 / Math.PI;
 /** |v|² 不超过它时腿长按微米精确算（vec.go exactLenMax2）。 */
 const EXACT_LEN_MAX2 = 9_000_000_000_000n;
-/** 取墙边的范围在步长外扩：保护带 1 毫米 + 取整 2 毫米（move.go nearBox）。 */
+/** 取墙边的范围再外扩：保护带 1 毫米 + 取整 2 毫米（move.go nearBox）。 */
 const NEAR_MARGIN_MM = 3;
 
 /** Go 的 math.Round：四舍五入，.5 远离零。 */
@@ -85,8 +85,11 @@ const floorMM = (um: number): number => Math.floor(um / UM_PER_MM);
 
 /** 外框与 lo–hi 相交的阻挡边（与 mapdata.WallsNear 同一判定；多给的远边不影响结果）。 */
 export function wallsNear(map: BakedMap, a: IntPt, b: IntPt): Edge[] {
-  const lo = { x: floorMM(Math.min(a.x, b.x)) - NEAR_MARGIN_MM, y: floorMM(Math.min(a.y, b.y)) - NEAR_MARGIN_MM };
-  const hi = { x: floorMM(Math.max(a.x, b.x)) + 1 + NEAR_MARGIN_MM, y: floorMM(Math.max(a.y, b.y)) + 1 + NEAR_MARGIN_MM };
+  // 贴墙滑会拐到墙的方向上走、离开直线 a–b 的外框，但总路程不超过 |b − a|，所以取以 a 为中心、半边长 |dx|+|dy| 的方框
+  // （服务端 bcb5bc65 nearBox）。原先只取 a–b 外框，沿 w01 西崖东面往南滑过内折点 (18.9, 79.4) 米时看不到下一段墙，进了崖。
+  const reach = Math.abs(b.x - a.x) + Math.abs(b.y - a.y);
+  const lo = { x: floorMM(a.x - reach) - NEAR_MARGIN_MM, y: floorMM(a.y - reach) - NEAR_MARGIN_MM };
+  const hi = { x: floorMM(a.x + reach) + 1 + NEAR_MARGIN_MM, y: floorMM(a.y + reach) + 1 + NEAR_MARGIN_MM };
   const out: Edge[] = [];
   for (const bk of map.blockers) {
     if (bk.maxX < lo.x || bk.minX > hi.x || bk.maxY < lo.y || bk.minY > hi.y) continue;
