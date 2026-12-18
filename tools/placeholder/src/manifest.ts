@@ -192,6 +192,7 @@ export async function buildAssets(options: BuildOptions): Promise<BuildResult> {
         table: art.tables.get(id) ?? null,
         pipeline: options.pipeline,
         cwebp: options.cwebp,
+        finalArt: source !== undefined,
       });
       const fit = source ? fits.byId.get(id) : undefined;
       entries.push({ id, ...packed, placeholder: !source, license: source ? id : PLACEHOLDER_LICENSE, ...(fit ? { fit } : {}) });

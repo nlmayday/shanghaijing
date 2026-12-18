@@ -16,6 +16,7 @@ const CONFIG: PipelineConfig = {
   },
   byAssetType: { ILLUST: "background", ICON: "small", ART: "background", PORTRAIT: "background", BUST: "background", EMBLEM: "small", DECOR: "small", GROUND: "background", LANDMARK: "background", SPRITE: "small", TILESET: "small", ATLAS: "background" },
   keepPng: [],
+  cellTints: [],
 };
 
 /** Smooth gradient plus deterministic noise; alpha 255 everywhere unless `alpha` says otherwise. */

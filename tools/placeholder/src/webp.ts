@@ -3,6 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "no
 import { tmpdir } from "node:os";
 import { delimiter, join } from "node:path";
 import { parse as parseYaml } from "yaml";
+import { type CellTint, parseCellTints } from "./cell-tint.ts";
 import { CATEGORY_SPECS } from "./resource-id.ts";
 
 /**
@@ -36,6 +37,8 @@ export interface PipelineConfig {
   readonly keepPng: readonly PngException[];
   /** Sequence-frame atlases from art/sprites (P2-D16): must be lossless; never scaled. */
   readonly spriteAtlas?: Profile;
+  /** Grid atlases whose cells are recoloured at pack time until redrawn art arrives. */
+  readonly cellTints: readonly CellTint[];
 }
 
 export interface WebpImage {
@@ -83,7 +86,8 @@ export function parsePipeline(text: string, file: string): PipelineConfig {
     keepPng.push({ id: item.id, reason: item.reason });
   }
   const spriteAtlas = parseSpriteAtlas(doc.sprite_atlas, profiles, file);
-  return spriteAtlas ? { profiles, byAssetType, keepPng, spriteAtlas } : { profiles, byAssetType, keepPng };
+  const cellTints = parseCellTints(doc.cell_tints, file);
+  return spriteAtlas ? { profiles, byAssetType, keepPng, spriteAtlas, cellTints } : { profiles, byAssetType, keepPng, cellTints };
 }
 
 /** `sprite_atlas: <profile>`: optional; when given it must name a lossless profile (frames must not blur). */

@@ -90,3 +90,19 @@ sprite_atlas: atlas_lossless
 # 必须保留 PNG 的资源：每项写资源 ID 和原因。目前没有。
 # （flare/ 下的精灵表和图块表由 tools/assetpack 生成，本来就是 WebP，清单里引用的是 JSON，不在此列。）
 keep_png: []
+
+# 打包时按格调色（正式图到之前的顶替，原图不动、运行时零成本）。每项：
+#   id       资源 ID（按格取图的图集）
+#   cell_px  格子边长（像素）
+#   gain、lift  R、G、B 三个通道：输出 = 原值 × gain + lift，截断到 0-255
+#   cells    [列, 行, part]；part 是 all 整格、top 上半、bottom 下半。过渡格 “A>B” 上 A 下 B，
+#            只调一半时在格子高度 25%–75% 之间按行线性过渡，与过渡格的裁切规则一致。
+#   reason   为什么调、什么时候去掉
+cell_tints:
+  - id: ENV_W02_MARSH_ATLAS_V001
+    cell_px: 512
+    gain: [1.5, 1.5, 1.5]
+    lift: [25, 20, 12]
+    # bank、dry>bank 下半、mud>bank 下半、bank>shallow_water 上半
+    cells: [[2, 0, all], [4, 1, bottom], [0, 2, bottom], [2, 2, top]]
+    reason: 黑水泽 bank 土岸原图近黑（均色约 40,34,30，比 mud 还暗），营地里的土岸路像焦斑；往夯土黄褐提亮到 dry 与 mud 之间（总指挥 2026-12-18）。E 线重画的 bank 格到了以后删掉这一项。
