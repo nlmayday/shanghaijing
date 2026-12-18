@@ -95,13 +95,165 @@ async function stopSampler(page: Page): Promise<{ samples: Sample[]; keys: { t: 
   });
 }
 
+/** 信封负载字段号：MoveIntent、MoveStop（proto/shj/v1/common.proto）。 */
+const MOVE_INTENT_FIELD = 102;
+const MOVE_STOP_FIELD = 103;
+
+/**
+ * 甲发出的移动帧里能读到的东西。协议里没有客户端时间戳（Envelope 只有 seq、ack、request_id、server_tick，
+ * MoveIntent 只有 seq、direction/path、reported_position），所以只能记发出时刻（Playwright framesent）与两级序号。
+ */
+interface MoveFrame {
+  readonly kind: "intent" | "stop";
+  readonly envSeq: number | null;
+  readonly moveSeq: number | null;
+  /** 方向移动的角度（千分度）；点地移动与停下为 null。 */
+  readonly angleMdeg: number | null;
+}
+
+interface Frame {
+  readonly t: number;
+  readonly dir: "out" | "in";
+  readonly field: number | null;
+  readonly bytes: number;
+  readonly move?: MoveFrame;
+  /** 收到的帧的信封 server_tick（字段 5）。 */
+  readonly serverTick?: number;
+}
+
+/** 逐个读一层消息的字段：返回 [字段号, 线类型, varint 值或子消息字节]。 */
+function* fieldsOf(buf: Uint8Array): Generator<[number, number, number | Uint8Array]> {
+  let i = 0;
+  while (i < buf.length) {
+    const [tag, next] = varint(buf, i);
+    const field = Math.floor(tag / 8);
+    const wire = tag % 8;
+    i = next;
+    if (wire === 0) {
+      const [v, after] = varint(buf, i);
+      i = after;
+      yield [field, wire, v];
+    } else if (wire === 2) {
+      const [len, after] = varint(buf, i);
+      yield [field, wire, buf.subarray(after, after + len)];
+      i = after + len;
+    } else if (wire === 1) i += 8;
+    else if (wire === 5) i += 4;
+    else return;
+  }
+}
+
+function envelopeTick(buf: Uint8Array): number | undefined {
+  for (const [f, , v] of fieldsOf(buf)) if (f === 5 && typeof v === "number") return v;
+  return undefined;
+}
+
+/** WorldTickUpdate 的信封负载字段号；服务端 tick 频率（data/config/world/params WORLD-RUNTIME-V1 tick_hz 20）。 */
+const WORLD_TICK_UPDATE_FIELD = 201;
+const TICK_MS = 50;
+/** 甲的预测每帧最多推进这么多毫秒（web/src/world/predict/predict-config.json maxStepMs）：帧间隔超过它的部分丢掉，预测落后服务端。 */
+const PREDICT_MAX_STEP_MS = 100;
+
+function decodeMove(buf: Uint8Array, payload: number): MoveFrame {
+  let envSeq: number | null = null;
+  let moveSeq: number | null = null;
+  let angleMdeg: number | null = null;
+  for (const [f, , v] of fieldsOf(buf)) {
+    if (f === 2 && typeof v === "number") envSeq = v;
+    if (f !== payload || typeof v === "number") continue;
+    for (const [g, , w] of fieldsOf(v)) {
+      if (g === 1 && typeof w === "number") moveSeq = w;
+      // MoveIntent.direction = 2（Direction.angle_mdeg = 1；0 度时字段省略）；MoveStop 的 2 是位置，不读。
+      if (payload === MOVE_INTENT_FIELD && g === 2 && typeof w !== "number") {
+        angleMdeg = 0;
+        for (const [h, , x] of fieldsOf(w)) if (h === 1 && typeof x === "number") angleMdeg = x;
+      }
+    }
+  }
+  return { kind: payload === MOVE_STOP_FIELD ? "stop" : "intent", envSeq, moveSeq, angleMdeg };
+}
+
+/** 采样序列里 from 之后第一次“朝 angle 方向走”（相邻两次位移超过 1 厘米、方向差 20° 内）或“停住”（angle 为 null：相邻两次位移不到 1 厘米）的时刻。 */
+function firstHeading(samples: readonly Sample[], from: number, angleMdeg: number | null): number | null {
+  const MOVE_M = 0.01;
+  const TOL_DEG = 20;
+  for (let i = 1; i < samples.length; i += 1) {
+    const a = samples[i - 1] as Sample;
+    const b = samples[i] as Sample;
+    if (b.t < from) continue;
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const step = Math.hypot(dx, dy);
+    if (angleMdeg === null) {
+      if (step < MOVE_M) return b.t;
+      continue;
+    }
+    if (step < MOVE_M) continue;
+    const deg = (Math.atan2(dy, dx) * 180) / Math.PI;
+    const diff = Math.abs(((deg - angleMdeg / 1000 + 540) % 360) - 180);
+    if (diff <= TOL_DEG) return b.t;
+  }
+  return null;
+}
+
+interface TurnTiming {
+  readonly kind: "turn" | "stop";
+  readonly angleMdeg: number | null;
+  readonly envSeq: number | null;
+  readonly moveSeq: number | null;
+  /** 相对 t0 的毫秒：最近一次按键（按下或松开）、甲发出这条移动帧、甲本地预测开始朝新方向走（或停住）、乙第一次看到甲朝新方向走（或停住）。 */
+  readonly key: number | null;
+  readonly sent: number;
+  readonly predicted: number | null;
+  readonly seenByYi: number | null;
+}
+
+/** 每次换方向（发出的方向与上一条不同，或停后再走）与每次停下：按键→发帧→甲预测→乙看到 的四个时刻。 */
+function turnTimings(t0: number, keys: readonly { t: number }[], mine: readonly Sample[], seen: readonly Sample[]): TurnTiming[] {
+  const out: TurnTiming[] = [];
+  let last: number | null | undefined;
+  for (const f of frames) {
+    if (f.move === undefined || f.t < t0) continue;
+    const angle = f.move.kind === "stop" ? null : f.move.angleMdeg;
+    if (f.move.kind === "intent" && angle === null) continue; // 点地移动不在这段诊断里
+    if (angle === last) continue; // 同方向的定期重发
+    last = angle;
+    const key = [...keys].reverse().find((k) => k.t <= f.t);
+    const from = key?.t ?? f.t;
+    const rel = (t: number | null): number | null => (t === null ? null : t - t0);
+    out.push({
+      kind: f.move.kind === "stop" ? "stop" : "turn",
+      angleMdeg: angle,
+      envSeq: f.move.envSeq,
+      moveSeq: f.move.moveSeq,
+      key: rel(key?.t ?? null),
+      sent: f.t - t0,
+      predicted: rel(firstHeading(mine, from, angle)),
+      seenByYi: rel(firstHeading(seen, from, angle)),
+    });
+  }
+  return out;
+}
+
+/** 一组毫秒差的分布：个数、最小、p50、p90、最大。 */
+function spread(xs: readonly number[]): string {
+  if (xs.length === 0) return "无";
+  const v = [...xs].sort((a, b) => a - b);
+  const at = (q: number): number => v[Math.min(v.length - 1, Math.floor(q * v.length))] as number;
+  return `n=${v.length} 最小 ${v[0]} p50 ${at(0.5)} p90 ${at(0.9)} 最大 ${v[v.length - 1]}`;
+}
+
 /** 记下这一页收发的二进制帧：时刻、方向、负载字段号、字节数。 */
-function watchFrames(page: Page): { t: number; dir: "out" | "in"; field: number | null; bytes: number }[] {
-  const frames: { t: number; dir: "out" | "in"; field: number | null; bytes: number }[] = [];
+function watchFrames(page: Page): Frame[] {
+  const frames: Frame[] = [];
   page.on("websocket", (ws) => {
     const rec = (dir: "out" | "in") => (f: { payload: string | Buffer }) => {
       if (typeof f.payload === "string") return;
-      frames.push({ t: Date.now(), dir, field: payloadField(new Uint8Array(f.payload)), bytes: f.payload.length });
+      const buf = new Uint8Array(f.payload);
+      const field = payloadField(buf);
+      const move = dir === "out" && (field === MOVE_INTENT_FIELD || field === MOVE_STOP_FIELD) ? decodeMove(buf, field) : undefined;
+      const serverTick = dir === "in" ? envelopeTick(buf) : undefined;
+      frames.push({ t: Date.now(), dir, field, bytes: f.payload.length, ...(move === undefined ? {} : { move }), ...(serverTick === undefined ? {} : { serverTick }) });
     };
     ws.on("framesent", rec("out"));
     ws.on("framereceived", rec("in"));
@@ -162,13 +314,16 @@ function gapsOf(samples: readonly Sample[], t0: number, tEnd: number): { from: n
 let jia: Player;
 let yi: Player;
 /** 甲的收发帧：进世界之前就挂上监听，才抓得到同一条 WebSocket。 */
-let frames: { t: number; dir: "out" | "in"; field: number | null; bytes: number }[] = [];
+let frames: Frame[] = [];
+/** 乙收到的帧（看乙这边每条 WorldTickUpdate 的到达时刻与 server_tick）。 */
+let yiFrames: Frame[] = [];
 
 test.beforeAll(async ({ browser, request }) => {
   test.setTimeout(240_000);
   jia = await openDevice(browser, "e2e-diag-jia");
   yi = await openDevice(browser, "e2e-diag-yi");
   frames = watchFrames(jia.page);
+  yiFrames = watchFrames(yi.page);
   await enterAs(jia, request, ROLE_JIA);
   await enterAs(yi, request, ROLE_YI);
   await ensureAtW01Spawn(jia.page);
@@ -245,7 +400,27 @@ async function measure(label: string, jiaName: string, act: (t0: number) => Prom
   const gaps = moveOut.slice(1).map((t, i) => t - (moveOut[i] as number));
   console.log(`[${label}] 乙所见相对甲预测的时差约 ${best.d} 毫秒（负值为乙领先）；扣掉后平均偏差 ${best.meanM.toFixed(2)} 米，最大 ${maxResidualM.toFixed(2)} 米`);
   console.log(`[${label}] 甲发出帧 ${moveOut.length} 条，间隔 p50 ${[...gaps].sort((a, b) => a - b)[Math.floor(gaps.length / 2)] ?? "-"} 毫秒，最短 ${Math.min(...gaps)} 毫秒`);
-  const report = { label, t0, jiaName, watcher, farthestM, seenGaps, mineGaps, lagMs: best.d, lagMaxMs: LAG_MAX_MS, observerDelayMs: best.d, residual, corrections: fixes, rows, keys: mine.keys.map((k) => ({ ...k, t: k.t - t0 })), frames: frames.map((f) => ({ ...f, t: f.t - t0 })) };
+  const turns = turnTimings(t0, mine.keys, mine.samples, seen);
+  const diffs = (pick: (x: TurnTiming) => number | null): number[] => turns.map(pick).filter((x): x is number => x !== null);
+  console.log(`[${label}] 换向与停下 ${turns.length} 次（毫秒）：按键→发帧 ${spread(diffs((x) => (x.key === null ? null : x.sent - x.key)))}；` +
+    `按键→甲预测 ${spread(diffs((x) => (x.key === null || x.predicted === null ? null : x.predicted - x.key)))}；` +
+    `按键→乙看到 ${spread(diffs((x) => (x.key === null || x.seenByYi === null ? null : x.seenByYi - x.key)))}；` +
+    `发帧→乙看到 ${spread(diffs((x) => (x.seenByYi === null ? null : x.seenByYi - x.sent)))}；` +
+    `乙看到−甲预测（负值乙先）${spread(diffs((x) => (x.seenByYi === null || x.predicted === null ? null : x.seenByYi - x.predicted)))}`);
+  // 甲的预测丢时：本地帧间隔超过 maxStepMs 的部分不推进（predictor.ts），之后一直落后服务端，直到停下由服务端采纳上报位置才对齐。
+  const stalls = mine.samples.slice(1).map((b, i) => ({ t: (mine.samples[i] as Sample).t - t0, dt: b.t - (mine.samples[i] as Sample).t })).filter((x) => x.dt > PREDICT_MAX_STEP_MS);
+  const lostMs = stalls.reduce((a, x) => a + x.dt - PREDICT_MAX_STEP_MS, 0);
+  console.log(`[${label}] 甲帧间隔超过 ${PREDICT_MAX_STEP_MS} 毫秒 ${stalls.length} 次、预测共丢 ${lostMs} 毫秒：${stalls.map((x) => `${x.t}ms+${x.dt}`).join(" ") || "无"}`);
+  // 乙收 WorldTickUpdate：到达时刻 − tick×50 毫秒 即乙这条更新的时钟偏移样本（store/clock.ts 的 observe 用的同一个量），看它跳不跳。
+  const ups = yiFrames.filter((f) => f.field === WORLD_TICK_UPDATE_FIELD && f.serverTick !== undefined && f.t >= t0 && f.t <= tEnd);
+  const offs = ups.map((f) => f.t - (f.serverTick as number) * TICK_MS);
+  const base = offs.length === 0 ? 0 : Math.min(...offs);
+  const rel = offs.map((o) => o - base);
+  const jumps = rel.slice(1).map((o, i) => ({ t: (ups[i + 1] as Frame).t - t0, d: o - (rel[i] as number) })).filter((x) => Math.abs(x.d) >= 40);
+  const gapsIn = ups.slice(1).map((f, i) => f.t - (ups[i] as Frame).t);
+  console.log(`[${label}] 乙收更新 ${ups.length} 条，到达间隔 ${spread(gapsIn)}；时钟偏移样本（相对最小值）${spread(rel)}；相邻跳 40 毫秒以上 ${jumps.length} 次：${jumps.slice(0, 20).map((x) => `${x.t}ms${x.d > 0 ? "+" : ""}${x.d}`).join(" ") || "无"}`);
+  const yiUpdates = ups.map((f, i) => ({ t: f.t - t0, tick: f.serverTick, offsetMs: rel[i] }));
+  const report = { label, t0, jiaName, watcher, farthestM, seenGaps, mineGaps, lagMs: best.d, lagMaxMs: LAG_MAX_MS, turns, stalls, lostMs, yiUpdates, observerDelayMs: best.d, residual, corrections: fixes, rows, keys: mine.keys.map((k) => ({ ...k, t: k.t - t0 })), frames: frames.map((f) => ({ ...f, t: f.t - t0 })) };
   mkdirSync(SHOT_DIR, { recursive: true });
   writeFileSync(`${SHOT_DIR}diag-drift-${label}.json`, JSON.stringify(report, null, 1));
   console.log(`[${label}] 纠正：${JSON.stringify(fixes)}`);
