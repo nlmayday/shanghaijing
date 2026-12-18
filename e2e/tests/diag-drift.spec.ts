@@ -52,6 +52,8 @@ function payloadField(buf: Uint8Array): number | null {
   return null;
 }
 const MIDDLE: Pos = { x: (SPAWN.x + CLIFF_APPROACH.x) / 2, y: (SPAWN.y + CLIFF_APPROACH.y) / 2 };
+/** 西崖那段乙站的位置：崖东面外 11 米、与 CLIFF_APPROACH 同纬度，甲沿墙南北滑 20 米以内都在 30 米内。 */
+const WALL_WATCH: Pos = { x: 30, y: 80 };
 
 interface Sample {
   readonly t: number;
@@ -107,17 +109,42 @@ function watchFrames(page: Page): { t: number; dir: "out" | "in"; field: number 
   return frames;
 }
 
-/** 乙看到的甲的位置在时刻 t 的值（线性插值）。 */
+/**
+ * 相邻两次采样间隔超过它就算空档（逐帧采样约 16 毫秒一次）：空档里不插值、如实报告。原先跨空档直线插值，
+ * 甲走出乙的视野后乙那边没有采样，插出来的“服务端位置”是一条慢慢挪的直线（2026-12-18 西崖那次误判成服务端每秒只挪 0.8 米）。
+ */
+const GAP_MS = 200;
+/** 乙站的位置离甲不超过它（40 米可见范围留 10 米余量，总指挥 2026-12-18）。 */
+const WATCH_MAX_M = 30;
+
+/** 采样在时刻 t 的值：两侧采样间隔不超过 GAP_MS 时线性插值；落在空档里或范围外为 null。 */
 function seenAt(seen: readonly Sample[], t: number): Pos | null {
   for (let i = 1; i < seen.length; i += 1) {
     const a = seen[i - 1] as Sample;
     const b = seen[i] as Sample;
     if (a.t <= t && t <= b.t) {
+      if (b.t - a.t > GAP_MS) return null;
       const k = b.t === a.t ? 0 : (t - a.t) / (b.t - a.t);
       return { x: a.x + (b.x - a.x) * k, y: a.y + (b.y - a.y) * k };
     }
   }
   return null;
+}
+
+/** 采样空档（相对 t0 的毫秒）：开头没采到、中间间隔超过 GAP_MS、结尾没采到。 */
+function gapsOf(samples: readonly Sample[], t0: number, tEnd: number): { from: number; to: number }[] {
+  const out: { from: number; to: number }[] = [];
+  const first = samples[0];
+  if (first === undefined) return [{ from: 0, to: tEnd - t0 }];
+  if (first.t - t0 > GAP_MS) out.push({ from: 0, to: first.t - t0 });
+  for (let i = 1; i < samples.length; i += 1) {
+    const a = samples[i - 1] as Sample;
+    const b = samples[i] as Sample;
+    if (b.t - a.t > GAP_MS) out.push({ from: a.t - t0, to: b.t - t0 });
+  }
+  const last = samples[samples.length - 1] as Sample;
+  if (tEnd - last.t > GAP_MS) out.push({ from: last.t - t0, to: tEnd - t0 });
+  return out;
 }
 
 let jia: Player;
@@ -154,6 +181,12 @@ async function measure(label: string, jiaName: string, act: (t0: number) => Prom
   const mine = await stopSampler(jia.page);
   const seen = (await stopSampler(yi.page)).samples;
   const fixes = (await corrections(jia.page)).slice(before);
+  const watcher = await position(yi.page);
+  const farthestM = Math.max(0, ...mine.samples.map((m) => Math.hypot(m.x - watcher.x, m.y - watcher.y)));
+  const seenGaps = gapsOf(seen, t0, tEnd);
+  const mineGaps = gapsOf(mine.samples, t0, tEnd);
+  console.log(`[${label}] 乙站在 ${watcher.x.toFixed(1)},${watcher.y.toFixed(1)}；甲离乙最远 ${farthestM.toFixed(1)} 米`);
+  console.log(`[${label}] 乙那边的采样空档（毫秒）：${seenGaps.map((g) => `${g.from}–${g.to}`).join(" ") || "无"}；甲本地预测的空档：${mineGaps.map((g) => `${g.from}–${g.to}`).join(" ") || "无"}`);
   // 每 250 毫秒：甲的预测位置与乙看到的甲（同一时刻比较，含乙那边约 2 个 tick 的插值滞后）。
   const rows: { t: number; mine: Pos; seen: Pos | null; errM: number | null }[] = [];
   for (let t = t0; t <= tEnd + 1_000; t += 250) {
@@ -186,11 +219,12 @@ async function measure(label: string, jiaName: string, act: (t0: number) => Prom
   const gaps = moveOut.slice(1).map((t, i) => t - (moveOut[i] as number));
   console.log(`[${label}] 乙的显示延迟约 ${best.d} 毫秒；扣掉后平均偏差 ${best.meanM.toFixed(2)} 米，最大 ${maxResidualM.toFixed(2)} 米`);
   console.log(`[${label}] 甲发出帧 ${moveOut.length} 条，间隔 p50 ${[...gaps].sort((a, b) => a - b)[Math.floor(gaps.length / 2)] ?? "-"} 毫秒，最短 ${Math.min(...gaps)} 毫秒`);
-  const report = { label, t0, jiaName, observerDelayMs: best.d, residual, corrections: fixes, rows, keys: mine.keys.map((k) => ({ ...k, t: k.t - t0 })), frames: frames.map((f) => ({ ...f, t: f.t - t0 })) };
+  const report = { label, t0, jiaName, watcher, farthestM, seenGaps, mineGaps, observerDelayMs: best.d, residual, corrections: fixes, rows, keys: mine.keys.map((k) => ({ ...k, t: k.t - t0 })), frames: frames.map((f) => ({ ...f, t: f.t - t0 })) };
   mkdirSync(SHOT_DIR, { recursive: true });
   writeFileSync(`${SHOT_DIR}diag-drift-${label}.json`, JSON.stringify(report, null, 1));
   console.log(`[${label}] 纠正：${JSON.stringify(fixes)}`);
   console.log(`[${label}] 偏差（每 250 毫秒，米）：${rows.map((r) => `${(r.t / 1000).toFixed(2)}s:${r.errM ?? "-"}`).join(" ")}`);
+  expect.soft(farthestM, `甲离乙不超过 ${WATCH_MAX_M} 米（场景前提：乙一直看得见甲）`).toBeLessThanOrEqual(WATCH_MAX_M);
   return { fixes, maxResidualM };
 }
 
@@ -225,7 +259,7 @@ const WALL_PUSH: readonly { readonly keys: readonly string[]; readonly ms: numbe
 
 test("DRIFT 诊断：甲斜着推西崖墙 20 秒（沿墙滑、正撞、来回换向），乙看甲，期望没有纠正", async () => {
   test.setTimeout(180_000);
-  await walkTo(yi.page, MIDDLE, { arriveM: 2 });
+  await walkTo(yi.page, WALL_WATCH, { arriveM: 2, timeoutMs: 120_000 });
   await walkTo(jia.page, CLIFF_APPROACH, { arriveM: 1.5 });
   const { fixes, maxResidualM } = await measure("wall", await jiaNameOf(), async (t0) => {
     for (let i = 0; Date.now() < t0 + WALK_MS; i += 1) {
