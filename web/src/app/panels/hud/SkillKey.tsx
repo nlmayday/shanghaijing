@@ -46,6 +46,8 @@ export function SkillKey({ skill, state, icon, cancelRect, onCast, onAim, onPhas
   const aimable = skill.aimKind === "direction" || skill.aimKind === "ground";
   const ready = state.kind === "ready";
   const left = Math.ceil(skill.cooldownLeftMs / MS_PER_S);
+  // 冷却读数与遮罩只看服务端下发的剩余冷却，不看键的状态：动作锁定、等回执等更优先的状态叠在冷却上时照常显示（总指挥 2026-12-18）。
+  const cooling = skill.unlocked && skill.cooldownLeftMs > 0;
   const ratio = skill.cooldownTotalMs > 0 ? Math.min(1, skill.cooldownLeftMs / skill.cooldownTotalMs) : 0;
 
   const vectorOf = (p: Press, x: number, y: number): Omit<AimPreview, "skillId" | "cancel"> => {
@@ -114,6 +116,7 @@ export function SkillKey({ skill, state, icon, cancelRect, onCast, onAim, onPhas
       data-testid={`skill-key-${skill.skillId}`}
       data-state={state.kind}
       data-slot={skill.slot}
+      data-cooling={cooling ? true : undefined}
       aria-label={skill.name}
       aria-disabled={!ready}
       aria-busy={state.kind === "pending" ? true : undefined}
@@ -125,7 +128,7 @@ export function SkillKey({ skill, state, icon, cancelRect, onCast, onAim, onPhas
       onClick={click}
     >
       {icon(manualIconId(skill.skillId), skill.name)}
-      {state.kind === "cooldown" ? (
+      {cooling ? (
         <span className="hud-skill__cd" data-testid={`skill-cd-${skill.skillId}`}>
           {left}
         </span>

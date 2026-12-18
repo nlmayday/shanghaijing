@@ -46,7 +46,7 @@
 }
 
 /* 冷却遮罩：按剩余比例（--cd，0 到 1）从顶部起顺时针消退；数字叠在中央。 */
-.hud-skill[data-state="cooldown"]::before {
+.hud-skill[data-cooling="true"]::before {
   position: absolute;
   inset: 0;
   background: conic-gradient(var(--c-scrim) calc(var(--cd) * 1turn), transparent 0);

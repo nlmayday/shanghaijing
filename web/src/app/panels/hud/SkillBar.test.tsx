@@ -106,6 +106,27 @@ describe("UI-HUD-003 技能区：按钮与状态", () => {
     expect(h.casts).toEqual([]);
   });
 
+  it("动作锁定叠加冷却：键仍标动作锁定、禁用，但冷却读数与遮罩照常显示（总指挥 2026-12-18）", () => {
+    show({ bar: { ...BAR, skills: [BAR.skills[0]!, base({ cooldownLeftMs: 2300, cooldownTotalMs: 5000 })], casting: true } });
+    expect(key("qmj_a1").getAttribute("data-state")).toBe("action-locked");
+    expect(key("qmj_a1").getAttribute("aria-disabled")).toBe("true");
+    expect(key("qmj_a1").getAttribute("data-cooling")).toBe("true");
+    expect(screen.getByTestId("skill-cd-qmj_a1").textContent).toBe("3");
+  });
+
+  it("动作锁定、没在冷却的键只显示锁定：没有冷却读数与遮罩", () => {
+    show({ bar: { ...BAR, skills: [BAR.skills[0]!, base({})], casting: true } });
+    expect(key("qmj_a1").getAttribute("data-state")).toBe("action-locked");
+    expect(key("qmj_a1").getAttribute("data-cooling")).toBeNull();
+    expect(screen.queryByTestId("skill-cd-qmj_a1")).toBeNull();
+  });
+
+  it("未解锁的键即使带冷却数据也不显示读数", () => {
+    show({ bar: { ...BAR, skills: [base({ unlocked: false, cooldownLeftMs: 2300, cooldownTotalMs: 5000 })] } });
+    expect(key("qmj_a1").getAttribute("data-state")).toBe("locked");
+    expect(screen.queryByTestId("skill-cd-qmj_a1")).toBeNull();
+  });
+
   it("冷却读数随展示数据更新；就绪后恢复可用", () => {
     const h = show({ bar: { ...BAR, skills: [base({ cooldownLeftMs: 2300, cooldownTotalMs: 5000 })] } });
     h.update({ bar: { ...BAR, skills: [base({ cooldownLeftMs: 900, cooldownTotalMs: 5000 })] } });

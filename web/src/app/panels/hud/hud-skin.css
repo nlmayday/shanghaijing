@@ -229,7 +229,7 @@
   border-color: var(--c-border-strong);
 }
 
-.hud-skill[data-state="cooldown"]::before {
+.hud-skill[data-cooling="true"]::before {
   background: conic-gradient(var(--c-glass) calc(var(--cd) * 1turn), transparent 0);
 }
 
