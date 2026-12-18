@@ -396,7 +396,7 @@ func (m *Mover) advanceDirection(adv int64, terr Terrain) bool {
 		m.legDist, m.pos = d, next
 		return false
 	}
-	return m.slide(d, terr.Size(), w)
+	return m.slide(d, terr, w)
 }
 
 // slide walks a direction step to leg distance d by the wall-slide rule
@@ -406,34 +406,78 @@ func (m *Mover) advanceDirection(adv int64, terr Terrain) bool {
 // corner) ends the walk. The motion keeps its leg: legOff is how far the
 // slides have put the entity off it, so the position is still recomputed
 // from the leg start and nothing accumulates; with no slide yet the
-// position is the leg's own (at).
-func (m *Mover) slide(d int64, size geom.Pt, w Walls) bool {
+// position is the leg's own (at). The whole-millimetre position is a
+// standable rounding of the slide's end (settle); a step with none is
+// refused and ends the walk where it was.
+func (m *Mover) slide(d int64, terr Terrain, w Walls) bool {
 	from := addPt(m.atUM(m.legDist), m.legOff)
 	full := addPt(m.atUM(d), m.legOff)
 	lo, hi := nearBox(from, full)
 	m.walls = w.WallsNear(lo, hi, m.walls[:0])
-	next := geom.Slide(from, full, size, m.walls)
+	next := geom.Slide(from, full, terr.Size(), m.walls)
 	if next == from {
 		m.halt()
 		return true
 	}
-	m.legDist = d
-	if next == full && m.legOff == (geom.Pt{}) {
-		m.pos = m.at(d)
-		return false
+	straight := next == full && m.legOff == (geom.Pt{})
+	want := geom.ToMM(next, umPerMM)
+	if straight {
+		want = m.at(d)
 	}
-	m.legOff = geom.Sub(next, m.atUM(d))
-	m.pos = geom.ToMM(next, umPerMM)
+	pos, ok := settle(terr, next, want, m.pos)
+	if !ok {
+		m.halt()
+		return true
+	}
+	m.legDist, m.pos = d, pos
+	if !straight {
+		m.legOff = geom.Sub(next, m.atUM(d))
+	}
 	return false
 }
 
-// nearBox is the box (mm) holding every edge whose slab a step between a
-// and b (µm) can touch: the step's box widened by the skin and rounding.
+// settle picks the whole-millimetre position for a slide that ended at um
+// (µm): want when standable, else the first standable of um's four
+// floor/ceil roundings (x floor first, then y floor first). A walker
+// inside a wall's skin (an adopted claim is whole millimetres, up to
+// 0.71 mm nearer than the skin) slides at its own distance, and plain
+// rounding could put it on or inside the blocker. With none standable the
+// step is refused (false) — the last guard that no step ends inside a
+// blocker — unless prev is not standable either: a walker already inside
+// may still walk out.
+func settle(terr Terrain, um, want, prev geom.Pt) (geom.Pt, bool) {
+	if terr.Standable(want) {
+		return want, true
+	}
+	x0, y0 := floorMM(um.X), floorMM(um.Y)
+	for _, c := range [4]geom.Pt{{X: x0, Y: y0}, {X: x0, Y: y0 + 1}, {X: x0 + 1, Y: y0}, {X: x0 + 1, Y: y0 + 1}} {
+		if terr.Standable(c) {
+			return c, true
+		}
+	}
+	return want, !terr.Standable(prev)
+}
+
+// nearBox is the box (mm) holding every edge whose slab a step from a
+// toward b (µm) can touch, widened by the skin and rounding. A slide
+// leaves the straight line a–b (it turns along each wall it touches) but
+// never travels further than |b − a| in all, so the box is a's square of
+// half side |Δx| + |Δy| ≥ |b − a|, not the box of a–b: with that, sliding
+// south round w01's inner corner (18.9, 79.4) m missed the next edge down
+// and walked into the cliff (diag-drift, build a08f5439).
 func nearBox(a, b geom.Pt) (geom.Pt, geom.Pt) {
 	const margin = geom.SlideSkin/geom.SlideUnit + 2
-	lo := geom.Pt{X: floorMM(min(a.X, b.X)) - margin, Y: floorMM(min(a.Y, b.Y)) - margin}
-	hi := geom.Pt{X: floorMM(max(a.X, b.X)) + 1 + margin, Y: floorMM(max(a.Y, b.Y)) + 1 + margin}
+	reach := absI(b.X-a.X) + absI(b.Y-a.Y)
+	lo := geom.Pt{X: floorMM(a.X-reach) - margin, Y: floorMM(a.Y-reach) - margin}
+	hi := geom.Pt{X: floorMM(a.X+reach) + 1 + margin, Y: floorMM(a.Y+reach) + 1 + margin}
 	return lo, hi
+}
+
+func absI(v int64) int64 {
+	if v < 0 {
+		return -v
+	}
+	return v
 }
 
 func floorMM(um int64) int64 {
