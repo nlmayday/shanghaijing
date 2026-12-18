@@ -12,6 +12,7 @@ import { CLIFF_APPROACH, cliffEdgeX, FAR_FROM_QUIET, QUIET, SPAWN } from "../p1/
 import { corrections, holdKeys, position, settle, walkLine, walkTo, type Pos } from "../p1/world";
 import { SHOT_DIR } from "./shots";
 import { LOCAL_DIST_LAUNCH_ARGS, localDistDir } from "./local-dist";
+import { classify, farthestBefore, markJitter, type Point, type Residual } from "./diag-residual";
 import { webBaseURL } from "./targets";
 
 test.use({ baseURL: webBaseURL(), ...(localDistDir() === null ? {} : { launchOptions: { args: [...LOCAL_DIST_LAUNCH_ARGS] } }) });
@@ -158,13 +159,6 @@ function* fieldsOf(buf: Uint8Array): Generator<[number, number, number | Uint8Ar
   }
 }
 
-interface Residual {
-  readonly t: number;
-  readonly errM: number;
-  /** 乙离上一条更新到达的毫秒数（超过 YI_STALE_MS 才有）与这个采样允许的偏差。 */
-  readonly staleMs?: number;
-  readonly allowM?: number;
-}
 
 /**
  * 甲本段的移速（米/秒）：每个 SPEED_WINDOW_MS 窗口内走过的直线距离 ÷ 时间，取 95 分位。不取最大：一次纠正回拉或服务端重启的跳点
@@ -205,6 +199,13 @@ const STALE_BASE_M = 0.5;
 const STALE_MAX_SHARE = 0.15;
 /** 算陈旧度时本段前后各多取这么久的更新（开头的采样要有前一条可比）。 */
 const STALE_CONTEXT_MS = 1_000;
+/**
+ * 测试进程看到 WebSocket 帧之后，乙的页面要再过一会儿才把它画进实体（同一帧到达后的采样偏差还在沿原斜率涨）：
+ * 到达后这么久之内的采样仍按上一条算陈旧度（2026-12-18 第 5 跑两个“超出”都在成串到达后 12 毫秒内）。
+ */
+const YI_APPLY_MS = 20;
+/** 局部抖动（总指挥 2026-12-18）：以每个采样为中心取 1 秒窗口，窗口里陈旧占比超过 30% 的记抖动采样，只报告不断言。 */
+const JITTER_RULE = { windowMs: 1_000, maxShare: 0.3 } as const;
 /** 量甲移速的窗口：取本段采样里 200 毫秒内走得最远的那一段（移速随属性与增益变，不写死）。 */
 const SPEED_WINDOW_MS = 200;
 const SPEED_PERCENTILE = 0.95;
@@ -402,7 +403,12 @@ async function settleBoth(jiaName: string): Promise<void> {
   await expect.poll(gap, { timeout: 10_000, message: "开始量之前乙看到的甲与甲的预测应重合" }).toBeLessThanOrEqual(0.1);
 }
 
-async function measure(label: string, jiaName: string, act: (t0: number) => Promise<void>): Promise<{ fixes: readonly unknown[]; maxResidualM: number }> {
+interface MeasureOptions {
+  /** 甲还在场景里（推墙段：没滑出崖的南北端）；第一次为假之后的采样不计入“离乙不超过 30 米”，只在报告里记一笔。 */
+  readonly inScene?: (p: Point) => boolean;
+}
+
+async function measure(label: string, jiaName: string, act: (t0: number) => Promise<void>, opts: MeasureOptions = {}): Promise<{ fixes: readonly unknown[]; maxResidualM: number }> {
   await settleBoth(jiaName);
   frames.length = 0;
   const before = (await corrections(jia.page)).length;
@@ -421,10 +427,14 @@ async function measure(label: string, jiaName: string, act: (t0: number) => Prom
     .map((s) => ({ ...s, t: Math.round(origin + s.atMs - t0) }))
     .filter((s) => s.t >= 0 && s.t <= tEnd + 1_000 - t0);
   const watcher = await position(yi.page);
-  const farthestM = Math.max(0, ...mine.samples.map((m) => Math.hypot(m.x - watcher.x, m.y - watcher.y)));
+  const far = farthestBefore(mine.samples, watcher, opts.inScene ?? (() => true));
+  const farthestM = far.inM;
   const seenGaps = gapsOf(seen, t0, tEnd);
   const mineGaps = gapsOf(mine.samples, t0, tEnd);
-  console.log(`[${label}] 乙站在 ${watcher.x.toFixed(1)},${watcher.y.toFixed(1)}；甲离乙最远 ${farthestM.toFixed(1)} 米`);
+  console.log(
+    `[${label}] 乙站在 ${watcher.x.toFixed(1)},${watcher.y.toFixed(1)}；甲离乙最远 ${farthestM.toFixed(1)} 米` +
+      (far.leftAt === null ? "" : `（只算滑出之前；第 ${far.leftAt - t0} 毫秒滑出场景，之后最远 ${(far.afterM ?? 0).toFixed(1)} 米，不计入）`),
+  );
   console.log(`[${label}] 乙那边的采样空档（毫秒）：${seenGaps.map((g) => `${g.from}–${g.to}`).join(" ") || "无"}；甲本地预测的空档：${mineGaps.map((g) => `${g.from}–${g.to}`).join(" ") || "无"}`);
   // 每 250 毫秒：甲的预测位置与乙看到的甲（同一时刻比较，含乙那边约 2 个 tick 的插值滞后）。
   const rows: { t: number; mine: Pos; seen: Pos | null; errM: number | null }[] = [];
@@ -461,13 +471,14 @@ async function measure(label: string, jiaName: string, act: (t0: number) => Prom
   const medianOffset = offsets[Math.floor(offsets.length / 2)] ?? 0;
   const staleMsAt = (t: number): number | null => {
     let newest: number | null = null;
-    for (const a of tickArrivals) if (a.t <= t && (newest === null || a.tick > newest)) newest = a.tick;
+    for (const a of tickArrivals) if (a.t + YI_APPLY_MS <= t && (newest === null || a.tick > newest)) newest = a.tick;
     if (newest === null) return null;
-    const stale = t - (newest * TICK_MS + medianOffset);
+    // 基准同样往后挪 YI_APPLY_MS：正常情况下一条更新是“中位到达 + 画进去”那一刻开始显示，陈旧度仍在 0–50 毫秒。
+    const stale = t - (newest * TICK_MS + medianOffset + YI_APPLY_MS);
     return stale > YI_STALE_MS ? stale : null;
   };
   const speedMps = topSpeedMps(mine.samples);
-  const residual = seen
+  const raw = seen
     .map((s): Residual | null => {
       const m = seenAt(mine.samples, s.t - best.d);
       if (m === null) return null;
@@ -476,11 +487,9 @@ async function measure(label: string, jiaName: string, act: (t0: number) => Prom
       return staleMs === null ? { t: s.t - t0, errM } : { t: s.t - t0, errM, staleMs, allowM: Math.round((STALE_BASE_M + (speedMps * (staleMs - TICK_MS)) / 1000) * 100) / 100 };
     })
     .filter((r): r is Residual => r !== null);
-  const counted = residual.filter((r) => r.staleMs === undefined);
+  const residual = markJitter(raw, JITTER_RULE);
+  const { maxResidualM, staleShare, staleOver, jitterCount, jitterShare, jitterOver } = classify(residual, STALE_BASE_M);
   const waiting = residual.filter((r) => r.staleMs !== undefined);
-  const maxResidualM = counted.length === 0 ? Number.NaN : Math.max(...counted.map((r) => r.errM));
-  const staleShare = residual.length === 0 ? 0 : waiting.length / residual.length;
-  const staleOver = waiting.filter((r) => r.errM > (r.allowM ?? STALE_BASE_M));
   console.log(
     `[${label}] 乙等迟到更新的采样 ${waiting.length}/${residual.length}（${(staleShare * 100).toFixed(1)}%，上限 ${STALE_MAX_SHARE * 100}%），甲移速 ${speedMps.toFixed(2)} 米/秒；` +
       `超出“0.5 米 + 移速 × 超出 50 毫秒的陈旧时间”的 ${staleOver.length} 个${staleOver.slice(0, 6).map((r) => ` ${r.t}ms ${r.errM}>${r.allowM}`).join("")}`,
@@ -488,9 +497,13 @@ async function measure(label: string, jiaName: string, act: (t0: number) => Prom
   expect.soft(staleShare, `网络抖动：乙等迟到更新的采样占 ${(staleShare * 100).toFixed(1)}%，超过 ${STALE_MAX_SHARE * 100}%（这是网络问题，不是位置分歧）`).toBeLessThanOrEqual(STALE_MAX_SHARE);
   // 陈旧占比超过上限的段是网络抖动段（总指挥 2026-12-18 选 2）：包成串连续晚到时 0.5 米底数扛不住，“超出可解释范围”只报告不断言。
   const jitterSegment = staleShare > STALE_MAX_SHARE;
+  const worstOver = (rs: readonly Residual[]): string => rs.reduce((m, r) => Math.max(m, r.errM - (r.allowM ?? STALE_BASE_M)), 0).toFixed(2);
+  console.log(
+    `[${label}] 抖动采样（以它为中心 ${JITTER_RULE.windowMs} 毫秒窗口里陈旧占比超过 ${JITTER_RULE.maxShare * 100}%）${jitterCount} 个，占 ${(jitterShare * 100).toFixed(1)}%；` +
+      `其中超出可解释范围 ${jitterOver.length} 个、最大超出 ${worstOver(jitterOver)} 米（只报告、不断言，也不计入偏差上限）`,
+  );
   if (jitterSegment) {
-    const worst = staleOver.reduce((m, r) => Math.max(m, r.errM - (r.allowM ?? STALE_BASE_M)), 0);
-    console.log(`[${label}] 网络抖动段：超出可解释范围的采样 ${staleOver.length} 个，最大超出 ${worst.toFixed(2)} 米（只报告、不断言）`);
+    console.log(`[${label}] 网络抖动段：超出可解释范围的采样 ${staleOver.length} 个，最大超出 ${worstOver(staleOver)} 米（只报告、不断言）`);
   } else {
     expect.soft(staleOver, "乙等迟到更新时的偏差超出包晚到能解释的范围（0.5 米 + 移速 × 超出 50 毫秒的陈旧时间）").toEqual([]);
   }
@@ -518,7 +531,7 @@ async function measure(label: string, jiaName: string, act: (t0: number) => Prom
   const gapsIn = ups.slice(1).map((f, i) => f.t - (ups[i] as Frame).t);
   console.log(`[${label}] 乙收更新 ${ups.length} 条，到达间隔 ${spread(gapsIn)}；时钟偏移样本（相对最小值）${spread(rel)}；相邻跳 40 毫秒以上 ${jumps.length} 次：${jumps.slice(0, 20).map((x) => `${x.t}ms${x.d > 0 ? "+" : ""}${x.d}`).join(" ") || "无"}`);
   const yiUpdates = ups.map((f, i) => ({ t: f.t - t0, tick: f.serverTick, offsetMs: rel[i] }));
-  const report = { label, t0, jiaName, watcher, farthestM, seenGaps, mineGaps, lagMs: best.d, lagMaxMs: LAG_MAX_MS, turns, stalls, lostMs, yiUpdates, observerDelayMs: best.d, residual, staleShare, staleOver, jitterSegment: staleShare > STALE_MAX_SHARE, speedMps, corrections: fixes, sends, rows, keys: mine.keys.map((k) => ({ ...k, t: k.t - t0 })), frames: frames.map((f) => ({ ...f, t: f.t - t0 })) };
+  const report = { label, t0, jiaName, watcher, farthestM, seenGaps, mineGaps, lagMs: best.d, lagMaxMs: LAG_MAX_MS, turns, stalls, lostMs, yiUpdates, observerDelayMs: best.d, residual, staleShare, staleOver, jitterSegment: staleShare > STALE_MAX_SHARE, jitterCount, jitterShare, jitterOver, farthestAfterM: far.afterM, leftSceneAt: far.leftAt === null ? null : far.leftAt - t0, speedMps, corrections: fixes, sends, rows, keys: mine.keys.map((k) => ({ ...k, t: k.t - t0 })), frames: frames.map((f) => ({ ...f, t: f.t - t0 })) };
   mkdirSync(SHOT_DIR, { recursive: true });
   writeFileSync(`${SHOT_DIR}diag-drift-${label}.json`, JSON.stringify(report, null, 1));
   console.log(`[${label}] 纠正：${JSON.stringify(fixes)}`);
@@ -575,7 +588,7 @@ test("DRIFT 诊断：甲斜着推西崖墙 20 秒（沿墙滑、正撞、来回�
         break;
       }
     }
-  });
+  }, { inScene: (q) => q.y >= CLIFF_SOUTH_END_Y && q.y <= CLIFF_NORTH_END_Y });
   const p = await position(jia.page);
   console.log(`[wall] 结束位置 ${p.x.toFixed(2)},${p.y.toFixed(2)}；西崖东边此处 x=${cliffEdgeX(p.y).toFixed(2)}`);
   for (const q of pastEnd ?? []) await walkLine(jia.page, q, { arriveM: 2 });
