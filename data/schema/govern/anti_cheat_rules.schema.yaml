@@ -32,9 +32,10 @@ properties:
       grid_m: {$ref: ../_common/types.schema.yaml#/$defs/m}
       cross_layer_via_links_only: {type: boolean}
       # 贴墙滑路径检查（总指挥 2026-12-18）：滑步终点离主张点的容差、滑步次数上限、滑行总长超出直线长的上限。
-      slide_tolerance_m: {$ref: ../_common/types.schema.yaml#/$defs/m_continuous}
-      slide_max_steps: {type: integer, minimum: 1, x-unit: count}
-      slide_detour_m: {$ref: ../_common/types.schema.yaml#/$defs/m_continuous}
+      # 上限与 server/internal/world/move/rules.go 的 checkSlide 一致。
+      slide_tolerance_m: {$ref: ../_common/types.schema.yaml#/$defs/m_continuous, maximum: 0.05}
+      slide_max_steps: {type: integer, minimum: 1, maximum: 8, x-unit: count}
+      slide_detour_m: {$ref: ../_common/types.schema.yaml#/$defs/m_continuous, maximum: 0.5}
   # 点地移动一条 MovePath 的路点数上限（个）。占位，设计未给（DEC-2026-129）；超出整条意图按 PROTOCOL_VIOLATION 拒绝。
   path_max_points: {type: integer, minimum: 1, x-unit: count}
   dash_slack_m: {$ref: ../_common/types.schema.yaml#/$defs/m}

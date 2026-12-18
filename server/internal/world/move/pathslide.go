@@ -37,7 +37,9 @@ func (g *Guard) pathReason(r *GuardRules, terr Terrain, from, near, rep geom.Pt,
 
 // reaches reports whether a walker sliding from a toward b (whole mm) by
 // the wall-slide rule (geom.Slide on the blocker edges, as Mover and the
-// client predictor walk) ends within r.Slide.Tolerance of b. A Slide step
+// client predictor walk) ends within r.Slide.Tolerance of b, and the last
+// hop from there to b touches no edge (a wall thinner than the tolerance,
+// or an acute tip, would otherwise be crossed in that hop). A Slide step
 // stops at a convex corner, so up to r.Slide.Steps steps toward b are
 // taken; each only ever moves toward b, and the slide may be no more than
 // r.Slide.Detour longer than the straight line: a claim reachable only
@@ -50,10 +52,10 @@ func (g *Guard) reaches(r *GuardRules, terr Terrain, a, b geom.Pt) bool {
 	}
 	p, to := geom.Pt{X: a.X * umPerMM, Y: a.Y * umPerMM}, geom.Pt{X: b.X * umPerMM, Y: b.Y * umPerMM}
 	tol := r.Slide.Tolerance * umPerMM
-	allowed := ceilSqrt(geom.Dist2(p, to)) + r.Slide.Detour*umPerMM
-	lo, hi := nearBox(p, to)
-	pad := r.Slide.Detour + 1
-	g.walls = w.WallsNear(geom.Pt{X: lo.X - pad, Y: lo.Y - pad}, geom.Pt{X: hi.X + pad, Y: hi.Y + pad}, g.walls[:0])
+	chord := ceilSqrt(geom.Dist2(p, to))
+	allowed := chord + r.Slide.Detour*umPerMM
+	lo, hi := slideBox(a, allowed+tol)
+	g.walls = w.WallsNear(lo, hi, g.walls[:0])
 	travelled := int64(0)
 	for i := 0; i < r.Slide.Steps && geom.Dist2(p, to) > tol*tol; i++ {
 		next := geom.Slide(p, to, terr.Size(), g.walls)
@@ -61,10 +63,44 @@ func (g *Guard) reaches(r *GuardRules, terr Terrain, a, b geom.Pt) bool {
 			break
 		}
 		travelled += ceilSqrt(geom.Dist2(p, next))
-		if travelled > allowed {
+		// What is left to go is at least |next − to| − tol: beyond the
+		// allowance the claim cannot be reached (and the walker would
+		// leave the box the walls were taken from).
+		if travelled+ceilSqrt(geom.Dist2(next, to)) > allowed+tol {
 			return false
 		}
 		p = next
 	}
-	return geom.Dist2(p, to) <= tol*tol
+	return geom.Dist2(p, to) <= tol*tol && !g.hopBlocked(geom.ToMM(p, umPerMM), b)
+}
+
+// hopBlocked reports whether the segment a–b (mm) touches a wall in the
+// scratch.
+func (g *Guard) hopBlocked(a, b geom.Pt) bool {
+	for _, e := range g.walls {
+		if geom.SegmentsTouch(a, b, e.A, e.B) {
+			return true
+		}
+	}
+	return false
+}
+
+// slideBox is the box (mm) of every point a slide from a toward b can
+// pass before reaches gives up, for the WallsNear query. limit is S (µm,
+// the allowed length plus the tolerance). One Slide step from p never
+// travels further than |p − b| in all (each projection only shortens what
+// is left), and reaches stops as soon as the length so far plus what is
+// left exceeds S, so every point passed is within S of a: the square of
+// half side S round a, plus the skin (SlideSkin/SlideUnit mm round each
+// edge) and rounding. Not the box of a–b padded: a step turning along a
+// wall leaves that box (nearBox's note: w01's inner corner (18.9, 79.4) m),
+// and a wall missing from the scratch is walked through. Euclidean rather
+// than nearBox's |Δx| + |Δy|, so up to √2 tighter on a diagonal. Dense
+// blockers can still give more edges than wallsCap: the scratch then
+// grows once and is kept (Init reuses it), so later checks allocate
+// nothing.
+func slideBox(a geom.Pt, limit int64) (geom.Pt, geom.Pt) {
+	const margin = geom.SlideSkin/geom.SlideUnit + 2
+	pad := (limit+umPerMM-1)/umPerMM + margin
+	return geom.Pt{X: a.X - pad, Y: a.Y - pad}, geom.Pt{X: a.X + pad, Y: a.Y + pad}
 }
