@@ -107,16 +107,12 @@ describe("w02 沼泽图集", () => {
     expect(tileOf("deep", marsh)).toEqual([0, 1]);
   });
 
-  it("地图正式铺沼泽材质之前，旧材质名按裁定的铺法借格：草→泥（默认）、土路→土岸、石→干地（营地）", () => {
-    expect(tileOf("grass", marsh)).toEqual(tileOf("mud", marsh));
-    expect(tileOf("dirt", marsh)).toEqual(tileOf("bank", marsh));
-    expect(tileOf("stone", marsh)).toEqual(tileOf("dry", marsh));
-    expect(transitionFor("grass", "shallow_water", marsh)?.tile).toEqual(transitionFor("mud", "shallow_water", marsh)?.tile);
-    expect(transitionFor("grass", "dirt", marsh)?.tile).toEqual(transitionFor("mud", "bank", marsh)?.tile);
-    expect(transitionFor("grass", "stone", marsh)?.tile).toEqual(transitionFor("mud", "dry", marsh)?.tile);
-    expect(transitionFor("stone", "dirt", marsh)?.tile).toEqual(transitionFor("dry", "bank", marsh)?.tile);
-    expect(transitionFor("dirt", "shallow_water", marsh)?.tile).toEqual(transitionFor("bank", "shallow_water", marsh)?.tile);
-    expect(transitionFor("stone", "shallow_water", marsh)?.tile).toEqual(transitionFor("dry", "shallow_water", marsh)?.tile);
+  it("w02 正式铺沼泽材质后（后端 8802fe90）不再借格：图集只认六种沼泽材质，过渡键也只用它们", () => {
+    const six = ["bank", "bog", "deep", "dry", "mud", "shallow_water"];
+    expect(Object.keys(marsh.materials).sort()).toEqual(six);
+    for (const key of Object.keys(marsh.transitions)) {
+      for (const m of key.split(">")) expect(six, `过渡 ${key}`).toContain(m);
+    }
   });
 
   it("图集里有的过渡按原格", () => {
