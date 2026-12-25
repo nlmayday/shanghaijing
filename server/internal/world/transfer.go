@@ -193,7 +193,9 @@ func (s *Service) destination(p *presence, src, dst *instance, st port.Character
 	case entering:
 		p.ret = &returnPoint{in: src, state: st, loadout: cr.loadout, gm: cr.gm}
 	case src.rng != nil && dst.rng == nil && p.ret != nil: // leaving
+		sub := cr.loadout.AttrDetail // the window subscription is the client's now, not the return point's
 		st, cr.loadout, cr.gm = p.ret.state, p.ret.loadout, p.ret.gm
+		cr.loadout.AttrDetail = sub
 		st.Cooldowns, st.Statuses = slices.Clone(st.Cooldowns), slices.Clone(st.Statuses)
 		p.ret = nil
 	}

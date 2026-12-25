@@ -48,6 +48,12 @@ type Loadout struct {
 	// the regions come from (same rules).
 	Regions []string
 	Maps    []string
+	// AttrDetail is the character window's AttributeDetailView
+	// subscription (AttributeDetailRequest, P2-S07c, UI-CHAR-002): memory
+	// only, it travels with the loadout on a map change (the proto's 换图后
+	// 服务端自动恢复订阅) and is never saved, so entering the world again
+	// after a disconnect starts unsubscribed (the client subscribes again).
+	AttrDetail bool
 }
 
 // DebugUnlock is a GM debug unlock (DEC-2026-106①): it lives only as long
@@ -74,6 +80,7 @@ func (d DebugUnlock) Unlocks(id build.SkillID) bool {
 // Persistent is the loadout without its session state: what a save keeps.
 func (l Loadout) Persistent() Loadout {
 	l.Debug = DebugUnlock{}
+	l.AttrDetail = false
 	l.Bar = slices.Clone(l.Bar)
 	return l
 }

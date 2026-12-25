@@ -3,6 +3,7 @@ package scene
 import (
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/attr"
+	"github.com/nlmayday/shanghaijing/server/internal/world/attrs"
 	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
 	wsync "github.com/nlmayday/shanghaijing/server/internal/world/sync"
 	"github.com/nlmayday/shanghaijing/server/internal/world/zone"
@@ -29,18 +30,44 @@ func (s *Scene) refresh(t zone.Tick) {
 	}
 	for _, e := range s.ents.All() {
 		if !e.Attrs.Dirty() {
+			if e.DetailDue {
+				s.sendDetail(t, e, e.DetailReq)
+			}
 			continue
 		}
-		old := e.Stats.Values
-		if _, err := s.attrs.Refresh(e); err != nil {
-			s.attrErrs++
-			continue
-		}
-		if e.Kind == entity.Player {
-			s.attrSync(t, e, &old)
-			s.skillDamageSync(t, e)
-		}
+		_ = s.recomputePanel(t, e, true)
 	}
+}
+
+// recomputePanel recomputes e's stale panel as a whole (rule A1) and tells
+// a player what changed: AttributesSync, SkillDamageSync when skills, and
+// the AttributeDetailView split by the same aggregation when its window is
+// subscribed (attrdetail.go). A failure is counted; the panel stays stale.
+func (s *Scene) recomputePanel(t zone.Tick, e *entity.Entity, skills bool) error {
+	old := e.Stats.Values
+	sub := e.Kind == entity.Player && e.Skills.AttrDetail
+	var d attrs.Detail
+	var err error
+	if sub {
+		_, err = s.attrs.RefreshDetail(e, &d)
+	} else {
+		_, err = s.attrs.Refresh(e)
+	}
+	if err != nil {
+		s.attrErrs++
+		return err
+	}
+	if e.Kind != entity.Player {
+		return nil
+	}
+	s.attrSync(t, e, &old)
+	if skills {
+		s.skillDamageSync(t, e)
+	}
+	if sub {
+		s.sendView(t, e, e.DetailReq, d)
+	}
+	return nil
 }
 
 // skillDamageSync tells the player, after the tick's AttributesSync, the

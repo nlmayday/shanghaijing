@@ -89,6 +89,7 @@ func (s *Scene) Join(t zone.Tick, a Arrival) (Joined, error) {
 	}
 	s.restore(t, e, a)
 	s.SetLoadout(e, a.Loadout)
+	e.DetailDue = a.Loadout.AttrDetail // a map change keeps the subscription: push after the snapshot
 	s.fillBar(e)
 	if s.cfg.Assets != nil {
 		s.cfg.Assets.Track(a.Character, a.Conn) // a new loop starts with no pending marks (§1.1)

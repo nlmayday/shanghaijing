@@ -118,15 +118,7 @@ func (s *Scene) refreshNow(t zone.Tick, e *entity.Entity) {
 	if s.attrs == nil || !e.Attrs.Dirty() {
 		return
 	}
-	old := e.Stats.Values
-	if _, err := s.attrs.Refresh(e); err != nil {
-		s.attrErrs++
-		return
-	}
-	if e.Kind == entity.Player {
-		s.attrSync(t, e, &old)
-		s.skillDamageSync(t, e)
-	}
+	_ = s.recomputePanel(t, e, true)
 }
 
 // compareCommand handles ItemCompareRequest; it reports whether cmd was one.

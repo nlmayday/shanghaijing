@@ -30,6 +30,9 @@ type result struct {
 	value        int64 // effective value after floors and attack shaping
 	cap          int64
 	hasCap       bool
+	permCap      int64 // resolved permanent cap; meaningful when hasCap
+	combCap      int64 // resolved combat cap; meaningful when hasCap
+	noPerm       bool  // the cap row forbids permanent sources
 }
 
 // Validate checks the parameters.
@@ -237,11 +240,31 @@ func bareWith(s Snapshot, extra []Source) (Snapshot, error) {
 
 // compute accumulates the active sources and evaluates every stat.
 func (p Params) compute(layer Layer, src []Source, conds []ConditionTag, anchors NodeAnchors) ([NumStats]result, error) {
-	var accs [NumStats]statAcc
 	var res [NumStats]result
 	if err := p.checkAnchors(anchors); err != nil {
 		return res, err
 	}
+	accs, err := accumulate(layer, src, conds)
+	if err != nil {
+		return res, err
+	}
+	for i := range accs {
+		r, err := p.evalStat(StatIndex(i), layer, accs[i], conds, anchors)
+		if err != nil {
+			return res, fmt.Errorf("attr: %s: %w", StatIndex(i).ID(), err)
+		}
+		res[i] = r
+	}
+	if err := p.shapeAttack(&res, layer, conds, anchors); err != nil {
+		return res, fmt.Errorf("attr: attack: %w", err)
+	}
+	return res, nil
+}
+
+// accumulate sums the active sources of every stat by layer: the one
+// accumulation behind both the values and their attribution.
+func accumulate(layer Layer, src []Source, conds []ConditionTag) ([NumStats]statAcc, error) {
+	var accs [NumStats]statAcc
 	for _, s := range src {
 		if s.Layer == LayerCombat && layer == LayerPermanent {
 			continue
@@ -256,21 +279,11 @@ func (p Params) compute(layer Layer, src []Source, conds []ConditionTag, anchors
 				a = &accs[i].comb
 			}
 			if err := a.add(s); err != nil {
-				return res, err
+				return accs, err
 			}
 		}
 	}
-	for i := range accs {
-		r, err := p.evalStat(StatIndex(i), layer, accs[i], conds, anchors)
-		if err != nil {
-			return res, fmt.Errorf("attr: %s: %w", StatIndex(i).ID(), err)
-		}
-		res[i] = r
-	}
-	if err := p.shapeAttack(&res, layer, conds, anchors); err != nil {
-		return res, fmt.Errorf("attr: attack: %w", err)
-	}
-	return res, nil
+	return accs, nil
 }
 
 func boolInt(b bool) int {
@@ -319,7 +332,7 @@ func (p Params) evalStat(i StatIndex, layer Layer, a statAcc, conds []ConditionT
 	}
 	r.value = max(r.combC, statFloor(i, rule.Min))
 	if capped {
-		r.hasCap = true
+		r.hasCap, r.permCap, r.combCap, r.noPerm = true, pc, cc, rule.NoPermanentSource
 		r.cap = pc
 		if layer == LayerCombat {
 			r.cap = cc
@@ -366,6 +379,8 @@ func (p Params) shapeAttack(res *[NumStats]result, layer Layer, conds []Conditio
 			return err
 		}
 		lo.hasCap, up.hasCap = true, true
+		lo.permCap, lo.combCap, up.permCap, up.combCap = pc, cc, pc, cc
+		lo.noPerm, up.noPerm = rule.NoPermanentSource, rule.NoPermanentSource
 		lo.cap, up.cap = pc, pc
 		if layer == LayerCombat {
 			lo.cap, up.cap = cc, cc
@@ -420,11 +435,19 @@ func (p Params) panel(layer Layer, src []Source, ctx Context, res *[NumStats]res
 			rows[hi] = append(rows[hi], p.detail(s, ctx, &res[hi]))
 		}
 	}
+	if ctx.Attribute {
+		p.attribute(layer, src, ctx.Conditions, res, &rows)
+	}
 	stats := make(map[StatID]StatValue, NumStats)
 	for i := range res {
 		id := StatIndex(i).ID()
 		r := &res[i]
-		stats[id] = StatValue{Stat: id, Effective: r.value, Cap: r.cap, HasCap: r.hasCap, Overflow: r.combU - r.combC, Sources: rows[i]}
+		stats[id] = StatValue{Stat: id, Effective: r.value, Cap: r.cap, HasCap: r.hasCap, Overflow: r.combU - r.combC, Sources: rows[i],
+			PermanentCap: r.permCap, CombatCap: r.combCap, HasPermanentCap: r.hasCap && !r.noPerm, HasCombatCap: r.hasCap,
+			Adjustment: r.value - r.combC}
+		if ctx.Attribute {
+			stats[id] = withAdjustment(stats[id])
+		}
 	}
 	return Panel{
 		Version:        ctx.PanelVersion,
@@ -470,6 +493,17 @@ func SampleAttack(p Params, snap Snapshot, s rng.Stream) (float64, error) {
 // Collect gathers the sources of all providers in a stable order (by key),
 // so that aggregation is independent of provider registration order.
 func Collect(providers []SourceProvider) ([]Source, error) {
+	out, _, err := collect(providers, false)
+	return out, err
+}
+
+// CollectOwned is Collect that also returns, per source, the provider it
+// came from (the character window groups sources by provider, UI-CHAR-002).
+func CollectOwned(providers []SourceProvider) ([]Source, []SourceProvider, error) {
+	return collect(providers, true)
+}
+
+func collect(providers []SourceProvider, owned bool) ([]Source, []SourceProvider, error) {
 	ps := slices.Clone(providers)
 	slices.SortStableFunc(ps, func(a, b SourceProvider) int {
 		ka, kb := a.ProviderKey(), b.ProviderKey()
@@ -479,11 +513,15 @@ func Collect(providers []SourceProvider) ([]Source, error) {
 		return strings.Compare(ka.ID, kb.ID)
 	})
 	var out []Source
+	var owners []SourceProvider
 	for _, pr := range ps {
 		var err error
 		if out, err = pr.AppendSources(out); err != nil {
-			return nil, fmt.Errorf("attr: provider %s/%s: %w", pr.ProviderKey().Kind, pr.ProviderKey().ID, err)
+			return nil, nil, fmt.Errorf("attr: provider %s/%s: %w", pr.ProviderKey().Kind, pr.ProviderKey().ID, err)
+		}
+		for owned && len(owners) < len(out) {
+			owners = append(owners, pr)
 		}
 	}
-	return out, nil
+	return out, owners, nil
 }

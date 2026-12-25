@@ -115,6 +115,13 @@ type SourceDetail struct {
 	CapVersion string
 	Conditions []ConditionTag // shown in the panel (§2.4)
 	Active     bool           // conditions held
+	// Contribution and Share are the source's part of the stat in the
+	// stat's unit (a ratio source's part of the accumulated base included),
+	// before and after the caps; filled only with Context.Attribute
+	// (attribution.go). Over a stat's rows the shares plus the stat's
+	// Adjustment add up to Effective and Contribution − Share to Overflow.
+	Contribution int64
+	Share        int64
 }
 
 // StatValue is one stat of a panel.
@@ -125,6 +132,18 @@ type StatValue struct {
 	HasCap    bool
 	Overflow  int64
 	Sources   []SourceDetail
+	// PermanentCap and CombatCap are the resolved caps of both scopes
+	// (§10): HasPermanentCap is false for a stat without a cap row or
+	// without permanent sources; HasCombatCap is false without a cap row.
+	// ATK_MIN and ATK_MAX carry the average attack's caps (§10.1).
+	PermanentCap    int64
+	CombatCap       int64
+	HasPermanentCap bool
+	HasCombatCap    bool
+	// Adjustment is the effective value minus the capped sum of the
+	// sources: the stat floor (§10.2 最低), the attack interval shaped from
+	// its average and kept non-negative (§3.2, §10.1).
+	Adjustment int64
 }
 
 // Panel is an aggregated stat panel for one layer.
@@ -152,6 +171,10 @@ type Context struct {
 	PanelVersion uint64         // stamped on both views of the aggregation
 	Anchors      NodeAnchors    // node of the character, for caps
 	Conditions   []ConditionTag // conditions that currently hold
+	// Attribute also splits each stat over its sources in the panel
+	// (SourceDetail.Contribution, Share; character window UI-CHAR-002).
+	// Off, the aggregation allocates nothing for it.
+	Attribute bool
 }
 
 // Params are the attr parameters (combat_rules.attack_spread_bps_ref,

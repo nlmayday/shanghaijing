@@ -96,13 +96,8 @@ func (s *Scene) recompute(t zone.Tick, e *entity.Entity) error {
 	if s.attrs == nil || !e.Attrs.Dirty() {
 		return nil
 	}
-	old := e.Stats.Values
-	if _, err := s.attrs.Refresh(e); err != nil {
-		s.attrErrs++
+	if err := s.recomputePanel(t, e, false); err != nil {
 		return fmt.Errorf("scene: recompute: %w", err)
-	}
-	if e.Kind == entity.Player {
-		s.attrSync(t, e, &old)
 	}
 	return nil
 }

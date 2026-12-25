@@ -232,6 +232,13 @@ type Entity struct {
 	// (SelfState skills and bar fields, SelfSkillsChanged); shared, read
 	// only.
 	SkillView *pb.SelfSkillsChanged
+	// DetailDue: an AttributeDetailView is owed to the subscribed player
+	// at the tick's refresh (asked while the panel was stale, or the
+	// subscription came along with a map change); DetailReq is the
+	// request_id it answers ("" for a push). Loadout.AttrDetail is the
+	// subscription itself.
+	DetailDue bool
+	DetailReq string
 	// Gate is the region exit the player stands in ("" outside any): an
 	// exit fires when the player walks into it, not while it stays
 	// (P2-A14). Handoff: a handoff to another map is under way (or a

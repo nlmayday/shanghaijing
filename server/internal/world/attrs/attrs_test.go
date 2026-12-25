@@ -27,7 +27,7 @@ var formal struct {
 	err    error
 }
 
-func load(t *testing.T) {
+func load(t testing.TB) {
 	t.Helper()
 	formal.once.Do(func() {
 		data := filepath.Join("..", "..", "..", "..", "data")

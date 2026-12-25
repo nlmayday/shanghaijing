@@ -19,7 +19,7 @@ func gearPiece(slot, id, template string, level int) port.GearPiece {
 		ItemLevel: level, Grade: "ling", Aptitude: 10000}}
 }
 
-func swordsmanAt1(t *testing.T) (*attrs.Aggregator, *entity.Entity) {
+func swordsmanAt1(t testing.TB) (*attrs.Aggregator, *entity.Entity) {
 	t.Helper()
 	load(t)
 	if err := formal.bundle.Err(bind.Item); err != nil {

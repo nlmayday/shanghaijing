@@ -37,11 +37,23 @@ func (a *Aggregator) Calls() uint64 { return a.calls }
 // whether it did. The permanent layer goes to e.Attrs.Panel (character
 // page), the combat layer to e.Stats (settlement and movement).
 func (a *Aggregator) Refresh(e *entity.Entity) (bool, error) {
+	return a.refresh(e, nil)
+}
+
+// RefreshDetail is Refresh that also fills d from the same aggregation:
+// the combat layer split over its sources and the provider of each source
+// (AttributeDetailView, UI-CHAR-002). d is left empty for an entity built
+// on a base panel, or when nothing was recomputed.
+func (a *Aggregator) RefreshDetail(e *entity.Entity, d *Detail) (bool, error) {
+	return a.refresh(e, d)
+}
+
+func (a *Aggregator) refresh(e *entity.Entity, d *Detail) (bool, error) {
 	at := &e.Attrs
 	if !at.Dirty() {
 		return false, nil
 	}
-	src, err := attr.Collect(at.Providers())
+	src, owners, err := collect(at.Providers(), d != nil)
 	if err != nil {
 		return false, fmt.Errorf("attrs: entity %d: %w", e.ID, err)
 	}
@@ -56,9 +68,13 @@ func (a *Aggregator) Refresh(e *entity.Entity) (bool, error) {
 		}
 		snap.PanelVersion = ver
 	} else {
-		snap, panel, err = a.layers(src, ctx)
+		var comb attr.Panel
+		snap, panel, comb, err = a.layers(src, ctx, d != nil)
 		if err != nil {
 			return false, fmt.Errorf("attrs: entity %d: %w", e.ID, err)
+		}
+		if d != nil {
+			*d = Detail{Panel: comb, Owners: ownersOf(src, owners)}
 		}
 	}
 	e.Stats = snap
@@ -68,18 +84,20 @@ func (a *Aggregator) Refresh(e *entity.Entity) (bool, error) {
 	return true, nil
 }
 
-// layers aggregates the permanent then the combat layer (rule A2).
-func (a *Aggregator) layers(src []attr.Source, ctx attr.Context) (attr.Snapshot, attr.Panel, error) {
+// layers aggregates the permanent then the combat layer (rule A2); with
+// attribute the combat layer's panel carries the per-source split.
+func (a *Aggregator) layers(src []attr.Source, ctx attr.Context, attribute bool) (attr.Snapshot, attr.Panel, attr.Panel, error) {
 	a.calls += 2
 	perm, err := attr.Aggregate(a.p, attr.LayerPermanent, src, ctx)
 	if err != nil {
-		return attr.Snapshot{}, attr.Panel{}, err
+		return attr.Snapshot{}, attr.Panel{}, attr.Panel{}, err
 	}
+	ctx.Attribute = attribute
 	comb, err := attr.Aggregate(a.p, attr.LayerCombat, src, ctx)
 	if err != nil {
-		return attr.Snapshot{}, attr.Panel{}, err
+		return attr.Snapshot{}, attr.Panel{}, attr.Panel{}, err
 	}
-	return comb.Snapshot, perm.Panel, nil
+	return comb.Snapshot, perm.Panel, comb.Panel, nil
 }
 
 // baseSourceID names the rows of a base panel (monster model, dummy) in a

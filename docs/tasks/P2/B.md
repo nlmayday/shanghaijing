@@ -182,7 +182,7 @@
       - ① 目标格由命令选：`ItemEquip.equip_slot` 可选，填时必须是该件部位的装备位；不填放该部位的装备位，已占用则替换。`07`§2 八个部位、不设第二戒指，每个部位恰好一个装备位（= `slot_id`），“双槽”本阶段不出现。协议不改。
       - ② 初始武器在背包里，由玩家点“穿上”（发放见 ISS-305①，8f2f22ac）。
       - ③ 穿脱提交成功后，世界循环外重读身上装备，较新版本投回循环，整体重算面板并在同一 tick 推一次 `AttributesSync`（同时推 `SkillDamageSync`）。
-      - ④ 属性来源拆分（装备/境界/状态）给 UI-CHAR-002：本任务未做，`AttributeDetailRequest` 世界侧仍未接，列为后续。
+      - ④ 属性来源拆分（装备/境界/状态）给 UI-CHAR-002：本任务未做，`AttributeDetailRequest` 世界侧仍未接，列为后续。**已补（2026-12-25，a/attribute-detail）**：请求即回完整 `AttributeDetailView`（带 request_id，面板待重算时由本 tick 重算回）；订阅期间每次整体重算推一条（request_id 空，版本同 `AttributesSync`）；取消订阅不回；离开世界清订阅，换图随出战配置带走并在新图快照后推一条；来源拆分由同一次聚合产出（`attr.Context.Attribute`），拆法见 ISS-323。
     - 处理函数放在 `domain/inventory`（`RegisterEquip`）而不是新包 `domain/equip`：与背包、仓库共用同一套事务内工具（同 P2-B08）。
     - 穿戴：命令只认 `target_ids` 里唯一的那件；不是装备或部位不符 `EQUIP_SLOT_MISMATCH`（2131），门派、节点不够 `EQUIP_REQUIREMENT_UNMET`（2130），不在本角色背包 `ASSET_NOT_FOUND`，版本不符 `ASSET_STALE_VERSION`；替换时旧件进背包第一个空格，背包没有空格整条拒绝 `BAG_FULL`（即使新件离开背包会空出一格，按任务原文拒绝）。卸下：`equip_slot` 必填，`target_ids` 必须是该位上那件，空位 `ASSET_NOT_FOUND`，指定背包格被占 `BAG_SLOT_INVALID`，背包满 `BAG_FULL`。结果带背包与装备栏两份视图。玩家自己加的保护锁（ITEM_LOCK）不阻止穿脱；“待处理”由实例版本与行锁保证（并发两条只有一条成功）。
     - 快照版本 = 装备栏容器版本（每次穿脱都加一）。世界只应用更大的版本；进世界前同步读一次放进出战配置（`entity.Loadout.Gear`），读不到拒绝进入（`UNAVAILABLE`），换图、交接随出战配置带走，重连重读，结果与第一次相同。

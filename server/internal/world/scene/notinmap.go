@@ -16,7 +16,7 @@ import (
 // request_id has nothing to answer.
 func (s *Scene) notInMap(t zone.Tick, cmd *port.Command) {
 	env := cmd.Envelope
-	if env == nil || env.GetRequestId() == "" || cmd.Conn == "" || s.cfg.Downlink == nil {
+	if env == nil || env.GetRequestId() == "" || cmd.Conn == "" || s.cfg.Downlink == nil || unansweredQuery(env) {
 		return
 	}
 	switch env.GetPayload().(type) {

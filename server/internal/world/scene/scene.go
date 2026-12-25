@@ -455,7 +455,7 @@ func (s *Scene) Command(t zone.Tick, cmd *port.Command) {
 		s.notInMap(t, cmd)
 		return
 	}
-	if s.handoffRefused(t, cmd, e) || s.staleMapIntent(t, cmd, e) {
+	if s.attrDetailCommand(t, cmd, e) || s.handoffRefused(t, cmd, e) || s.staleMapIntent(t, cmd, e) {
 		return
 	}
 	if s.skillCommand(t, cmd, e) || s.autoCommand(t, cmd, e) || s.lifeCommand(t, cmd, e) || s.pickupCommand(t, cmd, e) ||
