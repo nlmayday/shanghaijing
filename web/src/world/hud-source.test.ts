@@ -124,7 +124,7 @@ describe("readHudView：死亡复活界面（UI-HUD-006）", () => {
 
   it("倒下后按服务端的可复活时刻倒计时，向上取整到秒；未到时不放行", () => {
     const state = dead(LifeState.RESPAWNABLE, DIED_AT + 2500);
-    expect(readHudView(state, null, AT, "ok", ext(DIED_AT)).death).toEqual({ remainingSec: 3, canRespawn: false, pending: false, failure: null, pointNameKey: "" });
+    expect(readHudView(state, null, AT, "ok", ext(DIED_AT)).death).toEqual({ remainingSec: 3, canRespawn: false, pending: false, failure: null, pointNameKey: "", killer: null });
     expect(readHudView(state, null, AT, "ok", ext(DIED_AT + 2000)).death?.remainingSec).toBe(1);
   });
 
@@ -467,5 +467,17 @@ describe("readHudView：回城条（P2-C10）", () => {
     expect(readHudView(state, null, AT, "ok", { ...base, localNowMs: 5_000 }).recall).toEqual({ state: "cooldown", cooldownEndsAtMs: 25_000 });
     expect(readHudView(state, null, AT, "ok", base).recall).toBeNull();
     expect(readHudView(state, null, AT, "ok", { ...base, serverUnixMs: null, localNowMs: 5_000 }).recall).toBeNull();
+  });
+});
+
+describe("死亡画面的击杀者", () => {
+  it("自己记下的击杀者原样带到死亡数据（种类换成目标框的叫法）；没有时为 null", () => {
+    const base = world([], { life: LifeState.RESPAWNABLE });
+    const self = base.self;
+    if (self === null) throw new Error("self");
+    const killed = { ...base, self: { ...self, killer: { kind: EntityKind.MONSTER, name: "", templateId: "m101" } } };
+    const at = { link: IDLE_LINK, respawn: { pending: false, failure: null }, serverUnixMs: 0 };
+    expect(readHudView(killed, null, { x: 0, y: 0 }, "ok", at).death?.killer).toEqual({ kind: "monster", name: "", templateId: "m101" });
+    expect(readHudView(base, null, { x: 0, y: 0 }, "ok", at).death?.killer).toBeNull();
   });
 });

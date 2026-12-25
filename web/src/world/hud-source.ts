@@ -27,7 +27,7 @@ import type { ConnectionState, ConnectionStatus } from "../net/connection";
 import { EntityKind } from "../gen/shj/v1/common_types_pb";
 import { LifeState, type EffectState } from "../gen/shj/v1/world_combat_pb";
 import { MonsterRank } from "../gen/shj/v1/world_pb";
-import type { SelfStatus, WorldEntity, WorldState } from "../state/world";
+import type { DeathKiller, SelfStatus, WorldEntity, WorldState } from "../state/world";
 import { nextTargetId, type CycleCandidate } from "./input/cycle-target";
 import { readSkillBar, type SkillUi } from "./hud-skills";
 import type { BakedMap } from "./predict";
@@ -187,6 +187,12 @@ function dotsOf(entities: ReadonlyMap<bigint, WorldEntity>): readonly HudDot[] {
 
 const MS_PER_S = 1000;
 
+/** 击杀者换成目标框同一套叫法；不是玩家、怪物、木桩的（不该出现）当作不知道。 */
+function killerView(k: DeathKiller | null): HudDeath["killer"] {
+  const kind = k === null ? null : kindOf(k.kind);
+  return k === null || kind === null ? null : { kind, name: k.name, templateId: k.templateId };
+}
+
 /** 倒下后的复活界面数据：倒计时与放行都取服务端下发的时刻和状态，客户端不套任何复活规则。 */
 function deathOf(s: SelfStatus, ext: HudExtras): HudDeath | null {
   if (s.lifeState === LifeState.ALIVE) return null;
@@ -198,6 +204,7 @@ function deathOf(s: SelfStatus, ext: HudExtras): HudDeath | null {
     pending: ext.respawn.pending,
     failure: ext.respawn.failure,
     pointNameKey: s.respawnPointNameKey,
+    killer: killerView(s.killer),
   };
 }
 

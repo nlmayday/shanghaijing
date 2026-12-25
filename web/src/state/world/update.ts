@@ -92,6 +92,7 @@ export function applyRespawnResult(state: WorldState, r: RespawnResult): WorldSt
       lifeState: r.lifeState,
       casting: null,
       respawnPointNameKey: "",
+      killer: null,
     },
   };
 }

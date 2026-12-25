@@ -3,6 +3,7 @@ import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import { describe, expect, it } from "vitest";
 import { EntityDiedSchema, LifeState, SkillDisplaySchema } from "../../gen/shj/v1/world_combat_pb";
 import { EnvelopeSchema } from "../../gen/shj/v1/common_pb";
+import { EntityKind } from "../../gen/shj/v1/common_types_pb";
 import {
   MonsterRank,
   MoveLockReason,
@@ -131,5 +132,22 @@ describe("协议任务 b 字段进状态层", () => {
     store.applyEnvelope(updateEnvelope(101, { correction }), 10);
     expect(store.get().self?.lastCorrection?.positionTick).toBe(95);
     expect(store.get().self?.lastCorrection?.tick).toBe(101);
+  });
+});
+
+describe("击杀者（死亡画面写“被谁击倒”，界面改造第四步）", () => {
+  it("死亡事件记下击杀者的种类、名字与模板（之后它离开视野也还在）；复活后清空", () => {
+    const store = withSelf({}, [appearance(7n)]);
+    const died = create(EntityDiedSchema, { entityId: SELF_ID, killerEntityId: 7n, lifeState: LifeState.DYING_LOCKED });
+    store.applyEnvelope(updateEnvelope(101, { events: [ev({ event: { case: "entityDied", value: died } })] }), 10);
+    expect(store.get().self?.killer).toEqual({ kind: EntityKind.MONSTER, name: "e7", templateId: "mon_test" });
+    store.applyEnvelope(create(EnvelopeSchema, { serverTick: 102n, payload: { case: "respawnResult", value: create(RespawnResultSchema, { lifeState: LifeState.ALIVE }) } }), 20);
+    expect(store.get().self?.killer).toBeNull();
+  });
+  it("环境致死（击杀者为 0）或击杀者不在视野里：没有击杀者", () => {
+    const store = withSelf({});
+    const died = create(EntityDiedSchema, { entityId: SELF_ID, killerEntityId: 99n, lifeState: LifeState.DYING_LOCKED });
+    store.applyEnvelope(updateEnvelope(101, { events: [ev({ event: { case: "entityDied", value: died } })] }), 10);
+    expect(store.get().self?.killer).toBeNull();
   });
 });

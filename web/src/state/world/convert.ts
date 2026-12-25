@@ -88,6 +88,8 @@ export function selfFromProto(s: SelfState): SelfStatus {
     skills: new Map(s.skills.map((d) => [d.skillId, d])),
     moveLocks: s.moveLocks,
     respawnPointNameKey: s.respawnPointNameKey,
+    // 快照不带击杀者（断线重连后死亡画面只少这一行）。
+    killer: null,
     cultivation: s.cultivation === undefined ? null : cultivationOf(s.cultivation),
     lastNodeUp: null,
     quests: s.quests,

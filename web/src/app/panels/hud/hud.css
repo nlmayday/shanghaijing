@@ -880,18 +880,30 @@
   background: transparent;
 }
 
+/* 死亡画面（界面改造第四步）：整屏压暗加暗角，内容居中成一列，不再是一张青色小卡片。 */
+.hud-death:not(.hud-death--inline) {
+  background: var(--grad-vignette), var(--c-scrim);
+  animation: hud-death-in var(--dur-slow) ease-out;
+}
+
+@keyframes hud-death-in {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
 .hud-death__card {
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  gap: var(--sp-3);
-  width: calc(280 * var(--u));
+  align-items: center;
+  gap: var(--sp-4);
+  width: calc(420 * var(--u));
   max-width: 100%;
-  padding: var(--sp-4);
-  border: var(--border-hairline) solid var(--c-border-strong);
-  border-radius: var(--r-lg);
-  background: var(--c-surface);
-  box-shadow: var(--sh-panel);
 }
 
 .hud-death__title,
@@ -902,9 +914,43 @@
   margin: 0;
 }
 
+/* 大字标题：宋体、加宽字距、暗红辉光。 */
 .hud-death__title {
-  font-size: var(--fs-heading);
-  font-weight: var(--fw-bold);
+  color: var(--c-danger);
+  font-family: var(--font-title);
+  font-size: calc(var(--fs-display) * 1.6);
+  letter-spacing: var(--ls-title);
+  text-shadow: var(--sh-text), 0 0 calc(18 * var(--u)) var(--c-danger);
+}
+
+.hud-death__title .hud-death__icon {
+  width: calc(36 * var(--u));
+  height: calc(36 * var(--u));
+}
+
+.hud-death__killer {
+  margin: 0;
+  color: var(--c-text);
+  font-size: var(--fs-title);
+  text-shadow: var(--sh-text);
+}
+
+/* 复活点与损失：窗口同一套面板材质（深青渐变、金线、青玉内线）。 */
+.hud-death__info {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  width: 100%;
+  padding: var(--sp-3) var(--sp-4);
+  border: var(--border-hairline) solid var(--c-gold-line);
+  border-radius: var(--r-md);
+  background: var(--grad-hud-panel);
+  box-shadow: inset 0 0 0 var(--border-hairline) var(--c-panel-inner), var(--sh-hud-frame);
+}
+
+.hud-death__card > .ui-button-wrap .ui-button {
+  min-width: calc(220 * var(--u));
 }
 
 .hud-death__row--quiet {

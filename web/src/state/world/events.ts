@@ -5,7 +5,7 @@ import { LifeState, type CastStarted, type EffectState, type SkillDamageSync } f
 import { EntityFlag, MoveState } from "../../gen/shj/v1/world_pb";
 import { cultivationOf, poseSample, toPosition } from "./convert";
 import type { PoseOp } from "./ops";
-import type { ChannelEnd, SelfStatus, WorldEntity, WorldState } from "./types";
+import type { ChannelEnd, DeathKiller, SelfStatus, WorldEntity, WorldState } from "./types";
 import { ChannelInterruptReason, ChannelKind, type QuestTrack, type QuestTrackerUpdate } from "../../gen/shj/v1/world_progress_pb";
 import type { GroundDropRemoveReason } from "../../gen/shj/v1/world_loot_pb";
 
@@ -32,6 +32,12 @@ function patch(state: WorldState, id: bigint, p: Partial<Combatant>, selfOnly?: 
   const e = state.entities.get(id);
   if (!e) return state;
   return { ...state, entities: new Map(state.entities).set(id, { ...e, ...p }) };
+}
+
+/** 击杀者：死亡那一刻在视野里的实体（环境致死为 0、不在视野里都记为 null）。 */
+function killerOf(state: WorldState, id: bigint): DeathKiller | null {
+  const e = id === 0n ? undefined : state.entities.get(id);
+  return e === undefined ? null : { kind: e.kind, name: e.name, templateId: e.templateId };
 }
 
 /** 只对自己生效的补丁（读条状态只记自己的）；别人的事件原样返回。 */
@@ -138,7 +144,7 @@ function applyOne(state: WorldState, ev: WorldEvent, tick: number, atUnixMs: num
           state,
           body.value.entityId,
           { lifeState: body.value.lifeState, casting: null },
-          { respawnableAtUnixMs: Number(body.value.respawnableAtUnixMs), respawnPointNameKey: body.value.respawnPointNameKey },
+          { respawnableAtUnixMs: Number(body.value.respawnableAtUnixMs), respawnPointNameKey: body.value.respawnPointNameKey, killer: killerOf(state, body.value.killerEntityId) },
         ),
       );
     case "entityRespawned":

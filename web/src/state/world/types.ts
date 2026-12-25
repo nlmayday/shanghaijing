@@ -59,6 +59,13 @@ export interface PositionCorrectionState {
   readonly positionTick: number;
 }
 
+/** 击杀者的显示信息：玩家用名字，怪物按模板取文案。 */
+export interface DeathKiller {
+  readonly kind: EntityKind;
+  readonly name: string;
+  readonly templateId: string;
+}
+
 export interface SelfStatus {
   readonly entityId: bigint;
   readonly characterId: string;
@@ -97,6 +104,8 @@ export interface SelfStatus {
   readonly moveLocks: readonly MoveLockReason[];
   /** 将要复活到的复活点显示名文案键；存活或服务端未给时为空串（ISS-157）。 */
   readonly respawnPointNameKey: string;
+  /** 这次倒下的击杀者（死亡事件那一刻从视野里记下，之后它离开视野也还在）；环境致死、不在视野里、存活时为 null。 */
+  readonly killer: DeathKiller | null;
   /** 当前境界节点的修为与突破所需（服务端下发的整数）；快照没给时为空（经验条显示“—”）。 */
   readonly cultivation: CultivationProgress | null;
   readonly lastNodeUp: NodeUp | null;

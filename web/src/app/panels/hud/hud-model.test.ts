@@ -82,7 +82,7 @@ describe("视图比较（避免无变化时重渲染）", () => {
 });
 
 describe("复活按钮状态（P1-C12）", () => {
-  const READY_DEATH: HudDeath = { remainingSec: 0, canRespawn: true, pending: false, failure: null, pointNameKey: "" };
+  const READY_DEATH: HudDeath = { remainingSec: 0, canRespawn: true, pending: false, failure: null, pointNameKey: "", killer: null };
 
   it("可用：服务端放行、网络正常、没有进行中的请求", () => {
     expect(respawnButtonOf(READY_DEATH, "ok")).toEqual({ state: "idle" });

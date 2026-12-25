@@ -104,6 +104,7 @@ export const zhCNHud = {
   "loc.ui.hud.skill.cancel_zone": "拖到此处取消",
   "loc.ui.hud.death.label": "死亡与复活",
   "loc.ui.hud.death.title": "你已倒下",
+  "loc.ui.hud.death.killed_by": "被 {name} 击倒",
   "loc.ui.hud.death.point": "复活点：就近复活点",
   "loc.ui.hud.death.point_named": "复活点：{name}",
   "loc.ui.hud.death.no_loss": "本阶段没有死亡损失",

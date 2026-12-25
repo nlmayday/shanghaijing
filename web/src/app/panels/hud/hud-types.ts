@@ -37,6 +37,8 @@ export interface HudDeath {
   readonly failure: string | null;
   /** 复活点显示名的文案键（服务端下发，ISS-157）；空串时显示通用的“就近复活点”。 */
   readonly pointNameKey: string;
+  /** 击杀者（死亡画面写“被某某击倒”）；环境致死或不知道时为 null。 */
+  readonly killer: Pick<HudTarget, "kind" | "name" | "templateId"> | null;
 }
 
 export interface HudStatus {

@@ -612,7 +612,7 @@ describe("埋点", () => {
 
 const link = (over: Partial<HudLink>): HudLink => ({ ...IDLE_LINK, ...over });
 const DEAD_SELF = { ...READY.self!, hp: 0, alive: false };
-const DEATH: HudDeath = { remainingSec: 0, canRespawn: true, pending: false, failure: null, pointNameKey: "" };
+const DEATH: HudDeath = { remainingSec: 0, canRespawn: true, pending: false, failure: null, pointNameKey: "", killer: null };
 const dead = (death: Partial<HudDeath> = {}, over: Partial<HudView> = {}): HudView => ({
   ...READY,
   self: DEAD_SELF,
@@ -994,5 +994,16 @@ describe("可见元素白名单（P2-C09 强制教学）", () => {
   it("断线横幅不受白名单影响：任何时候都显示", () => {
     show({ ...READY, net: "reconnecting", link: { ...IDLE_LINK, attempt: 1 } }, { visibleElements: [] });
     expect(screen.getByTestId("hud-slot-net-banner")).toBeTruthy();
+  });
+});
+
+describe("UI-HUD-006 击杀者（界面改造第四步）", () => {
+  it("有击杀者时标题下写“被 某某 击倒”（怪物名按模板取文案）", () => {
+    show(dead({ killer: { kind: "monster", name: "", templateId: "m101" } }));
+    expect(screen.getByTestId("hud-death-killer").textContent).toBe(th("loc.ui.hud.death.killed_by", { name: "青丘狐灵" }));
+  });
+  it("没有击杀者（环境致死、不在视野里）不写这一行", () => {
+    show(dead());
+    expect(screen.queryByTestId("hud-death-killer")).toBeNull();
   });
 });
