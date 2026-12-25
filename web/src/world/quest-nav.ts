@@ -1,0 +1,56 @@
+// 任务追踪导航（C.md P2 任务条“点追踪条目后寻路到目标的合法交互距离；连续重算失败时停止并提示”）：
+// 点追踪条目，沿点地移动的同一条路走向第一个未完成目标的位置（服务端下发的 QuestObjective.target_position，P2-S07f）。
+// 走到即结束；走不过去、路上停下、没有目标位置或目标在别的地图时停止，追踪栏显示“已停止”与提示。
+// 寻路途中的重算由移动控制器负责（连续重算失败才报走路失败），这里只看走路结果。
+import type { QuestTrack } from "../gen/shj/v1/world_progress_pb";
+import type { PositionMm } from "../state/world/types";
+
+export interface QuestNavState {
+  readonly navigatingId: string | null;
+  readonly failed: boolean;
+}
+
+export interface QuestNavDeps {
+  readonly walkTo: (target: PositionMm) => boolean;
+  readonly quests: () => readonly QuestTrack[];
+  readonly mapId: () => string;
+}
+
+export interface QuestNav {
+  get(): QuestNavState;
+  subscribe(listener: () => void): () => void;
+  navigate(questId: string): void;
+  walkEnded(reason: "arrived" | "failed"): void;
+}
+
+const IDLE: QuestNavState = { navigatingId: null, failed: false };
+
+/** 第一个未完成、在当前地图上有目标位置的目标位置；没有为 null。 */
+function targetOf(quest: QuestTrack | undefined, mapId: string): PositionMm | null {
+  const o = quest?.objectives.find((x) => !x.done && x.targetPosition !== undefined && x.targetMapId === mapId);
+  return o?.targetPosition === undefined ? null : { xMm: o.targetPosition.xMm, yMm: o.targetPosition.yMm };
+}
+
+export function createQuestNav(deps: QuestNavDeps): QuestNav {
+  let state = IDLE;
+  const listeners = new Set<() => void>();
+  const set = (next: QuestNavState): void => {
+    state = next;
+    listeners.forEach((fn) => fn());
+  };
+  return {
+    get: () => state,
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+    navigate(questId) {
+      const target = targetOf(deps.quests().find((q) => q.questId === questId), deps.mapId());
+      set({ navigatingId: questId, failed: target === null || !deps.walkTo(target) });
+    },
+    walkEnded(reason) {
+      if (state.navigatingId === null || state.failed) return;
+      set(reason === "arrived" ? IDLE : { navigatingId: state.navigatingId, failed: true });
+    },
+  };
+}

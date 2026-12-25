@@ -56,6 +56,7 @@ import { uiScaleFor } from "./scene/overhead-layout";
 import { createWorldEntities } from "./scene/world-entities";
 import { createWorldScene } from "./scene/world-scene";
 import { getSpriteLoader } from "./sprites/sprite-loader";
+import { createQuestNav, type QuestNav } from "./quest-nav";
 import { createNpcSession } from "./npc/npc-session";
 import npcConfig from "./npc/npc-config.json";
 import type { NpcInteraction, NpcPhase } from "./npc/npc-interaction";
@@ -154,6 +155,8 @@ export interface WorldSession {
   setZonesVisible(visible: boolean): void;
   /** 点 NPC 打开服务菜单的交互（P2-C14）。 */
   readonly npc: NpcInteraction;
+  /** 任务追踪导航：点追踪条目走向目标（P2-C 任务追踪）。 */
+  readonly questNav: QuestNav;
   /** 实体此刻在窗口上的位置（像素，取离地 heightM 米处）；不在可见范围为 null。 */
   screenOf(entityId: bigint, heightM: number): { x: number; y: number } | null;
   /** 世界坐标（米，离地 heightM 米）此刻在窗口上的位置（像素）；教学的世界标记用。 */
@@ -224,10 +227,14 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
     now,
     notify: hooks.onNotice,
     onCombatChange: hooks.onCombatChange,
-    onWalkEnd: () => npcSession.interaction.walkEnded(),
+    onWalkEnd: (reason) => {
+      npcSession.interaction.walkEnded();
+      questNav.walkEnded(reason);
+    },
   });
   const npcSession = createNpcSession({ feed, walkTo: (p) => controller.walkTo(p), onChange: (p) => hooks.onNpcChange?.(p), now, openTimeoutMs: npcConfig.openTimeoutMs });
   const npc = npcSession.interaction;
+  const questNav = createQuestNav({ walkTo: (p) => controller.walkTo(p), quests: () => feed.store.get().self?.quests ?? [], mapId: () => feed.store.get().mapId });
   const entities = createWorldEntities({
     map,
     store: feed.store,
@@ -559,6 +566,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
     setHovered: (id) => entities.setHovered(id),
     setZonesVisible: (v) => scene.setZonesVisible(v),
     npc,
+    questNav,
     screenOf(entityId, heightM) {
       const p = positionOf(entityId, now());
       if (p === null) return null;

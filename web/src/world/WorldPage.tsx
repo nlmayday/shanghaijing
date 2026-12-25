@@ -50,6 +50,7 @@ import { npcMenuOrigin } from "./npc/npc-menu-place";
 import { NO_ASSET_WINDOWS, worldSystemHandlers } from "./asset-windows";
 import { questLiveReader } from "./quest-live";
 import { emptyHudOf } from "./tutorial-empty";
+import type { QuestNav, QuestNavState } from "./quest-nav";
 import { createInteractCommands, type InteractCommands } from "./interact/interact-commands";
 import { nearestInteract, pendingInteractIds } from "./interact/interact-model";
 import { WorldInteract, type InteractSource } from "./interact/WorldInteract";
@@ -100,6 +101,7 @@ const CLIENT_BUILD = __SHJ_ASSET_BUILD__ ?? "dev";
 /** 任务追踪（方案 C 左侧中部）：没有资产会话（模拟源）时给空列表，HUD 显示追踪组件自己的空状态；真实连接取 assets.questLive。 */
 const NO_QUESTS = questLiveReader(() => null)();
 const NO_NAVIGATE = (): void => undefined;
+const NO_NAV: QuestNavState = { navigatingId: null, failed: false };
 /** 交互按钮出现的距离（米，界面参数；服务端按标记半径 2.5 m 判定）。 */
 const INTERACT_NEAR_M = 2;
 
@@ -115,6 +117,8 @@ interface HudWiring {
   readonly chat: ChatFeed;
   /** 拾取列表（P2-C13）：真实连接里才有。 */
   readonly loot: LootSource | null;
+  /** 任务追踪导航（点追踪条目走向目标）。 */
+  readonly questNav: QuestNav;
   /** 新手引导的当前一步（P2-B15）与世界标记投影。 */
   readonly tutorial: TutorialSource;
 }
@@ -219,7 +223,13 @@ export default function WorldPage(): ReactElement {
   const tutorialView = useWorldTutorial(hud?.tutorial ?? null);
   const noSubscribe = useCallback(() => (): void => undefined, []);
   const quests = useSyncExternalStore(assets?.subscribeIdentity ?? noSubscribe, assets?.questLive ?? (() => NO_QUESTS));
-  const questTracker = useMemo(() => ({ tracker: quests.tracker, onNavigate: NO_NAVIGATE }), [quests]);
+  // 任务追踪导航：寻路中、已停止的状态并进追踪视图；点条目走向目标。
+  const questNav = hud?.questNav ?? null;
+  const navState = useSyncExternalStore(questNav?.subscribe ?? noSubscribe, questNav?.get ?? (() => NO_NAV));
+  const questTracker = useMemo(() => {
+    const tracker = quests.tracker.phase === "ready" ? { ...quests.tracker, navigatingId: navState.navigatingId, navigationFailed: navState.failed } : quests.tracker;
+    return { tracker, onNavigate: questNav === null ? NO_NAVIGATE : (id: string) => questNav.navigate(id) };
+  }, [quests, navState, questNav]);
   const feedRef = useRef<WorldFeed | null>(null);
   const npcChangeRef = useRef<(phase: NpcPhase) => void>(() => undefined);
   const npcFlow = useNpcFlow(windows, () => sessionRef.current?.npc ?? null, hud !== null ? (feedRef.current?.store ?? null) : null);
@@ -443,6 +453,7 @@ export default function WorldPage(): ReactElement {
           respawn: () => respawnRef.current?.request(),
           retryNet: () => net?.retry(),
           loot: worldLoot?.source ?? null,
+          questNav: s.questNav,
           tutorial: { read: () => active.store.get().self?.tutorial ?? null, subscribe: (l) => active.store.subscribe(l), project: (pos) => projectMarker(s.screenAt(pos.x, pos.y, 0), { width: window.innerWidth, height: window.innerHeight }, TUTORIAL_LAYER_UNIT_PX) },
         });
         // 开发构建的模拟源：开场选中最近的一只怪做目标（方案 C 对照截图用；正式连接不走这里）。
