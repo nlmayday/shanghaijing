@@ -13,6 +13,8 @@ export interface NpcShopTarget {
   readonly tab: "buy" | "sell";
   /** NPC 只有出售回购、没有商店：不要商店视图，只开出售与回购。 */
   readonly buybackOnly?: true;
+  /** NPC 有商店、没有出售回购：只开购买页。 */
+  readonly buyOnly?: true;
 }
 
 export interface NpcWindowsContext {
@@ -41,7 +43,7 @@ export function useNpcWindows(windows: GameWindowsState): NpcWindows {
     (request: NpcWindowRequest): void => {
       if (request.window === "warehouse") setContext((c) => ({ ...c, warehouse: request.npcEntityId }));
       else if (request.window === "teleport") setContext((c) => ({ ...c, teleport: request.npcEntityId }));
-      else setContext((c) => ({ ...c, shop: { npcEntityId: request.npcEntityId, npcName: request.npcName, shopId: request.shopId, tab: request.tab, ...(request.buybackOnly === true ? { buybackOnly: true as const } : {}) } }));
+      else setContext((c) => ({ ...c, shop: { npcEntityId: request.npcEntityId, npcName: request.npcName, shopId: request.shopId, tab: request.tab, ...(request.buybackOnly === true ? { buybackOnly: true as const } : {}), ...(request.buyOnly === true ? { buyOnly: true as const } : {}) } }));
       show(request.window);
     },
     [show],

@@ -49,8 +49,12 @@ describe("选服务打开哪个窗口", () => {
     expect(route(menuOf(WH), "svc_wh")).toEqual({ window: "warehouse", npcEntityId: NPC });
   });
 
-  it("商店：打开商店购买页，商店 ID 即服务 ID", () => {
-    expect(route(menuOf(SHOP), "svc_shop")).toEqual({ window: "shop", npcEntityId: NPC, npcName: npcName("npc_fx_merchant"), shopId: "svc_shop", tab: "buy" });
+  it("商店：同一 NPC 有出售回购服务时打开商店购买页，商店 ID 即服务 ID，出售与回购页照开", () => {
+    expect(route(menuOf(SHOP, BUYBACK), "svc_shop")).toEqual({ window: "shop", npcEntityId: NPC, npcName: npcName("npc_fx_merchant"), shopId: "svc_shop", tab: "buy" });
+  });
+
+  it("商店：同一 NPC 没有出售回购服务时只开购买页（服务端只在有 BUYBACK 服务的 NPC 处收购，出售预览会回 WORLD_NPC_OUT_OF_RANGE）", () => {
+    expect(route(menuOf(SHOP), "svc_shop")).toEqual({ window: "shop", npcEntityId: NPC, npcName: npcName("npc_fx_merchant"), shopId: "svc_shop", tab: "buy", buyOnly: true });
   });
 
   it("出售回购：打开商店出售页；同一 NPC 有商店时用那个商店的 ID", () => {

@@ -28,9 +28,12 @@ export type ConnectedShopWindowProps = Omit<ShopWindowProps, "phase" | "buy" | "
   readonly npcEntityId: bigint;
   /** NPC 只有出售回购、没有商店（后端 2026-12-25）：不要商店视图，回购列表取资产视图，只开出售与回购两页。 */
   readonly buybackOnly?: boolean;
+  /** NPC 有商店、没有出售回购服务：只开购买页（收购只在有出售回购服务的 NPC 处）。 */
+  readonly buyOnly?: boolean;
 };
 
 const BUYBACK_ONLY_TABS: readonly ShopTab[] = ["sell", "buyback"];
+const BUY_ONLY_TABS: readonly ShopTab[] = ["buy"];
 
 type Kind = "buy" | "undo" | "sell" | "buyback";
 interface Active {
@@ -58,7 +61,7 @@ function useShopState(store: ShopStore): ReturnType<ShopStore["get"]> {
   return useSyncExternalStore(store.subscribe, store.get);
 }
 
-export function ConnectedShopWindow({ session, store, catalog, shopId, npcEntityId, initialTab, buybackOnly = false, ...rest }: ConnectedShopWindowProps): ReactElement {
+export function ConnectedShopWindow({ session, store, catalog, shopId, npcEntityId, initialTab, buybackOnly = false, buyOnly = false, ...rest }: ConnectedShopWindowProps): ReactElement {
   const snapshot = useAssetSnapshot(session);
   const shop = useShopState(store);
   const [tab, setTab] = useState<ShopTab>(initialTab);
@@ -165,7 +168,7 @@ export function ConnectedShopWindow({ session, store, catalog, shopId, npcEntity
   return (
     <ShopWindow
       {...common}
-      {...(buybackOnly ? { tabs: BUYBACK_ONLY_TABS } : {})}
+      {...(buybackOnly ? { tabs: BUYBACK_ONLY_TABS } : buyOnly ? { tabs: BUY_ONLY_TABS } : {})}
       phase={phase}
       buy={buyView}
       sell={sellView}

@@ -98,6 +98,8 @@ function ShopReady(props: ShopWindowProps & { readonly common: Omit<WindowProps,
     setSellSelected(ids);
     props.onSelectionChange?.(ids);
   };
+  // 只卖不收的商店（没有出售页）：背包物品不能交给出售页，只看不点选。
+  const canSell = (props.tabs ?? SHOP_TABS).includes("sell");
   const at = rememberedPosition(MEMORY_KEY) ?? props.initial;
   const bag = props.bag ?? null;
   return (
@@ -115,12 +117,11 @@ function ShopReady(props: ShopWindowProps & { readonly common: Omit<WindowProps,
           gridLabel={tsp("loc.ui.shop.bag_title")}
           movable={() => true}
           disabledReason=""
-          onMove={sellOne}
-          onPick={pickOne}
-          picked={new Set(tab === "sell" ? sellSelected : [])}
+          onMove={canSell ? sellOne : () => undefined}
+          {...(canSell ? { onPick: pickOne, picked: new Set(tab === "sell" ? sellSelected : []) } : {})}
           note={
             <p className="shop__bag-hint" data-testid="shop-bag-hint">
-              {tsp("loc.ui.shop.bag_hint")}
+              {tsp(canSell ? "loc.ui.shop.bag_hint" : "loc.ui.shop.bag_hint_buy_only")}
             </p>
           }
         />

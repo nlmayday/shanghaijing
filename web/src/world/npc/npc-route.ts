@@ -12,7 +12,7 @@ import { npcName } from "../../i18n/npc";
 
 export type NpcWindowRequest =
   | { readonly window: "warehouse"; readonly npcEntityId: bigint }
-  | { readonly window: "shop"; readonly npcEntityId: bigint; readonly npcName: string; readonly shopId: string; readonly tab: "buy" | "sell"; readonly buybackOnly?: true }
+  | { readonly window: "shop"; readonly npcEntityId: bigint; readonly npcName: string; readonly shopId: string; readonly tab: "buy" | "sell"; readonly buybackOnly?: true; readonly buyOnly?: true }
   | { readonly window: "teleport"; readonly npcEntityId: bigint };
 
 /** 客户端现在能打开哪类服务：仓库看仓库开关，商店与出售回购看商店开关，传送看传送开关；其余服务的窗口还没有。 */
@@ -32,8 +32,12 @@ export function routeService(row: NpcMenuRow, menu: NpcServiceMenu): NpcWindowRe
   switch (row.type) {
     case NpcServiceType.WAREHOUSE:
       return { window: "warehouse", npcEntityId };
-    case NpcServiceType.SHOP:
-      return { window: "shop", npcEntityId, npcName: npcName(menu.npcId), shopId: row.serviceId, tab: "buy" };
+    case NpcServiceType.SHOP: {
+      // 收购只在有出售回购服务（BUYBACK）的 NPC 处（服务端出售预览与出售都按它检查）；没有就只开购买页。
+      const buys = menu.services.some((s) => s.type === NpcServiceType.BUYBACK);
+      const base = { window: "shop", npcEntityId, npcName: npcName(menu.npcId), shopId: row.serviceId, tab: "buy" } as const;
+      return buys ? base : { ...base, buyOnly: true };
+    }
     case NpcServiceType.TRANSPORT:
       return { window: "teleport", npcEntityId };
     case NpcServiceType.BUYBACK: {

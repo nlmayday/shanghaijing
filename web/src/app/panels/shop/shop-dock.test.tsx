@@ -124,4 +124,16 @@ describe("商店与停靠的背包（窗口规格 7）", () => {
     expect(bagSlot(/bracer/u).getAttribute("aria-pressed")).toBe("true");
     expect(bagSlot(/hp-powder/u).getAttribute("aria-pressed")).toBe("false");
   });
+
+  it("只卖不收的商店（NPC 没有出售回购服务）：只有购买页；背包不能点选出售、右键不切页，说明写去别处出售", () => {
+    const p = props({ tabs: ["buy"] });
+    render(<ShopWindow {...p} />);
+    expect(within(shopWin()).getAllByRole("tab").map((x) => x.textContent)).toEqual([tsp("loc.ui.shop.tab.buy")]);
+    expect(bagSlot(/iron-sword/u).getAttribute("aria-pressed")).toBeNull();
+    fireEvent.contextMenu(bagSlot(/iron-sword/u));
+    fireEvent.click(bagSlot(/iron-sword/u));
+    expect(within(shopWin()).getByRole("tab", { name: tsp("loc.ui.shop.tab.buy") }).getAttribute("aria-selected")).toBe("true");
+    expect(p.onSelectionChange).not.toHaveBeenCalled();
+    expect(screen.getByTestId("shop-bag-hint").textContent).toBe(tsp("loc.ui.shop.bag_hint_buy_only"));
+  });
 });
