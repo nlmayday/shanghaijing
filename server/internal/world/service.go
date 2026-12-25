@@ -110,6 +110,11 @@ type Deps struct {
 	// events no asset transaction carries are recorded through it. All
 	// outside the loop. nil uses port.NoQuests (empty logs).
 	Quests port.Quests
+	// Tutorials is the B line's tutorial progress (P2-B15): started and
+	// read before a join, moved by the facts the loops report and by the
+	// skip, replay and help requests, all outside the loop. nil runs no
+	// tutorial (the requests answer NOT_IMPLEMENTED).
+	Tutorials port.Tutorials
 	// Kills is the B line's kill settlement transaction (P2-S05, P2-B06):
 	// a monster death's plan is committed through it outside the loop.
 	// nil settles against loot.Unavailable (every plan refused).
@@ -152,6 +157,8 @@ type presence struct {
 	// ret is where a character inside a test range returns to (P1-A19);
 	// nil outside ranges. Guarded by Service.mu.
 	ret *returnPoint
+	// account is the character's account (the join's profile).
+	account port.AccountID
 	// test is the account-level test mark of the join (port.Profile.IsTest,
 	// P2-B17): the character's service-level events are test-marked.
 	test bool
@@ -276,6 +283,7 @@ func (s *Service) addInstance(id port.MapID, seed uint64) error {
 	out.reloadGear = s.reloadGear
 	out.reloadProgress = s.reloadProgress
 	out.reloadQuests = s.reloadQuests
+	out.tutorials = s.tutorialWiring(in)
 	out.compareItem = func(q scene.CompareRequest) { go s.compareItem(in, q) }
 	if s.deps.LootIDs != nil {
 		out.lootIDs = s.deps.LootIDs
@@ -343,6 +351,9 @@ type sceneOutputs struct {
 	// reloadQuests reads a character's quest log after a committed change
 	// an objective waited for (P2-B13); it does not block.
 	reloadQuests func(port.CharacterID)
+	// tutorials is the tutorial wiring without the map's markers (P2-B15);
+	// nil without Deps.Tutorials. Its callbacks do not block.
+	tutorials *scene.TutorialConfig
 	// lootIDs and settleKill: the kill settlement IDs and the submission
 	// outside the loop (P2-A12a); nil without Deps.LootIDs.
 	lootIDs    loot.IDSource

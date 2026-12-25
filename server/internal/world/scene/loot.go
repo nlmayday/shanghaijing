@@ -127,6 +127,7 @@ func (s *Scene) KillSettled(t zone.Tick, death lootplan.DeathEventID, res lootpl
 		}
 	}
 	s.questsAfterKill(st.Plan)
+	s.tutorialAfterKill(st.Plan)
 	if s.cfg.OnKillSettled != nil {
 		s.cfg.OnKillSettled(t, st)
 	}

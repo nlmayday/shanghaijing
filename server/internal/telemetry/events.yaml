@@ -585,6 +585,41 @@ events:
       duration_ms: {kind: int}
       reward_bundle: {kind: string}
       choice_id: {kind: string, optional: true}
+  # 新手引导（P2-B15，06_data/03 §3）：教学进度提交后发出。去重键在设计里是角色+版本+步骤(+尝试次数)：每条带 attempt，
+  # root_event_id 是 tutorial:<角色>:<流程>:<尝试次数>（重看时尝试次数加一）。help_used、knowledge_check 本阶段恒为 false
+  # （没有求助与知识检查）。skip_reason：SKIP_ALL 一键跳过、ITEM_SKIP 单项跳过、REPLAY_EXIT 重看中途退出。
+  - name: tutorial.step.started
+    type: DOMAIN
+    schema_version: 1
+    producer: service
+    subject: character
+    fields:
+      tutorial_id: {kind: string}
+      attempt: {kind: int}
+      step_id: {kind: string}
+      mandatory: {kind: bool}
+  - name: tutorial.step.completed
+    type: DOMAIN
+    schema_version: 1
+    producer: service
+    subject: character
+    fields:
+      tutorial_id: {kind: string}
+      attempt: {kind: int}
+      step_id: {kind: string}
+      duration_ms: {kind: int}
+      help_used: {kind: bool}
+  - name: tutorial.step.skipped
+    type: DOMAIN
+    schema_version: 1
+    producer: service
+    subject: character
+    fields:
+      tutorial_id: {kind: string}
+      attempt: {kind: int}
+      step_id: {kind: string}
+      skip_reason: {kind: string, enum: [SKIP_ALL, ITEM_SKIP, REPLAY_EXIT]}
+      knowledge_check: {kind: bool}
   # 放弃提交。objective_state 是放弃时各目标“目标 ID:进度/需求”，逗号分隔；reason 本阶段只有玩家命令 PLAYER。
   - name: quest.instance.abandoned
     type: BUSINESS

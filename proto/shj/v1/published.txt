@@ -33,6 +33,7 @@ E shj.v1.AssetOperation 3 ASSET_OPERATION_STACK_SPLIT
 E shj.v1.AssetOperation 30 ASSET_OPERATION_ITEM_USE_REFUND
 E shj.v1.AssetOperation 31 ASSET_OPERATION_STARTER_GRANT
 E shj.v1.AssetOperation 32 ASSET_OPERATION_HOTBAR_WRITE
+E shj.v1.AssetOperation 33 ASSET_OPERATION_TUTORIAL_GRANT
 E shj.v1.AssetOperation 4 ASSET_OPERATION_STACK_MERGE
 E shj.v1.AssetOperation 5 ASSET_OPERATION_CONTAINER_SORT
 E shj.v1.AssetOperation 6 ASSET_OPERATION_ITEM_LOCK
@@ -2320,6 +2321,8 @@ F shj.v1.TutorialCommandReceipt 1 flow_id optional string -
 F shj.v1.TutorialCommandReceipt 2 kind optional shj.v1.TutorialCommandKind -
 F shj.v1.TutorialCommandReceipt 3 accepted optional bool -
 F shj.v1.TutorialCommandReceipt 4 error_code optional shj.v1.ErrorCode -
+F shj.v1.TutorialGrant 1 flow_id optional string -
+F shj.v1.TutorialGrant 2 step_id optional string -
 F shj.v1.TutorialHelpEntry 1 flow_id optional string -
 F shj.v1.TutorialHelpEntry 2 title_key optional string -
 F shj.v1.TutorialHelpEntry 3 mode optional shj.v1.TutorialMode -
@@ -2863,6 +2866,7 @@ T shj.v1.TeleportResponse gm.proto
 T shj.v1.TutorialCommandKind world_progress.proto
 T shj.v1.TutorialCommandReceipt world_progress.proto
 T shj.v1.TutorialFlowState world_progress.proto
+T shj.v1.TutorialGrant asset_commands.proto
 T shj.v1.TutorialHelpEntry world_progress.proto
 T shj.v1.TutorialHelpList world_progress.proto
 T shj.v1.TutorialHelpRequest world_progress.proto

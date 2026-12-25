@@ -89,6 +89,7 @@ func (s *Scene) Join(t zone.Tick, a Arrival) (Joined, error) {
 	}
 	s.restore(t, e, a)
 	s.SetLoadout(e, a.Loadout)
+	s.joinTutorial(e)
 	e.DetailDue = a.Loadout.AttrDetail // a map change keeps the subscription: push after the snapshot
 	s.fillBar(e)
 	if s.cfg.Assets != nil {

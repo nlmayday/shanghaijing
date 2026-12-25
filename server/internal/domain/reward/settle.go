@@ -2,7 +2,6 @@ package reward
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"strconv"
 	"strings"
@@ -22,12 +21,30 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/telemetry"
 )
 
-// settle is one quest reward settlement inside the submit's transaction.
+// origin is what a settlement grants for: a quest instance (QUEST_SUBMIT)
+// or a tutorial's early delivery (TUTORIAL_GRANT, TUTORIAL_SKIP; P2-B15).
+type origin struct {
+	sourceType    string // reward_entitlements.source_type
+	sourceID      string // reward_entitlements.source_id
+	business      string // business_type of the ledger rows
+	counterparty  string // wallet counterparty
+	questID       string // "" for a tutorial
+	questInstance int64  // 0 for a tutorial
+	rewardVersion string
+}
+
+// questOrigin is the origin of a quest instance's reward.
+func questOrigin(in questdb.Instance) origin {
+	return origin{sourceType: sourceType, sourceID: strconv.FormatInt(in.ID, 10), business: businessType,
+		counterparty: "quest:" + in.QuestID, questID: in.QuestID, questInstance: in.ID, rewardVersion: in.RewardVersion}
+}
+
+// settle is one reward settlement inside its command's transaction.
 type settle struct {
 	h     handler
 	w     *tx.Work
 	rules Rules
-	in    questdb.Instance
+	in    origin
 	b     Bundle
 	root  string
 	test  bool
@@ -44,15 +61,14 @@ type settle struct {
 	otherOuts []telemetry.Event // realm events of the cultivation credit
 }
 
-func (h handler) newSettle(ctx context.Context, w *tx.Work, rules Rules, in questdb.Instance, b Bundle) (*settle, error) {
+func newSettle(ctx context.Context, h handler, w *tx.Work, rules Rules, in origin, root string, b Bundle) (*settle, error) {
 	test, err := h.d.Tests.IsTestAccount(ctx, w.Cmd.Account)
 	if err != nil {
 		return nil, fmt.Errorf("reward: test mark of %d: %w", w.Cmd.Account, err)
 	}
-	root := Settlement(in.ID)
 	st := itemdb.New(w.Tx)
-	op := &instance.Op{RequestID: w.Cmd.RequestID, RootEventID: root, BusinessType: businessType,
-		BusinessID: strconv.FormatInt(in.ID, 10), ConfigHash: w.ConfigHash, Character: w.Cmd.Actor,
+	op := &instance.Op{RequestID: w.Cmd.RequestID, RootEventID: root, BusinessType: in.business,
+		BusinessID: in.sourceID, ConfigHash: w.ConfigHash, Character: w.Cmd.Actor,
 		Account: w.Cmd.Account, Now: w.Now, IDs: w.IDs, EventSourceType: SourceQuest}
 	return &settle{h: h, w: w, rules: rules, in: in, b: b, root: root, test: test, st: st, op: op}, nil
 }
@@ -65,27 +81,7 @@ func (s *settle) run(ctx context.Context) (tx.Outcome, error) {
 	if err := s.awaiting(ctx); err != nil {
 		return tx.Outcome{}, err
 	}
-	if err := s.cultivation(ctx); err != nil {
-		return tx.Outcome{}, err
-	}
-	if err := s.stone(ctx); err != nil {
-		return tx.Outcome{}, err
-	}
-	ps, err := s.pieces(ctx)
-	if err != nil {
-		return tx.Outcome{}, err
-	}
-	if err := s.deliver(ctx, ps); err != nil {
-		var refused *refusal
-		if errors.As(err, &refused) {
-			return refused.out, nil
-		}
-		return tx.Outcome{}, err
-	}
-	if err := rewarddb.Consume(ctx, s.w.Tx, s.ent.ID, s.b.MaterialMilli, s.granted, s.w.Cmd.RequestID, s.w.Now); err != nil {
-		return tx.Outcome{}, err
-	}
-	return s.finish(ctx)
+	return s.runFrom(ctx, s.ent)
 }
 
 // refusal carries a business refusal out of the delivery.
@@ -104,11 +100,11 @@ func (s *settle) cultivation(ctx context.Context) error {
 	}
 	p, err := s.h.d.Cultivator.Credit(ctx, s.w.Tx, realm.Entry{EntryID: int64(s.w.IDs.Next()),
 		CharacterID: s.w.Cmd.Actor, Amount: s.b.Cultivation, BaseAmount: s.b.Cultivation, Multipliers: []byte("{}"),
-		BudgetAccount: account, Source: rrealm.SourceQuest, BusinessType: businessType,
-		BusinessID: strconv.FormatInt(s.in.ID, 10), Leg: s.leg(), SourceClass: SourceQuest,
+		BudgetAccount: account, Source: rrealm.SourceQuest, BusinessType: s.in.business,
+		BusinessID: s.in.sourceID, Leg: s.leg(), SourceClass: SourceQuest,
 		RequestID: s.w.Cmd.RequestID, RootEventID: s.root, ConfigHash: s.w.ConfigHash, CreatedAt: s.w.Now})
 	if err != nil {
-		return fmt.Errorf("reward: cultivation of quest instance %d: %w", s.in.ID, err)
+		return fmt.Errorf("reward: cultivation of %s %s: %w", s.in.sourceType, s.in.sourceID, err)
 	}
 	for _, ev := range p.Events {
 		ev.Account, ev.TestMarked = s.w.Cmd.Account, s.test
@@ -130,11 +126,11 @@ func (s *settle) stone(ctx context.Context) error {
 		return err
 	}
 	ps, err := s.h.d.Ledger.PostIn(ctx, wtx, wallet.TestMarks{wl.ID: s.test}, wallet.Posting{WalletID: wl.ID,
-		Direction: wallet.Credit, Amount: s.b.SpiritStone, BusinessType: businessType,
-		BusinessID: strconv.FormatInt(s.in.ID, 10), Leg: s.leg(), Counterparty: "quest:" + s.in.QuestID,
+		Direction: wallet.Credit, Amount: s.b.SpiritStone, BusinessType: s.in.business,
+		BusinessID: s.in.sourceID, Leg: s.leg(), Counterparty: s.in.counterparty,
 		Source: wallet.SourceQuest, RequestID: s.w.Cmd.RequestID, RootEventID: s.root, ConfigHash: s.w.ConfigHash})
 	if err != nil {
-		return fmt.Errorf("reward: spirit stone of quest instance %d: %w", s.in.ID, err)
+		return fmt.Errorf("reward: spirit stone of %s %s: %w", s.in.sourceType, s.in.sourceID, err)
 	}
 	s.posted = append(s.posted, ps...)
 	s.grants = append(s.grants, s.h.d.Ledger.Grants(ps)...)
@@ -180,7 +176,9 @@ func (s *settle) finish(ctx context.Context) (tx.Outcome, error) {
 		posted := s.posted
 		s.w.AfterCommit(func() { s.h.d.Ledger.Announce(posted) })
 	}
-	s.w.Emit(s.claimedEvent())
+	if s.in.questInstance != 0 {
+		s.w.Emit(s.claimedEvent())
+	}
 	v, err := s.views(ctx)
 	if err != nil {
 		return tx.Outcome{}, err
@@ -197,8 +195,8 @@ func (s *settle) claimedEvent() telemetry.Event {
 	for i, p := range s.posted {
 		entries[i] = strconv.FormatInt(p.ID, 10)
 	}
-	f := []telemetry.Field{telemetry.Int("reward_instance", s.ent.ID), telemetry.Int("quest_instance_id", s.in.ID),
-		telemetry.String("quest_id", s.in.QuestID), telemetry.String("reward_bundle", s.b.ID),
+	f := []telemetry.Field{telemetry.Int("reward_instance", s.ent.ID), telemetry.Int("quest_instance_id", s.in.questInstance),
+		telemetry.String("quest_id", s.in.questID), telemetry.String("reward_bundle", s.b.ID),
 		telemetry.String("settlement_event_id", s.root), telemetry.String("assets", strings.Join(assets, ",")),
 		telemetry.String("wallet_entries", strings.Join(entries, ",")), telemetry.Int("cultivation", s.cult)}
 	if s.claim != 0 {

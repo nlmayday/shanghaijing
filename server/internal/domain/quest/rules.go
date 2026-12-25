@@ -169,7 +169,40 @@ func BindRules(src Source) (Rules, error) {
 			}
 		}
 	}
-	return r, nil
+	return r, r.checkGraph()
+}
+
+// checkGraph rejects a prerequisite cycle (no quest of it could ever
+// become available) found by depth-first search (P2-B15 自动校验).
+func (r Rules) checkGraph() error {
+	const (
+		visiting = 1
+		done     = 2
+	)
+	mark := map[string]int{}
+	var visit func(id string) error
+	visit = func(id string) error {
+		switch mark[id] {
+		case visiting:
+			return fmt.Errorf("quest: prerequisite cycle through %s", id)
+		case done:
+			return nil
+		}
+		mark[id] = visiting
+		for _, p := range r.quests[id].Prereqs {
+			if err := visit(p); err != nil {
+				return err
+			}
+		}
+		mark[id] = done
+		return nil
+	}
+	for _, id := range r.order {
+		if err := visit(id); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // bindLimits reads the limits parameter set; every value is a whole
@@ -288,6 +321,9 @@ func (r Rules) bindQuest(row map[string]any, objs map[string]Objective, bundles 
 		QuestVersion: id + "@" + strconv.FormatInt(num(row["version"]), 10), RewardVersion: "none"}
 	if id == "" || q.TitleKey == "" {
 		return Quest{}, fmt.Errorf("quest: row %v without quest_id or display_name_key", row["id"])
+	}
+	if q.AcceptNPC == "" && len(strs(row["accept_sources"])) == 0 {
+		return Quest{}, fmt.Errorf("quest: %s has no entry: neither accept_npc_id nor accept_sources", id)
 	}
 	if q.RewardBundleID != "" {
 		v, ok := bundles[q.RewardBundleID]

@@ -1,0 +1,22 @@
+# 教学参数集（P2-B15）：强制教学总时长上限、教学怪丢失后的重生时间、“进入区域”判定半径。
+# 14§7.2 表：“强制教学总时长上限3分钟”；第二行恢复列“怪物丢失则5秒重生”；第一行完成条件“进入3m区域”。
+# target_respawn_ms 由教学专用刷怪点使用；该刷怪点要改 w01 地图（ISS-330），接上前服务端暂无消费。
+param_set: QUEST-TUTORIAL-V1
+sources: [02_requirements/14§7.2]
+meta:
+  id: quest-tutorial-v1
+  schema_version: 1
+  content_version: 1
+  status: active
+  display_name_key: loc.param.quest_tutorial_v1.name
+  owner_role: system_design
+  effective_at: '2026-12-25T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P2-B15
+params:
+  forced_time_limit_ms: {type: _ms, value: 180000}
+  target_respawn_ms: {type: _ms, value: 5000}
+  enter_radius_m: {type: _m, value: 3}

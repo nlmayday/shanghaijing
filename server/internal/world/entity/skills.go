@@ -40,6 +40,16 @@ type Loadout struct {
 	// QuestsLoaded is false until the first read arrived.
 	Quests       port.QuestLog
 	QuestsLoaded bool
+	// Tutorial is the active tutorial read from the database (P2-B15) on
+	// entering the world and after each committed change; TutorialLoaded
+	// is false until the first read arrived. TutorialHits are the monster
+	// entities this player hit with a non-basic skill during a skill-kill
+	// step and TutorialAt is set once an ENTER_RADIUS step's circle was
+	// reported; both reset when the step changes and are never saved.
+	Tutorial       port.TutorialState
+	TutorialLoaded bool
+	TutorialHits   []uint64
+	TutorialAt     bool
 	// Regions are the discovered regions (world/maps region_id, sorted,
 	// deduplicated; ISS-321): read from the database before a join with
 	// the joined map's region added, and the destination's region added on

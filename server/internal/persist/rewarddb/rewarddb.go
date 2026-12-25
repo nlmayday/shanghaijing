@@ -138,3 +138,19 @@ func ChapterTotals(ctx context.Context, q Querier, character int64, chapter stri
 	}
 	return credit, granted, nil
 }
+
+// ConsumedKeys lists the reward keys of the character's consumed
+// entitlements of one source type (P2-B15: the bundles a tutorial already
+// delivered), sorted.
+func ConsumedKeys(ctx context.Context, q Querier, character int64, sourceType string) ([]string, error) {
+	rows, err := q.Query(ctx, `SELECT reward_key FROM reward_entitlements WHERE character_id = $1 AND source_type = $2
+		AND state = 'CONSUMED' ORDER BY reward_key`, character, sourceType)
+	if err != nil {
+		return nil, fmt.Errorf("rewarddb: consumed %s keys of %d: %w", sourceType, character, err)
+	}
+	keys, err := pgx.CollectRows(rows, pgx.RowTo[string])
+	if err != nil {
+		return nil, fmt.Errorf("rewarddb: consumed %s keys of %d: %w", sourceType, character, err)
+	}
+	return keys, nil
+}

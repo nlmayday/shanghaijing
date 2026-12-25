@@ -459,22 +459,28 @@
 - [ ] **P2-B15 主线第一章与新手引导的服务端部分**（M；依赖 P2-B14、P2-B07）
   - 依据：`02_requirements/14`§7、§8.1、§16；`02_requirements/25`§3 中 MQ101–MQ106 六行；`03_content/09`§1、§2；`06_data/03`§3 的教学事件；`07_qa/02`§3.1 的 CORE-002、CORE-009；FR-TUTORIAL-001、FR-QUEST-001
   - 测试先行：
-    - [ ] 账号首个角色进入世界：强制教学五步按顺序激活，每步的完成条件由服务端判定
+    - [x] 账号首个角色进入世界：强制教学五步按顺序激活，每步的完成条件由服务端判定
     - [ ] 教学怪丢失时规定时间内重生；教学掉落的门派武器是任务生成物（来源分类 `QUEST`），不经过掉落概率
-    - [ ] 第三步背包满时武器直接进奖励暂存
-    - [ ] MQ101 提交时不再重复发放教学中已交付的门派武器
-    - [ ] 教学中断线：重连后回到当前步骤的安全检查点（CORE-002）
-    - [ ] 账号已有角色完成过教学：新角色可一键跳过，跳过后只发与教学等同的绑定基础装备，不发额外资源（CORE-009）
-    - [ ] 重看教学不重复发放任何奖励（CORE-009）
-    - [ ] 节点解锁后的可跳过教学本阶段有三项：精英预警（随 MQ105）、属性比较、锁定；每项可跳过、可重看
+    - [x] 第三步背包满时武器直接进奖励暂存
+    - [x] MQ101 提交时不再重复发放教学中已交付的门派武器
+    - [x] 教学中断线：重连后回到当前步骤的安全检查点（CORE-002）
+    - [x] 账号已有角色完成过教学：新角色可一键跳过，跳过后只发与教学等同的绑定基础装备，不发额外资源（CORE-009）
+    - [x] 重看教学不重复发放任何奖励（CORE-009）
+    - [x] 节点解锁后的可跳过教学本阶段有三项：精英预警（随 MQ105）、属性比较、锁定；每项可跳过、可重看
     - [ ] MQ101 到 MQ106 的前置链、目标、奖励包与设计表一致；MQ106 在没有公共事件时可用“个人调查替代目标”完成，不发妖王稀有池奖励（QUEST-B02 的 MQ106 部分）
     - [ ] MQ104 本阶段只有对话与状态推进，本命魂奖励记为待发资格
-    - [ ] 自动校验：任务前置图无环、每条任务有可达入口、目标引用的地图、NPC、怪物都存在
+    - [x] 自动校验：任务前置图无环、每条任务有可达入口、目标引用的地图、NPC、怪物都存在
   - 实现：
-    - [ ] `domain/tutorial`：教学步骤状态（按账号记录是否完成过）、跳过、重看
+    - [x] `domain/tutorial`：教学步骤状态（按账号记录是否完成过）、跳过、重看
     - [ ] 主线第一章的服务端触发器与替代目标
-    - [ ] 发 `tutorial.step.started`、`tutorial.step.completed`、`tutorial.step.skipped`
+    - [x] 发 `tutorial.step.started`、`tutorial.step.completed`、`tutorial.step.skipped`
   - 完成标准：CORE-002、CORE-009 通过；QUEST-B02 的 MQ106 部分通过
+  - 合入说明（b/P2-B15，未勾的三项与一个半项见下）：
+    - 教学状态按角色存 `tutorial_progress`（迁移 00046，persist README §8.10.16；迁移时现存角色补一行强制教学已完成），账号级“完成过”= 本账号任一角色 `completed_at` 非空。配置 `quest/tutorial_flows`、`quest/tutorial_steps`（schema 加目标怪、NPC、面板动作、交付奖励包字段与条件）、参数集 `QUEST-TUTORIAL-V1`（3 分钟上限、5 秒重生、3 m 区域，14§7.2）、奖励包 `bundle_tutorial_weapon`（MQ101 同款 QR-E 门派武器，绑定，`first_only`）。
+    - 第三步的武器走新的服务端资产命令 `TUTORIAL_GRANT`（协议只增：`ASSET_OPERATION_TUTORIAL_GRANT = 33`、`TutorialGrant`），一键跳过走已有的 `TUTORIAL_SKIP`；两者都经 `reward.Granter` 发 `TUTORIAL` 来源的奖励资格（来源分类 `QUEST`、账本 `TUTORIAL_REWARD`），一个角色只交付一次（`grant_request_id`），重看不发。MQ101 的 `first_only` 门派武器在角色已持有或教学已交付同槽装备时跳过。
+    - 世界侧：进世界前读教学（读不到照常进入、完整 HUD），`SelfState.tutorial` 与 `TutorialStepUpdate` 按版本推送；循环只上报当前步等待的事实（进入标记圈、合法击杀及是否非普攻技能命中、穿戴成功、打开步骤 NPC 菜单、物品对比、锁定），判定在 `domain/tutorial`；`TutorialSkipItem`、`TutorialReplay`、`TutorialHelpRequest` 在循环外处理并以原 request_id 回 `TutorialCommandReceipt` 或 `TutorialHelpList`（没接教学的场景仍回 NOT_IMPLEMENTED）。
+    - 未完成：“教学怪丢失 5 秒重生”缺教学专用刷怪点（ISS-330，参数已绑定）；MQ101–MQ106 的任务、目标、对白与奖励包数据、MQ106 个人调查替代目标、MQ104 本命魂待发资格都要等 P2-D07 录入主线第一章数据（`data/config/quest` 目前没有任务行），B15 已备好的是校验与 MQ101 不重复发放。ISS-327（出生点界碑标记）、ISS-329（重击躲避事件源）、ISS-331（教学武器的地面掉落呈现）为临时做法。
+    - 测试先行记录：domain/tutorial、world 与 scene 的教学测试、quest 的前置环与入口校验、persist 约束测试、协议合同测试均先红后绿；MQ101 不重复发放另做了变异验证（去掉判定后该测试失败）。
 
 - [x] **P2-B16 角色删除与恢复、设置存储**（M；依赖 P2-B05）
   - 依据：`02_requirements/15`§3.3、§12.1 末段、§15 的 `settings`；`04_ux/02`§4.1 的 UI-ROLE-003、§4.9 的 UI-SET-001；`06_data/03`§9 的 `accessibility.setting.changed`；FR-ROLE-002、FR-SET-001

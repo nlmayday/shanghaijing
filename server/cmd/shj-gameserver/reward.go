@@ -41,8 +41,12 @@ func registerReward(reg *tx.Registry, p *prepared, pool *pgxpool.Pool, clk clock
 	if err != nil {
 		return err
 	}
-	return reward.Register(reg, reward.Deps{Rules: func() reward.Rules { return rules }, Quests: quests,
-		Ledger: ledger, Cultivator: growth, Tests: accountdb.New(pool)})
+	d := reward.Deps{Rules: func() reward.Rules { return rules }, Quests: quests,
+		Ledger: ledger, Cultivator: growth, Tests: accountdb.New(pool)}
+	if err := reward.Register(reg, d); err != nil {
+		return err
+	}
+	return registerTutorial(reg, p, d)
 }
 
 // lateExecutor is the deliverer's executor, set once the executor exists

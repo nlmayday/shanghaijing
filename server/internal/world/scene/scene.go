@@ -213,6 +213,10 @@ type Config struct {
 	// Quests is the quest log wiring (P2-B13, quest.go); nil: no tracker
 	// updates, no NPC menu quests.
 	Quests *QuestConfig
+	// Tutorials is the new-player tutorial wiring (P2-B15, tutorial.go);
+	// nil: no tutorial state, the tutorial requests answer
+	// NOT_IMPLEMENTED.
+	Tutorials *TutorialConfig
 	// Region is the map's region (world/maps region_id): the source region
 	// of the kill settlements (P2-A12a).
 	Region string
@@ -461,7 +465,7 @@ func (s *Scene) Command(t zone.Tick, cmd *port.Command) {
 	if s.skillCommand(t, cmd, e) || s.autoCommand(t, cmd, e) || s.lifeCommand(t, cmd, e) || s.pickupCommand(t, cmd, e) ||
 		s.assetCommand(t, cmd, e) ||
 		s.npcCommand(t, cmd, e) || s.recallCommand(t, cmd, e) || s.teleportListCommand(t, cmd, e) ||
-		s.shopViewCommand(t, cmd, e) || s.sellPreviewCommand(t, cmd, e) || s.compareCommand(t, cmd, e) {
+		s.shopViewCommand(t, cmd, e) || s.sellPreviewCommand(t, cmd, e) || s.compareCommand(t, cmd, e) || s.tutorialCommand(t, cmd, e) {
 		return
 	}
 	rep := MoveReport{Character: cmd.Character, Entity: e.ID}
@@ -563,6 +567,7 @@ func (s *Scene) Phase(t zone.Tick, p zone.Phase) {
 		s.hazards(t)
 		s.areaAuras(t)
 		s.waystones(t)
+		s.tutorialAreas()
 	case zone.PhaseTimeline:
 		s.timeline(t)
 		s.channels(t)

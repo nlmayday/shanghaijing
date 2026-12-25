@@ -93,6 +93,7 @@ func (s *Service) join(ctx context.Context, req port.JoinRequest) (port.JoinResu
 	if err := s.joinQuests(ctx, req.Character, &a); err != nil {
 		return port.JoinResult{}, err
 	}
+	s.joinTutorial(ctx, req, &a)
 	discovered := s.joinDiscoveries(ctx, req.Character, mapID, &a)
 	type out struct {
 		j   scene.Joined
@@ -116,7 +117,8 @@ func (s *Service) join(ctx context.Context, req port.JoinRequest) (port.JoinResu
 		return port.JoinResult{}, err
 	}
 	s.mu.Lock()
-	s.present[req.Character] = &presence{in: in, entity: o.j.Entity.ID, joinedAt: o.at, test: req.Profile.IsTest}
+	s.present[req.Character] = &presence{in: in, entity: o.j.Entity.ID, joinedAt: o.at, test: req.Profile.IsTest,
+		account: req.Profile.Account}
 	s.mu.Unlock()
 	s.bindCharacter(req.Character, in.z)
 	s.recordDiscovery(req.Character, discovered...)

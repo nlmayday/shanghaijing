@@ -291,8 +291,8 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 | 00043 | `00043_reward_entitlements_pending_claims.sql` | `reward_entitlements`、`pending_claims`；`quest_instances.reward_snapshot` | P2-B14 | 已落地（§8.10.14、§8.10.15） |
 | 00044 | `00044_map_discoveries.sql` | `map_discoveries`（角色进过的地图，回填存档地图与已激活界碑所在地图） | B 线（总指挥 2026-12-25，ISS-321） | 已落地（§8.15） |
 | 00045 | `00045_map_discoveries_backfill.sql` | `map_discoveries` 第二次回填（默认已发现的出生图与主城；到达记录、位置事务、击杀结算能证明进过的地图） | B 线（总指挥 2026-12-25，ISS-321 补充裁决） | 已落地（§8.15） |
-| 00046 | `00046_character_skill_loadouts.sql` | `character_skill_loadouts` | B 线代 P2-A09 | 草案 §8.10.7 |
-| 00047 | `00047_tutorial_progress.sql` | `tutorial_progress` | P2-B15 | 草案 §8.10.16 |
+| 00046 | `00046_tutorial_progress.sql` | `tutorial_progress`；两张请求结果表的 `operation` 加 `TUTORIAL_GRANT` | P2-B15 | 已落地（§8.10.16） |
+| 00047 | `00047_character_skill_loadouts.sql` | `character_skill_loadouts` | B 线代 P2-A09 | 草案 §8.10.7 |
 
 编号连续是检查脚本的硬要求（§1）。00014 起的号是按任务依赖排的建议顺序：B 线某个任务先于排在它前面的任务合入时，取当时下一个空号，并在本表把后面的号顺延，不留空号；表名与归属任务不变。
 
@@ -333,6 +333,8 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 顺延记录（ISS-321）：`map_discoveries` 先于两个草案合入，落地为 00044；`character_skill_loadouts`、`tutorial_progress` 各顺延一号为 00045、00046。
 
 顺延记录（ISS-321 补充裁决）：`map_discoveries` 第二次回填落地为 00045；`character_skill_loadouts`、`tutorial_progress` 再各顺延一号为 00046、00047。
+
+顺延记录（P2-B15）：`tutorial_progress` 先于 `character_skill_loadouts` 合入，落地为 00046（同一迁移放宽两张请求结果表的 `operation`，加 `TUTORIAL_GRANT`）；`character_skill_loadouts` 改排 00047。
 
 ### 8.3 `accounts.is_test`（00007）
 
@@ -604,6 +606,14 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 
 主键 `(account_id, tutorial_id)`（教学完成标记按账号，删除角色不重置）；`state CHECK IN ('ACTIVE','COMPLETED','SKIPPED')`；`step smallint >= 0`；`grant_request_id text NULL`（跳过发放只一次）；`updated_at`。
 
+落地（P2-B15，00046）与草案的差别：
+
+- 主键改为 `(character_id, tutorial_id)`、`account_id` 为普通列：当前步骤是角色的（同账号两个角色各走各的教学），账号级“完成过”由部分索引 `tutorial_progress_account_done_idx (account_id, tutorial_id) WHERE completed_at IS NOT NULL` 查出。行不删除（`ON DELETE RESTRICT` 加守卫），删除、恢复、永久删除角色都不重置完成标记。
+- `step >= 1`（配置的 `order`）；另存 `attempt`（重看加一）、`replay`、`step_started_at`（本步开始，断线重连回到本步）、`started_at`、`completed_at`、`skipped_at`（第一次完成、跳过，写入后不改，重看结束回到原结果）、`finished_at`（`state = 'ACTIVE'` 当且仅当为空）、`last_request_id`/`last_kind`（单项跳过与重看的幂等：同一请求号回原回执）、`version`。
+- `grant_request_id`：教学第三步交付门派武器或一键跳过发放的资产命令请求号，一个角色只有一次。
+- 守卫 `shj_tutorial_progress_guard`：不许删除；身份列与开始时刻不许改；`completed_at`、`skipped_at`、`grant_request_id` 一旦非空不许改；`version` 上升。SQL 在 `persist/tutorialdb`。
+- 回填：迁移时每个现存角色补一行 `tut_forced` 已完成（迁移时刻），这些角色不再进强制教学，其账号之后新建的角色可一键跳过；不发放任何物品。
+
 #### 8.10.17 角色生命周期（P2-B16）
 
 已落地（00039）。`characters` 已有 `lifecycle`、`delete_requested_at`、`purge_at`（§5.4），不加列：回收期中的角色仍占原槽位（DEC-2026-159⑦），恢复就是回到这一槽，所以草案里的 `deleted_slot`、`restored_at` 不需要（恢复时刻记在 `character_deletions.resolved_at`）。占槽唯一索引 `characters_active_slot_uq` 换成 `characters_held_slot_uq (account_id, slot) WHERE lifecycle IN ('ACTIVE','PENDING_DELETE')`，回收期内该槽不能新建角色；永久删除（`PURGED`）后槽位释放。
@@ -638,6 +648,7 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 | 同一任务一个进行中实例 | `quest_instances` 部分唯一 `quest_instances_live_uq` | 是（00040） |
 | 同一根事件对同一目标计一次 | `quest_progress_events` 主键 | 是（00041） |
 | 同一奖励一份资格 | `reward_entitlements (character_id, source_type, source_id, reward_key)` | 是（00043） |
+| 一个角色一条教学一行；教学交付只一次 | `tutorial_progress` 主键 `(character_id, tutorial_id)`；`grant_request_id` 写入后守卫不许改 | 是（00046） |
 | 回收期中的角色占原槽位 | `characters_held_slot_uq (account_id, slot) WHERE lifecycle IN ('ACTIVE','PENDING_DELETE')` | 是（00039） |
 | 一个角色一条进行中的删除；一次删除、一次恢复各一个请求 | `character_deletions_pending_uq`、`(account_id, request_id)`、`character_deletions_restore_uq` | 是（00039） |
 | 一个账号一个设置头、一键一行；一个角色一份快捷栏 | `account_settings` 主键、`settings (account_id, key)`、`character_hotbars` 主键 | 是（00039） |

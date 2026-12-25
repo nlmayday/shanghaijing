@@ -86,6 +86,15 @@ message StarterGrant {
   string bundle_id = 2;
 }
 
+// 强制教学提前交付（P2-B15）：服务端内部命令 ASSET_OPERATION_TUTORIAL_GRANT 的载荷，不装在 AssetCommand.body 里，
+// 客户端不能提交。教学的当前步骤已到 step_id（配置了 grant_bundle_id 的那一步）且本角色还没有交付过时，
+// 发该步的奖励包；已交付过（含一键跳过的发放）什么也不发。
+message TutorialGrant {
+  // 教学流程与步骤（quest/tutorial_flows、quest/tutorial_steps）。
+  string flow_id = 1;
+  string step_id = 2;
+}
+
 // 扣了符但人没到达营地时退还的原因（ISS-275① 补充）。
 enum RefundReason {
   REFUND_REASON_UNSPECIFIED = 0;

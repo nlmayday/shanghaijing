@@ -58,7 +58,7 @@ func anys(ss ...string) []any {
 func questRow(id, typ string, prereqs []string, objectives ...string) map[string]any {
 	return map[string]any{"id": id, "quest_id": id, "version": int64(1), "content_version": int64(1), "type": typ,
 		"display_name_key": "loc.quest." + id + ".name", "prerequisites": anys(prereqs...),
-		"objective_ids": anys(objectives...), "reward_bundle_id": nil}
+		"objective_ids": anys(objectives...), "reward_bundle_id": nil, "accept_sources": anys("AUTO")}
 }
 
 func with(row, extra map[string]any) map[string]any {
@@ -213,6 +213,27 @@ func TestBindRulesRejectsBrokenReferences(t *testing.T) {
 	s[quest.QuestsTable] = append(s[quest.QuestsTable], questRow("q_bad", "SIDE", []string{"q_nowhere"}, "o_kill"))
 	if _, err := quest.BindRules(s); err == nil {
 		t.Error("unknown prerequisite bound")
+	}
+}
+
+// 自动校验（P2-B15）：任务前置图无环；每条任务有可达入口（接取 NPC 或接取来源）。
+func TestBindRulesRejectsCyclesAndUnreachableQuests(t *testing.T) {
+	s := testConfig()
+	s[quest.QuestsTable] = append(s[quest.QuestsTable], questRow("q_c1", "SIDE", []string{"q_c2"}, "o_kill"),
+		questRow("q_c2", "SIDE", []string{"q_c1"}, "o_kill"))
+	if _, err := quest.BindRules(s); err == nil || !strings.Contains(err.Error(), "cycle") {
+		t.Errorf("prerequisite cycle: err %v", err)
+	}
+	s = testConfig()
+	s[quest.QuestsTable] = append(s[quest.QuestsTable], questRow("q_self", "SIDE", []string{"q_self"}, "o_kill"))
+	if _, err := quest.BindRules(s); err == nil || !strings.Contains(err.Error(), "cycle") {
+		t.Errorf("self prerequisite: err %v", err)
+	}
+	s = testConfig()
+	s[quest.QuestsTable] = append(s[quest.QuestsTable], with(questRow("q_lost", "SIDE", nil, "o_kill"),
+		map[string]any{"accept_sources": anys()}))
+	if _, err := quest.BindRules(s); err == nil || !strings.Contains(err.Error(), "entry") {
+		t.Errorf("quest without an entry: err %v", err)
 	}
 }
 

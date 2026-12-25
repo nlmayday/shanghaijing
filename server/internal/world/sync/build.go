@@ -146,6 +146,7 @@ func selfState(e *entity.Entity, at num.Millis) *pb.SelfState {
 		RecallReadyAtUnixMs:   RecallReadyAt(e, recallHotkey),
 		Cultivation:           Cultivation(e),
 		Quests:                e.Skills.Quests.Tracks,
+		Tutorial:              e.Skills.Tutorial.Update,
 	}
 	if !e.Alive {
 		self.RespawnableAtUnixMs, self.RespawnPointNameKey = int64(e.Death.RespawnableAt), e.Death.PointKey

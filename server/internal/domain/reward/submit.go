@@ -57,7 +57,7 @@ func (h handler) submit(ctx context.Context, w *tx.Work) (tx.Outcome, error) {
 	if err != nil {
 		return tx.Outcome{}, err
 	}
-	s, err := h.newSettle(ctx, w, rules, in, b)
+	s, err := newSettle(ctx, h, w, rules, questOrigin(in), Settlement(in.ID), b)
 	if err != nil {
 		return tx.Outcome{}, err
 	}
@@ -91,14 +91,14 @@ func rewardable(ctx context.Context, w *tx.Work, questID string) (questdb.Instan
 // instance would be COMPLETED).
 func (s *settle) entitlement(ctx context.Context) error {
 	e, err := rewarddb.EnsureEntitlement(ctx, s.w.Tx, rewarddb.Entitlement{ID: int64(s.w.IDs.Next()),
-		Character: s.w.Cmd.Actor, SourceType: sourceType, SourceID: strconv.FormatInt(s.in.ID, 10),
+		Character: s.w.Cmd.Actor, SourceType: s.in.sourceType, SourceID: s.in.sourceID,
 		RewardKey: s.bundleKey(), State: rewarddb.StateCreated, Payload: s.payload(), Settlement: s.root,
 		Chapter: s.b.Chapter}, s.w.Now)
 	if err != nil {
 		return err
 	}
 	if e.State != rewarddb.StateCreated {
-		return fmt.Errorf("%w: entitlement %d of quest instance %d is %s", tx.ErrInvariant, e.ID, s.in.ID, e.State)
+		return fmt.Errorf("%w: entitlement %d of %s %s is %s", tx.ErrInvariant, e.ID, s.in.sourceType, s.in.sourceID, e.State)
 	}
 	s.ent = e
 	return nil
@@ -110,7 +110,7 @@ func (s *settle) awaiting(ctx context.Context) error {
 	for _, a := range s.b.Awaiting {
 		payload := fmt.Appendf(nil, `{"kind":%q,"ref":%q,"bundle":%q}`, a.Kind, a.Ref, s.b.ID)
 		_, err := rewarddb.EnsureEntitlement(ctx, s.w.Tx, rewarddb.Entitlement{ID: int64(s.w.IDs.Next()),
-			Character: s.w.Cmd.Actor, SourceType: sourceType, SourceID: strconv.FormatInt(s.in.ID, 10),
+			Character: s.w.Cmd.Actor, SourceType: s.in.sourceType, SourceID: s.in.sourceID,
 			RewardKey: s.bundleKey() + "/" + a.Kind + ":" + a.Ref, State: rewarddb.StateAwaitingSystem,
 			Payload: payload, Settlement: s.root}, s.w.Now)
 		if err != nil {
@@ -128,5 +128,5 @@ func (s *settle) bundleKey() string {
 }
 
 func (s *settle) payload() []byte {
-	return fmt.Appendf(nil, `{"bundle":%q,"reward_version":%q,"quest_id":%q}`, s.b.ID, s.in.RewardVersion, s.in.QuestID)
+	return fmt.Appendf(nil, `{"bundle":%q,"reward_version":%q,"quest_id":%q}`, s.b.ID, s.in.rewardVersion, s.in.questID)
 }

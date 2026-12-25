@@ -14,6 +14,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/domain/quest"
 	"github.com/nlmayday/shanghaijing/server/internal/domain/realm"
 	"github.com/nlmayday/shanghaijing/server/internal/domain/transport"
+	"github.com/nlmayday/shanghaijing/server/internal/domain/tutorial"
 	"github.com/nlmayday/shanghaijing/server/internal/gateway"
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/gmapi"
@@ -164,6 +165,16 @@ func (a *app) wire(st stores, ids id.Generator) error {
 	if err != nil {
 		return err
 	}
+	tr, err := bindTutorial(a.p)
+	if err != nil {
+		return err
+	}
+	tutorials, err := tutorial.NewService(tutorial.Deps{Pool: st.pool, Rules: func() tutorial.Rules { return tr },
+		Previews: a.assets.rewards.Preview, Exec: a.assets.exec, Clock: a.clk, Events: a.assets.events,
+		Log: slog.New(bridgeHandler{log: a.log})})
+	if err != nil {
+		return err
+	}
 	if a.world, err = world.NewService(world.Deps{Clock: a.clk, Downlink: dl, Store: saves, Telemetry: a.sink, Log: a.log,
 		Behaviors: reg, Runtime: a.p.runtime, Assets: a.assets.world,
 		// Position transaction (P2-S04); fees join it with P2-B12 (relocdb.Fees).
@@ -191,7 +202,9 @@ func (a *app) wire(st stores, ids id.Generator) error {
 		// Realm node and cultivation (P2-B09).
 		Growth: progressReader{rd: growth},
 		// Quest log, tracker and NPC quests; landmark discoveries (P2-B13).
-		Quests: questPort{book: quests, deliver: a.assets.deliver, log: slog.New(bridgeHandler{log: a.log})}}); err != nil {
+		Quests: questPort{book: quests, deliver: a.assets.deliver, log: slog.New(bridgeHandler{log: a.log})},
+		// New-player tutorial: progress, skip, replay and help (P2-B15).
+		Tutorials: tutorialPort{svc: tutorials}}); err != nil {
 		return err
 	}
 	if a.account, err = account.NewService(a.p.accountCfg, account.Deps{Accounts: db, Characters: db, Limiter: rs,

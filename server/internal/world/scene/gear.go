@@ -134,6 +134,7 @@ func (s *Scene) compareCommand(t zone.Tick, cmd *port.Command, e *entity.Entity)
 		s.reply(t, cmd, e, pb.ErrorCode_ERROR_CODE_INVALID_ARGUMENT)
 	default:
 		s.cfg.Gear.Compare(CompareRequest{Character: e.Character, RequestID: cmd.Envelope.GetRequestId(), ItemID: in.GetItemId()})
+		s.tutorialAction(e, port.TutorialActionCompare)
 	}
 	return true
 }

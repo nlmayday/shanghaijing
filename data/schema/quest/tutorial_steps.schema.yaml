@@ -39,9 +39,32 @@ properties:
   # 恢复方式（14§7.2“恢复”列）：重连留在本步、怪物丢失 5 秒重生、背包满直入教学暂存。
   recovery: {enum: [RESUME_STEP, RESPAWN_TARGET, TO_TUTORIAL_STAGING]}
   telemetry_event: {type: string, pattern: "^[a-z][a-z0-9_.]*$"}
+  # P2-B15：完成条件的服务端判定目标。LEGAL_KILL、SKILL_HIT_AND_KILL 计哪些怪（14§7.2“教学狐灵”“第二只怪”）；
+  # SUBMIT_DIALOGUE 与哪位 NPC 对话（14§7.2“与引路人简短对话”，03_content/09§2 MQ101 陆沉舟）；
+  # PANEL_ACTION 是哪个服务端可判定的操作（ITEM_COMPARE 物品对比、ITEM_LOCK 锁定成功、HEAVY_HIT_DODGED 躲开重击）。
+  target_monster_ids: {$ref: ../_common/types.schema.yaml#/$defs/object_ids, minItems: 1, x-target: monster/monster_templates}
+  npc_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: npc/npcs}
+  action_id: {enum: [ITEM_COMPARE, ITEM_LOCK, HEAVY_HIT_DODGED]}
+  # P2-B15：本步开始时交付的奖励包（14§7.2 第三行“拾取绑定门派武器……即 MQ101 的 QR-E 门派武器，在教学中提前交付”）；
+  # 只许与 recovery TO_TUTORIAL_STAGING 同写（背包满时直入奖励暂存）。
+  grant_bundle_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: quest/reward_bundles}
 dependentRequired:
   world_marker_ids: [map_id]
+  grant_bundle_id: [recovery]
 allOf:
+  - if: {properties: {completion: {enum: [LEGAL_KILL, SKILL_HIT_AND_KILL]}}, required: [completion]}
+    then: {required: [target_monster_ids]}
+    else: {not: {required: [target_monster_ids]}}
+  - if: {properties: {completion: {const: SUBMIT_DIALOGUE}}, required: [completion]}
+    then: {required: [npc_id]}
+    else: {not: {required: [npc_id]}}
+  - if: {properties: {completion: {const: PANEL_ACTION}}, required: [completion]}
+    then: {required: [action_id]}
+    else: {not: {required: [action_id]}}
+  - if: {properties: {completion: {const: ENTER_RADIUS}}, required: [completion]}
+    then: {required: [map_id, world_marker_ids]}
+  - if: {required: [grant_bundle_id]}
+    then: {properties: {recovery: {const: TO_TUTORIAL_STAGING}}}
   - if: {properties: {mode: {const: FORCED}}, required: [mode]}
     then: {properties: {hud_elements: {minItems: 1}}}
     else: {properties: {hud_elements: {maxItems: 0}}}

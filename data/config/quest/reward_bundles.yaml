@@ -43,3 +43,32 @@ rows:
   expected_eligible_accounts: null
   expected_claim_rate: null
   budget_vector: {cultivation: 0, spirit_stone: 0, material: 0, equipment: 0}
+# bundle_tutorial_weapon：强制教学第三步提前交付的 MQ101 QR-E 门派武器（14§7.2 第三行“即 MQ101 的 QR-E 门派武器，在教学中提前交付；
+# MQ101 提交时不再重复发放”；25§3 MQ101 QR-E）。同一个包也是一键跳过的发放物（14§7.2“跳过直接发放同等绑定基础装备，不发额外资源”）：
+# 只有这一件武器，没有修为、灵石、材料。来源分类 QUEST（任务生成物，不经过掉落概率）；背包满时进奖励暂存（14§7.2“背包满时直入教学暂存”）。
+# P2-B15：一个角色只交付一次（教学进度行记交付请求号）；MQ101 的奖励包按教学交付记录跳过同部位的门派武器。
+- id: bundle_tutorial_weapon
+  display_name_key: loc.quest.reward.bundle_tutorial_weapon
+  cultivation_new: 0
+  spirit_stone_new: 0
+  material_new: 0
+  equipment_expected_value: 0
+  rare_asset_count: 0
+  item_grants: []
+  equipment_grants:
+  - slot_id: weapon
+    class_rule: CLASS_WEAPON
+    binding: CHARACTER
+    first_only: true
+    tutorial_gen: {node: 1, quality_id: ling, aptitude_bps: 10000, affix_count: 1, affix_tier: 1}
+  bound_policy: BOUND
+  choice_groups: []
+  source_class: QUEST
+  # 教学装是零回收进度授权，不作价值折算（25§3），不占预算分量。
+  budget_id: null
+  quest_sub_budget_id: null
+  source_id: bundle_tutorial_weapon
+  period: CHARACTER_LIFETIME
+  expected_eligible_accounts: null
+  expected_claim_rate: null
+  budget_vector: {cultivation: 0, spirit_stone: 0, material: 0, equipment: 0}

@@ -12,7 +12,7 @@ option go_package = "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj
 // 资产命令的操作种类（05_technology/02 §2 的 operation）。除 PICKUP 与服务端内部命令外，每个值在
 // AssetCommand.body 里有一个同名（小写）字段，契约测试检查一一对应。
 // PICKUP 的请求走世界上行 PickupRequest（拾取限流桶），结果同样以 AssetCommandResult 回来。
-// 服务端内部命令（GM_GRANT、ITEM_USE_REFUND、STARTER_GRANT）没有 AssetCommand.body：只由服务端组装，客户端提交该操作一律
+// 服务端内部命令（GM_GRANT、ITEM_USE_REFUND、STARTER_GRANT、TUTORIAL_GRANT）没有 AssetCommand.body：只由服务端组装，客户端提交该操作一律
 // FAILED_FINAL INVALID_ARGUMENT。
 enum AssetOperation {
   ASSET_OPERATION_UNSPECIFIED = 0;
@@ -56,6 +56,10 @@ enum AssetOperation {
   ASSET_OPERATION_STARTER_GRANT = 31;
   // 写本角色的快捷栏布局（P2-B16，总指挥 2026-12-15），载荷 HotbarWrite；按角色存，request_id 按角色唯一。
   ASSET_OPERATION_HOTBAR_WRITE = 32;
+  // 强制教学提前交付（P2-B15，14 §7.2 第三行）：教学进入“拾取并穿戴门派武器”一步时由服务端组装，载荷 TutorialGrant，
+  // request_id 按角色与教学固定（tutorial-grant:<character_id>:<flow_id>），发该步配置的奖励包（MQ101 的 QR-E 门派武器），
+  // 来源分类 QUEST，背包满时进奖励暂存。服务端内部命令，没有 AssetCommand.body。
+  ASSET_OPERATION_TUTORIAL_GRANT = 33;
 }
 
 // 物品实例位置，照 05_technology/02 §3 全量列出（本阶段只用到其中一部分，其余后续阶段启用，

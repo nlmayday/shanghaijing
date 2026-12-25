@@ -1,0 +1,29 @@
+# quest/tutorial_flows：教学流程（P2-B15；14§7.2 强制教学、14§7.3 本阶段已有系统对应的三项可跳过教学）。
+# tut_forced：0–3 分钟强制教学，不挂解锁节点，总时长上限 3 分钟（QUEST-TUTORIAL-V1），账号已有角色完成过时可一键跳过，
+# 跳过发放与教学等同的绑定基础装备（bundle_tutorial_weapon，即教学第三步交付的 MQ101 门派武器），不发额外资源。
+# 可跳过教学三项（P2 有对应系统的）：精英预警（14§7.3 炼气后期节点 3，随 MQ105）、属性比较、锁定（“分解与锁定”的锁定部分，
+# 分解不在 P2）。属性比较、锁定两项设计没写解锁节点，按 ISS-193 暂按炼气后期节点 3。可单项跳过、可重看、无失败惩罚。
+table: tutorial_flows
+sources: [02_requirements/14§7.2, 02_requirements/14§7.3]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-12-25T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P2-B15
+rows:
+- {id: tut_forced, display_name_key: loc.tutorial.tut_forced.name, mode: FORCED, unlock_node: null,
+  time_limit_ms_ref: 'param:QUEST-TUTORIAL-V1/forced_time_limit_ms', skip_all_allowed: true, item_skip_allowed: false,
+  replayable: true, skip_grant_bundle_id: bundle_tutorial_weapon, penalty_on_fail: NONE}
+- {id: tut_elite_warning, display_name_key: loc.tutorial.tut_elite_warning.name, mode: OPTIONAL, unlock_node: 3,
+  time_limit_ms_ref: null, skip_all_allowed: false, item_skip_allowed: true, replayable: true, skip_grant_bundle_id: null,
+  penalty_on_fail: NONE}
+- {id: tut_compare, display_name_key: loc.tutorial.tut_compare.name, mode: OPTIONAL, unlock_node: 3, time_limit_ms_ref: null,
+  skip_all_allowed: false, item_skip_allowed: true, replayable: true, skip_grant_bundle_id: null, penalty_on_fail: NONE}
+- {id: tut_lock, display_name_key: loc.tutorial.tut_lock.name, mode: OPTIONAL, unlock_node: 3, time_limit_ms_ref: null,
+  skip_all_allowed: false, item_skip_allowed: true, replayable: true, skip_grant_bundle_id: null, penalty_on_fail: NONE}

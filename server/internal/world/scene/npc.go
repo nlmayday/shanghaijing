@@ -55,6 +55,7 @@ func (s *Scene) npcCommand(t zone.Tick, cmd *port.Command, e *entity.Entity) boo
 		s.sendLogged(e.Character, e.Conn, req, "NPC service menu not sent", &pb.Envelope{RequestId: req,
 			ServerTick: t.Seq, Payload: &pb.Envelope_NpcServiceMenu{NpcServiceMenu: menu}})
 	}
+	s.tutorialTalk(e, menu.GetNpcId())
 	return true
 }
 

@@ -42,11 +42,11 @@ func (s *settle) gear(ctx context.Context) ([]piece, error) {
 			return nil, err
 		}
 		if g.FirstOnly {
-			has, err := s.st.HoldsEquipment(ctx, s.w.Cmd.Actor, s.w.Cmd.Account, held)
+			skip, err := s.firstOnlySkip(ctx, g.Slot, held)
 			if err != nil {
 				return nil, err
 			}
-			if has {
+			if skip {
 				continue
 			}
 		}
@@ -59,6 +59,17 @@ func (s *settle) gear(ctx context.Context) ([]piece, error) {
 			source: SourceQuest, nameKey: t.nameKey, icon: t.icon, eq: eq})
 	}
 	return out, nil
+}
+
+// firstOnlySkip reports whether a first_only grant of the slot is skipped:
+// the character holds a template of it, or a tutorial already delivered a
+// piece of the slot (P2-B15).
+func (s *settle) firstOnlySkip(ctx context.Context, slot build.SlotID, held []string) (bool, error) {
+	has, err := s.st.HoldsEquipment(ctx, s.w.Cmd.Actor, s.w.Cmd.Account, held)
+	if err != nil || has {
+		return has, err
+	}
+	return s.gearDelivered(ctx, slot)
 }
 
 // genEvent is the RNG_GEN key of a tutorial piece: FNV-64a of the

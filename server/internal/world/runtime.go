@@ -340,7 +340,7 @@ func (r *Runtime) newScene(id port.MapID, seed uint64, out sceneOutputs) (*scene
 	return r.buildScene(sceneSpec{mapID: id, instance: instanceID(id), terrain: mr.in.Map, pather: mr.finder(),
 		hash: mr.in.ContentHash, spawner: sp, npcs: mr.npcs, exits: r.exits[id], hazards: r.hazards,
 		waystones: r.waystones[id], teleports: r.teleports[id], recall: &r.recall, camp: r.camps[id],
-		recallBlocks: r.recallBlocks, sceneType: mr.in.Map.SceneType()}, out)
+		recallBlocks: r.recallBlocks, sceneType: mr.in.Map.SceneType(), marker: mapMarker(mr)}, out)
 }
 
 // finder paths monsters on the map's navmesh.
@@ -374,6 +374,28 @@ type sceneSpec struct {
 	testRange bool
 	// sceneType is the map's pk/scene_rules scene type (open maps).
 	sceneType string
+	// marker resolves the map's markers (open maps; the tutorial's world
+	// markers, P2-B15).
+	marker func(string) (geom.Pt, bool)
+}
+
+// mapMarker resolves an enabled marker of the map to its centre.
+func mapMarker(mr *mapRuntime) func(string) (geom.Pt, bool) {
+	return func(id string) (geom.Pt, bool) {
+		mk, ok := mr.in.Map.Marker(id)
+		return mk.Center, ok && mk.Enabled
+	}
+}
+
+// tutorialConfig is out's tutorial wiring with the map's markers; none on
+// a test range.
+func tutorialConfig(sp sceneSpec, out sceneOutputs) *scene.TutorialConfig {
+	if out.tutorials == nil || sp.testRange || sp.marker == nil {
+		return nil
+	}
+	c := *out.tutorials
+	c.Marker = sp.marker
+	return &c
 }
 
 func (r *Runtime) buildScene(sp sceneSpec, out sceneOutputs) (*scene.Scene, error) {
@@ -421,7 +443,8 @@ func (r *Runtime) buildScene(sp sceneSpec, out sceneOutputs) (*scene.Scene, erro
 			Reload: out.reloadGear, Compare: out.compareItem},
 		Growth: &scene.GrowthConfig{Realm: r.bundle.Realm.Params, Base: r.base, Unlocks: r.unlocks,
 			Reload: out.reloadProgress},
-		Quests: &scene.QuestConfig{Reload: out.reloadQuests},
+		Quests:    &scene.QuestConfig{Reload: out.reloadQuests},
+		Tutorials: tutorialConfig(sp, out),
 	})
 }
 
