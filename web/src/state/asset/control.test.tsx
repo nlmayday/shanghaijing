@@ -3,7 +3,8 @@ import { create } from "@bufbuild/protobuf";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactElement } from "react";
 import { afterEach, describe, expect, it } from "vitest";
-import { ItemDiscardSchema } from "../../gen/shj/v1/asset_commands_pb";
+import { ItemDiscardSchema, QuestAcceptSchema } from "../../gen/shj/v1/asset_commands_pb";
+import { QuestKind } from "../../gen/shj/v1/world_progress_pb";
 import { AssetResult } from "../../gen/shj/v1/asset_pb";
 import { AssetOperation } from "../../gen/shj/v1/asset_types_pb";
 import { ErrorCode } from "../../gen/shj/v1/errors_pb";
@@ -118,5 +119,26 @@ describe("通用资产命令按钮", () => {
     expect(screen.getByRole("dialog").dataset["state"]).toBe("querying");
     for (let i = 0; i < 100; i += 1) fireEvent.click(confirm());
     expect(net.sentOf("assetCommand")).toHaveLength(1);
+  });
+});
+
+// ISS-325②：接取任务因同类任务已满被拒时，结果带类别与上限，按钮写明“主线任务已达上限（1）”；类别未知用通用文案。
+describe("任务栏已满（ISS-325）", () => {
+  const accept = () => assetCommandSpec("quest-accept:s9", AssetOperation.QUEST_ACCEPT, [], { case: "questAccept", value: create(QuestAcceptSchema, { questId: "s9", npcEntityId: 7n }) });
+  const reject = (net: FakeAssetNet, kind: QuestKind, cap: number) =>
+    net.deliver(resultPayload(result("a-1", AssetResult.REJECTED, { operation: AssetOperation.QUEST_ACCEPT, errorCode: ErrorCode.QUEST_SLOT_FULL, questSlotFull: { kind, cap } })));
+
+  it("类别已知：写类别名和上限", () => {
+    const { net, session } = setup();
+    session.submit(accept());
+    reject(net, QuestKind.SIDE, 5);
+    expect(buttonStateOf(commandControl(session.get(), accept()))).toEqual({ state: "error", errorText: "支线任务已达上限（5），先完成或放弃一些再接。" });
+  });
+
+  it("类别未知：通用文案", () => {
+    const { net, session } = setup();
+    session.submit(accept());
+    reject(net, QuestKind.UNSPECIFIED, 3);
+    expect(buttonStateOf(commandControl(session.get(), accept()))).toEqual({ state: "error", errorText: lookupCopy(errorCopyKey(ErrorCode.QUEST_SLOT_FULL)) });
   });
 });

@@ -21,6 +21,8 @@ export interface CommandEntry {
   readonly errorCode: ErrorCode;
   /** 重连后由服务端的待处理标记恢复出来的命令（本客户端不知道它的命令体，只能查询）。 */
   readonly restored: boolean;
+  /** 接取任务因同类已满被拒时服务端给的类别与上限（ISS-325②，QuestKind 数值）；其余没有。 */
+  readonly slotFull?: { readonly kind: number; readonly cap: number };
 }
 
 /**

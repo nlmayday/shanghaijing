@@ -144,6 +144,11 @@ export const zhCNWorldLate = {
   "loc.err.world_interact_disabled": "这里现在不能交互。",
   "loc.err.world_interact_condition_unmet": "现在没有需要在这里做的事。",
   "loc.err.quest_node_insufficient": "境界不够，到达要求的修行节点后再来接这个任务。",
+  // ISS-325② 任务栏已满：按类别写上限（类别未知时用 loc.err.quest_slot_full 通用文案）。
+  "loc.err.quest_slot_full.kind": "{kind}已达上限（{cap}），先完成或放弃一些再接。",
+  "loc.ui.quest.kind.main": "主线任务",
+  "loc.ui.quest.kind.side": "支线任务",
+  "loc.ui.quest.kind.tutorial": "引导任务",
   "loc.err.quest_slot_full": "这类任务已达数量上限，先完成或放弃一个再接。任务没有接取。",
   "loc.err.quest_pin_invalid": "置顶没有变化：最多置顶 8 条，只能置顶自己进行中的任务。",
   "loc.err.quest_tutorial_skip_not_allowed": "现在不能一键跳过教学，请按提示继续。",
