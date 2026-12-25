@@ -41,6 +41,14 @@ export function createAttrDetailStore(net: AssetNet): AttrDetailStore {
   const offIssue = net.subscribeIssues((issue) => {
     if (pending.delete(issue.requestId)) set({ failed: true });
   });
+  // 断线时服务端清掉订阅；窗口还开着就在重新上线后补发一次（后端 2026-12-25）。
+  let opened = false;
+  let online = net.getState().status === "online";
+  const offState = net.subscribeState((s) => {
+    const now = s.status === "online";
+    if (now && !online && opened) pending.add(send(true));
+    online = now;
+  });
   const send = (subscribe: boolean): string => net.sendIntent({ case: "attributeDetailRequest", value: create(AttributeDetailRequestSchema, { subscribe }) });
   return {
     get: () => state,
@@ -49,15 +57,18 @@ export function createAttrDetailStore(net: AssetNet): AttrDetailStore {
       return () => listeners.delete(listener);
     },
     open() {
+      opened = true;
       pending.add(send(true));
       if (state.failed) set({ failed: false });
     },
     close() {
+      opened = false;
       send(false);
     },
     dispose() {
       offDown();
       offIssue();
+      offState();
       listeners.clear();
     },
   };

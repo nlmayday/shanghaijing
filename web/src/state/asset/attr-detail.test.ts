@@ -48,3 +48,18 @@ describe("属性明细（UI-CHAR-002，AttributeDetailRequest 订阅）：只存
     expect(store.get().failed).toBe(false);
   });
 });
+
+describe("断线重连后补订阅（后端 2026-12-25：断线即清订阅，重连后客户端重发）", () => {
+  it("窗口开着时重连上线：再发一次 subscribe=true；窗口已关不发", () => {
+    const net = createFakeAssetNet();
+    const store = createAttrDetailStore(net);
+    store.open();
+    net.setStatus("reconnecting");
+    net.setStatus("online");
+    expect(net.sentOf("attributeDetailRequest").map((s) => (s.payload.value as { subscribe: boolean }).subscribe)).toEqual([true, true]);
+    store.close();
+    net.setStatus("reconnecting");
+    net.setStatus("online");
+    expect(net.sentOf("attributeDetailRequest")).toHaveLength(3);
+  });
+});
