@@ -43,6 +43,8 @@ export interface SystemButtonsProps {
   readonly handlers: SystemHandlers;
   /** 图标图片（资源清单按 ID 懒加载）；不给或图没到时用线描 SVG。 */
   readonly icon?: HudIconRenderer;
+  /** 只显示这几个按钮（强制教学只放出背包时）；不给显示整排。 */
+  readonly only?: readonly (typeof SYSTEM_IDS)[number][];
 }
 
 interface CellProps {
@@ -109,7 +111,9 @@ export function SystemButtons({
   phase,
   handlers,
   icon,
+  only,
 }: SystemButtonsProps): ReactElement {
+  const ids = only === undefined ? SYSTEM_IDS : SYSTEM_IDS.filter((id) => only.includes(id));
   return (
     <div
       className="hud-group"
@@ -119,7 +123,7 @@ export function SystemButtons({
       <Slot id="system-panel" active={false}>
         <div className="hud-sys-panel" aria-hidden="true" />
       </Slot>
-      {SYSTEM_IDS.map((id) => (
+      {ids.map((id) => (
         <SystemCell
           key={id}
           id={id}
