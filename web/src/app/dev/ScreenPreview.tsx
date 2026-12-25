@@ -1,3 +1,4 @@
+import "../../i18n/gallery-copy";
 import { useMemo, useState, type ReactElement } from "react";
 import { lookupCopy, t } from "../../i18n";
 import { createAccountStore, type AccountClient, type RosterState } from "../../state/account";

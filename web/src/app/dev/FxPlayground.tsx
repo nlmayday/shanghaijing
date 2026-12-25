@@ -1,3 +1,4 @@
+import "../../i18n/gallery-copy";
 import { useEffect, useRef, useState, type ReactElement } from "react";
 import { loadBake } from "../../world/load-bake";
 import { setNameCopy } from "../../world/scene/overhead-label";

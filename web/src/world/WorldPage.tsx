@@ -1,3 +1,4 @@
+import "../i18n/world-copy";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactElement } from "react";
 import { IDLE_LINK, type HudMapMark, type HudMapShape, type HudView } from "../app/panels/hud/hud-types";
 import { minimapMarksOf } from "../app/panels/map/bake-map-view";

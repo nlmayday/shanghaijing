@@ -1,7 +1,12 @@
 import { zhCN, type ZhCN } from "./locales/zh-CN";
-import { createTranslator, type ArgsFor, type CopyIssue } from "./translate";
+import type { ZhCNGallery } from "./locales/zh-CN-gallery";
+import type { ZhCNWorld } from "./locales/zh-CN-world";
+import { createTranslator, type ArgsFor, type CopyIssue, type Translator } from "./translate";
 
-export type CopyKey = keyof ZhCN;
+// 首屏拆分（总指挥 2026-12-25）：主文案表只放首屏要用的（白名单见 first-screen.ts）。世界、样张文案表只在这里取类型，
+// 值随各自的分包加载后经 registerCopy 登记进来；登记前查这些键按缺失处理。
+type AllCopy = ZhCN & ZhCNWorld & ZhCNGallery;
+export type CopyKey = keyof AllCopy;
 export type { CopyIssue } from "./translate";
 
 let reporter: (issue: CopyIssue) => void = (issue) => {
@@ -18,15 +23,25 @@ export function setCopyReporter(next: (issue: CopyIssue) => void): void {
   reporter = next;
 }
 
-const translator = createTranslator(zhCN, {
-  mode: import.meta.env.DEV ? "dev" : "prod",
-  report: (issue) => reporter(issue),
-  locale: "zh-CN",
-});
+const build = (table: Readonly<Record<string, string>>): Translator<Readonly<Record<string, string>>> =>
+  createTranslator(table, {
+    mode: import.meta.env.DEV ? "dev" : "prod",
+    report: (issue) => reporter(issue),
+    locale: "zh-CN",
+  });
 
-export function t<K extends CopyKey>(key: K, ...args: ArgsFor<ZhCN[K]>): string {
-  return translator.t(key, ...args);
+let table: Readonly<Record<string, string>> = zhCN;
+let translator = build(table);
+
+/** 分包加载的文案表登记进来（世界、样张）；同一张表重复登记无害。 */
+export function registerCopy(extra: Readonly<Record<string, string>>): void {
+  table = { ...table, ...extra };
+  translator = build(table);
 }
 
-export const lookupCopy = translator.lookup;
-export const hasCopy = translator.has;
+export function t<K extends CopyKey>(key: K, ...args: ArgsFor<AllCopy[K]>): string {
+  return (translator.t as (key: string, ...rest: readonly unknown[]) => string)(key, ...args);
+}
+
+export const lookupCopy = (key: string, vars?: Parameters<Translator<Readonly<Record<string, string>>>["lookup"]>[1]): string => translator.lookup(key, vars);
+export const hasCopy = (key: string): boolean => translator.has(key);

@@ -1,6 +1,5 @@
 import { ErrorCode } from "../protocol/enums";
-import type { CopyKey } from "./index";
-import { zhCN } from "./locales/zh-CN";
+import { hasCopy, type CopyKey } from "./index";
 
 // 服务端错误码 → 文案键。面向玩家的文案只在客户端（AGENTS.md §5）。
 // 键按约定由错误码名得出：loc.err.<去掉 ERROR_CODE_ 前缀的小写名>（proto/shj/v1/errors.proto 文件头）。
@@ -8,8 +7,9 @@ import { zhCN } from "./locales/zh-CN";
 // （DEC-2026-118③ 预算）。新增错误码时只需在文案表里补 loc.err.* 一行，errors.test.ts 检查覆盖。
 const NAME_BY_CODE: ReadonlyMap<number, string> = new Map(Object.entries(ErrorCode).map(([name, code]): [number, string] => [code, name]));
 
+/** 主文案表与已登记的世界文案表里都算（游戏内错误码的文案随世界分包登记，首屏只有通用与账号类）。 */
 function isCopyKey(key: string): key is CopyKey {
-  return Object.prototype.hasOwnProperty.call(zhCN, key);
+  return hasCopy(key);
 }
 
 export function errorCopyKey(code: ErrorCode): CopyKey {

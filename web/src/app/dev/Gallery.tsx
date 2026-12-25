@@ -1,3 +1,4 @@
+import "../../i18n/gallery-copy";
 import { useState, type ReactElement, type ReactNode } from "react";
 import { t } from "../../i18n";
 import { ConnectionIndicator, Icon } from "../../ui";

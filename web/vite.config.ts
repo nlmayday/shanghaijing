@@ -39,6 +39,7 @@ export default defineConfig(({ mode }) => ({
   },
   test: {
     environment: "node",
+    setupFiles: ["src/test-setup/copy.ts"],
     include: ["src/**/*.test.{ts,tsx}", "scripts/**/*.test.ts"],
     coverage: {
       provider: "v8",

@@ -1,3 +1,4 @@
+import "../../i18n/gallery-copy";
 import { useEffect, useRef, type ReactElement } from "react";
 import { Application, Container, Graphics, Text } from "pixi.js";
 import { worldToScreen } from "../../world/projection";
