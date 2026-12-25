@@ -63,3 +63,24 @@ describe("商店物品提示", () => {
     expect(screen.getByRole("tooltip").textContent).toContain("名:cfg.item.hp");
   });
 });
+
+describe("出售与回购列表的物品图标与背包一致（总指挥 2026-12-25：出售列表显示文字占位）", () => {
+  const ICON = "ICN_ITEM_HPPOT_DEFAULT_ICON_V001";
+  const withIcons = applyAssetViewSync(
+    EMPTY_ASSETS,
+    sync({
+      full: true,
+      containers: [container(ContainerKind.BAG, "bag", 10, ["eq-1", "st-1"])],
+      items: [instance("eq-1", { iconAssetId: ICON })],
+      stacks: [stack("st-1", 3n, { category: StackCategory.CONSUMABLE, iconAssetId: ICON })],
+    }),
+  );
+  it("出售列表：装备和堆叠都带模板图标", () => {
+    const items = shopSellViewFrom(view, withIcons, CATALOG, create(ShopSellPreviewSchema, { lines: [] }), null)?.items ?? [];
+    expect(items.map((i) => i.iconId)).toEqual([ICON, ICON]);
+  });
+  it("回购列表：带模板图标", () => {
+    const v = create(ShopViewSchema, { ...view, buybackStacks: [stack("bst-1", 4n, { iconAssetId: ICON })] });
+    expect(shopBuybackViewFrom(v, CATALOG).entries[0]?.iconId).toBe(ICON);
+  });
+});

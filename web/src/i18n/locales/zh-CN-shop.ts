@@ -74,6 +74,7 @@ export const zhCNShop = {
   "loc.ui.shop.sell.clear": "全不选",
   "loc.ui.shop.sell.button": "出售已选",
   "loc.ui.shop.sell.none_selected": "先勾选要出售的物品",
+  "loc.ui.shop.sell.nothing_sellable": "暂无可出售的装备",
   "loc.ui.shop.sell.default_note": "默认只勾选未锁定的凡品与灵品。",
   "loc.ui.shop.sell.scope_note": "只收购装备；药品与材料请到市场交易。",
   "loc.ui.shop.sell.near_full": "回购列表将满（{used} / {capacity} 项）：超出上限前会提示，先回购需要的物品更稳妥。",

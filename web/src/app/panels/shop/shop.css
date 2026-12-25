@@ -239,3 +239,8 @@
   letter-spacing: normal;
   white-space: nowrap;
 }
+
+/* 不收购：说明性的次要灰字，不是错误（总指挥 2026-12-25）。 */
+.shop-row__block[data-tone="muted"] {
+  color: var(--c-text-dim);
+}

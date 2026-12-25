@@ -64,6 +64,7 @@ export function SellTab({ view, submit, inline, focus = null, onSell, onSelectio
         <>
           <SellToolbar
             count={selected.length}
+            sellable={view.items.some((i) => sellBlockOf(i) === null)}
             verifying={selected.length > 0 && preview === null && view.previewError === undefined}
             error={selected.length > 0 && preview === null ? (view.previewError ?? null) : null}
             confirming={target !== null}
@@ -110,6 +111,8 @@ function useSellFocus(focus: SellFocus | null, view: ShopSellView, allowed: Read
 
 interface ToolbarProps {
   readonly count: number;
+  /** 有没有能卖的物品：一件都没有时三个按钮整组禁用，只写一条“暂无可出售的装备”（总指挥 2026-12-25）。 */
+  readonly sellable: boolean;
   /** 服务端还没回所选物品的预览。 */
   readonly verifying: boolean;
   /** 所选物品的预览请求失败的原因：出售按钮仍禁用，旁边给“重试”（总指挥 2026-12-02）。 */
@@ -129,7 +132,23 @@ function sellButton(count: number, verifying: boolean, error: string | null, onS
   return verifying ? off(tsp("loc.ui.shop.sell.verifying")) : { label, state: "idle", onPress: onSell };
 }
 
-function SellToolbar({ count, verifying, error, confirming, onReset, onClear, onSell, onRetry }: ToolbarProps): ReactElement {
+const quiet = (label: string): ButtonProps => ({ label, state: "disabled", disabledReason: "", hideNote: true, variant: "secondary", onPress: () => undefined });
+
+function SellToolbar({ count, sellable, verifying, error, confirming, onReset, onClear, onSell, onRetry }: ToolbarProps): ReactElement {
+  if (!sellable) {
+    return (
+      <div className="shop__toolbar">
+        <span className="shop__count" data-testid="shop-sell-count">
+          {tsp("loc.ui.shop.sell.selected", { count })}
+        </span>
+        <span className="shop__toolbar-actions">
+          <Button {...quiet(tsp("loc.ui.shop.sell.reset"))} />
+          <Button {...quiet(tsp("loc.ui.shop.sell.clear"))} />
+          <Button label={tsp("loc.ui.shop.sell.button")} state="disabled" disabledReason={tsp("loc.ui.shop.sell.nothing_sellable")} onPress={() => undefined} />
+        </span>
+      </div>
+    );
+  }
   const sell = sellButton(count, verifying, error, onSell);
   return (
     <div className="shop__toolbar">
@@ -158,8 +177,13 @@ function SellRow({ item, checked, onToggle }: { readonly item: SellItem; readonl
         <span className="shop-row__name" data-quality={item.quality}>
           {item.name}
         </span>
-        <span className="shop-row__price">{tsp("loc.ui.shop.sell.price", { price: money(item.currency, item.price) })}</span>
-        {block === null ? null : <span className="shop-row__block">{tsp(`loc.ui.shop.sell.block.${block}`)}</span>}
+        {/* 不收购的行不写“所得 灵石 0”，原因用次要灰色（不是报错的红字，总指挥 2026-12-25）；锁定等其余原因照旧醒目。 */}
+        {block === "not_accepted" ? null : <span className="shop-row__price">{tsp("loc.ui.shop.sell.price", { price: money(item.currency, item.price) })}</span>}
+        {block === null ? null : (
+          <span className="shop-row__block" data-tone={block === "not_accepted" ? "muted" : undefined}>
+            {tsp(`loc.ui.shop.sell.block.${block}`)}
+          </span>
+        )}
       </span>
     </li>
   );

@@ -144,12 +144,13 @@ function sellItemOf(ref: ItemRef, assets: AssetState, catalog: BagCatalog, line:
   const lockedByServer = line?.blockReason === SellBlockReason.LOCKED;
   if (inst !== undefined) {
     const name = catalog.name(inst.nameKey);
-    return { instanceId: ref.itemId, name, quality: qualityOf(inst.qualityId), count: 1, bound: isBound(inst.binding), locked: inst.locked || lockedByServer, ...common, ...withTip(tipOf(inst, undefined, name)) };
+    return { instanceId: ref.itemId, name, quality: qualityOf(inst.qualityId), count: 1, bound: isBound(inst.binding), locked: inst.locked || lockedByServer, ...iconOf(inst.iconAssetId), ...common, ...withTip(tipOf(inst, undefined, name)) };
   }
   const name = stack === undefined ? ref.itemId : catalog.name(stack.nameKey);
   return {
     instanceId: ref.itemId,
     name,
+    ...iconOf(stack?.iconAssetId ?? ""),
     ...withTip(tipOf(undefined, stack, name)),
     quality: stack === undefined ? "fan" : qualityOf(stack.qualityId),
     count: Number(ref.amount),
@@ -184,6 +185,7 @@ function buybackEntryOf(e: PbBuybackEntry, view: ShopView, catalog: BagCatalog):
   return {
     entryId: e.buybackEntryId,
     name,
+    ...iconOf(inst?.iconAssetId ?? stack?.iconAssetId ?? ""),
     ...withTip(tipOf(inst, stack, name)),
     quality: qualityOf(inst?.qualityId ?? stack?.qualityId ?? ""),
     count: stack === undefined ? 1 : Number(stack.amount),

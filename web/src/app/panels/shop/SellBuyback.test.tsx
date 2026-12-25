@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { tsp } from "../../../i18n/shop";
 import { ShopWindow, type ShopWindowProps } from "./ShopWindow";
-import { BUY, BUYBACK, entry, NOW, SELL, selection } from "./test-helpers";
+import { BUY, BUYBACK, entry, NOW, SELL, selection, sellItem } from "./test-helpers";
 
 afterEach(cleanup);
 
@@ -179,5 +179,22 @@ describe("回购页 UI-SHOP-002（P2 界面骨架）", () => {
   it("视图还没到的标签页显示加载中", () => {
     open({ initialTab: "buyback", buyback: null });
     expect(screen.getByRole("status")).toBeTruthy();
+  });
+});
+
+describe("出售页：不收购的行与没有可卖物品（总指挥 2026-12-25）", () => {
+  it("不收购的行：复选框禁用，不写“所得 灵石 0”，原因用次要灰色", () => {
+    open();
+    expect(box("hp-powder").disabled).toBe(true);
+    expect(sellRow("s5").textContent).not.toContain(tsp("loc.ui.shop.sell.price", { price: "" }).trim());
+    expect(sellRow("s5").querySelector(".shop-row__block")?.getAttribute("data-tone")).toBe("muted");
+  });
+  it("没有可出售的物品：三个按钮整组禁用，提示“暂无可出售的装备”", () => {
+    open({ sell: { ...SELL, items: [sellItem("s5", { name: "hp-powder", block: "not_accepted", price: 0n })] } });
+    for (const key of ["loc.ui.shop.sell.reset", "loc.ui.shop.sell.clear", "loc.ui.shop.sell.button"] as const) {
+      expect(screen.getByRole("button", { name: tsp(key) }).getAttribute("aria-disabled")).toBe("true");
+    }
+    expect(screen.getByText(tsp("loc.ui.shop.sell.nothing_sellable"))).toBeTruthy();
+    expect(screen.queryByText(tsp("loc.ui.shop.sell.none_selected"))).toBeNull();
   });
 });
