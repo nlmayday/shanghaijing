@@ -20,6 +20,10 @@ export const zhCNAccount = {
   "loc.ui.login.notice_pinned": "置顶",
   "loc.ui.login.notice_more": "更多",
   "loc.ui.login.notice_less": "收起",
+  // P2-B18：服务端下发的区服名与配置公告（data/config/liveops 的 servers、announcement 表给键）。
+  "loc.server.qingqiu.name": "青丘",
+  "loc.notice.p2_welcome.title": "欢迎来到山海玄劫测试服",
+  "loc.notice.p2_welcome.body": "当前为测试阶段，玩法、数值与界面仍在调整。测试期间的账号、角色与数据可能被重置或清除。进入游戏后跟随任务指引，先在青丘外围熟悉移动、攻击与拾取。",
   "loc.ui.login.fake.server_1": "青丘一区",
   "loc.ui.login.fake.server_2": "九嶷二区",
   "loc.ui.login.fake.server_3": "昆仑三区",

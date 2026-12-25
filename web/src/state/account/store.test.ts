@@ -19,6 +19,8 @@ import {
   ReverifyIdentityResponseSchema,
   SelectCharacterResponseSchema,
   type SelectCharacterResponse,
+  ListAnnouncementsResponseSchema,
+  ListServersResponseSchema,
 } from "../../gen/shj/v1/account_pb";
 import { ErrorCode } from "../../gen/shj/v1/errors_pb";
 import { CharacterLifecycleState } from "../../protocol/lifecycle-json";
@@ -44,6 +46,8 @@ function fakeClient(over: Partial<AccountClient> = {}): AccountClient {
   return {
     register: async () => ok(create(RegisterResponseSchema, { accountId: "a1" })),
     registrationAgreement: async () => ok(create(GetRegistrationAgreementResponseSchema, { agreementVersion: 1, documentKey: "loc.agreement.v1.body" })),
+    listServers: async () => ok(create(ListServersResponseSchema, { servers: [{ serverId: "server_qingqiu" }] })),
+    listAnnouncements: async () => ok(create(ListAnnouncementsResponseSchema, {})),
     login: async () =>
       ok(
         create(LoginResponseSchema, {
@@ -580,5 +584,17 @@ describe("账号状态层：角色删除与恢复（P2-B16）", () => {
     await s.refreshCharacters();
     await s.logout();
     expect(s.get().lifecycles).toEqual({});
+  });
+});
+
+describe("区服列表与公告（P2-B18）", () => {
+  it("取到返回服务端视图，取不到返回 null；都不改会话状态", async () => {
+    const store = createAccountStore({ client: fakeClient(), now: () => 0, newRequestId: () => "r" });
+    expect((await store.listServers())?.servers[0]?.serverId).toBe("server_qingqiu");
+    expect(await store.listAnnouncements()).not.toBeNull();
+    const down = createAccountStore({ client: fakeClient({ listServers: async () => fail(ErrorCode.UNAVAILABLE), listAnnouncements: async () => fail(ErrorCode.UNAVAILABLE) }), now: () => 0, newRequestId: () => "r" });
+    expect(await down.listServers()).toBeNull();
+    expect(await down.listAnnouncements()).toBeNull();
+    expect(down.get().session.status).toBe(store.get().session.status);
   });
 });

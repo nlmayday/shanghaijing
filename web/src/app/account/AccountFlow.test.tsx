@@ -2,7 +2,7 @@
 import { create } from "@bufbuild/protobuf";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { LoginOutcome, LoginResponseSchema } from "../../gen/shj/v1/account_pb";
+import { ListAnnouncementsResponseSchema, ListServersResponseSchema, LoginOutcome, LoginResponseSchema } from "../../gen/shj/v1/account_pb";
 import { t } from "../../i18n";
 import { createAccountStore, type AccountClient } from "../../state/account";
 import { createBufferedTelemetry } from "../../telemetry/ui-events";
@@ -52,6 +52,9 @@ function mount(p: StartupProbes, o: OrientationSource = orientation(false)) {
         sessionExpiresAtUnixMs: 9_000_000n,
       }),
     }),
+    // 登录页打开时取区服与公告（P2-B18）
+    listServers: async () => ({ ok: true, value: create(ListServersResponseSchema, {}) }),
+    listAnnouncements: async () => ({ ok: true, value: create(ListAnnouncementsResponseSchema, {}) }),
   } as unknown as AccountClient;
   const store = createAccountStore({ client, now: () => 1000, newRequestId: () => "q" });
   const telemetry = createBufferedTelemetry();

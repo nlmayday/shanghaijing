@@ -3,7 +3,7 @@ import { ta } from "../../i18n/account";
 import { create } from "@bufbuild/protobuf";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { GetRegistrationAgreementResponseSchema, LoginOutcome, LoginResponseSchema, RegisterResponseSchema } from "../../gen/shj/v1/account_pb";
+import { GetRegistrationAgreementResponseSchema, ListAnnouncementsResponseSchema, ListServersResponseSchema, LoginOutcome, LoginResponseSchema, RegisterResponseSchema, ServerStatus } from "../../gen/shj/v1/account_pb";
 import { ErrorCode } from "../../gen/shj/v1/errors_pb";
 import { t } from "../../i18n";
 import {
@@ -37,11 +37,23 @@ async function agree(): Promise<void> {
   fireEvent.click(box);
 }
 
+const QINGQIU = create(ListServersResponseSchema, { servers: [{ serverId: "server_qingqiu", nameKey: "loc.server.qingqiu.name", status: ServerStatus.NEW, recommended: true }] });
+const WELCOME = create(ListAnnouncementsResponseSchema, {
+  announcements: [{ announcementId: "notice_p2_welcome", titleKey: "loc.notice.p2_welcome.title", bodyKey: "loc.notice.p2_welcome.body", publishedAtUnixMs: 1n, priority: 100 }],
+});
+
+/** 区服与公告（P2-B18）：自建客户端的用例也要带上，登录页打开就会取。 */
+const PORTAL = {
+  listServers: async () => ({ ok: true, value: QINGQIU }),
+  listAnnouncements: async () => ({ ok: true, value: WELCOME }),
+};
+
 function setup(over: Partial<AccountClient>, prefetch?: () => void) {
   const client = {
     register: async () => ({ ok: true, value: create(RegisterResponseSchema, { accountId: "a1" }) }),
     login: async () => okLogin,
     registrationAgreement: async () => ({ ok: true, value: create(GetRegistrationAgreementResponseSchema, { agreementVersion: 1, documentKey: "loc.agreement.v1.body" }) }),
+    ...PORTAL,
     ...over,
   } as unknown as AccountClient;
   let n = 0;
@@ -153,6 +165,7 @@ describe("顶号确认过期后回到登录页", () => {
         value: create(LoginResponseSchema, { outcome: LoginOutcome.TAKEOVER_REQUIRED, accountId: "a1", takeoverToken: "tk-const", takeoverExpiresAtUnixMs: 9_000_000n }),
       }),
       confirmTakeover: async () => fail(ErrorCode.AUTH_TAKEOVER_EXPIRED),
+      ...PORTAL,
     } as unknown as AccountClient;
     const store = createAccountStore({ client, now: () => 1000, newRequestId: () => "q" });
     await store.login("alice", PW);
@@ -291,14 +304,32 @@ describe("登录页提交与埋点", () => {
 });
 
 describe("登录页区服、公告与版本号", () => {
-  it("显示公告栏、区服行（默认推荐区服）与版本号", () => {
+  it("显示公告栏、区服行（默认推荐区服）与版本号", async () => {
     setup({});
     expect(screen.getByRole("complementary", { name: ta("loc.ui.login.notice_title") })).toBeTruthy();
-    expect(screen.getByRole("button", { name: new RegExp(ta("loc.ui.login.server_change"), "u") }).textContent).toContain(ta("loc.ui.login.fake.server_1"));
+    // P2-B18：区服取自 ListServers（不再是假数据）
+    await waitFor(() => expect(screen.getByRole("button", { name: new RegExp(ta("loc.ui.login.server_change"), "u") }).textContent).toContain(ta("loc.server.qingqiu.name")));
+  });
+
+  // P2-B18：区服与公告取自服务端；取不到显示错误与重试，重试再取一次。
+  it("公告取自 ListAnnouncements；区服与公告取失败都能重试", async () => {
+    const fail = { ok: false, error: { code: ErrorCode.UNAVAILABLE, message: "", fieldPaths: [], retryable: true } };
+    let serverCalls = 0;
+    let noticeCalls = 0;
+    const listServers = vi.fn(async () => ((serverCalls += 1) === 1 ? fail : { ok: true, value: QINGQIU }));
+    const listAnnouncements = vi.fn(async () => ((noticeCalls += 1) === 1 ? fail : { ok: true, value: WELCOME }));
+    setup({ listServers, listAnnouncements } as never);
+    const retries = await screen.findAllByRole("button", { name: t("loc.ui.common.retry") });
+    expect(retries).toHaveLength(2);
+    for (const b of retries) fireEvent.click(b);
+    await screen.findByText(ta("loc.notice.p2_welcome.title"));
+    await waitFor(() => expect(screen.getByRole("button", { name: new RegExp(ta("loc.ui.login.server_change"), "u") }).textContent).toContain(ta("loc.server.qingqiu.name")));
+    expect(listServers).toHaveBeenCalledTimes(2);
+    expect(listAnnouncements).toHaveBeenCalledTimes(2);
   });
 
   it("没填完账号密码：进入游戏是待填写态（保持外形只降亮度）；所选区服维护：真正禁用", () => {
-    const store = createAccountStore({ client: {} as unknown as AccountClient, now: () => 1000, newRequestId: () => "q" });
+    const store = createAccountStore({ client: { ...PORTAL } as unknown as AccountClient, now: () => 1000, newRequestId: () => "q" });
     const { unmount } = render(<LoginScreen store={store} telemetry={createBufferedTelemetry()} now={() => 5} />);
     expect(screen.getByRole("button", { name: t("loc.ui.login.submit_login") }).dataset["awaiting"]).toBe("true");
     unmount();
@@ -313,7 +344,7 @@ describe("登录页区服、公告与版本号", () => {
   it("所选区服在维护：进入游戏禁用并说明，点击不登录", async () => {
     let logins = 0;
     const servers: ServerListView = { view: "ready", servers: [{ id: "m", name: "维护区", status: "maintenance", recommended: false }] };
-    const client = { login: async () => { logins += 1; return okLogin; } } as unknown as AccountClient;
+    const client = { login: async () => { logins += 1; return okLogin; }, ...PORTAL } as unknown as AccountClient;
     const store = createAccountStore({ client, now: () => 1000, newRequestId: () => "q" });
     render(<LoginScreen store={store} telemetry={createBufferedTelemetry()} now={() => 5} servers={servers} />);
     fill("alice", PW);
@@ -325,7 +356,7 @@ describe("登录页区服、公告与版本号", () => {
   it("记住账号：登录成功后下次打开自动填入；取消勾选则清除", async () => {
     const data = new Map<string, string>();
     const storage = { getItem: (k: string) => data.get(k) ?? null, setItem: (k: string, v: string) => void data.set(k, v), removeItem: (k: string) => void data.delete(k) };
-    const client = { login: async () => okLogin } as unknown as AccountClient;
+    const client = { login: async () => okLogin, ...PORTAL } as unknown as AccountClient;
     const store = createAccountStore({ client, now: () => 1000, newRequestId: () => "q" });
     const view = render(<LoginScreen store={store} telemetry={createBufferedTelemetry()} now={() => 5} storage={storage} />);
     fireEvent.click(screen.getByRole("checkbox", { name: t("loc.ui.login.remember") }));
@@ -338,15 +369,17 @@ describe("登录页区服、公告与版本号", () => {
   });
 
   it("显示传入的版本号", () => {
-    const store = createAccountStore({ client: {} as unknown as AccountClient, now: () => 1000, newRequestId: () => "q" });
+    const store = createAccountStore({ client: { ...PORTAL } as unknown as AccountClient, now: () => 1000, newRequestId: () => "q" });
     render(<LoginScreen store={store} telemetry={createBufferedTelemetry()} now={() => 5} version="9.9.9" storage={null} />);
     expect(screen.getByText(t("loc.ui.login.version", { version: "9.9.9" }))).toBeTruthy();
   });
 });
 
 describe("登录页版式（概念图结构）", () => {
-  it("面板自上而下：账号、密码、记住账号、进入游戏、区服、公告", () => {
+  it("面板自上而下：账号、密码、记住账号、进入游戏、区服、公告", async () => {
     setup({});
+    // 区服行在 ListServers 到了以后才出现（P2-B18）
+    await screen.findByRole("button", { name: new RegExp(ta("loc.ui.login.server_change"), "u") });
     const order = [
       screen.getByLabelText(t("loc.ui.login.account")),
       screen.getByLabelText(t("loc.ui.login.password")),

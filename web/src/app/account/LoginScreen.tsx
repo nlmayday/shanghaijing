@@ -1,4 +1,4 @@
-import { ta } from "../../i18n/account";
+import { accountCopy, ta } from "../../i18n/account";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactElement } from "react";
 import { t } from "../../i18n";
 import type { AccountAction, AccountError, AccountStore } from "../../state/account";
@@ -7,13 +7,8 @@ import { Frame } from "../../ui";
 import { AccountBrand } from "./AccountBrand";
 import { AnnouncementBoard } from "./AnnouncementBoard";
 import { KeyArtBackdrop } from "./KeyArtBackdrop";
-import {
-  defaultServerId,
-  fakeAnnouncements,
-  fakeServers,
-  type AnnouncementListView,
-  type ServerListView,
-} from "./login-data";
+import { defaultServerId, type AnnouncementListView, type ServerListView } from "./login-data";
+import { toAnnouncementList, toServerList } from "./portal-views";
 import { browserStorage, clearRememberedAccount, readRememberedAccount, writeRememberedAccount, type KeyValueStorage } from "./remembered-account";
 import { ServerPicker } from "./ServerPicker";
 import { LoginForm, type AgreementView, type AuthMode, type LoginSubmit } from "./LoginForm";
@@ -80,13 +75,40 @@ function useAgreement(store: AccountStore, active: boolean): { readonly view: Ag
   return { view, reload: useCallback(() => setRound((n) => n + 1), []) };
 }
 
+type ListView = { readonly view: "loading" } | { readonly view: "error" } | { readonly view: "ready" };
+const LOADING = { view: "loading" } as const;
+const FAILED = { view: "error" } as const;
+
+/** 登录前就要的服务端列表（区服、公告，P2-B18）：打开时取一次，失败显示错误，重试再取。给了 fixed（样张、预览）就不取。 */
+function useRemoteList<R, V extends ListView>(fixed: V | undefined, load: () => Promise<R | null>, map: (r: R) => V): { readonly view: V | typeof LOADING | typeof FAILED; readonly reload: () => void } {
+  const [view, setView] = useState<V | typeof LOADING | typeof FAILED>(() => fixed ?? LOADING);
+  const [round, setRound] = useState(0);
+  const latest = useRef({ load, map });
+  latest.current = { load, map };
+  useEffect(() => {
+    if (fixed !== undefined) return undefined;
+    let live = true;
+    setView(LOADING);
+    void latest.current.load().then((r) => {
+      if (live) setView(r === null ? FAILED : latest.current.map(r));
+    });
+    return () => {
+      live = false;
+    };
+  }, [fixed, round]);
+  return { view, reload: useCallback(() => setRound((n) => n + 1), []) };
+}
+
 // UI-ACC-002：把登录表单接到账号状态层，并发界面埋点。
 export function LoginScreen(props: LoginScreenProps): ReactElement {
   const { store, telemetry, now, initialMode = "login", version = "dev", prefetch } = props;
   const storage = props.storage === undefined ? browserStorage() : props.storage;
-  const [servers] = useState<ServerListView>(() => props.servers ?? fakeServers());
-  const [announcements] = useState<AnnouncementListView>(() => props.announcements ?? fakeAnnouncements());
-  const [serverId, setServerId] = useState<string | null>(() => (servers.view === "ready" ? defaultServerId(servers.servers) : null));
+  const serverList = useRemoteList(props.servers, () => store.listServers(), (r) => toServerList(r, accountCopy));
+  const noticeList = useRemoteList(props.announcements, () => store.listAnnouncements(), (r) => toAnnouncementList(r, accountCopy, Date.now()));
+  const servers: ServerListView = serverList.view;
+  const announcements: AnnouncementListView = noticeList.view;
+  const [chosenServer, setServerId] = useState<string | null>(null);
+  const serverId = chosenServer ?? (servers.view === "ready" ? defaultServerId(servers.servers) : null);
   const [remembered] = useState(() => readRememberedAccount(storage));
   const state = useSyncExternalStore(store.subscribe, store.get);
   const [mode, setMode] = useState<AuthMode>(initialMode);
@@ -181,8 +203,8 @@ export function LoginScreen(props: LoginScreenProps): ReactElement {
             after={
               mode === "login" ? (
                 <>
-                  <ServerPicker view={servers} selectedId={serverId} disabled={pending} onSelect={setServerId} onRetry={() => undefined} />
-                  <AnnouncementBoard view={announcements} onRetry={() => undefined} />
+                  <ServerPicker view={servers} selectedId={serverId} disabled={pending} onSelect={setServerId} onRetry={serverList.reload} />
+                  <AnnouncementBoard view={announcements} onRetry={noticeList.reload} />
                 </>
               ) : null
             }

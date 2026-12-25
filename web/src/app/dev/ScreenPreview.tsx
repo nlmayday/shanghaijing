@@ -234,7 +234,13 @@ function screenOf(hash: string): ScreenId {
 function previewStore() {
   // 注册预览要显示协议行：给一份与开发服同形的占位协议（版本 1，正文键 loc.agreement.v1.body）。
   const registrationAgreement = async () => ({ ok: true, value: { agreementVersion: 1, documentKey: "loc.agreement.v1.body" } });
-  const client = { register: never, login: never, registrationAgreement } as unknown as AccountClient;
+  // 区服与公告（P2-B18）：与开发机配置同样的一个区服、一条欢迎公告。
+  const listServers = async () => ({ ok: true, value: { servers: [{ serverId: "server_qingqiu", nameKey: "loc.server.qingqiu.name", status: 4, recommended: true, characterCount: 0 }], characterCountsIncluded: false } });
+  const listAnnouncements = async () => ({
+    ok: true,
+    value: { announcements: [{ announcementId: "notice_p2_welcome", titleKey: "loc.notice.p2_welcome.title", title: "", bodyKey: "loc.notice.p2_welcome.body", body: "", publishedAtUnixMs: BigInt(Date.UTC(2026, 11, 25)), priority: 100, expiresAtUnixMs: 0n }] },
+  });
+  const client = { register: never, login: never, registrationAgreement, listServers, listAnnouncements } as unknown as AccountClient;
   const memory = new Map<string, string>();
   const storage = { getItem: (k: string) => memory.get(k) ?? null, setItem: (k: string, v: string) => void memory.set(k, v), removeItem: (k: string) => void memory.delete(k) };
   return createAccountStore({ client, now: () => 0, storage, newRequestId: () => "preview" });

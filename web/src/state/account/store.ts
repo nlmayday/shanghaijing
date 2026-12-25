@@ -1,4 +1,4 @@
-import type { CharacterDeleteView, CharacterLifecycle, CharacterSummary, SelectCharacterResponse } from "../../gen/shj/v1/account_pb";
+import type { CharacterDeleteView, CharacterLifecycle, CharacterSummary, ListAnnouncementsResponse, ListServersResponse, SelectCharacterResponse } from "../../gen/shj/v1/account_pb";
 import type { LifecycleCtx } from "./lifecycle-actions";
 
 /** 删除与恢复按需加载（只在选角屏用到）。 */
@@ -103,6 +103,9 @@ export interface AccountStore {
   register(accountName: string, password: string, agreementVersion: number): Promise<boolean>;
   /** 当前注册协议；取不到为 null。不进状态，注册页自己保存。 */
   registrationAgreement(): Promise<RegistrationAgreement | null>;
+  /** P2-B18：区服列表与公告的服务端视图；取不到为 null。不进状态，登录页自己保存。 */
+  listServers(): Promise<ListServersResponse | null>;
+  listAnnouncements(): Promise<ListAnnouncementsResponse | null>;
   login(accountName: string, password: string): Promise<boolean>;
   logout(): Promise<void>;
   /** 会话已在别处结束（被顶号、登录失效）：只在本地清空会话、角色列表与存储，不发请求。 */
@@ -282,6 +285,14 @@ export function createAccountStore(deps: AccountStoreDeps): AccountStore {
     },
     register: (name, password, agreementVersion) =>
       run("register", async () => applyResult("register", await deps.client.register(name, password, agreementVersion), () => undefined)),
+    listServers: async () => {
+      const r = await deps.client.listServers();
+      return r.ok ? r.value : null;
+    },
+    listAnnouncements: async () => {
+      const r = await deps.client.listAnnouncements();
+      return r.ok ? r.value : null;
+    },
     registrationAgreement: async () => {
       const r = await deps.client.registrationAgreement();
       return r.ok ? { version: r.value.agreementVersion, documentKey: r.value.documentKey } : null;

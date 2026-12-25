@@ -14,3 +14,9 @@ export type AccountCopyKey = keyof ZhCNAccount;
 export function ta<K extends AccountCopyKey>(key: K, ...args: ArgsFor<ZhCNAccount[K]>): string {
   return translator.t(key, ...args);
 }
+
+/** 服务端下发的文案键（区服名、配置公告，P2-B18）：查得到才显示，查不到由调用方回退，不显示键名。 */
+export const accountCopy = {
+  has: (key: string): boolean => translator.has(key),
+  lookup: (key: string): string => translator.lookup(key),
+};

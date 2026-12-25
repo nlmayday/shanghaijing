@@ -5,6 +5,8 @@ import type {
   DeleteCharacterResponse,
   GetCharacterDeleteViewResponse,
   GetRegistrationAgreementResponse,
+  ListAnnouncementsResponse,
+  ListServersResponse,
   ListCharacterLifecyclesResponse,
   ListCharactersResponse,
   LoginResponse,
@@ -23,6 +25,10 @@ import {
   ErrorReplySpec,
   GetRegistrationAgreementRequestSpec,
   GetRegistrationAgreementResponseSpec,
+  ListAnnouncementsRequestSpec,
+  ListAnnouncementsResponseSpec,
+  ListServersRequestSpec,
+  ListServersResponseSpec,
   ListCharactersRequestSpec,
   ListCharactersResponseSpec,
   LoginRequestSpec,
@@ -70,6 +76,10 @@ export interface AccountClient {
   register(accountName: string, password: string, agreementVersion: number): Promise<Result<RegisterResponse>>;
   /** P2-B18：当前注册协议（版本与正文文案键）；登录前可调。 */
   registrationAgreement(): Promise<Result<GetRegistrationAgreementResponse>>;
+  /** P2-B18：区服列表；带有效会话时服务端附角色数。 */
+  listServers(): Promise<Result<ListServersResponse>>;
+  /** P2-B18：登录页公告（服务端已按优先级、发布时间排好）。 */
+  listAnnouncements(): Promise<Result<ListAnnouncementsResponse>>;
   login(accountName: string, password: string): Promise<Result<LoginResponse>>;
   logout(): Promise<Result<LogoutResponse>>;
   listCharacters(): Promise<Result<ListCharactersResponse>>;
@@ -149,6 +159,8 @@ export function createAccountClient(deps: AccountClientDeps): AccountClient {
         agreementVersion,
       }, false),
     registrationAgreement: () => call("GetRegistrationAgreement", GetRegistrationAgreementRequestSpec, GetRegistrationAgreementResponseSpec, {}, false),
+    listServers: () => call("ListServers", ListServersRequestSpec, ListServersResponseSpec, {}, true),
+    listAnnouncements: () => call("ListAnnouncements", ListAnnouncementsRequestSpec, ListAnnouncementsResponseSpec, {}, false),
     login: (accountName, password) =>
       call("Login", LoginRequestSpec, LoginResponseSpec, {
         accountName,
