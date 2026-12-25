@@ -38,7 +38,7 @@ function entity(id: bigint, xMm: number, yMm: number, over: Over = {}): EntityAp
   });
 }
 
-function world(visible: readonly EntityAppearance[], self: { life?: LifeState; safe?: boolean; respawnableAt?: number; pointKey?: string; cultivation?: readonly [number, number]; cultivationFull?: boolean; recallReadyAt?: number; effects?: readonly { statusId: string; expiresAt: number }[] } = {}) {
+function world(visible: readonly EntityAppearance[], self: { life?: LifeState; safe?: boolean; respawnableAt?: number; pointKey?: string; cultivation?: readonly [number, number]; cultivationFull?: boolean; recallReadyAt?: number; combatUntil?: number; effects?: readonly { statusId: string; expiresAt: number }[] } = {}) {
   const store = createWorldStore(TEST_PARAMS);
   store.applyEnvelope(
     snapshotEnvelope(100, visible, {
@@ -58,6 +58,8 @@ function world(visible: readonly EntityAppearance[], self: { life?: LifeState; s
         mpMax: 50n,
         shieldTotal: 7n,
         inSafeZone: self.safe ?? false,
+        inCombat: self.combatUntil !== undefined,
+        leavesCombatAtUnixMs: BigInt(self.combatUntil ?? 0),
         respawnPointNameKey: self.pointKey ?? "",
         recallReadyAtUnixMs: BigInt(self.recallReadyAt ?? 0),
         effects: [
@@ -531,5 +533,17 @@ describe("预警与关键提示（UI-HUD-005）", () => {
   it("死亡时不提示", () => {
     const state = world([], { life: LifeState.RESPAWNABLE });
     expect(readHudView(state, null, { x: 0, y: 0 }, "ok", { ...base, danger: { kind: "area", remainingMs: 700 } }).danger).toBeNull();
+  });
+});
+
+// P2-S07f：战斗中给出剩余秒数（服务端脱战时刻减当前服务端时刻，向上取整，不小于 0）；不在战斗中不给。
+describe("readHudView：战斗状态", () => {
+  const extras = (now: number) => ({ link: { state: "ok" }, respawn: { phase: "idle" }, serverUnixMs: now }) as unknown as Parameters<typeof readHudView>[4];
+  it("战斗中：剩余秒数向上取整；时刻已过为 0", () => {
+    expect(readHudView(world([], { combatUntil: 10_000 }), null, AT, "ok", extras(4_200)).self?.combat).toEqual({ leavesInS: 6 });
+    expect(readHudView(world([], { combatUntil: 10_000 }), null, AT, "ok", extras(12_000)).self?.combat).toEqual({ leavesInS: 0 });
+  });
+  it("不在战斗中：没有 combat", () => {
+    expect(readHudView(world([]), null, AT, "ok", extras(4_200)).self?.combat).toBeUndefined();
   });
 });

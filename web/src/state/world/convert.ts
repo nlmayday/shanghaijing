@@ -89,6 +89,7 @@ export function selfFromProto(s: SelfState): SelfStatus {
     effects: s.effects,
     casting: s.casting ?? null,
     inCombat: s.inCombat,
+    leavesCombatAtUnixMs: Number(s.leavesCombatAtUnixMs),
     inSafeZone: s.inSafeZone,
     lastCorrection: null,
     skills: new Map(s.skills.map((d) => [d.skillId, d])),

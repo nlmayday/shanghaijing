@@ -156,6 +156,12 @@ function applyOne(state: WorldState, ev: WorldEvent, tick: number, atUnixMs: num
       );
     case "entityRespawned":
       return respawned(state, body.value, tick);
+    case "selfCombatState": {
+      // 私有事件（P2-S07f）：进入战斗、脱战时刻推后、脱战或死亡时各发一次。
+      if (state.self === null) return none(state);
+      const { inCombat, leavesCombatAtUnixMs } = body.value;
+      return none({ ...state, self: { ...state.self, inCombat, leavesCombatAtUnixMs: inCombat ? Number(leavesCombatAtUnixMs) : 0 } });
+    }
     case "selfSkillsChanged":
       return none(state.self ? { ...state, self: selfWithSkills(state.self, body.value) } : state);
     case "skillDamageSync":

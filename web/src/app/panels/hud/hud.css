@@ -1134,3 +1134,21 @@
   font-size: var(--fs-body);
   line-height: 1;
 }
+
+/* P2-S07f 战斗中标记：和安全区标识同一格（自身框右下），危险色描边；脱战后整格淡出（Gate 卸载前的淡出由 hud__slot 过渡负责）。 */
+.hud-combat {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  padding: 0 var(--sp-1);
+  border: var(--border-hairline) solid var(--c-danger);
+  border-radius: var(--r-md);
+  background: var(--c-scrim);
+  color: var(--c-danger);
+  font-size: var(--fs-hud-number);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

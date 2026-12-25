@@ -99,6 +99,8 @@ export interface SelfStatus {
   readonly effects: readonly EffectState[];
   readonly casting: CastStarted | null;
   readonly inCombat: boolean;
+  /** 预计脱战的服务端 Unix 毫秒（P2-S07f，绝对时间戳；不在战斗中为 0）。倒计时可能比脱战事件早到 0，以 inCombat 为准。 */
+  readonly leavesCombatAtUnixMs: number;
   readonly inSafeZone: boolean;
   readonly lastCorrection: PositionCorrectionState | null;
   /** 服务端下发的技能显示与指向数据，按技能 ID（DEC-2026-121、ISS-159）。 */

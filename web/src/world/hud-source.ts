@@ -133,7 +133,14 @@ function statusesOf(effects: readonly EffectState[]): readonly HudStatus[] {
   return orderStatuses([...byId].map(([statusId, stacks]) => ({ statusId, stacks })));
 }
 
-function selfOf(s: SelfStatus): HudSelf {
+/** 战斗中的剩余秒数：服务端时刻未知时按 0 算剩余（只显示“战斗中”）。 */
+function combatOf(s: SelfStatus, serverUnixMs: number | null): { combat?: { readonly leavesInS: number } } {
+  if (!s.inCombat) return {};
+  const left = serverUnixMs === null ? 0 : Math.max(0, Math.ceil((s.leavesCombatAtUnixMs - serverUnixMs) / 1000));
+  return { combat: { leavesInS: left } };
+}
+
+function selfOf(s: SelfStatus, serverUnixMs: number | null = null): HudSelf {
   return {
     name: s.name,
     classId: s.classId,
@@ -146,6 +153,7 @@ function selfOf(s: SelfStatus): HudSelf {
     alive: s.lifeState === LifeState.ALIVE,
     inSafeZone: s.inSafeZone,
     statuses: statusesOf(s.effects),
+    ...combatOf(s, serverUnixMs),
   };
 }
 
@@ -239,7 +247,7 @@ export function readHudView(state: WorldState, selected: bigint | null, self: Me
     return { phase: net === "down" ? "error" : "loading", self: null, target: null, net, selfPos, selfFacingMdeg: 0, dots: [], canCycle: false, link: ext.link, death: null, skillBar: EMPTY_SKILL_BAR, mapId: state.mapId, exp: null };
   }
   const picked = selected === null ? undefined : state.entities.get(selected);
-  const me = selfOf(state.self);
+  const me = selfOf(state.self, ext.serverUnixMs);
   // 朝向按整度取整：小地图箭头够用，也免得每帧细微变化都让 HUD 重绘。
   const death = deathOf(state.self, ext);
   const selfFacingMdeg = Math.round((self.facingMdeg ?? state.self.facingMdeg) / MDEG_PER_DEG) * MDEG_PER_DEG;

@@ -60,6 +60,8 @@ export interface HudSelf {
   readonly alive: boolean;
   readonly inSafeZone: boolean;
   readonly statuses: readonly HudStatus[];
+  /** 战斗中（P2-S07f）：离预计脱战还有几秒（向上取整，不小于 0）；不在战斗中不给。 */
+  readonly combat?: { readonly leavesInS: number };
 }
 
 export type HudTargetKind = "monster" | "player" | "dummy";

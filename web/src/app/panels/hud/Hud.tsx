@@ -123,7 +123,13 @@ function LeftColumn({ view, shows, icon, questTracker, onCycleTarget }: { readon
           <StatusIcons statuses={view.self?.statuses ?? []} icon={icon} />
         </div>
       </Gate>
-      <Gate on={shows("safe-zone") && view.self?.inSafeZone === true} id="safe-zone">
+      {/* 战斗中（P2-S07f）与安全区共用自身框右下这一格：战斗中优先（安全区里打不起来）。脱战后淡出。 */}
+      <Gate on={shows("self") && view.self?.combat !== undefined} id="safe-zone">
+        <div className="hud-combat" data-testid="hud-combat" role="status">
+          {view.self?.combat !== undefined && view.self.combat.leavesInS > 0 ? th("loc.ui.hud.combat", { seconds: view.self.combat.leavesInS }) : th("loc.ui.hud.combat_ending")}
+        </div>
+      </Gate>
+      <Gate on={shows("safe-zone") && view.self?.inSafeZone === true && view.self.combat === undefined} id="safe-zone">
         <div className="hud-safe" data-testid="hud-safe-zone">
           <span className="hud-safe__icon">{icon(HUD_ICONS.safeZone, th("loc.ui.hud.safe_zone"))}</span>
           <span>{th("loc.ui.hud.safe_zone")}</span>

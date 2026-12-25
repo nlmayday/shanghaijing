@@ -289,6 +289,21 @@ describe("安全区标识", () => {
   });
 });
 
+// P2-S07f（总指挥 2026-12-25）：头像框里显示“战斗中”和离脱战的秒数，脱战后消失；数据取服务端，不在客户端判断。
+describe("战斗中标记", () => {
+  it("战斗中显示“战斗中 · N 秒”；脱战后消失；战斗中不显示安全区标识", () => {
+    const h = show({ ...READY, self: { ...READY.self!, combat: { leavesInS: 4 } } });
+    const badge = screen.getByTestId("hud-combat");
+    expect(badge.textContent).toBe(th("loc.ui.hud.combat", { seconds: 4 }));
+    h.set({ ...READY, self: { ...READY.self!, combat: { leavesInS: 0 } } });
+    h.tick(100);
+    expect(screen.getByTestId("hud-combat").textContent).toBe(th("loc.ui.hud.combat_ending"));
+    h.set(READY);
+    h.tick(100);
+    expect(screen.queryByTestId("hud-combat")).toBeNull();
+  });
+});
+
 describe("控件：目标切换、设置、网络", () => {
   it("目标切换按钮点击调用回调", () => {
     const h = show(READY);

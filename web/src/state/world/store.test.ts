@@ -9,6 +9,7 @@ import {
   DamageDealtSchema,
   HealDoneSchema,
   SkillDamageSyncSchema,
+  SelfCombatStateSchema,
 } from "../../gen/shj/v1/world_combat_pb";
 import {
   CorrectionReason,
@@ -453,5 +454,19 @@ describe("快照前到达的增量", () => {
     expect(store.pendingUpdates()).toEqual({ buffered: 0, dropped: 0 });
     store.applyEnvelope(snapshotEnvelope(100, []), 10);
     expect(entered(store)).toEqual([]);
+  });
+});
+
+// P2-S07f：战斗状态与脱战时刻。快照给初值，私有事件 self_combat_state 更新；脱战时 in_combat=false、时刻 0。
+describe("战斗状态（P2-S07f）", () => {
+  it("快照与事件更新战斗状态和脱战时刻", () => {
+    const store = createWorldStore(TEST_PARAMS);
+    store.applyEnvelope(snapshotEnvelope(100, []), 0);
+    expect(store.get().self).toMatchObject({ inCombat: false, leavesCombatAtUnixMs: 0 });
+    const combat = (inCombat: boolean, at: number) => ({ event: { case: "selfCombatState" as const, value: create(SelfCombatStateSchema, { inCombat, leavesCombatAtUnixMs: BigInt(at) }) } });
+    store.applyEnvelope(updateEnvelope(101, { events: [combat(true, 1_008_000)] }), 50);
+    expect(store.get().self).toMatchObject({ inCombat: true, leavesCombatAtUnixMs: 1_008_000 });
+    store.applyEnvelope(updateEnvelope(102, { events: [combat(false, 0)] }), 100);
+    expect(store.get().self).toMatchObject({ inCombat: false, leavesCombatAtUnixMs: 0 });
   });
 });
