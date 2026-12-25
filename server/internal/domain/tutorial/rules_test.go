@@ -106,6 +106,26 @@ func TestThreeOptionalTutorials(t *testing.T) {
 	}
 }
 
+// The HUD highlight of a step is what it shows that the step before did
+// not (frontend playtest 2026-12-25): step 2 already shows the loot list
+// (its kills drop spirit stone), so step 3 (equip the weapon from the bag)
+// highlights only the bag button; later steps keep the bag.
+func TestForcedStepHUDHighlights(t *testing.T) {
+	r := rules(t)
+	f := r.Forced()
+	if got := r.HUDHighlights(f, 3); !slices.Equal(got, []string{"bag"}) {
+		t.Fatalf("step 3 HUD highlights %v, want [bag]", got)
+	}
+	if !slices.Contains(f.Steps[1].HUD, "loot") {
+		t.Fatalf("step 2 HUD %v has no loot list", f.Steps[1].HUD)
+	}
+	for _, s := range f.Steps[2:] {
+		if !slices.Contains(s.HUD, "bag") {
+			t.Errorf("step %s HUD %v has no bag", s.ID, s.HUD)
+		}
+	}
+}
+
 // 每步完成条件由服务端判定：事实要与本步的完成条件和目标都相符。
 func TestStepMatchesOnlyItsFact(t *testing.T) {
 	f := rules(t).Forced()

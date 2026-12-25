@@ -10,7 +10,8 @@
 # - 第 4 步“使用核心技能击败第二只怪”：技能至少命中 1 次并击杀，不要求技能完成尾刀；同样只计教学狐灵 m101_tut、指向同一标记
 #   （ISS-330：原计普通带 m101、m102，新角色在普通带会被打死，第二只怪也用教学狐灵）。
 # - 第 5 步“与引路人简短对话”：陆沉舟 npc_qh_01（03_content/09§2 MQ101），打开其服务菜单即完成（对话可立即跳过）。
-# hud_elements：各强制步默认放出 chat、exp（D.md 他方请求 2026-12-08），第 3 步放出 loot（2026-12-02）。
+# hud_elements：各强制步默认放出 chat、exp（D.md 他方请求 2026-12-08）。loot 在第 2 步放出（击杀掉灵石；原在第 3 步，2026-12-02），
+# 第 3 步新放出 bag（背包按钮），HUD 高亮取“本步有、上一步没有”的元素，所以第 3 步高亮背包（前端走查 2026-12-25）。
 # 可跳过教学各一步：精英预警判定“躲开一次重击”（P2 世界没有重击躲避事件源，ISS-329，可跳过、可重看）；属性比较判定一次物品对比；
 # 锁定判定一次锁定成功。trigger、completion、input_gate、recovery 的取值仍是草案码（ISS-223）。
 table: tutorial_steps
@@ -34,25 +35,25 @@ rows:
   telemetry_event: tutorial.forced.move}
 - {id: tut_forced_kill, display_name_key: loc.tutorial.tut_forced_kill.name, flow_id: tut_forced, order: 2, mode: FORCED,
   trigger: PREVIOUS_STEP_DONE, completion: LEGAL_KILL, input_gate: BASIC_ATTACK, title_key: loc.tutorial.tut_forced_kill.title,
-  hint_key: loc.tutorial.tut_forced_kill.hint, hud_elements: [self, self-status, target, skill-basic, net, settings, chat, exp],
+  hint_key: loc.tutorial.tut_forced_kill.hint, hud_elements: [self, self-status, target, skill-basic, loot, net, settings, chat, exp],
   highlights: [HUD, WORLD], map_id: w01, world_marker_ids: [lm_qh_tut_fox], target_monster_ids: [m101_tut], timeout_ms: null,
   recovery: RESPAWN_TARGET, telemetry_event: tutorial.forced.kill}
 - {id: tut_forced_equip, display_name_key: loc.tutorial.tut_forced_equip.name, flow_id: tut_forced, order: 3, mode: FORCED,
   trigger: PREVIOUS_STEP_DONE, completion: EQUIP_SUCCESS, input_gate: PICKUP_AND_BAG,
   title_key: loc.tutorial.tut_forced_equip.title, hint_key: loc.tutorial.tut_forced_equip.hint,
-  hud_elements: [self, self-status, target, skill-basic, loot, net, settings, chat, exp], highlights: [HUD, WORLD],
+  hud_elements: [self, self-status, target, skill-basic, loot, bag, net, settings, chat, exp], highlights: [HUD, WORLD],
   map_id: w01, world_marker_ids: [lm_qh_yi_rest], grant_bundle_id: bundle_tutorial_weapon, timeout_ms: null, recovery: TO_TUTORIAL_STAGING,
   telemetry_event: tutorial.forced.equip}
 - {id: tut_forced_skill, display_name_key: loc.tutorial.tut_forced_skill.name, flow_id: tut_forced, order: 4, mode: FORCED,
   trigger: PREVIOUS_STEP_DONE, completion: SKILL_HIT_AND_KILL, input_gate: SKILLS, title_key: loc.tutorial.tut_forced_skill.title,
   hint_key: loc.tutorial.tut_forced_skill.hint,
-  hud_elements: [self, self-status, target, target-cycle, skill-basic, skills, loot, net, settings, chat, exp],
+  hud_elements: [self, self-status, target, target-cycle, skill-basic, skills, loot, bag, net, settings, chat, exp],
   highlights: [HUD, WORLD], map_id: w01, world_marker_ids: [lm_qh_tut_fox], target_monster_ids: [m101_tut], timeout_ms: null,
   recovery: RESPAWN_TARGET, telemetry_event: tutorial.forced.skill}
 - {id: tut_forced_talk, display_name_key: loc.tutorial.tut_forced_talk.name, flow_id: tut_forced, order: 5, mode: FORCED,
   trigger: PREVIOUS_STEP_DONE, completion: SUBMIT_DIALOGUE, input_gate: DIALOGUE, title_key: loc.tutorial.tut_forced_talk.title,
   hint_key: loc.tutorial.tut_forced_talk.hint,
-  hud_elements: [self, self-status, target, target-cycle, skill-basic, skills, loot, quest-tracker, minimap, net, settings, chat, exp],
+  hud_elements: [self, self-status, target, target-cycle, skill-basic, skills, loot, bag, quest-tracker, minimap, net, settings, chat, exp],
   highlights: [HUD], npc_id: npc_qh_01, timeout_ms: null, recovery: RESUME_STEP,
   telemetry_event: tutorial.forced.talk}
 - {id: tut_elite_warning_dodge, display_name_key: loc.tutorial.tut_elite_warning_dodge.name, flow_id: tut_elite_warning, order: 1,
