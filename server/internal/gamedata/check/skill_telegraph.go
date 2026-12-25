@@ -22,9 +22,9 @@ var telegraphShapes = map[string]struct {
 	"line": {"RECT", []string{"length", "width"}},
 }
 
-// heavyTags are the skill row tags of a heavy ability: the hit-feel tag the
-// runtime reads (cast.HeavyTag) and the budget class heavy_burst.
-var heavyTags = []string{"feel.hit_heavy", "budget.heavy_burst"}
+// heavyTags are the skill row tags of a heavy ability, shared with the
+// runtime (gamedata.HeavyTags).
+var heavyTags = gamedata.HeavyTags
 
 // legacyTelegraph is the old VFX_… spelling that P1-F03 replaces.
 func legacyTelegraph(asset string) bool { return strings.HasPrefix(asset, "VFX_") }

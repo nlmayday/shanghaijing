@@ -94,6 +94,8 @@ type Casting struct {
 	Facing   uint32  // millidegrees
 	// Interruptible is the contract's interruptible flag for this cast.
 	Interruptible bool
+	// Heavy is the skill's HeavyCast (CastStarted.heavy).
+	Heavy bool
 	// TestMarked: the cast relies on a debug unlock or runs in a test
 	// range; its records carry the test mark (DEC-2026-106①).
 	TestMarked bool

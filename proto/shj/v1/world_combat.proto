@@ -118,6 +118,10 @@ message CastStarted {
   // 再加 recovery_ms。客户端按它对齐出手动作与命中帧，不自己累加。
   int64 commit_at_unix_ms = 12;
   int64 recovery_end_unix_ms = 13;
+  // 重型技能标记：技能标签带 feel.hit_heavy 或 budget.heavy_burst 时为 true，
+  // 与数据检查 CFG-X-SKILL-TELEGRAPH 认定的重型标签是同一份。客户端只用它
+  // 驱动 UI-HUD-005 屏幕中央提示（前端请求，总指挥 2026-12-25）。只增字段。
+  bool heavy = 14;
 }
 
 // 施法结束方式。

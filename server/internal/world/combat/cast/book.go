@@ -14,6 +14,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/nlmayday/shanghaijing/server/internal/gamedata"
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata/bind"
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
@@ -71,6 +72,8 @@ type Entry struct {
 	Effects []string
 	// Heavy: the row carries HeavyTag; its hits are heavy (P1-S07).
 	Heavy bool
+	// HeavyCast: the row carries any of gamedata.HeavyTags; CastStarted.heavy.
+	HeavyCast bool
 	// HitCoefficient and HitFlat are the row's own per-hit direct damage
 	// terms (coefficient_fp, flat_value) before the timeline contract folds
 	// field ticks and repeated strikes in: the single hit of the tooltip
@@ -239,12 +242,21 @@ func entryOf(c skill.Contract, row map[string]any) (*Entry, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Entry{Contract: c, Cancel: cancel, Telegraph: str(row["telegraph_asset"]), Display: d, Heavy: hasTag(row, HeavyTag), AI: ai}, nil
+	return &Entry{Contract: c, Cancel: cancel, Telegraph: str(row["telegraph_asset"]), Display: d, Heavy: hasTag(row, HeavyTag), HeavyCast: hasAnyTag(row, gamedata.HeavyTags), AI: ai}, nil
 }
 
 // HeavyTag is the skill row tag that makes its hits heavy (DamageDealt
 // hit_weight, P1-S07).
-const HeavyTag = "feel.hit_heavy"
+const HeavyTag = gamedata.HitHeavyTag
+
+func hasAnyTag(row map[string]any, tags []string) bool {
+	for _, t := range tags {
+		if hasTag(row, t) {
+			return true
+		}
+	}
+	return false
+}
 
 func hasTag(row map[string]any, tag string) bool {
 	tags, _ := row["tags"].([]any)

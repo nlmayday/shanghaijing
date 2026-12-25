@@ -985,6 +985,7 @@ F shj.v1.CastStarted 10 interruptible optional bool -
 F shj.v1.CastStarted 11 warning optional shj.v1.WarningShape -
 F shj.v1.CastStarted 12 commit_at_unix_ms optional int64 -
 F shj.v1.CastStarted 13 recovery_end_unix_ms optional int64 -
+F shj.v1.CastStarted 14 heavy optional bool -
 F shj.v1.CastStarted 2 caster_entity_id optional uint64 -
 F shj.v1.CastStarted 3 skill_id optional string -
 F shj.v1.CastStarted 4 cast_seq optional uint32 -
