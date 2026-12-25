@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { resolveEntityName } from "./overhead-label";
+import { MonsterRank } from "../../gen/shj/v1/world_pb";
+import { affixColor, entityNameParts, resolveEntityName } from "./overhead-label";
 
 const table: Readonly<Record<string, string>> = { "loc.monster.m101.name": "青丘狐灵", "loc.monster.dummy.name": "木桩", "loc.monster.affix.echo.name": "回响" };
 const copy = {
@@ -54,5 +55,26 @@ describe("异种词缀（P2-C24）：精英与稀有怪的名字前加词缀名"
 
   it("没有词缀（空串）照旧", () => {
     expect(resolveEntityName(monster({ affixNameKey: "" }), copy)).toBe("青丘狐灵");
+  });
+});
+
+// 总指挥 2026-12-26：词缀前缀用品阶色、怪物名保持原色，所以头顶名字要分成两段画。
+describe("头顶名字分段：词缀前缀与怪物名", () => {
+  it("有词缀文案：前缀带分隔点，怪物名单独一段", () => {
+    expect(entityNameParts(monster({ affixNameKey: "loc.monster.affix.echo.name" }), copy)).toEqual({ affix: "回响·", base: "青丘狐灵" });
+  });
+
+  it("没有词缀或词缀缺文案：前缀为空，不显示键名", () => {
+    expect(entityNameParts(monster(), copy)).toEqual({ affix: "", base: "青丘狐灵" });
+    expect(entityNameParts(monster({ affixNameKey: "loc.monster.affix.nope.name" }), copy)).toEqual({ affix: "", base: "青丘狐灵" });
+  });
+});
+
+describe("词缀前缀的颜色按品阶", () => {
+  it("稀有取稀有色，精英与其他取精英色", () => {
+    const colors = { rare: 1, elite: 2 };
+    expect(affixColor(MonsterRank.RARE, colors)).toBe(1);
+    expect(affixColor(MonsterRank.ELITE, colors)).toBe(2);
+    expect(affixColor(MonsterRank.NORMAL_MELEE, colors)).toBe(2);
   });
 });

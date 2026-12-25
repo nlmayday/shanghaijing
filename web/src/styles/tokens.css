@@ -387,6 +387,8 @@
   --world-safe: var(--risk-safe);
   --world-spawn: #8a7a3a;
   --world-elite: #c08a3e;
+  /* 稀有怪（异种）铭牌的词缀前缀色（P2-C24，总指挥 2026-12-26：稀有、精英前缀分色）；精英用 --world-elite。 */
+  --world-rare: #7fb2f0;
   --world-boss: var(--risk-di);
   --world-extract: #5fb8d0;
   --world-portal: #9a7ad8;

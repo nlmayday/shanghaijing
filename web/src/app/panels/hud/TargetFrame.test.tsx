@@ -26,3 +26,19 @@ describe("目标框：异种词缀标记", () => {
     expect(screen.queryByTestId("hud-target-variant")).toBeNull();
   });
 });
+
+// 总指挥 2026-12-26：词缀前缀用品阶色（稀有、精英分色，取 tokens），怪物名保持原色。
+describe("目标框：词缀前缀按品阶上色", () => {
+  it("前缀单独一段并标品阶，名字整体仍是“词缀名·怪物名”", () => {
+    render(<TargetFrame target={target("loc.monster.affix.rift.name")} icon={icon} />);
+    const affix = screen.getByTestId("hud-target-affix");
+    expect(affix.textContent).toBe(`${th("loc.monster.affix.rift.name")}·`);
+    expect(affix.getAttribute("data-rank")).toBe("rare");
+    expect(screen.getByTestId("hud-target-name").textContent?.startsWith(affix.textContent ?? "")).toBe(true);
+  });
+
+  it("没有词缀：没有前缀段", () => {
+    render(<TargetFrame target={target("")} icon={icon} />);
+    expect(screen.queryByTestId("hud-target-affix")).toBeNull();
+  });
+});

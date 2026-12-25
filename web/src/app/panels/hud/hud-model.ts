@@ -30,9 +30,14 @@ const reportedMonsters = new Set<string>();
 /** 怪物名取文案表 `loc.monster.<模板 ID>.name`；没有文案时显示模板 ID，并只上报一次。 */
 /** 目标名：怪物带异种词缀时为“词缀名·怪物名”（P2-C24）；词缀名没有文案时只显示怪物名。 */
 export function targetDisplayName(target: Pick<HudTarget, "kind" | "name" | "templateId" | "affixNameKey">): string {
-  const base = baseTargetName(target);
-  const affix = target.affixNameKey ?? "";
-  return affix !== "" && hasHudCopy(affix) ? `${lookupHudCopy(affix)}·${base}` : base;
+  const { affix, base } = targetNameParts(target);
+  return affix + base;
+}
+
+/** 目标名分两段：词缀前缀（含分隔点，按品阶色显示）与名字本身；词缀名没有文案时前缀为空。 */
+export function targetNameParts(target: Pick<HudTarget, "kind" | "name" | "templateId" | "affixNameKey">): { readonly affix: string; readonly base: string } {
+  const key = target.affixNameKey ?? "";
+  return { affix: key !== "" && hasHudCopy(key) ? `${lookupHudCopy(key)}·` : "", base: baseTargetName(target) };
 }
 
 function baseTargetName(target: Pick<HudTarget, "kind" | "name" | "templateId">): string {

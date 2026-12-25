@@ -4,7 +4,7 @@ import { isResourceId, type ResourceId } from "../../../assets/manifest";
 import { ArtImage } from "../../../ui/ArtImage";
 import { sectArt } from "../roster/sect-art";
 import { HudBar } from "./HudBar";
-import { targetDisplayName } from "./hud-model";
+import { targetDisplayName, targetNameParts } from "./hud-model";
 import type { HudIconRenderer, HudTarget } from "./hud-types";
 import { HUD_ART, HudArt } from "./HudArt";
 import { StatusIcons } from "./StatusIcons";
@@ -69,6 +69,7 @@ export function TargetFrame({
   }
   const relation = relationOf(target);
   const name = targetDisplayName(target);
+  const parts = targetNameParts(target);
   return (
     <div
       className="hud-target"
@@ -92,7 +93,12 @@ export function TargetFrame({
       <div className="hud-target__main">
         <div className="hud-target__head">
           <span className="hud-target__name" data-testid="hud-target-name">
-            {name}
+            {parts.affix !== "" ? (
+              <span className="hud-target__affix" data-testid="hud-target-affix" data-rank={target.rank ?? ""}>
+                {parts.affix}
+              </span>
+            ) : null}
+            {parts.base}
           </span>
           <VariantMark affixNameKey={target.affixNameKey ?? ""} />
           <span className="hud-target__rank" data-testid="hud-target-rank">

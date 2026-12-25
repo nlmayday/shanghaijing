@@ -269,4 +269,20 @@ describe("任务详情：置顶上移下移", () => {
     fireEvent.click(within(detail()).getByRole("button", { name: tq("loc.ui.quest.pin_down") }));
     expect(onMovePin).toHaveBeenLastCalledWith("m2", 1);
   });
+
+  // 总指挥 2026-12-26：到头的方向置灰（第一条不能上移，最后一条不能下移；只有一条时两个都灰）。
+  it("按置顶顺序到头置灰", () => {
+    const onMovePin = vi.fn();
+    const entries = [quest("m1", { type: "main", pinned: true }), quest("m2", { type: "main", pinned: true })];
+    open({ onPin: vi.fn(), onMovePin, pinOrder: ["m1", "m2"], log: { ...LOG, entries } });
+    const btn = (key: "loc.ui.quest.pin_up" | "loc.ui.quest.pin_down") => within(detail()).getByRole("button", { name: tq(key) });
+    pick("main", "m1");
+    expect(btn("loc.ui.quest.pin_up").getAttribute("aria-disabled")).toBe("true");
+    expect(btn("loc.ui.quest.pin_down").getAttribute("aria-disabled")).not.toBe("true");
+    pick("main", "m2");
+    expect(btn("loc.ui.quest.pin_up").getAttribute("aria-disabled")).not.toBe("true");
+    expect(btn("loc.ui.quest.pin_down").getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(btn("loc.ui.quest.pin_down"));
+    expect(onMovePin).not.toHaveBeenCalled();
+  });
 });

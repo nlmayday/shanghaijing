@@ -40,7 +40,7 @@ export function ConnectedQuestWindow({ session, log, pins, initial, inline, onCl
     session.dismiss(questPinSetSpec([]).key);
     void session.submit(questPinSetSpec(next));
   };
-  const pinProps = pins === undefined ? {} : { onPin: pin, onMovePin: move, pinPending: pinButton.state === "pending" || pinButton.state === "disabled", ...(pinButton.state === "error" ? { pinError: pinButton.errorText } : {}) };
+  const pinProps = pins === undefined ? {} : { onPin: pin, onMovePin: move, pinOrder: pins, pinPending: pinButton.state === "pending" || pinButton.state === "disabled", ...(pinButton.state === "error" ? { pinError: pinButton.errorText } : {}) };
   return (
     <QuestWindow
       {...pinProps}

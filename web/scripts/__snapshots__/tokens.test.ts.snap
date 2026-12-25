@@ -338,6 +338,7 @@ exports[`tokens 清单 > 清单快照 1`] = `
   "--world-player",
   "--world-portal",
   "--world-quest",
+  "--world-rare",
   "--world-ripple",
   "--world-safe",
   "--world-select",

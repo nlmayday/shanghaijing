@@ -38,8 +38,10 @@ export interface Actor {
   /** 绑定精灵分层（从下往上）；与当前相同则不动。 */
   /** 换分层；tints 与 ids 一一对应（数值颜色，null 或缺省不染）。 */
   setLayers(ids: readonly ResourceId[], tints?: readonly (number | null)[]): void;
-  /** 头顶名字与生命条；值没变不重画。hpMax 为 0 不画生命条。 */
-  setInfo(name: string, hp: number, hpMax: number): void;
+  /** 头顶名字与生命条；值没变不重画。hpMax 为 0 不画生命条。affix：名字前的词缀前缀与它的颜色（P2-C24，按品阶色）。 */
+  setInfo(name: string, hp: number, hpMax: number, affix?: OverheadAffix): void;
+  /** 头顶名字（含词缀前缀）的宽度（屏幕像素，未乘界面系数）：名字条避让按它判断重叠。 */
+  nameWidthPx(): number;
   /** 头顶名字与血条显示与否（P1-C19 防重叠，规则见 overhead-rule.ts）；身体不受影响。 */
   setOverheadVisible(visible: boolean): void;
   /** 头顶服务标记（服务 NPC，P2-C14）：名字上方的菱形；值没变不重画。 */
@@ -146,7 +148,12 @@ function drawServiceMark(palette: Palette): Graphics {
   return mark;
 }
 
-function makeOverhead(palette: Palette): { root: Container; bar: Graphics; name: Text } {
+export interface OverheadAffix {
+  readonly text: string;
+  readonly color: number;
+}
+
+function makeOverhead(palette: Palette): { root: Container; bar: Graphics; name: Text; affix: Text } {
   const root = new Container({ label: "overhead" });
   root.y = -BODY_HEIGHT_PX;
   const bar = new Graphics({ label: "hp-bar" });
@@ -154,8 +161,30 @@ function makeOverhead(palette: Palette): { root: Container; bar: Graphics; name:
   name.anchor.set(0.5, 1);
   bar.position.set(-config.hpBarWidthPx / 2, -config.overheadGapPx - config.hpBarHeightPx);
   name.position.set(0, -config.overheadGapPx * 2 - config.hpBarHeightPx);
-  root.addChild(bar, name);
-  return { root, bar, name };
+  const affix = new Text({ text: "", style: { fontSize: config.labelFontPx, fill: palette.elite, stroke: { color: palette.bg, width: LABEL_STROKE_PX } } });
+  affix.anchor.set(0, 1);
+  affix.position.set(0, name.position.y);
+  affix.visible = false;
+  root.addChild(bar, name, affix);
+  return { root, bar, name, affix };
+}
+
+/** 名字一段或两段：有词缀时词缀前缀（品阶色）与名字左右相接、整体居中；没有时名字居中。 */
+function layoutName(overhead: { readonly name: Text; readonly affix: Text }, name: string, affix: OverheadAffix | undefined): void {
+  overhead.name.text = name;
+  const text = affix?.text ?? "";
+  overhead.affix.visible = text !== "";
+  if (affix === undefined || text === "") {
+    overhead.name.anchor.set(0.5, 1);
+    overhead.name.x = 0;
+    return;
+  }
+  overhead.affix.text = text;
+  overhead.affix.style.fill = affix.color;
+  const total = overhead.affix.width + overhead.name.width;
+  overhead.affix.x = -total / 2;
+  overhead.name.anchor.set(0, 1);
+  overhead.name.x = -total / 2 + overhead.affix.width;
 }
 
 export function createActor(label: string, loader: AssetLoader<LoadedSprite>, palette: Palette, options: ActorOptions): Actor {
@@ -173,6 +202,8 @@ export function createActor(label: string, loader: AssetLoader<LoadedSprite>, pa
   let row = FACING_CAMERA_ROW;
   let whiteFilter: ColorMatrixFilter | null = null;
   let shownName = "";
+  let shownAffix = "";
+  let shownAffixColor = -1;
   let shownHp = -1;
   let shownMax = -1;
   let heightPx = BODY_HEIGHT_PX;
@@ -280,10 +311,14 @@ export function createActor(label: string, loader: AssetLoader<LoadedSprite>, pa
       overhead.root.y = -heightPx + lift;
     },
     overheadTopPx: () => heightPx - lift,
-    setInfo(name, hp, hpMax) {
-      if (name !== shownName) {
+    nameWidthPx: () => overhead.name.width + (overhead.affix.visible ? overhead.affix.width : 0),
+    setInfo(name, hp, hpMax, affix) {
+      const affixText = affix?.text ?? "";
+      if (name !== shownName || affixText !== shownAffix || (affix !== undefined && affix.color !== shownAffixColor)) {
         shownName = name;
-        overhead.name.text = name;
+        shownAffix = affixText;
+        shownAffixColor = affix?.color ?? -1;
+        layoutName(overhead, name, affix);
       }
       if (hp === shownHp && hpMax === shownMax) return;
       shownHp = hp;

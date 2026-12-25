@@ -86,6 +86,15 @@
 }
 
 /* 异种词缀标记（P2-C15）：精英色底的小签，前面一枚菱形，形状加颜色双重区分。 */
+/* 词缀前缀按品阶上色（总指挥 2026-12-26）：稀有、精英分色，与世界里头顶铭牌的前缀同色；怪物名保持原色。 */
+.hud-target__affix {
+  color: var(--world-elite);
+}
+
+.hud-target__affix[data-rank="rare"] {
+  color: var(--world-rare);
+}
+
 .hud-target__variant {
   display: inline-flex;
   align-items: center;

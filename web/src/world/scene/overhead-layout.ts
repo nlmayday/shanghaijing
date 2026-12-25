@@ -39,6 +39,8 @@ export interface PlateAnchor {
   readonly y: number;
   /** 越小越优先留在原位（选中目标 0、自己 1、其他 2）。 */
   readonly priority: number;
+  /** 名字实际宽度（屏幕像素，未乘界面系数）；比默认框宽时按它判断重叠（带词缀的名字更长）。 */
+  readonly widthPx?: number;
 }
 
 /**
@@ -46,13 +48,14 @@ export interface PlateAnchor {
  * 名字条按屏幕像素固定大小，世界像素里的尺寸乘界面系数 uiScale。返回每条的纵向偏移（世界像素，负为向上）。
  */
 export function staggerPlates(plates: readonly PlateAnchor[], uiScale: number): ReadonlyMap<bigint, number> {
-  const w = config.plateWidthPx * uiScale;
+  const widthOf = (p: PlateAnchor): number => Math.max(config.plateWidthPx, p.widthPx ?? 0) * uiScale;
   const h = config.plateHeightPx * uiScale;
   const placed: { left: number; right: number; top: number; bottom: number }[] = [];
   const out = new Map<bigint, number>();
   const hits = (left: number, right: number, top: number, bottom: number): boolean =>
     placed.some((p) => left < p.right && right > p.left && top < p.bottom && bottom > p.top);
   for (const p of [...plates].sort((a, b) => a.priority - b.priority)) {
+    const w = widthOf(p);
     const [left, right] = [p.x - w / 2, p.x + w / 2];
     let lift = 0;
     while (lift < config.plateMaxLift && hits(left, right, p.y - h - lift * h, p.y - lift * h)) lift += 1;

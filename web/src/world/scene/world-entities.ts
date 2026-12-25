@@ -33,7 +33,7 @@ import { layersFor, npcLookOf, PLAYER_LAYERS, type SpriteStatus } from "./appear
 import { facingScreenDir } from "./facing";
 import { hoverColorKey, markOf } from "./hover";
 import { drawHoverMark, drawSelectMark } from "./markers";
-import { resolveEntityName } from "./overhead-label";
+import { affixColor, entityNameParts } from "./overhead-label";
 import { createEntitySync } from "./entity-sync";
 import type { LimitFilter } from "./limit-filter";
 import type { Palette } from "./palette";
@@ -129,8 +129,7 @@ export interface WorldEntitiesDeps {
 const KIND: Readonly<Partial<Record<EntityKind, "player" | "dummy" | "npc">>> = { [EntityKind.PLAYER]: "player", [EntityKind.DUMMY]: "dummy", [EntityKind.NPC]: "npc" };
 const kindOf = (k: EntityKind): "player" | "monster" | "dummy" | "npc" => KIND[k] ?? "monster";
 
-const nameOf = (e: WorldEntity): string =>
-  resolveEntityName({ name: e.name, templateId: e.templateId, kind: kindOf(e.kind), npcId: e.npcId, affixNameKey: e.affixNameKey });
+const nameSourceOf = (e: WorldEntity) => ({ name: e.name, templateId: e.templateId, kind: kindOf(e.kind), npcId: e.npcId, affixNameKey: e.affixNameKey });
 
 const place = (node: Container, x: number, y: number): ScreenPt => {
   const p = worldToScreen({ x, y });
@@ -166,6 +165,11 @@ function landmarkFootprints(map: WhiteboxMap): Footprint[] {
 
 export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
   const { map, store, sortLayer, loader, palette } = deps;
+  /** 头顶名字：词缀前缀按品阶色单独一段（P2-C24），名字保持原色。 */
+  const setInfoOf = (actor: Actor, e: WorldEntity): void => {
+    const { affix, base } = entityNameParts(nameSourceOf(e));
+    actor.setInfo(base, e.hp, e.hpMax, affix === "" ? undefined : { text: affix, color: affixColor(e.rank, palette) });
+  };
   const landmarkFoot: Footprint[] = landmarkFootprints(map);
   const landmarkEntries: Entry[] = map.landmarks.map((lm) => {
     const node = drawLandmark(lm.heightM, palette);
@@ -232,7 +236,7 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
       anims.forget(e.id);
       v.layers = undefined;
       bindLayers(v, layersFor(e, statusOf), e.kind === EntityKind.NPC ? npcTints(e.npcId) : undefined);
-      v.actor.setInfo(nameOf(e), e.hp, e.hpMax);
+      setInfoOf(v.actor, e);
       // 服务 NPC 头顶带服务标记（P2-C14），一眼看出能点开服务。
       v.actor.setServiceMark(e.kind === EntityKind.NPC);
       // NPC 按服务端出生朝向站（w01 v3，facing_deg）；走动后按移动方向。
@@ -294,11 +298,11 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
       }
       const dir = screenDirOf(view, foot);
       if (e.kind === EntityKind.PLAYER) players.add(id);
-      view.actor.setInfo(nameOf(e), e.hp, e.hpMax);
+      setInfoOf(view.actor, e);
       const isPlayer = e.kind === EntityKind.PLAYER;
       const shown = overheadShown({ isPlayer, isSelf: false, isNpc: e.kind === EntityKind.NPC, selected: id === selected, hovered: id === hovered, hp: e.hp, hpMax: e.hpMax, dead: e.lifeState !== LifeState.ALIVE });
       view.actor.setOverheadVisible(shown);
-      if (shown) plates.push({ id, x: foot.sx, y: foot.sy - view.actor.heightPx, priority: id === selected ? PLATE_SELECTED : PLATE_OTHER, actor: view.actor });
+      if (shown) plates.push({ id, x: foot.sx, y: foot.sy - view.actor.heightPx, priority: id === selected ? PLATE_SELECTED : PLATE_OTHER, actor: view.actor, widthPx: view.actor.nameWidthPx() });
       if (e.kind === EntityKind.PLAYER) bindLayers(view, layersFor(e, statusOf));
       animate(id, view.actor, foot, e.lifeState === LifeState.ALIVE, e.moveState !== MoveState.IDLE ? dir : null, nowMs, e.speedMmS, runCycleFloorMs(kindOf(e.kind)));
       view.actor.node.alpha *= entityAlpha(e.kind);
@@ -320,7 +324,7 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
     const foot = place(selfActor.node, self.x, self.y);
     place(selfActor.ghost, self.x, self.y);
     selfActor.setInfo(me.name, me.hp, me.hpMax);
-    plates.push({ id: me.entityId, x: foot.sx, y: foot.sy - selfActor.heightPx, priority: PLATE_SELF, actor: selfActor });
+    plates.push({ id: me.entityId, x: foot.sx, y: foot.sy - selfActor.heightPx, priority: PLATE_SELF, actor: selfActor, widthPx: selfActor.nameWidthPx() });
     bindLayers(selfView, layersFor({ kind: EntityKind.PLAYER, templateId: "", classId: me.classId }, statusOf));
     animate(me.entityId, selfActor, foot, me.lifeState === LifeState.ALIVE, screenDirOf(selfView, foot), nowMs, me.effectiveMoveSpeedMmS, runCycleFloorMs("player"));
     selfActor.ghost.visible = needsOutline({ x: self.x, y: self.y, halfWidthPx: selfActor.halfWidthPx, heightPx: selfActor.heightPx }, landmarkFoot);

@@ -181,3 +181,25 @@ describe("伤害数字从名字条簇最上沿起跳", () => {
     expect(origin + floaterOffset(3).dy).toBeLessThan(origin + floaterOffset(1).dy);
   });
 });
+
+// 总指挥 2026-12-26：选中的目标名字（带词缀更长）不能被附近人物的名字与血条压住。
+describe("名字条避让的占位框", () => {
+  it("框的高度盖得住一行名字（含描边）加两道间隙与血条", () => {
+    const textPx = Math.ceil(config.labelFontPx * 1.3);
+    expect(config.plateHeightPx).toBeGreaterThanOrEqual(textPx + 2 * config.overheadGapPx + config.hpBarHeightPx);
+  });
+
+  it("名字比默认框宽时按实际宽度判断重叠：选中的留在原位，另一条往上错开", () => {
+    const wide = config.plateWidthPx + 60;
+    const dx = config.plateWidthPx + 10;
+    const lifts = staggerPlates(
+      [
+        { id: 1n, x: 0, y: 100, priority: 0, widthPx: wide },
+        { id: 2n, x: dx, y: 100, priority: 1, widthPx: wide },
+      ],
+      1,
+    );
+    expect(lifts.get(1n)).toBe(0);
+    expect(lifts.get(2n)).toBeLessThan(0);
+  });
+});
