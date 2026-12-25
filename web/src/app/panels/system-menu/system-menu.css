@@ -42,6 +42,13 @@
   width: 100%;
 }
 
+/* 没有后端的入口（UI-LOGOUT-001 注销账号）：禁用按钮下面一行“未开放”说明。 */
+.system-menu__unopened {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+
 .system-menu::before,
 .system-menu::after {
   content: "";

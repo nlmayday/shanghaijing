@@ -35,6 +35,8 @@ export const zhCNHud = {
   "loc.ui.hud.menu.switch_account": "切换账号",
   "loc.ui.hud.menu.settings": "设置",
   "loc.ui.hud.menu.exit": "退出游戏",
+  "loc.ui.hud.menu.delete_account": "注销账号",
+  "loc.ui.hud.menu.delete_account_unopened": "账号注销将在后续版本开放",
   "loc.ui.hud.menu.combat_confirm.title": "正在战斗中",
   "loc.ui.hud.menu.combat_confirm.body": "现在离开，角色会留在原地直到脱离战斗，期间仍可能受到攻击。确定离开吗？",
   "loc.ui.hud.menu.combat_confirm.ok": "仍要离开",

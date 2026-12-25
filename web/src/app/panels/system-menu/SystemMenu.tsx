@@ -3,6 +3,7 @@
 import { useState, type KeyboardEvent, type ReactElement } from "react";
 import { th } from "../../../i18n/hud";
 import { ConfirmDialog } from "../../../ui";
+import { Unopened } from "../../../ui/Unopened";
 import "./system-menu.css";
 
 export interface SystemMenuProps {
@@ -39,6 +40,13 @@ export function SystemMenu(props: SystemMenuProps): ReactElement {
           <MenuItem label={th("loc.ui.hud.menu.roster")} onPress={() => ask("roster")} />
           <MenuItem label={th("loc.ui.hud.menu.switch_account")} onPress={() => ask("switch_account")} />
           <MenuItem label={th("loc.ui.hud.menu.exit")} danger onPress={() => ask("exit")} />
+          {/* UI-LOGOUT-001 申请注销（30 日冷静期、资产摘要）没有后端：入口照样显示，禁用并标“未开放”。 */}
+          <div className="system-menu__unopened" data-testid="system-menu-delete-account">
+            <button type="button" className="ui-button ui-button--secondary system-menu__item" data-state="disabled" aria-disabled="true">
+              <span>{th("loc.ui.hud.menu.delete_account")}</span>
+            </button>
+            <Unopened text={th("loc.ui.hud.menu.delete_account_unopened")} />
+          </div>
         </div>
       </section>
       {confirming === null ? null : (

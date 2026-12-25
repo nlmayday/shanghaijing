@@ -66,3 +66,18 @@ describe("系统菜单", () => {
     expect(screen.getAllByRole("dialog")).toHaveLength(1);
   });
 });
+
+describe("UI-LOGOUT-001：申请注销账号没有后端，入口显示“未开放”", () => {
+  it("注销账号一项禁用，带未开放小标与说明；点了什么都不发生", () => {
+    const p = open();
+    const item = screen.getByTestId("system-menu-delete-account");
+    expect(item.textContent).toContain(th("loc.ui.hud.menu.delete_account"));
+    expect(item.textContent).toContain(t("loc.ui.common.unopened.tag"));
+    const button = within(item).getByRole("button");
+    expect(button.getAttribute("aria-disabled")).toBe("true");
+    fireEvent.click(button);
+    expect(p.onExit).not.toHaveBeenCalled();
+    expect(p.onSwitchAccount).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog", { name: th("loc.ui.hud.menu.combat_confirm.title") })).toBeNull();
+  });
+});
