@@ -6,7 +6,31 @@ import (
 	"testing"
 
 	"github.com/nlmayday/shanghaijing/server/internal/domain/quest"
+	"github.com/nlmayday/shanghaijing/server/internal/gamedata"
 )
+
+// limitsKey keeps the limits parameter set in a source: one row of key → value.
+const limitsKey = "param:" + quest.LimitsParamSet
+
+// ParamSet serves the limits parameter set from the limitsKey row.
+func (s source) ParamSet(id string) (gamedata.ParamSet, bool) {
+	rows := s["param:"+id]
+	if len(rows) == 0 {
+		return gamedata.ParamSet{}, false
+	}
+	ps := gamedata.ParamSet{ID: id, Params: map[string]gamedata.Param{}}
+	for k, v := range rows[0] {
+		ps.Params[k] = gamedata.Param{Type: "_count", Value: v}
+	}
+	return ps, true
+}
+
+// limits is the limits of 14 §3 as configured in data/config/quest/params.
+func limits() map[string]any {
+	return map[string]any{"cap.tutorial": int64(1), "cap.main": int64(1), "cap.side": int64(5),
+		"cap.weekly_region": int64(1), "cap.bounty": int64(3), "cap.trial": int64(1), "cap.guild": int64(2),
+		"cap.ranger": int64(2), "cap.manhunt": int64(1), "hud_pin_max": int64(8), "map_nav_max": int64(3)}
+}
 
 // source is a configuration with only the quest tables.
 type source map[string][]map[string]any
@@ -92,6 +116,7 @@ func testConfig() source {
 					"affects_outcome": false, "next_dialogue_id": nil}}, "skippable": true, "voice_key": nil},
 		},
 		quest.BundlesTable: {{"id": "rb_main", "content_version": int64(2)}},
+		limitsKey:          {limits()},
 	}
 }
 
@@ -188,5 +213,48 @@ func TestBindRulesRejectsBrokenReferences(t *testing.T) {
 	s[quest.QuestsTable] = append(s[quest.QuestsTable], questRow("q_bad", "SIDE", []string{"q_nowhere"}, "o_kill"))
 	if _, err := quest.BindRules(s); err == nil {
 		t.Error("unknown prerequisite bound")
+	}
+}
+
+func TestBindRulesReadsTheLimits(t *testing.T) {
+	r := bindTest(t, testConfig())
+	for typ, want := range map[string]int{"TUTORIAL": 1, "MAIN": 1, "SIDE": 5, "WEEKLY_REGION": 1, "BOUNTY": 3,
+		"TRIAL": 1, "GUILD": 2, "RANGER": 2, "MANHUNT": 1} {
+		if got, ok := r.AcceptCap(typ); !ok || got != want {
+			t.Errorf("cap of %s = %d, %v; want %d", typ, got, ok, want)
+		}
+	}
+	// World events do not take a place on the quest bar (14 §3): no cap.
+	if got, ok := r.AcceptCap("WORLD_EVENT"); ok {
+		t.Errorf("WORLD_EVENT has cap %d", got)
+	}
+	if r.HUDPinMax() != 8 || r.MapNavMax() != 3 {
+		t.Errorf("hud %d nav %d, want 8 and 3", r.HUDPinMax(), r.MapNavMax())
+	}
+}
+
+func TestBindRulesRejectsBrokenLimits(t *testing.T) {
+	for name, mutate := range map[string]func(map[string]any){
+		"no hud cap":   func(m map[string]any) { delete(m, "hud_pin_max") },
+		"no nav cap":   func(m map[string]any) { delete(m, "map_nav_max") },
+		"zero cap":     func(m map[string]any) { m["cap.side"] = int64(0) },
+		"unknown type": func(m map[string]any) { m["cap.dragon"] = int64(1) },
+		"zero hud":     func(m map[string]any) { m["hud_pin_max"] = int64(0) },
+		"stray key":    func(m map[string]any) { m["other"] = int64(1) },
+		"not a number": func(m map[string]any) { m["cap.side"] = "five" },
+		"fractional":   func(m map[string]any) { m["cap.side"] = 1.5 },
+	} {
+		s := testConfig()
+		l := limits()
+		mutate(l)
+		s[limitsKey] = []map[string]any{l}
+		if _, err := quest.BindRules(s); err == nil {
+			t.Errorf("%s: bound", name)
+		}
+	}
+	s := testConfig()
+	delete(s, limitsKey)
+	if _, err := quest.BindRules(s); err == nil {
+		t.Error("missing parameter set: bound")
 	}
 }

@@ -95,6 +95,11 @@ func (h handlers) accept(ctx context.Context, w *tx.Work) (tx.Outcome, error) {
 	if !CanMove(st, Active) {
 		return tx.Reject(pb.ErrorCode_ERROR_CODE_QUEST_NOT_AVAILABLE), nil
 	}
+	if full, err := h.atCap(ctx, w, q); err != nil {
+		return tx.Outcome{}, err
+	} else if full {
+		return tx.Reject(pb.ErrorCode_ERROR_CODE_QUEST_NOT_AVAILABLE), nil
+	}
 	in, err := h.insert(ctx, w, q)
 	if errors.Is(err, questdb.ErrLive) {
 		return tx.Reject(pb.ErrorCode_ERROR_CODE_QUEST_NOT_AVAILABLE), nil
@@ -111,6 +116,27 @@ func (h handlers) accept(ctx context.Context, w *tx.Work) (tx.Outcome, error) {
 		w.Emit(ev)
 	}
 	return tx.Success(nil), nil
+}
+
+// atCap reports whether the character already has as many quests of the
+// type in progress as 14 §3 allows (a COMPLETABLE one holds its place
+// until it is submitted).
+func (h handlers) atCap(ctx context.Context, w *tx.Work, q Quest) (bool, error) {
+	limit, ok := h.d.Rules.AcceptCap(q.Type)
+	if !ok {
+		return false, nil
+	}
+	live, err := questdb.Live(ctx, w.Tx, w.Cmd.Actor, true)
+	if err != nil {
+		return false, err
+	}
+	n := 0
+	for _, in := range live {
+		if in.QuestType == q.Type {
+			n++
+		}
+	}
+	return n >= limit, nil
 }
 
 // insert writes the instance and its frozen objectives.

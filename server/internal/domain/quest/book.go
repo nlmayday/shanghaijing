@@ -134,8 +134,14 @@ func (b *Book) read(ctx context.Context, q pgx.Tx, character int64) (Log, error)
 	}
 	out := Log{Version: v}
 	seen := map[Watch]bool{}
-	for i, in := range live {
-		tr, ws, err := r.track(in, objs[in.ID], i)
+	bar := 0
+	for _, in := range live {
+		order := 0
+		if _, onBar := r.AcceptCap(in.QuestType); onBar {
+			bar++
+			order = bar
+		}
+		tr, ws, err := r.track(in, objs[in.ID], order)
 		if err != nil {
 			return Log{}, err
 		}
@@ -156,12 +162,13 @@ func (b *Book) read(ctx context.Context, q pgx.Tx, character int64) (Log, error)
 }
 
 // track is one live instance as QuestTrack, with what it waits for. Every
-// in-progress quest is tracked, in acceptance order (the HUD cap of
-// DEC-2026-156① has no configuration key yet; the client shows the first
-// ones).
-func (r Rules) track(in questdb.Instance, objs []questdb.Objective, i int) (*pb.QuestTrack, []Watch, error) {
+// in-progress quest is in the log (unpinned ones keep their progress);
+// order is its place on the quest bar in acceptance order (1-based, 0 for
+// a type that takes no place on it) and only the first HUDPinMax places
+// are tracked (14 §3, ISS-325).
+func (r Rules) track(in questdb.Instance, objs []questdb.Objective, order int) (*pb.QuestTrack, []Watch, error) {
 	tr := &pb.QuestTrack{QuestId: in.QuestID, State: stateProto(State(in.State)), Kind: kindProto(in.QuestType),
-		TitleKey: in.TitleKey, Tracked: true, TrackOrder: uint32(i + 1)}
+		TitleKey: in.TitleKey, Tracked: order > 0 && order <= r.HUDPinMax(), TrackOrder: uint32(order)}
 	var ws []Watch
 	for _, o := range objs {
 		po := &pb.QuestObjective{ObjectiveId: o.ID, DescKey: o.DescKey, Current: o.Progress, Required: o.Target,

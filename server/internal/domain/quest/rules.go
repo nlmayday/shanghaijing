@@ -6,6 +6,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/nlmayday/shanghaijing/server/internal/gamedata"
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 )
 
@@ -15,7 +16,22 @@ const (
 	ObjectivesTable = "quest/objectives"
 	DialoguesTable  = "quest/dialogue_refs"
 	BundlesTable    = "quest/reward_bundles"
+	// LimitsParamSet holds the concurrent accept caps per quest type, the
+	// HUD pin cap and the map navigation cap (14 §3; quest/params).
+	LimitsParamSet = "QUEST-LIMITS-V1"
 )
+
+// Keys of the limits parameter set: "cap.<type>" is the most in-progress
+// quests of that quest type (quests.type lower-cased).
+const (
+	capPrefix = "cap."
+	keyHUDPin = "hud_pin_max"
+	keyMapNav = "map_nav_max"
+)
+
+// questTypes are the quest types of the schema (quests.type, 14 §3).
+var questTypes = []string{"TUTORIAL", "MAIN", "SIDE", "WEEKLY_REGION", "BOUNTY", "TRIAL", "WORLD_EVENT", "GUILD",
+	"RANGER", "MANHUNT"}
 
 // Objective types (objectives.event_type, 06_data/04 §9.1).
 const (
@@ -45,6 +61,7 @@ const maxScreens = 4
 // (*gamedata.Snapshot implements it).
 type Source interface {
 	ActiveRows(table string) []map[string]any
+	ParamSet(id string) (gamedata.ParamSet, bool)
 }
 
 // Spec is an objective's frozen target filter: exactly the fields its
@@ -97,6 +114,15 @@ type Rules struct {
 	quests    map[string]Quest
 	order     []string
 	dialogues map[string]dialogue
+	limits    limits
+}
+
+// limits are the bound caps of 14 §3. A type without a cap (world events,
+// which take no place on the quest bar) is unlimited and not pinned.
+type limits struct {
+	accept map[string]int
+	hudPin int
+	mapNav int
 }
 
 type dialogue struct {
@@ -115,7 +141,11 @@ type choice struct {
 // ("本阶段未实现"), as do references to objectives, prerequisites,
 // dialogues and reward bundles that are not configured.
 func BindRules(src Source) (Rules, error) {
-	r := Rules{quests: map[string]Quest{}, dialogues: bindDialogues(src)}
+	lim, err := bindLimits(src)
+	if err != nil {
+		return Rules{}, err
+	}
+	r := Rules{quests: map[string]Quest{}, dialogues: bindDialogues(src), limits: lim}
 	objs, err := bindObjectives(src, r)
 	if err != nil {
 		return Rules{}, err
@@ -141,6 +171,64 @@ func BindRules(src Source) (Rules, error) {
 	}
 	return r, nil
 }
+
+// bindLimits reads the limits parameter set; every value is a whole
+// number of at least one, every "cap." key names a quest type.
+func bindLimits(src Source) (limits, error) {
+	ps, ok := src.ParamSet(LimitsParamSet)
+	if !ok {
+		return limits{}, fmt.Errorf("quest: parameter set %s is not configured", LimitsParamSet)
+	}
+	l := limits{accept: map[string]int{}}
+	for k, p := range ps.Params {
+		n, ok := wholeNumber(p.Value)
+		if !ok || n < 1 {
+			return limits{}, fmt.Errorf("quest: %s: %s = %v, want a whole number of at least 1", LimitsParamSet, k, p.Value)
+		}
+		switch typ, isCap := strings.CutPrefix(k, capPrefix); {
+		case k == keyHUDPin:
+			l.hudPin = int(n)
+		case k == keyMapNav:
+			l.mapNav = int(n)
+		case isCap && slices.Contains(questTypes, strings.ToUpper(typ)):
+			l.accept[strings.ToUpper(typ)] = int(n)
+		default:
+			return limits{}, fmt.Errorf("quest: %s: unknown key %q", LimitsParamSet, k)
+		}
+	}
+	if l.hudPin == 0 || l.mapNav == 0 {
+		return limits{}, fmt.Errorf("quest: %s needs %s and %s", LimitsParamSet, keyHUDPin, keyMapNav)
+	}
+	return l, nil
+}
+
+func wholeNumber(v any) (int64, bool) {
+	switch n := v.(type) {
+	case int64:
+		return n, true
+	case int:
+		return int64(n), true
+	case uint64:
+		return int64(n), true
+	case float64:
+		return int64(n), n == float64(int64(n))
+	}
+	return 0, false
+}
+
+// AcceptCap is the most quests of the type a character can have in
+// progress; ok is false for a type without a cap.
+func (r Rules) AcceptCap(questType string) (int, bool) {
+	n, ok := r.limits.accept[questType]
+	return n, ok
+}
+
+// HUDPinMax is the most quests the quest bar pins (14 §3).
+func (r Rules) HUDPinMax() int { return r.limits.hudPin }
+
+// MapNavMax is the most navigation targets the map shows (14 §3). No
+// server behaviour consumes it yet (the client reads it later).
+func (r Rules) MapNavMax() int { return r.limits.mapNav }
 
 func bindDialogues(src Source) map[string]dialogue {
 	out := map[string]dialogue{}

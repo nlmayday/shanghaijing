@@ -97,14 +97,17 @@ type env struct {
 	npc string
 }
 
-func newEnv(t *testing.T) *env {
+func newEnv(t *testing.T) *env { return newEnvWith(t, testConfig()) }
+
+// newEnvWith is newEnv over the given configuration.
+func newEnvWith(t *testing.T, cfgSrc source) *env {
 	t.Helper()
 	f := persisttest.New(t)
 	reg, err := telemetry.DefaultRegistry()
 	if err != nil {
 		t.Fatal(err)
 	}
-	v := &env{f: f, ids: id.NewSequence(50_000), clk: clock.NewFake(t0), rules: bindTest(t, testConfig()),
+	v := &env{f: f, ids: id.NewSequence(50_000), clk: clock.NewFake(t0), rules: bindTest(t, cfgSrc),
 		events: &recorder{reg: reg}, npc: "npc_lu"}
 	v.seed(t)
 	treg := tx.NewRegistry()
