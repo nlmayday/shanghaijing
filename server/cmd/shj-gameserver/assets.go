@@ -113,6 +113,9 @@ func newAssetKernel(p *prepared, pool *pgxpool.Pool, clk clock.Clock, ids id.Gen
 	if err := registerRealm(k.registry, k.growth, p, accountdb.New(pool)); err != nil {
 		return nil, err
 	}
+	if err := registerGMNode(k.registry, k.growth, p, accountdb.New(pool)); err != nil {
+		return nil, err
+	}
 	late, err := k.setupQuests(p, pool, clk, ids, events, sl)
 	if err != nil {
 		return nil, err

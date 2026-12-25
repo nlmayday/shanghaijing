@@ -62,6 +62,9 @@ enum AssetOperation {
   ASSET_OPERATION_TUTORIAL_GRANT = 33;
   // 设置本角色的任务手动置顶顺序（P2-B13c，总指挥 2026-12-25），载荷 QuestPinSet；按角色存，request_id 按角色唯一。
   ASSET_OPERATION_QUEST_PIN_SET = 34;
+  // GM 为测试账号的角色设置境界节点（P2-S06b，总指挥 2026-12-25）：GM 调试接口 SetTestRealmNode 组装，
+  // 载荷 GmRealmNodeSet；只写节点与审计行，不动资产。只在 dev、test 装配。服务端内部命令，没有 AssetCommand.body。
+  ASSET_OPERATION_GM_SET_REALM_NODE = 35;
 }
 
 // 物品实例位置，照 05_technology/02 §3 全量列出（本阶段只用到其中一部分，其余后续阶段启用，

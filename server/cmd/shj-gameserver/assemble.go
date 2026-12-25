@@ -224,9 +224,13 @@ func (a *app) wire(st stores, ids id.Generator) error {
 	if err != nil {
 		return err
 	}
+	nodes, err := a.realmNodesFor(st.pool, a.world)
+	if err != nil {
+		return err
+	}
 	a.gm, err = gmapi.NewDebugServer(gmapi.DebugConfig{Token: a.p.s.gmKey, World: a.world, Telemetry: a.sink,
 		Clock: a.clk, Log: a.log, SessionIdle: gmSessionIdle, LogRetention: gmLogRetention, Disabled: a.p.gmDisabled,
-		Loops: a.world, Bots: botProvisionerFor(a.p.s.env, a.account), Grants: grants,
+		Loops: a.world, Bots: botProvisionerFor(a.p.s.env, a.account), Grants: grants, RealmNodes: nodes,
 		TestRename: testRenameFor(a.p.s.env, a.p.testRename, db, rs, a.p.accountCfg.Characters.Names)})
 	return err
 }

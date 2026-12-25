@@ -97,3 +97,32 @@ func TestGrowthJoinRefusedWithoutProgress(t *testing.T) {
 		t.Fatalf("join without the progress: %v, want UNAVAILABLE", err)
 	}
 }
+
+// P2-S06b: a GM realm node set outside the loop asks the world to reread
+// the character's progress (RefreshProgress); the online character moves
+// to the new node, down as well as up. A character in no map is
+// WORLD_NOT_IN_MAP (it reads the node on its next join).
+func TestRefreshProgressMovesAnOnlineCharacter(t *testing.T) {
+	f := &fakeGrowth{p: port.Progress{Version: 3, Node: 4, Required: 3500}}
+	r := travelHarnessDeps(t, nil, func(d *Deps) { d.Growth = f })
+	for _, want := range []port.Progress{{Version: 4, Node: 2, Required: 1500}, {Version: 5, Node: 3, Required: 2000}} {
+		f.set(want)
+		if err := r.s.RefreshProgress(9); err != nil {
+			t.Fatal(err)
+		}
+		moved := false
+		for range 50 {
+			r.settle(1)
+			if e, _ := r.playerOn(cityMap, 9); e.Skills.Node == want.Node && e.Skills.Progress.Version == want.Version {
+				moved = true
+				break
+			}
+		}
+		if !moved {
+			t.Fatalf("refresh to node %d version %d did not reach the loop", want.Node, want.Version)
+		}
+	}
+	if err := r.s.RefreshProgress(777); port.CodeOf(err) != pb.ErrorCode_ERROR_CODE_WORLD_NOT_IN_MAP {
+		t.Fatalf("character in no map: %v, want WORLD_NOT_IN_MAP", err)
+	}
+}

@@ -54,6 +54,8 @@ service GmDebugService {
   rpc ProvisionBotAccounts(ProvisionBotAccountsRequest) returns (ProvisionBotAccountsResponse);
   // 给测试账号的角色发堆叠物品与装备（P2-S06；来源分类 TEST，走资产内核正式命令）。
   rpc GrantTestItems(GrantTestItemsRequest) returns (GrantTestItemsResponse);
+  // 为测试账号的角色设置境界节点（P2-S06b，总指挥 2026-12-25；走资产内核正式命令，不发资产；只在 dev、test 装配）。
+  rpc SetTestRealmNode(SetTestRealmNodeRequest) returns (SetTestRealmNodeResponse);
 }
 
 // GM 命令的目标实体：在线角色按稳定角色 ID 找，怪物与木桩按地图实例加实体 ID 找。
@@ -417,4 +419,40 @@ message GrantTestItemsResponse {
   AssetCommandResult result = 1;
   // true：角色在线，已投递视图刷新；false：角色不在地图里，下次进图时读到新视图。
   bool view_refreshed = 2;
+}
+
+// GM 页面或冒烟脚本 → 服务端（HTTP）：把一个角色的境界节点直接设为 node（P2-S06b，总指挥 2026-12-25），
+// 用来在开发机冒烟第一章的节点门槛，不必刷怪。
+// 只能设测试账号（accounts.is_test，P2-B17）的角色，否则 GM_NOT_TEST_ACCOUNT，状态不变。
+// node 取 1 到配置（realm/realm_nodes）的最后一个节点，越界为 GM_VALUE_OUT_OF_RANGE，状态不变。
+// 允许降低节点（重测门槛的拒绝分支用）。
+// 走资产内核的正式命令 ASSET_OPERATION_GM_SET_REALM_NODE，在角色锁下一个事务：节点设为 node、当前节点内修为清零、
+// 写一行审计（操作者、时刻、角色、节点从几到几）。不发突破奖励（不加背包与仓库容量）、不记到达、
+// 不写修为流水、不改钱包与背包、不写资产账本。
+// request_id 按 (character_id, request_id) 幂等：重发返回原结果（含原来的 from_node、to_node），
+// 同一 request_id 换内容（节点或操作者不同）为 REQUEST_ID_REUSED。
+message SetTestRealmNodeRequest {
+  string character_id = 1;
+  string request_id = 2;
+  // 目标节点（realm/realm_nodes 的 node_id）。
+  uint32 node = 3;
+}
+
+// 服务端 → 调用方（HTTP）：成功时的资产命令结果与节点变化。
+// 拒绝与失败以 HTTP 4xx/5xx 加 ErrorReply 返回，错误码即资产结果的错误码。
+message SetTestRealmNodeResponse {
+  AssetCommandResult result = 1;
+  // 本命令执行前的节点（重发时为第一次执行时的值）。
+  uint32 from_node = 2;
+  uint32 to_node = 3;
+  // true：角色在地图里，已通知世界重读成长进度（玩家马上收到 RealmNodeChanged）；
+  // false：角色不在地图里，下次进入世界时按新节点进入。
+  bool progress_refreshed = 4;
+}
+
+// 服务端内部命令 ASSET_OPERATION_GM_SET_REALM_NODE 的载荷（P2-S06b），不装在 AssetCommand.body 里，
+// 客户端不能发。operator 是 GM 请求头里的操作者，写进审计行，也算进 request_id 的内容哈希。
+message GmRealmNodeSet {
+  uint32 node = 1;
+  string operator = 2;
 }

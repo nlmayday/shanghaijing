@@ -41,6 +41,9 @@ type chapterRig struct {
 	acct  int64
 	seq   int
 	death int64
+	// setNode, when set, raises the realm node instead of the direct
+	// write (P2-S06b: the GM command).
+	setNode func(n int)
 }
 
 func newChapterRig(t *testing.T) *chapterRig {
@@ -155,6 +158,10 @@ func (r *chapterRig) kill(monster string) {
 // node writes the character's realm node (what REALM_BREAKTHROUGH raises).
 func (r *chapterRig) node(n int) {
 	r.t.Helper()
+	if r.setNode != nil {
+		r.setNode(n)
+		return
+	}
 	if _, err := r.f.Pool.Exec(context.Background(), `INSERT INTO character_progress (character_id, realm_node, updated_at)
 		VALUES ($1, $2, $3) ON CONFLICT (character_id) DO UPDATE SET realm_node = EXCLUDED.realm_node,
 		updated_at = EXCLUDED.updated_at`, r.char, n, r.clk.Now()); err != nil {

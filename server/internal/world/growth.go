@@ -47,6 +47,22 @@ func (s *Service) joinProgress(ctx context.Context, c port.CharacterID, a *scene
 	return nil
 }
 
+// RefreshProgress rereads character c's progress after a growth change
+// committed outside any map loop (P2-S06b: the GM realm node set) and
+// hands it to the loop c is on, like a committed breakthrough. It never
+// blocks: a character in no map is WORLD_NOT_IN_MAP (it reads the node on
+// its next join); a lost notice changes no facts.
+func (s *Service) RefreshProgress(c port.CharacterID) error {
+	s.mu.Lock()
+	p := s.present[c]
+	s.mu.Unlock()
+	if p == nil || p.in == nil {
+		return port.Errorf(pb.ErrorCode_ERROR_CODE_WORLD_NOT_IN_MAP, "character %d is in no map", c)
+	}
+	s.reloadProgress(c, scene.GrowthCause{})
+	return nil
+}
+
 // reloadProgress reads character c's progress after a committed growth
 // change, on its own goroutine, and hands it to the loop c is on now. A
 // failed read or a character in no map changes nothing; the next change

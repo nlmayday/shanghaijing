@@ -216,12 +216,13 @@
 - [ ] **P2-S06b GM 调试命令：为测试账号设置境界节点**（S；依赖 P2-S06、P2-B17、P2-S07e；总指挥 2026-12-25）
   - 依据：P2-S07e 合入说明（第一章节点门槛 1,1,2,2,3,4，开发机冒烟无法调境界）；DEC-2026-151①（测试账号）；`gmapi/README.md` 现有 GM 鉴权
   - 测试先行：
-    - [ ] 只认 `is_test` 账号的角色，非测试账号一律拒绝（错误码），状态不变
-    - [ ] 走正式的状态命令，带 request_id 幂等：同 request_id 重发返回原结果，不同内容回 REQUEST_ID_REUSED
-    - [ ] 写审计日志：调用者、时刻、角色、节点从几到几
-    - [ ] 不发任何资产：不补突破奖励、不改钱包与背包、不写资产账本
-    - [ ] 鉴权照现有 GM 接口，口令不进代码与配置
+    - [x] 只认 `is_test` 账号的角色，非测试账号一律拒绝（错误码），状态不变
+    - [x] 走正式的状态命令，带 request_id 幂等：同 request_id 重发返回原结果，不同内容回 REQUEST_ID_REUSED
+    - [x] 写审计日志：调用者、时刻、角色、节点从几到几
+    - [x] 不发任何资产：不补突破奖励、不改钱包与背包、不写资产账本
+    - [x] 鉴权照现有 GM 接口，口令不进代码与配置
   - 完成标准：测试通过；后端用测试新号在开发机走完第一章冒烟
+  - 合入说明（2026-12-25，s/P2-S06b）：测试已通过，开发机冒烟待部署后由后端走一遍。GM 调试接口 `POST /shj.v1.GmDebugService/SetTestRealmNode`（`{"characterId","requestId","node"}`，鉴权同其他 GM 命令），用法见 `server/internal/gmapi/README.md`。协议只增：`GmDebugService.SetTestRealmNode`、`SetTestRealmNodeRequest{character_id, request_id, node}`、`SetTestRealmNodeResponse{result, from_node, to_node, progress_refreshed}`、服务端内部载荷 `GmRealmNodeSet{node, operator}`、`AssetOperation.ASSET_OPERATION_GM_SET_REALM_NODE = 35`。资产命令在 `domain/realm`（角色锁、一个事务；节点设为目标、节点内修为清零；允许降低；节点范围取 `realm/realm_nodes`）。迁移 00049 `gm_realm_node_sets` 审计表（只追加）并放宽两张请求结果表的 operation 取值（`persist/README.md`§8.16）。在线角色经 `world.Service.RefreshProgress` 立即收到新节点，离线角色下次进入按新节点。
 
 - [ ] **P2-S07f 协议增量：本人战斗状态与脱战时刻；任务目标的交互点与目标位置**（S；依赖 P2-S01；总指挥 2026-12-25，教学第 3 步“先脱战再穿戴”要求玩家看得到何时脱战）
   - 依据：P2-B15 第 3 步（战斗中不能换装，`pk/scene_rules` equip_change_in_combat）；总指挥 2026-12-25 选 A 并要求 HUD 显示战斗中与脱战倒计时

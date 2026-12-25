@@ -35,6 +35,7 @@ E shj.v1.AssetOperation 31 ASSET_OPERATION_STARTER_GRANT
 E shj.v1.AssetOperation 32 ASSET_OPERATION_HOTBAR_WRITE
 E shj.v1.AssetOperation 33 ASSET_OPERATION_TUTORIAL_GRANT
 E shj.v1.AssetOperation 34 ASSET_OPERATION_QUEST_PIN_SET
+E shj.v1.AssetOperation 35 ASSET_OPERATION_GM_SET_REALM_NODE
 E shj.v1.AssetOperation 4 ASSET_OPERATION_STACK_MERGE
 E shj.v1.AssetOperation 5 ASSET_OPERATION_CONTAINER_SORT
 E shj.v1.AssetOperation 6 ASSET_OPERATION_ITEM_LOCK
@@ -1452,6 +1453,8 @@ F shj.v1.GetSettlementDetailsResponse 1 details repeated shj.v1.SettlementDetail
 F shj.v1.GetSettlementDetailsResponse 2 latest_settlement_id optional uint64 -
 F shj.v1.GmEntityInInstance 1 map_instance_id optional string -
 F shj.v1.GmEntityInInstance 2 entity_id optional uint64 -
+F shj.v1.GmRealmNodeSet 1 node optional uint32 -
+F shj.v1.GmRealmNodeSet 2 operator optional string -
 F shj.v1.GmTarget 1 character_id optional string target
 F shj.v1.GmTarget 2 entity optional shj.v1.GmEntityInInstance target
 F shj.v1.GrantAffixSpec 1 affix_id optional string -
@@ -2021,6 +2024,13 @@ F shj.v1.SetSpawnTuningRequest 4 respawn_scale_ratio_fp optional uint32 -
 F shj.v1.SetSpawnTuningResponse 1 pool_id optional string -
 F shj.v1.SetSpawnTuningResponse 2 alive_limit optional uint32 -
 F shj.v1.SetSpawnTuningResponse 3 respawn_scale_ratio_fp optional uint32 -
+F shj.v1.SetTestRealmNodeRequest 1 character_id optional string -
+F shj.v1.SetTestRealmNodeRequest 2 request_id optional string -
+F shj.v1.SetTestRealmNodeRequest 3 node optional uint32 -
+F shj.v1.SetTestRealmNodeResponse 1 result optional shj.v1.AssetCommandResult -
+F shj.v1.SetTestRealmNodeResponse 2 from_node optional uint32 -
+F shj.v1.SetTestRealmNodeResponse 3 to_node optional uint32 -
+F shj.v1.SetTestRealmNodeResponse 4 progress_refreshed optional bool -
 F shj.v1.SettingValue 1 key optional string -
 F shj.v1.SettingValue 2 bool_value optional bool value
 F shj.v1.SettingValue 3 int_value optional int64 value
@@ -2644,6 +2654,7 @@ T shj.v1.GetJobResponse gm_calc.proto
 T shj.v1.GetSettlementDetailsRequest world_range.proto
 T shj.v1.GetSettlementDetailsResponse world_range.proto
 T shj.v1.GmEntityInInstance gm.proto
+T shj.v1.GmRealmNodeSet gm.proto
 T shj.v1.GmTarget gm.proto
 T shj.v1.GrantAffixSpec gm.proto
 T shj.v1.GrantEquipmentSpec gm.proto
@@ -2829,6 +2840,8 @@ T shj.v1.SetRangeTimeRequest world_range.proto
 T shj.v1.SetRangeTimeResponse world_range.proto
 T shj.v1.SetSpawnTuningRequest gm.proto
 T shj.v1.SetSpawnTuningResponse gm.proto
+T shj.v1.SetTestRealmNodeRequest gm.proto
+T shj.v1.SetTestRealmNodeResponse gm.proto
 T shj.v1.SettingValue asset_types.proto
 T shj.v1.SettingsView asset.proto
 T shj.v1.SettingsWrite asset_commands.proto

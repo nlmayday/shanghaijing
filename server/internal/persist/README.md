@@ -728,3 +728,11 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 - 回填：00044 把 `character_world_state.map_id` 与 `landmark_discoveries.map_id` 写进本表（时间取已知最早时间）；之后已有角色第一次登录时当前地图再写一次（幂等）。
 - 默认已发现（ISS-321 补充裁决）：出生图（`NEW-CHARACTER-SPAWN-V1` 的 `new_character_spawn.map_id`，w01）与主城（同一参数集选填的 `hub_map_id`，town01）对每个角色都算已发现。世界每次进入世界时把快照里带上它们，并把读回结果里缺的默认图与当前地图一起写入。
 - 第二次回填（00045）：只插入缺的行（`ON CONFLICT DO NOTHING`，可重复执行）。每个角色补 w01、town01（时间取建角时间，取值与落地时的配置一致）；再补库里能证明进过的地图：存档地图、已激活界碑所在地图、`character_map_arrivals`（被补偿回滚的到达除外）、`character_relocations` 的目的图（作废的、被补偿回滚的除外）与出发图（补偿事务除外）、本人归属的 `kill_settlements`。`test_` 开头的试验场地图不写。
+
+### 8.16 GM 设置测试角色境界节点（00049，P2-S06b，总指挥 2026-12-25）
+
+资产命令 `GM_SET_REALM_NODE`（服务端内部命令，载荷 `GmRealmNodeSet`，只在 dev、test 装配）由 `domain/realm` 的 `RegisterGMNode` 处理，SQL 在 `persist/progressdb`。在角色锁下一个事务：`character_progress` 的节点设为目标、当前节点内修为清零、`version` 加一；同一事务写一行 `gm_realm_node_sets`。00049 同时把 `GM_SET_REALM_NODE` 加进两张请求结果表的 operation 取值。
+
+`gm_realm_node_sets`：主键 `(character_id, request_id)`；`account_id`、`operator`（GM 请求头的操作者）、`node_from`、`node_to`、`config_hash`、`set_at`（`platform/clock`）。只追加。重发时服务端读本行给出原来的节点从、到。
+
+不写 `cultivation_entries`、`node_reached`、`breakthrough_bonus_applied`，不加容器容量，不动钱包、物品与账本。因此被 GM 设过节点的测试角色，修为流水之和不再等于按节点算出的持有修为（`realm.Reconcile`）；对账时以本表为准跳过这些角色（它们都属于 `is_test` 账号）。

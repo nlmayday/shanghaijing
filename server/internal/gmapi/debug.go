@@ -94,6 +94,9 @@ type DebugConfig struct {
 	// TestRename, when set, enables RenameTestCharacters (dev and test
 	// assemblies only, like Bots).
 	TestRename *TestRenameConfig
+	// RealmNodes, when set, enables SetTestRealmNode (P2-S06b; dev and
+	// test assemblies only, like Grants).
+	RealmNodes RealmNodeSetter
 }
 
 func (c DebugConfig) check() error {
@@ -108,6 +111,8 @@ func (c DebugConfig) check() error {
 		return errors.New("gmapi: bot provisioning is for dev and test only and cannot be assembled with GM debug disabled")
 	case c.Grants != nil && c.Disabled:
 		return errors.New("gmapi: test item grants are for dev and test only and cannot be assembled with GM debug disabled")
+	case c.RealmNodes != nil && c.Disabled:
+		return errors.New("gmapi: test realm node sets are for dev and test only and cannot be assembled with GM debug disabled")
 	case c.TestRename != nil && c.Disabled:
 		return errors.New("gmapi: test character rename is for dev and test only and cannot be assembled with GM debug disabled")
 	case c.TestRename != nil:

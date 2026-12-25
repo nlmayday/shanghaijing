@@ -11,6 +11,7 @@ GM 与运营接口、数值工作台计算接口。
 | `debug*.go` | GM 调试接口第一版（P1-D07，`gm.proto` 的 GmDebugService） |
 | `grant.go` | `GrantTestItems` 的形状校验与 `ItemGranter` 接口（P2-S06；实现在 `domain/gmgrant`，由游戏服装配） |
 | `testrename*.go` | 测试角色改名 RenameTestCharacters（总指挥 2026-12-08） |
+| `realmnode.go` | 为测试账号的角色设置境界节点 SetTestRealmNode 的形状校验与 `RealmNodeSetter` 接口（P2-S06b；实现在 `domain/realm`，由游戏服装配） |
 
 ## GM 调试接口（P1-D07）
 
@@ -32,5 +33,27 @@ GM 与运营接口、数值工作台计算接口。
 - 请求 `{"execute":false}` 或空体为演练，返回清单与 `plan_hash`；`{"execute":true,"plan_hash":"<演练返回的哈希>"}` 执行，哈希与当前清单不符回 409。在线角色（Redis 租约）标 `SKIPPED_ONLINE` 跳过，执行时逐个再查一次。
 - 每个角色一个事务（`accountdb.RenameTestCharacter`）：改 `characters.display_name`、删掉旧名行（旧名立即释放）、插入新名行；新名被占即整笔回滚。
 - 审计：每次调用一条 `ops.action.executed`（target 写模式、确认哈希与计数，before_hash 为当前清单哈希，执行时 after_hash 为执行后清单哈希）；每改一个角色再写一条（target 写角色、账号、旧名、新名）。
+
+## 为测试角色设置境界节点（P2-S06b，总指挥 2026-12-25）
+
+用来在开发机冒烟第一章的节点门槛（MQ103 节点 2、MQ105 节点 3、MQ106 节点 4），不必刷怪。
+
+- `POST /shj.v1.GmDebugService/SetTestRealmNode`，protojson，消息 `SetTestRealmNodeRequest`/`SetTestRealmNodeResponse`（`gm.proto`）。只在 dev、test 环境且 GM 调试开启时装配，只在运维端口；正式环境与玩家端口 404。鉴权与其他 GM 命令相同（上面三个请求头，口令 `SHJ_GM_KEY`）。
+- 请求体：`{"characterId":"<角色 ID>","requestId":"<本次请求 ID，≤128 字符>","node":<目标节点>}`。
+- 只认 `accounts.is_test = true` 账号的角色，否则 403 `GM_NOT_TEST_ACCOUNT`；节点不在 1 到 `realm/realm_nodes` 最后一个节点之间为 400 `GM_VALUE_OUT_OF_RANGE`；角色不存在 404 `CHARACTER_NOT_FOUND`。拒绝时状态不变。允许降低节点（重测门槛的拒绝分支）。
+- 走资产内核正式命令 `ASSET_OPERATION_GM_SET_REALM_NODE`（`domain/realm` 的 `RegisterGMNode`）：角色锁下一个事务，节点设为目标、当前节点内修为清零、进度版本加一，同一事务写一行 `gm_realm_node_sets`（操作者、时刻、角色、账号、节点从几到几，`persist/README.md`§8.16）。不发突破奖励（不加背包与仓库容量）、不记到达、不写修为流水、不动钱包与背包、不写资产账本。
+- 幂等：`(characterId, requestId)` 相同的重发返回原结果（含原来的 `fromNode`、`toNode`）；同一 `requestId` 换节点或换操作者为 400 `REQUEST_ID_REUSED`。
+- 审计：本次调用的 `ops.action.executed` 的 target 为 `character:<ID> node:<从>-><到>`（拒绝时为 `character:<ID>`），另写一行结构化日志（操作者、角色、请求 ID、节点从、到）。
+- 在线：角色在地图里时服务端通知世界重读成长进度（`world.Service.RefreshProgress`，与突破提交后同一条路），玩家马上收到 `RealmNodeChanged` 与新面板，响应 `progressRefreshed = true`；不在地图里时为 `false`，下次进入世界按新节点进入。任务接取的节点门槛在资产事务里读库，设完立即生效。
+
+示例（开发机运维端口 18010 转发到 GM 接口；口令只从环境变量取）：
+
+```sh
+curl -sS -X POST "http://$SHJ_DEV_HOST:18010/shj.v1.GmDebugService/SetTestRealmNode" \
+  -H "X-Shj-Gm-Key: $SHJ_GM_KEY" -H "X-Shj-Gm-Session: smoke-$(date +%s)" -H "X-Shj-Gm-Operator: <操作者>" \
+  -H "Content-Type: application/json" \
+  -d '{"characterId":"123456","requestId":"node-123456-3","node":3}'
+# 成功：{"result":{...,"result":"ASSET_RESULT_SUCCESS"},"fromNode":2,"toNode":3,"progressRefreshed":true}
+```
 
 归属规则见 `docs/tasks/README.md` 第 2 节。别的线需要改这里，在归属线文件的“他方请求”里登记。
