@@ -12,6 +12,7 @@ import (
 	"fmt"
 
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata/bind"
+	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
@@ -122,8 +123,8 @@ type Host interface {
 	// SkillInfo is what the AI reads of a monster skill to choose it.
 	SkillInfo(id build.SkillID) (SkillInfo, bool)
 	// Cast submits a monster's skill on target through the cast state
-	// machine and reports whether it started.
-	Cast(e *entity.Entity, id build.SkillID, target entity.ID) bool
+	// machine: 0 when it started, otherwise the refusal's error code.
+	Cast(e *entity.Entity, id build.SkillID, target entity.ID) pb.ErrorCode
 	// Abort ends a monster's cast without effect.
 	Abort(e *entity.Entity)
 	// Engaged: player entered monster's threat table (05 §2.2).

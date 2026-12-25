@@ -5,6 +5,7 @@ import (
 	"math"
 
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata/bind"
+	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/platform/rng"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/attr"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
@@ -85,7 +86,10 @@ func PhasesFrom(src bind.Source) ([MaxPhaseThresholds]num.BPS, error) {
 	if !ok {
 		return out, nil
 	}
-	vs, _ := p.Value.([]any)
+	vs, ok := p.Value.([]any)
+	if !ok {
+		return out, fmt.Errorf("%w: %s is %T, want a list of basis points", ErrInvalidRules, phaseKey, p.Value)
+	}
 	if len(vs) > MaxPhaseThresholds {
 		return out, fmt.Errorf("%w: %s has %d thresholds, at most %d", ErrInvalidRules, phaseKey, len(vs), MaxPhaseThresholds)
 	}
@@ -147,14 +151,6 @@ func (b *Brain) phase(e *entity.Entity) uint8 {
 	return e.Mob.Phase
 }
 
-// reach is a range as a comparable distance (0 = not limited).
-func reach(r num.Millimetres) int64 {
-	if r <= 0 {
-		return math.MaxInt64
-	}
-	return int64(r)
-}
-
 // offCooldown: the skill's own cooldown has passed.
 func offCooldown(e *entity.Entity, id string, now num.Millis) bool {
 	cd, ok := e.Combat.CooldownOf(id)
@@ -164,47 +160,75 @@ func offCooldown(e *entity.Entity, id string, now num.Millis) bool {
 // skillRange is the range the monster works at against a target at: the reach
 // of its best candidate within reach (the target is inside it), otherwise
 // of its best candidate to walk to, otherwise of its best skill of the
-// phase still cooling down.
-func (b *Brain) skillRange(h Host, e *entity.Entity, at geom.Pt, now num.Millis) num.Millimetres {
+// phase still cooling down. Skills of unlimited reach (range 0: a self
+// skill without an area) say nothing about where to stand and are left
+// out; false when no skill of the phase has a reach (review M4).
+func (b *Brain) skillRange(h Host, e *entity.Entity, at geom.Pt, now num.Millis) (num.Millimetres, bool) {
 	phase := b.phase(e)
 	var near, far SkillInfo
 	haveNear, haveFar, farReady := false, false, false
 	for _, id := range e.Mob.Skills {
 		in, ok := h.SkillInfo(id)
-		if !ok || (in.Phase != 0 && in.Phase != phase) {
+		if !ok || in.Range <= 0 || (in.Phase != 0 && in.Phase != phase) {
 			continue
 		}
 		ready := offCooldown(e, string(id), now)
 		if ready && within(e.Move.Pos(), at, in.Range) &&
-			(!haveNear || in.Priority > near.Priority || (in.Priority == near.Priority && reach(in.Range) < reach(near.Range))) {
+			(!haveNear || in.Priority > near.Priority || (in.Priority == near.Priority && in.Range < near.Range)) {
 			near, haveNear = in, true
 		}
 		if !haveFar || (ready && !farReady) || (ready == farReady && (in.Priority > far.Priority ||
-			(in.Priority == far.Priority && reach(in.Range) > reach(far.Range)))) {
+			(in.Priority == far.Priority && in.Range > far.Range))) {
 			far, haveFar, farReady = in, true, ready
 		}
 	}
 	if haveNear {
-		return near.Range
+		return near.Range, true
 	}
-	return far.Range
+	return far.Range, haveFar
 }
 
-// castBest starts the best candidate within reach of tgt; when the cast
-// machine refuses it, the next best is tried.
-func (b *Brain) castBest(h Host, e, tgt *entity.Entity, now num.Millis) {
+// skillRefusal reports a cast machine refusal about the skill itself (its
+// cooldown, resource, reach, mechanic condition or ownership): another
+// skill may still start. Any other code (action locked, dead, safe zone,
+// invalid target, internal) is about the caster or the target and ends the
+// attempt (review M2).
+func skillRefusal(c pb.ErrorCode) bool {
+	switch c {
+	case pb.ErrorCode_ERROR_CODE_SKILL_ON_COOLDOWN, pb.ErrorCode_ERROR_CODE_SKILL_OUT_OF_RANGE,
+		pb.ErrorCode_ERROR_CODE_SKILL_CONDITION_UNMET, pb.ErrorCode_ERROR_CODE_SKILL_INSUFFICIENT_RESOURCE,
+		pb.ErrorCode_ERROR_CODE_SKILL_NOT_UNLOCKED, pb.ErrorCode_ERROR_CODE_SKILL_UNKNOWN:
+		return true
+	}
+	return false
+}
+
+// castBest starts the best candidate within reach of tgt and reports
+// whether a cast started. Nothing is tried (and nothing drawn) before the
+// rank attack interval has passed or while the monster is not free to act
+// (a control state); a refusal about the skill tries the next best, any
+// other refusal ends the attempt.
+func (b *Brain) castBest(h Host, e, tgt *entity.Entity, now num.Millis) bool {
+	if now < e.BasicReady || e.Action != entity.ActionFree {
+		return false
+	}
 	phase := b.phase(e)
 	var tried uint64
 	for range min(len(e.Mob.Skills), maxPickSkills) {
 		i, ok := b.pickSkill(h, e, tgt.Move.Pos(), phase, tried, now)
 		if !ok {
-			return
+			return false
 		}
-		if h.Cast(e, e.Mob.Skills[i], tgt.ID) {
-			return
+		code := h.Cast(e, e.Mob.Skills[i], tgt.ID)
+		if code == 0 {
+			return true
+		}
+		if !skillRefusal(code) {
+			return false
 		}
 		tried |= 1 << uint(i)
 	}
+	return false
 }
 
 // pickSkill is the index of the skill to cast among the untried candidates
@@ -234,10 +258,17 @@ func (b *Brain) pickSkill(h Host, e *entity.Entity, at geom.Pt, phase uint8, tri
 	case 1:
 		return b.cands[0], true
 	}
+	// Known cost (ISS-316): rng.NewCombat allocates its Source and hashes
+	// the seed per draw; a non-allocating combat source is a platform
+	// contract change. No skills tie in today's configuration.
 	r := rng.NewCombat(uint64(e.ID), e.Mob.Draws, drawTag)
 	e.Mob.Draws++
 	k, err := r.WeightedPick(b.weights)
-	if err != nil { // every weight 0: the first in configuration order
+	if err != nil {
+		// Unreachable with a validated book: cast.aiChoiceOf keeps every
+		// weight in 1–2^32, so the sum of at most 64 is positive and fits
+		// a uint64 (WeightedPick's only errors). The AI has no logging
+		// path; falling back to configuration order stays deterministic.
 		k = 0
 	}
 	return b.cands[k], true

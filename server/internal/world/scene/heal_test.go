@@ -253,7 +253,7 @@ func TestShieldSameKindAndExpiryOrder(t *testing.T) {
 	}
 	r.pl.Combat.Shields = []combat.Shield{{ID: "late", Kind: "a", Remaining: 50_000, ExpiresAt: 900_000},
 		{ID: "early", Kind: "b", Remaining: 50_000, ExpiresAt: 800_000}}
-	if !r.sc.Cast(r.dummy, "n01_bite", r.pl.ID) {
+	if r.sc.Cast(r.dummy, "n01_bite", r.pl.ID) != 0 {
 		t.Fatal("dummy could not bite")
 	}
 	r.ticks(8)
@@ -329,7 +329,7 @@ func TestMonsterNoLifesteal(t *testing.T) {
 	setStat(r.dummy, attr.StatBasicLifesteal, 5000)
 	setStat(r.dummy, attr.StatHPMax, 10_000)
 	r.dummy.Combat.HP = 10
-	if !r.sc.Cast(r.dummy, "n01_bite", r.pl.ID) {
+	if r.sc.Cast(r.dummy, "n01_bite", r.pl.ID) != 0 {
 		t.Fatal("dummy could not bite")
 	}
 	r.ticks(8)

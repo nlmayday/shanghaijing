@@ -117,13 +117,21 @@ func (b *Brain) chase(h Host, e *entity.Entity, now num.Millis) {
 		b.still(e, now)
 		return
 	}
-	rng := b.skillRange(h, e, tgt.Move.Pos(), now)
+	rng, finite := b.skillRange(h, e, tgt.Move.Pos(), now)
+	inReach := finite && within(e.Move.Pos(), tgt.Move.Pos(), rng)
 	goal, slotted := tgt.Move.Pos(), false
-	if rng > 0 && b.rules.Spread.Slots > 0 && within(e.Move.Pos(), goal, rng) {
+	if inReach && b.rules.Spread.Slots > 0 {
 		goal, slotted = b.spreadGoal(h, e, tgt, rng)
 	}
-	if within(e.Move.Pos(), tgt.Move.Pos(), rng) && !slotted {
+	if inReach && !slotted {
 		b.strike(h, e, tgt, now)
+		return
+	}
+	// Out of every reach: only a skill of unlimited reach can start; the
+	// monster stops for it once it started, and otherwise keeps walking.
+	if !inReach && b.castBest(h, e, tgt, now) {
+		b.halt(e)
+		b.still(e, now)
 		return
 	}
 	if slotted != e.Mob.SlotWalk { // the path leads to the wrong place now
@@ -149,9 +157,6 @@ func (b *Brain) strike(h Host, e, tgt *entity.Entity, now num.Millis) {
 	b.halt(e)
 	b.still(e, now)
 	e.Mob.SlotWalk = false
-	if now < e.BasicReady {
-		return
-	}
 	b.castBest(h, e, tgt, now)
 }
 

@@ -4,6 +4,7 @@ import (
 	"math"
 	"testing"
 
+	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/attr"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
@@ -72,9 +73,9 @@ type castHost struct {
 	rng  num.Millimetres // the skill range; 0 = spreadRange
 }
 
-func (h castHost) Cast(e *entity.Entity, _ build.SkillID, _ entity.ID) bool {
+func (h castHost) Cast(e *entity.Entity, _ build.SkillID, _ entity.ID) pb.ErrorCode {
 	h.cast[e.ID] = true
-	return true
+	return 0
 }
 
 type spreadRig struct {

@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata/bind"
+	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
@@ -28,8 +29,8 @@ func (host) InSafeZone(geom.Pt) bool                      { return false }
 func (host) SkillInfo(build.SkillID) (ai.SkillInfo, bool) {
 	return ai.SkillInfo{Range: 2000, Weight: 1}, true
 }
-func (host) Cast(*entity.Entity, build.SkillID, entity.ID) bool {
-	return false
+func (host) Cast(*entity.Entity, build.SkillID, entity.ID) pb.ErrorCode {
+	return pb.ErrorCode_ERROR_CODE_SKILL_ACTION_LOCKED
 }
 func (host) Abort(*entity.Entity)              {}
 func (host) Engaged(_, _ *entity.Entity)       {}

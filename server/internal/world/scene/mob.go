@@ -38,9 +38,9 @@ func (s *Scene) SkillInfo(id build.SkillID) (ai.SkillInfo, bool) {
 // Cast implements ai.Host: a monster's skill goes through the same cast
 // state machine as a player's (P1-A09), and onlookers see it start. A
 // directional skill faces the target and a ground skill aims at its feet.
-func (s *Scene) Cast(e *entity.Entity, id build.SkillID, target entity.ID) bool {
+func (s *Scene) Cast(e *entity.Entity, id build.SkillID, target entity.ID) pb.ErrorCode {
 	if s.cfg.Skills == nil {
-		return false
+		return pb.ErrorCode_ERROR_CODE_INTERNAL
 	}
 	r := cast.Request{Skill: id, Target: target}
 	if en, ok := s.cfg.Skills.Book().Entry(id); ok {
@@ -53,12 +53,12 @@ func (s *Scene) Cast(e *entity.Entity, id build.SkillID, target entity.ID) bool 
 			}
 		}
 	}
-	if s.cfg.Skills.Submit(s, e, r, s.at) != 0 {
-		return false
+	if code := s.cfg.Skills.Submit(s, e, r, s.at); code != 0 {
+		return code
 	}
 	s.Emit(s.now(), wsync.Event{Subject: e.ID,
 		Msg: &pb.WorldEvent{Event: &pb.WorldEvent_CastStarted{CastStarted: wsync.CastStarted(e, s.at, false)}}})
-	return true
+	return 0
 }
 
 // Abort implements ai.Host.

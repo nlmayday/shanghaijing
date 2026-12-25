@@ -109,7 +109,7 @@ func (r *castRig) deathsOf(id entity.ID) deaths {
 func (r *castRig) killPlayer(t *testing.T) deaths {
 	t.Helper()
 	r.pl.Combat.HP = 50
-	if !r.sc.Cast(r.dummy, "n01_bite", r.pl.ID) {
+	if r.sc.Cast(r.dummy, "n01_bite", r.pl.ID) != 0 {
 		t.Fatal("dummy could not bite")
 	}
 	for range 8 {
@@ -142,7 +142,7 @@ func TestPlayerDeath(t *testing.T) {
 	at := r.pl.Move.Pos()
 	r.tick(&pb.Envelope{Payload: &pb.Envelope_MoveIntent{MoveIntent: dir(1, 0)}}, r.submit("qmj_a0", r.dummy.ID))
 	r.dummy.BasicReady = 0
-	if r.sc.Cast(r.dummy, "n01_bite", r.pl.ID) {
+	if r.sc.Cast(r.dummy, "n01_bite", r.pl.ID) == 0 {
 		t.Fatal("dead player is a valid target")
 	}
 	for range 10 {
@@ -162,7 +162,7 @@ func TestOneDeathPerTick(t *testing.T) {
 	setStat(m2, attr.StatAtkMin, 100)
 	setStat(m2, attr.StatAtkMax, 100)
 	r.pl.Combat.HP = 50
-	if !r.sc.Cast(r.dummy, "n01_bite", r.pl.ID) || !r.sc.Cast(m2, "n01_bite", r.pl.ID) {
+	if r.sc.Cast(r.dummy, "n01_bite", r.pl.ID) != 0 || r.sc.Cast(m2, "n01_bite", r.pl.ID) != 0 {
 		t.Fatal("bites not started")
 	}
 	for range 8 {

@@ -50,14 +50,26 @@ func BenchmarkChase60(b *testing.B) {
 }
 
 // BenchmarkRotation60 is the AI phase with 60 elites in reach of their
-// targets choosing between a rank attack and a signature skill on its
-// cooldown (ISS-316): no allocation per tick.
+// targets choosing skills (ISS-316). signature: a rank attack and a
+// signature skill on its cooldown (today's configuration, no draw, no
+// allocation). tied: two equal-priority skills, so every cast draws; the
+// draw's rng.NewCombat allocates (known item of ISS-316, a platform
+// contract change).
 func BenchmarkRotation60(b *testing.B) {
+	for _, c := range []struct {
+		name string
+		set  func() (map[build.SkillID]rotSkill, []build.SkillID)
+	}{{"signature", eliteSkills}, {"tied", tiedSkills}} {
+		b.Run(c.name, func(b *testing.B) { benchRotation(b, c.set) })
+	}
+}
+
+func benchRotation(b *testing.B, set func() (map[build.SkillID]rotSkill, []build.SkillID)) {
 	br, err := ai.New(testRules, flat{}, nil)
 	if err != nil {
 		b.Fatal(err)
 	}
-	skills, order := eliteSkills()
+	skills, order := set()
 	now := num.Millis(0)
 	h := rotHost{host: host{ents: entity.NewTable()}, skills: skills, interval: 1800, now: &now}
 	for i := range int64(60) {

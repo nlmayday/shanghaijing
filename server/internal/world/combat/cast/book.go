@@ -92,6 +92,11 @@ const (
 	defaultAIWeight   = 1
 )
 
+// maxAIWeight bounds ai_weight so that the weights of up to 64 skills
+// never overflow the draw's uint64 sum (rng.WeightedPick): a bound of the
+// arithmetic, not a gameplay number.
+const maxAIWeight = 1 << 32
+
 // bossPhaseTag is the ai_tags prefix naming a skill's boss phase.
 const bossPhaseTag = "boss_phase."
 
@@ -102,8 +107,8 @@ func aiChoiceOf(row map[string]any) (AIChoice, error) {
 		c.Priority = v
 	}
 	if v, ok := row["ai_weight"].(int64); ok {
-		if v < 1 {
-			return c, fmt.Errorf("ai_weight %d below 1", v)
+		if v < 1 || v > maxAIWeight {
+			return c, fmt.Errorf("ai_weight %d outside 1–%d", v, int64(maxAIWeight))
 		}
 		c.Weight = uint64(v)
 	}
@@ -117,6 +122,9 @@ func aiChoiceOf(row map[string]any) (AIChoice, error) {
 		p, err := strconv.ParseUint(n, 10, 8)
 		if err != nil || p == 0 {
 			return c, fmt.Errorf("ai_tags %q: phase must be 1–255", s)
+		}
+		if c.Phase != 0 {
+			return c, fmt.Errorf("ai_tags: two boss phases %d and %d", c.Phase, p)
 		}
 		c.Phase = uint8(p)
 	}

@@ -253,7 +253,7 @@ properties:
   # 怪物 AI 出招选择（ISS-316，总指挥 2026-12-25；设计未给选择规则，06_data/04§5.3 无此二字段）：
   # 在冷却已过、距离够得着的技能里取 ai_priority 最高者，同优先级按 ai_weight 加权抽取。可省略：省略时 ai_priority 0、ai_weight 1。
   ai_priority: {type: integer, minimum: 0, maximum: 100}
-  ai_weight: {$ref: ../_common/types.schema.yaml#/$defs/weight, minimum: 1}
+  ai_weight: {$ref: ../_common/types.schema.yaml#/$defs/weight, minimum: 1, maximum: 4294967296}
   recommendation_tags:
     type: array
     uniqueItems: true
