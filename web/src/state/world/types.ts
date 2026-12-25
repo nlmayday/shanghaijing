@@ -3,7 +3,7 @@
 import type { EntityKind } from "../../gen/shj/v1/common_types_pb";
 import type { CastStarted, EffectState, LifeState, SkillDisplay, GroundWarning } from "../../gen/shj/v1/world_combat_pb";
 import type { CorrectionReason, MonsterRank, MoveLockReason, MoveState, SnapshotReason } from "../../gen/shj/v1/world_pb";
-import type { GroundDrop, GroundDropRemoveReason } from "../../gen/shj/v1/world_loot_pb";
+import type { GroundDrop, GroundDropRemoveReason, RegionBossState } from "../../gen/shj/v1/world_loot_pb";
 import type { ChannelInterruptReason, ChannelKind, ChannelStarted, QuestTrack, TutorialStepUpdate } from "../../gen/shj/v1/world_progress_pb";
 
 export interface PositionMm {
@@ -188,6 +188,38 @@ export interface WorldState {
   readonly lastDropRemoved: DropRemoved | null;
   /** 拾取距离（毫米，快照 pickup_range_mm，A13）；快照前或没下发为 0。 */
   readonly pickupRangeMm: number;
+  /** 首领当前阶段，按实体（P2-A11 公开事件 BossPhaseChanged）；没切过阶段的首领没有记录。 */
+  readonly bossPhases: ReadonlyMap<bigint, BossPhase>;
+  /** 本人对某只首领的贡献提示（P2-A11 私发 ContributionHint，整条替换）；没收到过为 null。 */
+  readonly contribution: Contribution | null;
+  /** 妖王刷新窗口，按 pool_id（P2-A11：快照整表、事件逐条替换）；不带坐标，地图只显示窗口。 */
+  readonly regionBossWindows: ReadonlyMap<string, RegionBossWindowView>;
+}
+
+export interface BossPhase {
+  readonly phaseIndex: number;
+  readonly phaseId: string;
+  readonly phaseCount: number;
+  /** 进入这一阶段的血线（万分比）。 */
+  readonly hpThresholdBps: number;
+}
+
+export interface Contribution {
+  readonly monsterEntityId: bigint;
+  /** 贡献达到门槛，有资格进稀有共享池。 */
+  readonly eligible: boolean;
+  readonly contributionBps: number;
+  readonly thresholdBps: number;
+}
+
+export interface RegionBossWindowView {
+  readonly poolId: string;
+  readonly monsterTemplateId: string;
+  readonly nameKey: string;
+  readonly state: RegionBossState;
+  /** RESPAWNING 时下次出现的时间窗（服务端 Unix 毫秒）；ALIVE 时为 0。 */
+  readonly opensAtUnixMs: number;
+  readonly closesAtUnixMs: number;
 }
 
 export interface DropRemoved {

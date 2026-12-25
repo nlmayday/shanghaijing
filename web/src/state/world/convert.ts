@@ -6,7 +6,8 @@ import { LifeState } from "../../gen/shj/v1/world_combat_pb";
 import { EntityKind } from "../../gen/shj/v1/common_types_pb";
 import { EntityFlag, MoveState } from "../../gen/shj/v1/world_pb";
 import type { PoseSample } from "./interpolation";
-import type { CultivationProgress, PositionMm, SelfStatus, WorldEntity, WorldState } from "./types";
+import type { CultivationProgress, PositionMm, RegionBossWindowView, SelfStatus, WorldEntity, WorldState } from "./types";
+import type { RegionBossWindow } from "../../gen/shj/v1/world_loot_pb";
 import type { CultivationState } from "../../gen/shj/v1/world_progress_pb";
 
 const ORIGIN: PositionMm = { xMm: 0, yMm: 0 };
@@ -132,7 +133,15 @@ export function stateFromSnapshot(snap: WorldSnapshot, tick: number): WorldState
     groundWarnings: new Map(),
     pickupRangeMm: snap.pickupRangeMm,
     lastDropRemoved: null,
+    bossPhases: new Map(),
+    contribution: null,
+    regionBossWindows: new Map(snap.regionBossWindows.map((w) => [w.poolId, regionBossWindowOf(w)])),
   };
+}
+
+/** 妖王刷新窗口：时间换成数字毫秒（快照与 RegionBossWindow 事件共用）。 */
+export function regionBossWindowOf(w: RegionBossWindow): RegionBossWindowView {
+  return { poolId: w.poolId, monsterTemplateId: w.monsterTemplateId, nameKey: w.nameKey, state: w.state, opensAtUnixMs: Number(w.opensAtUnixMs), closesAtUnixMs: Number(w.closesAtUnixMs) };
 }
 
 /** 修为状态整体替换（快照、CultivationChanged、RealmNodeChanged 共用）。 */

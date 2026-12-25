@@ -37,6 +37,20 @@ export const zhCNWorld = {
   "loc.status.sword_qi.name": "剑气",
   "loc.status.shield.name": "护盾",
   "loc.status.super_armor.name": "霸体",
+  // 以下 12 个状态 2026-12-26 补名（原来客户端没有文案）：名字取 02_requirements/05§7.0.1 状态字典；
+  // in_poison_field、snake_venom、atk_down 字典没给专名，按效果暂定，待总指挥确认。
+  "loc.status.anti_heal.name": "禁疗",
+  "loc.status.poison_dot.name": "毒蚀",
+  "loc.status.mark.name": "兽印",
+  "loc.status.in_poison_field.name": "毒域",
+  "loc.status.buff_stat.name": "属性增益",
+  "loc.status.counter.name": "反击",
+  "loc.status.steadfast.name": "坚守",
+  "loc.status.vitality.name": "生息",
+  "loc.status.synergy.name": "协同",
+  "loc.status.instance_mechanic.name": "首领机制",
+  "loc.status.snake_venom.name": "蛇毒",
+  "loc.status.atk_down.name": "攻击削弱",
 } as const;
 
 export type ZhCNWorld = typeof zhCNWorld;

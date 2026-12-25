@@ -44,6 +44,7 @@ import { drawLandmark, LANDMARK_HALF_M } from "./whitebox";
 import type { FitLookup } from "./landmark-art";
 import { startLandmarkArt } from "./landmark-art-layer";
 import type { BakedMarker, BakedProp } from "../predict/bake-types";
+import { entityAlpha, isPickable } from "./phantom";
 
 const MM_PER_M = 1000;
 const ALWAYS: LimitFilter = () => true;
@@ -300,9 +301,10 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
       if (shown) plates.push({ id, x: foot.sx, y: foot.sy - view.actor.heightPx, priority: id === selected ? PLATE_SELECTED : PLATE_OTHER, actor: view.actor });
       if (e.kind === EntityKind.PLAYER) bindLayers(view, layersFor(e, statusOf));
       animate(id, view.actor, foot, e.lifeState === LifeState.ALIVE, e.moveState !== MoveState.IDLE ? dir : null, nowMs, e.speedMmS, runCycleFloorMs(kindOf(e.kind)));
+      view.actor.node.alpha *= entityAlpha(e.kind);
       entries.push({ id: String(id), x, y, node: view.actor.node });
       occluders.push({ box: { id: String(id), x, y, ...view.actor.extentPx() }, node: view.actor.node, landmark: false });
-      nextPicks.push({ id, sx: foot.sx, sy: foot.sy });
+      if (isPickable(e.kind)) nextPicks.push({ id, sx: foot.sx, sy: foot.sy });
     });
     picks = nextPicks;
   };

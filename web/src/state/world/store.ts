@@ -53,6 +53,9 @@ const EMPTY_STATE: WorldState = Object.freeze({
     groundWarnings: new Map(),
   pickupRangeMm: 0,
   lastDropRemoved: null,
+  bossPhases: new Map(),
+  contribution: null,
+  regionBossWindows: new Map(),
 });
 
 export function createWorldStore(params: WorldParams): WorldStore {

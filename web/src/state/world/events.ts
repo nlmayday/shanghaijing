@@ -4,7 +4,7 @@ import type { GroundWarning } from "../../gen/shj/v1/world_combat_pb";
 import type { SelfSkillsChanged, WorldEvent } from "../../gen/shj/v1/world_pb";
 import { LifeState, type CastStarted, type EffectState, type SkillDamageSync } from "../../gen/shj/v1/world_combat_pb";
 import { EntityFlag, MoveState } from "../../gen/shj/v1/world_pb";
-import { cultivationOf, poseSample, toPosition, tutorialOf } from "./convert";
+import { cultivationOf, poseSample, regionBossWindowOf, toPosition, tutorialOf } from "./convert";
 import type { PoseOp } from "./ops";
 import type { ChannelEnd, DeathKiller, SelfStatus, WorldEntity, WorldState } from "./types";
 import { ChannelInterruptReason, ChannelKind, type QuestTrack, type QuestTrackerUpdate } from "../../gen/shj/v1/world_progress_pb";
@@ -190,6 +190,16 @@ function applyOne(state: WorldState, ev: WorldEvent, tick: number, atUnixMs: num
       return none({ ...state, groundDrops: new Map(state.groundDrops).set(body.value.dropId, body.value) });
     case "groundWarning":
       return none({ ...state, groundWarnings: addWarning(state.groundWarnings, body.value, atUnixMs) });
+    case "bossPhaseChanged": {
+      const { entityId, phaseIndex, phaseId, phaseCount, hpThresholdBps } = body.value;
+      return none({ ...state, bossPhases: new Map(state.bossPhases).set(entityId, { phaseIndex, phaseId, phaseCount, hpThresholdBps }) });
+    }
+    case "contributionHint": {
+      const { monsterEntityId, eligible, contributionBps, thresholdBps } = body.value;
+      return none({ ...state, contribution: { monsterEntityId, eligible, contributionBps, thresholdBps } });
+    }
+    case "regionBossWindow":
+      return none({ ...state, regionBossWindows: new Map(state.regionBossWindows).set(body.value.poolId, regionBossWindowOf(body.value)) });
     case "groundDropRemoved":
       return none(removeDrop(state, body.value.dropId, body.value.reason, tick));
     default:
