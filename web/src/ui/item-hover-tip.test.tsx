@@ -39,8 +39,9 @@ describe("显示格式（只换单位，不算数值）", () => {
 
   it("数字和单位之间是不换行空格：提示框窄时“秒”不会单独折到下一行（界面盘点 2026-12-25）", () => {
     const text = effectText({ resourceText: "生命", amountBpsPerTick: 300, tickMs: 1000, durationMs: 5000 }) ?? "";
-    expect(text).toContain("5\u00a0秒");
-    expect(text).not.toMatch(/\d 秒/u);
+    expect(text).toContain("，持续\u00a05\u00a0秒");
+    // 普通空格会成为折行点（“持续 | 5 秒”）；只留逗号后一个折行点（实机复查 2026-12-25）。
+    expect(text).not.toContain(" ");
     expect(ti("loc.ui.item_tip.seconds", { s: "30" })).toBe("30\u00a0秒");
   });
 
