@@ -62,7 +62,7 @@ function stackTipName(s: StackView, catalog: BagCatalog, fallback: string): stri
 
 function fromStack(s: StackView, slot: number, catalog: BagCatalog, pending: boolean): BagItem {
   const named = nameOf(s.nameKey, catalog);
-  return { instanceId: s.stackId, slot, ...named, quality: knownQuality(s.qualityId), category: stackCategoryOf(s.category), ...(s.templateId !== "" ? { templateId: s.templateId } : {}), count: Number(s.amount), bound: isBound(s.binding), locked: s.locked, ...(s.realmTier > 0 ? { tier: s.realmTier } : {}), ...(s.cooldownGroup !== "" ? { cooldownGroup: s.cooldownGroup } : {}), pending, ...iconOf(s.iconAssetId), tip: stackTipOf(s, stackTipName(s, catalog, named.name)) };
+  return { instanceId: s.stackId, slot, ...named, quality: knownQuality(s.qualityId), category: stackCategoryOf(s.category), ...(s.templateId !== "" ? { templateId: s.templateId } : {}), count: Number(s.amount), bound: isBound(s.binding), locked: s.locked, ...(s.realmTier > 0 ? { tier: s.realmTier } : {}), ...(s.cooldownGroup !== "" ? { cooldownGroup: s.cooldownGroup } : {}), ...(s.cooldownMs > 0n ? { cooldownMs: Number(s.cooldownMs) } : {}), pending, ...iconOf(s.iconAssetId), tip: stackTipOf(s, stackTipName(s, catalog, named.name)) };
 }
 
 function toItem(e: ContainerEntry, catalog: BagCatalog, isBusy: (id: string) => boolean, assets: AssetState): BagItem | null {

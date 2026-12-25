@@ -12,7 +12,8 @@ export interface HudHotbarCell {
   /** 背包里同模板各堆叠数量之和；0 时格子变灰但保留。 */
   readonly count: number;
   /** 冷却中：剩余与总时长（毫秒，来自服务端到期时刻）。 */
-  readonly cooldown?: { readonly leftMs: number; readonly totalMs: number };
+  /** 冷却剩余；predicted 为本地预测（用掉以后、服务端冷却回来之前）。 */
+  readonly cooldown?: { readonly leftMs: number; readonly totalMs: number; readonly predicted?: true };
   /** 已提交一次使用、服务端结果还没回来：同格不重复发。 */
   readonly pending: boolean;
   /** 背包里该模板第一堆的物品提示（悬停显示）；背包里没有这个物品时不给。 */

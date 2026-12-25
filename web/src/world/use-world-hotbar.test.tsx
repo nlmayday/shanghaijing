@@ -21,8 +21,8 @@ const view = (pillA = 5n, pillB = 3n) =>
     full: true,
     containers: [container(ContainerKind.BAG, "bag", 6, ["pa", "pb", "mat"])],
     stacks: [
-      stack("pa", pillA, { templateId: "pill_hp", nameKey: "cfg.item.pill", category: StackCategory.CONSUMABLE, version: 3n, cooldownGroup: "CONSUMABLE" }),
-      stack("pb", pillB, { templateId: "pill_hp", nameKey: "cfg.item.pill", category: StackCategory.CONSUMABLE, version: 4n, cooldownGroup: "CONSUMABLE" }),
+      stack("pa", pillA, { templateId: "pill_hp", nameKey: "cfg.item.pill", category: StackCategory.CONSUMABLE, version: 3n, cooldownGroup: "CONSUMABLE", cooldownMs: 15_000n }),
+      stack("pb", pillB, { templateId: "pill_hp", nameKey: "cfg.item.pill", category: StackCategory.CONSUMABLE, version: 4n, cooldownGroup: "CONSUMABLE", cooldownMs: 15_000n }),
       stack("mat", 9n, { templateId: "mat_herb", nameKey: "cfg.item.herb", category: StackCategory.MATERIAL, version: 1n }),
     ],
   });
@@ -93,5 +93,58 @@ describe("物品快捷栏接资产会话", () => {
 
   it("没有存储时没有快捷栏", () => {
     expect(renderHook(() => useWorldHotbar(null, null)).result.current).toBeUndefined();
+  });
+});
+
+// 总指挥 2026-12-26：用掉以后格子立即转冷却；服务端冷却（CooldownSync，自己状态通知）到达后以它为准。
+describe("用掉后的冷却显示", () => {
+  function live() {
+    const net = createFakeAssetNet();
+    const session = createAssetSession({ net, clock: createFakeClock(0), requestIds: sequentialRequestIds("c"), clientBuild: "test" });
+    session.start();
+    const store = createLocalHotbarStore(null, "r2");
+    store.save(withItemAt(store.load(), "4", "pill_hp"), 0);
+    let server: { leftMs: number; totalMs: number } | undefined;
+    const listeners = new Set<() => void>();
+    const source = {
+      session,
+      catalog: { name: (k: string) => k },
+      cooldownOf: () => server,
+      subscribeIdentity: (fn: () => void) => {
+        listeners.add(fn);
+        return () => listeners.delete(fn);
+      },
+    };
+    const hook = renderHook(() => useWorldHotbar(source, store));
+    act(() => net.deliver(syncPayload(view()), net.sentOf("assetViewRequest")[0]?.requestId));
+    const serverSends = (cd: { leftMs: number; totalMs: number }): void => {
+      server = cd;
+      act(() => listeners.forEach((fn) => fn()));
+    };
+    return { net, hook, serverSends };
+  }
+
+  it("按键后立即显示预测冷却，时长取物品的冷却时长，标为预测", () => {
+    const { hook } = live();
+    act(() => hook.result.current?.onUse("4"));
+    const cd = hook.result.current?.cells.get("4")?.cooldown;
+    expect(cd?.predicted).toBe(true);
+    expect(cd?.totalMs).toBe(15_000);
+    expect(cd?.leftMs).toBeGreaterThan(14_000);
+  });
+
+  it("服务端冷却到达（自己状态通知）：改用服务端的值，不再是预测", () => {
+    const { hook, serverSends } = live();
+    act(() => hook.result.current?.onUse("4"));
+    serverSends({ leftMs: 14_700, totalMs: 15_000 });
+    expect(hook.result.current?.cells.get("4")?.cooldown).toEqual({ leftMs: 14_700, totalMs: 15_000 });
+  });
+
+  it("使用被拒：预测清掉，不显示冷却", () => {
+    const { net, hook } = live();
+    act(() => hook.result.current?.onUse("4"));
+    const sent = sentCommands(net)[0];
+    act(() => net.deliver(resultPayload(result(sent?.requestId ?? "", AssetResult.REJECTED, { errorCode: ErrorCode.BAG_ITEM_NOT_USABLE, operation: AssetOperation.ITEM_USE })), sent?.requestId));
+    expect(hook.result.current?.cells.get("4")?.cooldown).toBeUndefined();
   });
 });

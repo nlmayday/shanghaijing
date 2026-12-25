@@ -32,6 +32,8 @@ export interface BagItem {
   readonly iconId?: ResourceId;
   /** 冷却组（StackView.cooldown_group，如 CONSUMABLE）；没有冷却组不给。 */
   readonly cooldownGroup?: string;
+  /** 冷却时长（毫秒，服务端视图 StackView.cooldown_ms）；快捷栏用掉后先按它显示预测冷却。没有冷却不给。 */
+  readonly cooldownMs?: number;
   /** 冷却中：剩余与总时长（毫秒），按冷却列表里 "group:" + 冷却组的服务端到期时刻算。 */
   readonly cooldown?: { readonly leftMs: number; readonly totalMs: number };
   /** 悬停与选中时显示的物品提示（服务端视图换成的显示数据，P2-C02 接线）；没有时不出提示。 */

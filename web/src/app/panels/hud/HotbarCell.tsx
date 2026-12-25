@@ -76,6 +76,7 @@ function ItemCell(props: HotbarCellProps & { readonly cell: HudHotbarCell }): Re
           data-testid={`hotbar-cell-${keyName.toLowerCase()}`}
           data-empty={cell.count === 0 ? true : undefined}
           data-pending={cell.pending ? true : undefined}
+          data-predicted={cell.cooldown?.predicted === true ? true : undefined}
           data-drop-over={drop.over ? true : undefined}
           onContextMenu={(e) => {
             e.preventDefault();

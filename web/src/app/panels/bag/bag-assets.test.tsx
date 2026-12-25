@@ -63,6 +63,15 @@ describe("背包视图由资产状态层填充（P2-C01 接线）", () => {
     expect(bag?.items.map((i) => i.cooldownGroup ?? null)).toEqual(["CONSUMABLE", null]);
   });
 
+  it("堆叠的冷却时长取自视图（StackView.cooldown_ms），快捷栏用它先显示预测冷却；没有冷却不给", () => {
+    const assets = applyAssetViewSync(
+      EMPTY_ASSETS,
+      sync({ full: true, containers: [container(ContainerKind.BAG, "bag", 30, ["st-1", "st-2"])], stacks: [stack("st-1", 5n, { cooldownGroup: "CONSUMABLE", cooldownMs: 15_000n }), stack("st-2", 1n)] }),
+    );
+    const bag = bagViewFromAssets(assets, CATALOG, notBusy);
+    expect(bag?.items.map((i) => i.cooldownMs ?? null)).toEqual([15_000, null]);
+  });
+
   it("堆叠带模板 ID（快捷栏按模板认物品）；装备实例不给", () => {
     const assets = applyAssetViewSync(
       EMPTY_ASSETS,

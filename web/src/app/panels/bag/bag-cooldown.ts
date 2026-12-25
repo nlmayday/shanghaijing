@@ -10,6 +10,14 @@ export interface CooldownEntry {
 export interface ItemCooldown {
   readonly leftMs: number;
   readonly totalMs: number;
+  /** 本地预测（用掉以后、服务端冷却回来之前），收到服务端冷却后以服务端为准。 */
+  readonly predicted?: true;
+}
+
+/** 一次本地预测：从提交使用的时刻（本地单调时钟）起，按物品的冷却时长（服务端视图给的 cooldown_ms）。 */
+export interface CooldownPrediction {
+  readonly startedAtMs: number;
+  readonly totalMs: number;
 }
 
 const GROUP_PREFIX = "group:";
@@ -31,4 +39,12 @@ export function withCooldowns(items: readonly BagItem[], cooldownOf: (group: str
     const cooldown = cooldownOf(i.cooldownGroup);
     return cooldown === undefined ? i : { ...i, cooldown };
   });
+}
+
+/** 服务端冷却优先；还没有时按本地预测算剩余（标为预测）；预测走完或没有预测时没有冷却。 */
+export function predictedCooldown(server: ItemCooldown | undefined, prediction: CooldownPrediction | undefined, nowMs: number): ItemCooldown | undefined {
+  if (server !== undefined) return server;
+  if (prediction === undefined) return undefined;
+  const raw = prediction.startedAtMs + prediction.totalMs - nowMs;
+  return raw <= 0 ? undefined : { leftMs: Math.ceil(raw / STEP_MS) * STEP_MS, totalMs: prediction.totalMs, predicted: true };
 }

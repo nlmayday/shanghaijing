@@ -1,8 +1,10 @@
 // 物品快捷栏接资产会话（P2-C17）：布局来自 HotbarStore，数量与冷却来自资产视图与冷却列表（服务端值）。
-// 使用走现有的 ItemUse 资产命令（数量 1，带 request_id），结果与错误取自命令表；客户端不预判，也不自己算冷却。
+// 使用走现有的 ItemUse 资产命令（数量 1，带 request_id），结果与错误取自命令表。冷却以服务端为准：
+// 按键后、服务端冷却（CooldownSync）回来之前，按物品的冷却时长（服务端视图 cooldown_ms）先显示本地预测（标为预测），
+// 服务端冷却一到就改用它；使用被拒时预测清掉（总指挥 2026-12-26）。
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { bagViewFromAssets } from "../app/panels/bag/bag-assets";
-import { withCooldowns } from "../app/panels/bag/bag-cooldown";
+import { predictedCooldown, withCooldowns, type CooldownPrediction, type ItemCooldown } from "../app/panels/bag/bag-cooldown";
 import type { BagItem } from "../app/panels/bag/bag-model";
 import { cellKeyOf, withItemAt, withoutCell, type HotbarStore } from "../app/panels/hud/hotbar-layout";
 import type { HotbarFailure, HudHotbar } from "../app/panels/hud/hotbar-types";
@@ -14,7 +16,7 @@ import { useSpec as consumeSpec } from "../state/asset/bag-commands";
 import type { WorldAssets } from "./world-assets";
 import { hotbarCells, stackToUse, updateLayout, type KnownItem } from "./hud-hotbar";
 
-type Source = Pick<WorldAssets, "session" | "catalog" | "cooldownOf">;
+type Source = Pick<WorldAssets, "session" | "catalog" | "cooldownOf"> & Partial<Pick<WorldAssets, "subscribeIdentity">>;
 
 /** 有物品在冷却时按这个间隔重绘（剩余秒数与遮罩）。 */
 const COOLDOWN_TICK_MS = 200;
@@ -32,10 +34,10 @@ function useTick(active: boolean): void {
 }
 
 /** 背包里的消耗品；顺便记下名字与图标（数量变 0 后格子还要显示它）。 */
-function bagItems(source: Source | null, snapshot: AssetSnapshot | null, known: Map<string, KnownItem>): readonly BagItem[] {
+function bagItems(source: Source | null, snapshot: AssetSnapshot | null, known: Map<string, KnownItem>, cooldownOf: (group: string) => ItemCooldown | undefined): readonly BagItem[] {
   if (source === null || snapshot === null) return [];
   const view = bagViewFromAssets(snapshot.assets, source.catalog, (id) => targetBusy(snapshot, id));
-  const items = withCooldowns(view?.items ?? [], source.cooldownOf);
+  const items = withCooldowns(view?.items ?? [], cooldownOf);
   for (const i of items) if (i.category === "consumable" && i.templateId !== undefined && !i.unnamed) known.set(i.templateId, { name: i.name, iconId: i.iconId });
   return items;
 }
@@ -62,7 +64,16 @@ export function useWorldHotbar(source: Source | null, store: HotbarStore | null)
   const snapshot = useSyncExternalStore(session?.subscribe ?? noSubscribe, () => session?.get() ?? null);
   const layout = useSyncExternalStore(store?.subscribe ?? noSubscribe, () => store?.load() ?? null);
   const [failure, setFailure] = useState<HotbarFailure | null>(null);
-  const items = bagItems(source, snapshot, known);
+  const predictions = useRef(new Map<string, CooldownPrediction>()).current;
+  const [, bump] = useState(0);
+  const subscribeSelf = source?.subscribeIdentity;
+  useEffect(() => (subscribeSelf === undefined ? undefined : subscribeSelf(() => bump((n) => n + 1))), [subscribeSelf]);
+  const cooldownOf = (group: string): ItemCooldown | undefined => {
+    const server = source?.cooldownOf(group);
+    if (server !== undefined) predictions.delete(group);
+    return predictedCooldown(server, predictions.get(group), performance.now());
+  };
+  const items = bagItems(source, snapshot, known, cooldownOf);
   useTick(items.some((i) => i.cooldown !== undefined));
 
   // 服务端拒绝或失败：原因交给那一格显示，并从命令表清掉（背包窗口开着时它自己的提示条照常处理自己的那份）。
@@ -71,12 +82,14 @@ export function useWorldHotbar(source: Source | null, store: HotbarStore | null)
     if (session === null || store === null || snapshot === null || commands === undefined) return;
     for (const e of commands.values()) {
       if (!USE_KEY.test(e.key) || !isFailure(e)) continue;
+      const group = snapshot.assets.stacks.get(e.targetIds[0] ?? "")?.cooldownGroup;
+      if (group !== undefined) predictions.delete(group);
       const key = failureKeyOf(store, snapshot, e);
       if (key === null) continue;
       setFailure((prev) => ({ key, text: lookupCopy(errorCopyKey(e.errorCode)), n: (prev?.n ?? 0) + 1 }));
       session.dismiss(e.key);
     }
-  }, [commands, session, store, snapshot]);
+  }, [commands, session, store, snapshot, predictions]);
 
   const latest = useRef({ items, snapshot });
   latest.current = { items, snapshot };
@@ -88,9 +101,18 @@ export function useWorldHotbar(source: Source | null, store: HotbarStore | null)
       const stack = stackId === null ? undefined : latest.current.snapshot?.assets.stacks.get(stackId);
       if (session === null || stackId === null || stack === undefined) return;
       const outcome = session.submit(consumeSpec({ itemId: stackId, version: stack.version }, 1n));
-      if (outcome === "blocked-offline") setFailure((prev) => ({ key, text: th("loc.ui.hud.hotbar.offline"), n: (prev?.n ?? 0) + 1 }));
+      if (outcome === "blocked-offline") {
+        setFailure((prev) => ({ key, text: th("loc.ui.hud.hotbar.offline"), n: (prev?.n ?? 0) + 1 }));
+        return;
+      }
+      if (outcome !== "sent") return;
+      const used = latest.current.items.find((i) => i.instanceId === stackId);
+      if (used?.cooldownGroup !== undefined && used.cooldownMs !== undefined) {
+        predictions.set(used.cooldownGroup, { startedAtMs: performance.now(), totalMs: used.cooldownMs });
+        bump((n) => n + 1);
+      }
     },
-    [cells, session],
+    [cells, session, predictions],
   );
   const onAssign = useCallback((key: string, item: { readonly templateId: string }): void => void (store !== null && updateLayout(store, (l) => withItemAt(l, key, item.templateId))), [store]);
   const onClear = useCallback((key: string): void => void (store !== null && updateLayout(store, (l) => withoutCell(l, key))), [store]);
