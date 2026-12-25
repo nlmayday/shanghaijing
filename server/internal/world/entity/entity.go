@@ -7,9 +7,11 @@ package entity
 
 import (
 	"fmt"
+	"slices"
 
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/attr"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
@@ -121,6 +123,29 @@ type Combat struct {
 type Control struct {
 	DR                          combat.ControlState
 	Hard, Root, Silence, Disarm bool
+	// InterruptGuards are the skills whose next windup takes no interrupt:
+	// a windup of each was interrupted and the skill carries
+	// interrupt_guard_next_cast (ISS-337, 总指挥 2026-12-26). The next
+	// windup spends the guard.
+	InterruptGuards []build.SkillID
+}
+
+// GuardInterrupt guards the next windup of skill against interrupts.
+func (c *Control) GuardInterrupt(skill build.SkillID) {
+	if !slices.Contains(c.InterruptGuards, skill) {
+		c.InterruptGuards = append(c.InterruptGuards, skill)
+	}
+}
+
+// TakeInterruptGuard reports whether skill's windup starting now is guarded
+// and spends the guard.
+func (c *Control) TakeInterruptGuard(skill build.SkillID) bool {
+	i := slices.Index(c.InterruptGuards, skill)
+	if i < 0 {
+		return false
+	}
+	c.InterruptGuards = slices.Delete(c.InterruptGuards, i, i+1)
+	return true
 }
 
 // AreaHealer is one caster's latest area heal on the holder.

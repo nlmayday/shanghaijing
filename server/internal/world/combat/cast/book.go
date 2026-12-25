@@ -74,6 +74,10 @@ type Entry struct {
 	Heavy bool
 	// HeavyCast: the row carries any of gamedata.HeavyTags; CastStarted.heavy.
 	HeavyCast bool
+	// InterruptGuard is skills.interrupt_guard_next_cast: once a windup of
+	// the skill is interrupted, its next windup takes no interrupt (ISS-337,
+	// 总指挥 2026-12-26: interrupts do not chain on the same skill).
+	InterruptGuard bool
 	// HitCoefficient and HitFlat are the row's own per-hit direct damage
 	// terms (coefficient_fp, flat_value) before the timeline contract folds
 	// field ticks and repeated strikes in: the single hit of the tooltip
@@ -242,7 +246,8 @@ func entryOf(c skill.Contract, row map[string]any) (*Entry, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Entry{Contract: c, Cancel: cancel, Telegraph: str(row["telegraph_asset"]), Display: d, Heavy: hasTag(row, HeavyTag), HeavyCast: hasAnyTag(row, gamedata.HeavyTags), AI: ai}, nil
+	return &Entry{Contract: c, Cancel: cancel, Telegraph: str(row["telegraph_asset"]), Display: d, Heavy: hasTag(row, HeavyTag), HeavyCast: hasAnyTag(row, gamedata.HeavyTags),
+		InterruptGuard: row["interrupt_guard_next_cast"] == true, AI: ai}, nil
 }
 
 // HeavyTag is the skill row tag that makes its hits heavy (DamageDealt

@@ -117,6 +117,10 @@ properties:
     properties:
       mp_cost_ratio_bps: {$ref: ../_common/types.schema.yaml#/$defs/bps}
       cooldown_ratio_bps: {$ref: ../_common/types.schema.yaml#/$defs/bps}
+  # 打断后护住下一次前摇（ISS-337，总指挥 2026-12-26，设计未给，字段说明待 06_data/04 补）：省略即 false；为 true 时，
+  # 该技能的一次前摇被打断后，同一施法者下一次施放该技能的前摇不可打断（CastStarted.interruptible=false），再下一次恢复。
+  # 防止控制递减窗口内对同一技能连环打断。
+  interrupt_guard_next_cast: {type: boolean, default: false}
   # 技能吸血授权（ISS-272③，02_requirements/05§6.3“授权的直接技能”）：省略即 false；只有 true 的直接技能吸取技能吸血，
   # 怪物技能与怪物普攻填了也不吸。逐技能数据由 F 线填写；字段说明待 06_data/04 补。
   lifesteal_authorized: {type: boolean, default: false}

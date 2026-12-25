@@ -36,12 +36,19 @@ type mechanicRig struct {
 
 func newMechanicRig(t *testing.T, template string) *mechanicRig {
 	t.Helper()
-	combatKit(t) // loads the formal snapshot
-	// Every formal monster skill is interruptible: false today; the test
-	// opens the two it casts (the hook is what is tested, not the data).
+	// The formal elite and normal monster skills are interruptible: false;
+	// the test opens the two it casts (the hook is what is tested, not the
+	// data).
 	open := map[string]any{"interruptible": true}
-	src := overlaySource{Source: formalCombat.snap, effects: ccRows,
-		skillCols: map[string]map[string]any{"e01_m104": open, "n01_bite": open}}
+	return newMechanicRigWith(t, template, map[string]map[string]any{"e01_m104": open, "n01_bite": open})
+}
+
+// newMechanicRigWith is newMechanicRig with the skills columns cols
+// overlaid on the formal rows (nil: the formal configuration as it is).
+func newMechanicRigWith(t *testing.T, template string, cols map[string]map[string]any) *mechanicRig {
+	t.Helper()
+	combatKit(t) // loads the formal snapshot
+	src := overlaySource{Source: formalCombat.snap, effects: ccRows, skillCols: cols}
 	b := bind.Bind(src)
 	kit, _, err := bind.Timeline(src, b)
 	if err != nil {

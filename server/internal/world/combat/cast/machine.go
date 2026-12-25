@@ -268,7 +268,7 @@ func (m *Machine) start(w World, e *entity.Entity, en *Entry, r Request, tgt ent
 	}
 	e.Cast = entity.Casting{Active: true, Basic: en.Basic, Skill: k.SkillID, Seq: r.Seq, Root: m.root,
 		State: skill.StartCast(k, now), Contract: k, Target: tgt, Point: r.Point, Facing: facing,
-		Interruptible: k.Interruptible, Heavy: en.HeavyCast, TestMarked: m.testMarked(w, e)}
+		Interruptible: k.Interruptible && !e.Combat.CC.TakeInterruptGuard(k.SkillID), Heavy: en.HeavyCast, TestMarked: m.testMarked(w, e)}
 	// A displacement skill's warning is drawn at its predicted landing
 	// (DEC-2026-140②).
 	origin := e.Move.Pos()
@@ -394,6 +394,9 @@ func (m *Machine) Interrupt(e *entity.Entity, power int, now num.Millis) (Outcom
 	}
 	e.Combat.MP = max(e.Combat.MP-ir.MPCost, 0)
 	e.Combat.SetCooldown(entity.Cooldown{Skill: string(k.SkillID), ReadyAt: now + ir.Cooldown, Total: ir.Cooldown})
+	if en, ok := m.book.Entry(k.SkillID); ok && en.InterruptGuard {
+		e.Combat.CC.GuardInterrupt(k.SkillID)
+	}
 	out := Outcome{End: true, Result: pb.CastOutcome_CAST_OUTCOME_INTERRUPTED, Reason: ir.Reason}
 	m.finish(e, &out)
 	return out, nil
