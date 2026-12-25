@@ -89,6 +89,7 @@ export const zhCNNpc = {
   "loc.npc.svc.svc_sh_10_forge": "炼器",
   "loc.npc.svc.svc_sh_10_soul_repair": "兽魂维修",
   "loc.npc.svc.svc_sh_11_transport": "区域传送",
+  "loc.npc.svc.svc_cy_07_transport": "区域传送",
   "loc.npc.error.svc_bs_01_quest": "现在不能使用任务。",
   "loc.npc.error.svc_bs_02_quest": "现在不能使用任务。",
   "loc.npc.error.svc_bs_02_transport": "现在不能使用区域传送。",
@@ -104,6 +105,7 @@ export const zhCNNpc = {
   "loc.npc.error.svc_sh_10_forge": "现在不能使用炼器。",
   "loc.npc.error.svc_sh_10_soul_repair": "现在不能使用兽魂维修。",
   "loc.npc.error.svc_sh_11_transport": "现在不能使用区域传送。",
+  "loc.npc.error.svc_cy_07_transport": "现在不能使用区域传送。",
 } as const;
 
 export type ZhCNNpc = typeof zhCNNpc;
