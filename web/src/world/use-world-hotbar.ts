@@ -2,12 +2,12 @@
 // 使用走现有的 ItemUse 资产命令（数量 1，带 request_id），结果与错误取自命令表。冷却以服务端为准：
 // 按键后、服务端冷却（CooldownSync）回来之前，按物品的冷却时长（服务端视图 cooldown_ms）先显示本地预测（标为预测），
 // 服务端冷却一到就改用它；使用被拒时预测清掉（总指挥 2026-12-26）。
-import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { bagViewFromAssets } from "../app/panels/bag/bag-assets";
 import { predictedCooldown, withCooldowns, type CooldownPrediction, type ItemCooldown } from "../app/panels/bag/bag-cooldown";
 import type { BagItem } from "../app/panels/bag/bag-model";
 import { cellKeyOf, withItemAt, withoutCell, type HotbarStore } from "../app/panels/hud/hotbar-layout";
-import type { HotbarFailure, HudHotbar } from "../app/panels/hud/hotbar-types";
+import type { HotbarFailure, HudHotbar, HudHotbarCell } from "../app/panels/hud/hotbar-types";
 import { lookupCopy, t } from "../i18n";
 import { th } from "../i18n/hud";
 import { errorCopyKey } from "../i18n/errors";
@@ -38,7 +38,7 @@ function bagItems(source: Source | null, snapshot: AssetSnapshot | null, known: 
   if (source === null || snapshot === null) return [];
   const view = bagViewFromAssets(snapshot.assets, source.catalog, (id) => targetBusy(snapshot, id));
   const items = withCooldowns(view?.items ?? [], cooldownOf);
-  for (const i of items) if (i.category === "consumable" && i.templateId !== undefined && !i.unnamed) known.set(i.templateId, { name: i.name, iconId: i.iconId });
+  for (const i of items) if (i.category === "consumable" && i.templateId !== undefined && !i.unnamed) known.set(i.templateId, { name: i.name, iconId: i.iconId, cooldownGroup: i.cooldownGroup });
   return items;
 }
 
@@ -74,7 +74,6 @@ export function useWorldHotbar(source: Source | null, store: HotbarStore | null)
     return predictedCooldown(server, predictions.get(group), performance.now());
   };
   const items = bagItems(source, snapshot, known, cooldownOf);
-  useTick(items.some((i) => i.cooldown !== undefined));
 
   // 服务端拒绝或失败：原因交给那一格显示，并从命令表清掉（背包窗口开着时它自己的提示条照常处理自己的那份）。
   const commands = snapshot?.commands;
@@ -91,12 +90,14 @@ export function useWorldHotbar(source: Source | null, store: HotbarStore | null)
     }
   }, [commands, session, store, snapshot, predictions]);
 
-  const latest = useRef({ items, snapshot });
-  latest.current = { items, snapshot };
-  const cells = useMemo(() => (layout === null ? new Map() : hotbarCells(layout, items, known, fallbackNameOf(source))), [layout, items, known, source]);
+  // cooldownOf 每次渲染都是新的（读当前时刻），格子跟着每次渲染重算，冷却中由 useTick 驱动重绘。
+  const cells: ReadonlyMap<string, HudHotbarCell> = layout === null ? new Map() : hotbarCells(layout, items, known, fallbackNameOf(source), cooldownOf);
+  useTick([...cells.values()].some((c) => c.cooldown !== undefined));
+  const latest = useRef({ items, snapshot, cells });
+  latest.current = { items, snapshot, cells };
   const onUse = useCallback(
     (key: string): void => {
-      const cell = cells.get(key);
+      const cell = latest.current.cells.get(key);
       const stackId = cell === undefined ? null : stackToUse(latest.current.items, cell.templateId);
       const stack = stackId === null ? undefined : latest.current.snapshot?.assets.stacks.get(stackId);
       if (session === null || stackId === null || stack === undefined) return;
@@ -112,9 +113,9 @@ export function useWorldHotbar(source: Source | null, store: HotbarStore | null)
         bump((n) => n + 1);
       }
     },
-    [cells, session, predictions],
+    [session, predictions],
   );
   const onAssign = useCallback((key: string, item: { readonly templateId: string }): void => void (store !== null && updateLayout(store, (l) => withItemAt(l, key, item.templateId))), [store]);
   const onClear = useCallback((key: string): void => void (store !== null && updateLayout(store, (l) => withoutCell(l, key))), [store]);
-  return useMemo(() => (store === null ? undefined : { cells, failure, onAssign, onClear, onUse }), [store, cells, failure, onAssign, onClear, onUse]);
+  return store === null ? undefined : { cells, failure, onAssign, onClear, onUse };
 }

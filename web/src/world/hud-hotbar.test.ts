@@ -51,6 +51,17 @@ describe("快捷栏格子数据", () => {
   });
 });
 
+// 用掉最后一个后格子为 0，冷却照样显示（记住的冷却组），再拿到同一物品时知道还要等多久（总指挥 2026-12-26）。
+describe("数量为 0 时的冷却", () => {
+  it("背包里没有了：按记住的冷却组取冷却；没有记住冷却组时不显示", () => {
+    const known = new Map([["pill", { name: "记住的名", iconId: undefined, cooldownGroup: "CONSUMABLE" }]]);
+    const cd = { leftMs: 9000, totalMs: 15_000 };
+    const cooldownOf = (g: string) => (g === "CONSUMABLE" ? cd : undefined);
+    expect(hotbarCells(layout, [], known, nameOf, cooldownOf).get("4")?.cooldown).toEqual(cd);
+    expect(hotbarCells(layout, [], known, nameOf, cooldownOf).get("Q")?.cooldown).toBeUndefined();
+  });
+});
+
 describe("选哪一堆来用", () => {
   it("取第一堆数量大于 0 的消耗品", () => {
     expect(stackToUse([stackOf("a", "pill", 0), stackOf("b", "pill", 1), stackOf("c", "pill", 4)], "pill")).toBe("b");

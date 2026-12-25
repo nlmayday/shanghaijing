@@ -9,15 +9,19 @@ import type { HudHotbarCell } from "../app/panels/hud/hotbar-types";
 export interface KnownItem {
   readonly name: string;
   readonly iconId?: ResourceId | undefined;
+  /** 冷却组：数量变 0 后格子仍按它显示冷却。 */
+  readonly cooldownGroup?: string | undefined;
 }
 
 const isConsumableOf = (i: BagItem, templateId: string): boolean => i.category === "consumable" && i.templateId === templateId;
 const isCooling = (i: BagItem): boolean => i.cooldown !== undefined && i.cooldown.leftMs > 0;
 
-function cellOf(templateId: string, stacks: readonly BagItem[], known: KnownItem | undefined, fallbackName: (templateId: string) => string): HudHotbarCell {
+type CooldownOf = (group: string) => HudHotbarCell["cooldown"];
+
+function cellOf(templateId: string, stacks: readonly BagItem[], known: KnownItem | undefined, fallbackName: (templateId: string) => string, cooldownOf: CooldownOf | undefined): HudHotbarCell {
   const first = stacks[0];
   const count = stacks.reduce((sum, s) => sum + s.count, 0);
-  const cooling = stacks.find(isCooling);
+  const cooling = stacks.find(isCooling) ?? zeroCountCooling(stacks, known, cooldownOf);
   const name = first?.name ?? known?.name ?? fallbackName(templateId);
   const iconId = first?.iconId ?? known?.iconId;
   return {
@@ -31,13 +35,20 @@ function cellOf(templateId: string, stacks: readonly BagItem[], known: KnownItem
   };
 }
 
-export function hotbarCells(layout: HotbarLayout, items: readonly BagItem[], known: ReadonlyMap<string, KnownItem>, fallbackName: (templateId: string) => string): ReadonlyMap<string, HudHotbarCell> {
+/** 背包里没有这个物品时，按记住的冷却组取冷却（包成一个只带冷却的占位，供 cellOf 统一取用）。 */
+function zeroCountCooling(stacks: readonly BagItem[], known: KnownItem | undefined, cooldownOf: CooldownOf | undefined): { readonly cooldown?: HudHotbarCell["cooldown"] } | undefined {
+  if (stacks.length > 0 || known?.cooldownGroup === undefined || cooldownOf === undefined) return undefined;
+  const cooldown = cooldownOf(known.cooldownGroup);
+  return cooldown === undefined ? undefined : { cooldown };
+}
+
+export function hotbarCells(layout: HotbarLayout, items: readonly BagItem[], known: ReadonlyMap<string, KnownItem>, fallbackName: (templateId: string) => string, cooldownOf?: CooldownOf): ReadonlyMap<string, HudHotbarCell> {
   const cells = new Map<string, HudHotbarCell>();
   for (const c of layout.slots) {
     const key = cellKeyOf(c.bar, c.slot);
     if (c.entry.kind !== "item" || key === null) continue;
     const id = c.entry.itemTemplateId;
-    cells.set(key, cellOf(id, items.filter((i) => isConsumableOf(i, id)), known.get(id), fallbackName));
+    cells.set(key, cellOf(id, items.filter((i) => isConsumableOf(i, id)), known.get(id), fallbackName, cooldownOf));
   }
   return cells;
 }
