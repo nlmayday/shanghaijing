@@ -114,6 +114,27 @@
   color: var(--c-warn);
 }
 
+.ui-item-tip__bound {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+
+/* 锁定、测试物品：跟在绑定状态后面的小标；测试物品用风险色，一眼看出不能交易。 */
+.ui-item-tip__flag {
+  color: var(--c-text-dim);
+}
+
+.ui-item-tip__flag--test {
+  color: var(--c-danger);
+}
+
+.ui-item-tip__enhance {
+  margin-left: var(--sp-1);
+  color: var(--c-amount);
+  font-family: var(--font-number);
+}
+
 .ui-item-tip__desc {
   margin: 0;
   color: var(--c-text-dim);

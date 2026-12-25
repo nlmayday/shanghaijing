@@ -13,7 +13,14 @@ export interface ItemDetailCatalog {
   readonly tierText: (tier: number) => string;
   readonly aptitudeText: (bandId: string) => string;
   readonly sourceText: (i: ItemInstanceView) => string;
+  /** 部位名、套装名、唯一组名；查不到返回 null（不显示那一行）。不给按查不到。 */
+  readonly slotText?: (slotId: string) => string | null;
+  readonly setText?: (setId: string) => string | null;
+  readonly uniqueText?: (uniqueId: string) => string | null;
 }
+
+/** 有 ID 且查得到名字才给。 */
+const named = (id: string, lookup: ((id: string) => string | null) | undefined): string | undefined => (id === "" ? undefined : (lookup?.(id) ?? undefined));
 
 const QUALITY_IDS: readonly QualityId[] = ["fan", "ling", "bao", "xian", "shen"];
 const isQuality = (id: string): id is QualityId => (QUALITY_IDS as readonly string[]).includes(id);
@@ -45,5 +52,11 @@ export function itemDetailOf(i: ItemInstanceView, catalog: ItemDetailCatalog): I
     sourceText: catalog.sourceText(i),
     bound: i.binding === Binding.CHARACTER || i.binding === Binding.ACCOUNT,
     realmText: i.node > 0 ? realmNodeLabel(i.node) : undefined,
+    slotText: named(i.slotId, catalog.slotText),
+    enhanceLevel: i.enhanceLevel > 0 ? i.enhanceLevel : undefined,
+    setText: named(i.setId, catalog.setText),
+    uniqueText: named(i.uniqueId, catalog.uniqueText),
+    locked: i.locked,
+    testMarked: i.testMarked,
   };
 }

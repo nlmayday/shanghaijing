@@ -38,9 +38,12 @@ const classTextOf = (ids: readonly string[]): string => (ids.length === 0 ? ti("
 /** 词条档位写中文“一档”（总指挥 2026-12-16，不用 T1）：数字取 loc.ui.item.tier.N，表里没有照写数字。 */
 const tierTextOf = (tier: number): string => ti("loc.ui.item_tip.tier", { tier: hasCopy(`loc.ui.item.tier.${tier}`) ? lookupCopy(`loc.ui.item.tier.${tier}`) : String(tier) });
 
+/** 按 ID 拼文案键查主文案表；表里没有返回 null（那一行不显示，不写原始 ID）。 */
+const copyOrNull = (keyOf: (id: string) => string) => (id: string): string | null => (hasCopy(keyOf(id)) ? lookupCopy(keyOf(id)) : null);
+
 /** 装备提示；给了同部位已穿戴的装备就带对比行。 */
 export function instanceTipOf(i: ItemInstanceView, name: string, equipped: ItemInstanceView | null): ItemTip {
-  const catalog: ItemDetailCatalog = { name: () => name, statLabel, affixLabel, tierText: tierTextOf, aptitudeText, sourceText };
+  const catalog: ItemDetailCatalog = { name: () => name, statLabel, affixLabel, tierText: tierTextOf, aptitudeText, sourceText, slotText: (id) => tiOptional(`loc.ui.item_tip.slot_name.${id}`) ?? null, setText: copyOrNull((id) => `loc.set.${id}.name`), uniqueText: copyOrNull((id) => `loc.unique.${id}.name`) };
   const detail = { ...itemDetailOf(i, catalog), classText: classTextOf(i.allowedClassIds), ...(isResourceId(i.iconAssetId) ? { iconId: i.iconAssetId } : {}) };
   return equipped === null ? { kind: "equipment", detail } : { kind: "equipment", detail, compare: compareRows(i.displayStats, equipped.displayStats) };
 }

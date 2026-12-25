@@ -193,3 +193,21 @@ describe("对比面板（P2-C02）", () => {
     expect(screen.getByText("两件物品没有可比较的差别")).toBeTruthy();
   });
 });
+
+describe("物品提示补全字段（UI-EQP-002）", () => {
+  it("名字后写强化 +N；部位、套装、唯一各一行；锁定与测试物品标记", () => {
+    render(<ItemTooltip view="ready" item={{ ...detail, enhanceLevel: 3, slotText: "武器", setText: "青冥", uniqueText: "剑魄", locked: true, testMarked: true }} />);
+    expect(screen.getByTestId("item-tip-enhance").textContent).toBe(t("loc.ui.item_tip.enhance", { level: 3 }));
+    for (const [key, value] of [["loc.ui.item_tip.slot", "武器"], ["loc.ui.item_tip.set", "青冥"], ["loc.ui.item_tip.unique", "剑魄"]] as const) {
+      expect(screen.getByText(t(key)).parentElement?.textContent).toContain(value);
+    }
+    expect(screen.getByText(t("loc.ui.item_tip.locked"))).toBeTruthy();
+    expect(screen.getByTestId("item-tip-test-marked").textContent).toBe(t("loc.ui.item_tip.test_marked"));
+  });
+  it("没给这些字段时都不出现", () => {
+    render(<ItemTooltip view="ready" item={detail} />);
+    expect(screen.queryByTestId("item-tip-enhance")).toBeNull();
+    expect(screen.queryByTestId("item-tip-test-marked")).toBeNull();
+    expect(screen.queryByText(t("loc.ui.item_tip.locked"))).toBeNull();
+  });
+});
