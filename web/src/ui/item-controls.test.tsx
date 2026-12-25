@@ -2,6 +2,7 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { t } from "../i18n";
+import { ti } from "../i18n/item-tip";
 import { ComparePanel } from "./ComparePanel";
 import { ItemSlot } from "./ItemSlot";
 import { ItemTooltip, type ItemDetailView } from "./ItemTooltip";
@@ -195,19 +196,17 @@ describe("对比面板（P2-C02）", () => {
 });
 
 describe("物品提示补全字段（UI-EQP-002）", () => {
-  it("名字后写强化 +N；部位、套装、唯一各一行；锁定与测试物品标记", () => {
-    render(<ItemTooltip view="ready" item={{ ...detail, enhanceLevel: 3, slotText: "武器", setText: "青冥", uniqueText: "剑魄", locked: true, testMarked: true }} />);
-    expect(screen.getByTestId("item-tip-enhance").textContent).toBe(t("loc.ui.item_tip.enhance", { level: 3 }));
-    for (const [key, value] of [["loc.ui.item_tip.slot", "武器"], ["loc.ui.item_tip.set", "青冥"], ["loc.ui.item_tip.unique", "剑魄"]] as const) {
-      expect(screen.getByText(t(key)).parentElement?.textContent).toContain(value);
-    }
-    expect(screen.getByText(t("loc.ui.item_tip.locked"))).toBeTruthy();
-    expect(screen.getByTestId("item-tip-test-marked").textContent).toBe(t("loc.ui.item_tip.test_marked"));
+  it("名字后写强化 +N；部位一行；锁定与测试物品标记", () => {
+    render(<ItemTooltip view="ready" item={{ ...detail, enhanceLevel: 3, slotText: "武器", locked: true, testMarked: true }} />);
+    expect(screen.getByTestId("item-tip-enhance").textContent).toBe(ti("loc.ui.item_tip.enhance", { level: 3 }));
+    expect(screen.getByText(ti("loc.ui.item_tip.slot")).parentElement?.textContent).toContain("武器");
+    expect(screen.getByText(ti("loc.ui.item_tip.locked"))).toBeTruthy();
+    expect(screen.getByTestId("item-tip-test-marked").textContent).toBe(ti("loc.ui.item_tip.test_marked"));
   });
   it("没给这些字段时都不出现", () => {
     render(<ItemTooltip view="ready" item={detail} />);
     expect(screen.queryByTestId("item-tip-enhance")).toBeNull();
     expect(screen.queryByTestId("item-tip-test-marked")).toBeNull();
-    expect(screen.queryByText(t("loc.ui.item_tip.locked"))).toBeNull();
+    expect(screen.queryByText(ti("loc.ui.item_tip.locked"))).toBeNull();
   });
 });

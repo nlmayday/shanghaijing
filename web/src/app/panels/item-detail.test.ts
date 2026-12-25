@@ -53,24 +53,20 @@ describe("物品提示视图由资产实例映射（数值全部取服务端）"
   });
 });
 
-describe("装备详情补全（UI-EQP-002）：部位、强化、套装、唯一、锁定、测试标记，全取服务端实例", () => {
-  const names = { ...CATALOG, slotText: (s: string) => `部位:${s}`, setText: (id: string) => (id === "set_qm" ? "青冥" : null), uniqueText: (id: string) => (id === "uni_a" ? "剑魄" : null) };
-  it("有值才给：强化等级、部位名、套装名、唯一名、锁定、测试标记", () => {
-    const v = itemDetailOf(instance("eq-5", { slotId: "weapon", enhanceLevel: 3, setId: "set_qm", uniqueId: "uni_a", locked: true, testMarked: true }), names);
-    expect(v).toMatchObject({ slotText: "部位:weapon", enhanceLevel: 3, setText: "青冥", uniqueText: "剑魄", locked: true, testMarked: true });
+describe("装备详情补全（UI-EQP-002）：部位、强化、锁定、测试标记，全取服务端实例", () => {
+  const names = { ...CATALOG, slotText: (s: string) => (s === "weapon" ? "部位:weapon" : null) };
+  it("有值才给：强化等级、部位名、锁定、测试标记", () => {
+    const v = itemDetailOf(instance("eq-5", { slotId: "weapon", enhanceLevel: 3, locked: true, testMarked: true }), names);
+    expect(v).toMatchObject({ slotText: "部位:weapon", enhanceLevel: 3, locked: true, testMarked: true });
   });
-  it("没有强化、没有套装与唯一、未锁定、非测试：这些字段都不给", () => {
+  it("没有强化、未锁定、非测试：这些字段都不给", () => {
     const v = itemDetailOf(instance("eq-6", { slotId: "" }), names);
     expect(v.enhanceLevel).toBeUndefined();
-    expect(v.setText).toBeUndefined();
-    expect(v.uniqueText).toBeUndefined();
     expect(v.slotText).toBeUndefined();
     expect(v.locked).toBe(false);
     expect(v.testMarked).toBe(false);
   });
-  it("套装或唯一的名字查不到（文案表没有）：不显示这一行，不写原始 ID", () => {
-    const v = itemDetailOf(instance("eq-7", { setId: "set_unknown", uniqueId: "uni_unknown" }), names);
-    expect(v.setText).toBeUndefined();
-    expect(v.uniqueText).toBeUndefined();
+  it("部位名查不到（文案表没有）：不显示这一行，不写原始 ID", () => {
+    expect(itemDetailOf(instance("eq-7", { slotId: "unknown_slot" }), names).slotText).toBeUndefined();
   });
 });

@@ -1,6 +1,7 @@
 import type { ReactElement, ReactNode } from "react";
 import type { ResourceId } from "../assets/manifest";
 import { t } from "../i18n";
+import { ti } from "../i18n/item-tip";
 import { TipIcon } from "./TipIcon";
 import { cssVars } from "./css-vars";
 import { StateView } from "./StateView";
@@ -39,9 +40,6 @@ export interface ItemDetailView {
   readonly slotText?: string | undefined;
   /** 强化等级；0 不给。名字后写“+N”。 */
   readonly enhanceLevel?: number | undefined;
-  /** 套装名、唯一组名：只在服务端带了 ID 且文案表查得到时给。 */
-  readonly setText?: string | undefined;
-  readonly uniqueText?: string | undefined;
   readonly locked?: boolean | undefined;
   /** GM 与测试产生的物品（不能进市场、不能交易合成），提示里明确标出。 */
   readonly testMarked?: boolean | undefined;
@@ -68,7 +66,7 @@ function Header({ item }: { readonly item: ItemDetailView }): ReactElement {
         {item.name}
         {item.enhanceLevel !== undefined ? (
           <span className="ui-item-tip__enhance" data-testid="item-tip-enhance">
-            {t("loc.ui.item_tip.enhance", { level: item.enhanceLevel })}
+            {ti("loc.ui.item_tip.enhance", { level: item.enhanceLevel })}
           </span>
         ) : null}
       </span>
@@ -116,10 +114,8 @@ function Stats({ item }: { readonly item: ItemDetailView }): ReactElement {
 function Requirements({ item }: { readonly item: ItemDetailView }): ReactElement {
   return (
     <dl className="ui-item-tip__list">
-      {item.slotText !== undefined ? <Line label={t("loc.ui.item_tip.slot")}>{item.slotText}</Line> : null}
+      {item.slotText !== undefined ? <Line label={ti("loc.ui.item_tip.slot")}>{item.slotText}</Line> : null}
       {item.aptitudeText !== undefined ? <Line label={t("loc.ui.item_tip.aptitude")}>{item.aptitudeText}</Line> : null}
-      {item.setText !== undefined ? <Line label={t("loc.ui.item_tip.set")}>{item.setText}</Line> : null}
-      {item.uniqueText !== undefined ? <Line label={t("loc.ui.item_tip.unique")}>{item.uniqueText}</Line> : null}
       {item.classText !== undefined ? <Line label={t("loc.ui.item_tip.class")}>{item.classText}</Line> : null}
       {item.realmText !== undefined ? <Line label={t("loc.ui.item_tip.realm")}>{item.realmText}</Line> : null}
       <Line label={t("loc.ui.item_tip.source")}>{item.sourceText}</Line>
@@ -145,10 +141,10 @@ export function ItemTooltip(props: ItemTooltipProps): ReactElement {
       <Stats item={item} />
       <p className="ui-item-tip__bound" data-bound={item.bound}>
         <span>{item.bound ? t("loc.ui.item_tip.bound") : t("loc.ui.item_tip.unbound")}</span>
-        {item.locked === true ? <span className="ui-item-tip__flag">{t("loc.ui.item_tip.locked")}</span> : null}
+        {item.locked === true ? <span className="ui-item-tip__flag">{ti("loc.ui.item_tip.locked")}</span> : null}
         {item.testMarked === true ? (
           <span className="ui-item-tip__flag ui-item-tip__flag--test" data-testid="item-tip-test-marked">
-            {t("loc.ui.item_tip.test_marked")}
+            {ti("loc.ui.item_tip.test_marked")}
           </span>
         ) : null}
       </p>

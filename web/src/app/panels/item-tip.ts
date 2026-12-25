@@ -38,7 +38,7 @@ const classTextOf = (ids: readonly string[]): string => (ids.length === 0 ? ti("
 /** 词条档位写中文“一档”（总指挥 2026-12-16，不用 T1）：数字取 loc.ui.item.tier.N，表里没有照写数字。 */
 const tierTextOf = (tier: number): string => ti("loc.ui.item_tip.tier", { tier: hasCopy(`loc.ui.item.tier.${tier}`) ? lookupCopy(`loc.ui.item.tier.${tier}`) : String(tier) });
 
-/** 装备提示；给了同部位已穿戴的装备就带对比行。套装名、唯一组名的文案设计与配置都还没有（loc.set.* / loc.unique.*），有了再接 setText、uniqueText。 */
+/** 装备提示；给了同部位已穿戴的装备就带对比行。套装名、唯一组名的文案设计与配置都还没有（loc.set.* / loc.unique.*），有了再加。 */
 export function instanceTipOf(i: ItemInstanceView, name: string, equipped: ItemInstanceView | null): ItemTip {
   const catalog: ItemDetailCatalog = { name: () => name, statLabel, affixLabel, tierText: tierTextOf, aptitudeText, sourceText, slotText: (id) => tiOptional(`loc.ui.item_tip.slot_name.${id}`) ?? null };
   const detail = { ...itemDetailOf(i, catalog), classText: classTextOf(i.allowedClassIds), ...(isResourceId(i.iconAssetId) ? { iconId: i.iconAssetId } : {}) };

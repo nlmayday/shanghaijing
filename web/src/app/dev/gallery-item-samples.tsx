@@ -1,4 +1,5 @@
 import { useState, type ReactElement, type ReactNode } from "react";
+import { ti } from "../../i18n/item-tip";
 import { rid } from "../../assets/manifest";
 import { t } from "../../i18n";
 import { ComparePanel, ConfirmDialog, type CompareRow, Icon, ItemSlot, ItemTooltip, QuantitySelector, StackTooltip, VirtualList, type ItemDetailView, type StackDetailView } from "../../ui";
@@ -76,7 +77,7 @@ export function itemTooltipSample(state: SampleState): ReactNode {
     case "disabled":
       return <ItemTooltip view="disabled" disabledReason={t("loc.ui.gallery.sample.listed")} />;
     default:
-      return <ItemTooltip view="ready" item={{ ...sampleDetail(), slotText: t("loc.ui.gallery.sample.slot_weapon"), enhanceLevel: 3, locked: true }} />;
+      return <ItemTooltip view="ready" item={{ ...sampleDetail(), slotText: ti("loc.ui.item_tip.slot_name.weapon"), enhanceLevel: 3, locked: true }} />;
   }
 }
 
