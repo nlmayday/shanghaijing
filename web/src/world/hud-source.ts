@@ -27,7 +27,7 @@ import hudConfig from "../app/panels/hud/hud-config.json";
 import { EMPTY_SKILL_BAR } from "../app/panels/hud/skill-types";
 import type { ConnectionState, ConnectionStatus } from "../net/connection";
 import { EntityKind } from "../gen/shj/v1/common_types_pb";
-import { LifeState, type EffectState } from "../gen/shj/v1/world_combat_pb";
+import { LifeState, StatusCategory, type EffectState } from "../gen/shj/v1/world_combat_pb";
 import { MonsterRank } from "../gen/shj/v1/world_pb";
 import type { DeathKiller, SelfStatus, WorldEntity, WorldState } from "../state/world";
 import { nextTargetId, type CycleCandidate } from "./input/cycle-target";
@@ -130,10 +130,26 @@ const toMetres = (mm: number): number => Math.round((mm / MM_PER_M) * TENTH) / T
 const round1 = (m: number): number => Math.round(m * TENTH) / TENTH;
 
 /** 同一状态可能有多份（不同来源分开保留，如区域减速与技能减速）：图标按状态只显示一个，层数取最大。 */
+/** 有害的状态分类（P2-S07g，status.category）：控制、定身、击退、行为限制、减速、禁疗、持续伤害、印记、属性减益。 */
+const HARMFUL: ReadonlySet<StatusCategory> = new Set([
+  StatusCategory.HARD_CC,
+  StatusCategory.ROOT,
+  StatusCategory.KNOCKBACK,
+  StatusCategory.BEHAVIOR_LIMIT,
+  StatusCategory.SLOW,
+  StatusCategory.ANTI_HEAL,
+  StatusCategory.DOT,
+  StatusCategory.MARK,
+  StatusCategory.STAT_DEBUFF,
+]);
+
 function statusesOf(effects: readonly EffectState[]): readonly HudStatus[] {
-  const byId = new Map<string, number>();
-  for (const e of effects) byId.set(e.statusId, Math.max(byId.get(e.statusId) ?? 0, e.stacks));
-  return orderStatuses([...byId].map(([statusId, stacks]) => ({ statusId, stacks })));
+  const byId = new Map<string, { stacks: number; harmful: boolean }>();
+  for (const e of effects) {
+    const prev = byId.get(e.statusId);
+    byId.set(e.statusId, { stacks: Math.max(prev?.stacks ?? 0, e.stacks), harmful: (prev?.harmful ?? false) || HARMFUL.has(e.category) });
+  }
+  return orderStatuses([...byId].map(([statusId, v]) => ({ statusId, stacks: v.stacks, ...(v.harmful ? { harmful: true } : {}) })));
 }
 
 /** 战斗中的剩余秒数：服务端时刻未知时按 0 算剩余（只显示“战斗中”）。 */
@@ -194,13 +210,13 @@ const BOSS_RANKS: ReadonlySet<MonsterRank> = new Set([MonsterRank.CAVE_BOSS, Mon
 /** 首领条的显示范围（米，表现参数，boss-bar-config.json）。 */
 export const BOSS_BAR_RANGE_M: number = bossBarConfig.rangeM;
 
-/** 首领战斗中：服务端还没有怪物战斗中标记，按“活着、掉了血、没在回位”判断（回位后会回满血）。 */
+/** 首领战斗中：服务端的怪物战斗中标记（S07g，进入追击即置上，回位或死亡清掉）。 */
 const bossEngaged = (e: WorldEntity): boolean =>
-  e.kind === EntityKind.MONSTER && BOSS_RANKS.has(e.rank) && e.lifeState === LifeState.ALIVE && e.hp < e.hpMax && !e.returning;
+  e.kind === EntityKind.MONSTER && BOSS_RANKS.has(e.rank) && e.lifeState === LifeState.ALIVE && e.inCombat;
 
 function bossBarView(e: WorldEntity, state: WorldState): HudBossBar {
-  const phase = state.bossPhases.get(e.id);
   const c = state.contribution;
+  const staged = e.phaseThresholdsBps.length > 0 && e.phaseIndex > 0;
   return {
     id: e.id.toString(),
     name: e.name,
@@ -208,8 +224,9 @@ function bossBarView(e: WorldEntity, state: WorldState): HudBossBar {
     hp: e.hp,
     hpMax: e.hpMax,
     boss: {
-      phaseIndex: phase?.phaseIndex ?? null,
-      phaseCount: phase?.phaseCount ?? null,
+      phaseIndex: staged ? e.phaseIndex : null,
+      phaseCount: staged ? e.phaseThresholdsBps.length + 1 : null,
+      thresholdsBps: e.phaseThresholdsBps,
       castingSkillId: e.casting?.skillId ?? null,
       contribution: c !== null && c.monsterEntityId === e.id ? { bps: c.contributionBps, thresholdBps: c.thresholdBps, eligible: c.eligible } : null,
     },

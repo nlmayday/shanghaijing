@@ -38,6 +38,11 @@ export interface WorldEntity {
   readonly inSafeZone: boolean;
   /** 怪物脱战回位中（EntityFlag.RETURNING，ISS-179）：可选中但免伤。 */
   readonly returning: boolean;
+  /** 怪物战斗中（P2-S07g，EntityFlag.IN_COMBAT）：进入追击即置上，开始回位或死亡时清掉；玩家恒为假。 */
+  readonly inCombat: boolean;
+  /** 首领各阶段的触发血线（万分比，如 [7000, 3500]）与当前阶段（从 1 开始）；没有阶段的怪物为空与 0。 */
+  readonly phaseThresholdsBps: readonly number[];
+  readonly phaseIndex: number;
   /** 怪物层级（DEC-2026-124③）；玩家与木桩为 UNSPECIFIED。 */
   readonly rank: MonsterRank;
   /** 异种词缀 ID 与名称文案键（P2-C24，S07d）；没有词缀为空串。 */

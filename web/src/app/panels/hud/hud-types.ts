@@ -45,6 +45,8 @@ export interface HudStatus {
   /** 状态 ID（skill/status 表行 id）；图标按资源 ID 规则取。 */
   readonly statusId: string;
   readonly stacks: number;
+  /** 有害状态（P2-S07g 的分类：控制、减速、禁疗、持续伤害、印记、属性减益等）；增益与未知分类不带。 */
+  readonly harmful?: boolean;
 }
 
 export interface HudSelf {
@@ -73,6 +75,8 @@ export interface HudBoss {
   /** 当前阶段（从 1 开始）与阶段总数；还没收到过阶段信息时为 null。 */
   readonly phaseIndex: number | null;
   readonly phaseCount: number | null;
+  /** 各阶段的触发血线（万分比，降序，如 [7000, 3500]），首领条在这些位置画刻度；没有阶段为空。 */
+  readonly thresholdsBps: readonly number[];
   /** 正在施放的技能；没在施放为 null。 */
   readonly castingSkillId: string | null;
   /** 本人对这只首领的贡献（万分比）与门槛、是否达标；没参战为 null。 */

@@ -17,7 +17,7 @@ export function StatusIcons({ statuses, icon }: { readonly statuses: readonly Hu
   return (
     <ul className="hud-status-row">
       {statuses.slice(0, config.statusIconMax).map((s) => (
-        <li key={s.statusId} className="hud-status" title={statusName(s.statusId)} data-control={CONTROL_STATUS_IDS.has(s.statusId) ? true : undefined}>
+        <li key={s.statusId} className="hud-status" title={statusName(s.statusId)} data-control={CONTROL_STATUS_IDS.has(s.statusId) ? true : undefined} data-harmful={s.harmful === true ? true : undefined}>
           {icon(statusIconId(s.statusId), statusName(s.statusId))}
           <StatusGlyph name={statusName(s.statusId)} />
           {s.stacks > 1 ? <span className="hud-status__stacks">{s.stacks}</span> : null}

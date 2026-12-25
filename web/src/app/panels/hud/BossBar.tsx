@@ -41,6 +41,22 @@ function usePhaseCue(phaseIndex: number | null): boolean {
   return shift;
 }
 
+/** 万分比的满值。 */
+const FULL_BPS = 10_000;
+
+/** 阶段刻度（S07g 的血线，如 70%、35%）：叠在血条上；血量已经低于这条线的标为已过。 */
+function PhaseMarks({ thresholdsBps, hp, hpMax }: { readonly thresholdsBps: readonly number[]; readonly hp: number; readonly hpMax: number }): ReactElement | null {
+  if (thresholdsBps.length === 0) return null;
+  const hpBps = hpMax > 0 ? (hp * FULL_BPS) / hpMax : 0;
+  return (
+    <span className="hud-boss__marks" aria-hidden="true">
+      {thresholdsBps.map((t) => (
+        <span key={t} className="hud-boss__mark" data-testid="hud-boss-mark" data-passed={hpBps < t ? "true" : "false"} style={{ left: `${t / 100}%` }} />
+      ))}
+    </span>
+  );
+}
+
 function Contribution({ c }: { readonly c: NonNullable<HudBoss["contribution"]> }): ReactElement {
   return (
     <span className="hud-boss__contribution" data-testid="hud-boss-contribution" data-eligible={c.eligible ? "true" : "false"}>
@@ -80,6 +96,7 @@ export function BossBar({ name, hp, hpMax, boss }: BossBarProps): ReactElement {
       {/* 生命数字放在条中间做主显示（总指挥 2026-12-26：目标框也有血量，这里为主）。 */}
       <div className="hud-boss__bar">
         <HudBar kind="hp" label={th("loc.ui.hud.target.hp")} value={hp} max={hpMax} />
+        <PhaseMarks thresholdsBps={boss.thresholdsBps} hp={hp} hpMax={hpMax} />
       </div>
     </div>
   );

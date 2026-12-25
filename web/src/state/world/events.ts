@@ -108,7 +108,7 @@ function applyOne(state: WorldState, ev: WorldEvent, tick: number, atUnixMs: num
       if (state.self?.entityId === entityId) return none({ ...state, self: { ...state.self, inSafeZone } });
       const e = state.entities.get(entityId);
       if (!e) return none(state);
-      return none({ ...state, entities: new Map(state.entities).set(entityId, { ...e, inSafeZone, returning: flags.includes(EntityFlag.RETURNING) }) });
+      return none({ ...state, entities: new Map(state.entities).set(entityId, { ...e, inSafeZone, returning: flags.includes(EntityFlag.RETURNING), inCombat: flags.includes(EntityFlag.IN_COMBAT) }) });
     }
     case "healDone":
       return none(patch(state, body.value.targetEntityId, { hp: Number(body.value.targetHpAfter) }));
@@ -192,7 +192,10 @@ function applyOne(state: WorldState, ev: WorldEvent, tick: number, atUnixMs: num
       return none({ ...state, groundWarnings: addWarning(state.groundWarnings, body.value, atUnixMs) });
     case "bossPhaseChanged": {
       const { entityId, phaseIndex, phaseId, phaseCount, hpThresholdBps } = body.value;
-      return none({ ...state, bossPhases: new Map(state.bossPhases).set(entityId, { phaseIndex, phaseId, phaseCount, hpThresholdBps }) });
+      const bossPhases = new Map(state.bossPhases).set(entityId, { phaseIndex, phaseId, phaseCount, hpThresholdBps });
+      // 实体的当前阶段同时更新（S07g：外观给的是进视野时的实时值，之后靠这个事件）。
+      const e = state.entities.get(entityId);
+      return none({ ...state, bossPhases, ...(e ? { entities: new Map(state.entities).set(entityId, { ...e, phaseIndex }) } : {}) });
     }
     case "contributionHint": {
       const { monsterEntityId, eligible, contributionBps, thresholdBps } = body.value;

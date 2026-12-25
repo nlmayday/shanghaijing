@@ -290,7 +290,7 @@ function bossParam(hash: string, view: HudView): HudView {
       templateId: "m108",
       hp: 6200,
       hpMax: 10000,
-      boss: { phaseIndex: 2, phaseCount: 3, castingSkillId: "qmj_a1", contribution: { bps: eligible ? 460 : 180, thresholdBps: 300, eligible } },
+      boss: { phaseIndex: 2, phaseCount: 3, thresholdsBps: [7000, 3500], castingSkillId: "qmj_a1", contribution: { bps: eligible ? 460 : 180, thresholdBps: 300, eligible } },
     },
   };
 }

@@ -1,7 +1,7 @@
 import { create } from "@bufbuild/protobuf";
 import { describe, expect, it } from "vitest";
 import { EntityKind } from "../gen/shj/v1/common_types_pb";
-import { CastStartedSchema, EffectStateSchema, LifeState } from "../gen/shj/v1/world_combat_pb";
+import { CastStartedSchema, EffectStateSchema, LifeState, StatusCategory } from "../gen/shj/v1/world_combat_pb";
 import { EntityAppearanceSchema, EntityFlag, MonsterRank, MoveState, SelfStateSchema, SnapshotReason, type EntityAppearance } from "../gen/shj/v1/world_pb";
 import { createWorldStore } from "../state/world";
 import { QuestObjectiveSchema, QuestState, QuestTrackSchema } from "../gen/shj/v1/world_progress_pb";
@@ -549,18 +549,19 @@ describe("readHudView：战斗状态", () => {
   });
 });
 
-// P2-C15 首领条（A11，总指挥 2026-12-26）：不跟着选中目标走。附近首领进入战斗、本人在显示范围内或对它有贡献时一直显示，
-// 切换目标不消失，脱战（满血或回位）或离开范围才隐藏。服务端还没有“怪物战斗中”标记时，按“活着、掉了血、没在回位”判断。
+// P2-C15 首领条（A11，总指挥 2026-12-26）：不跟着选中目标走。附近首领战斗中（S07g 的 IN_COMBAT 标记）、本人在显示范围内
+// 或对它有贡献时一直显示，切换目标不消失，脱战（标记清掉：回位或死亡）或离开范围才隐藏。
 describe("readHudView：首领条", () => {
   const extras = { link: { state: "ok" }, respawn: { phase: "idle" }, serverUnixMs: 0 } as unknown as Parameters<typeof readHudView>[4];
   const boss = (id: bigint, xMm: number, hp: bigint, extra: Partial<EntityAppearance> = {}) =>
-    create(EntityAppearanceSchema, { ...appearance(id, xMm, 0), rank: MonsterRank.REGION_BOSS, hp, hpMax: 1000n, ...extra });
+    create(EntityAppearanceSchema, { ...appearance(id, xMm, 0), rank: MonsterRank.REGION_BOSS, hp, hpMax: 1000n, flags: [EntityFlag.IN_COMBAT], phaseThresholdsBps: [7000, 3500], phaseIndex: 1, ...extra });
   const at = (...bosses: EntityAppearance[]) => world(bosses);
   const bar = (state: ReturnType<typeof world>, selected: bigint | null = null) => readHudView(state, selected, AT, "ok", extras).bossBar;
 
-  it("战斗中且在范围内：显示，不要求选中；满血（没开打）不显示", () => {
+  it("战斗中且在范围内：显示，不要求选中；满血但已开战（第一下之前）也显示；没有战斗中标记不显示", () => {
     expect(bar(at(boss(77n, 10_000, 800n)))).toMatchObject({ id: "77", hp: 800, hpMax: 1000 });
-    expect(bar(at(boss(77n, 10_000, 1000n)))).toBeNull();
+    expect(bar(at(boss(77n, 10_000, 1000n)))).not.toBeNull();
+    expect(bar(at(boss(77n, 10_000, 800n, { flags: [] })))).toBeNull();
   });
 
   it("切换到别的目标仍显示", () => {
@@ -568,7 +569,7 @@ describe("readHudView：首领条", () => {
     expect(bar(state, 5n)?.id).toBe("77");
   });
 
-  it("回位（脱战）或死亡：隐藏", () => {
+  it("回位（标记清掉）或死亡：隐藏", () => {
     expect(bar(at(boss(77n, 10_000, 800n, { flags: [EntityFlag.RETURNING] })))).toBeNull();
     expect(bar(at(boss(77n, 10_000, 0n, { lifeState: LifeState.DEATH_COMPUTED })))).toBeNull();
   });
@@ -580,17 +581,24 @@ describe("readHudView：首领条", () => {
     expect(bar(withShare)?.boss.contribution).toEqual({ bps: 120, thresholdBps: 300, eligible: false });
   });
 
-  it("阶段、施放来自服务端；几只首领时优先有贡献的，否则最近的", () => {
-    const a = boss(77n, 20_000, 800n, { casting: create(CastStartedSchema, { casterEntityId: 77n, skillId: "fox_king_slam" }) });
-    const b = boss(78n, 5_000, 900n);
-    const state = { ...at(a, b), bossPhases: new Map([[77n, { phaseIndex: 2, phaseId: "p2", phaseCount: 3, hpThresholdBps: 7000 }]]) };
-    expect(bar(state)?.id).toBe("78");
-    const shared = { ...state, contribution: { monsterEntityId: 77n, eligible: true, contributionBps: 500, thresholdBps: 300 } };
-    expect(bar(shared)?.boss).toMatchObject({ phaseIndex: 2, phaseCount: 3, castingSkillId: "fox_king_slam" });
+  it("阶段取外观的当前阶段与血线（阶段数 = 血线数 + 1），阶段事件后跟着变；施放来自服务端", () => {
+    const a = boss(77n, 5_000, 800n, { casting: create(CastStartedSchema, { casterEntityId: 77n, skillId: "fox_king_slam" }) });
+    expect(bar(at(a))?.boss).toMatchObject({ phaseIndex: 1, phaseCount: 3, thresholdsBps: [7000, 3500], castingSkillId: "fox_king_slam" });
+    expect(bar(at(boss(77n, 5_000, 800n, { phaseIndex: 2 })))?.boss.phaseIndex).toBe(2);
   });
 
-  it("普通怪掉血不出首领条", () => {
-    expect(bar(world([create(EntityAppearanceSchema, { ...appearance(9n, 3000, 0), hp: 10n })]))).toBeNull();
+  it("没有阶段的首领：不写阶段、没有刻度", () => {
+    expect(bar(at(boss(77n, 5_000, 800n, { phaseThresholdsBps: [], phaseIndex: 0 })))?.boss).toMatchObject({ phaseIndex: null, phaseCount: null, thresholdsBps: [] });
+  });
+
+  it("几只首领时优先有贡献的，否则最近的", () => {
+    const state = at(boss(77n, 20_000, 800n), boss(78n, 5_000, 900n));
+    expect(bar(state)?.id).toBe("78");
+    expect(bar({ ...state, contribution: { monsterEntityId: 77n, eligible: true, contributionBps: 500, thresholdBps: 300 } })?.id).toBe("77");
+  });
+
+  it("普通怪战斗中不出首领条", () => {
+    expect(bar(world([create(EntityAppearanceSchema, { ...appearance(9n, 3000, 0), hp: 10n, flags: [EntityFlag.IN_COMBAT] })]))).toBeNull();
   });
 });
 
@@ -604,5 +612,17 @@ describe("readHudView：小地图任务点", () => {
     const quests = [create(QuestTrackSchema, { questId: "mq102", state: QuestState.ACTIVE, objectives: [objective] })];
     const state = { ...base, self: { ...base.self!, quests } };
     expect(readHudView(state, null, AT, "ok", extras).questPoints).toEqual([{ x: 57, y: 120.5 }]);
+  });
+});
+
+// P2-S07g：状态分类决定有害与否（控制、定身、击退、行为限制、减速、禁疗、持续伤害、印记、属性减益为有害）。
+describe("readHudView：状态的有害标记", () => {
+  it("有害分类带 harmful，增益与未知分类不带", () => {
+    const fx = (statusId: string, category: StatusCategory) => create(EffectStateSchema, { statusId, stacks: 1, category, targetEntityId: 7n });
+    const target = create(EntityAppearanceSchema, { ...appearance(7n, 6000, 6000), effects: [fx("atk_down", StatusCategory.STAT_DEBUFF), fx("buff_stat", StatusCategory.BUFF_STAT), fx("x", StatusCategory.UNSPECIFIED)] });
+    const statuses = readHudView(world([target]), 7n, AT, "ok").target?.statuses ?? [];
+    expect(statuses.find((x) => x.statusId === "atk_down")?.harmful).toBe(true);
+    expect(statuses.find((x) => x.statusId === "buff_stat")?.harmful).toBeUndefined();
+    expect(statuses.find((x) => x.statusId === "x")?.harmful).toBeUndefined();
   });
 });

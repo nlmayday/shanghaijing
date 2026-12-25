@@ -26,3 +26,11 @@ describe("状态图标顺序", () => {
     expect(ids).toEqual(["stun", "silence", "shield", "poison_dot"]);
   });
 });
+
+// P2-S07g：服务端给了状态分类，减益（控制以外的有害状态）排在普通增益前面；固定优先的几个照旧在前。
+describe("减益排序", () => {
+  it("控制与固定优先之后是减益，再是其余", () => {
+    const out = orderStatuses([s("buff_stat"), { statusId: "slow", stacks: 1, harmful: true }, s("shield")]);
+    expect(out.map((x) => x.statusId)).toEqual(["shield", "slow", "buff_stat"]);
+  });
+});

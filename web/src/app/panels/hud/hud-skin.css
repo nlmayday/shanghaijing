@@ -140,6 +140,11 @@
   background: var(--c-glass);
 }
 
+/* 减益（P2-S07g 分类为有害）：红色描边，与金边的增益区分。 */
+.hud-status[data-harmful="true"] {
+  border-color: var(--c-danger);
+}
+
 .hud-safe {
   background: var(--c-glass);
   box-shadow: var(--sh-hud);

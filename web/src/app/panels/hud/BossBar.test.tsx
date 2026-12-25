@@ -12,7 +12,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-const BOSS: HudBoss = { phaseIndex: 1, phaseCount: 3, castingSkillId: null, contribution: null };
+const BOSS: HudBoss = { phaseIndex: 1, phaseCount: 3, thresholdsBps: [7000, 3500], castingSkillId: null, contribution: null };
 const show = (boss: Partial<HudBoss> = {}, hp = 800) => <BossBar name="九尾狐王" hp={hp} hpMax={1000} boss={{ ...BOSS, ...boss }} />;
 
 describe("首领条", () => {
@@ -66,5 +66,19 @@ describe("没达标的原因（P2-C15）", () => {
     expect(screen.queryByTestId("hud-boss-reason")).toBeNull();
     rerender(show({ contribution: { bps: 450, thresholdBps: 300, eligible: true } }));
     expect(screen.queryByTestId("hud-boss-reason")).toBeNull();
+  });
+});
+
+describe("阶段刻度（S07g：70%、35%）", () => {
+  it("每条血线一个刻度，位置按万分比；已经过了的刻度标为已过", () => {
+    render(show({}, 500));
+    const marks = screen.getAllByTestId("hud-boss-mark");
+    expect(marks.map((m) => m.style.left)).toEqual(["70%", "35%"]);
+    expect(marks.map((m) => m.getAttribute("data-passed"))).toEqual(["true", "false"]);
+  });
+
+  it("没有阶段：没有刻度", () => {
+    render(show({ thresholdsBps: [], phaseIndex: null, phaseCount: null }));
+    expect(screen.queryAllByTestId("hud-boss-mark")).toHaveLength(0);
   });
 });

@@ -1260,6 +1260,31 @@
   color: var(--risk-safe);
 }
 
+/* 阶段刻度：叠在血条上的竖线，金色；已过的转暗。 */
+.hud-boss__bar {
+  position: relative;
+}
+
+.hud-boss__marks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.hud-boss__mark {
+  position: absolute;
+  top: calc(-1 * var(--sp-1));
+  bottom: calc(-1 * var(--sp-1));
+  width: var(--border-thick);
+  background: var(--c-gold-bright);
+  box-shadow: 0 0 var(--sp-1) var(--c-ink);
+  transform: translateX(-50%);
+}
+
+.hud-boss__mark[data-passed="true"] {
+  background: var(--c-gold-deep);
+}
+
 /* 血条两倍高，数字居中、加大。 */
 .hud-boss__bar .hud-bar {
   justify-content: center;
