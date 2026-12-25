@@ -12,7 +12,8 @@ const TEMPLATE_PREFIX = /`(loc\.[a-z][a-z0-9_.]*\.)\$\{/gu;
 
 // 配置内容文案（门派、技能、状态、功法）由 data/config 里的 name_key、desc_key 引用，代码里不出现字面键，不按“没用到”报。
 // 它们是否被配置引用由服务端的配置测试检查（P1-F01）。
-const CONFIG_DOMAINS = ["loc.class.", "loc.skill.", "loc.status.", "loc.manual.", "loc.effect.", "loc.realm.", "loc.world.", "loc.npc."];
+const CONFIG_DOMAINS = ["loc.class.", "loc.skill.", "loc.status.", "loc.manual.", "loc.effect.", "loc.realm.", "loc.world.", "loc.npc.", "loc.tutorial."];
+// loc.tutorial.*：教学名、标题与提示（tutorial_*.yaml 的键，经 TutorialStep 下发），覆盖由 src/i18n/tutorial-copy.test.ts 检查。
 // loc.npc.*：NPC 名、服务名与服务拒绝原因（npcs.yaml、shops.yaml 的键，经外观与菜单下发），按配置内容算，覆盖由 src/i18n/npc-names.test.ts 检查。
 // 物品模板名（data/config/item/item_templates.yaml 的 display_name_key，经 StackView.name_key 下发）：同上按配置内容算；
 // 配置里每个键都有文案由 src/i18n/item-names.test.ts 检查。界面键 loc.item.slot.* 等不是这个形状，照常检查。
