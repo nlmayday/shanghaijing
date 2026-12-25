@@ -25,8 +25,9 @@ type UsedFunc func(c port.CharacterID, ac *pb.AssetCommand, template string)
 func (g *Gate) SetUsed(fn UsedFunc) { g.used = fn }
 
 // CommittedFunc is the hook run for each committed command other than
-// ITEM_USE that this loop submitted.
-type CommittedFunc func(c port.CharacterID, ac *pb.AssetCommand)
+// ITEM_USE that this loop submitted, with the kernel's result (its grants
+// carry what the command committed, such as quest cultivation).
+type CommittedFunc func(c port.CharacterID, ac *pb.AssetCommand, res *pb.AssetCommandResult)
 
 // SetCommitted installs the committed hook (the scene that owns the
 // gate). Call it on the loop, before the first command.
@@ -91,7 +92,7 @@ func (g *Gate) settled(c port.CharacterID, st *charState, p *pending, res *pb.As
 	}
 	if p.cmd.GetOperation() != pb.AssetOperation_ASSET_OPERATION_ITEM_USE {
 		if g.committed != nil {
-			g.committed(c, p.cmd)
+			g.committed(c, p.cmd, res)
 		}
 		return
 	}

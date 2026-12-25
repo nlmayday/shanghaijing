@@ -86,6 +86,29 @@ func (s *Scene) questCommitted(c port.CharacterID, ac *pb.AssetCommand) bool {
 	return true
 }
 
+// rewardCultivationCommitted asks for c's progress when a committed
+// result carries a cultivation line (a quest reward, the tutorial reward
+// or its skip; domain/reward posts them all with source QUEST), so the
+// player is told (CultivationChanged) as after a kill.
+func (s *Scene) rewardCultivationCommitted(c port.CharacterID, res *pb.AssetCommandResult) {
+	if amount := grantedCultivation(res); amount > 0 {
+		s.growthReload(c, GrowthCause{Cultivation: amount, RootEventID: res.GetRootEventId(),
+			SourceClass: pb.SourceClass_SOURCE_CLASS_QUEST})
+	}
+}
+
+// grantedCultivation is the cultivation a committed result's grants carry
+// (port.CultivationGrantKey lines; 0 without one).
+func grantedCultivation(res *pb.AssetCommandResult) int64 {
+	var n int64
+	for _, g := range res.GetGrants() {
+		if g.GetNameKey() == port.CultivationGrantKey {
+			n += g.GetAmount()
+		}
+	}
+	return n
+}
+
 // questWatchers asks for the log of each character here whose objectives
 // wait for (kind, ref).
 func (s *Scene) questWatchers(chars []int64, kind, ref string) {

@@ -23,6 +23,11 @@ const (
 // (P2-S07e, ISS-329; objectives.mechanic_event_id of MQ105).
 const MechanicHeavyHitDodged = "mech_heavy_hit_dodged"
 
+// CultivationGrantKey is the name_key of the cultivation line in
+// AssetCommandResult.grants (domain/reward writes it with the amount the
+// realm credit committed; the scene reads it to push CultivationChanged).
+const CultivationGrantKey = "loc.ui.hud.exp.label"
+
 // QuestLog is a character's quest log as the world shows it (P2-B13):
 // the in-progress quests (SelfState.quests, QuestTrackerUpdate), the
 // events their unfinished objectives wait for and the NPC menu quests.

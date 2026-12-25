@@ -71,8 +71,9 @@ func (s *Scene) teleportRoute(ac *pb.AssetCommand) pb.ErrorCode {
 
 // committed runs on the loop once the kernel committed a command this
 // loop submitted (the gate's committed hook): a teleport lands.
-func (s *Scene) committed(c port.CharacterID, ac *pb.AssetCommand) {
+func (s *Scene) committed(c port.CharacterID, ac *pb.AssetCommand, res *pb.AssetCommandResult) {
 	s.tutorialCommitted(c, ac)
+	s.rewardCultivationCommitted(c, res)
 	if s.gearCommitted(c, ac) || s.growthCommitted(c, ac) || s.questCommitted(c, ac) ||
 		ac.GetOperation() != pb.AssetOperation_ASSET_OPERATION_TELEPORT {
 		return

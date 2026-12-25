@@ -70,7 +70,9 @@ func TestGateKnowsTemplatesFromViews(t *testing.T) {
 func TestGateCommittedHookOncePerCommittedCommand(t *testing.T) {
 	f := primed(t)
 	var got []string
-	f.g.SetCommitted(func(c port.CharacterID, ac *pb.AssetCommand) { got = append(got, ac.GetRequestId()) })
+	f.g.SetCommitted(func(c port.CharacterID, ac *pb.AssetCommand, _ *pb.AssetCommandResult) {
+		got = append(got, ac.GetRequestId())
+	})
 	tp := func(req string, ms int64) *port.Command {
 		c := assetCmd(req, pb.AssetOperation_ASSET_OPERATION_TELEPORT)
 		c.ReceivedUnixMs = ms

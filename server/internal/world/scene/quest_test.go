@@ -29,7 +29,7 @@ type questRig struct {
 	npcID   entity.ID
 }
 
-func newQuestRig(t *testing.T) *questRig {
+func newQuestRig(t *testing.T, tweaks ...func(*scene.Config)) *questRig {
 	t.Helper()
 	q := &questRig{gearRig: &gearRig{t: t, fr: &frames{}, k: &useKernel{}}}
 	r := q.gearRig
@@ -40,9 +40,13 @@ func newQuestRig(t *testing.T) *questRig {
 	r.gate = gate
 	stands := []npc.Stand{{NPC: "npc_lu", Visual: "CHR_LU", Pos: questGiverAt, Services: []npc.Service{
 		{ID: "svc_lu_quest", Type: npc.Quest, Distance: 5000, Requires: []npc.Requirement{npc.Alive}}}}}
-	r.sc = newScene(t, flat{}, scene.Config{MapID: "w01", Downlink: r.fr, Assets: gate, NPCs: stands,
+	cfg := scene.Config{MapID: "w01", Downlink: r.fr, Assets: gate, NPCs: stands,
 		Session: &session.Rules{PVE: 5000, PVP: 10_000},
-		Quests:  &scene.QuestConfig{Reload: func(c port.CharacterID) { q.reloads = append(q.reloads, c) }}})
+		Quests:  &scene.QuestConfig{Reload: func(c port.CharacterID) { q.reloads = append(q.reloads, c) }}}
+	for _, tw := range tweaks {
+		tw(&cfg)
+	}
+	r.sc = newScene(t, flat{}, cfg)
 	for _, e := range r.sc.Entities().All() {
 		if e.Kind == entity.NPC {
 			q.npcID = e.ID

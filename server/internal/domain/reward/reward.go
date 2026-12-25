@@ -31,6 +31,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/domain/realm"
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/progressdb"
+	"github.com/nlmayday/shanghaijing/server/internal/world/port"
 )
 
 // Names fixed by the design and the schema.
@@ -46,8 +47,9 @@ const (
 	// EventVersionFallback audits a reward granted by the current bundle
 	// version because the version frozen at accept is gone.
 	EventVersionFallback = "quest.reward.version_fallback"
-	// cultivationKey is the display key of a cultivation grant line.
-	cultivationKey = "loc.ui.hud.exp.label"
+	// cultivationKey is the display key of a cultivation grant line; the
+	// map loop finds the line by it to push CultivationChanged.
+	cultivationKey = port.CultivationGrantKey
 )
 
 // Quest instance states the submit reads and writes (05_technology/02 §10).

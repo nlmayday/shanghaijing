@@ -320,3 +320,47 @@ func TestGrowthNoReloadAfterRefusedSettlement(t *testing.T) {
 		t.Fatalf("a refused settlement reloaded: %v", loads)
 	}
 }
+
+// A committed QUEST_SUBMIT whose result carries a cultivation line asks
+// for the progress with that cultivation (source QUEST, the result's root
+// event), so the player gets one private CultivationChanged with the delta
+// (bot run 2026-12-26: quest cultivation was credited but never pushed).
+// A submit without a cultivation line reloads nothing.
+func TestGrowthQuestSubmitCultivationIsPushed(t *testing.T) {
+	var causes []scene.GrowthCause
+	q := newQuestRig(t, func(c *scene.Config) {
+		c.Growth = &scene.GrowthConfig{Reload: func(_ port.CharacterID, why scene.GrowthCause) { causes = append(causes, why) }}
+	})
+	q.pl.Skills = entity.Loadout{Class: "qmj", Node: 1}
+	submit := func(req string, grants []*pb.RewardGrant) {
+		env := &pb.Envelope{RequestId: req, Payload: &pb.Envelope_AssetCommand{AssetCommand: &pb.AssetCommand{RequestId: req,
+			Operation: pb.AssetOperation_ASSET_OPERATION_QUEST_SUBMIT,
+			Body:      &pb.AssetCommand_QuestSubmit{QuestSubmit: &pb.QuestSubmit{QuestId: "mq101", NpcEntityId: uint64(q.npcID)}}}}}
+		q.tick(env)
+		r, done := q.k.last()
+		if r.Refused != 0 {
+			t.Fatalf("submit refused by the world: %s", r.Refused)
+		}
+		done(port.AssetReply{Result: &pb.AssetCommandResult{RequestId: r.RequestID, Operation: r.Command.GetOperation(),
+			Result: pb.AssetResult_ASSET_RESULT_SUCCESS, CommittedAtUnixMs: int64(q.at()), RootEventId: "root:" + req,
+			Grants: grants}})
+		q.tick()
+	}
+	submit("q1", []*pb.RewardGrant{{NameKey: port.CultivationGrantKey, Amount: 25, Bound: true},
+		{NameKey: "loc.eco.currency.spirit_stone", RefId: "SPIRIT_STONE", Amount: 10}})
+	if len(causes) != 1 || causes[0].Cultivation != 25 || causes[0].SourceClass != pb.SourceClass_SOURCE_CLASS_QUEST ||
+		causes[0].RootEventID != "root:q1" || len(q.reloads) != 1 {
+		t.Fatalf("causes %+v quest reloads %v, want one QUEST progress reload of 25 and the log reload", causes, q.reloads)
+	}
+	q.fr.take()
+	q.sc.ProgressLoaded(q.now(), 9, port.Progress{Version: 3, Node: 1, Cultivation: 25, Required: 1000}, causes[0], nil)
+	cc := cultivationChanges(q.tick())
+	if len(cc) != 1 || cc[0].GetDelta() != 25 || cc[0].GetSourceClass() != pb.SourceClass_SOURCE_CLASS_QUEST ||
+		cc[0].GetRootEventId() != "root:q1" || cc[0].GetState().GetCultivation() != 25 {
+		t.Fatalf("cultivation changes %v", cc)
+	}
+	submit("q2", []*pb.RewardGrant{{NameKey: "loc.eco.currency.spirit_stone", RefId: "SPIRIT_STONE", Amount: 10}})
+	if len(causes) != 1 {
+		t.Fatalf("a submit without cultivation reloaded the progress: %+v", causes)
+	}
+}

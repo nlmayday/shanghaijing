@@ -112,7 +112,12 @@ func (s *settle) cultivation(ctx context.Context) error {
 		s.otherOuts = append(s.otherOuts, ev)
 	}
 	s.cult = s.b.Cultivation
-	s.grants = append(s.grants, &pb.RewardGrant{NameKey: cultivationKey, Amount: s.b.Cultivation, Bound: true})
+	// The line carries what reached the character (a boundary or the last
+	// node may cut the grant, P2-B09c): the map loop pushes it as the
+	// CultivationChanged delta.
+	if p.Amount > 0 {
+		s.grants = append(s.grants, &pb.RewardGrant{NameKey: cultivationKey, Amount: p.Amount, Bound: true})
+	}
 	return nil
 }
 
