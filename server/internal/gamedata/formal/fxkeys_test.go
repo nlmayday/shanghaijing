@@ -2,6 +2,7 @@ package formal
 
 import (
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -19,8 +20,29 @@ import (
 var (
 	loaderKeyRE    = regexp.MustCompile(`(?m)^\s+(fx_[a-z0-9_]+):\s*load\(`)
 	telegraphSetRE = regexp.MustCompile(`SHAPES: readonly FxTelegraphShape\[\] = \[([^\]]*)\]`)
-	quotedRE       = regexp.MustCompile(`"([a-z]+)"`)
+	// Zone types (poison, fire, heal) are a separate list: fx_telegraph_zone_<type>.
+	telegraphZoneRE = regexp.MustCompile(`TELEGRAPH_ZONES: readonly TelegraphZone\[\] = \[([^\]]*)\]`)
+	quotedRE        = regexp.MustCompile(`"([a-z]+)"`)
 )
+
+// telegraphKeys reads the telegraph keys default-fx.ts draws: one per shape,
+// plus one per zone type when the TELEGRAPH_ZONES list exists.
+func telegraphKeys(src string) ([]string, error) {
+	m := telegraphSetRE.FindStringSubmatch(src)
+	if m == nil {
+		return nil, errors.New("default-fx.ts: telegraph SHAPES list not found")
+	}
+	var keys []string
+	for _, s := range quotedRE.FindAllStringSubmatch(m[1], -1) {
+		keys = append(keys, "fx_telegraph_"+s[1])
+	}
+	if z := telegraphZoneRE.FindStringSubmatch(src); z != nil {
+		for _, s := range quotedRE.FindAllStringSubmatch(z[1], -1) {
+			keys = append(keys, "fx_telegraph_zone_"+s[1])
+		}
+	}
+	return keys, nil
+}
 
 func clientFxKeys(t *testing.T) []string {
 	t.Helper()
@@ -43,13 +65,11 @@ func clientFxKeys(t *testing.T) []string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	m := telegraphSetRE.FindStringSubmatch(string(src))
-	if m == nil {
-		t.Fatal("default-fx.ts: telegraph SHAPES list not found")
+	tk, err := telegraphKeys(string(src))
+	if err != nil {
+		t.Fatal(err)
 	}
-	for _, s := range quotedRE.FindAllStringSubmatch(m[1], -1) {
-		keys = append(keys, "fx_telegraph_"+s[1])
-	}
+	keys = append(keys, tk...)
 	raw, err := os.ReadFile(filepath.Join(fxDir, "fx-config.json"))
 	if err != nil {
 		t.Fatal(err)
