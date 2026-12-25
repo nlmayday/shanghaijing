@@ -317,6 +317,9 @@ func (b *Brain) goHome(h Host, e *entity.Entity, now num.Millis, abnormal bool) 
 	h.GaveUp(e)
 	m := &e.Mob
 	m.Threat, m.Target, m.FirstHit, m.Out = m.Threat[:0], 0, 0, false
+	if m.Phase > 1 { // back to phase 1: say so, threshold 0 (P2-S07g)
+		h.PhaseEntered(e, 1, b.phaseCount(), 0)
+	}
 	m.State, m.Phase = entity.MobReturn, 0
 	hp, _ := e.Stats.Get(attr.StatHPMax)
 	e.Combat.HP = hp

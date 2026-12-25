@@ -136,7 +136,8 @@ type Host interface {
 	GaveUp(e *entity.Entity)
 	// PhaseEntered: e's HP fell to a boss phase threshold this fight and
 	// it entered phase (2..count) by crossing threshold (10 §5); called
-	// once per phase, in order, never again before a leash reset.
+	// once per phase, in order, never again before a leash reset. A leash
+	// reset from phase 2 or later calls it once with phase 1 and threshold 0.
 	PhaseEntered(e *entity.Entity, phase, count uint8, threshold num.BPS)
 }
 

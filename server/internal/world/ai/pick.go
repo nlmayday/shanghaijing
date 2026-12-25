@@ -157,6 +157,18 @@ func (b *Brain) phase(h Host, e *entity.Entity) uint8 {
 	return e.Mob.Phase
 }
 
+// phaseCount is the number of boss phases: one plus the configured thresholds.
+func (b *Brain) phaseCount() uint8 {
+	n := uint8(1)
+	for _, t := range b.rules.Phases {
+		if t == 0 {
+			break
+		}
+		n++
+	}
+	return n
+}
+
 // offCooldown: the skill's own cooldown has passed.
 func offCooldown(e *entity.Entity, id string, now num.Millis) bool {
 	cd, ok := e.Combat.CooldownOf(id)

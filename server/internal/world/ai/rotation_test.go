@@ -432,3 +432,26 @@ func TestPhasesFrom(t *testing.T) {
 		t.Error("ascending thresholds accepted")
 	}
 }
+
+// A leash reset puts a phased boss back to phase 1 and says so: the host
+// hears phase 1 (threshold 0) once, so viewers drop the last phase shown.
+func TestLeashResetAnnouncesPhaseOne(t *testing.T) {
+	skills := map[build.SkillID]rotSkill{"basic": {info: ai.SkillInfo{Range: 2000, Weight: 1}}}
+	r := testRules
+	r.Phases = [ai.MaxPhaseThresholds]num.BPS{7000, 3500}
+	g := newRotRig(t, r, skills, []build.SkillID{"basic"}, 1500)
+	var got []phaseEntry
+	g.h.entered = &got
+	g.run(1000)
+	g.mob.Combat.HP = 60_000
+	g.br.Hit(g.h, g.mob, g.pl, 40_000, g.now)
+	g.pl.Alive = false // the only fighter is gone: the boss gives up
+	g.run(4000)
+	if g.mob.Mob.State != entity.MobReturn && g.mob.Mob.Phase != 0 {
+		t.Fatalf("state %v phase %d, want the boss reset", g.mob.Mob.State, g.mob.Mob.Phase)
+	}
+	want := []phaseEntry{{2, 3, 7000}, {1, 3, 0}}
+	if !slices.Equal(got, want) {
+		t.Fatalf("phases %+v, want %+v", got, want)
+	}
+}
