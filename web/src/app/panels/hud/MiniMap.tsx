@@ -95,12 +95,15 @@ function Mark({ mark, height, size }: { readonly mark: HudMapMark; readonly heig
   return <polygon className={`hud-map__${mark.kind}`} data-mark={mark.kind} transform={at} points={scaled(MARK_SHAPES[mark.kind], r)} />;
 }
 
+/** 地点名字号相对标记大小（实机 2026-12-25：1.5 倍在整图缩略里字太大、与营地名叠在一起）。 */
+const LABEL_SCALE = 0.85;
+
 // 地点名：写在标记旁，靠左半边的向右写、靠右半边的向左写，名字不出图边；字号随取景框，深色描边压在地表上也看得清。
 function MarkLabel({ mark, label, width, height, size }: { readonly mark: HudMapMark; readonly label: string; readonly width: number; readonly height: number; readonly size: number }): ReactElement {
   const left = mark.x < width / 2;
   const gap = size * 1.3;
   return (
-    <text className="hud-map__label" data-mark-label={mark.kind} x={mark.x + (left ? gap : -gap)} y={height - mark.y} fontSize={size * 1.5} textAnchor={left ? "start" : "end"} dominantBaseline="middle">
+    <text className="hud-map__label" data-mark-label={mark.kind} x={mark.x + (left ? gap : -gap)} y={height - mark.y} fontSize={size * LABEL_SCALE} textAnchor={left ? "start" : "end"} dominantBaseline="middle">
       {label}
     </text>
   );

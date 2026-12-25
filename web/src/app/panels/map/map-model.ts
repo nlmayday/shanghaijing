@@ -125,9 +125,9 @@ export function marksOf(points: readonly ShownPoint[]): readonly HudMapMark[] {
   return points.map((p) => ({ x: p.x, y: p.y, kind: p.kind }));
 }
 
-/** 区域地图上的标记：出口与营地在图上写名字（出口写“通往 某地”）。 */
+/** 区域地图上的标记：出口在图上写“通往 某地”（营地名在右栏，不在图上重复，免得和营地边的出口名叠字）。 */
 export function labelledMarksOf(points: readonly ShownPoint[]): readonly HudMapMark[] {
-  return points.map((p) => (p.kind === "exit" || p.kind === "camp" ? { x: p.x, y: p.y, kind: p.kind, label: pointLabel(p) } : { x: p.x, y: p.y, kind: p.kind }));
+  return points.map((p) => (p.kind === "exit" ? { x: p.x, y: p.y, kind: p.kind, label: pointLabel(p) } : { x: p.x, y: p.y, kind: p.kind }));
 }
 
 /** 目的地未发现先报“未发现”（目的地自己的状态），否则用服务端给的禁止状态。 */

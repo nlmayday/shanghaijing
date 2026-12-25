@@ -6,6 +6,8 @@ import { mapText, tm } from "../../../i18n/map";
 import type { WorldChart, WorldChartEdge, WorldChartNode } from "./world-chart";
 
 const NODE_R = 5;
+/** 取景：只取节点所在的一带（y 约 30–85），不留大片空白；以后有底图再按底图定。 */
+const CHART_VIEW = "0 24 100 70";
 /** 字号（示意图坐标 0–100）：地名、当前所在的地名、指北针。 */
 const FONT = { name: 3.6, current: 4.4, compass: 3 } as const;
 /** 连线略向外弯（弦长的比例），像驿路而不是直尺线。 */
@@ -47,9 +49,9 @@ export function WorldChartView({ chart }: { readonly chart: WorldChart }): React
   const nodes = new Map(chart.nodes.map((n) => [n.mapId, n]));
   return (
     <div className="map-chart">
-      <svg className="map-chart__svg" data-testid="world-chart" role="img" aria-label={tm("loc.ui.map.world.chart")} viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet">
+      <svg className="map-chart__svg" data-testid="world-chart" role="img" aria-label={tm("loc.ui.map.world.chart")} viewBox={CHART_VIEW} preserveAspectRatio="xMidYMid meet">
         <rect className="map-chart__ground" x={0} y={0} width={100} height={100} />
-        <g className="map-chart__compass" aria-hidden="true" transform="translate(92 9)">
+        <g className="map-chart__compass" aria-hidden="true" transform="translate(93 34)">
           <path d="M 0 -5 L 1.6 0 L 0 -1.2 L -1.6 0 Z" />
           <text y={-6.5} fontSize={FONT.compass} textAnchor="middle">
             {tm("loc.ui.map.world.north")}
