@@ -3,7 +3,7 @@
 import type { SelfSkillsChanged, WorldEvent } from "../../gen/shj/v1/world_pb";
 import { LifeState, type CastStarted, type EffectState, type SkillDamageSync } from "../../gen/shj/v1/world_combat_pb";
 import { EntityFlag, MoveState } from "../../gen/shj/v1/world_pb";
-import { cultivationOf, poseSample, toPosition } from "./convert";
+import { cultivationOf, poseSample, toPosition, tutorialOf } from "./convert";
 import type { PoseOp } from "./ops";
 import type { ChannelEnd, DeathKiller, SelfStatus, WorldEntity, WorldState } from "./types";
 import { ChannelInterruptReason, ChannelKind, type QuestTrack, type QuestTrackerUpdate } from "../../gen/shj/v1/world_progress_pb";
@@ -169,6 +169,8 @@ function applyOne(state: WorldState, ev: WorldEvent, tick: number, atUnixMs: num
       if (!state.self) return none(state);
       return none({ ...state, self: { ...state.self, quests: mergeQuests(state.self.quests, body.value) } });
     }
+    case "tutorialStepUpdate":
+      return none(state.self ? { ...state, self: { ...state.self, tutorial: tutorialOf(body.value) } } : state);
     case "moveLockSync":
       return none(state.self ? { ...state, self: { ...state.self, moveLocks: body.value.reasons } } : state);
     case "groundDropUpsert":

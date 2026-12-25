@@ -14,7 +14,7 @@ import {
   SelfStateSchema,
   WorldEventSchema,
 } from "../../gen/shj/v1/world_pb";
-import { CultivationChangedSchema, QuestKind, QuestState, QuestTrackerUpdateSchema, RealmNodeChangedSchema } from "../../gen/shj/v1/world_progress_pb";
+import { CultivationChangedSchema, QuestKind, QuestState, QuestTrackerUpdateSchema, RealmNodeChangedSchema, TutorialMode, TutorialStepUpdateSchema } from "../../gen/shj/v1/world_progress_pb";
 import { createWorldStore } from "./index";
 import { appearance, SELF_ID, snapshotEnvelope, TEST_PARAMS, updateEnvelope } from "./testing/fixtures";
 
@@ -121,6 +121,21 @@ describe("协议任务 b 字段进状态层", () => {
     expect(first?.map((x) => x.questId)).toEqual(["q1", "q2"]);
   });
 
+
+  it("教学（P2-B15）：快照带进行中的一步；TutorialStepUpdate 整体替换；不带 step 表示流程结束，清空", () => {
+    const step = (stepId: string, index: number) => ({ flowId: "tut_forced", stepId, mode: TutorialMode.FORCED, index, total: 5, titleKey: "t", hintKey: "h" });
+    const store = withSelf({ tutorial: { flowId: "tut_forced", step: step("s1", 1) } });
+    expect(store.get().self?.tutorial?.step?.stepId).toBe("s1");
+    const next = create(TutorialStepUpdateSchema, { flowId: "tut_forced", step: step("s2", 2) });
+    store.applyEnvelope(updateEnvelope(101, { events: [ev({ event: { case: "tutorialStepUpdate", value: next } })] }), 10);
+    expect(store.get().self?.tutorial?.step?.stepId).toBe("s2");
+    store.applyEnvelope(updateEnvelope(102, { events: [ev({ event: { case: "tutorialStepUpdate", value: create(TutorialStepUpdateSchema, { flowId: "tut_forced" }) } })] }), 20);
+    expect(store.get().self?.tutorial).toBeNull();
+  });
+
+  it("快照没有教学时为空", () => {
+    expect(withSelf({}).get().self?.tutorial).toBeNull();
+  });
 
   it("快照没有修为时为空", () => {
     expect(withSelf({}).get().self?.cultivation).toBeNull();

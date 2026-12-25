@@ -155,6 +155,8 @@ export interface WorldSession {
   readonly npc: NpcInteraction;
   /** 实体此刻在窗口上的位置（像素，取离地 heightM 米处）；不在可见范围为 null。 */
   screenOf(entityId: bigint, heightM: number): { x: number; y: number } | null;
+  /** 世界坐标（米，离地 heightM 米）此刻在窗口上的位置（像素）；教学的世界标记用。 */
+  screenAt(x: number, y: number, heightM: number): { x: number; y: number };
   /** 设置里的设备项（P2-C11 世界接线）：由设置订阅推过来，即时生效。 */
   readonly display: WorldDisplayTarget;
   /** 设置里的操作项（左键点地移动、选中后自动普攻），由世界页按账号项存储推过来。 */
@@ -554,6 +556,10 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
       const p = positionOf(entityId, now());
       if (p === null) return null;
       const s = worldToScreen({ x: p.x, y: p.y, z: heightM });
+      return scene.toClient(s.sx, s.sy);
+    },
+    screenAt(x, y, heightM) {
+      const s = worldToScreen({ x, y, z: heightM });
       return scene.toClient(s.sx, s.sy);
     },
     display,

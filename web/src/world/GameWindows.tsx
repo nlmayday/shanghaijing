@@ -5,6 +5,7 @@ import type { UiTelemetry } from "../telemetry/ui-events";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactElement } from "react";
 import { panelForKey, type PanelId } from "../app/panels/panel-hotkeys";
 import type { KeymapStore } from "../app/keymap/keymap-store";
+import type { TutorialHelpSource } from "../app/panels/settings/GameSettingsWindow";
 import type { HudMapShape } from "../app/panels/hud/hud-types";
 import type { DeviceSettingsStore } from "../app/panels/settings/settings-store";
 import { windowOrigin, type WindowId } from "../app/panels/window-layout";
@@ -84,6 +85,8 @@ export interface GameWindowsProps {
   readonly accountLocal: DeviceSettingsStore;
   /** 改键（UI-SET-002，本机存）；不给时设置页的快捷键列表只读。 */
   readonly keymap?: KeymapStore;
+  /** 帮助页的教学列表与重看（P2-B15）。 */
+  readonly tutorial?: TutorialHelpSource | null;
   /** 资产会话（真实连接才有；模拟源没有，资产窗口不挂载）。 */
   readonly assets: WorldAssets | null;
   /** 从 NPC 打开的仓库与商店（P2-C14）。 */
@@ -94,14 +97,14 @@ export interface GameWindowsProps {
 
 const at = (id: WindowId): { x: number; y: number } => windowOrigin(id, { width: window.innerWidth, height: window.innerHeight });
 
-export function GameWindows({ state, bake, shape, readSelf, readDiscovered, device, accountLocal, keymap, assets, npc, telemetry }: GameWindowsProps): ReactElement | null {
+export function GameWindows({ state, bake, shape, readSelf, readDiscovered, device, accountLocal, keymap, tutorial, assets, npc, telemetry }: GameWindowsProps): ReactElement | null {
   if (state.open.size === 0) return null;
   return (
     <div data-viewport="hud-pc" data-testid="game-windows">
       {/* 不包 WindowStack：它在共享 ui 模块里，世界分包直接引用会把窗口模块拉进首屏；窗口按全局计数置顶。 */}
       <Suspense fallback={null}>
         {state.open.has("map") ? <GameMapWindow bake={bake} shape={shape} readSelf={readSelf} {...(readDiscovered === undefined ? {} : { readDiscovered })} initial={at("map")} onClose={() => state.close("map")} /> : null}
-        {state.open.has("settings") ? <GameSettingsWindow device={device} accountLocal={accountLocal} {...(keymap === undefined ? {} : { keymap })} initial={at("settings")} onClose={() => state.close("settings")} /> : null}
+        {state.open.has("settings") ? <GameSettingsWindow device={device} accountLocal={accountLocal} {...(keymap === undefined ? {} : { keymap })} {...(tutorial === undefined || tutorial === null ? {} : { tutorial })} initial={at("settings")} onClose={() => state.close("settings")} /> : null}
         {assets !== null ? <AssetWindows state={state} assets={assets} npc={npc} at={at} telemetry={telemetry} /> : null}
       </Suspense>
     </div>

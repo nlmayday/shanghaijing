@@ -37,6 +37,8 @@ export interface SettingsWindowProps {
   readonly device: DeviceSettingsStore;
   /** 帮助一栏：教学重看列表。 */
   readonly help: TutorialHelpProps;
+  /** 切到“帮助”页时报告（游戏页据此向服务端要教学列表，P2-B15）。 */
+  readonly onHelpOpened?: () => void;
   readonly errorText?: string;
   readonly disabledReason?: string;
   readonly onRetry?: () => void;
@@ -68,7 +70,11 @@ function SettingsBody(props: SettingsWindowProps): ReactElement {
   const [tab, setTab] = useState<SettingsTab>(props.initialTab ?? "graphics");
   const [resetting, setResetting] = useState<SettingCategory | null>(null);
   const tabs = SETTINGS_TABS.map((id) => ({ id, label: tset(`loc.ui.settings.tab.${id}`) }));
-  const change = (id: string): void => setTab(SETTINGS_TABS.find((x) => x === id) ?? "graphics");
+  const change = (id: string): void => {
+    const next = SETTINGS_TABS.find((x) => x === id) ?? "graphics";
+    if (next === "help" && tab !== "help") props.onHelpOpened?.();
+    setTab(next);
+  };
   const confirmReset = (category: SettingCategory): void => {
     const plan = resetPlan(category);
     props.device.reset(plan.device.map((d) => d.id));

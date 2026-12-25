@@ -5,6 +5,22 @@ import type { WindowProps } from "../../../ui";
 import type { DeviceSettingsStore } from "./settings-store";
 import { SettingsWindow } from "./SettingsWindow";
 import type { KeymapStore } from "../../keymap/keymap-store";
+import type { TutorialHelpEntry } from "../tutorial/tutorial-model";
+import type { TutorialHelpProps } from "../tutorial/TutorialHelp";
+import { tt } from "../../../i18n/tutorial";
+
+/** 帮助页要的教学列表（世界页的教学命令，P2-B15；字段与 world/tutorial-commands 的状态一致）。 */
+export interface TutorialHelpSnapshot {
+  readonly help: { readonly phase: "idle" | "loading" | "ready" | "error"; readonly entries: readonly TutorialHelpEntry[] };
+  readonly replayingId: string | null;
+}
+
+export interface TutorialHelpSource {
+  get(): TutorialHelpSnapshot;
+  subscribe(listener: () => void): () => void;
+  requestHelp(): void;
+  replay(flowId: string): void;
+}
 
 export interface GameSettingsWindowProps {
   readonly device: DeviceSettingsStore;
@@ -12,6 +28,8 @@ export interface GameSettingsWindowProps {
   readonly accountLocal: DeviceSettingsStore;
   /** 改键（UI-SET-002，本机存）；不给时快捷键列表只读。 */
   readonly keymap?: KeymapStore;
+  /** 教学列表与重看；不给时帮助页显示空列表。 */
+  readonly tutorial?: TutorialHelpSource;
   readonly initial: WindowProps["initial"];
   readonly onClose: () => void;
 }
@@ -19,8 +37,24 @@ export interface GameSettingsWindowProps {
 const NO_PENDING: readonly string[] = [];
 const noop = (): void => undefined;
 
-export default function GameSettingsWindow({ device, accountLocal, keymap, initial, onClose }: GameSettingsWindowProps): ReactElement {
+const EMPTY_HELP: TutorialHelpSnapshot = { help: { phase: "ready", entries: [] }, replayingId: null };
+const NO_HELP: TutorialHelpSource = { get: () => EMPTY_HELP, subscribe: () => noop, requestHelp: noop, replay: noop };
+
+function helpPropsOf(snap: TutorialHelpSnapshot, source: TutorialHelpSource): TutorialHelpProps {
+  const common = { entries: snap.help.entries, replayingId: snap.replayingId, onReplay: (flowId: string) => source.replay(flowId) };
+  switch (snap.help.phase) {
+    case "ready":
+      return { ...common, view: "ready" };
+    case "error":
+      return { ...common, view: "error", errorText: tt("loc.ui.tutorial.help.load_failed"), onRetry: () => source.requestHelp() };
+    default:
+      return { ...common, view: "loading" };
+  }
+}
+
+export default function GameSettingsWindow({ device, accountLocal, keymap, tutorial = NO_HELP, initial, onClose }: GameSettingsWindowProps): ReactElement {
   const account = useSyncExternalStore(accountLocal.subscribe, accountLocal.get);
+  const help = useSyncExternalStore(tutorial.subscribe, tutorial.get);
   return (
     <SettingsWindow
       accountMode="local"
@@ -29,7 +63,8 @@ export default function GameSettingsWindow({ device, accountLocal, keymap, initi
       accountPending={NO_PENDING}
       device={device}
       {...(keymap === undefined ? {} : { keymap })}
-      help={{ view: "ready", entries: [], onReplay: noop }}
+      help={helpPropsOf(help, tutorial)}
+      onHelpOpened={() => tutorial.requestHelp()}
       initial={initial}
       onClose={onClose}
       onAccountChange={accountLocal.set}

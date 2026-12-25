@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { tset } from "../../../i18n/settings";
-import GameSettingsWindow from "./GameSettingsWindow";
+import GameSettingsWindow, { type TutorialHelpSource, type TutorialHelpSnapshot } from "./GameSettingsWindow";
 import { createDeviceSettingsStore, createLocalAccountSettingsStore, type SettingsStorage } from "./settings-store";
 
 // P2-C11 世界接线：游戏页里的设置窗口。账号设置合同落地前，账号项暂存本地（local 模式），设备项写本地存储。
@@ -57,5 +57,42 @@ describe("游戏页的设置窗口", () => {
     const s = open();
     fireEvent.click(screen.getByRole("button", { name: /关闭/u }));
     expect(s.onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it("帮助页（P2-B15）：打开时向服务端要教学列表；列表到了按服务端的状态显示，点重看发重看", () => {
+    let snap: TutorialHelpSnapshot = { help: { phase: "idle", entries: [] }, replayingId: null };
+    const listeners = new Set<() => void>();
+    const set = (next: TutorialHelpSnapshot): void => {
+      snap = next;
+      listeners.forEach((l) => l());
+    };
+    const source: TutorialHelpSource = {
+      get: () => snap,
+      subscribe: (l) => {
+        listeners.add(l);
+        return () => listeners.delete(l);
+      },
+      requestHelp: vi.fn(() => set({ ...snap, help: { phase: "loading", entries: [] } })),
+      replay: vi.fn(),
+    };
+    const storage = memoryStorage();
+    render(<GameSettingsWindow device={createDeviceSettingsStore(storage)} accountLocal={createLocalAccountSettingsStore(storage)} tutorial={source} initial={{ x: 0, y: 0 }} onClose={vi.fn()} />);
+    expect(source.requestHelp).not.toHaveBeenCalled();
+    goTab("help");
+    expect(source.requestHelp).toHaveBeenCalledTimes(1);
+    act(() => set({ help: { phase: "ready", entries: [{ flowId: "tut_forced", titleKey: "loc.ui.tutorial.help.title", state: "done", canReplay: true }] }, replayingId: null }));
+    const rowEl = screen.getByTestId("tutorial-help-tut_forced");
+    fireEvent.click(within(rowEl).getByRole("button"));
+    expect(source.replay).toHaveBeenCalledWith("tut_forced");
+  });
+
+  it("帮助页取列表失败：错误态，重试再要一次", () => {
+    const failed: TutorialHelpSnapshot = { help: { phase: "error", entries: [] }, replayingId: null };
+    const source: TutorialHelpSource = { get: () => failed, subscribe: () => () => undefined, requestHelp: vi.fn(), replay: vi.fn() };
+    const storage = memoryStorage();
+    render(<GameSettingsWindow device={createDeviceSettingsStore(storage)} accountLocal={createLocalAccountSettingsStore(storage)} tutorial={source} initial={{ x: 0, y: 0 }} onClose={vi.fn()} />);
+    goTab("help");
+    fireEvent.click(screen.getByRole("button", { name: /重试/u }));
+    expect(source.requestHelp).toHaveBeenCalledTimes(2);
   });
 });

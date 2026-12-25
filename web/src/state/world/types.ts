@@ -4,7 +4,7 @@ import type { EntityKind } from "../../gen/shj/v1/common_types_pb";
 import type { CastStarted, EffectState, LifeState, SkillDisplay } from "../../gen/shj/v1/world_combat_pb";
 import type { CorrectionReason, MonsterRank, MoveLockReason, MoveState, SnapshotReason } from "../../gen/shj/v1/world_pb";
 import type { GroundDrop, GroundDropRemoveReason } from "../../gen/shj/v1/world_loot_pb";
-import type { ChannelInterruptReason, ChannelKind, ChannelStarted, QuestTrack } from "../../gen/shj/v1/world_progress_pb";
+import type { ChannelInterruptReason, ChannelKind, ChannelStarted, QuestTrack, TutorialStepUpdate } from "../../gen/shj/v1/world_progress_pb";
 
 export interface PositionMm {
   readonly xMm: number;
@@ -117,6 +117,8 @@ export interface SelfStatus {
   readonly recallReadyAtUnixMs: number;
   /** 自己最近一次读条的结束结果（打断或完成），供 HUD 显示打断原因；新读条开始时清空。 */
   readonly lastChannelEnd: ChannelEnd | null;
+  /** 进行中的教学（P2-B15）：快照带当前一步，之后由 TutorialStepUpdate 整体替换；流程结束（不带 step）为 null。 */
+  readonly tutorial: TutorialStepUpdate | null;
 }
 
 export interface ChannelEnd {

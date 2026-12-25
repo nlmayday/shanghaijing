@@ -22,6 +22,12 @@ interface RowProps {
   readonly onReplay: (flowId: string) => void;
 }
 
+/** 重看按钮禁用的原因：未解锁取服务端的解锁说明；已解锁但服务端说现在不能重看（进行中等）另有一句。 */
+function disabledReasonOf(entry: TutorialHelpEntry, resolve: (key: string) => string): string {
+  if (entry.state !== "locked") return tt("loc.ui.tutorial.help.cannot_replay");
+  return entry.lockedReasonKey !== undefined ? resolve(entry.lockedReasonKey) : tt("loc.ui.tutorial.help.state.locked");
+}
+
 function Row({ entry, resolve, pending, onReplay }: RowProps): ReactElement {
   const label = tt("loc.ui.tutorial.help.replay");
   const press = (): void => onReplay(entry.flowId);
@@ -30,11 +36,11 @@ function Row({ entry, resolve, pending, onReplay }: RowProps): ReactElement {
     <li className="tutorial-help__row" data-testid={`tutorial-help-${entry.flowId}`} data-state={entry.state}>
       <div className="tutorial-help__text">
         <span className="tutorial-help__name">{resolve(entry.titleKey)}</span>
-        <span className="tutorial-help__desc">{resolve(entry.descKey)}</span>
+        {entry.descKey !== undefined ? <span className="tutorial-help__desc">{resolve(entry.descKey)}</span> : null}
       </div>
       <span className="tutorial-help__state">{tt(`loc.ui.tutorial.help.state.${entry.state}`)}</span>
-      {locked ? (
-        <Button label={label} variant="secondary" state="disabled" disabledReason={entry.lockedReasonKey !== undefined ? resolve(entry.lockedReasonKey) : tt("loc.ui.tutorial.help.state.locked")} onPress={press} />
+      {locked || entry.canReplay === false ? (
+        <Button label={label} variant="secondary" state="disabled" disabledReason={disabledReasonOf(entry, resolve)} onPress={press} />
       ) : (
         <Button label={label} variant="secondary" state={pending ? "pending" : "idle"} onPress={press} />
       )}

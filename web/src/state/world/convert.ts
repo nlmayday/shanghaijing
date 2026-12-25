@@ -1,4 +1,5 @@
 // 协议消息 → 状态层数据。只做字段搬运与类型收窄（bigint → number），不做任何玩法计算。
+import type { TutorialStepUpdate } from "../../gen/shj/v1/world_progress_pb";
 import type { EntityMove } from "../../gen/shj/v1/world_pb";
 import type { EntityAppearance, SelfState, WorldSnapshot } from "../../gen/shj/v1/world_pb";
 import { LifeState } from "../../gen/shj/v1/world_combat_pb";
@@ -55,6 +56,9 @@ export function moveToEntityPatch(m: EntityMove): Pick<WorldEntity, "position" |
   };
 }
 
+/** 教学：没有或不带步骤都按没有教学。 */
+export const tutorialOf = (t: TutorialStepUpdate | undefined): TutorialStepUpdate | null => (t?.step === undefined ? null : t);
+
 export function selfFromProto(s: SelfState): SelfStatus {
   return {
     entityId: s.entityId,
@@ -96,6 +100,7 @@ export function selfFromProto(s: SelfState): SelfStatus {
     channel: s.channel ?? null,
     recallReadyAtUnixMs: Number(s.recallReadyAtUnixMs),
     lastChannelEnd: null,
+    tutorial: tutorialOf(s.tutorial),
   };
 }
 

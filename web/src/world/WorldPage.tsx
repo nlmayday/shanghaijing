@@ -32,6 +32,8 @@ import { groundLootReader } from "./ground-loot";
 import { lootWorldCopy } from "../app/panels/loot/loot-world-copy";
 import lootConfig from "../app/panels/loot/loot-config.json";
 import { createWorldSession, type SessionDeps, type SessionNotice, type WorldSession } from "./session";
+import { createTutorialCommands, type TutorialCommands } from "./tutorial-commands";
+import { useWorldTutorial, WorldTutorial, type TutorialSource } from "./WorldTutorial";
 import { browserSettingsStorage, createDeviceSettingsStore, createLocalAccountSettingsStore } from "../app/panels/settings/settings-store";
 import { createKeymapStore } from "../app/keymap/keymap-store";
 import { HudKeysContext, hudKeysOf } from "../app/panels/hud/hud-keys";
@@ -106,6 +108,8 @@ interface HudWiring {
   readonly chat: ChatFeed;
   /** 拾取列表（P2-C13）：真实连接里才有。 */
   readonly loot: LootSource | null;
+  /** 新手引导的当前一步（P2-B15）与世界标记投影。 */
+  readonly tutorial: TutorialSource;
 }
 
 /** 被顶号或登录失效后回登录页：带“会话已结束”标记，账号入口据此清掉旧会话（P1-C14 第 16 步）。 */
@@ -172,6 +176,7 @@ export default function WorldPage(): ReactElement {
   const [hotbarStore, setHotbarStore] = useState<HotbarStore | null>(null);
   const [chatSizeStore, setChatSizeStore] = useState<ChatSizeStore | null>(null);
   const hotbar = useWorldHotbar(assets, hotbarStore);
+  const [tutorial, setTutorial] = useState<TutorialCommands | null>(null);
   const [reenterFailure, setReenterFailure] = useState<string | null>(null);
   const refreshers = useRef(new Set<() => void>());
   const telemetry = useMemo(() => createBufferedTelemetry(), []);
@@ -184,6 +189,7 @@ export default function WorldPage(): ReactElement {
   // HUD 上的键位文字跟着改键走（UI-SET-002）。
   const bindings = useSyncExternalStore(settings.keymap.subscribe, settings.keymap.get);
   const hudKeys = useMemo(() => hudKeysOf(bindings), [bindings]);
+  const tutorialView = useWorldTutorial(hud?.tutorial ?? null);
   const noSubscribe = useCallback(() => (): void => undefined, []);
   const quests = useSyncExternalStore(assets?.subscribeIdentity ?? noSubscribe, assets?.questLive ?? (() => NO_QUESTS));
   const questTracker = useMemo(() => ({ tracker: quests.tracker, onNavigate: NO_NAVIGATE }), [quests]);
@@ -274,6 +280,7 @@ export default function WorldPage(): ReactElement {
     let worldAssets: WorldAssets | null = null;
     let offAssetProbe: (() => void) | null = null;
     let worldLoot: WorldLoot | null = null;
+    let tutorialCmds: TutorialCommands | null = null;
     const joystickSizes = { baseDiameterPx: base.offsetWidth, knobDiameterPx: knob.offsetWidth };
     const hooks = {
       onNotice: showNotice,
@@ -360,6 +367,8 @@ export default function WorldPage(): ReactElement {
           setHotbarStore(createLocalHotbarStore(browserHotbarStorage(), source.kind === "net" ? source.handoff.characterId : ""));
           setChatSizeStore(createChatSizeStore(browserHotbarStorage(), source.kind === "net" ? source.handoff.characterId : ""));
           const wa = worldAssets;
+          tutorialCmds = createTutorialCommands({ sendIntent: (p) => net.sendIntent(p), subscribeDownlink: (l) => active.subscribeDownlink(l), subscribeIssues: (l) => net.subscribeIssues(l) });
+          setTutorial(tutorialCmds);
           worldLoot = createWorldLoot({
             sendIntent: (p, requestId) => net.sendIntent(p, requestId),
             subscribeDownlink: (l) => active.subscribeDownlink(l),
@@ -404,6 +413,7 @@ export default function WorldPage(): ReactElement {
           respawn: () => respawnRef.current?.request(),
           retryNet: () => net?.retry(),
           loot: worldLoot?.source ?? null,
+          tutorial: { read: () => active.store.get().self?.tutorial ?? null, subscribe: (l) => active.store.subscribe(l), project: (pos) => s.screenAt(pos.x, pos.y, 0) },
         });
         // 开发构建的模拟源：开场选中最近的一只怪做目标（方案 C 对照截图用；正式连接不走这里）。
         if (__SHJ_DEV_PAGES__ && active.simulated) s.cycleTarget();
@@ -427,6 +437,7 @@ export default function WorldPage(): ReactElement {
       chat?.dispose();
       offAssetProbe?.();
       worldLoot?.dispose();
+      tutorialCmds?.dispose();
       worldAssets?.dispose();
       setAssets(null);
       setHotbarStore(null);
@@ -512,13 +523,17 @@ export default function WorldPage(): ReactElement {
             {...(chatSizeStore === null ? {} : { chatSize: chatSizeStore })}
             {...(hotbar === undefined ? {} : { hotbar })}
             loot={hud.loot}
+            {...(tutorialView.visible === undefined ? {} : { visibleElements: tutorialView.visible })}
             questTracker={questTracker}
             telemetry={telemetry}
             now={() => performance.now()}
           />
         </Suspense>
       ) : null}
-      {hud ? <GameWindows state={windows} bake={hud.bake} shape={hud.map} readSelf={readSelf} readDiscovered={readDiscovered} device={settings.device} accountLocal={settings.accountLocal} keymap={settings.keymap} assets={assets} npc={npcFlow.windows} telemetry={telemetry} /> : null}
+      {hud && assets !== null && tutorial !== null ? (
+        <WorldTutorial view={tutorialView.view} project={hud.tutorial.project} session={assets.session} commands={tutorial} telemetry={telemetry} onNotice={showNoticeText} />
+      ) : null}
+      {hud ? <GameWindows state={windows} bake={hud.bake} shape={hud.map} readSelf={readSelf} readDiscovered={readDiscovered} device={settings.device} accountLocal={settings.accountLocal} keymap={settings.keymap} tutorial={tutorial} assets={assets} npc={npcFlow.windows} telemetry={telemetry} /> : null}
       {hud && npcFlow.panelShown ? (
         <div data-viewport="hud-pc">
           <Suspense fallback={null}>

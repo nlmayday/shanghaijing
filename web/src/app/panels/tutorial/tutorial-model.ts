@@ -87,13 +87,16 @@ export function useHudWhitelist(view: TutorialView): Whitelist {
 }
 
 /** 可跳过教学的重看列表（设置页帮助一栏）。 */
-export type HelpEntryState = "locked" | "available" | "done" | "skipped";
+export type HelpEntryState = "locked" | "available" | "in_progress" | "done" | "skipped";
 
 export interface TutorialHelpEntry {
   readonly flowId: string;
   readonly titleKey: string;
-  readonly descKey: string;
+  /** 说明文案键；服务端的帮助列表不带说明（P2-B15），没有时不显示这一行。 */
+  readonly descKey?: string;
   readonly state: HelpEntryState;
+  /** 现在能否重看（服务端判定）；没给按“已完成或已跳过才能重看”。 */
+  readonly canReplay?: boolean;
   /** 未解锁时的说明文案键（服务端给，例如“炼气后期解锁”）。 */
   readonly lockedReasonKey?: string;
 }
