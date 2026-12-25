@@ -79,6 +79,16 @@ export interface HudBoss {
   readonly contribution: { readonly bps: number; readonly thresholdBps: number; readonly eligible: boolean } | null;
 }
 
+/** 首领条（P2-C15）：附近战斗中的首领，与选中目标无关。 */
+export interface HudBossBar {
+  readonly id: string;
+  readonly name: string;
+  readonly templateId: string;
+  readonly hp: number;
+  readonly hpMax: number;
+  readonly boss: HudBoss;
+}
+
 export interface HudTarget {
   readonly id: string;
   readonly kind: HudTargetKind;
@@ -101,8 +111,6 @@ export interface HudTarget {
   readonly affixNameKey?: string;
   /** 怪物脱战回位中（服务端状态位）：回位期间免伤。 */
   readonly returning: boolean;
-  /** 首领（洞府、区域、团队首领）才有：首领条要的阶段、施放与本人贡献（P2-C15）。 */
-  readonly boss?: HudBoss;
 }
 
 export interface HudDot {
@@ -156,6 +164,8 @@ export interface HudView {
   readonly phase: HudPhase;
   readonly self: HudSelf | null;
   readonly target: HudTarget | null;
+  /** 首领条；没有战斗中的首领时为 null（样例与旧视图可省略）。 */
+  readonly bossBar?: HudBossBar | null;
   readonly net: NetLevel;
   readonly selfPos: { readonly x: number; readonly y: number };
   /** 自身朝向（毫度，0 朝东、逆时针为正），小地图箭头用。 */

@@ -11,7 +11,7 @@ import { Slot } from "./HudSlot";
 import { HUD_ICONS, targetDisplayName } from "./hud-model";
 import { PanelCorners } from "../../../ui/PanelCorners";
 import { HUD_ART, HudArt } from "./HudArt";
-import type { HudIconRenderer, HudMapMark, HudMapShape, HudRecall, HudView } from "./hud-types";
+import type { HudBossBar, HudIconRenderer, HudMapMark, HudMapShape, HudRecall, HudView } from "./hud-types";
 import { hudShows, type HudElement } from "./hud-elements";
 import { ExpBar } from "./ExpBar";
 import { MapCluster } from "./MapCluster";
@@ -104,6 +104,16 @@ function Gate({ on, id, children, size }: { readonly on: boolean; readonly id: s
 
 type Shows = (el: HudElement) => boolean;
 
+/** 首领条（P2-C15）：附近战斗中的首领，不随选中目标出现或消失。 */
+function BossSlot({ bar }: { readonly bar: HudBossBar | null }): ReactElement | null {
+  if (bar === null) return null;
+  return (
+    <Slot id="boss-bar">
+      <BossBar name={targetDisplayName({ kind: "monster", name: bar.name, templateId: bar.templateId })} hp={bar.hp} hpMax={bar.hpMax} boss={bar.boss} />
+    </Slot>
+  );
+}
+
 /** 左上与左侧：自身框、安全区标识、目标框与切换按钮、任务追踪。 */
 /** 任务追踪空态的“打开任务日志”走系统按钮的任务入口；入口没开放时不放按钮。 */
 function withOpenLog(tracker: QuestTrackerProps | undefined, open: (() => void) | undefined): QuestTrackerProps | undefined {
@@ -147,9 +157,7 @@ function LeftColumn({ view, shows, icon, questTracker, onCycleTarget }: { readon
       <Gate on={shows("target") && view.target !== null} id="target">
         <TargetFrame target={view.target} icon={icon} />
       </Gate>
-      <Gate on={shows("target") && view.target?.boss !== undefined} id="boss-bar">
-        {view.target?.boss !== undefined ? <BossBar name={targetDisplayName(view.target)} hp={view.target.hp} hpMax={view.target.hpMax} boss={view.target.boss} /> : null}
-      </Gate>
+      <BossSlot bar={shows("target") ? (view.bossBar ?? null) : null} />
       <Gate on={shows("target-cycle")} id="target-cycle">
         <ReasonButton round label={th("loc.ui.hud.target.cycle")} icon={<CycleIcon />} onPress={onCycleTarget} {...(reason !== undefined ? { disabledReason: reason } : {})} />
       </Gate>

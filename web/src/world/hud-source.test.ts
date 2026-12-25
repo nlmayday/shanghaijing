@@ -8,7 +8,7 @@ import { appearance, snapshotEnvelope, TEST_PARAMS } from "../state/world/testin
 import { ErrorCode } from "../gen/shj/v1/errors_pb";
 import type { ConnectionStatus } from "../net/connection";
 import { IDLE_LINK, type NetLevel } from "../app/panels/hud/hud-types";
-import { cycleCandidates, mapShapeOf, netLevelOf, pickCycleTarget, readHudView, readNet } from "./hud-source";
+import { BOSS_BAR_RANGE_M, cycleCandidates, mapShapeOf, netLevelOf, pickCycleTarget, readHudView, readNet } from "./hud-source";
 import { parseBakedMap } from "./predict/bake-map";
 import { readSampleJson } from "./predict/testing";
 
@@ -548,30 +548,47 @@ describe("readHudView：战斗状态", () => {
   });
 });
 
-// P2-C15 首领条（A11）：目标是首领时给阶段（收到过 BossPhaseChanged 才有）、正在施放的技能、本人对它的贡献与资格。
-describe("readHudView：首领目标", () => {
+// P2-C15 首领条（A11，总指挥 2026-12-26）：不跟着选中目标走。附近首领进入战斗、本人在显示范围内或对它有贡献时一直显示，
+// 切换目标不消失，脱战（满血或回位）或离开范围才隐藏。服务端还没有“怪物战斗中”标记时，按“活着、掉了血、没在回位”判断。
+describe("readHudView：首领条", () => {
   const extras = { link: { state: "ok" }, respawn: { phase: "idle" }, serverUnixMs: 0 } as unknown as Parameters<typeof readHudView>[4];
-  const bossState = () => {
-    const a = create(EntityAppearanceSchema, { ...appearance(77n, 6000, 6000), rank: MonsterRank.REGION_BOSS, casting: create(CastStartedSchema, { casterEntityId: 77n, skillId: "fox_king_slam" }) });
-    return world([a]);
-  };
+  const boss = (id: bigint, xMm: number, hp: bigint, extra: Partial<EntityAppearance> = {}) =>
+    create(EntityAppearanceSchema, { ...appearance(id, xMm, 0), rank: MonsterRank.REGION_BOSS, hp, hpMax: 1000n, ...extra });
+  const at = (...bosses: EntityAppearance[]) => world(bosses);
+  const bar = (state: ReturnType<typeof world>, selected: bigint | null = null) => readHudView(state, selected, AT, "ok", extras).bossBar;
 
-  it("首领：没收到阶段时阶段为空；收到后给第几阶段与总数；给正在施放的技能", () => {
-    const base = bossState();
-    expect(readHudView(base, 77n, AT, "ok", extras).target?.boss).toEqual({ phaseIndex: null, phaseCount: null, castingSkillId: "fox_king_slam", contribution: null });
-    const phased = { ...base, bossPhases: new Map([[77n, { phaseIndex: 2, phaseId: "boss_phase.2", phaseCount: 3, hpThresholdBps: 7000 }]]) };
-    expect(readHudView(phased, 77n, AT, "ok", extras).target?.boss).toMatchObject({ phaseIndex: 2, phaseCount: 3 });
+  it("战斗中且在范围内：显示，不要求选中；满血（没开打）不显示", () => {
+    expect(bar(at(boss(77n, 10_000, 800n)))).toMatchObject({ id: "77", hp: 800, hpMax: 1000 });
+    expect(bar(at(boss(77n, 10_000, 1000n)))).toBeNull();
   });
 
-  it("贡献：只给当前目标这只首领的；别的怪的贡献不显示在这里", () => {
-    const base = bossState();
-    const mine = { ...base, contribution: { monsterEntityId: 77n, eligible: false, contributionBps: 120, thresholdBps: 300 } };
-    expect(readHudView(mine, 77n, AT, "ok", extras).target?.boss?.contribution).toEqual({ bps: 120, thresholdBps: 300, eligible: false });
-    const other = { ...base, contribution: { monsterEntityId: 99n, eligible: true, contributionBps: 500, thresholdBps: 300 } };
-    expect(readHudView(other, 77n, AT, "ok", extras).target?.boss?.contribution).toBeNull();
+  it("切换到别的目标仍显示", () => {
+    const state = world([boss(77n, 10_000, 800n), appearance(5n, 2000, 0)]);
+    expect(bar(state, 5n)?.id).toBe("77");
   });
 
-  it("不是首领：没有 boss", () => {
-    expect(readHudView(world([appearance(78n, 6000, 6000)]), 78n, AT, "ok", extras).target?.boss).toBeUndefined();
+  it("回位（脱战）或死亡：隐藏", () => {
+    expect(bar(at(boss(77n, 10_000, 800n, { flags: [EntityFlag.RETURNING] })))).toBeNull();
+    expect(bar(at(boss(77n, 10_000, 0n, { lifeState: LifeState.DEATH_COMPUTED })))).toBeNull();
+  });
+
+  it("超出显示范围：隐藏；但对它有贡献时照样显示", () => {
+    const far = at(boss(77n, (BOSS_BAR_RANGE_M + 5) * 1000, 800n));
+    expect(bar(far)).toBeNull();
+    const withShare = { ...far, contribution: { monsterEntityId: 77n, eligible: false, contributionBps: 120, thresholdBps: 300 } };
+    expect(bar(withShare)?.boss.contribution).toEqual({ bps: 120, thresholdBps: 300, eligible: false });
+  });
+
+  it("阶段、施放来自服务端；几只首领时优先有贡献的，否则最近的", () => {
+    const a = boss(77n, 20_000, 800n, { casting: create(CastStartedSchema, { casterEntityId: 77n, skillId: "fox_king_slam" }) });
+    const b = boss(78n, 5_000, 900n);
+    const state = { ...at(a, b), bossPhases: new Map([[77n, { phaseIndex: 2, phaseId: "p2", phaseCount: 3, hpThresholdBps: 7000 }]]) };
+    expect(bar(state)?.id).toBe("78");
+    const shared = { ...state, contribution: { monsterEntityId: 77n, eligible: true, contributionBps: 500, thresholdBps: 300 } };
+    expect(bar(shared)?.boss).toMatchObject({ phaseIndex: 2, phaseCount: 3, castingSkillId: "fox_king_slam" });
+  });
+
+  it("普通怪掉血不出首领条", () => {
+    expect(bar(world([create(EntityAppearanceSchema, { ...appearance(9n, 3000, 0), hp: 10n })]))).toBeNull();
   });
 });

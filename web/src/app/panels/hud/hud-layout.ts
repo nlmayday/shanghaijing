@@ -143,8 +143,9 @@ export const HUD_LAYOUT: readonly HudRect[] = [
   ...SYSTEM_RECTS,
   // 断线与新版本横幅：在教学提示条（y 80–132）下方，两者同时出现时不重叠（实测 2026-12-25）。
   { id: "net-banner", anchor: "top-center", x: 0, y: 140, w: 320, h: 40, interactive: true, transient: true },
-  // 首领条（P2-C15）：目标是首领时在上方居中出现，教学提示条（y 80）之上。
-  { id: "boss-bar", anchor: "top-center", x: 0, y: 8, w: 480, h: 64, interactive: false, transient: true },
+  // 首领条（P2-C15）：附近首领战斗中时出现，上方居中、顶行（自身框与目标框，到 y 66）之下、断线横幅（y 140）之上；
+  // 1280 宽时顶行没有 640 的空位，所以不与目标框同排。
+  { id: "boss-bar", anchor: "top-center", x: 0, y: 72, w: 640, h: 64, interactive: false, transient: true },
   // 回城读条（P2-C10，UI-HUD-007 回城部分）：紧贴技能底座上方，不压任何元素（含临时元素），也不进中央 60% 区域。
   { id: "recall-bar", anchor: "bottom-center", x: 0, y: DOCK_TOP + 2, w: 360, h: 20, interactive: false, transient: true, dockPush: true },
   // 拾取提示（总指挥 2026-12-14）：成功拾取“获得 X ×N”，在回城读条上方，三行高；不可点，几秒就淡出。

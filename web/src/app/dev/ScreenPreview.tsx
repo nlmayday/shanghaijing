@@ -277,16 +277,17 @@ const P1_BAR: HudSkillBar = {
 };
 const HUD_VIEW: HudView = { ...SAMPLE_READY_VIEW, skillBar: P1_BAR };
 
-/** boss=1：目标换成区域首领（P2-C15 首领条验收图）：第 2/3 阶段、正在施放、本人贡献未达门槛；boss=eligible 时已达标。 */
+/** boss=1：附近有战斗中的区域首领（P2-C15 首领条验收图，目标框保持原样例，表明首领条与选中目标无关）：第 2/3 阶段、正在施放、本人贡献未达门槛；boss=eligible 时已达标。 */
 function bossParam(hash: string, view: HudView): HudView {
   const mode = new URLSearchParams(hash.split("?")[1] ?? "").get("boss");
-  if (mode === null || view.target === null) return view;
+  if (mode === null) return view;
   const eligible = mode === "eligible";
   return {
     ...view,
-    target: {
-      ...view.target,
-      rank: "region_boss",
+    bossBar: {
+      id: "90",
+      name: "",
+      templateId: "m108",
       hp: 6200,
       hpMax: 10000,
       boss: { phaseIndex: 2, phaseCount: 3, castingSkillId: "qmj_a1", contribution: { bps: eligible ? 460 : 180, thresholdBps: 300, eligible } },

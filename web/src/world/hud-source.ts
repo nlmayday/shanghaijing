@@ -12,7 +12,7 @@ import {
   type HudRank,
   type HudSelf,
   type HudStatus,
-  type HudBoss,
+  type HudBossBar,
   type HudTarget,
   type HudTargetKind,
   type HudView,
@@ -35,6 +35,7 @@ import { readSkillBar, type SkillUi } from "./hud-skills";
 import type { BakedMap } from "./predict";
 import { orderStatuses } from "./status-order";
 import { controlOf } from "./control-state";
+import bossBarConfig from "./boss-bar-config.json";
 
 /** 连接状态加往返时延分四态：在线且延迟不到阈值正常，达到阈值弱网；连接中、重连中算重连；其余断开。 */
 export function netLevelOf(status: ConnectionStatus, rttMs: number | undefined, weakRttMs: number): NetLevel {
@@ -189,12 +190,22 @@ function rankOf(e: WorldEntity): HudRank | null {
 
 const BOSS_RANKS: ReadonlySet<MonsterRank> = new Set([MonsterRank.CAVE_BOSS, MonsterRank.REGION_BOSS, MonsterRank.TEAM_BOSS]);
 
-/** 首领条数据：阶段取 BossPhaseChanged（没收到过为空），贡献只取本人对这只首领的。 */
-function bossOf(e: WorldEntity, state: WorldState): { boss?: HudBoss } {
-  if (e.kind !== EntityKind.MONSTER || !BOSS_RANKS.has(e.rank)) return {};
+/** 首领条的显示范围（米，表现参数，boss-bar-config.json）。 */
+export const BOSS_BAR_RANGE_M: number = bossBarConfig.rangeM;
+
+/** 首领战斗中：服务端还没有怪物战斗中标记，按“活着、掉了血、没在回位”判断（回位后会回满血）。 */
+const bossEngaged = (e: WorldEntity): boolean =>
+  e.kind === EntityKind.MONSTER && BOSS_RANKS.has(e.rank) && e.lifeState === LifeState.ALIVE && e.hp < e.hpMax && !e.returning;
+
+function bossBarView(e: WorldEntity, state: WorldState): HudBossBar {
   const phase = state.bossPhases.get(e.id);
   const c = state.contribution;
   return {
+    id: e.id.toString(),
+    name: e.name,
+    templateId: e.templateId,
+    hp: e.hp,
+    hpMax: e.hpMax,
     boss: {
       phaseIndex: phase?.phaseIndex ?? null,
       phaseCount: phase?.phaseCount ?? null,
@@ -204,7 +215,19 @@ function bossOf(e: WorldEntity, state: WorldState): { boss?: HudBoss } {
   };
 }
 
-function targetOf(e: WorldEntity, self: Metres, state: WorldState): HudTarget | null {
+/** 首领条：不跟选中目标走。战斗中的首领里，优先本人有贡献的；否则取显示范围内最近的。 */
+function bossBarOf(state: WorldState, self: Metres): HudBossBar | null {
+  let best: { readonly e: WorldEntity; readonly d: number } | null = null;
+  for (const e of state.entities.values()) {
+    if (!bossEngaged(e)) continue;
+    if (state.contribution?.monsterEntityId === e.id) return bossBarView(e, state);
+    const d = Math.hypot(e.position.xMm / MM_PER_M - self.x, e.position.yMm / MM_PER_M - self.y);
+    if (d <= BOSS_BAR_RANGE_M && (best === null || d < best.d)) best = { e, d };
+  }
+  return best === null ? null : bossBarView(best.e, state);
+}
+
+function targetOf(e: WorldEntity, self: Metres): HudTarget | null {
   const kind = kindOf(e.kind);
   if (kind === null || e.lifeState !== LifeState.ALIVE) return null;
   return {
@@ -222,7 +245,6 @@ function targetOf(e: WorldEntity, self: Metres, state: WorldState): HudTarget | 
     rank: rankOf(e),
     affixNameKey: e.affixNameKey,
     returning: e.returning,
-    ...bossOf(e, state),
   };
 }
 
@@ -273,7 +295,8 @@ export function readHudView(state: WorldState, selected: bigint | null, self: Me
   return {
     phase: "ready",
     self: me,
-    target: picked ? targetOf(picked, self, state) : null,
+    target: picked ? targetOf(picked, self) : null,
+    bossBar: bossBarOf(state, self),
     net,
     selfPos,
     selfFacingMdeg,

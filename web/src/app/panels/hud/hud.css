@@ -1153,45 +1153,82 @@
   white-space: nowrap;
 }
 
-/* P2-C15 首领条：上方居中的宽血条，暗底金边；阶段切换时边框短暂提亮（不全屏白闪，10§5）。 */
+/* P2-C15 首领条（总指挥 2026-12-26 改）：上方居中、比目标框更重——与 HUD 同一套玄玉云纹底与古铜金描边，
+   两端金色菱形饰（CSS 画），血条加粗到两倍、生命数字居中做主显示；阶段切换时边框短暂转红（不全屏闪，10§5）。 */
 .hud-boss {
+  position: relative;
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
+  justify-content: center;
   gap: var(--sp-1);
   width: 100%;
   height: 100%;
-  padding: var(--sp-1) var(--sp-3);
+  padding: var(--sp-1) var(--sp-6);
   border: var(--border-hairline) solid var(--c-gold-line);
   border-radius: var(--r-md);
-  background: var(--c-scrim);
-  box-shadow: var(--sh-hud);
+  background: var(--pattern-cloud), var(--c-glass);
+  background-size: var(--pattern-cloud-size), auto;
+  box-shadow: var(--sh-inset), var(--sh-hud), inset 0 0 0 var(--border-thick) var(--c-gold-faint);
+  backdrop-filter: blur(calc(4 * var(--u)));
   transition: border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
+}
+
+/* 两端菱形饰：金色渐变的转 45° 方块，压在左右边框正中。 */
+.hud-boss::before,
+.hud-boss::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: var(--sp-4);
+  height: var(--sp-4);
+  border: var(--border-hairline) solid var(--c-gold-deep);
+  background: var(--grad-gold);
+  box-shadow: 0 0 var(--sp-2) var(--c-gold-glow);
+  pointer-events: none;
+}
+
+.hud-boss::before {
+  left: 0;
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+
+.hud-boss::after {
+  right: 0;
+  transform: translate(50%, -50%) rotate(45deg);
 }
 
 .hud-boss[data-shift="true"] {
   border-color: var(--c-danger);
-  box-shadow: var(--sh-hud), 0 0 calc(10 * var(--u)) var(--c-danger);
+  box-shadow: var(--sh-inset), var(--sh-hud), 0 0 var(--sp-3) var(--c-danger);
 }
 
-.hud-boss__head,
-.hud-boss__foot {
+.hud-boss__head {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--sp-2);
+  align-items: baseline;
+  gap: var(--sp-3);
   font-size: var(--fs-body);
   white-space: nowrap;
 }
 
 .hud-boss__name {
+  font-family: var(--font-title);
+  font-size: var(--fs-heading);
+  letter-spacing: var(--border-hairline);
   color: var(--c-gold-bright);
-  font-size: var(--fs-title);
+  text-shadow: var(--sh-text);
 }
 
-.hud-boss__phase,
+.hud-boss__phase {
+  padding: 0 var(--sp-1);
+  border: var(--border-hairline) solid var(--c-gold-faint);
+  border-radius: var(--r-sm);
+  color: var(--c-gold);
+}
+
 .hud-boss__cast {
   color: var(--c-text);
+  text-shadow: var(--sh-text);
 }
 
 .hud-boss__contribution {
@@ -1199,6 +1236,7 @@
   gap: var(--sp-1);
   margin-left: auto;
   color: var(--c-text);
+  text-shadow: var(--sh-text);
 }
 
 .hud-boss__eligible {
@@ -1207,6 +1245,18 @@
 
 .hud-boss__contribution[data-eligible="true"] .hud-boss__eligible {
   color: var(--risk-safe);
+}
+
+/* 血条两倍高，数字居中、加大。 */
+.hud-boss__bar .hud-bar {
+  justify-content: center;
+  height: calc(2 * var(--sp-4));
+}
+
+.hud-boss__bar .hud-bar__text {
+  font-size: var(--fs-amount);
+  font-weight: bold;
+  letter-spacing: var(--border-hairline);
 }
 
 @media (prefers-reduced-motion: reduce) {

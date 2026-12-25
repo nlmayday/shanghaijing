@@ -359,3 +359,16 @@ describe("点按目标", () => {
   });
 });
 
+
+describe("首领条位置（P2-C15）", () => {
+  it.each([[1280, 720], [1707, 720], [1920, 1080], [2520, 1080]] as const)("%i×%i：不压目标框、小地图列和断线横幅", (w, h) => {
+    const placed = placeRects(HUD_LAYOUT, w, h);
+    const boss = placed.find((r) => r.id === "boss-bar")!;
+    for (const id of ["self", "target", "map-zoom-in", "minimap", "net-banner"]) {
+      const r = placed.find((p) => p.id === id);
+      if (r === undefined) continue;
+      const hit = boss.left < r.right && r.left < boss.right && boss.top < r.bottom && r.top < boss.bottom;
+      expect(hit, `与 ${id} 重叠`).toBe(false);
+    }
+  });
+});

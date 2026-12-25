@@ -57,15 +57,16 @@ export function BossBar({ name, hp, hpMax, boss }: BossBarProps): ReactElement {
             {th("loc.ui.hud.boss.phase", { index: boss.phaseIndex, count: boss.phaseCount })}
           </span>
         ) : null}
-      </div>
-      <HudBar kind="hp" label={th("loc.ui.hud.target.hp")} value={hp} max={hpMax} />
-      <div className="hud-boss__foot">
         {castKey !== "" && hasCopy(castKey) ? (
           <span className="hud-boss__cast" data-testid="hud-boss-cast">
             {th("loc.ui.hud.boss.casting", { skill: lookupCopy(castKey) })}
           </span>
         ) : null}
         {boss.contribution !== null ? <Contribution c={boss.contribution} /> : null}
+      </div>
+      {/* 生命数字放在条中间做主显示（总指挥 2026-12-26：目标框也有血量，这里为主）。 */}
+      <div className="hud-boss__bar">
+        <HudBar kind="hp" label={th("loc.ui.hud.target.hp")} value={hp} max={hpMax} />
       </div>
     </div>
   );
