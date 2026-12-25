@@ -1,7 +1,8 @@
 // 商店视图映射（P2-C07，S07 asset_views.proto）：把服务端的商店视图、出售预览与资产视图换成商店窗口的视图模型。
 // 只搬运服务端给的值：单价、限购、重置时刻、数量上限与原因、出售单价与阻止原因、回购价与期限都不在客户端算。
 // 唯一的整数运算是协议约定的：限购剩余 = purchase_limit − purchased（asset_views.proto）。
-import { ShopAccess, QuantityCapReason, type ShopOffer as PbOffer, type ShopPurchaseRecord, type ShopView } from "../../../gen/shj/v1/asset_views_pb";
+import { create } from "@bufbuild/protobuf";
+import { ShopAccess, ShopViewSchema, QuantityCapReason, type ShopOffer as PbOffer, type ShopPurchaseRecord, type ShopView } from "../../../gen/shj/v1/asset_views_pb";
 import { SellBlockReason, type BuybackEntry as PbBuybackEntry, type ItemInstanceView, type ShopSellLine, type ShopSellPreview, type StackView } from "../../../gen/shj/v1/asset_pb";
 import { ContainerKind } from "../../../gen/shj/v1/asset_types_pb";
 import { ErrorCode } from "../../../gen/shj/v1/errors_pb";
@@ -191,6 +192,18 @@ function buybackEntryOf(e: PbBuybackEntry, view: ShopView, catalog: BagCatalog):
     expiresAtMs: Number(e.expiresAtUnixMs),
     block: null,
   };
+}
+
+/** 只有出售回购、没有商店的 NPC：用资产视图里的回购列表与托管物品拼一份不带商品的商店视图，出售与回购页照常用。 */
+export function buybackOnlyShopView(assets: AssetState, npcEntityId: bigint): ShopView {
+  const ids = new Set((assets.buyback?.entries ?? []).map((e) => e.itemId));
+  return create(ShopViewSchema, {
+    npcEntityId,
+    access: ShopAccess.OK,
+    ...(assets.buyback === null ? {} : { buyback: assets.buyback }),
+    buybackItems: [...assets.items.values()].filter((i) => ids.has(i.instanceId)),
+    buybackStacks: [...assets.stacks.values()].filter((s) => ids.has(s.stackId)),
+  });
 }
 
 export function shopBuybackViewFrom(view: ShopView, catalog: BagCatalog): ShopBuybackView {

@@ -66,7 +66,7 @@ interface Rig {
   readonly store: ShopStore;
 }
 
-function mount(over: { tab?: "buy" | "sell" | "buyback"; view?: ShopView | null; shopId?: string } = {}): Rig {
+function mount(over: { tab?: "buy" | "sell" | "buyback"; view?: ShopView | null; shopId?: string; buybackOnly?: boolean } = {}): Rig {
   const net = createFakeAssetNet();
   const session = createAssetSession({ net, clock: createFakeClock(0), requestIds: sequentialRequestIds("a"), clientBuild: "test" });
   const store = createShopStore(net);
@@ -84,7 +84,7 @@ function mount(over: { tab?: "buy" | "sell" | "buyback"; view?: ShopView | null;
     ),
     net.sentOf("assetViewRequest")[0]?.requestId,
   );
-  render(<ConnectedShopWindow session={session} store={store} catalog={CATALOG} shopId={over.shopId ?? "shop_1"} npcEntityId={NPC} nowMs={NOW} initialTab={over.tab ?? "buy"} closedReason={null} inline initial={{ x: 0, y: 0 }} onClose={vi.fn()} />);
+  render(<ConnectedShopWindow session={session} store={store} catalog={CATALOG} shopId={over.shopId ?? "shop_1"} {...(over.buybackOnly === true ? { buybackOnly: true } : {})} npcEntityId={NPC} nowMs={NOW} initialTab={over.tab ?? "buy"} closedReason={null} inline initial={{ x: 0, y: 0 }} onClose={vi.fn()} />);
   if (over.view !== null) act(() => net.deliver({ case: "shopView", value: over.view ?? shopView() }, net.sentOf("shopViewRequest")[0]?.requestId));
   return { net, session, store };
 }
@@ -98,6 +98,37 @@ function startBuy(): void {
   fireEvent.click(row("hp"));
   fireEvent.click(within(screen.getByTestId("shop-detail")).getByRole("button", { name: tsp("loc.ui.shop.buy") }));
 }
+
+describe("只有出售回购、没有商店的 NPC（黑水泽乌澄，后端 2026-12-25）", () => {
+  it("不向服务端要商店视图，只有出售与回购两个页签，不显示错误", () => {
+    const { net } = mount({ shopId: "", buybackOnly: true, tab: "sell", view: null });
+    expect(net.sentOf("shopViewRequest")).toHaveLength(0);
+    const tabs = screen.getAllByRole("tab").map((t) => t.textContent);
+    expect(tabs).toEqual([tsp("loc.ui.shop.tab.sell"), tsp("loc.ui.shop.tab.buyback")]);
+    expect(document.querySelector("[data-state='error']")).toBeNull();
+  });
+
+  it("回购页取资产视图里的回购列表（AssetViewSync.buyback 与托管物品详情）", () => {
+    const { net } = mount({ shopId: "", buybackOnly: true, tab: "buyback", view: null });
+    act(() =>
+      net.deliver(
+        syncPayload(
+          sync({
+            full: false,
+            stacks: [stack("bst-9", 2n, { nameKey: "cfg.item.herb_sold", qualityId: "ling", location: ItemLocation.NPC_BUYBACK_ESCROW })],
+            buyback: { entries: [{ buybackEntryId: "bb-9", itemId: "bst-9", price: 6n, currencyId: "spirit_stone", soldAtUnixMs: BigInt(NOW - MIN), expiresAtUnixMs: BigInt(NOW + 60 * MIN) }], count: 1, limit: 30 },
+          }),
+        ),
+      ),
+    );
+    expect(screen.getByTestId("shop-tabs").textContent).toContain("名:cfg.item.herb_sold");
+  });
+
+  it("出售页照常向服务端要出售预览（带 NPC）", () => {
+    const { net } = mount({ shopId: "", buybackOnly: true, tab: "sell", view: null });
+    expect(net.sentOf("shopSellPreviewRequest").at(-1)?.payload.value).toMatchObject({ npcEntityId: NPC });
+  });
+});
 
 describe("商店窗口接资产会话（P2-C07）", () => {
   it("背包取自资产视图，作为另一扇窗口停靠在商店右侧，格数等于背包容量（窗口规格 7）", () => {

@@ -61,8 +61,8 @@ describe("选服务打开哪个窗口", () => {
     expect(route(menuOf(entry({ serviceId: "svc_tp", type: NpcServiceType.TRANSPORT })), "svc_tp")).toEqual({ window: "teleport", npcEntityId: NPC });
   });
 
-  it("出售回购：同一 NPC 没有商店时用出售回购自己的服务 ID", () => {
-    expect(route(menuOf(BUYBACK), "svc_bb")).toEqual({ window: "shop", npcEntityId: NPC, npcName: npcName("npc_fx_merchant"), shopId: "svc_bb", tab: "sell" });
+  it("出售回购：同一 NPC 没有商店时不带商店 ID、只开出售与回购（服务端没有这个商店，要视图会回 WORLD_NPC_OUT_OF_RANGE；后端 2026-12-25）", () => {
+    expect(route(menuOf(BUYBACK), "svc_bb")).toEqual({ window: "shop", npcEntityId: NPC, npcName: npcName("npc_fx_merchant"), shopId: "", tab: "sell", buybackOnly: true });
   });
 
   it("不可用的行不打开", () => {

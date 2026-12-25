@@ -15,7 +15,7 @@ import { sellKey, type ShopStore } from "../../../state/asset/shop";
 import { targetBusy, type AssetSnapshot } from "../../../state/asset/table";
 import { ContainerKind } from "../../../gen/shj/v1/asset_types_pb";
 import { containerViewFromAssets, type BagCatalog } from "../bag/bag-assets";
-import { accessBlockOf, sellCandidates, shopBuybackViewFrom, shopBuyViewFrom, shopSellViewFrom } from "./shop-assets";
+import { accessBlockOf, buybackOnlyShopView, sellCandidates, shopBuybackViewFrom, shopBuyViewFrom, shopSellViewFrom } from "./shop-assets";
 import type { SellSelection, ShopSubmit, ShopTab } from "./shop-model";
 import { ShopWindow, type ShopWindowProps } from "./ShopWindow";
 
@@ -26,7 +26,11 @@ export type ConnectedShopWindowProps = Omit<ShopWindowProps, "phase" | "buy" | "
   readonly shopId: string;
   /** 商店 NPC 的实体 ID（命令带上，服务端做距离检查）。 */
   readonly npcEntityId: bigint;
+  /** NPC 只有出售回购、没有商店（后端 2026-12-25）：不要商店视图，回购列表取资产视图，只开出售与回购两页。 */
+  readonly buybackOnly?: boolean;
 };
+
+const BUYBACK_ONLY_TABS: readonly ShopTab[] = ["sell", "buyback"];
 
 type Kind = "buy" | "undo" | "sell" | "buyback";
 interface Active {
@@ -54,7 +58,7 @@ function useShopState(store: ShopStore): ReturnType<ShopStore["get"]> {
   return useSyncExternalStore(store.subscribe, store.get);
 }
 
-export function ConnectedShopWindow({ session, store, catalog, shopId, npcEntityId, initialTab, ...rest }: ConnectedShopWindowProps): ReactElement {
+export function ConnectedShopWindow({ session, store, catalog, shopId, npcEntityId, initialTab, buybackOnly = false, ...rest }: ConnectedShopWindowProps): ReactElement {
   const snapshot = useAssetSnapshot(session);
   const shop = useShopState(store);
   const [tab, setTab] = useState<ShopTab>(initialTab);
@@ -65,7 +69,7 @@ export function ConnectedShopWindow({ session, store, catalog, shopId, npcEntity
   const { assets } = snapshot;
 
   // 商店只从 NPC 交互打开、必须带商店 ID；没有 ID 时不向服务端要视图，窗口显示错误态（总指挥 2026-12-08）。
-  const noShop = shopId === "";
+  const noShop = shopId === "" && !buybackOnly;
   const refresh = useCallback((): void => {
     if (shopId === "") return;
     store.requestView(shopId, npcEntityId);
@@ -113,8 +117,9 @@ export function ConnectedShopWindow({ session, store, catalog, shopId, npcEntity
     [session],
   );
 
-  const view = shop.view;
-  const buy = view === null ? null : shopBuyViewFrom(view, assets, catalog, priceChanged);
+  const synthetic = useMemo(() => (buybackOnly ? buybackOnlyShopView(assets, npcEntityId) : null), [buybackOnly, assets, npcEntityId]);
+  const view = synthetic ?? shop.view;
+  const buy = view === null || buybackOnly ? null : shopBuyViewFrom(view, assets, catalog, priceChanged);
   const undoFailed = active?.kind === "undo" && entry !== undefined && (entry.phase === "rejected" || entry.phase === "failed" || entry.phase === "retryable");
   const buyView = buy === null || buy.undo === null || !undoFailed || entry === undefined ? buy : { ...buy, undo: { ...buy.undo, errorText: errorText(entry.errorCode) } };
   const blocked = view === null ? null : accessBlockOf(view.access);
@@ -160,6 +165,7 @@ export function ConnectedShopWindow({ session, store, catalog, shopId, npcEntity
   return (
     <ShopWindow
       {...common}
+      {...(buybackOnly ? { tabs: BUYBACK_ONLY_TABS } : {})}
       phase={phase}
       buy={buyView}
       sell={sellView}

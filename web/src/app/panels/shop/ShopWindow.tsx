@@ -19,6 +19,8 @@ const MEMORY_KEY = "shop";
 export interface ShopWindowProps {
   readonly phase: "loading" | "ready" | "error" | "disabled";
   readonly initialTab: ShopTab;
+  /** 显示哪些页签；不给为全部三页（只有出售回购的 NPC 只给出售与回购）。 */
+  readonly tabs?: readonly ShopTab[];
   /** 店主名：标题写成“商店 · 店主”；没有时只写“商店”。 */
   readonly npcName?: string;
   /** 各标签页的服务端视图；还没取到的为 null（该页显示加载中）。 */
@@ -76,7 +78,7 @@ function ShopReady(props: ShopWindowProps & { readonly common: Omit<WindowProps,
   const [tab, setTab] = useState<ShopTab>(props.initialTab);
   const [focus, setFocus] = useState<SellFocus | null>(null);
   const change = (id: string): void => {
-    const next = SHOP_TABS.find((x) => x === id) ?? "buy";
+    const next = (props.tabs ?? SHOP_TABS).find((x) => x === id) ?? tab;
     setTab(next);
     if (next !== tab) props.onTabChange?.(next);
   };
@@ -122,7 +124,7 @@ function ShopBody(props: BodyProps): ReactElement {
   const state = ready ? ({ view: "ready" } as const) : sellFailed ? ({ view: "error", errorText: props.sellError ?? "", ...retry } as const) : ({ view: "loading" } as const);
   return (
     <div className="shop" data-testid="shop-tabs">
-      <Tabs {...state} variant="window" tabs={SHOP_TABS.map((id) => ({ id, label: tsp(`loc.ui.shop.tab.${id}`) }))} activeId={tab} onChange={change}>
+      <Tabs {...state} variant="window" tabs={(props.tabs ?? SHOP_TABS).map((id) => ({ id, label: tsp(`loc.ui.shop.tab.${id}`) }))} activeId={tab} onChange={change}>
         <TabPage {...props} tab={tab} />
       </Tabs>
       {props.buy === null ? null : (

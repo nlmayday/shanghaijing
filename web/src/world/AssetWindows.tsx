@@ -76,6 +76,7 @@ export function AssetWindows({ state, assets, npc, at, telemetry }: AssetWindows
           store={assets.shop}
           catalog={catalog}
           shopId={shop.shopId}
+          {...(shop.buybackOnly === true ? { buybackOnly: true } : {})}
           npcEntityId={shop.npcEntityId}
           npcName={shop.npcName}
           initialTab={shop.tab}

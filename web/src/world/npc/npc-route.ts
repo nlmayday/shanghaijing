@@ -1,7 +1,8 @@
 // 从 NPC 菜单选服务（P2-C14）：选中的服务打开哪个资产窗口、带哪个 NPC 与商店 ID。纯函数。
 // 需要 NPC 的资产命令都带菜单里 NPC 的实体 ID，由服务端做距离与状态检查（不在距离内回 WORLD_NPC_OUT_OF_RANGE）。
 // 出售走出售回购服务（BUYBACK）：打开商店窗口的出售页；商店窗口要商店 ID——同一 NPC 有商店（SHOP）时用那个商店的 ID
-// （出售价与回购列表随商店视图下发），没有时用出售回购自己的服务 ID。
+// （出售价与回购列表随商店视图下发）；没有商店时不带商店 ID、标 buybackOnly：服务端只认 SHOP 服务要商店视图，
+// 没有就回 WORLD_NPC_OUT_OF_RANGE（后端 2026-12-25），窗口只开出售与回购，回购列表取资产视图。
 import { LifeState } from "../../gen/shj/v1/world_combat_pb";
 import { NpcServiceType, type NpcServiceMenu } from "../../gen/shj/v1/world_npc_pb";
 import type { NpcMenuRow } from "../../app/panels/npc/npc-menu-model";
@@ -11,7 +12,7 @@ import { npcName } from "../../i18n/npc";
 
 export type NpcWindowRequest =
   | { readonly window: "warehouse"; readonly npcEntityId: bigint }
-  | { readonly window: "shop"; readonly npcEntityId: bigint; readonly npcName: string; readonly shopId: string; readonly tab: "buy" | "sell" }
+  | { readonly window: "shop"; readonly npcEntityId: bigint; readonly npcName: string; readonly shopId: string; readonly tab: "buy" | "sell"; readonly buybackOnly?: true }
   | { readonly window: "teleport"; readonly npcEntityId: bigint };
 
 /** 客户端现在能打开哪类服务：仓库看仓库开关，商店与出售回购看商店开关，传送看传送开关；其余服务的窗口还没有。 */
@@ -37,7 +38,8 @@ export function routeService(row: NpcMenuRow, menu: NpcServiceMenu): NpcWindowRe
       return { window: "teleport", npcEntityId };
     case NpcServiceType.BUYBACK: {
       const shop = menu.services.find((s) => s.type === NpcServiceType.SHOP);
-      return { window: "shop", npcEntityId, npcName: npcName(menu.npcId), shopId: shop?.serviceId ?? row.serviceId, tab: "sell" };
+      const name = npcName(menu.npcId);
+      return shop === undefined ? { window: "shop", npcEntityId, npcName: name, shopId: "", tab: "sell", buybackOnly: true } : { window: "shop", npcEntityId, npcName: name, shopId: shop.serviceId, tab: "sell" };
     }
     default:
       return null;
