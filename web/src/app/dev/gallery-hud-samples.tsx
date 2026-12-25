@@ -108,7 +108,7 @@ export function hudSample(state: SampleState): ReactNode {
 }
 
 const renderIcon = (id: Parameters<typeof Icon>[0]["id"], label: string) => <Icon id={id} label={label} />;
-const DEATH: HudDeath = { remainingSec: 0, canRespawn: true, pending: false, failure: null, pointNameKey: "", killer: { kind: "monster", name: "", templateId: "m101" } };
+const DEATH: HudDeath = { remainingSec: 0, canRespawn: true, pending: false, failure: null, pointNameKey: "loc.world.respawn.respawn_qh", killer: { kind: "monster", name: "", templateId: "m101" } };
 
 // UI-HUD-006 死亡与复活样张：按钮的五种状态（可用、等待、成功、错误、禁用=倒计时）。
 export function deathSample(state: SampleState): ReactNode {

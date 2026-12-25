@@ -279,6 +279,8 @@ export default function WorldPage(): ReactElement {
     loadBake(mapId)
       .then(async (loaded) => {
         const bake = __SHJ_DEV_PAGES__ && source.kind !== "net" ? withDevSpawn(loaded, window.location.hash) : loaded;
+        // 当前地图的烘焙（换图后更新）；死亡画面取复活点名称用。
+        let currentBake = bake;
         if (source.kind === "net") feed = source.handoff.feed;
         else if (loadMock !== null) feed = await loadMock(bake, units);
         else throw new Error("no feed source");
@@ -327,6 +329,7 @@ export default function WorldPage(): ReactElement {
         // （town01 2026-12-17，原先一直画着进世界时那张图；旧会话在新图加载期间还按旧图坐标重发点地路径）。
         offMapSwitch = watchMapSwitch(active.store, bake.mapId, async (mapId) => {
           const nextBake = await loadBake(mapId);
+          currentBake = nextBake;
           const next = await createWorldSession(host, sessionDeps(nextBake));
           if (cancelled) return next.destroy();
           offDisplay?.();
@@ -374,6 +377,7 @@ export default function WorldPage(): ReactElement {
             serverUnixMs: active.store.serverUnixMs(localNowMs),
             localNowMs,
             skills: s.skillUi(),
+            respawnPoints: currentBake.respawnPoints,
           };
         };
         const readLevel = (): HudView["net"] => (net === null ? "ok" : readNet(net.getState(), netConfig.weakRttMs).level);

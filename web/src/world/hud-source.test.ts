@@ -481,3 +481,26 @@ describe("死亡画面的击杀者", () => {
     expect(readHudView(base, null, { x: 0, y: 0 }, "ok", at).death?.killer).toBeNull();
   });
 });
+
+describe("死亡画面的复活点名称（总指挥 2026-12-25：每张图的复活点都有名字）", () => {
+  // 自己在 (5 米, 6 米)；两个有名字的复活点，近的那个是“泽畔寨”。
+  const points = [
+    { xMm: 90000, yMm: 90000, nameKey: "loc.world.respawn.respawn_sh" },
+    { xMm: 6000, yMm: 7000, nameKey: "loc.world.respawn.respawn_bs" },
+    { xMm: 5000, yMm: 6000, nameKey: null },
+  ];
+  const at = (respawnPoints?: typeof points) => ({ link: IDLE_LINK, respawn: { pending: false, failure: null }, serverUnixMs: 0, ...(respawnPoints === undefined ? {} : { respawnPoints }) });
+  it("服务端给了名称键就用服务端的", () => {
+    const state = world([], { life: LifeState.RESPAWNABLE, pointKey: "loc.world.respawn.respawn_cy" });
+    expect(readHudView(state, null, { x: 0, y: 0 }, "ok", at(points)).death?.pointNameKey).toBe("loc.world.respawn.respawn_cy");
+  });
+  it("服务端没给时取当前地图离自己最近的有名字的复活点", () => {
+    const state = world([], { life: LifeState.RESPAWNABLE });
+    expect(readHudView(state, null, { x: 0, y: 0 }, "ok", at(points)).death?.pointNameKey).toBe("loc.world.respawn.respawn_bs");
+  });
+  it("地图也没有带名字的复活点时为空（界面退回“就近复活点”）", () => {
+    const state = world([], { life: LifeState.RESPAWNABLE });
+    expect(readHudView(state, null, { x: 0, y: 0 }, "ok", at([{ xMm: 0, yMm: 0, nameKey: null }])).death?.pointNameKey).toBe("");
+    expect(readHudView(state, null, { x: 0, y: 0 }, "ok", at()).death?.pointNameKey).toBe("");
+  });
+});

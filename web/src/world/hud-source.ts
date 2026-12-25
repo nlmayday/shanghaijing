@@ -82,6 +82,26 @@ export interface HudExtras {
   readonly skills?: SkillUi;
   /** 与 serverUnixMs 同一时刻的本地 performance.now 毫秒；回城条把服务端时刻换成本地时刻用。不给时不显示回城条。 */
   readonly localNowMs?: number;
+  /** 当前地图的复活点（烘焙地图）；服务端没下发复活点名称时，死亡画面取离自己最近的有名字的那个。 */
+  readonly respawnPoints?: readonly RespawnPointRef[];
+}
+
+export interface RespawnPointRef {
+  readonly xMm: number;
+  readonly yMm: number;
+  readonly nameKey: string | null;
+}
+
+/** 离自己最近的有名字的复活点的名称键；没有时为空串（界面写“就近复活点”）。只为显示，复活到哪由服务端定。 */
+function nearestRespawnKey(s: SelfStatus, points: readonly RespawnPointRef[]): string {
+  let best = "";
+  let bestD = Infinity;
+  for (const p of points) {
+    if (p.nameKey === null) continue;
+    const d = (p.xMm - s.position.xMm) ** 2 + (p.yMm - s.position.yMm) ** 2;
+    if (d < bestD) [best, bestD] = [p.nameKey, d];
+  }
+  return best;
 }
 
 const NO_SKILL_UI: SkillUi = { pendingSkillId: null, failure: null };
@@ -203,7 +223,7 @@ function deathOf(s: SelfStatus, ext: HudExtras): HudDeath | null {
     canRespawn: s.lifeState === LifeState.RESPAWNABLE && remainingSec === 0,
     pending: ext.respawn.pending,
     failure: ext.respawn.failure,
-    pointNameKey: s.respawnPointNameKey,
+    pointNameKey: s.respawnPointNameKey !== "" ? s.respawnPointNameKey : nearestRespawnKey(s, ext.respawnPoints ?? []),
     killer: killerView(s.killer),
   };
 }
