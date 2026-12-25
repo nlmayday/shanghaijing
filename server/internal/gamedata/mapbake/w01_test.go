@@ -247,10 +247,11 @@ func TestW01HasTheWhiteBoxObjects(t *testing.T) {
 	// plan 1), plus the dev-only training spot (sp_qh_train) and the
 	// dev-only high-damage monster's circle (sp_qh_brute), plus the three
 	// fixed points of elite spot EL-QH-1 (controller 2026-12-16), plus the
-	// tutorial fox circle (sp_qh_tut_fox, ISS-330).
-	const elitePoints, tutorialPoints = 3, 1
+	// tutorial fox circle (sp_qh_tut_fox, ISS-330), plus the three region
+	// boss points in arena boss_qh (sc_boss_qh_a/b/c, P2-A11).
+	const elitePoints, tutorialPoints, bossPoints = 3, 1, 3
 	src := len(b.Blockers) - len(propBlockerIDs(b.Blockers))
-	if want := 3 + 3*bandPoints + 2 + elitePoints + tutorialPoints; src != 5+len(w01CampFillIDs) || len(b.SpawnCircles) != want {
+	if want := 3 + 3*bandPoints + 2 + elitePoints + tutorialPoints + bossPoints; src != 5+len(w01CampFillIDs) || len(b.SpawnCircles) != want {
 		t.Errorf("%d source blockers, %d spawn circles, want %d and %d", src, len(b.SpawnCircles), 5+len(w01CampFillIDs), want)
 	}
 	for _, sc := range b.SpawnCircles {

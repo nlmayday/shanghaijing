@@ -58,7 +58,8 @@ maps:
 # 2026-12-25 P2-D07：主线第一章六节进本阶段（CFG-CHK-008 只数清单内的任务，30 主线 / 35 支线总数报“尚无数据”）。
 quests: [mq101, mq102, mq103, mq104, mq105, mq106]
 # 2026-12-25 ISS-330（总指挥）：教学狐灵 m101_tut 进本阶段（w01 教学点 qingqiu_tutorial）。
-monsters: [m101, m101_tut, m102, m103, m104, m106, m201, m202, m203, m301, m302, m303]
+# 2026-12-26 P2-A11：区域妖王 m108（w01 qingqiu_region_boss）、m208（w02 heishui_region_boss）进本阶段，连同各自普攻与三阶段技能。
+monsters: [m101, m101_tut, m102, m103, m104, m106, m108, m201, m202, m203, m208, m301, m302, m303]
 skills:
   - qmj_a0
   - qmj_a1
@@ -79,6 +80,14 @@ skills:
   - n01_bite_m303
   - n01_bite_m106
   - n01_bite_m101_tut
+  - n01_bite_m108
+  - w01_fan_m108
+  - w01_phantom_m108
+  - w01_field_m108
+  - n02_bolt_m208
+  - w02_miasma_m208
+  - w02_pounce_m208
+  - w02_tide_m208
 # 预警形状不出图（DEC-2026-114），不在此登记；VFX_…_TELEGRAPH_… 旧写法待 P1-F03 改为 fx_telegraph_*。
 resources:
   - SKL_QMJA0_DEFAULT_ICON_V001
