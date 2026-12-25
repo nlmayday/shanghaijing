@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ErrorCode } from "../protocol/enums";
 import { errorCopyKey } from "./errors";
 import { hasCopy, lookupCopy, registerCopy, t } from "./index";
-import { FIRST_SCREEN_PREFIXES, isFirstScreenKey } from "./first-screen";
+import { FIRST_SCREEN_PREFIXES, isFirstScreenKey } from "./locales/first-screen";
 import { zhCN } from "./locales/zh-CN";
 import { zhCNGallery } from "./locales/zh-CN-gallery";
 import { zhCNWorld } from "./locales/zh-CN-world";
