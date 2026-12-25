@@ -211,7 +211,8 @@ func TestRepositoryScopeList(t *testing.T) {
 	if err != nil || s == nil {
 		t.Fatalf("stage scope list: %v (nil=%v)", err, s == nil)
 	}
-	if s.Stage != "P1" || len(s.Maps) == 0 || len(s.Monsters) != 12 || len(s.Skills) == 0 || len(s.Resources) == 0 {
+	if s.Stage != "P1" || len(s.Maps) == 0 || len(s.Monsters) != 14 || // + region bosses m108, m208 (P2-A11)
+		len(s.Skills) == 0 || len(s.Resources) == 0 {
 		t.Fatalf("scope %+v", s)
 	}
 }
