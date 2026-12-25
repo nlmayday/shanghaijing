@@ -2,7 +2,7 @@
 import { create } from "@bufbuild/protobuf";
 import { describe, expect, it } from "vitest";
 import { DropKind, GroundDropOwnerKind, GroundDropSchema, GroundDropState } from "../gen/shj/v1/world_loot_pb";
-import { groundLootFrom, personalDropOf } from "./ground-loot";
+import { createPersonalDropTracker, groundLootFrom, personalDropOf } from "./ground-loot";
 
 const base = {
   dropId: "d1",
@@ -28,6 +28,7 @@ describe("地面掉落换成 GroundLoot（P2-C13）", () => {
   it("自己的保护期装备：位置毫米换米，到期时刻原样，名称取文案", () => {
     expect(of()).toEqual({
       dropId: "d1",
+      templateId: "eq_sword_01",
       name: "名:loc.item.eq_sword_01",
       quality: "bao",
       category: "equipment",
@@ -135,7 +136,33 @@ describe("personalDropOf", () => {
   it("取自己的专属掉落的位置；别人的或普通保护的不算", () => {
     const mine = of({ protectedUntilUnixMs: 1_120_000n });
     const others = of({ dropId: "d2", protectedUntilUnixMs: 1_120_000n, ownedByYou: false });
-    expect(personalDropOf([of(), others, mine])).toEqual({ dropId: "d1", x: 12.5, y: -3 });
+    expect(personalDropOf([of(), others, mine])).toEqual({ dropId: "d1", templateId: "eq_sword_01", x: 12.5, y: -3 });
     expect(personalDropOf([of(), others])).toBeNull();
+  });
+});
+
+// 总指挥 2026-12-26：“已拾取”用正向条件——见过的专属掉落不在地上了，且背包或暂存里确实有这件物品（服务端快照）。
+describe("专属掉落是否已拾取", () => {
+  const drop = { dropId: "d1", templateId: "eq_sword_01", x: 1, y: 2 };
+
+  it("在地上：未拾取", () => {
+    const t = createPersonalDropTracker();
+    expect(t.observe(drop, () => true)).toEqual({ drop, picked: false });
+  });
+
+  it("见过、已不在地上、包里有：已拾取", () => {
+    const t = createPersonalDropTracker();
+    t.observe(drop, () => false);
+    expect(t.observe(null, (id) => id === "eq_sword_01")).toEqual({ drop: null, picked: true });
+  });
+
+  it("见过、已不在地上、包里还没有（资产视图未到）：未拾取", () => {
+    const t = createPersonalDropTracker();
+    t.observe(drop, () => false);
+    expect(t.observe(null, () => false).picked).toBe(false);
+  });
+
+  it("从没见过（掉落消息未到）：未拾取", () => {
+    expect(createPersonalDropTracker().observe(null, () => true).picked).toBe(false);
   });
 });

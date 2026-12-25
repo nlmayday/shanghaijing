@@ -64,7 +64,7 @@ describe("教学的一步 → 引导面板展示数据", () => {
 
 // ISS-331（总指挥 2026-12-26）：教学武器掉在脚边。地上有自己的专属掉落时，当前一步的高亮改为指向它；捡起后恢复服务端的高亮（背包）。
 describe("教学高亮指向脚边的专属掉落", () => {
-  const drop = { dropId: "d9", x: 30, y: 41 };
+  const drop = { dropId: "d9", templateId: "w", x: 30, y: 41 };
 
   it("有专属掉落：高亮只指向它（世界标记）", () => {
     const v = withPersonalDrop(tutorialViewOf(update()), drop);
@@ -87,16 +87,20 @@ describe("已拾取时的提示变体", () => {
   const has = (k: string) => k === "loc.tutorial.forced.step2_picked";
   const hintOf = (v: ReturnType<typeof tutorialViewOf>) => (v.phase === "ready" ? v.step?.hintKey : null);
 
-  it("地上没有专属掉落且有变体：换成 _picked", () => {
-    expect(hintOf(withPersonalDrop(tutorialViewOf(update()), null, has))).toBe("loc.tutorial.forced.step2_picked");
+  it("已拾取且有变体：换成 _picked", () => {
+    expect(hintOf(withPersonalDrop(tutorialViewOf(update()), null, has, true))).toBe("loc.tutorial.forced.step2_picked");
+  });
+
+  it("地上没有但还不能确认已拾取（掉落消息未到）：用原提示", () => {
+    expect(hintOf(withPersonalDrop(tutorialViewOf(update()), null, has, false))).toBe("loc.tutorial.forced.step2");
   });
 
   it("地上还有：用原提示", () => {
-    expect(hintOf(withPersonalDrop(tutorialViewOf(update()), { dropId: "d9", x: 1, y: 2 }, has))).toBe("loc.tutorial.forced.step2");
+    expect(hintOf(withPersonalDrop(tutorialViewOf(update()), { dropId: "d9", x: 1, y: 2 }, has, false))).toBe("loc.tutorial.forced.step2");
   });
 
   it("没有变体：原样", () => {
     const base = tutorialViewOf(update());
-    expect(withPersonalDrop(base, null, () => false)).toBe(base);
+    expect(withPersonalDrop(base, null, () => false, true)).toBe(base);
   });
 });

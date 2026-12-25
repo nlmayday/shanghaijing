@@ -16,17 +16,20 @@ import type { UiTelemetry } from "../telemetry/ui-events";
 import type { TutorialCommands } from "./tutorial-commands";
 import { createFlowTracker } from "./tutorial-telemetry";
 import { tutorialViewOf, withPersonalDrop } from "./tutorial-view";
-import type { PersonalDrop } from "./ground-loot";
+import type { PersonalDropState } from "./ground-loot";
 
 export interface TutorialSource {
   readonly read: () => TutorialStepUpdate | null;
   readonly subscribe: (listener: () => void) => () => void;
   readonly project: MarkerProjector;
-  /** 脚边自己的专属掉落（ISS-331 教学武器）；有时教学高亮指向它。 */
-  readonly personalDrop?: () => PersonalDrop | null;
+  /** 脚边自己的专属掉落（ISS-331 教学武器）与是否已拾取；在地上时教学高亮指向它，确认已拾取时换提示变体。 */
+  readonly personalDrop?: () => PersonalDropState;
 }
 
-const dropKeyOf = (d: PersonalDrop | null): string => (d === null ? "" : `${d.dropId}|${d.x}|${d.y}`);
+const dropKeyOf = (st: PersonalDropState | undefined): string => {
+  const d = st?.drop ?? null;
+  return d === null ? (st?.picked === true ? "picked" : "") : `${d.dropId}|${d.x}|${d.y}`;
+};
 
 const NONE: TutorialSource = { read: () => null, subscribe: () => () => undefined, project: () => null };
 
@@ -34,8 +37,11 @@ const NONE: TutorialSource = { read: () => null, subscribe: () => () => undefine
 export function useWorldTutorial(source: TutorialSource | null): { readonly view: TutorialView; readonly visible: readonly HudElement[] | undefined } {
   const src = source ?? NONE;
   const update = useSyncExternalStore(src.subscribe, src.read);
-  const dropKey = useSyncExternalStore(src.subscribe, () => dropKeyOf(src.personalDrop?.() ?? null));
-  const view = useMemo(() => withPersonalDrop(tutorialViewOf(update), dropKey === "" ? null : (src.personalDrop?.() ?? null), hasCopy), [update, dropKey, src]);
+  const dropKey = useSyncExternalStore(src.subscribe, () => dropKeyOf(src.personalDrop?.()));
+  const view = useMemo(() => {
+    const st = dropKey === "" ? undefined : src.personalDrop?.();
+    return withPersonalDrop(tutorialViewOf(update), st?.drop ?? null, hasCopy, st?.picked === true);
+  }, [update, dropKey, src]);
   return { view, visible: useHudWhitelist(view) };
 }
 

@@ -15,6 +15,8 @@ const secondsLeft = (atMs: number, nowMs: number): number => Math.max(0, Math.ce
 
 /** 地面上的一件掉落：掉落事实加世界坐标（米）。 */
 export interface GroundLoot extends LootDrop {
+  /** 物品模板 ID（服务端掉落给出；本地脚本掉落可无）。 */
+  readonly templateId?: string;
   readonly xM: number;
   readonly yM: number;
 }

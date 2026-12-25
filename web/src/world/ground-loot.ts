@@ -52,6 +52,7 @@ export function groundLootFrom(d: GroundDrop, name: (nameKey: string) => string)
   const isProtected = d.state === GroundDropState.PROTECTED && protectedUntil > 0;
   return {
     dropId: d.dropId,
+    templateId: d.templateId,
     name: name(d.nameKey),
     quality: qualityOf(d.qualityId),
     category: categoryOf(d.kind),
@@ -97,11 +98,32 @@ export function groundLootReader(get: () => Pick<WorldState, "groundDrops">, nam
 /** 脚边的专属掉落（自己的、保护到消失，如 ISS-331 教学武器）的位置；教学高亮指向它。没有为 null。 */
 export interface PersonalDrop {
   readonly dropId: string;
+  readonly templateId: string;
   readonly x: number;
   readonly y: number;
 }
 
 export function personalDropOf(drops: readonly GroundLoot[]): PersonalDrop | null {
   const d = drops.find((x) => x.owner === "self" && x.personal === true);
-  return d === undefined ? null : { dropId: d.dropId, x: d.xM, y: d.yM };
+  return d === undefined ? null : { dropId: d.dropId, templateId: d.templateId ?? "", x: d.xM, y: d.yM };
+}
+
+export interface PersonalDropState {
+  readonly drop: PersonalDrop | null;
+  /** 已拾取（正向条件）：见过的专属掉落已不在地上，且背包或暂存里确实有这件物品。 */
+  readonly picked: boolean;
+}
+
+/** 记住见过的专属掉落的模板；掉落消息未到或资产视图未到时都算未拾取（总指挥 2026-12-26）。 */
+export function createPersonalDropTracker(): { observe(drop: PersonalDrop | null, owns: (templateId: string) => boolean): PersonalDropState } {
+  let seen = "";
+  return {
+    observe(drop, owns) {
+      if (drop !== null) {
+        if (drop.templateId !== "") seen = drop.templateId;
+        return { drop, picked: false };
+      }
+      return { drop: null, picked: seen !== "" && owns(seen) };
+    },
+  };
 }

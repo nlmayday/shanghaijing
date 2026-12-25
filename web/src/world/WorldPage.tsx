@@ -28,7 +28,7 @@ import { watchReenter } from "./reenter";
 import { createRespawnController, type RespawnController } from "./respawn";
 import { setNameCopy } from "./scene/overhead-label";
 import { readDocumentDamagePalette, readDocumentLootPalette, readDocumentPalette } from "./scene/palette";
-import { personalDropOf, groundLootReader } from "./ground-loot";
+import { createPersonalDropTracker, personalDropOf, groundLootReader } from "./ground-loot";
 import { lootWorldCopy } from "../app/panels/loot/loot-world-copy";
 import lootConfig from "../app/panels/loot/loot-config.json";
 import { createWorldSession, type SessionDeps, type SessionNotice, type WorldSession } from "./session";
@@ -343,6 +343,9 @@ export default function WorldPage(): ReactElement {
         setSimulated(feed.simulated);
         const netNow = source.kind === "net" ? source.handoff.net : null;
         const groundLoot = groundLootReader(() => active.store.get(), itemName);
+        const dropTracker = createPersonalDropTracker();
+        // 背包或暂存里有这个模板的实例（服务端资产快照）：教学“已拾取”的正向条件。
+        const ownsTemplate = (templateId: string): boolean => [...(worldAssets?.session.get()?.assets.items.values() ?? [])].some((i) => i.templateId === templateId);
         const sessionDeps = (b: BakedMap): SessionDeps => ({
           keymap: settings.keymap,
           bake: b,
@@ -455,7 +458,16 @@ export default function WorldPage(): ReactElement {
           retryNet: () => net?.retry(),
           loot: worldLoot?.source ?? null,
           questNav: s.questNav,
-          tutorial: { read: () => active.store.get().self?.tutorial ?? null, subscribe: (l) => active.store.subscribe(l), personalDrop: () => personalDropOf(groundLoot()), project: (pos) => projectMarker(s.screenAt(pos.x, pos.y, 0), { width: window.innerWidth, height: window.innerHeight }, TUTORIAL_LAYER_UNIT_PX) },
+          tutorial: { read: () => active.store.get().self?.tutorial ?? null, subscribe: (l) => {
+              const offWorld = active.store.subscribe(l);
+              const offAssets = worldAssets?.session.subscribe(l);
+              return () => {
+                offWorld();
+                offAssets?.();
+              };
+            },
+            personalDrop: () => dropTracker.observe(personalDropOf(groundLoot()), ownsTemplate),
+            project: (pos) => projectMarker(s.screenAt(pos.x, pos.y, 0), { width: window.innerWidth, height: window.innerHeight }, TUTORIAL_LAYER_UNIT_PX) },
         });
         // 开发构建的模拟源：开场选中最近的一只怪做目标（方案 C 对照截图用；正式连接不走这里）。
         if (__SHJ_DEV_PAGES__ && active.simulated) s.cycleTarget();
