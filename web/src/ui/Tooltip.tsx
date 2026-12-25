@@ -76,7 +76,7 @@ export function Tooltip({ content, children, block = false, open: pinned = false
     const view = { width: window.innerWidth, height: window.innerHeight };
     const box = besideClosest === undefined ? null : anchor.current.closest(besideClosest);
     setPlace(box === null ? placeTooltip(a, t, view, config.tooltipGapPx) : placeBeside(a, box.getBoundingClientRect(), t, view, config.tooltipGapPx));
-  }, [open]);
+  }, [open, pinned, besideClosest]);
 
   const style = place === null ? undefined : cssNumbers({ "--tip-x": place.left, "--tip-y": place.top });
   return (
