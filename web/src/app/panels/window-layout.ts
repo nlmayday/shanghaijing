@@ -29,9 +29,10 @@ export const WINDOW_MAY_COVER: Readonly<Partial<Record<WindowId, readonly string
   // 方案 C 第三轮聊天框加宽（约 440 像素），居中的大窗口左下角会盖住它的右上角一小块。
   // 仓库连同停靠的背包约 960 宽（窗口规格 7），1280 宽下居中时盖住左侧任务追踪的右缘和小地图左侧的按钮列（与背包同，DEC-2026-167）；在仓库 NPC 处存取时可以接受。
   warehouse: ["chat", "quest-tracker", "map-zoom-in", "map-zoom-out", "map-world", "recall", "target-cycle"],
-  // 商店连同停靠的背包约 1116 宽，与仓库同理（总指挥 2026-12-16 接受系统窗口在 1280 下盖住这些 HUD）；1280 下还压住小地图左缘与地图信息。
+  // 商店连同停靠的背包约 1196 宽（商店 L 档 760 + 背包），与仓库同理（总指挥 2026-12-16 接受系统窗口在 1280 下盖住这些 HUD）；1280 下还压住小地图左缘与地图信息。
   shop: ["chat", "quest-tracker", "minimap", "map-info", "map-zoom-in", "map-zoom-out", "map-world", "recall", "target-cycle"],
-  map: ["chat"],
+  // 地图窗口 XL 档 960（四档，总指挥 2026-12-25）：1280 宽下居中时与仓库同理，盖住任务追踪右缘与小地图左侧的按钮列。
+  map: ["chat", "quest-tracker", ...MAP_BUTTON_IDS],
 };
 
 export interface DesignRect {
@@ -43,26 +44,26 @@ export interface DesignRect {
 
 /** 窗口尺寸（像素）。 */
 export const WINDOW_SIZE: Readonly<Record<WindowId, { readonly w: number; readonly h: number }>> = {
-  /** 700 宽：右边留给背包（背包在小地图左边、两窗并排不重叠，总指挥 2026-12-02）。 */
+  /** M 档 560（窗口宽度四档，WINDOW_SPEC 第 13 节）；原注 700 宽：右边留给背包（背包在小地图左边、两窗并排不重叠，总指挥 2026-12-02）。 */
   character: { w: 560, h: 452 },
   /** 背包高度拿到目标框下沿到技能栏上方的整段（bagHeight），格子区 1080 下至少 5 行、720 下至少 4 行。 */
   bag: { w: 428, h: 544 },
   /** 仓库连同停靠在右侧的背包一起算宽（窗口规格 7，warehouse-size.ts）：居中的是这一对窗口。 */
   warehouse: { w: 960, h: 554 },
-  /** 境界与功法定高 720×500，两页同尺寸（窗口规格 2）。 */
-  realm: { w: 720, h: 500 },
-  /** 商店连同停靠在右侧的背包一起算（窗口规格 7，dock-size.ts）：680 + 8 + 428，与仓库同高。 */
-  shop: { w: 1116, h: 554 },
+  /** 境界与功法定高，宽 M 档 560（总指挥 2026-12-25 四档；原 720）×500，两页同尺寸（窗口规格 2）。 */
+  realm: { w: 560, h: 500 },
+  /** 商店连同停靠在右侧的背包一起算（窗口规格 7，dock-size.ts）：760（L 档）+ 8 + 428，与仓库同高。 */
+  shop: { w: 1196, h: 554 },
   /** 任务窗口按内容定高：h 是最大高度。 */
-  quest: { w: 680, h: 452 },
+  quest: { w: 760, h: 452 },
   /** 地图窗口（世界地图、区域地图两个标签页）定高：两页同一大小，切页不跳。 */
-  map: { w: 720, h: 520 },
+  map: { w: 960, h: 520 },
   /** 设置窗口（P2-C11）定高：五个标签页同一大小，切页不跳。 */
-  settings: { w: 640, h: 480 },
+  settings: { w: 560, h: 480 },
   /** NPC 服务菜单（P2-C14）按内容定高：h 是最大高度。 */
-  npc: { w: 480, h: 360 },
+  npc: { w: 560, h: 360 },
   /** 区域传送目的地列表（P2-C10）按内容定高：h 是最大高度。 */
-  teleport: { w: 420, h: 420 },
+  teleport: { w: 360, h: 420 },
 };
 
 /** 与 HUD 边缘、HUD 元素之间留的空隙（像素）。 */

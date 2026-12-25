@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { HUD_LAYOUT, placeRects } from "./hud/hud-layout";
-import { defaultWindowRect, windowOrigin, WINDOW_IDS, WINDOW_MAY_COVER, type DesignRect } from "./window-layout";
+import { defaultWindowRect, windowOrigin, WINDOW_IDS, WINDOW_MAY_COVER, WINDOW_SIZE, type DesignRect } from "./window-layout";
+import { DOCK } from "./dock/dock-size";
 
 const overlaps = (a: DesignRect, b: { left: number; top: number; right: number; bottom: number }): boolean =>
   a.x < b.right && a.x + a.w > b.left && a.y < b.bottom && a.y + a.h > b.top;
@@ -52,7 +53,7 @@ describe.each(VIEWS)("系统窗口的默认落点（$name，固定像素）", (V
       bag: ["map-zoom-in", "map-zoom-out", "map-world", "recall", "target-cycle"],
       warehouse: ["chat", "quest-tracker", "map-zoom-in", "map-zoom-out", "map-world", "recall", "target-cycle"],
       shop: ["chat", "quest-tracker", "minimap", "map-info", "map-zoom-in", "map-zoom-out", "map-world", "recall", "target-cycle"],
-      map: ["chat"],
+      map: ["chat", "quest-tracker", "map-zoom-in", "map-zoom-out", "map-world", "recall", "target-cycle"],
     });
   });
 
@@ -131,5 +132,18 @@ describe.each(VIEWS)("系统窗口的默认落点（$name，固定像素）", (V
     expect(WINDOW_IDS).toContain("settings");
     const r = defaultWindowRectAt("settings");
     expect(r.x + r.w / 2).toBe(HUD_DESIGN.width / 2);
+  });
+});
+
+// 窗口宽度四档（WINDOW_SPEC 第 13 节，总指挥 2026-12-25）：格子窗口（背包、仓库）按列数定宽不套档，
+// 停靠窗口对（仓库 + 背包、商店 + 背包）按两扇合计；其余窗口只取 S360 / M560 / L760 / XL960。
+describe("窗口宽度四档", () => {
+  const TIERS = [360, 560, 760, 960];
+  it("非格子窗口的宽度都在四档里", () => {
+    const tiered = WINDOW_IDS.filter((id) => !["bag", "warehouse", "shop"].includes(id));
+    expect(tiered.filter((id) => !TIERS.includes(WINDOW_SIZE[id].w)).map((id) => `${id}=${WINDOW_SIZE[id].w}`)).toEqual([]);
+  });
+  it("商店窗口本身是 L 档（停靠的背包另算）", () => {
+    expect(DOCK.shopW).toBe(760);
   });
 });

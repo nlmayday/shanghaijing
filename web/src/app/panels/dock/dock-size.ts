@@ -18,10 +18,10 @@ const SECTION_GAP = 8;
 const gridSpan = (n: number): number => n * SLOT + (n - 1) * SLOT_GAP;
 const windowWidth = (cols: number): number => gridSpan(cols) + SCROLL_GUTTER + PAD * 2;
 
-/** 两扇窗同高，按较高的背包（工具条 + 9 行 + 一行说明的余量）算。商店窗口宽 680。 */
+/** 两扇窗同高，按较高的背包（工具条 + 9 行 + 一行说明的余量）算。商店窗口宽 760（四档的 L，WINDOW_SPEC 第 13 节）。 */
 export const DOCK = {
   warehouseW: windowWidth(WH_GRID.cols),
-  shopW: 680,
+  shopW: 760,
   bagW: windowWidth(BAG_GRID.cols),
   h: TITLE_H + PAD * 2 + TOOLBAR_H + SECTION_GAP + gridSpan(BAG_GRID.rows) + SECTION_GAP,
 } as const;
