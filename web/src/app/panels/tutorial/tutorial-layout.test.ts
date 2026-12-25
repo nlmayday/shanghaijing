@@ -33,6 +33,11 @@ describe("教学提示条的位置（总指挥 2026-12-02 裁决：屏幕上方�
     for (const r of placed) expect(hint.left < r.right && r.left < hint.right && hint.top < r.bottom && r.top < hint.bottom, r.id).toBe(false);
   });
 
+  // 实测 2026-12-25：教学中途部署，“有新版本”横幅压在提示条上。断线与新版本横幅要和提示条同时看得到。
+  it("不压断线、新版本横幅", () => {
+    expect(overlaps(HINT_RECT, HUD_LAYOUT.find((r) => r.id === "net-banner")!)).toBe(false);
+  });
+
   it("不压移动提示卡", () => {
     expect(overlaps(HINT_RECT, MOVE_RECT)).toBe(false);
   });
