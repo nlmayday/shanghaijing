@@ -1,0 +1,21 @@
+# 登录页公告栏的配置公告（P2-B18）。字段名为草案（ISS-341）。生效与过期用 effective_at、expires_at（绝对时刻）。
+# 标题与正文是文案键，请前端进文案表（docs/tasks/P2/C.md 他方请求）。GM 发布的公告存在数据库，与本表合并下发。
+table: announcement
+sources: [06_data/04§2]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-12-25T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P2-B18
+rows:
+  - id: notice_p2_welcome
+    display_name_key: loc.notice.p2_welcome.name
+    title_key: loc.notice.p2_welcome.title
+    body_key: loc.notice.p2_welcome.body
+    priority: 100

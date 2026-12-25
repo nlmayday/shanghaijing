@@ -69,8 +69,10 @@ func (s *Store) CreateAccount(ctx context.Context, a account.Account, c account.
 		authState = account.AuthUnauthenticated
 	}
 	return inTx(ctx, s.pool, func(tx pgx.Tx) error {
-		if _, err := tx.Exec(ctx, `INSERT INTO accounts (account_id, auth_state, is_test, created_at, updated_at)
-			VALUES ($1, $2, $3, $4, $5)`, a.ID, authState, a.IsTest, a.CreatedAt, a.UpdatedAt); err != nil {
+		version, accepted := agreementColumns(a)
+		if _, err := tx.Exec(ctx, `INSERT INTO accounts (account_id, auth_state, is_test, agreement_version,
+			agreement_accepted_at, created_at, updated_at) VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+			a.ID, authState, a.IsTest, version, accepted, a.CreatedAt, a.UpdatedAt); err != nil {
 			return fmt.Errorf("accountdb: insert account: %w", err)
 		}
 		_, err := tx.Exec(ctx, `INSERT INTO account_credentials
@@ -85,6 +87,15 @@ func (s *Store) CreateAccount(ctx context.Context, a account.Account, c account.
 		}
 		return nil
 	})
+}
+
+// agreementColumns maps the accepted agreement to its two columns (P2-B18,
+// 00051): both NULL when the account accepted none (bot accounts).
+func agreementColumns(a account.Account) (any, any) {
+	if a.AgreementVersion == 0 {
+		return nil, nil
+	}
+	return a.AgreementVersion, a.AgreementAcceptedAt
 }
 
 // IsTestAccount reads accounts.is_test (P2-B17, DEC-2026-151①). It is the
@@ -106,9 +117,15 @@ func (s *Store) IsTestAccount(ctx context.Context, accountID int64) (bool, error
 // AccountByID reads one account.
 func (s *Store) AccountByID(ctx context.Context, id int64) (account.Account, error) {
 	var a account.Account
+	var version *int
+	var accepted *time.Time
 	err := s.pool.QueryRow(ctx, `SELECT account_id, auth_state, realname_state, status, deletion_state,
-		session_version, created_at, updated_at FROM accounts WHERE account_id = $1`, id).
-		Scan(&a.ID, &a.AuthState, &a.RealnameState, &a.Status, &a.DeletionState, &a.SessionVersion, &a.CreatedAt, &a.UpdatedAt)
+		session_version, agreement_version, agreement_accepted_at, created_at, updated_at FROM accounts WHERE account_id = $1`, id).
+		Scan(&a.ID, &a.AuthState, &a.RealnameState, &a.Status, &a.DeletionState, &a.SessionVersion, &version, &accepted,
+			&a.CreatedAt, &a.UpdatedAt)
+	if version != nil && accepted != nil {
+		a.AgreementVersion, a.AgreementAcceptedAt = *version, accepted.UTC()
+	}
 	if errors.Is(err, pgx.ErrNoRows) {
 		return a, account.ErrNotFound
 	}

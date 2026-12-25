@@ -67,6 +67,7 @@ func newDevStack(t *testing.T) *devStack {
 		Characters: account.CharacterRules{Names: account.NameRules{MinChars: 2, MaxChars: 8, Normalization: "NFKC",
 			AllowedScripts: []string{"HAN"}}, SlotCount: 4, Classes: map[string]bool{"qmj": true}, InitialNode: 1, SpawnMap: "w01"},
 		HashConcurrency: 8, HashWait: 10 * time.Second,
+		Agreement: account.AgreementRules{Version: 1, DocumentKey: "loc.agreement.v1.body"},
 	}, account.Deps{Accounts: ds.db, Characters: ds.db, Limiter: ds.rs, Sessions: ds.rs, Leases: ds.rs,
 		Connections: ender, IDs: ids, Clock: clk, Log: logger})
 	if err != nil {
@@ -121,7 +122,7 @@ func (ds *devStack) enter(t *testing.T, token string, characterID int64) (*wsCli
 func (ds *devStack) seed(t *testing.T) int64 {
 	t.Helper()
 	ctx := context.Background()
-	acct, err := ds.svc.Register(ctx, account.RegisterInput{RequestID: "r1", AccountName: "alice", Password: devPw,
+	acct, err := ds.svc.Register(ctx, account.RegisterInput{RequestID: "r1", AccountName: "alice", Password: devPw, AgreementVersion: 1,
 		DeviceID: "dev-a", RemoteIP: "198.51.100.7"})
 	if err != nil {
 		t.Fatal(err)

@@ -1,11 +1,11 @@
-# 合法样例（P0-D07）：骨架表，只有公共元数据（字段清单待 06_data/04 补齐）。
+# 合法样例（P2-B18）：一条配置公告。
 table: announcement
 sources: [06_data/04§2]
 rows:
-  - id: liveops_announcement_placeholder
+  - id: liveops_announcement_example
     schema_version: 1
     content_version: 1
-    status: draft
+    status: active
     display_name_key: loc.liveops.announcement.name
     owner_role: system_design
     effective_at: "2026-11-27T00:00:00Z"
@@ -14,3 +14,6 @@ rows:
     server_scope: [all]
     tags: []
     change_id: CHG-EXAMPLE-1
+    title_key: loc.notice.example.title
+    body_key: loc.notice.example.body
+    priority: 10

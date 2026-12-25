@@ -143,7 +143,7 @@ func TestHashConcurrencyLimit(t *testing.T) {
 	if CodeOf(err) != pb.ErrorCode_ERROR_CODE_UNAVAILABLE {
 		t.Errorf("second login while gate full: %v", err)
 	}
-	if _, err := h.svc.Register(context.Background(), RegisterInput{AccountName: "bobby", Password: testPw}); CodeOf(err) != pb.ErrorCode_ERROR_CODE_UNAVAILABLE {
+	if _, err := h.svc.Register(context.Background(), RegisterInput{AgreementVersion: testAgreement, AccountName: "bobby", Password: testPw}); CodeOf(err) != pb.ErrorCode_ERROR_CODE_UNAVAILABLE {
 		t.Errorf("register while gate full: %v", err)
 	}
 	close(release)

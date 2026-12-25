@@ -6,6 +6,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/cmd/internal/worldload"
 	"github.com/nlmayday/shanghaijing/server/internal/account"
 	"github.com/nlmayday/shanghaijing/server/internal/asset/tx"
+	"github.com/nlmayday/shanghaijing/server/internal/domain/announce"
 	"github.com/nlmayday/shanghaijing/server/internal/domain/inventory"
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata"
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata/bind"
@@ -36,6 +37,10 @@ type prepared struct {
 	// testRename is liveops/test_character_rename (GM RenameTestCharacters,
 	// 总指挥 2026-12-08).
 	testRename gmapi.TestRenameRules
+	// servers and notices are liveops/servers and liveops/announcement:
+	// the login page's server list and configured announcements (P2-B18).
+	servers []account.ServerEntry
+	notices []announce.Entry
 	// transport is npc/transport with its references and landings the
 	// spawn points of the maps run here (P2-B12 TELEPORT).
 	transport bind.Transport
@@ -83,6 +88,12 @@ func prepare(ctx context.Context, s settings, logger log.Logger) (*prepared, err
 	}
 	p.accountCfg.InitialAssets = p.inventory.InitialAssets()
 	if p.testRename, err = gmapi.BindTestRenameRules(p.snap); err != nil {
+		return nil, err
+	}
+	if p.servers, err = account.BindServers(p.snap); err != nil {
+		return nil, err
+	}
+	if p.notices, err = announce.BindConfig(p.snap); err != nil {
 		return nil, err
 	}
 	maps, err := loadMaps(s.mapsDir, p.snap)
@@ -136,8 +147,13 @@ func (p *prepared) bindAccount(words []string, realName account.RealNameChecker)
 	if err != nil {
 		return err
 	}
+	agreement, err := account.BindAgreement(p.snap)
+	if err != nil {
+		return err
+	}
 	p.accountCfg = account.Config{Env: p.s.env, Argon2: pw.Argon2, Policy: pw.Policy, RealName: realName, Session: sess,
-		Characters: rules, HashConcurrency: p.s.hashConcurrency, HashWait: hashWait, Deletion: deletion}
+		Characters: rules, HashConcurrency: p.s.hashConcurrency, HashWait: hashWait, Deletion: deletion,
+		Agreement: agreement}
 	return nil
 }
 

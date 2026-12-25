@@ -81,7 +81,7 @@ func TestProvisionBotRefusedInFormalEnvironments(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		svc, err := NewService(Config{Env: env, Argon2: testArgon2, Policy: testPolicy, RealName: rn, Session: testSession, Characters: testRules,
+		svc, err := NewService(Config{Env: env, Argon2: testArgon2, Policy: testPolicy, RealName: rn, Session: testSession, Characters: testRules, Agreement: testAgreementRules,
 			HashConcurrency: 4, HashWait: time.Second},
 			Deps{Accounts: h.accts, Characters: h.chars, Limiter: h.limiter, Sessions: h.sessions, Leases: h.leases, Connections: h.ender,
 				IDs: id.NewSequence(1), Clock: clock.NewFake(t0), Log: logger})

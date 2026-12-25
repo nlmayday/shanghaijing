@@ -17,7 +17,7 @@ import (
 // rows by SQLSTATE. The wall time of each phase is logged (go test -v).
 
 const rehearsalP1Rows = `
-SELECT 'accounts', coalesce(jsonb_agg(to_jsonb(t) - 'is_test' ORDER BY account_id), '[]') FROM accounts t
+SELECT 'accounts', coalesce(jsonb_agg(to_jsonb(t) - 'is_test' - 'agreement_version' - 'agreement_accepted_at' ORDER BY account_id), '[]') FROM accounts t
 UNION ALL SELECT 'account_credentials', coalesce(jsonb_agg(to_jsonb(t) ORDER BY credential_id), '[]') FROM account_credentials t
 UNION ALL SELECT 'characters', coalesce(jsonb_agg(to_jsonb(t) ORDER BY character_id), '[]') FROM characters t
 UNION ALL SELECT 'character_names', coalesce(jsonb_agg(to_jsonb(t) ORDER BY name_norm), '[]') FROM character_names t
@@ -25,7 +25,8 @@ UNION ALL SELECT 'character_world_state', coalesce(jsonb_agg(to_jsonb(t) - 'stat
 
 // rehearsalSnapshot returns each P1 table as one JSON text, P1 columns only:
 // the columns the upgrade adds (accounts.is_test from 00007,
-// character_world_state.statuses and shields from 00019) are left out here
+// character_world_state.statuses and shields from 00019, accounts
+// agreement_version and agreement_accepted_at from 00051) are left out here
 // and checked on their own (test mark below, new world-state columns at
 // their defaults), so every P1 column is still compared before and after.
 func rehearsalSnapshot(t *testing.T, ctx context.Context, f *persisttest.Fixture) map[string]string {
@@ -119,6 +120,11 @@ func TestRehearsalUpgradeFromP1End(t *testing.T) {
 		if err := f.Pool.QueryRow(ctx, `SELECT count(*) FROM character_world_state
 			WHERE statuses <> '[]'::jsonb OR shields <> '[]'::jsonb`).Scan(&other); err != nil || other != 0 {
 			t.Errorf("P1 world states with non-default statuses or shields: %d (%v), want 0", other, err)
+		}
+		// 00051 adds the accepted agreement: P1 accounts accepted none.
+		if err := f.Pool.QueryRow(ctx, `SELECT count(*) FROM accounts
+			WHERE agreement_version IS NOT NULL OR agreement_accepted_at IS NOT NULL`).Scan(&other); err != nil || other != 0 {
+			t.Errorf("P1 accounts with an agreement: %d (%v), want 0", other, err)
 		}
 	})
 

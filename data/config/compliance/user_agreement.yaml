@@ -1,0 +1,21 @@
+# 注册协议版本（P2-B18；08_operations/03 §7、CN-PRIV-003）。字段名为草案（ISS-341）。
+# 启用的行恰好一行＝当前版本；换版本时旧行改 deprecated、新增一行，agreement_version 只增。
+# 协议正文暂为占位文案键，法务定稿与托管方式未定（ISS-341）。
+table: user_agreement
+sources: [08_operations/03§7]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-12-25T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P2-B18
+rows:
+  - id: user_agreement_v1
+    display_name_key: loc.agreement.v1.name
+    agreement_version: 1
+    document_key: loc.agreement.v1.body

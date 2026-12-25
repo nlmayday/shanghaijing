@@ -35,6 +35,9 @@ func (s *DebugServer) buildRoutes() map[string]handler {
 	if s.cfg.TestRename != nil {
 		routes[TestRenameMethod] = s.renameTestCharacters
 	}
+	if s.cfg.Announcements != nil {
+		s.announcementRoutes(routes)
+	}
 	return routes
 }
 

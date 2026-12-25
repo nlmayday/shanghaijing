@@ -47,12 +47,22 @@ service AccountService {
   rpc DeleteCharacter(DeleteCharacterRequest) returns (DeleteCharacterResponse);
   // 回收期内恢复角色到原槽位。按 request_id 幂等。
   rpc RestoreCharacter(RestoreCharacterRequest) returns (RestoreCharacterResponse);
+
+  // ── P2-B18：区服列表、公告与注册协议（docs/tasks/UI_QUALITY_BAR.md 登录、注册两行；04_ux/02 UI-ACC-003） ──
+  // 三个方法登录前可调用，不需要令牌；ListServers 带有效令牌时附上本账号的角色数。
+  // 响应只含配置与公告内容，不含主机名、地址、依赖服务状态（DEC-2026-117①）。
+  // 区服列表：状态与推荐取自配置 liveops/servers。
+  rpc ListServers(ListServersRequest) returns (ListServersResponse);
+  // 当前生效的公告（配置 liveops/announcement 与 GM 发布的公告合并）。
+  rpc ListAnnouncements(ListAnnouncementsRequest) returns (ListAnnouncementsResponse);
+  // 当前注册协议版本（配置 compliance/user_agreement）；注册时原样带回 RegisterRequest.agreement_version。
+  rpc GetRegistrationAgreement(GetRegistrationAgreementRequest) returns (GetRegistrationAgreementResponse);
 }
 
 // 客户端 → 服务端（HTTP）：玩家在注册页提交账号名与密码时发送。
 // 失败：ACCOUNT_NAME_LENGTH、ACCOUNT_NAME_CHARSET、ACCOUNT_NAME_TAKEN、ACCOUNT_NAME_RESERVED、ACCOUNT_PASSWORD_LENGTH、
 // ACCOUNT_PASSWORD_CHARSET、AUTH_DEVICE_RATE_LIMITED、AUTH_IP_RATE_LIMITED、
-// AUTH_REGISTER_IP_RATE_LIMITED、UNAVAILABLE、MAINTENANCE。
+// AUTH_REGISTER_IP_RATE_LIMITED、ACCOUNT_AGREEMENT_REQUIRED、UNAVAILABLE、MAINTENANCE。
 message RegisterRequest {
   // 请求 ID，客户端生成，重试时不变；同一 request_id 重复提交返回第一次的结果。
   string request_id = 1;
@@ -61,6 +71,9 @@ message RegisterRequest {
   // 客户端设备标识（客户端首次启动时生成并本地保存），用于设备维度限流。
   string device_id = 4;
   string client_build = 5;
+  // 玩家勾选同意的注册协议版本（P2-B18）：取 GetRegistrationAgreement 返回的 agreement_version。
+  // 缺失（0）或与当前版本不符：ACCOUNT_AGREEMENT_REQUIRED，不建账号。账号记下接受的版本与时刻。
+  uint32 agreement_version = 6;
 }
 
 // 服务端 → 客户端（HTTP）：注册成功时返回。
@@ -363,4 +376,79 @@ message RestoreCharacterRequest {
 message RestoreCharacterResponse {
   CharacterLifecycle lifecycle = 1;
   CharacterSummary character = 2;
+}
+
+// ── P2-B18：区服列表、公告与注册协议 ──
+
+// 区服状态（配置 liveops/servers 的 status；04_ux/02 UI-ACC-003）。
+enum ServerStatus {
+  SERVER_STATUS_UNSPECIFIED = 0;
+  // 正常。
+  SERVER_STATUS_NORMAL = 1;
+  // 繁忙（拥挤）：仍可进入。
+  SERVER_STATUS_BUSY = 2;
+  // 维护中：客户端不发起进入，维护说明看公告。
+  SERVER_STATUS_MAINTENANCE = 3;
+  // 新服。
+  SERVER_STATUS_NEW = 4;
+}
+
+// 客户端 → 服务端（HTTP）：登录页打开、刷新区服列表时发送。登录前可调用；带 Authorization 且会话有效时
+// 响应附角色数，令牌缺失、过期或无效时照常返回列表、不附角色数（不报错）。
+message ListServersRequest {}
+
+// 一个区服。
+message ServerSummary {
+  // 区服 ID（配置行 ID）。
+  string server_id = 1;
+  // 区服名称文案键。
+  string name_key = 2;
+  ServerStatus status = 3;
+  // 是否推荐（配置）。
+  bool recommended = 4;
+  // 本账号在该区服的角色数；只在 ListServersResponse.character_counts_included 为 true 时有意义。
+  uint32 character_count = 5;
+}
+
+// 服务端 → 客户端（HTTP）：按配置的排列顺序给出全部开放的区服（只有一个区服时也是列表）。
+message ListServersResponse {
+  repeated ServerSummary servers = 1;
+  // true：请求带了有效会话，各区服的 character_count 是本账号的角色数；false：未登录，角色数不提供。
+  bool character_counts_included = 2;
+}
+
+// 客户端 → 服务端（HTTP）：登录页公告栏打开时发送。登录前可调用。
+message ListAnnouncementsRequest {}
+
+// 一条公告。配置来的公告给文案键（title_key、body_key），GM 发布的公告给原文（title、body）；
+// 两种只会有一种非空。原文按纯文本显示，不按 HTML 解析。
+message Announcement {
+  string announcement_id = 1;
+  string title_key = 2;
+  string title = 3;
+  string body_key = 4;
+  string body = 5;
+  // 发布时刻＝生效时刻（绝对时间戳，毫秒）。
+  int64 published_at_unix_ms = 6;
+  // 优先级，大的排前。
+  int32 priority = 7;
+  // 过期时刻（绝对时间戳，毫秒）；0 表示不过期。
+  int64 expires_at_unix_ms = 8;
+}
+
+// 服务端 → 客户端（HTTP）：当前生效（生效时刻已到、未过期、未撤回）的公告，按优先级从高到低、
+// 同优先级按发布时刻从新到旧排列。
+message ListAnnouncementsResponse {
+  repeated Announcement announcements = 1;
+}
+
+// 客户端 → 服务端（HTTP）：注册页打开时发送，取当前协议版本。登录前可调用。
+message GetRegistrationAgreementRequest {}
+
+// 服务端 → 客户端（HTTP）：当前注册协议。
+message GetRegistrationAgreementResponse {
+  // 当前协议版本号；注册时原样放进 RegisterRequest.agreement_version。
+  uint32 agreement_version = 1;
+  // 协议正文的文案键（正文由客户端文案表提供，ISS-341）。
+  string document_key = 2;
 }

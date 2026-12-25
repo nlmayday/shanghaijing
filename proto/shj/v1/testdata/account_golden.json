@@ -319,6 +319,10 @@
         "number": 2035
       },
       {
+        "name": "ERROR_CODE_ACCOUNT_AGREEMENT_REQUIRED",
+        "number": 2036
+      },
+      {
         "name": "ERROR_CODE_CHARACTER_NAME_LENGTH",
         "number": 2040
       },
@@ -712,7 +716,8 @@
         "accountName": "云游 子",
         "password": "口令 示例",
         "deviceId": "dev-0001",
-        "clientBuild": "build-2026.11"
+        "clientBuild": "build-2026.11",
+        "agreementVersion": 1
       },
       "accepts": [
         {
@@ -720,7 +725,8 @@
           "account_name": "云游 子",
           "password": "口令 示例",
           "device_id": "dev-0001",
-          "client_build": "build-2026.11"
+          "client_build": "build-2026.11",
+          "agreement_version": "1"
         }
       ]
     },
@@ -1867,6 +1873,13 @@
       "type": "shj.v1.ErrorReply",
       "json": {
         "code": "ERROR_CODE_ACCOUNT_NAME_RESERVED"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_ACCOUNT_AGREEMENT_REQUIRED",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_ACCOUNT_AGREEMENT_REQUIRED"
       }
     },
     {

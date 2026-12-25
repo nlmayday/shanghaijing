@@ -15,7 +15,7 @@ func TestRegisterRejectsReservedBotPrefix(t *testing.T) {
 	h := newHarness(t)
 	ctx := context.Background()
 	for _, name := range []string{"bot_alice", "BOT_alice", "Bot_x1", "bOt_9999"} {
-		_, err := h.svc.Register(ctx, RegisterInput{RequestID: "r-" + name, AccountName: name, Password: testPw})
+		_, err := h.svc.Register(ctx, RegisterInput{AgreementVersion: testAgreement, RequestID: "r-" + name, AccountName: name, Password: testPw})
 		if CodeOf(err) != pb.ErrorCode_ERROR_CODE_ACCOUNT_NAME_RESERVED {
 			t.Errorf("%s: code %v err %v, want ACCOUNT_NAME_RESERVED", name, CodeOf(err), err)
 		}
@@ -25,7 +25,7 @@ func TestRegisterRejectsReservedBotPrefix(t *testing.T) {
 	}
 	// Only the exact leading prefix is reserved.
 	for _, name := range []string{"robot_1", "botx_1", "my_bot_1"} {
-		if _, err := h.svc.Register(ctx, RegisterInput{AccountName: name, Password: testPw}); err != nil {
+		if _, err := h.svc.Register(ctx, RegisterInput{AgreementVersion: testAgreement, AccountName: name, Password: testPw}); err != nil {
 			t.Errorf("%s: %v", name, err)
 		}
 	}
@@ -37,7 +37,7 @@ func TestRegisterRejectsReservedBotPrefix(t *testing.T) {
 func TestOnlyBotPathSetsTestMark(t *testing.T) {
 	h := newHarness(t)
 	ctx := context.Background()
-	player, err := h.svc.Register(ctx, RegisterInput{AccountName: "alice_01", Password: testPw})
+	player, err := h.svc.Register(ctx, RegisterInput{AgreementVersion: testAgreement, AccountName: "alice_01", Password: testPw})
 	if err != nil {
 		t.Fatal(err)
 	}

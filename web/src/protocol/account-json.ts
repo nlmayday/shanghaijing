@@ -38,7 +38,7 @@ const T = "shj.v1.";
 
 export const RegisterRequestSpec: MessageSpec<RegisterRequest> = {
   typeName: `${T}RegisterRequest`,
-  fields: [["request_id", "string"], ["account_name", "string"], ["password", "string"], ["device_id", "string"], ["client_build", "string"]],
+  fields: [["request_id", "string"], ["account_name", "string"], ["password", "string"], ["device_id", "string"], ["client_build", "string"], ["agreement_version", "uint32"]],
 };
 
 export const RegisterResponseSpec: MessageSpec<RegisterResponse> = {

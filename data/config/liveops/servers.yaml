@@ -1,0 +1,23 @@
+# 区服列表（P2-B18；docs/tasks/UI_QUALITY_BAR.md 登录行“区服选择（列表、状态、推荐）”；04_ux/02 UI-ACC-003）。
+# 06_data/04 没有本表，表名与字段名为草案（ISS-341）。P2 只有一个区服，也照样走列表。
+# 区服名称文案键 display_name_key 请前端进文案表（docs/tasks/P2/C.md 他方请求）。
+table: servers
+sources: [04_ux/02§4.1]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-12-25T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P2-B18
+rows:
+  - id: server_qingqiu
+    display_name_key: loc.server.qingqiu.name
+    server_status: NEW
+    recommended: true
+    sort_order: 1
+    current: true

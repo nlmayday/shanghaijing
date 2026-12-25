@@ -51,9 +51,9 @@ func registerCases() []Case {
 			Rejects: []string{`{"accountName":5}`, `{"noSuchField":"x"}`}},
 		{Name: "RegisterRequest/full", Message: &pb.RegisterRequest{
 			RequestId: sampleRequestID, AccountName: sampleName, Password: samplePassword,
-			DeviceId: sampleDeviceID, ClientBuild: sampleBuild,
+			DeviceId: sampleDeviceID, ClientBuild: sampleBuild, AgreementVersion: 1,
 		}, Accepts: []string{`{"request_id":"req-0001","account_name":"云游 子","password":"口令 示例",` +
-			`"device_id":"dev-0001","client_build":"build-2026.11"}`}},
+			`"device_id":"dev-0001","client_build":"build-2026.11","agreement_version":"1"}`}},
 		{Name: "RegisterResponse/empty", Message: &pb.RegisterResponse{}},
 		{Name: "RegisterResponse/full", Message: &pb.RegisterResponse{AccountId: sampleAccountID},
 			Accepts: []string{`{"account_id":"acc-0001"}`}},

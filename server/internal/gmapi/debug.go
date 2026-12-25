@@ -97,6 +97,9 @@ type DebugConfig struct {
 	// RealmNodes, when set, enables SetTestRealmNode (P2-S06b; dev and
 	// test assemblies only, like Grants).
 	RealmNodes RealmNodeSetter
+	// Announcements, when set, enables the GM announcement writes
+	// (P2-B18). Like every method it is off when Disabled.
+	Announcements AnnouncementBoard
 }
 
 func (c DebugConfig) check() error {

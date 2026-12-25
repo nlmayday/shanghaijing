@@ -11,6 +11,7 @@ GM 与运营接口、数值工作台计算接口。
 | `debug*.go` | GM 调试接口第一版（P1-D07，`gm.proto` 的 GmDebugService） |
 | `grant.go` | `GrantTestItems` 的形状校验与 `ItemGranter` 接口（P2-S06；实现在 `domain/gmgrant`，由游戏服装配） |
 | `testrename*.go` | 测试角色改名 RenameTestCharacters（总指挥 2026-12-08） |
+| `announce.go` | 登录页 GM 公告 PutAnnouncement、DeleteAnnouncement（撤回）、ListGmAnnouncements（P2-B18；实现在 `domain/announce`，表 `announcements`；每次写的 `ops.action.executed` 带前后内容摘要） |
 | `realmnode.go` | 为测试账号的角色设置境界节点 SetTestRealmNode 的形状校验与 `RealmNodeSetter` 接口（P2-S06b；实现在 `domain/realm`，由游戏服装配） |
 
 ## GM 调试接口（P1-D07）
@@ -55,5 +56,10 @@ curl -sS -X POST "http://$SHJ_DEV_HOST:18010/shj.v1.GmDebugService/SetTestRealmN
   -d '{"characterId":"123456","requestId":"node-123456-3","node":3}'
 # 成功：{"result":{...,"result":"ASSET_RESULT_SUCCESS"},"fromNode":2,"toNode":3,"progressRefreshed":true}
 ```
+
+## GM 公告（P2-B18）
+
+- `POST /shj.v1.GmDebugService/PutAnnouncement`、`DeleteAnnouncement`、`ListGmAnnouncements`，protojson（`gm.proto`）。游戏服总是装配，GM 调试关闭（正式环境）时与其他方法一样拒绝；只在运维端口。正式运营后台的审批与预览在 P8（ISS-341）。
+- 新建不带 `announcementId`；修改带 `announcementId` 与 `expectedVersion`（不是当前版本为 `INVALID_ARGUMENT`）；撤回后不能再改，记录保留。
 
 归属规则见 `docs/tasks/README.md` 第 2 节。别的线需要改这里，在归属线文件的“他方请求”里登记。

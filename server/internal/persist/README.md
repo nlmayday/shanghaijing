@@ -296,7 +296,9 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 | 00048 | `00048_landmark_discoveries_waystone.sql` | `landmark_discoveries` 加列 `waystone`（界碑激活与普通地标发现分开） | P2-S07e | 已落地（§8.14） |
 | 00049 | `00049_gm_realm_node_sets.sql` | `gm_realm_node_sets`；两张请求结果表的 `operation` 加 `GM_SET_REALM_NODE` | P2-S06b | 已落地（§8.16） |
 | 00050 | `00050_ground_drops_tutorial.sql` | `ground_drops` 加 `source_kind`（`KILL`/`TUTORIAL`）、`entitlement_id`；`death_event_id`、`draw_seq` 改可空（教学武器没有）；约束 `ground_drops_source_shape`；守卫冻结新列 | B 线（ISS-331，总指挥 2026-12-25） | 已落地（§8.10.3 教学武器落地） |
-| 00051 | `00051_character_skill_loadouts.sql` | `character_skill_loadouts` | B 线代 P2-A09 | 草案 §8.10.7 |
+| 00051 | `00051_accounts_agreement.sql` | `accounts` 加 `agreement_version`、`agreement_accepted_at`（注册时接受的协议版本与时刻，成对有值或成对为空） | P2-B18 | 已落地（§8.17） |
+| 00052 | `00052_announcements.sql` | `announcements`（GM 发布的登录页公告；版本上升、撤回后冻结、不许删除） | P2-B18 | 已落地（§8.18） |
+| 00053 | `00053_character_skill_loadouts.sql` | `character_skill_loadouts` | B 线代 P2-A09 | 草案 §8.10.7 |
 
 编号连续是检查脚本的硬要求（§1）。00014 起的号是按任务依赖排的建议顺序：B 线某个任务先于排在它前面的任务合入时，取当时下一个空号，并在本表把后面的号顺延，不留空号；表名与归属任务不变。
 
@@ -343,6 +345,8 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 顺延记录（P2-B13c）：`quest_pins` 先于 `character_skill_loadouts` 合入，落地为 00047（同一迁移放宽两张请求结果表的 `operation`，加 `QUEST_PIN_SET`）；`character_skill_loadouts` 改排 00048。
 
 顺延记录（P2-S07e）：`landmark_discoveries.waystone` 先于 `character_skill_loadouts` 合入，落地为 00048；`character_skill_loadouts` 改排 00049。
+
+顺延记录（P2-B18）：`accounts` 协议列与 `announcements` 先于 `character_skill_loadouts` 合入，落地为 00051、00052（迁移编号不许留空号，`TestEmbeddedMigrationsAreWellFormed`）；`character_skill_loadouts` 改排 00053。
 
 ### 8.3 `accounts.is_test`（00007）
 
@@ -740,3 +744,31 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 `gm_realm_node_sets`：主键 `(character_id, request_id)`；`account_id`、`operator`（GM 请求头的操作者）、`node_from`、`node_to`、`config_hash`、`set_at`（`platform/clock`）。只追加。重发时服务端读本行给出原来的节点从、到。
 
 不写 `cultivation_entries`、`node_reached`、`breakthrough_bonus_applied`，不加容器容量，不动钱包、物品与账本。因此被 GM 设过节点的测试角色，修为流水之和不再等于按节点算出的持有修为（`realm.Reconcile`）；对账时以本表为准跳过这些角色（它们都属于 `is_test` 账号）。
+
+### 8.17 `accounts` 注册协议（00051，P2-B18）
+
+| 列 | 类型与约束 | 说明 |
+|---|---|---|
+| `agreement_version` | `integer`，可空，`>= 1` | 注册时接受的协议版本（配置 `compliance/user_agreement`；当前版本是否相符由 `account.Service.Register` 校验，不进 CHECK） |
+| `agreement_accepted_at` | `timestamptz`，可空 | 接受时刻（注册时刻，`platform/clock`） |
+
+- 约束 `accounts_agreement_pair_ck`：两列同时有值或同时为空。00051 之前的账号与机器人账号（GM 批量建号）两列为空。
+- 谁写：玩家注册在建号的同一事务里写（`accountdb.CreateAccount`）。谁读：`accountdb.AccountByID`。
+
+### 8.18 `announcements`（00052，P2-B18）
+
+GM 发布的登录页公告（`domain/announce` 的 `Board`，SQL 在 `persist/announcedb`，GM 接口 `PutAnnouncement`、`DeleteAnnouncement`、`ListGmAnnouncements`）。配置公告（`liveops/announcement`）不进本表，与本表合并下发。
+
+| 列 | 类型与约束 | 说明 |
+|---|---|---|
+| `announcement_id` | `bigint PRIMARY KEY` | `platform/id` 生成 |
+| `title`、`body` | `text NOT NULL`，非空 | 原文，纯文本；长度上限在服务端（`announce.MaxTitleChars`、`MaxBodyChars`） |
+| `priority` | `integer NOT NULL`，`>= 0` | 大的排前 |
+| `starts_at`、`expires_at` | `timestamptz`；`expires_at` 可空 | 绝对时刻；`expires_at` 须晚于 `starts_at`（`announcements_window_ck`），空为不过期 |
+| `version` | `bigint NOT NULL`，`>= 1` | 新建为 1，每次修改与撤回加 1；`announcedb.UpdateAnnouncement` 按旧版本条件更新 |
+| `withdrawn_at` | `timestamptz`，可空 | 撤回时刻 |
+| `created_by`、`updated_by` | `text NOT NULL`，非空 | GM 请求头的操作者 |
+| `created_at`、`updated_at` | `timestamptz NOT NULL` | |
+
+守卫 `shj_announcements_guard`：不许删除（`08_operations/02`§11 不删除已发送历史）；`announcement_id`、`created_by`、`created_at` 不许改；已撤回的行不许再改（含取消撤回）；每次更新 `version` 上升。违反一律 `restrict_violation`。每次 GM 写还记一条 `ops.action.executed`（前后内容摘要）。
+

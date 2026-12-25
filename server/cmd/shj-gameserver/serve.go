@@ -72,7 +72,8 @@ func (a *app) playerMux() (*http.ServeMux, error) {
 		ip = api.TrustedProxyIP(a.p.s.trustedProxies)
 	}
 	mux := http.NewServeMux()
-	mux.Handle(api.AccountRoutePrefix, api.NewAccountServer(a.account, a.log, ip))
+	mux.Handle(api.AccountRoutePrefix, api.NewAccountServer(a.account, a.log, ip).
+		WithPortal(portal{servers: a.p.servers, account: a.account, notices: a.notices}))
 	mux.Handle(gatewayPath, a.gateway)
 	mux.Handle(telemetry.IngestPath, ingest)
 	mux.Handle(healthPath, a.health)

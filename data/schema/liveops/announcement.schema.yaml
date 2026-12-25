@@ -1,7 +1,16 @@
-# liveops/announcement：公告。06_data/04§5–§11 没有字段清单，
-# 补齐前只建带公共元数据的骨架（data/README.md §10）。
+# liveops/announcement：登录页公告栏的配置公告（P2-B18；docs/tasks/UI_QUALITY_BAR.md 登录行“公告栏”）。
+# 06_data/04§5–§11 没有字段清单，字段名为草案（ISS-341）。
+# 生效与过期用公共元数据的 effective_at、expires_at（绝对时刻，expires_at 为 null 不过期）：只有 status 为 active、
+# 生效时刻已到、未过期的行下发。发布时刻＝effective_at。
+# title_key、body_key：标题与正文的文案键（正文在客户端文案表）；priority：大的排前。
+# GM 发布的公告（原文）存在数据库表 announcements，由 GM 接口增改与撤回，与本表合并下发。
 $schema: https://json-schema.org/draft/2020-12/schema
 $ref: ../_common/meta.schema.yaml
 type: object
 x-sources: [06_data/04§2]
+required: [title_key, body_key, priority]
+properties:
+  title_key: {$ref: ../_common/types.schema.yaml#/$defs/key}
+  body_key: {$ref: ../_common/types.schema.yaml#/$defs/key}
+  priority: {$ref: ../_common/types.schema.yaml#/$defs/count, maximum: 1000000}
 unevaluatedProperties: false

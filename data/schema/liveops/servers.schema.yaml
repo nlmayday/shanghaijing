@@ -1,0 +1,17 @@
+# liveops/servers：登录页的区服列表（P2-B18；docs/tasks/UI_QUALITY_BAR.md 登录行；04_ux/02 UI-ACC-003）。
+# 06_data/04 没有本表，表名与字段名为草案（ISS-341）。display_name_key 即区服名称文案键。
+# server_status：NORMAL 正常、BUSY 繁忙、MAINTENANCE 维护、NEW 新服（公共元数据的 status 是配置对象状态，另一回事）。
+# recommended：是否推荐；sort_order：列表顺序（小的在前，相同按 id）。
+# current：本游戏服进程所服务的区服（角色都建在这里，登录后的角色数记在它上面）；启用的行里恰好一行为 true。
+# P2 只有一个区服，也照样走列表。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [04_ux/02§4.1]
+required: [server_status, recommended, sort_order, current]
+properties:
+  server_status: {enum: [NORMAL, BUSY, MAINTENANCE, NEW]}
+  recommended: {type: boolean}
+  sort_order: {$ref: ../_common/types.schema.yaml#/$defs/count}
+  current: {type: boolean}
+unevaluatedProperties: false

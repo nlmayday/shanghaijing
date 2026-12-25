@@ -1,0 +1,20 @@
+# 合法样例（P2-B18）：一个区服。
+table: servers
+sources: [04_ux/02§4.1]
+rows:
+  - id: server_example
+    schema_version: 1
+    content_version: 1
+    status: active
+    display_name_key: loc.server.example.name
+    owner_role: system_design
+    effective_at: "2026-12-26T00:00:00Z"
+    expires_at: null
+    environment_scope: [test]
+    server_scope: [all]
+    tags: []
+    change_id: CHG-EXAMPLE-1
+    server_status: NORMAL
+    recommended: true
+    sort_order: 1
+    current: true

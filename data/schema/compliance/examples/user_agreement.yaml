@@ -1,0 +1,18 @@
+# 合法样例（P2-B18）：当前注册协议版本。
+table: user_agreement
+sources: [08_operations/03§7]
+rows:
+  - id: user_agreement_example
+    schema_version: 1
+    content_version: 1
+    status: active
+    display_name_key: loc.compliance.user_agreement.name
+    owner_role: system_design
+    effective_at: "2026-12-26T00:00:00Z"
+    expires_at: null
+    environment_scope: [test]
+    server_scope: [all]
+    tags: []
+    change_id: CHG-EXAMPLE-1
+    agreement_version: 1
+    document_key: loc.agreement.v1.body

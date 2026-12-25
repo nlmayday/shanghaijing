@@ -50,9 +50,14 @@ type Account struct {
 	// IsTest is the account-level test mark (accounts.is_test, DEC-2026-151①).
 	// It is written once, at creation, and only the bot path sets it; reads
 	// never fill it — the mark is read only through IsTestAccount (P2-B17).
-	IsTest    bool
-	CreatedAt time.Time
-	UpdatedAt time.Time
+	IsTest bool
+	// AgreementVersion and AgreementAcceptedAt are the registration
+	// agreement the player accepted and when (P2-B18); zero for accounts
+	// made before it and for bot accounts.
+	AgreementVersion    int
+	AgreementAcceptedAt time.Time
+	CreatedAt           time.Time
+	UpdatedAt           time.Time
 }
 
 // Credential is one row of account_credentials.

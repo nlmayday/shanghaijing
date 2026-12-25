@@ -81,6 +81,8 @@ type Config struct {
 	// Deletion are the character deletion rules (P2-B16); checked only
 	// when Deps.Lifecycles is assembled.
 	Deletion DeletionRules
+	// Agreement is the current registration agreement (P2-B18).
+	Agreement AgreementRules
 }
 
 // Deps are the service's collaborators.
@@ -128,6 +130,9 @@ func (c Config) validate() error {
 		return fmt.Errorf("account: bad hash gate (concurrency %d, wait %s)", c.HashConcurrency, c.HashWait)
 	}
 	if err := c.Session.Validate(); err != nil {
+		return err
+	}
+	if err := c.Agreement.Validate(); err != nil {
 		return err
 	}
 	return c.Characters.Validate()
@@ -184,10 +189,14 @@ type RegisterInput struct {
 	DeviceID    string
 	ClientBuild string
 	RemoteIP    string
+	// AgreementVersion is the registration agreement version the player
+	// accepted (P2-B18); it must be the current one.
+	AgreementVersion uint32
 }
 
-// Register checks the rate limits, validates the name and password, stores
-// an Argon2id hash and creates the account. It does not log in.
+// Register checks the rate limits, validates the name, the password and
+// the accepted agreement version, stores an Argon2id hash and creates the
+// account with the accepted version and time. It does not log in.
 func (s *Service) Register(ctx context.Context, in RegisterInput) (int64, error) {
 	keys := authKeys("", in.DeviceID, in.RemoteIP)
 	v, err := s.d.Limiter.CheckRegister(ctx, keys, s.salt(), s.d.Clock.Now().UnixMilli())
@@ -208,6 +217,10 @@ func (s *Service) Register(ctx context.Context, in RegisterInput) (int64, error)
 	if err := s.cfg.Policy.CheckPassword(in.Password); err != nil {
 		return 0, err
 	}
+	if int64(in.AgreementVersion) != int64(s.cfg.Agreement.Version) {
+		return 0, failf(pb.ErrorCode_ERROR_CODE_ACCOUNT_AGREEMENT_REQUIRED, "agreement_version",
+			"agreement version %d is not the current %d", in.AgreementVersion, s.cfg.Agreement.Version)
+	}
 	hash, err := s.hash(ctx, in.Password)
 	if CodeOf(err) == pb.ErrorCode_ERROR_CODE_UNAVAILABLE {
 		return 0, err
@@ -216,7 +229,8 @@ func (s *Service) Register(ctx context.Context, in RegisterInput) (int64, error)
 		return 0, fmt.Errorf("account: register: %w", err)
 	}
 	now := s.d.Clock.Now()
-	acct := Account{ID: int64(s.d.IDs.Next()), AuthState: AuthAuthenticated, CreatedAt: now, UpdatedAt: now}
+	acct := Account{ID: int64(s.d.IDs.Next()), AuthState: AuthAuthenticated, CreatedAt: now, UpdatedAt: now,
+		AgreementVersion: s.cfg.Agreement.Version, AgreementAcceptedAt: now}
 	cred := Credential{ID: int64(s.d.IDs.Next()), AccountID: acct.ID, Method: MethodPwd, Identifier: ident,
 		SecretHash: hash, CreatedAt: now, UpdatedAt: now}
 	if err := s.d.Accounts.CreateAccount(ctx, acct, cred); err != nil {

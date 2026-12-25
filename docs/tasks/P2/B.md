@@ -552,17 +552,24 @@
   - 完成标准：上述测试通过；P2-B01、P2-B02 的依赖里有本任务；开发机上已有的 `bot_` 账号查库全部为测试账号；代码检索“测试账号”判定只有 `IsTestAccount` 一处读取
 
 
-- [ ] **P2-B18 区服列表、公告与注册协议确认**（S；依赖 P2-S01；用户决定 2026-12-02，`docs/tasks/UI_QUALITY_BAR.md` 登录与注册两行）
+- [x] **P2-B18 区服列表、公告与注册协议确认**（S；依赖 P2-S01；用户决定 2026-12-02，`docs/tasks/UI_QUALITY_BAR.md` 登录与注册两行）
   - 依据：`docs/tasks/UI_QUALITY_BAR.md`（登录页区服选择与公告栏、注册页协议勾选）；`02_requirements/15` 账号与登录相关节；DEC-2026-117（健康接口不暴露依赖细节）
   - 测试先行：
-    - [ ] 区服列表接口（登录前可读、无需会话）：每个区服返回 ID、名称文案键、状态（正常、繁忙、维护、新服）、是否推荐、玩家所在角色数（登录后才带）；状态与推荐来自配置，不写死
-    - [ ] 公告接口（登录前可读）：按生效与过期时间（绝对时间戳）筛选，返回标题键或标题、正文、发布时间、优先级；GM 可增删改并写审计
-    - [ ] 注册必须带已接受的协议版本号；版本与当前不符或缺失即拒绝（错误码，资产不变）；账号记录接受的版本与时间
-    - [ ] 限流与输入校验沿用账号接口的现有规则
+    - [x] 区服列表接口（登录前可读、无需会话）：每个区服返回 ID、名称文案键、状态（正常、繁忙、维护、新服）、是否推荐、玩家所在角色数（登录后才带）；状态与推荐来自配置，不写死
+      - 落地：`AccountService/ListServers`（`api/portal_test.go`、`account/servers_test.go`）；带有效会话时 `character_counts_included = true`，角色数记在配置 `current: true` 的区服上（角色不记所属区服，ISS-341②）；令牌缺失或无效时照常返回、不带角色数
+    - [x] 公告接口（登录前可读）：按生效与过期时间（绝对时间戳）筛选，返回标题键或标题、正文、发布时间、优先级；GM 可增删改并写审计
+      - 落地：`AccountService/ListAnnouncements`（`domain/announce/board_test.go`、`api/portal_test.go`）；GM `PutAnnouncement`（新建或带 `expected_version` 修改）、`DeleteAnnouncement`（撤回，记录保留，`08_operations/02`§11 不删除已发送历史）、`ListGmAnnouncements`（`gmapi/announce_test.go`），每次写记 `ops.action.executed` 带前后内容摘要
+    - [x] 注册必须带已接受的协议版本号；版本与当前不符或缺失即拒绝（错误码，资产不变）；账号记录接受的版本与时间
+      - 落地：`RegisterRequest.agreement_version = 6`，错误码 `ACCOUNT_AGREEMENT_REQUIRED = 2036`（字段 `agreement_version`，不建账号）；`account/agreement_test.go`、`persist/accountdb/agreement_test.go`
+    - [x] 限流与输入校验沿用账号接口的现有规则
+      - 落地：注册先过三维限流再校验协议（`TestRegisterRateLimitBeforeAgreement`）；三个登录前读接口与账号接口同一入口：只收 POST、protojson 拒未知字段、请求体上限（`TestPortalInputChecks`）；读接口只读内存与配置，不查库
   - 实现：
-    - [ ] 区服与公告的配置表与 Schema（P2 只有一个区服时也走列表）、读接口与 GM 写接口
-    - [ ] 协议版本参数与注册校验、迁移（账号表加协议版本与接受时间，取下一个空号）
-    - [ ] 协议增量只增不改；字段号登记 `docs/tasks/P2/C.md` 他方请求；新错误码的文案键先请前端补
+    - [x] 区服与公告的配置表与 Schema（P2 只有一个区服时也走列表）、读接口与 GM 写接口
+      - 配置：`liveops/servers`（新表）、`liveops/announcement`（骨架补字段）、`compliance/user_agreement`（新表），字段为草案（ISS-341①）
+    - [x] 协议版本参数与注册校验、迁移（账号表加协议版本与接受时间，取下一个空号）
+      - 迁移 00051 `accounts` 协议两列、00052 `announcements`（GM 公告）；`character_skill_loadouts` 草案顺延 00053（`persist/README.md`§8.2、§8.17、§8.18）
+    - [x] 协议增量只增不改；字段号登记 `docs/tasks/P2/C.md` 他方请求；新错误码的文案键先请前端补
+      - `published.txt` 只增（`protocontract` 合同测试）；账号金样例 `RegisterRequest/full` 加 `agreement_version`，前端字段表 `account-json.ts` 同步加一项（否则前端金样例对照不过）
   - 完成标准：测试通过；登录前接口不泄露内部地址与依赖细节；前端可据此做区服选择、公告栏与协议勾选
 
 ## 他方请求

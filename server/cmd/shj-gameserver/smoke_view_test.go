@@ -17,7 +17,7 @@ import (
 func viewAccount(t *testing.T, c *smokeClient, name, char string) string {
 	t.Helper()
 	if code := c.call("Register", &pb.RegisterRequest{RequestId: "r-" + name, AccountName: name, Password: smokePass,
-		DeviceId: "dev-" + name}, &pb.RegisterResponse{}); code != http.StatusOK {
+		DeviceId: "dev-" + name, AgreementVersion: agreementVersion(t, c)}, &pb.RegisterResponse{}); code != http.StatusOK {
 		t.Fatalf("register %s %d", name, code)
 	}
 	var login pb.LoginResponse

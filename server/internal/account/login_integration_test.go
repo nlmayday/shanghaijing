@@ -142,6 +142,7 @@ func newStack(t *testing.T, rdb *redis.Client) *stack {
 		HashWait:        10 * time.Second,
 		InitialAssets:   testInitialAssets,
 		Deletion:        deletionRules,
+		Agreement:       agreementRules,
 	}, account.Deps{Accounts: db, Characters: db, Limiter: rs, Sessions: rs, Leases: rs,
 		Connections: account.ConnectionEnderFunc(func(context.Context, int64, int64, pb.TakeoverReason) error { return nil }),
 		IDs:         ids, Clock: clk, Log: logger, Events: events, Lifecycles: db, Reverify: rs})
@@ -174,7 +175,7 @@ func (s *stack) flushPrefix(t *testing.T) {
 
 func (s *stack) register(t *testing.T, name, dev, ip string) error {
 	t.Helper()
-	_, err := s.svc.Register(context.Background(), account.RegisterInput{AccountName: name, Password: pw, DeviceID: dev, RemoteIP: ip})
+	_, err := s.svc.Register(context.Background(), account.RegisterInput{AgreementVersion: agreementVersion, AccountName: name, Password: pw, DeviceID: dev, RemoteIP: ip})
 	return err
 }
 

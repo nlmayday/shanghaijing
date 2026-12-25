@@ -270,6 +270,7 @@ E shj.v1.ErrorCode 2032 ERROR_CODE_ACCOUNT_NAME_TAKEN
 E shj.v1.ErrorCode 2033 ERROR_CODE_ACCOUNT_PASSWORD_LENGTH
 E shj.v1.ErrorCode 2034 ERROR_CODE_ACCOUNT_PASSWORD_CHARSET
 E shj.v1.ErrorCode 2035 ERROR_CODE_ACCOUNT_NAME_RESERVED
+E shj.v1.ErrorCode 2036 ERROR_CODE_ACCOUNT_AGREEMENT_REQUIRED
 E shj.v1.ErrorCode 2040 ERROR_CODE_CHARACTER_NAME_LENGTH
 E shj.v1.ErrorCode 2041 ERROR_CODE_CHARACTER_NAME_FORBIDDEN_CHAR
 E shj.v1.ErrorCode 2042 ERROR_CODE_CHARACTER_NAME_SENSITIVE
@@ -586,6 +587,11 @@ E shj.v1.SellBlockReason 4 SELL_BLOCK_REASON_EQUIPPED
 E shj.v1.SellBlockReason 5 SELL_BLOCK_REASON_PENDING
 E shj.v1.SellBlockReason 6 SELL_BLOCK_REASON_NOT_BUYABLE
 E shj.v1.SellBlockReason 7 SELL_BLOCK_REASON_PROTECTED
+E shj.v1.ServerStatus 0 SERVER_STATUS_UNSPECIFIED
+E shj.v1.ServerStatus 1 SERVER_STATUS_NORMAL
+E shj.v1.ServerStatus 2 SERVER_STATUS_BUSY
+E shj.v1.ServerStatus 3 SERVER_STATUS_MAINTENANCE
+E shj.v1.ServerStatus 4 SERVER_STATUS_NEW
 E shj.v1.SettlementKind 0 SETTLEMENT_KIND_UNSPECIFIED
 E shj.v1.SettlementKind 1 SETTLEMENT_KIND_DAMAGE
 E shj.v1.SettlementKind 2 SETTLEMENT_KIND_DOT
@@ -702,6 +708,14 @@ F shj.v1.AffixRoll 1 affix_id optional string -
 F shj.v1.AffixRoll 2 tier optional int32 -
 F shj.v1.AffixRoll 3 value optional int64 -
 F shj.v1.AffixRoll 4 epu_micro optional int64 -
+F shj.v1.Announcement 1 announcement_id optional string -
+F shj.v1.Announcement 2 title_key optional string -
+F shj.v1.Announcement 3 title optional string -
+F shj.v1.Announcement 4 body_key optional string -
+F shj.v1.Announcement 5 body optional string -
+F shj.v1.Announcement 6 published_at_unix_ms optional int64 -
+F shj.v1.Announcement 7 priority optional int32 -
+F shj.v1.Announcement 8 expires_at_unix_ms optional int64 -
 F shj.v1.AssetCommand 1 request_id optional string -
 F shj.v1.AssetCommand 10 item_move optional shj.v1.ItemMove body
 F shj.v1.AssetCommand 11 stack_split optional shj.v1.StackSplit body
@@ -1239,6 +1253,8 @@ F shj.v1.DefenseBreakdown 1 after_armor_break optional double -
 F shj.v1.DefenseBreakdown 2 effective_defense optional double -
 F shj.v1.DefenseBreakdown 3 defense_mult optional double -
 F shj.v1.DefenseBreakdown 4 k optional int64 -
+F shj.v1.DeleteAnnouncementRequest 1 announcement_id optional string -
+F shj.v1.DeleteAnnouncementResponse 1 announcement optional shj.v1.GmAnnouncement -
 F shj.v1.DeleteCharacterRequest 1 request_id optional string -
 F shj.v1.DeleteCharacterRequest 2 character_id optional string -
 F shj.v1.DeleteCharacterRequest 3 confirm_name optional string -
@@ -1473,10 +1489,22 @@ F shj.v1.GetJobResponse 12 combat_matrix optional shj.v1.QueryCombatMatrixRespon
 F shj.v1.GetJobResponse 13 graduation optional shj.v1.CalcGraduationCycleResponse result
 F shj.v1.GetJobResponse 14 recompute optional shj.v1.RecomputeWithOverridesResponse result
 F shj.v1.GetJobResponse 2 job optional shj.v1.JobInfo -
+F shj.v1.GetRegistrationAgreementResponse 1 agreement_version optional uint32 -
+F shj.v1.GetRegistrationAgreementResponse 2 document_key optional string -
 F shj.v1.GetSettlementDetailsRequest 1 map_instance_id optional string -
 F shj.v1.GetSettlementDetailsRequest 2 after_settlement_id optional uint64 -
 F shj.v1.GetSettlementDetailsResponse 1 details repeated shj.v1.SettlementDetail -
 F shj.v1.GetSettlementDetailsResponse 2 latest_settlement_id optional uint64 -
+F shj.v1.GmAnnouncement 1 announcement_id optional string -
+F shj.v1.GmAnnouncement 10 updated_at_unix_ms optional int64 -
+F shj.v1.GmAnnouncement 2 title optional string -
+F shj.v1.GmAnnouncement 3 body optional string -
+F shj.v1.GmAnnouncement 4 priority optional int32 -
+F shj.v1.GmAnnouncement 5 starts_at_unix_ms optional int64 -
+F shj.v1.GmAnnouncement 6 expires_at_unix_ms optional int64 -
+F shj.v1.GmAnnouncement 7 version optional int64 -
+F shj.v1.GmAnnouncement 8 withdrawn_at_unix_ms optional int64 -
+F shj.v1.GmAnnouncement 9 updated_by optional string -
 F shj.v1.GmEntityInInstance 1 map_instance_id optional string -
 F shj.v1.GmEntityInInstance 2 entity_id optional uint64 -
 F shj.v1.GmRealmNodeSet 1 node optional uint32 -
@@ -1707,12 +1735,16 @@ F shj.v1.LifestealInput 3 target_index optional int32 -
 F shj.v1.LifestealResult 1 theoretical optional double -
 F shj.v1.LifestealResult 2 actual optional int64 -
 F shj.v1.LifestealResult 3 steps repeated shj.v1.FactorStep -
+F shj.v1.ListAnnouncementsResponse 1 announcements repeated shj.v1.Announcement -
 F shj.v1.ListCharacterLifecyclesResponse 1 lifecycles repeated shj.v1.CharacterLifecycle -
 F shj.v1.ListCharactersResponse 1 characters repeated shj.v1.CharacterSummary -
 F shj.v1.ListCharactersResponse 2 slot_count optional uint32 -
 F shj.v1.ListCharactersResponse 3 open_class_ids repeated string -
+F shj.v1.ListGmAnnouncementsResponse 1 announcements repeated shj.v1.GmAnnouncement -
 F shj.v1.ListReviewItemsResponse 1 meta optional shj.v1.CalcMeta -
 F shj.v1.ListReviewItemsResponse 2 items repeated shj.v1.ReviewItem -
+F shj.v1.ListServersResponse 1 servers repeated shj.v1.ServerSummary -
+F shj.v1.ListServersResponse 2 character_counts_included optional bool -
 F shj.v1.LoginRequest 1 account_name optional string -
 F shj.v1.LoginRequest 2 password optional string -
 F shj.v1.LoginRequest 3 device_id optional string -
@@ -1848,6 +1880,14 @@ F shj.v1.ProbabilityEstimate 7 ci_high_micro optional int64 -
 F shj.v1.ProbabilityEstimate 8 within_ci optional bool -
 F shj.v1.ProvisionBotAccountsRequest 1 accounts repeated shj.v1.BotAccountSpec -
 F shj.v1.ProvisionBotAccountsResponse 1 results repeated shj.v1.BotAccountResult -
+F shj.v1.PutAnnouncementRequest 1 announcement_id optional string -
+F shj.v1.PutAnnouncementRequest 2 title optional string -
+F shj.v1.PutAnnouncementRequest 3 body optional string -
+F shj.v1.PutAnnouncementRequest 4 priority optional int32 -
+F shj.v1.PutAnnouncementRequest 5 starts_at_unix_ms optional int64 -
+F shj.v1.PutAnnouncementRequest 6 expires_at_unix_ms optional int64 -
+F shj.v1.PutAnnouncementRequest 7 expected_version optional int64 -
+F shj.v1.PutAnnouncementResponse 1 announcement optional shj.v1.GmAnnouncement -
 F shj.v1.QualityProbability 1 quality_id optional string -
 F shj.v1.QualityProbability 2 probability_micro optional int64 -
 F shj.v1.QueryCombatMatrixRequest 1 ctx optional shj.v1.CalcContext -
@@ -1930,6 +1970,7 @@ F shj.v1.RegisterRequest 2 account_name optional string -
 F shj.v1.RegisterRequest 3 password optional string -
 F shj.v1.RegisterRequest 4 device_id optional string -
 F shj.v1.RegisterRequest 5 client_build optional string -
+F shj.v1.RegisterRequest 6 agreement_version optional uint32 -
 F shj.v1.RegisterResponse 1 account_id optional string -
 F shj.v1.ReplayRangeRecordRequest 1 record optional bytes -
 F shj.v1.ReplayRangeRecordResponse 1 details repeated shj.v1.SettlementDetail -
@@ -2034,6 +2075,11 @@ F shj.v1.SelfState 6 realm_node optional uint32 -
 F shj.v1.SelfState 7 position optional shj.v1.Vec2 -
 F shj.v1.SelfState 8 facing optional shj.v1.Direction -
 F shj.v1.SelfState 9 life_state optional shj.v1.LifeState -
+F shj.v1.ServerSummary 1 server_id optional string -
+F shj.v1.ServerSummary 2 name_key optional string -
+F shj.v1.ServerSummary 3 status optional shj.v1.ServerStatus -
+F shj.v1.ServerSummary 4 recommended optional bool -
+F shj.v1.ServerSummary 5 character_count optional uint32 -
 F shj.v1.SessionTakenOver 1 reason optional shj.v1.TakeoverReason -
 F shj.v1.SessionTakenOver 2 at_unix_ms optional int64 -
 F shj.v1.SetAttributesRequest 1 target optional shj.v1.GmTarget -
@@ -2524,6 +2570,7 @@ F shj.v1.WorldTickUpdate 6 moves_truncated optional bool -
 F shj.v1.WorldTickUpdate 7 server_time_unix_ms optional int64 -
 T shj.v1.AffixPick gm_calc_item.proto
 T shj.v1.AffixRoll gm_calc_item.proto
+T shj.v1.Announcement account.proto
 T shj.v1.AssetCommand asset.proto
 T shj.v1.AssetCommandResult asset.proto
 T shj.v1.AssetOperation asset_types.proto
@@ -2639,6 +2686,8 @@ T shj.v1.DamageSkill gm_calc_combat.proto
 T shj.v1.DamageStep gm_calc_combat.proto
 T shj.v1.DamageTarget gm_calc_combat.proto
 T shj.v1.DefenseBreakdown gm_calc_combat.proto
+T shj.v1.DeleteAnnouncementRequest gm.proto
+T shj.v1.DeleteAnnouncementResponse gm.proto
 T shj.v1.DeleteBlockReason account.proto
 T shj.v1.DeleteCharacterRequest account.proto
 T shj.v1.DeleteCharacterResponse account.proto
@@ -2693,8 +2742,11 @@ T shj.v1.GetDamagePerSecondRequest gm.proto
 T shj.v1.GetDamagePerSecondResponse gm.proto
 T shj.v1.GetJobRequest gm_calc.proto
 T shj.v1.GetJobResponse gm_calc.proto
+T shj.v1.GetRegistrationAgreementRequest account.proto
+T shj.v1.GetRegistrationAgreementResponse account.proto
 T shj.v1.GetSettlementDetailsRequest world_range.proto
 T shj.v1.GetSettlementDetailsResponse world_range.proto
+T shj.v1.GmAnnouncement gm.proto
 T shj.v1.GmEntityInInstance gm.proto
 T shj.v1.GmRealmNodeSet gm.proto
 T shj.v1.GmTarget gm.proto
@@ -2759,12 +2811,18 @@ T shj.v1.LifestealInput gm_calc_combat.proto
 T shj.v1.LifestealResult gm_calc_combat.proto
 T shj.v1.LimitPeriod asset_views.proto
 T shj.v1.LimitScope asset_views.proto
+T shj.v1.ListAnnouncementsRequest account.proto
+T shj.v1.ListAnnouncementsResponse account.proto
 T shj.v1.ListCharacterLifecyclesRequest account.proto
 T shj.v1.ListCharacterLifecyclesResponse account.proto
 T shj.v1.ListCharactersRequest account.proto
 T shj.v1.ListCharactersResponse account.proto
+T shj.v1.ListGmAnnouncementsRequest gm.proto
+T shj.v1.ListGmAnnouncementsResponse gm.proto
 T shj.v1.ListReviewItemsRequest gm_calc.proto
 T shj.v1.ListReviewItemsResponse gm_calc.proto
+T shj.v1.ListServersRequest account.proto
+T shj.v1.ListServersResponse account.proto
 T shj.v1.LoginOutcome account.proto
 T shj.v1.LoginRequest account.proto
 T shj.v1.LoginResponse account.proto
@@ -2818,6 +2876,8 @@ T shj.v1.ProtocolVersion common.proto
 T shj.v1.ProvisionBotAccountsRequest gm.proto
 T shj.v1.ProvisionBotAccountsResponse gm.proto
 T shj.v1.PurchaseDestination asset_views.proto
+T shj.v1.PutAnnouncementRequest gm.proto
+T shj.v1.PutAnnouncementResponse gm.proto
 T shj.v1.QualityProbability gm_calc_item.proto
 T shj.v1.QuantityCapReason asset_views.proto
 T shj.v1.QueryCombatMatrixRequest gm_calc_sim.proto
@@ -2874,6 +2934,8 @@ T shj.v1.SelfCombatState world_combat.proto
 T shj.v1.SelfSkillsChanged world.proto
 T shj.v1.SelfState world.proto
 T shj.v1.SellBlockReason asset.proto
+T shj.v1.ServerStatus account.proto
+T shj.v1.ServerSummary account.proto
 T shj.v1.SessionTakenOver world.proto
 T shj.v1.SetAttributesRequest gm.proto
 T shj.v1.SetAttributesResponse gm.proto

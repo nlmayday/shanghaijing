@@ -18,7 +18,7 @@ const testPw = "Zq7-hunter-Pw"
 // is stored; the plain password is nowhere.
 func TestRegisterStoresOnlyArgon2idHash(t *testing.T) {
 	h := newHarness(t)
-	acctID, err := h.svc.Register(context.Background(), RegisterInput{RequestID: "r1", AccountName: "Alice_01", Password: testPw})
+	acctID, err := h.svc.Register(context.Background(), RegisterInput{AgreementVersion: testAgreement, RequestID: "r1", AccountName: "Alice_01", Password: testPw})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -49,7 +49,7 @@ func TestSamePasswordHashesDiffer(t *testing.T) {
 	h := newHarness(t)
 	ctx := context.Background()
 	for _, n := range []string{"user_one", "user_two"} {
-		if _, err := h.svc.Register(ctx, RegisterInput{AccountName: n, Password: testPw}); err != nil {
+		if _, err := h.svc.Register(ctx, RegisterInput{AgreementVersion: testAgreement, AccountName: n, Password: testPw}); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -103,7 +103,7 @@ func TestRegisterFieldValidation(t *testing.T) {
 		{"gooduser", "密码密码密码密码", pb.ErrorCode_ERROR_CODE_ACCOUNT_PASSWORD_CHARSET, "password"},
 	}
 	for _, c := range cases {
-		_, err := h.svc.Register(context.Background(), RegisterInput{AccountName: c.name, Password: c.pw})
+		_, err := h.svc.Register(context.Background(), RegisterInput{AgreementVersion: testAgreement, AccountName: c.name, Password: c.pw})
 		var e *Error
 		if !errors.As(err, &e) || e.Code != c.code || e.Field != c.field {
 			t.Errorf("%q/%q: got %v, want %s on %s", c.name, c.pw, err, c.code, c.field)
@@ -115,10 +115,10 @@ func TestRegisterFieldValidation(t *testing.T) {
 func TestRegisterDuplicateName(t *testing.T) {
 	h := newHarness(t)
 	ctx := context.Background()
-	if _, err := h.svc.Register(ctx, RegisterInput{AccountName: "player1", Password: testPw}); err != nil {
+	if _, err := h.svc.Register(ctx, RegisterInput{AgreementVersion: testAgreement, AccountName: "player1", Password: testPw}); err != nil {
 		t.Fatal(err)
 	}
-	_, err := h.svc.Register(ctx, RegisterInput{AccountName: "PLAYER1", Password: testPw})
+	_, err := h.svc.Register(ctx, RegisterInput{AgreementVersion: testAgreement, AccountName: "PLAYER1", Password: testPw})
 	if CodeOf(err) != pb.ErrorCode_ERROR_CODE_ACCOUNT_NAME_TAKEN {
 		t.Errorf("duplicate: %v", err)
 	}
@@ -129,11 +129,11 @@ func TestRegisterDuplicateName(t *testing.T) {
 func TestRegisterLogsNoPasswordAndEmitsEvent(t *testing.T) {
 	h := newHarness(t)
 	ctx := context.Background()
-	if _, err := h.svc.Register(ctx, RegisterInput{RequestID: "req-9", AccountName: "player2", Password: testPw}); err != nil {
+	if _, err := h.svc.Register(ctx, RegisterInput{AgreementVersion: testAgreement, RequestID: "req-9", AccountName: "player2", Password: testPw}); err != nil {
 		t.Fatal(err)
 	}
-	_, _ = h.svc.Register(ctx, RegisterInput{AccountName: "player2", Password: testPw})
-	_, _ = h.svc.Register(ctx, RegisterInput{AccountName: "x", Password: testPw})
+	_, _ = h.svc.Register(ctx, RegisterInput{AgreementVersion: testAgreement, AccountName: "player2", Password: testPw})
+	_, _ = h.svc.Register(ctx, RegisterInput{AgreementVersion: testAgreement, AccountName: "x", Password: testPw})
 	if h.logs.Len() == 0 {
 		t.Error("nothing logged")
 	}

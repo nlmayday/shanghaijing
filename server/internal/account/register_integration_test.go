@@ -24,7 +24,7 @@ func TestRegisterConcurrentSameNameOnDatabase(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			_, err := s.svc.Register(ctx, account.RegisterInput{AccountName: "racer", Password: pw,
+			_, err := s.svc.Register(ctx, account.RegisterInput{AgreementVersion: agreementVersion, AccountName: "racer", Password: pw,
 				DeviceID: fmt.Sprintf("d%d", i), RemoteIP: "198.51.100.1"})
 			if err != nil {
 				codes[i] = account.CodeOf(err)

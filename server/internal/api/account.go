@@ -51,6 +51,8 @@ type AccountServer struct {
 	methods map[string]func(*http.Request, []byte) (proto.Message, error)
 	// lifecycle serves the P2-B16 deletion routes (nil: not routed).
 	lifecycle LifecycleBackend
+	// portal serves the P2-B18 pre-login reads (nil: not routed; WithPortal).
+	portal PortalBackend
 }
 
 // NewAccountServer wires the routes.
@@ -126,6 +128,7 @@ func (s *AccountServer) register(r *http.Request, body []byte) (proto.Message, e
 	id, err := s.backend.Register(r.Context(), account.RegisterInput{
 		RequestID: req.GetRequestId(), AccountName: req.GetAccountName(), Password: req.GetPassword(),
 		DeviceID: req.GetDeviceId(), ClientBuild: req.GetClientBuild(), RemoteIP: s.ip(r),
+		AgreementVersion: req.GetAgreementVersion(),
 	})
 	if err != nil {
 		return nil, err

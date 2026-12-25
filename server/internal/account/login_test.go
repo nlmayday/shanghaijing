@@ -35,7 +35,7 @@ func (f *fakeLimiter) CheckRegister(context.Context, AuthKeys, string, int64) (V
 
 func registered(t *testing.T, h *harness, name string) int64 {
 	t.Helper()
-	id, err := h.svc.Register(context.Background(), RegisterInput{AccountName: name, Password: testPw, DeviceID: "d", RemoteIP: "203.0.113.1"})
+	id, err := h.svc.Register(context.Background(), RegisterInput{AgreementVersion: testAgreement, AccountName: name, Password: testPw, DeviceID: "d", RemoteIP: "203.0.113.1"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -117,7 +117,7 @@ func TestLoginRateVerdicts(t *testing.T) {
 		}
 	}
 	h.limiter.verdict = VerdictRegisterIPLimited
-	if _, err := h.svc.Register(context.Background(), RegisterInput{AccountName: "bobby", Password: testPw}); CodeOf(err) != pb.ErrorCode_ERROR_CODE_AUTH_REGISTER_IP_RATE_LIMITED {
+	if _, err := h.svc.Register(context.Background(), RegisterInput{AgreementVersion: testAgreement, AccountName: "bobby", Password: testPw}); CodeOf(err) != pb.ErrorCode_ERROR_CODE_AUTH_REGISTER_IP_RATE_LIMITED {
 		t.Errorf("register limited: %v", err)
 	}
 }
@@ -145,7 +145,7 @@ func TestLoginFailsClosedWithoutRedis(t *testing.T) {
 	if _, err := login(h, "alice", testPw); CodeOf(err) != pb.ErrorCode_ERROR_CODE_UNAVAILABLE {
 		t.Errorf("limiter down: %v", err)
 	}
-	if _, err := h.svc.Register(context.Background(), RegisterInput{AccountName: "bobby", Password: testPw}); CodeOf(err) != pb.ErrorCode_ERROR_CODE_UNAVAILABLE {
+	if _, err := h.svc.Register(context.Background(), RegisterInput{AgreementVersion: testAgreement, AccountName: "bobby", Password: testPw}); CodeOf(err) != pb.ErrorCode_ERROR_CODE_UNAVAILABLE {
 		t.Errorf("register with limiter down: %v", err)
 	}
 	h.limiter.err = nil

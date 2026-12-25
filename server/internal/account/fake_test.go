@@ -165,7 +165,7 @@ func newHarness(t *testing.T) *harness {
 	if err != nil {
 		t.Fatal(err)
 	}
-	h.svc, err = NewService(Config{Env: EnvTest, Argon2: testArgon2, Policy: testPolicy, RealName: rn, Session: testSession, Characters: testRules,
+	h.svc, err = NewService(Config{Env: EnvTest, Argon2: testArgon2, Policy: testPolicy, RealName: rn, Session: testSession, Characters: testRules, Agreement: testAgreementRules,
 		HashConcurrency: 4, HashWait: time.Second},
 		Deps{Accounts: h.accts, Characters: h.chars, Limiter: h.limiter, Sessions: h.sessions, Leases: h.leases, Connections: h.ender,
 			IDs: id.NewSequence(1), Clock: h.clk, Log: logger, Events: h.events})

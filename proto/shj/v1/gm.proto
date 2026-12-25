@@ -56,6 +56,13 @@ service GmDebugService {
   rpc GrantTestItems(GrantTestItemsRequest) returns (GrantTestItemsResponse);
   // 为测试账号的角色设置境界节点（P2-S06b，总指挥 2026-12-25；走资产内核正式命令，不发资产；只在 dev、test 装配）。
   rpc SetTestRealmNode(SetTestRealmNodeRequest) returns (SetTestRealmNodeResponse);
+  // ── P2-B18：登录页公告的 GM 写接口（正式运营后台 OPS-110 的审批、预览在 P8；ISS-341） ──
+  // 新建或修改一条 GM 公告。
+  rpc PutAnnouncement(PutAnnouncementRequest) returns (PutAnnouncementResponse);
+  // 撤回一条 GM 公告：玩家不再看到，记录保留（08_operations/02 §11：不删除已发送历史）。
+  rpc DeleteAnnouncement(DeleteAnnouncementRequest) returns (DeleteAnnouncementResponse);
+  // 列出全部 GM 公告（含未生效、已过期与已撤回）。
+  rpc ListGmAnnouncements(ListGmAnnouncementsRequest) returns (ListGmAnnouncementsResponse);
 }
 
 // GM 命令的目标实体：在线角色按稳定角色 ID 找，怪物与木桩按地图实例加实体 ID 找。
@@ -455,4 +462,61 @@ message SetTestRealmNodeResponse {
 message GmRealmNodeSet {
   uint32 node = 1;
   string operator = 2;
+}
+
+// ── P2-B18：GM 公告 ──
+
+// 一条 GM 公告（表 announcements）。配置来的公告（liveops/announcement）不在这里，改配置发布。
+message GmAnnouncement {
+  string announcement_id = 1;
+  // 标题与正文原文（纯文本）。
+  string title = 2;
+  string body = 3;
+  int32 priority = 4;
+  // 生效与过期的绝对时刻（毫秒）；expires_at_unix_ms 为 0 表示不过期。
+  int64 starts_at_unix_ms = 5;
+  int64 expires_at_unix_ms = 6;
+  // 每次修改加 1（新建为 1）。
+  int64 version = 7;
+  // 撤回时刻；0 表示未撤回。
+  int64 withdrawn_at_unix_ms = 8;
+  // 最后一次修改的操作者（GM 请求头）。
+  string updated_by = 9;
+  int64 updated_at_unix_ms = 10;
+}
+
+// GM 页面 → 服务端（HTTP）：announcement_id 为空时新建，否则修改该条（须带 expected_version，
+// 与当前版本不同为 INVALID_ARGUMENT，内容不变）。标题、正文非空，长度有上限；过期时刻须晚于生效时刻；
+// 已撤回的公告不能再改。每次调用写一条 ops.action.executed（before_hash、after_hash 为前后内容的摘要）。
+message PutAnnouncementRequest {
+  string announcement_id = 1;
+  string title = 2;
+  string body = 3;
+  int32 priority = 4;
+  int64 starts_at_unix_ms = 5;
+  int64 expires_at_unix_ms = 6;
+  int64 expected_version = 7;
+}
+
+// 服务端 → GM 页面（HTTP）：写入后的公告。
+message PutAnnouncementResponse {
+  GmAnnouncement announcement = 1;
+}
+
+// GM 页面 → 服务端（HTTP）：撤回一条 GM 公告。不存在为 GM_CONFIG_ID_UNKNOWN；已撤回的再撤回原样返回。
+message DeleteAnnouncementRequest {
+  string announcement_id = 1;
+}
+
+// 服务端 → GM 页面（HTTP）：撤回后的公告。
+message DeleteAnnouncementResponse {
+  GmAnnouncement announcement = 1;
+}
+
+// GM 页面 → 服务端（HTTP）：列出 GM 公告。
+message ListGmAnnouncementsRequest {}
+
+// 服务端 → GM 页面（HTTP）：全部 GM 公告，按 announcement_id 从新到旧。
+message ListGmAnnouncementsResponse {
+  repeated GmAnnouncement announcements = 1;
 }

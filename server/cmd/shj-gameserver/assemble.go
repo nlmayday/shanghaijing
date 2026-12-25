@@ -11,6 +11,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/cmd/internal/buildinfo"
 	"github.com/nlmayday/shanghaijing/server/cmd/internal/contentreg"
 	"github.com/nlmayday/shanghaijing/server/internal/account"
+	"github.com/nlmayday/shanghaijing/server/internal/domain/announce"
 	"github.com/nlmayday/shanghaijing/server/internal/domain/quest"
 	"github.com/nlmayday/shanghaijing/server/internal/domain/realm"
 	"github.com/nlmayday/shanghaijing/server/internal/domain/transport"
@@ -20,6 +21,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/gmapi"
 	"github.com/nlmayday/shanghaijing/server/internal/persist"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/accountdb"
+	"github.com/nlmayday/shanghaijing/server/internal/persist/announcedb"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/authredis"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/discoverydb"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/landmarkdb"
@@ -55,6 +57,8 @@ type app struct {
 	tracked *trackedSessions
 	health  *health
 	assets  *assetKernel
+	// notices is the login page's announcement board (P2-B18).
+	notices *announce.Board
 }
 
 // laterDownlink breaks the gateway / world cycle: the world is built with
@@ -228,10 +232,15 @@ func (a *app) wire(st stores, ids id.Generator) error {
 	if err != nil {
 		return err
 	}
+	a.notices = announce.NewBoard(a.p.notices, announcedb.New(st.pool), ids, a.clk)
+	if err := a.notices.Load(context.Background()); err != nil {
+		return err
+	}
 	a.gm, err = gmapi.NewDebugServer(gmapi.DebugConfig{Token: a.p.s.gmKey, World: a.world, Telemetry: a.sink,
 		Clock: a.clk, Log: a.log, SessionIdle: gmSessionIdle, LogRetention: gmLogRetention, Disabled: a.p.gmDisabled,
 		Loops: a.world, Bots: botProvisionerFor(a.p.s.env, a.account), Grants: grants, RealmNodes: nodes,
-		TestRename: testRenameFor(a.p.s.env, a.p.testRename, db, rs, a.p.accountCfg.Characters.Names)})
+		TestRename:    testRenameFor(a.p.s.env, a.p.testRename, db, rs, a.p.accountCfg.Characters.Names),
+		Announcements: a.notices})
 	return err
 }
 

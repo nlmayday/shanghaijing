@@ -93,10 +93,54 @@ func startSmoke(t *testing.T) (*persisttest.Fixture, addrs, map[string]string, f
 	return f, a, env, stop
 }
 
+// agreementVersion reads the current registration agreement before
+// registering, as the registration page does (P2-B18).
+func agreementVersion(t *testing.T, c *smokeClient) uint32 {
+	t.Helper()
+	var a pb.GetRegistrationAgreementResponse
+	if code := c.call("GetRegistrationAgreement", &pb.GetRegistrationAgreementRequest{}, &a); code != http.StatusOK ||
+		a.GetAgreementVersion() == 0 || a.GetDocumentKey() == "" {
+		t.Fatalf("agreement %d %v", code, &a)
+	}
+	return a.GetAgreementVersion()
+}
+
+// smokePortal checks the login page's pre-login reads against the formal
+// configuration: one server (the current one) with no counts before login
+// and the account's character count after; the configured announcement.
+func smokePortal(t *testing.T, c *smokeClient, wantCount uint32) {
+	t.Helper()
+	var servers pb.ListServersResponse
+	if code := c.call("ListServers", &pb.ListServersRequest{}, &servers); code != http.StatusOK || len(servers.GetServers()) != 1 {
+		t.Fatalf("servers %d %v", code, &servers)
+	}
+	s := servers.GetServers()[0]
+	if s.GetServerId() != "server_qingqiu" || s.GetStatus() != pb.ServerStatus_SERVER_STATUS_NEW || !s.GetRecommended() ||
+		servers.GetCharacterCountsIncluded() != (c.token != "") || s.GetCharacterCount() != wantCount {
+		t.Errorf("servers %v", &servers)
+	}
+	var notices pb.ListAnnouncementsResponse
+	if code := c.call("ListAnnouncements", &pb.ListAnnouncementsRequest{}, &notices); code != http.StatusOK {
+		t.Fatalf("announcements %d", code)
+	}
+	found := false
+	for _, n := range notices.GetAnnouncements() {
+		found = found || n.GetAnnouncementId() == "notice_p2_welcome"
+	}
+	if !found {
+		t.Errorf("announcements %v", &notices)
+	}
+}
+
 func smokeAccount(t *testing.T, c *smokeClient) (ticket string, characterID int64) {
 	t.Helper()
+	smokePortal(t, c, 0)
+	if code := c.call("Register", &pb.RegisterRequest{RequestId: "r0", AccountName: "smoke01", Password: smokePass,
+		DeviceId: "dev-smoke"}, &pb.RegisterResponse{}); code != http.StatusBadRequest {
+		t.Fatalf("register without agreement %d, want 400", code)
+	}
 	if code := c.call("Register", &pb.RegisterRequest{RequestId: "r1", AccountName: "smoke01", Password: smokePass,
-		DeviceId: "dev-smoke"}, &pb.RegisterResponse{}); code != http.StatusOK {
+		DeviceId: "dev-smoke", AgreementVersion: agreementVersion(t, c)}, &pb.RegisterResponse{}); code != http.StatusOK {
 		t.Fatalf("register %d", code)
 	}
 	var login pb.LoginResponse
@@ -109,6 +153,7 @@ func smokeAccount(t *testing.T, c *smokeClient) (ticket string, characterID int6
 		Appearance: &pb.CharacterAppearance{PresetId: "default"}}, &created); code != http.StatusOK {
 		t.Fatalf("create %d", code)
 	}
+	smokePortal(t, c, 1)
 	var sel pb.SelectCharacterResponse
 	if code := c.call("SelectCharacter", &pb.SelectCharacterRequest{CharacterId: created.GetCharacter().GetCharacterId()}, &sel); code != http.StatusOK {
 		t.Fatalf("select %d", code)
