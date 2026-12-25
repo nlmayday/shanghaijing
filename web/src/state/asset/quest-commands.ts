@@ -32,3 +32,14 @@ export function nextPins(current: readonly string[], questId: string, pin: boole
   const rest = current.filter((id) => id !== questId);
   return pin ? [...rest, questId] : rest;
 }
+
+/** 置顶顺序里和相邻的一条换位（dir -1 上移、1 下移）；到头或不在置顶里不动。 */
+export function movePin(current: readonly string[], questId: string, dir: -1 | 1): readonly string[] {
+  const i = current.indexOf(questId);
+  const j = i + dir;
+  if (i < 0 || j < 0 || j >= current.length) return current;
+  const next = [...current];
+  next[i] = current[j] as string;
+  next[j] = questId;
+  return next;
+}

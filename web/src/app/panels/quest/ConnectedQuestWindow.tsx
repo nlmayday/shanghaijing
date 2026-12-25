@@ -4,7 +4,7 @@
 import { useState, type ReactElement } from "react";
 import { useAssetSnapshot, type AssetSession } from "../../../state/asset";
 import { buttonStateOf, commandControl } from "../../../state/asset/control";
-import { nextPins, questAbandonSpec, questPinSetSpec } from "../../../state/asset/quest-commands";
+import { movePin, nextPins, questAbandonSpec, questPinSetSpec } from "../../../state/asset/quest-commands";
 import type { QuestLogView } from "./quest-model";
 import { QuestWindow, type QuestWindowProps } from "./QuestWindow";
 
@@ -34,7 +34,13 @@ export function ConnectedQuestWindow({ session, log, pins, initial, inline, onCl
     session.dismiss(questPinSetSpec([]).key);
     void session.submit(questPinSetSpec(nextPins(pins ?? [], questId, on)));
   };
-  const pinProps = pins === undefined ? {} : { onPin: pin, pinPending: pinButton.state === "pending" || pinButton.state === "disabled", ...(pinButton.state === "error" ? { pinError: pinButton.errorText } : {}) };
+  const move = (questId: string, dir: -1 | 1): void => {
+    const next = movePin(pins ?? [], questId, dir);
+    if (next === pins) return;
+    session.dismiss(questPinSetSpec([]).key);
+    void session.submit(questPinSetSpec(next));
+  };
+  const pinProps = pins === undefined ? {} : { onPin: pin, onMovePin: move, pinPending: pinButton.state === "pending" || pinButton.state === "disabled", ...(pinButton.state === "error" ? { pinError: pinButton.errorText } : {}) };
   return (
     <QuestWindow
       {...pinProps}

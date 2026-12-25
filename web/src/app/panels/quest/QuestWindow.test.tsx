@@ -256,3 +256,17 @@ describe("任务详情：手动置顶", () => {
     expect(detail().textContent).toContain("置顶失败了");
   });
 });
+
+describe("任务详情：置顶上移下移", () => {
+  it("置顶的任务出上移、下移，点了回调方向；未置顶的不出", () => {
+    const onMovePin = vi.fn();
+    open({ onPin: vi.fn(), onMovePin, log: { ...LOG, entries: [quest("m1", { type: "main" }), quest("m2", { type: "main", pinned: true })] } });
+    pick("main", "m1");
+    expect(within(detail()).queryByRole("button", { name: tq("loc.ui.quest.pin_up") })).toBeNull();
+    pick("main", "m2");
+    fireEvent.click(within(detail()).getByRole("button", { name: tq("loc.ui.quest.pin_up") }));
+    expect(onMovePin).toHaveBeenLastCalledWith("m2", -1);
+    fireEvent.click(within(detail()).getByRole("button", { name: tq("loc.ui.quest.pin_down") }));
+    expect(onMovePin).toHaveBeenLastCalledWith("m2", 1);
+  });
+});

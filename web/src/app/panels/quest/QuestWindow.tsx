@@ -44,6 +44,8 @@ export interface QuestWindowProps {
   readonly abandonError?: string;
   /** 手动置顶（P2-C22）：给了才出置顶按钮；pin 为 true 置顶、false 取消。 */
   readonly onPin?: (questId: string, pin: boolean) => void;
+  /** 置顶顺序里上移（-1）、下移（1）。 */
+  readonly onMovePin?: (questId: string, dir: -1 | 1) => void;
   /** 置顶命令进行中。 */
   readonly pinPending?: boolean;
   /** 最近一次置顶被拒的原因文案。 */
@@ -120,7 +122,7 @@ function QuestBody(props: QuestWindowProps): ReactElement {
               onAbandon={props.onAbandon}
               trackEditable={props.trackEditable ?? true}
               abandonError={props.abandonError}
-              {...(props.onPin === undefined ? {} : { pin: { onPin: props.onPin, full: props.log.entries.filter((e) => e.pinned === true).length >= props.log.trackLimit, pending: props.pinPending ?? false, error: props.pinError ?? "" } })}
+              {...(props.onPin === undefined ? {} : { pin: { onPin: props.onPin, onMove: props.onMovePin, full: props.log.entries.filter((e) => e.pinned === true).length >= props.log.trackLimit, pending: props.pinPending ?? false, error: props.pinError ?? "" } })}
             />
           </div>
         </div>

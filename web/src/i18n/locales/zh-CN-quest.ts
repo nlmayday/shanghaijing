@@ -26,6 +26,8 @@ export const zhCNQuest = {
   "loc.ui.quest.untrack": "取消追踪",
   "loc.ui.quest.pin": "置顶",
   "loc.ui.quest.unpin": "取消置顶",
+  "loc.ui.quest.pin_up": "上移",
+  "loc.ui.quest.pin_down": "下移",
   "loc.ui.quest.pin_full": "置顶已满（最多 {limit} 条）：先取消一条再置顶。",
   "loc.ui.quest.track_full": "追踪已满（最多 {limit} 条）：先取消一条再追踪。",
   "loc.ui.quest.submit": "提交",

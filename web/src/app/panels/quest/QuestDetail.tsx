@@ -22,7 +22,7 @@ export interface QuestDetailProps {
   /** 最近一次放弃被拒的原因文案（调用方按服务端结果给出）；没有为空。 */
   readonly abandonError?: string | undefined;
   /** 手动置顶（P2-C22）；不给不出按钮。full：置顶已达上限（trackLimit）。 */
-  readonly pin?: { readonly onPin: (questId: string, pin: boolean) => void; readonly full: boolean; readonly pending: boolean; readonly error: string };
+  readonly pin?: { readonly onPin: (questId: string, pin: boolean) => void; readonly onMove?: ((questId: string, dir: -1 | 1) => void) | undefined; readonly full: boolean; readonly pending: boolean; readonly error: string };
 }
 
 export function QuestDetail(props: QuestDetailProps): ReactElement {
@@ -126,6 +126,16 @@ function PinButton({ entry, pin, limit }: { readonly entry: QuestEntry; readonly
   return <Button key={pinned ? "unpin" : "pin"} label={label} state="idle" variant="secondary" onPress={press} />;
 }
 
+function MoveButtons({ questId, onMove, pending }: { readonly questId: string; readonly onMove: (questId: string, dir: -1 | 1) => void; readonly pending: boolean }): ReactElement {
+  const state = pending ? "pending" : "idle";
+  return (
+    <>
+      <Button key="pin-up" label={tq("loc.ui.quest.pin_up")} state={state} variant="secondary" size="small" onPress={() => onMove(questId, -1)} />
+      <Button key="pin-down" label={tq("loc.ui.quest.pin_down")} state={state} variant="secondary" size="small" onPress={() => onMove(questId, 1)} />
+    </>
+  );
+}
+
 function Actions(props: QuestDetailProps & { readonly entry: QuestEntry }): ReactElement {
   const { entry } = props;
   const [abandoning, setAbandoning] = useState(false);
@@ -139,6 +149,7 @@ function Actions(props: QuestDetailProps & { readonly entry: QuestEntry }): Reac
     <div className="quest__actions">
       {props.trackEditable === false ? null : <TrackButton {...props} />}
       {props.pin === undefined ? null : <PinButton entry={entry} pin={props.pin} limit={props.trackLimit} />}
+      {props.pin?.onMove !== undefined && entry.pinned === true ? <MoveButtons questId={entry.questId} onMove={props.pin.onMove} pending={props.pin.pending} /> : null}
       {canAbandon(entry) ? <Button key={`abandon-${attempt}`} label={tq("loc.ui.quest.abandon")} state="idle" variant="danger" onPress={() => setAbandoning(true)} /> : null}
       {entry.state === "submittable" ? <Button label={tq("loc.ui.quest.submit")} {...submitButton(props.submit)} onPress={(requestId) => props.onSubmit(entry.questId, requestId)} /> : null}
       {abandoning ? (

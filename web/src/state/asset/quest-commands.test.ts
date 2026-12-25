@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { AssetOperation } from "../../gen/shj/v1/asset_types_pb";
-import { nextPins, questAbandonSpec, questAcceptSpec, questPinSetSpec, questSubmitSpec } from "./quest-commands";
+import { movePin, nextPins, questAbandonSpec, questAcceptSpec, questPinSetSpec, questSubmitSpec } from "./quest-commands";
 
 const ctx = { requestId: "r-1", configHash: "cfg-1", clientBuild: "test" };
 
@@ -63,5 +63,15 @@ describe("任务置顶命令（P2-C22）", () => {
     expect(nextPins(["a", "b", "c"], "b", false)).toEqual(["a", "c"]);
     expect(nextPins(["a"], "a", true)).toEqual(["a"]);
     expect(nextPins([], "x", false)).toEqual([]);
+  });
+});
+
+describe("置顶上移下移（P2-C22）", () => {
+  it("和相邻的一条换位；到头不动；不在置顶里不动", () => {
+    expect(movePin(["a", "b", "c"], "b", -1)).toEqual(["b", "a", "c"]);
+    expect(movePin(["a", "b", "c"], "b", 1)).toEqual(["a", "c", "b"]);
+    expect(movePin(["a", "b"], "a", -1)).toEqual(["a", "b"]);
+    expect(movePin(["a", "b"], "b", 1)).toEqual(["a", "b"]);
+    expect(movePin(["a"], "x", 1)).toEqual(["a"]);
   });
 });
