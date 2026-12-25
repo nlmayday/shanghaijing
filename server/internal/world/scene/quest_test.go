@@ -126,7 +126,7 @@ func questEnv(req string, op pb.AssetOperation, npcEntity entity.ID) *pb.Envelop
 func TestCommittedQuestCommandsReloadTheLog(t *testing.T) {
 	q := newQuestRig(t)
 	ops := []pb.AssetOperation{pb.AssetOperation_ASSET_OPERATION_QUEST_ACCEPT,
-		pb.AssetOperation_ASSET_OPERATION_QUEST_ABANDON, pb.AssetOperation_ASSET_OPERATION_DIALOGUE_CHOOSE}
+		pb.AssetOperation_ASSET_OPERATION_QUEST_ABANDON, pb.AssetOperation_ASSET_OPERATION_DIALOGUE_CHOOSE, pb.AssetOperation_ASSET_OPERATION_QUEST_PIN_SET}
 	for i, op := range ops {
 		q.tick(questEnv("r"+op.String(), op, q.npcID))
 		req, done := q.k.last()

@@ -33,6 +33,7 @@ var questOps = map[pb.AssetOperation]bool{
 	pb.AssetOperation_ASSET_OPERATION_QUEST_ABANDON:   true,
 	pb.AssetOperation_ASSET_OPERATION_QUEST_SUBMIT:    true,
 	pb.AssetOperation_ASSET_OPERATION_DIALOGUE_CHOOSE: true,
+	pb.AssetOperation_ASSET_OPERATION_QUEST_PIN_SET:   true, // P2-B13c: the HUD follows a pin change at once
 }
 
 // questReload asks for c's log.
