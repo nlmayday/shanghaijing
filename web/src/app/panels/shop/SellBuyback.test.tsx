@@ -49,6 +49,14 @@ describe("出售页 UI-SHOP-002（P2 界面骨架）", () => {
     expect(sellRow("s2").textContent).toContain(tsp("loc.ui.shop.sell.price", { price: lingshi(2) }));
   });
 
+  it("NPC 只收装备（后端 2026-12-25，24§7）：工具栏下写明收购范围；不收购的物品排在最后", () => {
+    open({ sell: { ...SELL, items: [SELL.items[4]!, ...SELL.items.slice(0, 4)] } });
+    expect(screen.getByTestId("shop-sell-scope").textContent).toBe(tsp("loc.ui.shop.sell.scope_note"));
+    const ids = [...document.querySelectorAll("[data-sell-id]")].map((e) => e.getAttribute("data-sell-id"));
+    expect(ids.at(-1)).toBe("s5");
+    expect(ids.slice(0, 4)).toEqual(["s1", "s2", "s3", "s4"]);
+  });
+
   it("宝品以上点了也选不进；清空后按默认重选只回到凡品与灵品", () => {
     open();
     fireEvent.click(box("bao-sword"));

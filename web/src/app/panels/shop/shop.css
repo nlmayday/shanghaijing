@@ -104,6 +104,13 @@
 
 .shop-row[data-blocked] {
   cursor: default;
+  color: var(--c-text-disabled);
+}
+
+/* 卖不了的行整体灰掉（名称、所得一起），原因文字仍用提示色读得清。 */
+.shop-row[data-blocked] .shop-row__name,
+.shop-row[data-blocked] .shop-row__price {
+  color: var(--c-text-disabled);
 }
 
 .shop-row__check {

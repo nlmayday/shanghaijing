@@ -72,8 +72,12 @@ export function SellTab({ view, submit, inline, focus = null, onSell, onSelectio
             onSell={() => setTarget(selected)}
             onRetry={onRetryPreview}
           />
+          <p className="shop__note" data-testid="shop-sell-scope">
+            {tsp("loc.ui.shop.sell.scope_note")}
+          </p>
           <ul className="shop__list" aria-label={tsp("loc.ui.shop.sell.list")}>
-            {view.items.map((item) => (
+            {/* NPC 只收装备（24§7）：不收购的物品排到最后、整行灰掉（data-blocked），能卖的在前面。 */}
+            {[...view.items].sort((a, b) => Number(a.block === "not_accepted") - Number(b.block === "not_accepted")).map((item) => (
               <SellRow key={item.instanceId} item={item} checked={selected.includes(item.instanceId)} onToggle={() => toggle(item.instanceId)} />
             ))}
           </ul>
