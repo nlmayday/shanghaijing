@@ -16,13 +16,15 @@ import (
 // bindQuests binds the quest rules of the configuration (P2-B13): an
 // objective type this phase does not implement refuses the start. The
 // objectives' navigation targets are resolved once here from the maps run
-// by the process (P2-S07f).
+// by the process (P2-S07f), and so are the quests' hand-in NPC stands
+// (P2-S07f 补).
 func bindQuests(p *prepared) (quest.Rules, error) {
 	r, err := quest.BindRules(p.snap)
 	if err != nil {
 		return quest.Rules{}, fmt.Errorf("quest: %w", err)
 	}
-	return r.WithTargets(newObjectiveLocator(p.snap, p.landings).locate), nil
+	loc := newObjectiveLocator(p.snap, p.landings)
+	return r.WithTargets(loc.locate).WithSubmitStands(loc.npcStand), nil
 }
 
 // registerQuest adds QUEST_ACCEPT, QUEST_ABANDON and DIALOGUE_CHOOSE;

@@ -80,4 +80,26 @@ func TestQuestObjectiveTargetsWithoutMaps(t *testing.T) {
 	if got, ok := r.Target("obj_mq103_kill"); ok {
 		t.Errorf("without maps the kill objective has a target %+v", got)
 	}
+	if got, ok := r.SubmitStand("mq102"); ok {
+		t.Errorf("without maps mq102 has a submit stand %+v", got)
+	}
+}
+
+// P2-S07f 补 (前端 P2-C17): the hand-in NPC's stand is resolved once at
+// bind from npc/npcs (map_id, stand_marker_id) and the map markers. MQ102
+// is handed in to npc_wl_02 (鹿青崖), standing in the w01 camp at
+// (35 m, 42.5 m), not to its giver npc_qh_01. Every configured submit NPC
+// of the formal quests is placed.
+func TestQuestSubmitStands(t *testing.T) {
+	r, _ := formalQuestRules(t)
+	want := quest.Stand{NPC: "npc_wl_02", MapID: "w01", X: 35_000, Y: 42_500}
+	if got, ok := r.SubmitStand("mq102"); !ok || got != want {
+		t.Errorf("mq102 submit stand %+v %v, want %+v", got, ok, want)
+	}
+	for _, id := range r.QuestIDs() {
+		q, _ := r.Quest(id)
+		if got, ok := r.SubmitStand(id); q.SubmitNPC != "" && (!ok || got.NPC != q.SubmitNPC || got.MapID == "") {
+			t.Errorf("%s (submit %s) stand %+v %v", id, q.SubmitNPC, got, ok)
+		}
+	}
 }

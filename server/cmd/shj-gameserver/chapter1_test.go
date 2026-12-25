@@ -273,6 +273,27 @@ func (r *chapterRig) objectiveView(questID, objectiveID string) *pb.QuestObjecti
 	return nil
 }
 
+// submitStand wants questID's track in the log in state st, naming MQ102's
+// hand-in NPC npc_wl_02 at its w01 stand (35 m, 42.5 m) (P2-S07f 补).
+func (r *chapterRig) submitStand(questID string, st pb.QuestState) {
+	r.t.Helper()
+	l, err := r.qp.QuestLog(context.Background(), port.CharacterID(r.char))
+	if err != nil {
+		r.t.Fatal(err)
+	}
+	for _, tr := range l.Tracks {
+		if tr.GetQuestId() != questID {
+			continue
+		}
+		if tr.GetState() != st || tr.GetSubmitNpcId() != "npc_wl_02" || tr.GetSubmitMapId() != "w01" ||
+			tr.GetSubmitPosition().GetXMm() != 35_000 || tr.GetSubmitPosition().GetYMm() != 42_500 {
+			r.t.Fatalf("%s track %v, want %v handed in to npc_wl_02 at w01 (35000, 42500)", questID, tr, st)
+		}
+		return
+	}
+	r.t.Fatalf("%s not in the log %v", questID, l.Tracks)
+}
+
 // P2-S07f part 3: a quest in progress with an unfinished CHOICE objective
 // is listed at the dialogue's speaker with the dialogue and its options;
 // the choice made, the quest is listed COMPLETABLE. The CHOICE objective
@@ -302,9 +323,13 @@ func TestP2S07eChapterOneOnDevStores(t *testing.T) {
 			r.t.Fatalf("mq102 objective %d view %v", i+1, o)
 		}
 	}
+	r.submitStand("mq102", pb.QuestState_QUEST_STATE_ACTIVE)
 	for _, m := range []string{"int_qh_mq102_1", "int_qh_mq102_2", "int_qh_mq102_3"} {
 		r.interact(m)
 	}
+	// P2-S07f 补 (前端 P2-C17): completable, nothing left to walk to but the
+	// hand-in NPC, which the track still names.
+	r.submitStand("mq102", pb.QuestState_QUEST_STATE_COMPLETABLE)
 	r.chapterTail()
 }
 

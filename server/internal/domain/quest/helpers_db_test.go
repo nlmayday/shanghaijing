@@ -102,12 +102,18 @@ func newEnv(t *testing.T) *env { return newEnvWith(t, testConfig()) }
 // newEnvWith is newEnv over the given configuration.
 func newEnvWith(t *testing.T, cfgSrc source) *env {
 	t.Helper()
+	return newEnvRules(t, bindTest(t, cfgSrc))
+}
+
+// newEnvRules is newEnv over already bound rules.
+func newEnvRules(t *testing.T, rules quest.Rules) *env {
+	t.Helper()
 	f := persisttest.New(t)
 	reg, err := telemetry.DefaultRegistry()
 	if err != nil {
 		t.Fatal(err)
 	}
-	v := &env{f: f, ids: id.NewSequence(50_000), clk: clock.NewFake(t0), rules: bindTest(t, cfgSrc),
+	v := &env{f: f, ids: id.NewSequence(50_000), clk: clock.NewFake(t0), rules: rules,
 		events: &recorder{reg: reg}, npc: "npc_lu"}
 	v.seed(t)
 	treg := tx.NewRegistry()

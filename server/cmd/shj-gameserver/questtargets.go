@@ -133,7 +133,7 @@ func (l objectiveLocator) killTarget(o quest.Objective, q quest.Quest) (string, 
 		return "", 0, 0, false
 	}
 	best := cands[0]
-	if gm, gx, gy, ok := l.giver(q.AcceptNPC); ok {
+	if gm, gx, gy, ok := l.npcStand(q.AcceptNPC); ok {
 		bestD := int64(-1)
 		for _, p := range cands {
 			if p.mapID != gm {
@@ -147,8 +147,9 @@ func (l objectiveLocator) killTarget(o quest.Objective, q quest.Quest) (string, 
 	return best.mapID, best.x, best.y, true
 }
 
-// giver is the accept NPC's stand position.
-func (l objectiveLocator) giver(npc string) (string, int64, int64, bool) {
+// npcStand is the NPC's stand position (npc/npcs map_id, stand_marker_id): the
+// accept NPC for KILL targets, the submit NPC for QuestTrack (P2-S07f 补).
+func (l objectiveLocator) npcStand(npc string) (string, int64, int64, bool) {
 	n, ok := l.npcs[npc]
 	if !ok || n[1] == "" {
 		return "", 0, 0, false

@@ -172,6 +172,7 @@ func (b *Book) read(ctx context.Context, q pgx.Tx, character int64) (Log, error)
 func (r Rules) track(in questdb.Instance, objs []questdb.Objective, p placement) (*pb.QuestTrack, []Watch, error) {
 	tr := &pb.QuestTrack{QuestId: in.QuestID, State: stateProto(State(in.State)), Kind: kindProto(in.QuestType),
 		TitleKey: in.TitleKey, Tracked: p.tracked, TrackOrder: uint32(p.order), Pinned: p.pinned}
+	r.fillSubmit(tr) // P2-S07f 补: resolved at bind
 	var ws []Watch
 	for _, o := range objs {
 		po := &pb.QuestObjective{ObjectiveId: o.ID, DescKey: o.DescKey, Current: o.Progress, Required: o.Target,

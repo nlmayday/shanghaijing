@@ -267,6 +267,16 @@ message QuestTrack {
   // HUD 位置：手动置顶占满 hud_pin_max 时，最后一条手动置顶让位给主线（pinned 仍为 true、tracked 为 false），
   // 主线结束后回到 HUD。
   bool pinned = 8;
+  // 交付人（P2-S07f 补，前端 P2-C17）：任务配置的交付 NPC（quests.submit_npc_id，配置 NPC ID），如 MQ102 交给
+  // npc_wl_02 而不是接取人。所有状态都填，不只 COMPLETABLE：客户端可提前显示去哪交；可提交后目标都已完成，
+  // 追踪导航改走向交付人站位。站位在绑定配置时按 npc/npcs 的 map_id、stand_marker_id 与地图数据解析一次。
+  // 任务没有交付 NPC（完成即交付）或该 NPC 没有站在任何地图上时，submit_npc_id、submit_map_id、
+  // submit_position 三者都为空。
+  string submit_npc_id = 9;
+  // 交付 NPC 站位所在的地图 ID；为空表示没有站位。
+  string submit_map_id = 10;
+  // 交付 NPC 的站位：世界坐标（毫米），与 QuestObjective.target_position 同一类型。
+  Vec2 submit_position = 11;
 }
 
 // 服务端 → 客户端（WorldTickUpdate.events）：只发给本人。任务接取、目标进度变化、可提交、完成、

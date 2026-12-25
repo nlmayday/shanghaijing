@@ -134,6 +134,9 @@ type Rules struct {
 	// (P2-S07f): the INTERACT marker from configuration, the map and
 	// position the process resolves from map data (WithTargets).
 	targets map[string]Target
+	// submits are the quests' hand-in stands by quest ID (P2-S07f 补,
+	// WithSubmitStands).
+	submits map[string]Stand
 }
 
 // Target is an objective's navigation target (P2-S07f): MarkerID is the

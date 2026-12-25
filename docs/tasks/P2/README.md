@@ -359,3 +359,4 @@
 | 2026-12-25 | P2-S07f 追加：NPC 菜单列出进行中的对话选择（`NpcQuestEntry` 以 QUEST_STATE_ACTIVE 列出，带对白与选项；协议只改注释） | 前端发现 MQ101、MQ104 接取后 CHOICE 目标的对白没有入口，真实客户端发不出 DialogueChoose，第一章走不通（S07e 的章节测试绕过了菜单）；总指挥 2026-12-25 并入 P2-S07f | P2-S07f（后端）；前端接 ACTIVE 条目，在 C.md 登记 |
 
 | 2026-12-26 | 新增 P2-S07g 状态效果下发与状态分类 | 前端做 P2-C15 时发现：协议里的 EffectState、EffectApplied、EffectRemoved 与快照效果列表服务端从未填写，客户端看不到任何状态；另需状态分类区分增益减益（STAT_DEBUFF 等） | P2-S07g（后端）；前端 P2-C15 接状态条 |
+| 2026-12-26 | P2-S07f 补：QuestTrack 交付人字段（前端 C17 发现） | 前端 P2-C17 验收时发现：任务可提交后目标都已完成，追踪导航没有目标；QuestTrack 不带交付 NPC（如 MQ102 交给 w01 营地的 npc_wl_02，不是接取人）。加 `submit_npc_id = 9`、`submit_map_id = 10`、`submit_position = 11`（协议只增） | P2-S07f 补（后端）；前端 C17 追踪导航接交付人，在 C.md 登记 |
