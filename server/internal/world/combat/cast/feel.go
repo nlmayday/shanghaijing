@@ -23,7 +23,7 @@ func (m *Machine) BasicInterval(e *entity.Entity, k skill.Contract) num.Millis {
 // locked by a control state, which no waiting cures.
 func (m *Machine) ReadyAt(e *entity.Entity, id build.SkillID, now num.Millis) (num.Millis, bool) {
 	en, ok := m.book.Entry(id)
-	if !ok || e.Action == entity.ActionLocked {
+	if !ok || e.Action == entity.ActionLocked || controlled(e, en) {
 		return 0, false
 	}
 	at := now

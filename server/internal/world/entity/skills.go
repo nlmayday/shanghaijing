@@ -152,7 +152,7 @@ func (e *Entity) MoveLocks() uint8 {
 	if e.Action == ActionCasting {
 		l |= LockCasting
 	}
-	if e.Action == ActionLocked {
+	if e.Action == ActionLocked || e.Combat.CC.Hard || e.Combat.CC.Root {
 		l |= LockHardControl
 	}
 	return l

@@ -2,6 +2,7 @@ package combat
 
 import (
 	"fmt"
+	"slices"
 
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 )
@@ -98,56 +99,66 @@ type ControlResult struct {
 // most once per KnockbackWindow and never enters DR. The input state is not
 // modified.
 func ApplyControl(p Params, in ControlInput, st ControlState) (ControlResult, ControlState, error) {
+	st.Groups = slices.Clone(st.Groups)
+	r, err := ApplyControlTo(p, in, &st)
+	return r, st, err
+}
+
+// ApplyControlTo is ApplyControl on a state the caller keeps (the world
+// loop's per-entity control state, P2-A02): st is updated in place and
+// nothing is allocated once st holds the control's group.
+func ApplyControlTo(p Params, in ControlInput, st *ControlState) (ControlResult, error) {
 	def, err := p.Control.status(in.StatusID)
 	if err != nil {
-		return ControlResult{}, st, err
+		return ControlResult{}, err
 	}
 	r := ControlResult{StatusID: in.StatusID, InterruptPower: def.InterruptPower}
 	if in.SuperArmor && def.SuperArmorImmune {
 		r.Reason = ReasonSuperArmor
-		return r, st, nil
+		return r, nil
 	}
 	if def.Category == CategoryKnockback {
 		if st.HasKnockback && in.At < st.LastKnockback+def.KnockbackWindow {
 			r.Reason = ReasonKnockbackWindow
-			return r, st, nil
+			return r, nil
 		}
 		st.LastKnockback, st.HasKnockback = in.At, true
 		r.Applied, r.Distance = true, def.KnockbackDistance
-		return r, st, nil
+		return r, nil
 	}
 	if def.Stack != StackDRGroup {
 		r.Applied, r.Duration = true, in.Base
-		return r, st, nil
+		return r, nil
 	}
-	groups := make([]DRGroupState, 0, len(st.Groups)+1)
-	g := DRGroupState{Group: def.DRGroup}
-	for _, o := range st.Groups {
-		if o.Group == def.DRGroup {
-			g = o
-			continue
-		}
-		groups = append(groups, o)
-	}
+	g := st.group(def.DRGroup)
 	if g.Count > 0 && in.At >= g.LastEnd+p.Control.DRReset {
 		g.Count = 0
 	}
 	r.Step = g.Count
 	if g.Count >= len(p.Control.DRSteps) || p.Control.DRSteps[g.Count] == 0 {
 		r.Immune, r.Reason = true, ReasonDRImmune
-		st.Groups = append(groups, g)
-		return r, st, nil
+		return r, nil
 	}
 	ten := min(max(int64(in.Tenacity), 0), num.BPSScale)
 	d, err := num.MulDiv(int64(in.Base), (num.BPSScale-ten)*int64(p.Control.DRSteps[g.Count]), num.BPSScale*num.BPSScale, num.Floor)
 	if err != nil {
-		return ControlResult{}, st, err
+		return ControlResult{}, err
 	}
 	r.Applied, r.Duration = true, max(num.Millis(d), p.Control.MinControl)
 	g.Count++
 	g.LastEnd = max(g.LastEnd, in.At+r.Duration)
-	st.Groups = append(groups, g)
-	return r, st, nil
+	return r, nil
+}
+
+// group is st's state of DR group name, added when st has none.
+func (st *ControlState) group(name string) *DRGroupState {
+	for i := range st.Groups {
+		if st.Groups[i].Group == name {
+			return &st.Groups[i]
+		}
+	}
+	st.Groups = append(st.Groups, DRGroupState{Group: name})
+	return &st.Groups[len(st.Groups)-1]
 }
 
 // InterruptPowerOf returns the interrupt power a status produces (§7.0:

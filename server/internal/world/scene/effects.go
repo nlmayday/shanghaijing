@@ -1,7 +1,6 @@
 package scene
 
 import (
-	"errors"
 	"fmt"
 	"slices"
 	"strconv"
@@ -33,11 +32,6 @@ const (
 	kindShield = "SHIELD"
 	kindHeal   = "HEAL"
 )
-
-// errControlLater: control statuses (hard control, root, knockback,
-// behaviour limits) need the control pipeline (combat.ApplyControl with
-// diminishing returns and action locks), which no P1 skill uses.
-var errControlLater = errors.New("scene: control statuses are not applied before the control pipeline (P2)")
 
 func upper(s string) string { return strings.ToUpper(s) }
 
@@ -190,7 +184,7 @@ func (s *Scene) applyEffect(t zone.Tick, src, tgt *entity.Entity, d *cast.Effect
 		return nil
 	}
 	if sd, ok := s.statusDef(d.Status); ok && isControl(sd.Category) {
-		return errControlLater
+		return s.applyControl(t, src, tgt, sd, inst, d.Duration, marked) // control.go (P2-A02)
 	}
 	before, after, err := s.addInstance(tgt, inst)
 	if err != nil {
@@ -302,18 +296,18 @@ func (s *Scene) emitAppliedFrom(t zone.Tick, src entity.ID, tgt *entity.Entity, 
 
 // ApplyStatus puts stacks layers of status on tgt from src for dur (0: no
 // expiry), stacked by the dictionary rule: the test range's status tool
-// (TR-09) and combattest. Control statuses are refused like everywhere in
-// P1.
+// (TR-09) and combattest. Control statuses go through the control
+// pipeline with dur as their base duration (P2-A02).
 func (s *Scene) ApplyStatus(t zone.Tick, src, tgt *entity.Entity, status string, stacks int, dur num.Millis) error {
 	s.begin(t)
 	sd, ok := s.statusDef(status)
 	if !ok {
 		return fmt.Errorf("scene: unknown status %q", status)
 	}
-	if isControl(sd.Category) {
-		return errControlLater
-	}
 	inst := entity.Effect{Effect: status, Status: status, Source: src.ID, Stacks: max(stacks, 1), AppliedAt: t.At}
+	if isControl(sd.Category) {
+		return s.applyControl(t, src, tgt, sd, inst, dur, true)
+	}
 	if dur > 0 {
 		inst.ExpiresAt = t.At + dur
 	}
@@ -498,6 +492,7 @@ func (p effectSources) AppendSources(dst []attr.Source) ([]attr.Source, error) {
 // instances and its generic slows (slowSource) when their sources changed;
 // the panel is then recomputed at the next movement phase (P1-A08 ①).
 func (s *Scene) effectsChanged(e *entity.Entity) {
+	s.controlLocks(e)
 	buf := s.fight.srcBuf[:0]
 	for i := range e.Combat.Effects {
 		x := &e.Combat.Effects[i]

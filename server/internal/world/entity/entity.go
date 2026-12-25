@@ -104,6 +104,19 @@ type Combat struct {
 	// arrival order (§6.4 multi-caster falloff).
 	Recovery    combat.RecoveryWindow
 	AreaHealers []AreaHealer
+	// CC is the entity's control state (P2-A02, 05 §7.1).
+	CC Control
+}
+
+// Control is an entity's control state (05 §7.0.1, §7.1; P2-A02). DR is
+// the diminishing-returns sequence per DR group and the last knockback; it
+// outlives the control instances (the reset counts from the last one's
+// end). The locks are derived from the status container whenever it
+// changes: Hard (hard control: no moving, no casting), Root (no moving),
+// Silence (no skills), Disarm (no basic attack).
+type Control struct {
+	DR                          combat.ControlState
+	Hard, Root, Silence, Disarm bool
 }
 
 // AreaHealer is one caster's latest area heal on the holder.
@@ -308,7 +321,7 @@ func (e *Entity) Lock() move.Lock {
 		return move.Dead
 	case e.Action == ActionCasting:
 		return move.Casting
-	case e.Action == ActionLocked:
+	case e.Action == ActionLocked || e.Combat.CC.Hard || e.Combat.CC.Root:
 		return move.Locked
 	default:
 		return move.Free

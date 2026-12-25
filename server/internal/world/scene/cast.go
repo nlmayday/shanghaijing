@@ -130,11 +130,12 @@ func (s *Scene) EndGMSession(t zone.Tick, session string) {
 	}
 }
 
-// Interrupt applies an interrupt event of power to e's cast (P1-A11's
-// controls call it).
+// Interrupt applies an interrupt event of power to e's cast (the control
+// pipeline calls it, P2-A02). Super armour does not stop it (05 §7.0: 霸体
+// 不自动免疫打断; only the skill's interrupt_immune does, in combat.Interrupt).
 func (s *Scene) Interrupt(t zone.Tick, e *entity.Entity, power int) error {
-	if s.cfg.Skills == nil || s.HasTag(e, tagSuperArmor) {
-		return nil // super armour: the windup is not broken (05 §7.0.1)
+	if s.cfg.Skills == nil {
+		return nil
 	}
 	o, err := s.cfg.Skills.Interrupt(e, power, t.At)
 	if err != nil || !o.End {

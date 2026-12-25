@@ -99,3 +99,14 @@ func Isqrt(v int64) int64 {
 	}
 	return r
 }
+
+// KnockbackGoal is where a knockback of dist from src would put a target at
+// tgt before terrain (05 §7.0.1 KNOCKBACK): straight away from src, or along
+// src's facing when src stands on tgt. Land then stops it at walls.
+func KnockbackGoal(src, tgt geom.Pt, facing uint32, dist int64) geom.Pt {
+	if src == tgt {
+		return Along(tgt, facing, dist)
+	}
+	n := Isqrt(geom.Dist2(src, tgt))
+	return geom.Pt{X: tgt.X + (tgt.X-src.X)*dist/n, Y: tgt.Y + (tgt.Y-src.Y)*dist/n}
+}

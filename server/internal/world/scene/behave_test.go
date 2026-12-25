@@ -384,8 +384,9 @@ func TestContextShieldCap(t *testing.T) {
 	}
 }
 
-// Super armour is a tag the kernel reads: an interrupt does not break the
-// windup of a super-armoured caster.
+// Super armour is a tag the kernel reads. It does not stop an interrupt
+// (05 §7.0: 霸体不自动免疫打断, P2-A02; P1 had it blocking interrupts): the
+// windup of a super-armoured caster breaks like any other.
 func TestContextSuperArmor(t *testing.T) {
 	r := capabilityRig(t, behaveOpts{}, "qmj_a1", func(ctx api.Context, c api.Cast) error {
 		return ctx.ApplyEffect(api.EffectSpec{Target: c.Caster, Effect: "qmj_a2_super_armor"})
@@ -404,8 +405,8 @@ func TestContextSuperArmor(t *testing.T) {
 	if !r.sc.HasTag(r.pl, "SUPER_ARMOR") {
 		t.Fatal("no super armour tag")
 	}
-	if interrupted() {
-		t.Fatal("super armour did not stop the interrupt")
+	if !interrupted() {
+		t.Fatal("super armour stopped the interrupt")
 	}
 	if !interrupted() {
 		t.Fatal("interrupt without super armour failed")

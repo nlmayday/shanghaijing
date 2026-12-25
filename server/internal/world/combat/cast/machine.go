@@ -113,6 +113,9 @@ func (m *Machine) Submit(w World, e *entity.Entity, r Request, now num.Millis) p
 	if code := m.usable(w, e, en); code != 0 {
 		return code
 	}
+	if controlled(e, en) {
+		return pb.ErrorCode_ERROR_CODE_SKILL_ACTION_LOCKED
+	}
 	cut := cutsRecovery(e, en)
 	if (e.Cast.Active || e.Action != entity.ActionFree) && !cut {
 		return pb.ErrorCode_ERROR_CODE_SKILL_ACTION_LOCKED
@@ -139,6 +142,14 @@ func (m *Machine) Submit(w World, e *entity.Entity, r Request, now num.Millis) p
 	}
 	m.start(w, e, en, r, tgt, now)
 	return 0
+}
+
+// controlled reports a control state forbidding e to use en (05 §7.0.1,
+// P2-A02): hard control forbids every cast, silence the skills, disarm
+// the basic attack. Root forbids only moving.
+func controlled(e *entity.Entity, en *Entry) bool {
+	cc := &e.Combat.CC
+	return cc.Hard || cc.Silence && !en.Basic || cc.Disarm && en.Basic
 }
 
 // Gate is the optional last check of a submission, after every kernel
