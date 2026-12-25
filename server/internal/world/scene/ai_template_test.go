@@ -1,6 +1,7 @@
 package scene_test
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
@@ -17,7 +18,7 @@ func TestMonsterBehaviourFromTemplate(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if e.Mob.Aggro != 8000 || e.Mob.Leash != 20_000 || e.Mob.Skill != skill || e.Mob.State != entity.MobIdle {
+		if e.Mob.Aggro != 8000 || e.Mob.Leash != 20_000 || !slices.Equal(e.Mob.Skills, []build.SkillID{skill}) || e.Mob.State != entity.MobIdle {
 			t.Fatalf("%s behaviour %+v", id, e.Mob)
 		}
 	}

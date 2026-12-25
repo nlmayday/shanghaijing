@@ -326,14 +326,14 @@ func TestRangeDummyOptions(t *testing.T) {
 				t.Errorf("dummy %d: HP %d/%d DEF %d gm %q", e.ID, e.Combat.HP, hp, def, e.GMDebug)
 			}
 		}
-		if s.Kind != entity.Dummy || s.Speed() != 0 || s.Mob.Skill != "" {
+		if s.Kind != entity.Dummy || s.Speed() != 0 || len(s.Mob.Skills) != 0 {
 			t.Errorf("still dummy %+v", s)
 		}
-		if b.Kind != entity.Monster || b.Mob.Skill == "" || b.Speed() <= 0 {
-			t.Errorf("fighting walker kind %d skill %q speed %d", b.Kind, b.Mob.Skill, b.Speed())
+		if b.Kind != entity.Monster || len(b.Mob.Skills) == 0 || b.Speed() <= 0 {
+			t.Errorf("fighting walker kind %d skills %v speed %d", b.Kind, b.Mob.Skills, b.Speed())
 		}
-		if w.Mob.Skill != "" || w.Speed() <= 0 {
-			t.Errorf("walker skill %q speed %d", w.Mob.Skill, w.Speed())
+		if len(w.Mob.Skills) != 0 || w.Speed() <= 0 {
+			t.Errorf("walker skills %v speed %d", w.Mob.Skills, w.Speed())
 		}
 	})
 }

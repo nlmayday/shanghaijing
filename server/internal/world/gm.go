@@ -273,7 +273,7 @@ func (rt *Runtime) dummy(req *pb.PlaceDummyRequest, at geom.Pt) (entity.Entity, 
 			return e, pb.ErrorCode_ERROR_CODE_INTERNAL
 		}
 		if !req.GetFightsBack() {
-			e.Mob.Skill = ""
+			e.Mob.Skills = nil
 		}
 		if !req.GetMoves() {
 			setBaseStat(&e, attr.StatMoveSpeed, 0)

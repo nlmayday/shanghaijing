@@ -186,7 +186,7 @@ func (r *Runtime) bindRules(src bind.Source, opt Options) error {
 	if devEnvs[opt.environment()] {
 		r.budget = int(r.rt.DevDownlinkTickBudgetBytes)
 	}
-	if r.aiRules, err = ai.RulesFrom(r.rt); err != nil {
+	if r.aiRules, err = ai.RulesFromSource(src, r.rt); err != nil {
 		return err
 	}
 	ac, err := bind.BindAntiCheat(src)

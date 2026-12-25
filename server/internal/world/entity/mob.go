@@ -25,13 +25,21 @@ type ThreatEntry struct {
 }
 
 // Mob is a monster's behaviour component (P1-A14): its template's
-// aggro and chase distances (monster_templates aggro_m, leash_m) and skill,
-// and the AI's state. world/ai maintains it; a monster without a Skill has
+// aggro and chase distances (monster_templates aggro_m, leash_m) and skills,
+// and the AI's state. world/ai maintains it; a monster without Skills has
 // no AI. Empty for players and dummies.
 type Mob struct {
 	Aggro, Leash num.Millimetres
-	Skill        build.SkillID
-	State        MobState
+	// Skills are the template's skill_ids in configuration order (shared
+	// with the template, read only); the AI chooses among them (ISS-316).
+	Skills []build.SkillID
+	State  MobState
+	// Phase is the boss phase reached this fight (02_requirements/10 §5;
+	// 0 or 1 = the first): it only rises, and resets when the monster
+	// leaves combat.
+	Phase uint8
+	// Draws numbers the AI's weighted skill draws (the RNG stream seq).
+	Draws uint64
 	// Threat is the threat table in the order sources entered it.
 	Threat []ThreatEntry
 	Target ID

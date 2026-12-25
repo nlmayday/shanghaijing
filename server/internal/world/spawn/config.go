@@ -37,8 +37,10 @@ type Template struct {
 	MoveSpeed int64
 	// Aggro and Leash are aggro_m and leash_m (P1-A14).
 	Aggro, Leash num.Millimetres
-	// Skill is the first of skill_ids, the monster's attack (10 §4).
-	Skill build.SkillID
+	// Skills are skill_ids in configuration order: the monster's attacks
+	// (10 §4), every one of which the AI may cast (ISS-316). Shared by the
+	// template's monsters, read only.
+	Skills []build.SkillID
 	// ArtID is art_id, the codex art resource ID (EntityAppearance.art_id);
 	// empty when the row has none.
 	ArtID string
@@ -60,13 +62,29 @@ func TemplatesFrom(rows []map[string]any) (map[string]Template, error) {
 		art, _ := r["art_id"].(string)
 		aggro, _ := r["aggro_m"].(int64)
 		leash, _ := r["leash_m"].(int64)
-		var skill build.SkillID
-		if ids, _ := r["skill_ids"].([]any); len(ids) > 0 {
-			s, _ := ids[0].(string)
-			skill = build.SkillID(s)
+		skills, err := skillIDs(r["skill_ids"])
+		if err != nil {
+			return nil, fmt.Errorf("%w: %s row %q: %w", ErrConfig, templatesTable, id, err)
 		}
 		out[id] = Template{ID: id, NameKey: name, Rank: rank, Node: build.Node(node), MoveSpeed: speed,
-			Aggro: num.Millimetres(aggro * 1000), Leash: num.Millimetres(leash * 1000), Skill: skill, ArtID: art}
+			Aggro: num.Millimetres(aggro * 1000), Leash: num.Millimetres(leash * 1000), Skills: skills, ArtID: art}
+	}
+	return out, nil
+}
+
+// skillIDs reads skill_ids; nil when there are none.
+func skillIDs(v any) ([]build.SkillID, error) {
+	ids, _ := v.([]any)
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	out := make([]build.SkillID, 0, len(ids))
+	for _, x := range ids {
+		s, _ := x.(string)
+		if s == "" {
+			return nil, fmt.Errorf("skill_ids entry %v is not a skill ID", x)
+		}
+		out = append(out, build.SkillID(s))
 	}
 	return out, nil
 }

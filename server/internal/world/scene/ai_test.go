@@ -119,7 +119,7 @@ func newAIRig(t *testing.T, o aiOpts) *aiRig {
 	r.p2 = add(entity.Entity{Kind: entity.Player, Character: 8, Conn: "c8", Move: move.NewMover(geom.Pt{X: start, Y: start + 100_000}, 0, 0)})
 	r.mob = add(entity.Entity{Kind: entity.Monster, Template: o.template, Profile: entity.Profile{Rank: "NORMAL_MELEE"},
 		Home: entity.Home{Pool: "p", Pos: r.home, ReturnRadius: o.radius},
-		Mob:  entity.Mob{Aggro: 8000, Leash: 20_000, Skill: o.skill},
+		Mob:  entity.Mob{Aggro: 8000, Leash: 20_000, Skills: skillsOf(o.skill)},
 		Move: move.NewMover(r.home, 180_000, 0)})
 	setStat(r.mob, attr.StatMoveSpeed, o.speed)
 	r.mob.Combat.Interval = 1600
@@ -620,4 +620,12 @@ func TestMobTargetGone(t *testing.T) {
 	if r.mob.Mob.State != entity.MobReturn {
 		t.Fatalf("state %d with no living target", r.mob.Mob.State)
 	}
+}
+
+// skillsOf is a template skill list of one skill (none when empty).
+func skillsOf(id build.SkillID) []build.SkillID {
+	if id == "" {
+		return nil
+	}
+	return []build.SkillID{id}
 }

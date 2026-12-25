@@ -2660,6 +2660,8 @@ rows:
 # 幼蛇毒只属 m103，水魅的 N02 不带毒。冷却记 0，普攻周期取阶层参数（ISS-148）。
 # 凡注明“总指挥定，待设计复核（ISS-295）”的值是总指挥补的，不是设计原文。
 # ai_tags 的 boss_phase.N 是区域妖王阶段（10§5：70%、35% 生命阈值进入下一阶段），供 A 线首领 AI 读取。
+# ai_priority、ai_weight（ISS-316）：怪物 AI 在冷却已过、够得着的技能里取优先级最高者，同级按权重抽；省略为 0 与 1。
+# 精英与妖王的招牌技能记 1，普攻省略（0）：招牌技能冷却一好就先放，冷却期间放普攻。
 - id: n01_bite_m106
   display_name_key: loc.skill.n01_bite_m106.name
   tags: []
@@ -3039,6 +3041,7 @@ rows:
   audio_cue: null
   animation_event: null
   ai_tags: []
+  ai_priority: 1 # 招牌技能先于普攻：总指挥定，待设计复核（ISS-316）
   recommendation_tags: []
   risk_text_key: null
   combat_log_key: loc.combat_log.skill.e01_m104
@@ -3102,6 +3105,7 @@ rows:
   audio_cue: null
   animation_event: null
   ai_tags: []
+  ai_priority: 1 # 招牌技能先于普攻：总指挥定，待设计复核（ISS-316）
   recommendation_tags: []
   risk_text_key: null
   combat_log_key: loc.combat_log.skill.e01_m204
@@ -3168,6 +3172,7 @@ rows:
   audio_cue: null
   animation_event: null
   ai_tags: []
+  ai_priority: 1 # 招牌技能先于普攻：总指挥定，待设计复核（ISS-316）
   recommendation_tags: []
   risk_text_key: null
   combat_log_key: loc.combat_log.skill.e02_m105
@@ -3231,6 +3236,7 @@ rows:
   audio_cue: null
   animation_event: null
   ai_tags: []
+  ai_priority: 1 # 招牌技能先于普攻：总指挥定，待设计复核（ISS-316）
   recommendation_tags: []
   risk_text_key: null
   combat_log_key: loc.combat_log.skill.e02_m205
@@ -3297,6 +3303,7 @@ rows:
   audio_cue: null
   animation_event: null
   ai_tags: [boss_phase.1]
+  ai_priority: 1 # 招牌技能先于普攻：总指挥定，待设计复核（ISS-316）
   recommendation_tags: []
   risk_text_key: null
   combat_log_key: loc.combat_log.skill.w01_fan_m108
@@ -3363,6 +3370,7 @@ rows:
   audio_cue: null
   animation_event: null
   ai_tags: [boss_phase.2]
+  ai_priority: 1 # 招牌技能先于普攻：总指挥定，待设计复核（ISS-316）
   recommendation_tags: []
   risk_text_key: null
   combat_log_key: loc.combat_log.skill.w01_phantom_m108
@@ -3429,6 +3437,7 @@ rows:
   audio_cue: null
   animation_event: null
   ai_tags: [boss_phase.3]
+  ai_priority: 1 # 招牌技能先于普攻：总指挥定，待设计复核（ISS-316）
   recommendation_tags: []
   risk_text_key: null
   combat_log_key: loc.combat_log.skill.w01_field_m108
@@ -3493,6 +3502,7 @@ rows:
   audio_cue: null
   animation_event: null
   ai_tags: [boss_phase.1]
+  ai_priority: 1 # 招牌技能先于普攻：总指挥定，待设计复核（ISS-316）
   recommendation_tags: []
   risk_text_key: null
   combat_log_key: loc.combat_log.skill.w02_miasma_m208
@@ -3562,6 +3572,7 @@ rows:
   audio_cue: null
   animation_event: null
   ai_tags: [boss_phase.2]
+  ai_priority: 1 # 招牌技能先于普攻：总指挥定，待设计复核（ISS-316）
   recommendation_tags: []
   risk_text_key: null
   combat_log_key: loc.combat_log.skill.w02_pounce_m208
@@ -3627,6 +3638,7 @@ rows:
   audio_cue: null
   animation_event: null
   ai_tags: [boss_phase.3]
+  ai_priority: 1 # 招牌技能先于普攻：总指挥定，待设计复核（ISS-316）
   recommendation_tags: []
   risk_text_key: null
   combat_log_key: loc.combat_log.skill.w02_tide_m208

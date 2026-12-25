@@ -55,3 +55,6 @@ params:
   contribution.tank_bps: {type: _bps, value: 1000}
   contribution.mechanic_bps: {type: _bps, value: 1000}
   contribution.min_total_bps: {type: _bps, value: 300}
+  # 区域妖王阶段（10§5）：生命降到 70%、35% 及以下依次进入第二、第三阶段，每阈值一次，治疗回升不退回；
+  # 技能 ai_tags 的 boss_phase.N 只在第 N 阶段施放（世界运行时怪物 AI，ISS-316）。
+  boss_phase.enter_hp_bps: {type: _bps, value: [7000, 3500]}

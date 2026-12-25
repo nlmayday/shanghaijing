@@ -5,6 +5,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"sync"
 	"testing"
 
@@ -14,6 +15,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata/schema"
 	"github.com/nlmayday/shanghaijing/server/internal/platform/clock"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/attr"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/combat/matrix"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/realm"
@@ -247,7 +249,7 @@ func TestW01DevBrutePool(t *testing.T) {
 			t.Fatalf("%s: brute pool %+v", env, p)
 		}
 		tpls, err := spawn.TemplatesFrom(spawn.RowsInScope(rows, env))
-		if err != nil || tpls["m_dev_brute"].Skill != "dev_brute_bite" {
+		if err != nil || !slices.Equal(tpls["m_dev_brute"].Skills, []build.SkillID{"dev_brute_bite"}) {
 			t.Fatalf("%s: template %+v (%v)", env, tpls["m_dev_brute"], err)
 		}
 		far := p.Circles[0]

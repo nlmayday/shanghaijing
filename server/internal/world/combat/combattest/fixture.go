@@ -244,7 +244,7 @@ func (f *fixture) Dummy(spec DummySpec) api.EntityID {
 	if spec.FightsBack || spec.Moves {
 		e = f.monster(dummyTemplate, spec.At)
 		if !spec.FightsBack {
-			e.Mob.Skill = ""
+			e.Mob.Skills = nil
 		}
 		if !spec.Moves {
 			setBase(&e, attr.StatMoveSpeed, 0)

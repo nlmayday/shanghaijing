@@ -14,9 +14,9 @@ import (
 // errBlocked: no straight line and no pather.
 var errBlocked = errors.New("ai: straight line blocked")
 
-// thinks reports a living monster with a skill (one with AI).
+// thinks reports a living monster with skills (one with AI).
 func thinks(e *entity.Entity) bool {
-	return e.Kind == entity.Monster && e.Alive && e.Mob.Skill != ""
+	return e.Kind == entity.Monster && e.Alive && len(e.Mob.Skills) > 0
 }
 
 // Step implements the AI phase: up to Budget monsters are decided, in
@@ -117,7 +117,7 @@ func (b *Brain) chase(h Host, e *entity.Entity, now num.Millis) {
 		b.still(e, now)
 		return
 	}
-	rng, _ := h.SkillRange(e.Mob.Skill)
+	rng := b.skillRange(h, e, tgt.Move.Pos(), now)
 	goal, slotted := tgt.Move.Pos(), false
 	if rng > 0 && b.rules.Spread.Slots > 0 && within(e.Move.Pos(), goal, rng) {
 		goal, slotted = b.spreadGoal(h, e, tgt, rng)
@@ -143,12 +143,16 @@ func (b *Brain) chase(h Host, e *entity.Entity, now num.Millis) {
 	}
 }
 
-// strike stops and casts on tgt.
+// strike stops and, once the rank attack interval has passed (10 §2,
+// recorded by the cast machine), casts its chosen skill on tgt.
 func (b *Brain) strike(h Host, e, tgt *entity.Entity, now num.Millis) {
 	b.halt(e)
 	b.still(e, now)
 	e.Mob.SlotWalk = false
-	h.Cast(e, e.Mob.Skill, tgt.ID)
+	if now < e.BasicReady {
+		return
+	}
+	b.castBest(h, e, tgt, now)
 }
 
 // spreadGoal is where a monster inside its range goes: its slot when it is
@@ -297,7 +301,7 @@ func (b *Brain) goHome(h Host, e *entity.Entity, now num.Millis, abnormal bool) 
 	h.Abort(e)
 	m := &e.Mob
 	m.Threat, m.Target, m.FirstHit, m.Out = m.Threat[:0], 0, 0, false
-	m.State = entity.MobReturn
+	m.State, m.Phase = entity.MobReturn, 0
 	hp, _ := e.Stats.Get(attr.StatHPMax)
 	e.Combat.HP = hp
 	e.Combat.Reset()

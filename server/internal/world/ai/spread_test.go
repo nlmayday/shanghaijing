@@ -19,7 +19,7 @@ import (
 
 const (
 	spreadMin   = num.Millimetres(1000) // two monster bodies (0.5 m each)
-	spreadRange = num.Millimetres(2000) // host.SkillRange
+	spreadRange = num.Millimetres(2000) // host.SkillInfo
 )
 
 var spreadRules = func() ai.Rules {
@@ -39,12 +39,12 @@ var contactRules = func() ai.Rules {
 	return r
 }()
 
-// SkillRange overrides the shared test host's fixed 2 m when rng is set.
-func (h castHost) SkillRange(build.SkillID) (num.Millimetres, bool) {
+// SkillInfo overrides the shared test host's fixed 2 m when rng is set.
+func (h castHost) SkillInfo(build.SkillID) (ai.SkillInfo, bool) {
 	if h.rng > 0 {
-		return h.rng, true
+		return ai.SkillInfo{Range: h.rng, Weight: 1}, true
 	}
-	return spreadRange, true
+	return ai.SkillInfo{Range: spreadRange, Weight: 1}, true
 }
 
 // centre is where the player stands, far enough from the map's origin for
@@ -100,7 +100,7 @@ func newSpreadRig(t *testing.T, r ai.Rules, terr move.Terrain, from []geom.Pt) *
 	}
 	for _, at := range from {
 		m, err := g.h.ents.Add(entity.Entity{Kind: entity.Monster, Alive: true, Home: entity.Home{Pos: at},
-			Mob: entity.Mob{Aggro: 12_000, Leash: 1 << 30, Skill: "n01_bite"}, Move: move.NewMover(at, 0, 0)})
+			Mob: entity.Mob{Aggro: 12_000, Leash: 1 << 30, Skills: []build.SkillID{"n01_bite"}}, Move: move.NewMover(at, 0, 0)})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -350,7 +350,7 @@ func BenchmarkSpreadCrowd60(b *testing.B) {
 		}
 		for k := range int64(10) {
 			m, err := h.ents.Add(entity.Entity{Kind: entity.Monster, Alive: true, Home: entity.Home{Pos: at},
-				Mob: entity.Mob{Aggro: 12_000, Leash: 1 << 30, Skill: "n01_bite"}, Move: move.NewMover(geom.Pt{X: at.X + 1500 + k*30, Y: at.Y}, 0, 0)})
+				Mob: entity.Mob{Aggro: 12_000, Leash: 1 << 30, Skills: []build.SkillID{"n01_bite"}}, Move: move.NewMover(geom.Pt{X: at.X + 1500 + k*30, Y: at.Y}, 0, 0)})
 			if err != nil {
 				b.Fatal(err)
 			}

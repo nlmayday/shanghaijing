@@ -1,0 +1,244 @@
+package ai
+
+import (
+	"fmt"
+	"math"
+
+	"github.com/nlmayday/shanghaijing/server/internal/gamedata/bind"
+	"github.com/nlmayday/shanghaijing/server/internal/platform/rng"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/attr"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
+	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
+)
+
+// Skill rotation (总指挥 2026-12-25; the design gives no selection rule,
+// ISS-316). A monster chooses among its template's skill_ids from
+// configuration only:
+//
+//   - a skill is a candidate when its boss phase (ai_tags boss_phase.N) is
+//     the monster's current phase or it has none, and its own cooldown
+//     (the absolute ReadyAt the cast machine recorded) has passed;
+//   - among the candidates within reach of the target, the highest
+//     ai_priority wins; equal priorities are drawn by ai_weight from a
+//     seeded RNG_COMBAT stream;
+//   - with no candidate within reach, the monster walks towards the reach
+//     of its best candidate (highest priority, then the longest reach).
+//
+// The rank attack interval (10 §2, ISS-148) still gates every cast.
+
+// SkillInfo is what the AI reads of a monster skill.
+type SkillInfo struct {
+	// Range is how far the target may be: range_m, or the area radius of
+	// a self-centred skill without range_m; 0 = not limited.
+	Range num.Millimetres
+	// Priority is ai_priority (default 0): higher is chosen first.
+	Priority int64
+	// Weight is ai_weight (default 1): the draw weight among equal
+	// priorities.
+	Weight uint64
+	// Phase is the boss phase of an ai_tags boss_phase.N skill; 0 = every
+	// phase.
+	Phase uint8
+}
+
+// MaxPhaseThresholds bounds the boss phase HP thresholds.
+const MaxPhaseThresholds = 4
+
+// maxPickSkills is the most skills a cast attempt walks (the tried skills
+// are one 64-bit mask).
+const maxPickSkills = 64
+
+// drawTag is the use tag of the AI's skill draw stream.
+const drawTag = "ai.skill"
+
+// bpsOne is 100% in basis points (a unit, not a tunable).
+const bpsOne = 10000
+
+// Param set and key of the boss phase thresholds (02_requirements/10 §5).
+const (
+	monsterParams = "MONSTER-MONSTER-TEMPLATES-V1"
+	phaseKey      = "boss_phase.enter_hp_bps"
+)
+
+// RulesFromSource is RulesFrom with the boss phase thresholds of src.
+func RulesFromSource(src bind.Source, rt bind.WorldRuntime) (Rules, error) {
+	r, err := RulesFrom(rt)
+	if err != nil {
+		return r, err
+	}
+	if r.Phases, err = PhasesFrom(src); err != nil {
+		return r, err
+	}
+	return r, r.Validate()
+}
+
+// PhasesFrom reads the boss phase HP thresholds (10 §5: 70% and 35%) from
+// MONSTER-MONSTER-TEMPLATES-V1; none configured = a single phase.
+func PhasesFrom(src bind.Source) ([MaxPhaseThresholds]num.BPS, error) {
+	var out [MaxPhaseThresholds]num.BPS
+	ps, ok := src.ParamSet(monsterParams)
+	if !ok {
+		return out, nil
+	}
+	p, ok := ps.Params[phaseKey]
+	if !ok {
+		return out, nil
+	}
+	vs, _ := p.Value.([]any)
+	if len(vs) > MaxPhaseThresholds {
+		return out, fmt.Errorf("%w: %s has %d thresholds, at most %d", ErrInvalidRules, phaseKey, len(vs), MaxPhaseThresholds)
+	}
+	for i, v := range vs {
+		n, ok := intValue(v)
+		if !ok {
+			return out, fmt.Errorf("%w: %s[%d] = %v", ErrInvalidRules, phaseKey, i, v)
+		}
+		out[i] = num.BPS(n)
+	}
+	return out, nil
+}
+
+func intValue(v any) (int64, bool) {
+	switch n := v.(type) {
+	case int64:
+		return n, true
+	case int:
+		return int64(n), true
+	case uint64:
+		return int64(n), n <= math.MaxInt64
+	}
+	return 0, false
+}
+
+// validPhases: thresholds strictly descending in (0, 100%), zeros only at
+// the end.
+func validPhases(p [MaxPhaseThresholds]num.BPS) bool {
+	prev := num.BPS(bpsOne)
+	end := false
+	for _, t := range p {
+		switch {
+		case t == 0:
+			end = true
+		case end || t < 0 || t >= prev:
+			return false
+		default:
+			prev = t
+		}
+	}
+	return true
+}
+
+// phase updates and returns the monster's boss phase: one plus the
+// thresholds its HP is at or below, never lower than before this fight.
+func (b *Brain) phase(e *entity.Entity) uint8 {
+	p := uint8(1)
+	if hpMax, _ := e.Stats.Get(attr.StatHPMax); hpMax > 0 {
+		for _, t := range b.rules.Phases {
+			if t == 0 {
+				break
+			}
+			if e.Combat.HP*bpsOne <= int64(t)*hpMax {
+				p++
+			}
+		}
+	}
+	e.Mob.Phase = max(e.Mob.Phase, p)
+	return e.Mob.Phase
+}
+
+// reach is a range as a comparable distance (0 = not limited).
+func reach(r num.Millimetres) int64 {
+	if r <= 0 {
+		return math.MaxInt64
+	}
+	return int64(r)
+}
+
+// offCooldown: the skill's own cooldown has passed.
+func offCooldown(e *entity.Entity, id string, now num.Millis) bool {
+	cd, ok := e.Combat.CooldownOf(id)
+	return !ok || now >= cd.ReadyAt
+}
+
+// skillRange is the range the monster works at against a target at: the reach
+// of its best candidate within reach (the target is inside it), otherwise
+// of its best candidate to walk to, otherwise of its best skill of the
+// phase still cooling down.
+func (b *Brain) skillRange(h Host, e *entity.Entity, at geom.Pt, now num.Millis) num.Millimetres {
+	phase := b.phase(e)
+	var near, far SkillInfo
+	haveNear, haveFar, farReady := false, false, false
+	for _, id := range e.Mob.Skills {
+		in, ok := h.SkillInfo(id)
+		if !ok || (in.Phase != 0 && in.Phase != phase) {
+			continue
+		}
+		ready := offCooldown(e, string(id), now)
+		if ready && within(e.Move.Pos(), at, in.Range) &&
+			(!haveNear || in.Priority > near.Priority || (in.Priority == near.Priority && reach(in.Range) < reach(near.Range))) {
+			near, haveNear = in, true
+		}
+		if !haveFar || (ready && !farReady) || (ready == farReady && (in.Priority > far.Priority ||
+			(in.Priority == far.Priority && reach(in.Range) > reach(far.Range)))) {
+			far, haveFar, farReady = in, true, ready
+		}
+	}
+	if haveNear {
+		return near.Range
+	}
+	return far.Range
+}
+
+// castBest starts the best candidate within reach of tgt; when the cast
+// machine refuses it, the next best is tried.
+func (b *Brain) castBest(h Host, e, tgt *entity.Entity, now num.Millis) {
+	phase := b.phase(e)
+	var tried uint64
+	for range min(len(e.Mob.Skills), maxPickSkills) {
+		i, ok := b.pickSkill(h, e, tgt.Move.Pos(), phase, tried, now)
+		if !ok {
+			return
+		}
+		if h.Cast(e, e.Mob.Skills[i], tgt.ID) {
+			return
+		}
+		tried |= 1 << uint(i)
+	}
+}
+
+// pickSkill is the index of the skill to cast among the untried candidates
+// within reach: the highest priority, equal ones drawn by weight.
+func (b *Brain) pickSkill(h Host, e *entity.Entity, at geom.Pt, phase uint8, tried uint64, now num.Millis) (int, bool) {
+	b.cands, b.weights = b.cands[:0], b.weights[:0]
+	var top int64
+	for i, id := range e.Mob.Skills {
+		if i >= maxPickSkills || tried&(1<<uint(i)) != 0 {
+			continue
+		}
+		in, ok := h.SkillInfo(id)
+		if !ok || (in.Phase != 0 && in.Phase != phase) || !offCooldown(e, string(id), now) || !within(e.Move.Pos(), at, in.Range) {
+			continue
+		}
+		if len(b.cands) > 0 && in.Priority < top {
+			continue
+		}
+		if len(b.cands) == 0 || in.Priority > top {
+			top, b.cands, b.weights = in.Priority, b.cands[:0], b.weights[:0]
+		}
+		b.cands, b.weights = append(b.cands, i), append(b.weights, in.Weight)
+	}
+	switch len(b.cands) {
+	case 0:
+		return 0, false
+	case 1:
+		return b.cands[0], true
+	}
+	r := rng.NewCombat(uint64(e.ID), e.Mob.Draws, drawTag)
+	e.Mob.Draws++
+	k, err := r.WeightedPick(b.weights)
+	if err != nil { // every weight 0: the first in configuration order
+		k = 0
+	}
+	return b.cands[k], true
+}

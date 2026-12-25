@@ -113,7 +113,7 @@ func buildEnv(dir string) (*env, error) {
 	if e.rt, err = bind.BindWorldRuntime(snap); err != nil {
 		return nil, fmt.Errorf("combattest: %w", err)
 	}
-	if e.aiRules, err = ai.RulesFrom(e.rt); err != nil {
+	if e.aiRules, err = ai.RulesFromSource(snap, e.rt); err != nil {
 		return nil, fmt.Errorf("combattest: %w", err)
 	}
 	e.readCharacters()

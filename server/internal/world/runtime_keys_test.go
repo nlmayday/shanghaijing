@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 	"github.com/nlmayday/shanghaijing/server/internal/world/ai"
 	"github.com/nlmayday/shanghaijing/server/internal/world/spawn"
 )
@@ -32,7 +33,8 @@ func TestRuntimeReadsWorldRuntimeKeys(t *testing.T) {
 	}
 	want := ai.Rules{Threat: combat.ThreatParams{DecayBPS: 200, DecayInterval: 1000, SwitchBPS: 1000},
 		OutOfZone: 3000, Stuck: 3000, Repath: 500, Budget: 64,
-		Spread: ai.Spread{Slots: 8, Ring: 8000, Min: 1000}, Contact: 1000}
+		Spread: ai.Spread{Slots: 8, Ring: 8000, Min: 1000}, Contact: 1000,
+		Phases: [ai.MaxPhaseThresholds]num.BPS{7000, 3500}} // 10 §5 boss phases (ISS-316)
 	if rt.aiRules != want {
 		t.Errorf("ai rules %+v, want %+v", rt.aiRules, want)
 	}

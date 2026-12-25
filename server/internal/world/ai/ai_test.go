@@ -7,7 +7,6 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
-	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 	"github.com/nlmayday/shanghaijing/server/internal/world/ai"
 	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
 	"github.com/nlmayday/shanghaijing/server/internal/world/move"
@@ -23,10 +22,12 @@ func (flat) SegmentBlocked(_, _ geom.Pt) bool { return false }
 // host is a map of entities; casts always start nowhere.
 type host struct{ ents *entity.Table }
 
-func (h host) All() []*entity.Entity                          { return h.ents.All() }
-func (h host) Entity(id entity.ID) (*entity.Entity, bool)     { return h.ents.Get(id) }
-func (host) InSafeZone(geom.Pt) bool                          { return false }
-func (host) SkillRange(build.SkillID) (num.Millimetres, bool) { return 2000, true }
+func (h host) All() []*entity.Entity                      { return h.ents.All() }
+func (h host) Entity(id entity.ID) (*entity.Entity, bool) { return h.ents.Get(id) }
+func (host) InSafeZone(geom.Pt) bool                      { return false }
+func (host) SkillInfo(build.SkillID) (ai.SkillInfo, bool) {
+	return ai.SkillInfo{Range: 2000, Weight: 1}, true
+}
 func (host) Cast(*entity.Entity, build.SkillID, entity.ID) bool {
 	return false
 }
@@ -84,7 +85,7 @@ func TestDecisionBudget(t *testing.T) {
 			t.Fatal(err)
 		}
 		m, err := h.ents.Add(entity.Entity{Kind: entity.Monster, Alive: true, Home: entity.Home{Pos: at},
-			Mob: entity.Mob{Aggro: 8000, Leash: 20_000, Skill: "n01_bite"}, Move: move.NewMover(at, 0, 0)})
+			Mob: entity.Mob{Aggro: 8000, Leash: 20_000, Skills: []build.SkillID{"n01_bite"}}, Move: move.NewMover(at, 0, 0)})
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -11,6 +11,8 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"strconv"
+	"strings"
 
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata/bind"
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
@@ -71,6 +73,54 @@ type Entry struct {
 	// forecast (SkillDisplay.damage_min/max).
 	HitCoefficient num.RatioFP
 	HitFlat        int64
+	// AI is how the monster AI chooses the skill (ISS-316).
+	AI AIChoice
+}
+
+// AIChoice is a monster skill's selection inputs: skills.ai_priority
+// (default 0), skills.ai_weight (default 1) and the boss phase of an
+// ai_tags boss_phase.N tag (0: every phase; 02_requirements/10 §5).
+type AIChoice struct {
+	Priority int64
+	Weight   uint64
+	Phase    uint8
+}
+
+// Defaults of the optional AI fields (skills.schema ai_priority, ai_weight).
+const (
+	defaultAIPriority = 0
+	defaultAIWeight   = 1
+)
+
+// bossPhaseTag is the ai_tags prefix naming a skill's boss phase.
+const bossPhaseTag = "boss_phase."
+
+// aiChoiceOf reads a row's AIChoice.
+func aiChoiceOf(row map[string]any) (AIChoice, error) {
+	c := AIChoice{Priority: defaultAIPriority, Weight: defaultAIWeight}
+	if v, ok := row["ai_priority"].(int64); ok {
+		c.Priority = v
+	}
+	if v, ok := row["ai_weight"].(int64); ok {
+		if v < 1 {
+			return c, fmt.Errorf("ai_weight %d below 1", v)
+		}
+		c.Weight = uint64(v)
+	}
+	tags, _ := row["ai_tags"].([]any)
+	for _, t := range tags {
+		s, _ := t.(string)
+		n, ok := strings.CutPrefix(s, bossPhaseTag)
+		if !ok {
+			continue
+		}
+		p, err := strconv.ParseUint(n, 10, 8)
+		if err != nil || p == 0 {
+			return c, fmt.Errorf("ai_tags %q: phase must be 1–255", s)
+		}
+		c.Phase = uint8(p)
+	}
+	return c, nil
 }
 
 // Book is the skill table of a map: entries by skill ID and the sect
@@ -170,7 +220,11 @@ func entryOf(c skill.Contract, row map[string]any) (*Entry, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Entry{Contract: c, Cancel: cancel, Telegraph: str(row["telegraph_asset"]), Display: d, Heavy: hasTag(row, HeavyTag)}, nil
+	ai, err := aiChoiceOf(row)
+	if err != nil {
+		return nil, err
+	}
+	return &Entry{Contract: c, Cancel: cancel, Telegraph: str(row["telegraph_asset"]), Display: d, Heavy: hasTag(row, HeavyTag), AI: ai}, nil
 }
 
 // HeavyTag is the skill row tag that makes its hits heavy (DamageDealt

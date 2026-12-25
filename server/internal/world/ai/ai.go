@@ -42,6 +42,9 @@ type Rules struct {
 	// Spread keeps monsters chasing one target apart (follow-up of P1-A14;
 	// placeholders, ISS-173). SpreadSlots = 0 switches it off.
 	Spread Spread
+	// Phases are the boss phase HP thresholds, descending, zeros unused
+	// (02_requirements/10 §5: 70% and 35%; PhasesFrom).
+	Phases [MaxPhaseThresholds]num.BPS
 	// Contact is the least distance between a chasing monster and its
 	// target when the monster strikes or takes a slot: the two body radii
 	// added (world_runtime.body_radius_m + body_radius_monster_m, ISS-169),
@@ -96,6 +99,9 @@ func (r Rules) Validate() error {
 	if r.OutOfZone <= 0 || r.Stuck <= 0 || r.Repath < 0 || r.Budget <= 0 || r.Contact < 0 {
 		return fmt.Errorf("%w: %+v", ErrInvalidRules, r)
 	}
+	if !validPhases(r.Phases) {
+		return fmt.Errorf("%w: boss phases %v", ErrInvalidRules, r.Phases)
+	}
 	if s := r.Spread; s.Slots < 0 || s.Slots > maxSlots || s.Min < 0 || s.Ring > 10000 || (s.Slots > 0 && (s.Ring == 0 || s.Min == 0)) {
 		return fmt.Errorf("%w: spread %+v", ErrInvalidRules, s)
 	}
@@ -113,8 +119,8 @@ type Host interface {
 	All() []*entity.Entity
 	Entity(id entity.ID) (*entity.Entity, bool)
 	InSafeZone(p geom.Pt) bool
-	// SkillRange is a skill's cast range (0 = not limited).
-	SkillRange(id build.SkillID) (num.Millimetres, bool)
+	// SkillInfo is what the AI reads of a monster skill to choose it.
+	SkillInfo(id build.SkillID) (SkillInfo, bool)
 	// Cast submits a monster's skill on target through the cast state
 	// machine and reports whether it started.
 	Cast(e *entity.Entity, id build.SkillID, target entity.ID) bool
@@ -134,6 +140,10 @@ type Brain struct {
 	cursor entity.ID // the next monster to decide, round robin
 	wps    []geom.Pt
 	slots  []geom.Pt // unit vectors of the spread slots, dirScale = 1
+	// cands and weights are the skill draw's scratch (no allocation per
+	// decision once grown).
+	cands   []int
+	weights []uint64
 }
 
 // New returns a brain over terrain; pather nil walks straight lines only.
