@@ -1,0 +1,309 @@
+package main
+
+import (
+	"fmt"
+	"hash/fnv"
+	"sort"
+	"time"
+
+	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
+)
+
+// ch1Event is a fact the recorder counts.
+type ch1Event struct {
+	at     time.Time
+	kill   string // monster template the bot killed
+	cult   int64
+	source pb.SourceClass
+	death  bool
+}
+
+// ch1Warning is a hostile telegraph the bot stands in.
+type ch1Warning struct {
+	shape    *pb.WarningShape
+	commitAt int64 // server Unix ms
+	caster   uint64
+	heavy    bool
+}
+
+// ch1Reply is a server answer to one of the bot's requests.
+type ch1Reply struct {
+	requestID string
+	op        string
+	ok        bool
+	code      pb.ErrorCode
+	grants    []string // what a successful command handed out (ref_id×amount)
+	// cult is the cultivation among the grants: the grant line without a
+	// ref_id (items and currencies carry theirs).
+	cult int64
+}
+
+// ch1State is what the chapter suite tracks beyond worldState: the
+// tutorial step, the quest tracker, cultivation, the entities' templates
+// and NPC IDs, the bag, and the answers to its requests. All of it is the
+// server's; the bot judges nothing itself.
+type ch1State struct {
+	self      uint64
+	tutorial  *pb.TutorialStep
+	quests    map[string]*pb.QuestTrack
+	node      uint32
+	cult      int64
+	cultReq   int64
+	tmpl      map[uint64]string
+	rank      map[uint64]pb.MonsterRank
+	npcEntity map[string]uint64
+	items     map[string]*pb.ItemInstanceView
+	equipped  []string
+	skills    map[string]*pb.SkillDisplay
+	inCombat  bool
+	leavesAt  int64 // server Unix ms the combat state ends (0: unknown)
+	hpMax     int64
+	hitBy     uint64    // the last entity that damaged the bot
+	hitAt     time.Time // and when
+	menus     []*pb.NpcServiceMenu
+	replies   []ch1Reply
+	warnings  []ch1Warning
+	events    []ch1Event
+	mapChange string
+	drops     map[string]*pb.GroundDrop
+	pickupMm  int64 // WorldSnapshot.pickup_range_mm
+}
+
+func newCh1State() *ch1State {
+	return &ch1State{quests: map[string]*pb.QuestTrack{}, tmpl: map[uint64]string{}, rank: map[uint64]pb.MonsterRank{},
+		npcEntity: map[string]uint64{}, items: map[string]*pb.ItemInstanceView{}, skills: map[string]*pb.SkillDisplay{},
+		drops: map[string]*pb.GroundDrop{}}
+}
+
+// questList is the tracker in track order.
+func (c *ch1State) questList() []*pb.QuestTrack {
+	out := make([]*pb.QuestTrack, 0, len(c.quests))
+	for _, q := range c.quests {
+		out = append(out, q)
+	}
+	sort.Slice(out, func(i, j int) bool {
+		if out[i].GetTrackOrder() != out[j].GetTrackOrder() {
+			return out[i].GetTrackOrder() < out[j].GetTrackOrder()
+		}
+		return out[i].GetQuestId() < out[j].GetQuestId()
+	})
+	return out
+}
+
+// signature changes whenever the character makes progress.
+func (c *ch1State) signature() uint64 {
+	h := fnv.New64a()
+	fmt.Fprintf(h, "%s|%d|%d|", c.tutorial.GetStepId(), c.node, c.cult)
+	for _, q := range c.questList() {
+		fmt.Fprintf(h, "%s:%d;", q.GetQuestId(), q.GetState())
+		for _, o := range q.GetObjectives() {
+			fmt.Fprintf(h, "%s=%d,", o.GetObjectiveId(), o.GetCurrent())
+		}
+	}
+	return h.Sum64()
+}
+
+// apply is the session's onFrame hook.
+func (c *ch1State) apply(m inbound) {
+	switch p := m.env.GetPayload().(type) {
+	case *pb.Envelope_WorldSnapshot:
+		c.applySnapshot(p.WorldSnapshot)
+	case *pb.Envelope_WorldTickUpdate:
+		c.applyTick(p.WorldTickUpdate, m.at)
+	case *pb.Envelope_NpcServiceMenu:
+		c.menus = append(c.menus, p.NpcServiceMenu)
+	case *pb.Envelope_InteractReceipt:
+		r := p.InteractReceipt
+		c.replies = append(c.replies, ch1Reply{requestID: m.env.GetRequestId(), op: "INTERACT " + r.GetMarkerId(), ok: r.GetAccepted(), code: r.GetErrorCode()})
+	case *pb.Envelope_AssetCommandResult:
+		r := p.AssetCommandResult
+		c.applyViews(r.GetViews())
+		var grants []string
+		var cult int64
+		for _, g := range r.GetGrants() {
+			grants = append(grants, fmt.Sprintf("%s×%d", g.GetRefId(), g.GetAmount()))
+			if g.GetRefId() == "" {
+				cult += g.GetAmount()
+			}
+		}
+		c.replies = append(c.replies, ch1Reply{requestID: r.GetRequestId(), op: r.GetOperation().String(),
+			ok: r.GetResult() == pb.AssetResult_ASSET_RESULT_SUCCESS, code: r.GetErrorCode(), grants: grants, cult: cult})
+	case *pb.Envelope_AssetViewSync:
+		c.applyViews(p.AssetViewSync)
+	case *pb.Envelope_Error:
+		c.replies = append(c.replies, ch1Reply{requestID: m.env.GetRequestId(), op: "ERROR", code: p.Error.GetCode()})
+	case *pb.Envelope_MapTransferNotice:
+		c.mapChange = p.MapTransferNotice.GetTargetMapId()
+	}
+}
+
+func (c *ch1State) applySnapshot(w *pb.WorldSnapshot) {
+	self := w.GetSelf()
+	c.self, c.node, c.hpMax = self.GetEntityId(), self.GetRealmNode(), self.GetHpMax()
+	c.tutorial = self.GetTutorial().GetStep()
+	c.quests = map[string]*pb.QuestTrack{}
+	for _, q := range self.GetQuests() {
+		c.quests[q.GetQuestId()] = q
+	}
+	if cs := self.GetCultivation(); cs != nil {
+		c.setCultivation(cs)
+	}
+	c.setSkills(self.GetSkills(), self.GetEquippedSkillIds())
+	c.inCombat, c.leavesAt = self.GetInCombat(), self.GetLeavesCombatAtUnixMs()
+	c.warnings = nil
+	c.pickupMm = int64(w.GetPickupRangeMm())
+	c.drops = map[string]*pb.GroundDrop{}
+	for _, g := range w.GetGroundDrops() {
+		c.drops[g.GetDropId()] = g
+	}
+	for _, e := range w.GetVisible() {
+		c.enter(e)
+	}
+}
+
+func (c *ch1State) setCultivation(cs *pb.CultivationState) {
+	c.cult, c.cultReq = cs.GetCultivation(), cs.GetCultivationRequired()
+	if cs.GetRealmNode() > 0 {
+		c.node = cs.GetRealmNode()
+	}
+}
+
+func (c *ch1State) setSkills(sk []*pb.SkillDisplay, equipped []string) {
+	c.skills = map[string]*pb.SkillDisplay{}
+	for _, s := range sk {
+		c.skills[s.GetSkillId()] = s
+	}
+	c.equipped = append([]string(nil), equipped...)
+}
+
+func (c *ch1State) enter(e *pb.EntityAppearance) {
+	id := e.GetRef().GetEntityId()
+	if e.GetTemplateId() != "" {
+		c.tmpl[id] = e.GetTemplateId()
+	}
+	c.rank[id] = e.GetRank()
+	if e.GetNpcId() != "" {
+		c.npcEntity[e.GetNpcId()] = id
+	}
+}
+
+func (c *ch1State) applyTick(u *pb.WorldTickUpdate, at time.Time) {
+	for _, e := range u.GetEntered() {
+		c.enter(e)
+	}
+	for _, ev := range u.GetEvents() {
+		c.applyEvent(ev, at)
+	}
+}
+
+func (c *ch1State) applyEvent(ev *pb.WorldEvent, at time.Time) {
+	switch e := ev.GetEvent().(type) {
+	case *pb.WorldEvent_QuestTrackerUpdate:
+		for _, q := range e.QuestTrackerUpdate.GetUpserts() {
+			c.quests[q.GetQuestId()] = q
+		}
+		for _, id := range e.QuestTrackerUpdate.GetRemovedQuestIds() {
+			delete(c.quests, id)
+		}
+	case *pb.WorldEvent_TutorialStepUpdate:
+		c.tutorial = e.TutorialStepUpdate.GetStep()
+	case *pb.WorldEvent_CultivationChanged:
+		c.setCultivation(e.CultivationChanged.GetState())
+		if d := e.CultivationChanged.GetDelta(); d != 0 {
+			c.events = append(c.events, ch1Event{at: at, cult: d, source: e.CultivationChanged.GetSourceClass()})
+		}
+	case *pb.WorldEvent_RealmNodeChanged:
+		c.node = e.RealmNodeChanged.GetToNode()
+		if st := e.RealmNodeChanged.GetState(); st != nil {
+			c.setCultivation(st)
+		}
+	case *pb.WorldEvent_SelfSkillsChanged:
+		c.setSkills(e.SelfSkillsChanged.GetSkills(), e.SelfSkillsChanged.GetEquippedSkillIds())
+	case *pb.WorldEvent_SelfCombatState:
+		c.inCombat, c.leavesAt = e.SelfCombatState.GetInCombat(), e.SelfCombatState.GetLeavesCombatAtUnixMs()
+	case *pb.WorldEvent_EntityDied:
+		d := e.EntityDied
+		if d.GetEntityId() == c.self && c.self != 0 {
+			c.events = append(c.events, ch1Event{at: at, death: true})
+		} else if d.GetKillerEntityId() == c.self && c.self != 0 {
+			c.events = append(c.events, ch1Event{at: at, kill: c.templateOf(d.GetEntityId())})
+		}
+	case *pb.WorldEvent_CastStarted:
+		c.applyCast(e.CastStarted)
+	case *pb.WorldEvent_GroundDropUpsert:
+		c.drops[e.GroundDropUpsert.GetDropId()] = e.GroundDropUpsert
+	case *pb.WorldEvent_GroundDropRemoved:
+		delete(c.drops, e.GroundDropRemoved.GetDropId())
+	case *pb.WorldEvent_ResourceSync:
+		if e.ResourceSync.GetEntityId() == c.self && e.ResourceSync.GetHpMax() > 0 {
+			c.hpMax = e.ResourceSync.GetHpMax()
+		}
+	case *pb.WorldEvent_DamageDealt:
+		if d := e.DamageDealt; d.GetTargetEntityId() == c.self && c.self != 0 && d.GetSourceEntityId() != c.self {
+			c.hitBy, c.hitAt = d.GetSourceEntityId(), at
+		}
+	}
+}
+
+func (c *ch1State) templateOf(id uint64) string {
+	if t := c.tmpl[id]; t != "" {
+		return t
+	}
+	return "?"
+}
+
+// applyCast keeps hostile telegraphs (monster casts with a warning area)
+// until their commit point; the bot steps out of those it stands in.
+func (c *ch1State) applyCast(cs *pb.CastStarted) {
+	if cs.GetCasterEntityId() == c.self || cs.GetWarning() == nil {
+		return
+	}
+	if c.tmpl[cs.GetCasterEntityId()] == "" { // only monsters carry a template
+		return
+	}
+	c.warnings = append(c.warnings, ch1Warning{shape: cs.GetWarning(), commitAt: cs.GetCommitAtUnixMs(),
+		caster: cs.GetCasterEntityId(), heavy: cs.GetHeavy()})
+}
+
+func (c *ch1State) applyViews(v *pb.AssetViewSync) {
+	if v == nil {
+		return
+	}
+	if v.GetFull() {
+		c.items = map[string]*pb.ItemInstanceView{}
+	}
+	for _, it := range v.GetItems() {
+		c.items[it.GetInstanceId()] = it
+	}
+	for _, id := range v.GetRemovedItemIds() {
+		delete(c.items, id)
+	}
+}
+
+// ownDrop is the bot's own ground drop nearest to p (the tutorial weapon
+// lies on the ground until picked up, ISS-331), or nil.
+func (c *ch1State) ownDrop(p geom.Pt) *pb.GroundDrop {
+	var best *pb.GroundDrop
+	for _, g := range c.drops {
+		if !g.GetOwnedByYou() {
+			continue
+		}
+		if best == nil || geom.Dist2(toPt(g.GetPosition()), p) < geom.Dist2(toPt(best.GetPosition()), p) {
+			best = g
+		}
+	}
+	return best
+}
+
+// inCombatAt reports the combat state at server time nowMs.
+func (c *ch1State) inCombatAt(nowMs int64) bool {
+	return c.inCombat && (c.leavesAt == 0 || c.leavesAt > nowMs)
+}
+
+// takeEvents hands the recorder the facts since the last call.
+func (c *ch1State) takeEvents() []ch1Event {
+	ev := c.events
+	c.events = nil
+	return ev
+}

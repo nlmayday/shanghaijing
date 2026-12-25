@@ -67,6 +67,11 @@ type session struct {
 	// noProbe turns the move-latency probe off (floods must stay below the
 	// total message rate).
 	noProbe bool
+	// configHash is the handshake's config hash (asset commands echo it).
+	configHash string
+	// onFrame, when set, sees every downlink frame after the session
+	// applied it (the chapter-one suite tracks quests and tutorial with it).
+	onFrame func(inbound)
 }
 
 func newSession(cfg sessionConfig, acct poolAccount, st *stats) *session {
@@ -143,6 +148,7 @@ func (s *session) connect(ctx context.Context, resume bool) error {
 	s.c, s.connID = c, c.hs.GetConnectionId()
 	s.clockOff = time.Duration(c.hs.GetServerTimeUnixMs()-time.Now().UnixMilli()) * time.Millisecond
 	s.pathMax = int(c.hs.GetPathMaxPoints())
+	s.configHash = c.hs.GetConfigHash()
 	s.disconnected = pb.ErrorCode_ERROR_CODE_UNSPECIFIED
 	s.moveSeq, s.castSeq = 0, 0
 	s.pendingCast, s.castReq = map[uint32]time.Time{}, map[string]uint32{}
@@ -224,6 +230,9 @@ func (s *session) handle(m inbound) {
 	}
 	if rid := m.env.GetRequestId(); rid != "" {
 		delete(s.pendingReq, rid)
+	}
+	if s.onFrame != nil {
+		defer s.onFrame(m)
 	}
 	switch p := m.env.GetPayload().(type) {
 	case *pb.Envelope_WorldSnapshot:

@@ -1,0 +1,274 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"log/slog"
+	"os"
+	"os/signal"
+	"time"
+
+	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
+)
+
+// ch1Output is what shj-bot chapter1 writes (also rewritten every minute
+// while it runs, so a long run can be followed).
+type ch1Output struct {
+	StartedAt   string        `json:"started_at"`
+	ServerBuild string        `json:"server_build"`
+	ConfigHash  string        `json:"config_hash"`
+	Account     string        `json:"account"`
+	Character   string        `json:"character_id"`
+	Class       string        `json:"class"`
+	Finished    bool          `json:"finished"`
+	TotalS      float64       `json:"total_s"`
+	Node        uint32        `json:"node"`
+	Stalls      []ch1Stall    `json:"stalls"`
+	Phases      []*ch1Phase   `json:"phases"`
+	Counters    summary       `json:"counters"`
+	Table       string        `json:"table_md"`
+	Exit        string        `json:"exit,omitempty"`
+	Elapsed     time.Duration `json:"elapsed_ns"`
+	// Interruptions are maintenance restarts the run waited out.
+	Interruptions []time.Duration `json:"interruptions_ns,omitempty"`
+}
+
+type ch1Flags struct {
+	common
+	out, mdOut  string
+	max, stall  time.Duration
+	verbose     bool
+	accountName string
+}
+
+func cmdChapter1(args []string, out, errOut io.Writer, getenv func(string) string) int {
+	var f ch1Flags
+	fs := flag.NewFlagSet("chapter1", flag.ContinueOnError)
+	fs.SetOutput(errOut)
+	f.bind(fs, getenv)
+	fs.StringVar(&f.out, "out", "", "结果 JSON（运行中每分钟重写）")
+	fs.StringVar(&f.mdOut, "md", "", "每任务表格（Markdown）写到这里")
+	fs.DurationVar(&f.max, "max", 3*time.Hour, "整次运行的墙钟上限")
+	fs.DurationVar(&f.stall, "stall", 15*time.Minute, "这么久没有任何进展就停下并报告卡点")
+	fs.StringVar(&f.accountName, "account", "", "用账号池里的这个账号（默认第一个还有空角色位的）")
+	fs.BoolVar(&f.verbose, "v", false, "调试日志")
+	if err := fs.Parse(args); err != nil {
+		return 2
+	}
+	if err := f.check(); err != nil {
+		fmt.Fprintln(errOut, err)
+		return 2
+	}
+	level := slog.LevelInfo
+	if f.verbose {
+		level = slog.LevelDebug
+	}
+	log := slog.New(slog.NewTextHandler(errOut, &slog.HandlerOptions{Level: level}))
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer stop()
+	o, err := runChapter1(ctx, f, log)
+	if werr := writeJSON(f.out, out, o); werr != nil {
+		fmt.Fprintln(errOut, werr)
+	}
+	if f.mdOut != "" {
+		_ = os.WriteFile(f.mdOut, []byte(o.Table), 0o644)
+	}
+	if err != nil {
+		fmt.Fprintln(errOut, err)
+		return 1
+	}
+	return 0
+}
+
+// runChapter1 makes a fresh character and plays it through the chain.
+func runChapter1(ctx context.Context, f ch1Flags, log *slog.Logger) (ch1Output, error) {
+	o := ch1Output{StartedAt: time.Now().UTC().Format(time.RFC3339)}
+	e, err := loadEnv(f.data, f.mapID)
+	if err != nil {
+		return o, err
+	}
+	d, err := loadCh1Data(f.data, e.nv.m)
+	if err != nil {
+		return o, err
+	}
+	h := fetchHealth(ctx, f.base)
+	o.ServerBuild, o.ConfigHash = h.Build, h.ConfigHash
+	p, err := loadPool(f.accounts)
+	if err != nil {
+		return o, err
+	}
+	st := newStats()
+	c := newCh1State()
+	s, err := freshCharacter(ctx, f, p, st, c.apply)
+	if err != nil {
+		return o, err
+	}
+	defer s.closeConn()
+	o.Account, o.Character, o.Class = s.acct.Name, s.charID, s.st.classID
+	log.Info("新角色进入世界", "account", s.acct.Name, "class", s.st.classID, "map", s.st.mapID, "pos", ptM(s.st.pos))
+	ctx, cancel := context.WithTimeout(ctx, f.max)
+	defer cancel()
+	start := time.Now()
+	rec := newCh1Recorder(start)
+	b := newCh1Bot(e, d, s, c, rec, log, start)
+	b.br.basicInterval = e.basicInterval[s.st.classID]
+	finish := func(exit string) ch1Output {
+		o.Finished = b.done[d.final]
+		o.Elapsed = time.Since(start)
+		o.TotalS = o.Elapsed.Seconds()
+		o.Node, o.Phases, o.Counters, o.Exit = c.node, rec.phases, st.summary(), exit
+		o.Interruptions = b.interruptions
+		o.Table = rec.markdown(chainIDs(d), time.Now())
+		if b.stalled != nil {
+			o.Stalls = append(o.Stalls, *b.stalled)
+		}
+		return o
+	}
+	err = playChapter(ctx, e, s, b, f, func() { _ = writeJSON(f.out, io.Discard, finish("running")) })
+	if err != nil {
+		return finish(err.Error()), err
+	}
+	return finish(""), nil
+}
+
+func chainIDs(d *ch1Data) []string {
+	var ids []string
+	for _, q := range d.chain {
+		ids = append(ids, q.id)
+	}
+	return ids
+}
+
+var errStalled = errors.New("卡住")
+
+// playChapter runs the think loop until the chain is done, the run stalls,
+// or ctx ends; a dropped connection is resumed as the client does.
+func playChapter(ctx context.Context, e *env, s *session, b *ch1Bot, f ch1Flags, checkpoint func()) error {
+	t := time.NewTicker(thinkEvery)
+	defer t.Stop()
+	save := time.NewTicker(time.Minute)
+	defer save.Stop()
+	seen := len(s.corrections)
+	for {
+		select {
+		case <-ctx.Done():
+			b.stalled = b.stall(time.Now(), "到达运行时长上限")
+			return fmt.Errorf("时间到：%w", ctx.Err())
+		case m := <-s.c.in:
+			s.handle(m)
+		case <-save.C:
+			checkpoint()
+		case <-s.c.closed:
+			s.drain()
+			if err := rejoin(ctx, e, s, b); err != nil {
+				return err
+			}
+			b.br.mv.moving = false
+			seen = len(s.corrections)
+		case now := <-t.C:
+			if len(s.corrections) != seen {
+				seen = len(s.corrections)
+				b.br.correct(s, now)
+			}
+			if b.c.mapChange != "" && b.c.mapChange != f.mapID {
+				b.stalled = b.stall(now, "换到了别的地图 "+b.c.mapChange)
+				return errStalled
+			}
+			if b.think(now) {
+				return nil
+			}
+			if b.stuckFor(now) > f.stall {
+				b.stalled = b.stall(now, fmt.Sprintf("%v 没有进展", f.stall))
+				return errStalled
+			}
+		}
+	}
+}
+
+// Maintenance relogin (test-tool values): a deploy restarts the server
+// with MAINTENANCE; the player logs in again once it is back.
+const (
+	relogGap = 15 * time.Second
+	relogMax = 20 * time.Minute
+)
+
+// rejoin brings the character back after a lost connection: the client's
+// resume for an ordinary drop, a fresh login after a maintenance restart
+// (recorded as an interruption).
+func rejoin(ctx context.Context, e *env, s *session, b *ch1Bot) error {
+	b.br.mv.moving = false
+	if s.disconnected != pb.ErrorCode_ERROR_CODE_MAINTENANCE {
+		if s.takenOver || noReconnect(s.disconnected) {
+			return fmt.Errorf("断开（%s）", codeName(s.disconnected))
+		}
+		if err := reconnect(ctx, e, s); err != nil {
+			return fmt.Errorf("重连失败：%w", err)
+		}
+		return nil
+	}
+	start := time.Now()
+	b.log.Warn("服务器维护断开，等待后重新登录")
+	for time.Since(start) < relogMax {
+		sleepCtx(ctx, relogGap)
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		if err := s.login(ctx); err != nil {
+			continue
+		}
+		if err := s.connect(ctx, false); err != nil {
+			continue
+		}
+		b.interruptions = append(b.interruptions, time.Since(start))
+		b.progAt = time.Now() // the downtime is not a stall
+		b.log.Info("重新登录成功", "down", time.Since(start).Round(time.Second))
+		return nil
+	}
+	return fmt.Errorf("维护后 %v 内没能重新登录", relogMax)
+}
+
+// freshCharacter logs into a pool account with a free character slot,
+// creates a new character there and enters the world with it.
+func freshCharacter(ctx context.Context, f ch1Flags, p *pool, st *stats, onFrame func(inbound)) (*session, error) {
+	cfg := sessionConfig{base: f.base, build: f.build}
+	for i, a := range p.Accounts {
+		if f.accountName != "" && a.Name != f.accountName {
+			continue
+		}
+		s := newSession(cfg, a, st)
+		s.onFrame = onFrame
+		if err := s.login(ctx); err != nil {
+			continue
+		}
+		list, err := s.api.listCharacters(ctx, s.token)
+		if err != nil || uint32(len(list.GetCharacters())) >= list.GetSlotCount() || len(list.GetOpenClassIds()) == 0 {
+			continue
+		}
+		if err := s.createFresh(ctx, list.GetOpenClassIds()[0], uint64(time.Now().UnixNano())+uint64(i)); err != nil {
+			return nil, fmt.Errorf("建角：%w", err)
+		}
+		if err := s.connect(ctx, false); err != nil {
+			return nil, fmt.Errorf("进入世界：%w", err)
+		}
+		return s, nil
+	}
+	return nil, errors.New("账号池里没有能登录且有空角色位的账号")
+}
+
+func (s *session) createFresh(ctx context.Context, class string, seed uint64) error {
+	for attempt := uint64(0); attempt < 8; attempt++ {
+		ch, err := s.api.createCharacter(ctx, s.token, requestID(), characterName(seed+attempt*104729), class)
+		if errCode(err) == pb.ErrorCode_ERROR_CODE_CHARACTER_NAME_TAKEN {
+			continue
+		}
+		if err != nil {
+			return err
+		}
+		s.charID = ch.GetCharacterId()
+		return nil
+	}
+	return errors.New("角色名连续重名")
+}
