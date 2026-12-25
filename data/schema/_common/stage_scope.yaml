@@ -39,10 +39,11 @@ maps:
     bake_content_hash: a22cafd63066141bf98d7f9bfe585b204207b128b9a08dcbbfda87d749586741
   # 2026-12-25 W03 赤炎山白盒（03_content/10§3.3，总指挥审过摆位 v1）：首次烘焙，navmesh_version 1；含 tools/maps/w03_deco.py 撒的 233 件
   # 不挡路装饰（固定种子 20261225）。后端按用户授权自行更新哈希。
+  # 2026-12-25 总指挥：w03 野外装饰去掉借来的绿色灌木（W01SET_SCRUB 74 件，改撒青丘岩 A），只动不挡路摆件，blockers 与格子不变，navmesh_version 仍 1；后端按用户授权自行更新哈希（81e8faf5…→de8392c9…）。
   # 2026-12-25 总指挥：普通怪 m301–m303 补技能与 Flare 占位精灵后进本阶段、三个池启用（只改配置，未动地图源，哈希不变）。
   - id: w03
     navmesh_version: 1
-    bake_content_hash: 81e8faf55896e51e7c03346c32c29b365a4d2463fe6a74cf3c3a14b2ab215a0e
+    bake_content_hash: de8392c9ee480fe30a4f796d790bd70c4eac47340e6b17a9085234dd292d2924
 # 2026-12-16 总指挥：青丘妖卫 m104 进本阶段（精英点 EL-QH-1）。
 # 2026-12-17 总指挥：黑水泽普通怪 m201–m203 进本阶段（w02 三个普通带）。
 # 2026-12-25 总指挥：赤炎山普通怪 m301–m303 进本阶段（w03 三个普通带）。

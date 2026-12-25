@@ -7,7 +7,7 @@
     python3 tools/maps/w03_deco.py --dry-run  # 只打印统计，不写文件
 
 白盒期间 W03 野外件（ENV_W03SET_*，E 线）还没画，只撒借用件：湿岩（W02SET_MUDROCK）、青丘岩 B（W01SET_ROCKB）、
-灌丛（W01SET_SCRUB），都不在 prop_footprints.yaml（不挡路）。赤渣路、关前石板、熔隙、活熔岩上不撒；
+青丘岩 A（W01SET_ROCKA；2026-12-25 起不再借绿色灌丛 W01SET_SCRUB，焦枯灌木等 E 线正式件），都不在 prop_footprints.yaml（不挡路）。赤渣路、关前石板、熔隙、活熔岩上不撒；
 熔隙伤害区（地图里只有注释占位）圈边 2 米内不撒。正式件到了换 ART 表重跑。同一份 map.yaml 与同一个种子得到同一结果。
 """
 import argparse
@@ -31,12 +31,12 @@ ID_PREFIX = "cy_deco_"
 ART = {
     "rocka": "ENV_W02SET_MUDROCK_LANDMARK_V001",
     "rockb": "ENV_W01SET_ROCKB_LANDMARK_V001",
-    "scrub": "ENV_W01SET_SCRUB_LANDMARK_V001",
+    "rockc": "ENV_W01SET_ROCKA_LANDMARK_V001",
 }
-# 地表材质 → 各件权重。灰烬土放岩与焦灌（借灌丛）；玄武岩面只放岩；熔壳稀疏放湿岩。
+# 地表材质 → 各件权重。灰烬土放三种岩（不再用绿色灌丛）；玄武岩面只放岩；熔壳稀疏放湿岩。
 PICK = {
-    "ash": [("rocka", 3), ("rockb", 3), ("scrub", 3)],
-    "basalt": [("rocka", 2), ("rockb", 3)],
+    "ash": [("rocka", 3), ("rockb", 3), ("rockc", 3)],
+    "basalt": [("rocka", 2), ("rockb", 3), ("rockc", 1)],
     "crust": [("rocka", 1)],
 }
 COMPANION = {}
@@ -372,7 +372,7 @@ def density(marsh, props):
 
 def render_block(props):
     lines = [BEGIN,
-             f"  # 种子 {SEED}，{len(props)} 件；白盒借用岩、灌丛件，均不在 prop_footprints.yaml，不挡路。\n"]
+             f"  # 种子 {SEED}，{len(props)} 件；白盒借用岩件，均不在 prop_footprints.yaml，不挡路。\n"]
     for d in props:
         mirror = ", mirror: true" if d["mirror"] else ""
         lines.append(f"  - {{id: {d['id']}, art_id: {ART[d['kind']]}, x_m: {d['x']:g}, y_m: {d['y']:g}{mirror}}}\n")

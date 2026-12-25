@@ -269,7 +269,7 @@ props:
   - {id: cy_supplies_chi, art_id: ENV_W01CAMP_SUPPLIES_LANDMARK_V001, x_m: 44, y_m: 186.5}
   - {id: cy_tent_ye, art_id: ENV_W01CAMP_TENTA_LANDMARK_V001, x_m: 14, y_m: 173.5}
   # BEGIN tools/maps/w03_deco.py（脚本生成，勿手改；改了重跑脚本）
-  # 种子 20261225，233 件；白盒借用岩、灌丛件，均不在 prop_footprints.yaml，不挡路。
+  # 种子 20261225，233 件；白盒借用岩件，均不在 prop_footprints.yaml，不挡路。
   - {id: cy_deco_rocka_001, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 108, y_m: 4.5}
   - {id: cy_deco_rocka_002, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 5.5, y_m: 5.5, mirror: true}
   - {id: cy_deco_rocka_003, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 21.5, y_m: 5.6}
@@ -351,156 +351,156 @@ props:
   - {id: cy_deco_rocka_079, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 78.8, y_m: 214.7, mirror: true}
   - {id: cy_deco_rocka_080, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 204, y_m: 216, mirror: true}
   - {id: cy_deco_rocka_081, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 192.6, y_m: 216.6, mirror: true}
-  - {id: cy_deco_rocka_082, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 128.2, y_m: 217.6, mirror: true}
-  - {id: cy_deco_rocka_083, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 50.9, y_m: 217.9}
+  - {id: cy_deco_rocka_082, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 50.9, y_m: 217.9}
   - {id: cy_deco_rockb_001, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 159.7, y_m: 2.7, mirror: true}
-  - {id: cy_deco_rockb_002, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 147.6, y_m: 3.6}
-  - {id: cy_deco_rockb_003, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 216.4, y_m: 4.2, mirror: true}
-  - {id: cy_deco_rockb_004, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 39.4, y_m: 6.8}
-  - {id: cy_deco_rockb_005, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 79.1, y_m: 10.7}
-  - {id: cy_deco_rockb_006, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 27.9, y_m: 14.5, mirror: true}
-  - {id: cy_deco_rockb_007, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 11.7, y_m: 16.8}
-  - {id: cy_deco_rockb_008, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 136.9, y_m: 16.8, mirror: true}
-  - {id: cy_deco_rockb_009, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 42.9, y_m: 17.3, mirror: true}
-  - {id: cy_deco_rockb_010, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 94.4, y_m: 18.8, mirror: true}
-  - {id: cy_deco_rockb_011, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 66.4, y_m: 21.7, mirror: true}
-  - {id: cy_deco_rockb_012, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 53.9, y_m: 23, mirror: true}
-  - {id: cy_deco_rockb_013, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 218, y_m: 23.6, mirror: true}
-  - {id: cy_deco_rockb_014, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 149.3, y_m: 25}
-  - {id: cy_deco_rockb_015, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 178.4, y_m: 26}
-  - {id: cy_deco_rockb_016, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 103.4, y_m: 28.3}
-  - {id: cy_deco_rockb_017, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 205.1, y_m: 29.3}
-  - {id: cy_deco_rockb_018, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 69.1, y_m: 32.6, mirror: true}
-  - {id: cy_deco_rockb_019, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 131.6, y_m: 35.7}
-  - {id: cy_deco_rockb_020, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 169.7, y_m: 40.7}
-  - {id: cy_deco_rockb_021, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 208.4, y_m: 40.7, mirror: true}
-  - {id: cy_deco_rockb_022, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 134.2, y_m: 42.8}
-  - {id: cy_deco_rockb_023, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 127.8, y_m: 45.7, mirror: true}
-  - {id: cy_deco_rockb_024, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 84.6, y_m: 47.5, mirror: true}
-  - {id: cy_deco_rockb_025, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 69, y_m: 48.3, mirror: true}
-  - {id: cy_deco_rockb_026, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 140.4, y_m: 48.4, mirror: true}
-  - {id: cy_deco_rockb_027, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 165, y_m: 51.4}
-  - {id: cy_deco_rockb_028, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 208.4, y_m: 52.1, mirror: true}
-  - {id: cy_deco_rockb_029, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 197.5, y_m: 58.7, mirror: true}
-  - {id: cy_deco_rockb_030, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 182.3, y_m: 61.8}
-  - {id: cy_deco_rockb_031, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 97.2, y_m: 68.6}
-  - {id: cy_deco_rockb_032, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 105.7, y_m: 70.1, mirror: true}
-  - {id: cy_deco_rockb_033, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 61.5, y_m: 71.8, mirror: true}
-  - {id: cy_deco_rockb_034, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 5.3, y_m: 72, mirror: true}
-  - {id: cy_deco_rockb_035, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 138.4, y_m: 85.9}
-  - {id: cy_deco_rockb_036, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 73.3, y_m: 90.1}
-  - {id: cy_deco_rockb_037, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 110.9, y_m: 91}
-  - {id: cy_deco_rockb_038, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 186.7, y_m: 91.2}
-  - {id: cy_deco_rockb_039, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 99.3, y_m: 91.4}
-  - {id: cy_deco_rockb_040, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 202.6, y_m: 95.2, mirror: true}
-  - {id: cy_deco_rockb_041, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 131.5, y_m: 98.9, mirror: true}
-  - {id: cy_deco_rockb_042, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 93.1, y_m: 103.7, mirror: true}
-  - {id: cy_deco_rockb_043, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 163.8, y_m: 111.6}
-  - {id: cy_deco_rockb_044, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 211.6, y_m: 112.6}
-  - {id: cy_deco_rockb_045, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 184.3, y_m: 114.2}
-  - {id: cy_deco_rockb_046, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 175.1, y_m: 117.5}
-  - {id: cy_deco_rockb_047, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 216.4, y_m: 123.3, mirror: true}
-  - {id: cy_deco_rockb_048, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 65.3, y_m: 124.8, mirror: true}
-  - {id: cy_deco_rockb_049, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 45.7, y_m: 133.1}
-  - {id: cy_deco_rockb_050, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 181.1, y_m: 133.1, mirror: true}
-  - {id: cy_deco_rockb_051, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 115.5, y_m: 137.7}
-  - {id: cy_deco_rockb_052, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 130.1, y_m: 138.8, mirror: true}
-  - {id: cy_deco_rockb_053, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 151.2, y_m: 139.6}
-  - {id: cy_deco_rockb_054, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 188.8, y_m: 141.9, mirror: true}
-  - {id: cy_deco_rockb_055, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 52.9, y_m: 142.9, mirror: true}
-  - {id: cy_deco_rockb_056, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 39.8, y_m: 143.5}
-  - {id: cy_deco_rockb_057, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 23.2, y_m: 146.6, mirror: true}
-  - {id: cy_deco_rockb_058, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 123.1, y_m: 150.2}
-  - {id: cy_deco_rockb_059, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 177.8, y_m: 150.7}
-  - {id: cy_deco_rockb_060, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 135.6, y_m: 153.3}
-  - {id: cy_deco_rockb_061, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 64, y_m: 153.4}
-  - {id: cy_deco_rockb_062, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 89, y_m: 158.6}
-  - {id: cy_deco_rockb_063, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 101, y_m: 160.8, mirror: true}
-  - {id: cy_deco_rockb_064, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 72.9, y_m: 161.2, mirror: true}
-  - {id: cy_deco_rockb_065, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 161.2, y_m: 162.6}
-  - {id: cy_deco_rockb_066, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 183.8, y_m: 178.6, mirror: true}
-  - {id: cy_deco_rockb_067, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 58.6, y_m: 189.2}
-  - {id: cy_deco_rockb_068, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 185.8, y_m: 192.1, mirror: true}
-  - {id: cy_deco_rockb_069, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 69.5, y_m: 200.5, mirror: true}
-  - {id: cy_deco_rockb_070, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 172.4, y_m: 201, mirror: true}
-  - {id: cy_deco_rockb_071, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 183.8, y_m: 203}
-  - {id: cy_deco_rockb_072, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 101.1, y_m: 210.4, mirror: true}
-  - {id: cy_deco_rockb_073, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 167.5, y_m: 211.6}
-  - {id: cy_deco_rockb_074, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 180.7, y_m: 215.8}
-  - {id: cy_deco_rockb_075, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 34.7, y_m: 216.1, mirror: true}
-  - {id: cy_deco_rockb_076, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 147.8, y_m: 217.6, mirror: true}
-  - {id: cy_deco_scrub_001, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 89.5, y_m: 3.8, mirror: true}
-  - {id: cy_deco_scrub_002, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 132.9, y_m: 6, mirror: true}
-  - {id: cy_deco_scrub_003, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 67.5, y_m: 8.2}
-  - {id: cy_deco_scrub_004, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 119.2, y_m: 8.2, mirror: true}
-  - {id: cy_deco_scrub_005, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 53.9, y_m: 11, mirror: true}
-  - {id: cy_deco_scrub_006, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 203.6, y_m: 11.1, mirror: true}
-  - {id: cy_deco_scrub_007, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 177.9, y_m: 12.8}
-  - {id: cy_deco_scrub_008, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 114, y_m: 21.8}
-  - {id: cy_deco_scrub_009, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 2.2, y_m: 23.6}
-  - {id: cy_deco_scrub_010, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 80.3, y_m: 28.1}
-  - {id: cy_deco_scrub_011, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 16, y_m: 29.3}
-  - {id: cy_deco_scrub_012, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 167.2, y_m: 29.7}
-  - {id: cy_deco_scrub_013, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 44.8, y_m: 32.1, mirror: true}
-  - {id: cy_deco_scrub_014, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 92.7, y_m: 34.5, mirror: true}
-  - {id: cy_deco_scrub_015, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 3.9, y_m: 35.7, mirror: true}
-  - {id: cy_deco_scrub_016, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 109.8, y_m: 37.9, mirror: true}
-  - {id: cy_deco_scrub_017, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 150, y_m: 39.7, mirror: true}
-  - {id: cy_deco_scrub_018, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 160.5, y_m: 39.7}
-  - {id: cy_deco_scrub_019, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 32.3, y_m: 40.2, mirror: true}
-  - {id: cy_deco_scrub_020, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 120.8, y_m: 44}
-  - {id: cy_deco_scrub_021, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 56.4, y_m: 47.4, mirror: true}
-  - {id: cy_deco_scrub_022, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 22.8, y_m: 47.5}
-  - {id: cy_deco_scrub_023, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 152.9, y_m: 51.6, mirror: true}
-  - {id: cy_deco_scrub_024, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 125.5, y_m: 54.2}
-  - {id: cy_deco_scrub_025, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 76.8, y_m: 60.1}
-  - {id: cy_deco_scrub_026, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 16, y_m: 60.6, mirror: true}
-  - {id: cy_deco_scrub_027, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 215.4, y_m: 61.4}
-  - {id: cy_deco_scrub_028, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 142.4, y_m: 68.4}
-  - {id: cy_deco_scrub_029, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 32.7, y_m: 70.3}
-  - {id: cy_deco_scrub_030, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 113.6, y_m: 77.7, mirror: true}
-  - {id: cy_deco_scrub_031, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 146.8, y_m: 78.5, mirror: true}
-  - {id: cy_deco_scrub_032, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 168.1, y_m: 80.1}
-  - {id: cy_deco_scrub_033, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 41.7, y_m: 82.7}
-  - {id: cy_deco_scrub_034, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 217.3, y_m: 82.7}
-  - {id: cy_deco_scrub_035, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 3, y_m: 83.9}
-  - {id: cy_deco_scrub_036, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 198.8, y_m: 84.5}
-  - {id: cy_deco_scrub_037, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 52.4, y_m: 87.8}
-  - {id: cy_deco_scrub_038, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 126.4, y_m: 88}
-  - {id: cy_deco_scrub_039, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 62.8, y_m: 93.6, mirror: true}
-  - {id: cy_deco_scrub_040, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 215.4, y_m: 94.3}
-  - {id: cy_deco_scrub_041, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 142.7, y_m: 99.3}
-  - {id: cy_deco_scrub_042, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 115.5, y_m: 102}
-  - {id: cy_deco_scrub_043, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 152.9, y_m: 106.3}
-  - {id: cy_deco_scrub_044, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 74.7, y_m: 113, mirror: true}
-  - {id: cy_deco_scrub_045, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 45, y_m: 120.3}
-  - {id: cy_deco_scrub_046, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 199.3, y_m: 124.9, mirror: true}
-  - {id: cy_deco_scrub_047, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 92.5, y_m: 128.1, mirror: true}
-  - {id: cy_deco_scrub_048, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 152.6, y_m: 128.4, mirror: true}
-  - {id: cy_deco_scrub_049, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 123.8, y_m: 129.2, mirror: true}
-  - {id: cy_deco_scrub_050, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 214.9, y_m: 135.7, mirror: true}
-  - {id: cy_deco_scrub_051, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 81.2, y_m: 136.8}
-  - {id: cy_deco_scrub_052, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 202.1, y_m: 136.8, mirror: true}
-  - {id: cy_deco_scrub_053, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 170.3, y_m: 137.5, mirror: true}
-  - {id: cy_deco_scrub_054, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 68, y_m: 138.6, mirror: true}
-  - {id: cy_deco_scrub_055, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 87.2, y_m: 147.2}
-  - {id: cy_deco_scrub_056, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 216.8, y_m: 152.8, mirror: true}
-  - {id: cy_deco_scrub_057, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 8.4, y_m: 156.3}
-  - {id: cy_deco_scrub_058, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 30.3, y_m: 162.3, mirror: true}
-  - {id: cy_deco_scrub_059, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 130.5, y_m: 166.9, mirror: true}
-  - {id: cy_deco_scrub_060, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 56.7, y_m: 170.7}
-  - {id: cy_deco_scrub_061, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 111.3, y_m: 176.8, mirror: true}
-  - {id: cy_deco_scrub_062, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 46.4, y_m: 179.4}
-  - {id: cy_deco_scrub_063, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 116.9, y_m: 179.9}
-  - {id: cy_deco_scrub_064, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 172.7, y_m: 180.6}
-  - {id: cy_deco_scrub_065, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 136, y_m: 181.1, mirror: true}
-  - {id: cy_deco_scrub_066, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 124.6, y_m: 183.3}
-  - {id: cy_deco_scrub_067, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 53, y_m: 198.7}
-  - {id: cy_deco_scrub_068, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 41.9, y_m: 206.8}
-  - {id: cy_deco_scrub_069, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 27.1, y_m: 208, mirror: true}
-  - {id: cy_deco_scrub_070, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 113.2, y_m: 209.8, mirror: true}
-  - {id: cy_deco_scrub_071, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 3, y_m: 214.7}
-  - {id: cy_deco_scrub_072, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 19.4, y_m: 216.5}
-  - {id: cy_deco_scrub_073, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 99.5, y_m: 216.8}
-  - {id: cy_deco_scrub_074, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 67.5, y_m: 217.7, mirror: true}
+  - {id: cy_deco_rockb_002, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 216.4, y_m: 4.2, mirror: true}
+  - {id: cy_deco_rockb_003, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 39.4, y_m: 6.8}
+  - {id: cy_deco_rockb_004, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 79.1, y_m: 10.7}
+  - {id: cy_deco_rockb_005, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 27.9, y_m: 14.5, mirror: true}
+  - {id: cy_deco_rockb_006, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 11.7, y_m: 16.8}
+  - {id: cy_deco_rockb_007, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 136.9, y_m: 16.8, mirror: true}
+  - {id: cy_deco_rockb_008, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 42.9, y_m: 17.3, mirror: true}
+  - {id: cy_deco_rockb_009, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 94.4, y_m: 18.8, mirror: true}
+  - {id: cy_deco_rockb_010, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 66.4, y_m: 21.7, mirror: true}
+  - {id: cy_deco_rockb_011, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 53.9, y_m: 23, mirror: true}
+  - {id: cy_deco_rockb_012, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 218, y_m: 23.6, mirror: true}
+  - {id: cy_deco_rockb_013, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 178.4, y_m: 26}
+  - {id: cy_deco_rockb_014, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 103.4, y_m: 28.3}
+  - {id: cy_deco_rockb_015, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 205.1, y_m: 29.3}
+  - {id: cy_deco_rockb_016, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 69.1, y_m: 32.6, mirror: true}
+  - {id: cy_deco_rockb_017, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 131.6, y_m: 35.7}
+  - {id: cy_deco_rockb_018, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 169.7, y_m: 40.7}
+  - {id: cy_deco_rockb_019, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 208.4, y_m: 40.7, mirror: true}
+  - {id: cy_deco_rockb_020, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 134.2, y_m: 42.8}
+  - {id: cy_deco_rockb_021, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 127.8, y_m: 45.7, mirror: true}
+  - {id: cy_deco_rockb_022, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 84.6, y_m: 47.5, mirror: true}
+  - {id: cy_deco_rockb_023, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 69, y_m: 48.3, mirror: true}
+  - {id: cy_deco_rockb_024, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 140.4, y_m: 48.4, mirror: true}
+  - {id: cy_deco_rockb_025, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 165, y_m: 51.4}
+  - {id: cy_deco_rockb_026, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 208.4, y_m: 52.1, mirror: true}
+  - {id: cy_deco_rockb_027, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 197.5, y_m: 58.7, mirror: true}
+  - {id: cy_deco_rockb_028, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 182.3, y_m: 61.8}
+  - {id: cy_deco_rockb_029, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 97.2, y_m: 68.6}
+  - {id: cy_deco_rockb_030, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 105.7, y_m: 70.1, mirror: true}
+  - {id: cy_deco_rockb_031, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 61.5, y_m: 71.8, mirror: true}
+  - {id: cy_deco_rockb_032, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 5.3, y_m: 72, mirror: true}
+  - {id: cy_deco_rockb_033, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 138.4, y_m: 85.9}
+  - {id: cy_deco_rockb_034, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 73.3, y_m: 90.1}
+  - {id: cy_deco_rockb_035, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 110.9, y_m: 91}
+  - {id: cy_deco_rockb_036, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 186.7, y_m: 91.2}
+  - {id: cy_deco_rockb_037, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 99.3, y_m: 91.4}
+  - {id: cy_deco_rockb_038, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 202.6, y_m: 95.2, mirror: true}
+  - {id: cy_deco_rockb_039, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 131.5, y_m: 98.9, mirror: true}
+  - {id: cy_deco_rockb_040, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 93.1, y_m: 103.7, mirror: true}
+  - {id: cy_deco_rockb_041, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 163.8, y_m: 111.6}
+  - {id: cy_deco_rockb_042, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 211.6, y_m: 112.6}
+  - {id: cy_deco_rockb_043, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 184.3, y_m: 114.2}
+  - {id: cy_deco_rockb_044, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 175.1, y_m: 117.5}
+  - {id: cy_deco_rockb_045, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 216.4, y_m: 123.3, mirror: true}
+  - {id: cy_deco_rockb_046, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 65.3, y_m: 124.8, mirror: true}
+  - {id: cy_deco_rockb_047, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 45.7, y_m: 133.1}
+  - {id: cy_deco_rockb_048, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 181.1, y_m: 133.1, mirror: true}
+  - {id: cy_deco_rockb_049, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 115.5, y_m: 137.7}
+  - {id: cy_deco_rockb_050, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 130.1, y_m: 138.8, mirror: true}
+  - {id: cy_deco_rockb_051, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 151.2, y_m: 139.6}
+  - {id: cy_deco_rockb_052, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 188.8, y_m: 141.9, mirror: true}
+  - {id: cy_deco_rockb_053, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 52.9, y_m: 142.9, mirror: true}
+  - {id: cy_deco_rockb_054, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 39.8, y_m: 143.5}
+  - {id: cy_deco_rockb_055, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 23.2, y_m: 146.6, mirror: true}
+  - {id: cy_deco_rockb_056, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 123.1, y_m: 150.2}
+  - {id: cy_deco_rockb_057, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 177.8, y_m: 150.7}
+  - {id: cy_deco_rockb_058, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 135.6, y_m: 153.3}
+  - {id: cy_deco_rockb_059, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 64, y_m: 153.4}
+  - {id: cy_deco_rockb_060, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 89, y_m: 158.6}
+  - {id: cy_deco_rockb_061, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 101, y_m: 160.8, mirror: true}
+  - {id: cy_deco_rockb_062, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 72.9, y_m: 161.2, mirror: true}
+  - {id: cy_deco_rockb_063, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 161.2, y_m: 162.6}
+  - {id: cy_deco_rockb_064, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 183.8, y_m: 178.6, mirror: true}
+  - {id: cy_deco_rockb_065, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 58.6, y_m: 189.2}
+  - {id: cy_deco_rockb_066, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 185.8, y_m: 192.1, mirror: true}
+  - {id: cy_deco_rockb_067, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 69.5, y_m: 200.5, mirror: true}
+  - {id: cy_deco_rockb_068, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 172.4, y_m: 201, mirror: true}
+  - {id: cy_deco_rockb_069, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 183.8, y_m: 203}
+  - {id: cy_deco_rockb_070, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 101.1, y_m: 210.4, mirror: true}
+  - {id: cy_deco_rockb_071, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 167.5, y_m: 211.6}
+  - {id: cy_deco_rockb_072, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 180.7, y_m: 215.8}
+  - {id: cy_deco_rockb_073, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 34.7, y_m: 216.1, mirror: true}
+  - {id: cy_deco_rockb_074, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 128.2, y_m: 217.6, mirror: true}
+  - {id: cy_deco_rockb_075, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 147.8, y_m: 217.6, mirror: true}
+  - {id: cy_deco_rockc_001, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 147.6, y_m: 3.6}
+  - {id: cy_deco_rockc_002, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 89.5, y_m: 3.8, mirror: true}
+  - {id: cy_deco_rockc_003, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 132.9, y_m: 6, mirror: true}
+  - {id: cy_deco_rockc_004, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 67.5, y_m: 8.2}
+  - {id: cy_deco_rockc_005, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 119.2, y_m: 8.2, mirror: true}
+  - {id: cy_deco_rockc_006, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 53.9, y_m: 11, mirror: true}
+  - {id: cy_deco_rockc_007, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 203.6, y_m: 11.1, mirror: true}
+  - {id: cy_deco_rockc_008, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 177.9, y_m: 12.8}
+  - {id: cy_deco_rockc_009, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 114, y_m: 21.8}
+  - {id: cy_deco_rockc_010, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 2.2, y_m: 23.6}
+  - {id: cy_deco_rockc_011, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 149.3, y_m: 25}
+  - {id: cy_deco_rockc_012, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 80.3, y_m: 28.1}
+  - {id: cy_deco_rockc_013, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 16, y_m: 29.3}
+  - {id: cy_deco_rockc_014, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 167.2, y_m: 29.7}
+  - {id: cy_deco_rockc_015, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 44.8, y_m: 32.1, mirror: true}
+  - {id: cy_deco_rockc_016, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 92.7, y_m: 34.5, mirror: true}
+  - {id: cy_deco_rockc_017, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 3.9, y_m: 35.7, mirror: true}
+  - {id: cy_deco_rockc_018, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 109.8, y_m: 37.9, mirror: true}
+  - {id: cy_deco_rockc_019, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 150, y_m: 39.7, mirror: true}
+  - {id: cy_deco_rockc_020, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 160.5, y_m: 39.7}
+  - {id: cy_deco_rockc_021, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 32.3, y_m: 40.2, mirror: true}
+  - {id: cy_deco_rockc_022, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 120.8, y_m: 44}
+  - {id: cy_deco_rockc_023, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 56.4, y_m: 47.4, mirror: true}
+  - {id: cy_deco_rockc_024, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 22.8, y_m: 47.5}
+  - {id: cy_deco_rockc_025, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 152.9, y_m: 51.6, mirror: true}
+  - {id: cy_deco_rockc_026, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 125.5, y_m: 54.2}
+  - {id: cy_deco_rockc_027, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 76.8, y_m: 60.1}
+  - {id: cy_deco_rockc_028, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 16, y_m: 60.6, mirror: true}
+  - {id: cy_deco_rockc_029, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 215.4, y_m: 61.4}
+  - {id: cy_deco_rockc_030, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 142.4, y_m: 68.4}
+  - {id: cy_deco_rockc_031, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 32.7, y_m: 70.3}
+  - {id: cy_deco_rockc_032, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 113.6, y_m: 77.7, mirror: true}
+  - {id: cy_deco_rockc_033, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 146.8, y_m: 78.5, mirror: true}
+  - {id: cy_deco_rockc_034, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 168.1, y_m: 80.1}
+  - {id: cy_deco_rockc_035, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 41.7, y_m: 82.7}
+  - {id: cy_deco_rockc_036, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 217.3, y_m: 82.7}
+  - {id: cy_deco_rockc_037, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 3, y_m: 83.9}
+  - {id: cy_deco_rockc_038, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 198.8, y_m: 84.5}
+  - {id: cy_deco_rockc_039, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 52.4, y_m: 87.8}
+  - {id: cy_deco_rockc_040, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 126.4, y_m: 88}
+  - {id: cy_deco_rockc_041, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 62.8, y_m: 93.6, mirror: true}
+  - {id: cy_deco_rockc_042, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 215.4, y_m: 94.3}
+  - {id: cy_deco_rockc_043, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 142.7, y_m: 99.3}
+  - {id: cy_deco_rockc_044, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 115.5, y_m: 102}
+  - {id: cy_deco_rockc_045, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 152.9, y_m: 106.3}
+  - {id: cy_deco_rockc_046, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 74.7, y_m: 113, mirror: true}
+  - {id: cy_deco_rockc_047, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 45, y_m: 120.3}
+  - {id: cy_deco_rockc_048, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 199.3, y_m: 124.9, mirror: true}
+  - {id: cy_deco_rockc_049, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 92.5, y_m: 128.1, mirror: true}
+  - {id: cy_deco_rockc_050, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 152.6, y_m: 128.4, mirror: true}
+  - {id: cy_deco_rockc_051, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 123.8, y_m: 129.2, mirror: true}
+  - {id: cy_deco_rockc_052, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 214.9, y_m: 135.7, mirror: true}
+  - {id: cy_deco_rockc_053, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 81.2, y_m: 136.8}
+  - {id: cy_deco_rockc_054, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 202.1, y_m: 136.8, mirror: true}
+  - {id: cy_deco_rockc_055, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 170.3, y_m: 137.5, mirror: true}
+  - {id: cy_deco_rockc_056, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 68, y_m: 138.6, mirror: true}
+  - {id: cy_deco_rockc_057, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 87.2, y_m: 147.2}
+  - {id: cy_deco_rockc_058, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 216.8, y_m: 152.8, mirror: true}
+  - {id: cy_deco_rockc_059, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 8.4, y_m: 156.3}
+  - {id: cy_deco_rockc_060, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 30.3, y_m: 162.3, mirror: true}
+  - {id: cy_deco_rockc_061, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 130.5, y_m: 166.9, mirror: true}
+  - {id: cy_deco_rockc_062, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 56.7, y_m: 170.7}
+  - {id: cy_deco_rockc_063, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 111.3, y_m: 176.8, mirror: true}
+  - {id: cy_deco_rockc_064, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 46.4, y_m: 179.4}
+  - {id: cy_deco_rockc_065, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 116.9, y_m: 179.9}
+  - {id: cy_deco_rockc_066, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 172.7, y_m: 180.6}
+  - {id: cy_deco_rockc_067, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 136, y_m: 181.1, mirror: true}
+  - {id: cy_deco_rockc_068, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 124.6, y_m: 183.3}
+  - {id: cy_deco_rockc_069, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 53, y_m: 198.7}
+  - {id: cy_deco_rockc_070, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 41.9, y_m: 206.8}
+  - {id: cy_deco_rockc_071, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 27.1, y_m: 208, mirror: true}
+  - {id: cy_deco_rockc_072, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 113.2, y_m: 209.8, mirror: true}
+  - {id: cy_deco_rockc_073, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 3, y_m: 214.7}
+  - {id: cy_deco_rockc_074, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 19.4, y_m: 216.5}
+  - {id: cy_deco_rockc_075, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 99.5, y_m: 216.8}
+  - {id: cy_deco_rockc_076, art_id: ENV_W01SET_ROCKA_LANDMARK_V001, x_m: 67.5, y_m: 217.7, mirror: true}
   # END tools/maps/w03_deco.py
