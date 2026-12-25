@@ -234,6 +234,15 @@ message DialogueChoose {
   string option_id = 3;
 }
 
+// 设置本角色的任务手动置顶顺序（P2-B13c，02_requirements/14 §3 表下“玩家可手动置顶”）：整份替换，
+// quest_ids 按玩家要的顺序列出（任务配置 ID，即 QuestTrack.quest_id；服务端换成该任务进行中的实例保存），
+// 空列表即取消全部手动置顶。条数不超过 HUD 置顶上限（QUEST-LIMITS-V1 hud_pin_max）；只能列本角色进行中、
+// 占任务栏的任务（世界事件不可置顶）；同一任务不能出现两次。不合法回 QUEST_PIN_INVALID，置顶顺序不变。
+// 任务完成或放弃后自动移出置顶。结果经 QuestTrackerUpdate 的 QuestTrack.pinned、tracked、track_order 下发。
+message QuestPinSet {
+  repeated string quest_ids = 1;
+}
+
 // 突破到下一境界节点（P2-B09 临时入口：修为圆满后在境界页直接突破）。
 message RealmBreakthrough {
   // 客户端看到的目标节点序号；与服务端“当前节点加 1”不一致时拒绝。

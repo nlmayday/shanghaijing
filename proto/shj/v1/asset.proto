@@ -19,6 +19,7 @@ import "shj/v1/asset_types.proto";
 import "shj/v1/common_types.proto";
 import "shj/v1/errors.proto";
 import "shj/v1/world_combat.proto";
+import "shj/v1/world_progress.proto";
 
 option go_package = "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1;pb";
 
@@ -72,6 +73,8 @@ message AssetCommand {
     TutorialSkip tutorial_skip = 36;
     // 写本角色的快捷栏布局（P2-B16，总指挥 2026-12-15）。
     HotbarWrite hotbar_write = 37;
+    // 设置本角色的任务手动置顶顺序（P2-B13c，总指挥 2026-12-25）。
+    QuestPinSet quest_pin_set = 38;
   }
 }
 
@@ -146,6 +149,17 @@ message AssetCommandResult {
   // 出售（operation = SHOP_SELL）因 BUYBACK_EVICT_UNCONFIRMED 被拒时的新预览（ISS-306③）：实际要挤掉的回购
   // 条数在 evict_count。客户端据此重新提示，玩家确认后用新的 request_id 重发 ShopSell。其他结果不带。
   ShopSellPreview sell_preview = 12;
+  // 接取任务（operation = QUEST_ACCEPT）因 QUEST_SLOT_FULL 被拒时的任务类别与该类上限（ISS-325②），客户端据此提示
+  // “支线任务已达上限（5）”。同一 request_id 重发或查询得到的原结果同样带它。其他结果不带。
+  QuestSlotFull quest_slot_full = 13;
+}
+
+// 同类任务同时进行已达上限（ISS-325②）。
+message QuestSlotFull {
+  // 任务类别；协议没有对应类别的任务类型（每周区域、悬赏、试炼等，QuestKind 尚未列出）为 UNSPECIFIED。
+  QuestKind kind = 1;
+  // 该类任务可同时进行的条数（QUEST-LIMITS-V1 cap.<类型>）。
+  uint32 cap = 2;
 }
 
 // 一件掉落的拾取结果。每件各自一个事务，结果取值与含义同 AssetResult。

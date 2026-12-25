@@ -253,6 +253,11 @@ message QuestTrack {
   // 是否在追踪列表里（数据层最多 8 条，HUD 默认展开 3 条，DEC-2026-156①）与追踪顺序。
   bool tracked = 6;
   uint32 track_order = 7;
+  // 玩家手动置顶（P2-B13c，AssetCommand.quest_pin_set）。排序（ISS-326）：手动置顶的按玩家顺序在最前，其后引导、
+  // 主线，其余按接取顺序（ISS-325①），track_order 即此顺序的名次，前 hud_pin_max 名 tracked。主线始终占一个
+  // HUD 位置：手动置顶占满 hud_pin_max 时，最后一条手动置顶让位给主线（pinned 仍为 true、tracked 为 false），
+  // 主线结束后回到 HUD。
+  bool pinned = 8;
 }
 
 // 服务端 → 客户端（WorldTickUpdate.events）：只发给本人。任务接取、目标进度变化、可提交、完成、

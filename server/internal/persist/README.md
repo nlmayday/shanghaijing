@@ -292,7 +292,8 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 | 00044 | `00044_map_discoveries.sql` | `map_discoveries`（角色进过的地图，回填存档地图与已激活界碑所在地图） | B 线（总指挥 2026-12-25，ISS-321） | 已落地（§8.15） |
 | 00045 | `00045_map_discoveries_backfill.sql` | `map_discoveries` 第二次回填（默认已发现的出生图与主城；到达记录、位置事务、击杀结算能证明进过的地图） | B 线（总指挥 2026-12-25，ISS-321 补充裁决） | 已落地（§8.15） |
 | 00046 | `00046_tutorial_progress.sql` | `tutorial_progress`；两张请求结果表的 `operation` 加 `TUTORIAL_GRANT` | P2-B15 | 已落地（§8.10.16） |
-| 00047 | `00047_character_skill_loadouts.sql` | `character_skill_loadouts` | B 线代 P2-A09 | 草案 §8.10.7 |
+| 00047 | `00047_quest_pins.sql` | `quest_pins`（任务手动置顶顺序）；两张请求结果表的 `operation` 加 `QUEST_PIN_SET` | P2-B13c | 已落地（§8.10.19） |
+| 00048 | `00048_character_skill_loadouts.sql` | `character_skill_loadouts` | B 线代 P2-A09 | 草案 §8.10.7 |
 
 编号连续是检查脚本的硬要求（§1）。00014 起的号是按任务依赖排的建议顺序：B 线某个任务先于排在它前面的任务合入时，取当时下一个空号，并在本表把后面的号顺延，不留空号；表名与归属任务不变。
 
@@ -336,6 +337,8 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 
 顺延记录（P2-B15）：`tutorial_progress` 先于 `character_skill_loadouts` 合入，落地为 00046（同一迁移放宽两张请求结果表的 `operation`，加 `TUTORIAL_GRANT`）；`character_skill_loadouts` 改排 00047。
 
+顺延记录（P2-B13c）：`quest_pins` 先于 `character_skill_loadouts` 合入，落地为 00047（同一迁移放宽两张请求结果表的 `operation`，加 `QUEST_PIN_SET`）；`character_skill_loadouts` 改排 00048。
+
 ### 8.3 `accounts.is_test`（00007）
 
 | 列 | 类型与约束 | 说明 |
@@ -353,7 +356,7 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 | `character_id` | `bigint NOT NULL REFERENCES characters` | 发起命令的角色 |
 | `request_id` | `text NOT NULL`，非空且不超过 128 字符 | 客户端请求 ID |
 | `sub_key` | `text NOT NULL DEFAULT ''` | 拾取逐件结果用掉落 ID（`PickupRequest.drop_ids` 每件一个事务，DEC-2026-160②）；其他命令为空串 |
-| `operation` | `text NOT NULL`，`CHECK IN` `AssetOperation` 全部值（00008 建时 28 个；00018 加服务端内部命令 `GM_GRANT`，P2-S06；00022 加服务端内部命令 `ITEM_USE_REFUND`，ISS-275①；00036 加服务端内部命令 `STARTER_GRANT`，ISS-305①；00039 加快捷栏布局 `HOTBAR_WRITE`，P2-B16） | |
+| `operation` | `text NOT NULL`，`CHECK IN` `AssetOperation` 全部值（00008 建时 28 个；00018 加服务端内部命令 `GM_GRANT`，P2-S06；00022 加服务端内部命令 `ITEM_USE_REFUND`，ISS-275①；00036 加服务端内部命令 `STARTER_GRANT`，ISS-305①；00039 加快捷栏布局 `HOTBAR_WRITE`，P2-B16；00046 加服务端内部命令 `TUTORIAL_GRANT`，P2-B15；00047 加任务置顶 `QUEST_PIN_SET`，P2-B13c） | |
 | `request_hash` | `text NOT NULL` | 请求内容哈希：同一 `request_id` 内容不同回 `REQUEST_ID_REUSED` |
 | `status` | `text NOT NULL`，`CHECK IN ('SUCCESS','REJECTED','FAILED_FINAL')` | 只存最终结果。`FAILED_RETRYABLE` 只在未提交时返回、`UNKNOWN` 是调用方不知道，**两者都不落库**（约束挡住） |
 | `error_code` | `text NULL`，`CHECK ((status = 'SUCCESS') = (error_code IS NULL))` | `ErrorCode` 名 |
@@ -626,6 +629,10 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 
 `character_hotbars`（总指挥 2026-12-15 合同变更）：主键 `character_id`、`version bigint > 0`（`HotbarView.version`）、`schema_version integer > 0`、`slots jsonb` 数组（`{bar, slot, skill_id | item_template_id}`，只列有内容的格子）、`updated_at`。栏数、每栏格数、ID 合法性由服务端按 `ux/hotbar`、`skill/skills`、`item/item_templates` 校验，不写进 CHECK。
 
+#### 8.10.19 `quest_pins`（P2-B13c）
+
+已落地（00047，总指挥 2026-12-25 合同变更，无草案）。任务手动置顶顺序，一个角色一行：主键 `character_id`（外键到 `characters`，`ON DELETE RESTRICT`）；`quest_instance_ids bigint[] NOT NULL`（按玩家顺序的任务实例 ID；约束 `quest_pins_ids_ck`：一维、无空值、无重复，重复判定用 `shj_int8_array_distinct`；空数组即没有手动置顶）；`version bigint >= 1`（计入任务日志版本 `questdb.LogVersion`）；`updated_at`。条数上限（`QUEST-LIMITS-V1 hud_pin_max`）与“只能是本角色进行中、占任务栏的任务”由 `domain/quest` 校验，不写进 CHECK。完成或放弃的实例读时略过，下次设置时随整份替换去掉。守卫 `shj_quest_pins_guard`：不许删除、角色不许改、每次更新 `version` 上升，违反一律 `restrict_violation`。SQL 在 `persist/questdb`（`Pins`、`SetPins`）。
+
 ### 8.11 唯一约束汇总
 
 | 规则 | 约束 | 已落地 |
@@ -648,6 +655,7 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 | 同一任务一个进行中实例 | `quest_instances` 部分唯一 `quest_instances_live_uq` | 是（00040） |
 | 同一根事件对同一目标计一次 | `quest_progress_events` 主键 | 是（00041） |
 | 同一奖励一份资格 | `reward_entitlements (character_id, source_type, source_id, reward_key)` | 是（00043） |
+| 一个角色一份任务置顶顺序，顺序里同一实例只出现一次 | `quest_pins` 主键、`quest_pins_ids_ck` | 是（00047） |
 | 一个角色一条教学一行；教学交付只一次 | `tutorial_progress` 主键 `(character_id, tutorial_id)`；`grant_request_id` 写入后守卫不许改 | 是（00046） |
 | 回收期中的角色占原槽位 | `characters_held_slot_uq (account_id, slot) WHERE lifecycle IN ('ACTIVE','PENDING_DELETE')` | 是（00039） |
 | 一个角色一条进行中的删除；一次删除、一次恢复各一个请求 | `character_deletions_pending_uq`、`(account_id, request_id)`、`character_deletions_restore_uq` | 是（00039） |

@@ -2,6 +2,8 @@
 # 键 cap.<类型小写> 对应 quests.type；世界事件不占任务栏，没有上限键。
 # 14§3 表“同时追踪”一栏：入门教学 1、修行主线 1（章节链）、区域支线 5、每周可重复区域任务 1（不占支线位）、
 # 自由悬赏 3、境界试炼 1、宗门委托 2、游侠委托 2、追捕悬赏 1；表下说明：HUD 置顶 8、地图导航 3。
+# hud_pin_priority_type_ids：任务栏自动排序时排在前面的任务类型，按列出顺序，其后按接取顺序（ISS-325①，
+# 总指挥 2026-12-25：引导、主线优先）；玩家手动置顶的排在它们之前（ISS-326，P2-B13c）。只能列有 cap 的类型。
 param_set: QUEST-LIMITS-V1
 sources: [02_requirements/14§3]
 meta:
@@ -29,3 +31,4 @@ params:
   cap.manhunt: {type: _count, value: 1}
   hud_pin_max: {type: _count, value: 8}
   map_nav_max: {type: _count, value: 3}
+  hud_pin_priority_type_ids: {type: _ids, value: [TUTORIAL, MAIN]}

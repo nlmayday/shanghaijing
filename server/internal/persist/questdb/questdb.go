@@ -1,5 +1,6 @@
 // Package questdb is the SQL of quests (P2-B13): quest_instances (00040),
-// quest_objective_progress and quest_progress_events (00041). The state
+// quest_objective_progress and quest_progress_events (00041), the manual
+// pin order quest_pins (00047, P2-B13c). The state
 // machine, the objective matching and the events live in domain/quest;
 // this package only reads and writes, inside a transaction its caller owns
 // (or on a pool for the plain reads).
@@ -283,12 +284,12 @@ func Touch(ctx context.Context, q Querier, id int64, now time.Time) error {
 }
 
 // LogVersion is the character's quest log version: the sum of every
-// instance's version. Rows are never deleted and versions only rise, so
-// any committed change raises it.
+// instance's version plus the pin order's (quest_pins, P2-B13c). Rows are
+// never deleted and versions only rise, so any committed change raises it.
 func LogVersion(ctx context.Context, q Querier, character int64) (int64, error) {
 	var v int64
-	if err := q.QueryRow(ctx, `SELECT COALESCE(sum(version), 0) FROM quest_instances WHERE character_id = $1`,
-		character).Scan(&v); err != nil {
+	if err := q.QueryRow(ctx, `SELECT COALESCE((SELECT sum(version) FROM quest_instances WHERE character_id = $1), 0)
+		+ COALESCE((SELECT version FROM quest_pins WHERE character_id = $1), 0)`, character).Scan(&v); err != nil {
 		return 0, fmt.Errorf("questdb: log version of %d: %w", character, err)
 	}
 	return v, nil
@@ -333,4 +334,37 @@ func Owner(ctx context.Context, q Querier, character int64) (int64, bool, error)
 		return 0, false, fmt.Errorf("questdb: owner of %d: %w", character, err)
 	}
 	return acct, test, nil
+}
+
+// Pins reads the character's manual pin order (quest instance IDs,
+// quest_pins 00047, P2-B13c; empty without a row). lock takes the row lock.
+func Pins(ctx context.Context, q Querier, character int64, lock bool) ([]int64, error) {
+	sql := `SELECT quest_instance_ids FROM quest_pins WHERE character_id = $1`
+	if lock {
+		sql += ` FOR UPDATE`
+	}
+	var ids []int64
+	err := q.QueryRow(ctx, sql, character).Scan(&ids)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("questdb: pins of %d: %w", character, err)
+	}
+	return ids, nil
+}
+
+// SetPins replaces the character's manual pin order; the row's version
+// rises on every write.
+func SetPins(ctx context.Context, q Querier, character int64, ids []int64, now time.Time) error {
+	if ids == nil {
+		ids = []int64{}
+	}
+	if _, err := q.Exec(ctx, `INSERT INTO quest_pins (character_id, quest_instance_ids, version, updated_at)
+		VALUES ($1, $2, 1, $3) ON CONFLICT (character_id) DO UPDATE SET
+		quest_instance_ids = EXCLUDED.quest_instance_ids, version = quest_pins.version + 1,
+		updated_at = EXCLUDED.updated_at`, character, ids, now); err != nil {
+		return fmt.Errorf("questdb: set pins of %d: %w", character, err)
+	}
+	return nil
 }

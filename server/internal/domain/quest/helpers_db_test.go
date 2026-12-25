@@ -181,6 +181,25 @@ func (v *env) run(t *testing.T, c int64, body *pb.AssetCommand) *pb.AssetCommand
 	return v.e.Execute(context.Background(), cmd).Result
 }
 
+// reply sends an asset command for c and returns the executor's reply
+// (Replayed tells a stored result from a new execution).
+func (v *env) reply(t *testing.T, c int64, body *pb.AssetCommand) tx.Reply {
+	t.Helper()
+	cmd, err := tx.FromProto(tx.ScopeCharacter, c, acct, body, v.clk.Now(), 1)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cmd.NPC = v.npc
+	return v.e.Execute(context.Background(), cmd)
+}
+
+// pin sends QUEST_PIN_SET for c with the quests in order (P2-B13c).
+func (v *env) pin(t *testing.T, c int64, req string, questIDs ...string) *pb.AssetCommandResult {
+	t.Helper()
+	return v.run(t, c, &pb.AssetCommand{RequestId: req, Operation: pb.AssetOperation_ASSET_OPERATION_QUEST_PIN_SET,
+		Body: &pb.AssetCommand_QuestPinSet{QuestPinSet: &pb.QuestPinSet{QuestIds: questIDs}}})
+}
+
 func (v *env) accept(t *testing.T, c int64, req, questID string) *pb.AssetCommandResult {
 	t.Helper()
 	return v.run(t, c, &pb.AssetCommand{RequestId: req, Operation: pb.AssetOperation_ASSET_OPERATION_QUEST_ACCEPT,

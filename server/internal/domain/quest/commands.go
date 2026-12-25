@@ -37,7 +37,8 @@ type Deps struct {
 	Rewards RewardSnapshots
 }
 
-// Register adds QUEST_ACCEPT, QUEST_ABANDON and DIALOGUE_CHOOSE to reg.
+// Register adds QUEST_ACCEPT, QUEST_ABANDON, DIALOGUE_CHOOSE and
+// QUEST_PIN_SET to reg.
 // Each runs in the executor's transaction under the character lock, so
 // two commands of one character never interleave (concurrent accepts of
 // one quest: one succeeds, the other is QUEST_NOT_AVAILABLE; the live
@@ -56,7 +57,8 @@ func Register(reg *tx.Registry, d Deps) error {
 	for _, x := range []tx.Handler{
 		{Operation: pb.AssetOperation_ASSET_OPERATION_QUEST_ACCEPT, Run: h.accept,
 			Events: []string{EventAccepted, EventProgressed, EventCompleted},
-			Codes:  []pb.ErrorCode{pb.ErrorCode_ERROR_CODE_QUEST_NOT_AVAILABLE}},
+			Codes: []pb.ErrorCode{pb.ErrorCode_ERROR_CODE_QUEST_NOT_AVAILABLE,
+				pb.ErrorCode_ERROR_CODE_QUEST_SLOT_FULL}},
 		{Operation: pb.AssetOperation_ASSET_OPERATION_QUEST_ABANDON, Run: h.abandon,
 			Events: []string{EventAbandoned},
 			Codes: []pb.ErrorCode{pb.ErrorCode_ERROR_CODE_QUEST_NOT_ACTIVE,
@@ -64,6 +66,9 @@ func Register(reg *tx.Registry, d Deps) error {
 		{Operation: pb.AssetOperation_ASSET_OPERATION_DIALOGUE_CHOOSE, Run: h.choose,
 			Events: []string{EventProgressed, EventCompleted},
 			Codes:  []pb.ErrorCode{pb.ErrorCode_ERROR_CODE_QUEST_DIALOGUE_INVALID}},
+		// P2-B13c: the pin order moves no asset and has no event in the catalogue.
+		{Operation: pb.AssetOperation_ASSET_OPERATION_QUEST_PIN_SET, Run: h.pinSet, NoEvents: true,
+			Codes: []pb.ErrorCode{pb.ErrorCode_ERROR_CODE_QUEST_PIN_INVALID}},
 	} {
 		x.Scope, x.Locks = tx.ScopeCharacter, lock
 		if err := reg.Register(x); err != nil {
@@ -95,10 +100,12 @@ func (h handlers) accept(ctx context.Context, w *tx.Work) (tx.Outcome, error) {
 	if !CanMove(st, Active) {
 		return tx.Reject(pb.ErrorCode_ERROR_CODE_QUEST_NOT_AVAILABLE), nil
 	}
-	if full, err := h.atCap(ctx, w, q); err != nil {
+	if limit, full, err := h.atCap(ctx, w, q); err != nil {
 		return tx.Outcome{}, err
 	} else if full {
-		return tx.Reject(pb.ErrorCode_ERROR_CODE_QUEST_NOT_AVAILABLE), nil
+		out := tx.Reject(pb.ErrorCode_ERROR_CODE_QUEST_SLOT_FULL)
+		out.QuestSlotFull = &pb.QuestSlotFull{Kind: kindProto(q.Type), Cap: uint32(limit)}
+		return out, nil
 	}
 	in, err := h.insert(ctx, w, q)
 	if errors.Is(err, questdb.ErrLive) {
@@ -120,15 +127,15 @@ func (h handlers) accept(ctx context.Context, w *tx.Work) (tx.Outcome, error) {
 
 // atCap reports whether the character already has as many quests of the
 // type in progress as 14 §3 allows (a COMPLETABLE one holds its place
-// until it is submitted).
-func (h handlers) atCap(ctx context.Context, w *tx.Work, q Quest) (bool, error) {
+// until it is submitted), with the type's cap.
+func (h handlers) atCap(ctx context.Context, w *tx.Work, q Quest) (int, bool, error) {
 	limit, ok := h.d.Rules.AcceptCap(q.Type)
 	if !ok {
-		return false, nil
+		return 0, false, nil
 	}
 	live, err := questdb.Live(ctx, w.Tx, w.Cmd.Actor, true)
 	if err != nil {
-		return false, err
+		return 0, false, err
 	}
 	n := 0
 	for _, in := range live {
@@ -136,7 +143,7 @@ func (h handlers) atCap(ctx context.Context, w *tx.Work, q Quest) (bool, error) 
 			n++
 		}
 	}
-	return n >= limit, nil
+	return limit, n >= limit, nil
 }
 
 // insert writes the instance and its frozen objectives.

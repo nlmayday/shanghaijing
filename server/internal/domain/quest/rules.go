@@ -27,6 +27,9 @@ const (
 	capPrefix = "cap."
 	keyHUDPin = "hud_pin_max"
 	keyMapNav = "map_nav_max"
+	// keyPinPriority lists the quest types the quest bar places first, in
+	// this order, ahead of the acceptance order (ISS-325①).
+	keyPinPriority = "hud_pin_priority_type_ids"
 )
 
 // questTypes are the quest types of the schema (quests.type, 14 §3).
@@ -120,9 +123,10 @@ type Rules struct {
 // limits are the bound caps of 14 §3. A type without a cap (world events,
 // which take no place on the quest bar) is unlimited and not pinned.
 type limits struct {
-	accept map[string]int
-	hudPin int
-	mapNav int
+	accept   map[string]int
+	hudPin   int
+	mapNav   int
+	priority []string
 }
 
 type dialogue struct {
@@ -205,15 +209,21 @@ func (r Rules) checkGraph() error {
 	return nil
 }
 
-// bindLimits reads the limits parameter set; every value is a whole
-// number of at least one, every "cap." key names a quest type.
+// bindLimits reads the limits parameter set; every count is a whole
+// number of at least one, every "cap." key names a quest type, and the
+// pin priority names quest types on the quest bar, each once.
 func bindLimits(src Source) (limits, error) {
 	ps, ok := src.ParamSet(LimitsParamSet)
 	if !ok {
 		return limits{}, fmt.Errorf("quest: parameter set %s is not configured", LimitsParamSet)
 	}
 	l := limits{accept: map[string]int{}}
+	var priority any
 	for k, p := range ps.Params {
+		if k == keyPinPriority {
+			priority = p.Value
+			continue
+		}
 		n, ok := wholeNumber(p.Value)
 		if !ok || n < 1 {
 			return limits{}, fmt.Errorf("quest: %s: %s = %v, want a whole number of at least 1", LimitsParamSet, k, p.Value)
@@ -229,10 +239,31 @@ func bindLimits(src Source) (limits, error) {
 			return limits{}, fmt.Errorf("quest: %s: unknown key %q", LimitsParamSet, k)
 		}
 	}
-	if l.hudPin == 0 || l.mapNav == 0 {
-		return limits{}, fmt.Errorf("quest: %s needs %s and %s", LimitsParamSet, keyHUDPin, keyMapNav)
+	if l.hudPin == 0 || l.mapNav == 0 || priority == nil {
+		return limits{}, fmt.Errorf("quest: %s needs %s, %s and %s", LimitsParamSet, keyHUDPin, keyMapNav, keyPinPriority)
 	}
-	return l, nil
+	var err error
+	l.priority, err = bindPriority(priority, l.accept)
+	return l, err
+}
+
+// bindPriority reads the pin priority: quest types with a cap (only they
+// take a place on the quest bar), each at most once.
+func bindPriority(v any, caps map[string]int) ([]string, error) {
+	list, ok := v.([]any)
+	if !ok {
+		return nil, fmt.Errorf("quest: %s: %s = %v, want a list of quest types", LimitsParamSet, keyPinPriority, v)
+	}
+	out := make([]string, 0, len(list))
+	for _, x := range list {
+		t, _ := x.(string)
+		if _, onBar := caps[t]; !onBar || slices.Contains(out, t) {
+			return nil, fmt.Errorf("quest: %s: %s entry %v is not a quest type on the quest bar, or repeats",
+				LimitsParamSet, keyPinPriority, x)
+		}
+		out = append(out, t)
+	}
+	return out, nil
 }
 
 func wholeNumber(v any) (int64, bool) {
@@ -258,6 +289,10 @@ func (r Rules) AcceptCap(questType string) (int, bool) {
 
 // HUDPinMax is the most quests the quest bar pins (14 §3).
 func (r Rules) HUDPinMax() int { return r.limits.hudPin }
+
+// PinPriority lists the quest types the quest bar places first, in
+// order, ahead of the acceptance order (ISS-325①).
+func (r Rules) PinPriority() []string { return slices.Clone(r.limits.priority) }
 
 // MapNavMax is the most navigation targets the map shows (14 §3). No
 // server behaviour consumes it yet (the client reads it later).

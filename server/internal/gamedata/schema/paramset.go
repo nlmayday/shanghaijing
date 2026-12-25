@@ -23,7 +23,8 @@ var paramDefs = map[string]bool{
 	"ms": true, "ttl": true, "s": true, "h": true, "d": true, "min": true, "m": true, "mm_s": true,
 	"bps": true, "weight": true, "count": true, "amount": true, "fp": true, "ratio_fp": true, "key": true,
 	"per_s": true, "hz": true, "bytes": true, // DEC-2026-107
-	"id": true, // stable object reference (_id), ISS-154
+	"id":       true, // stable object reference (_id), ISS-154
+	"code_ids": true, // list of machine codes (_ids), QUEST-LIMITS-V1 hud_pin_priority_type_ids (ISS-325①)
 }
 
 // ParamSetSchema is the schema of one parameter set,

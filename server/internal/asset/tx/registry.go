@@ -162,6 +162,10 @@ type Outcome struct {
 	// SellPreview is the fresh sale preview a SHOP_SELL refused with
 	// BUYBACK_EVICT_UNCONFIRMED answers with (ISS-306③).
 	SellPreview *pb.ShopSellPreview
+	// QuestSlotFull is the quest kind and cap a QUEST_ACCEPT refused with
+	// QUEST_SLOT_FULL answers with (ISS-325②). Like every result field it
+	// is in the stored result, so a resend replays it.
+	QuestSlotFull *pb.QuestSlotFull
 }
 
 // Success is a committed outcome with the views it changed.

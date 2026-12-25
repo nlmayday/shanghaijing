@@ -349,6 +349,12 @@ enum ErrorCode {
   ERROR_CODE_QUEST_TUTORIAL_SKIP_NOT_ALLOWED = 2204;
   // 该任务不可放弃（主线，14 §3、P2-B13）。资产：不变。
   ERROR_CODE_QUEST_ABANDON_NOT_ALLOWED = 2205;
+  // 该类任务同时进行的数量已达上限（14 §3“同时追踪”一栏，ISS-325②）：放弃或完成同类任务后可再接。
+  // 结果的 AssetCommandResult.quest_slot_full 给出任务类别与上限。资产：不变。
+  ERROR_CODE_QUEST_SLOT_FULL = 2206;
+  // 置顶顺序不合法（P2-B13c）：条数超过 HUD 置顶上限、同一任务出现两次、任务不是本角色进行中的任务，
+  // 或任务类型不占任务栏（世界事件）。置顶顺序不变。资产：不变。
+  ERROR_CODE_QUEST_PIN_INVALID = 2207;
   // 修为未达突破所需。资产：不变。
   ERROR_CODE_REALM_CULTIVATION_INSUFFICIENT = 2220;
   // 临时突破入口在当前环境关闭（P2-B09 开关）。资产：不变。

@@ -34,6 +34,7 @@ E shj.v1.AssetOperation 30 ASSET_OPERATION_ITEM_USE_REFUND
 E shj.v1.AssetOperation 31 ASSET_OPERATION_STARTER_GRANT
 E shj.v1.AssetOperation 32 ASSET_OPERATION_HOTBAR_WRITE
 E shj.v1.AssetOperation 33 ASSET_OPERATION_TUTORIAL_GRANT
+E shj.v1.AssetOperation 34 ASSET_OPERATION_QUEST_PIN_SET
 E shj.v1.AssetOperation 4 ASSET_OPERATION_STACK_MERGE
 E shj.v1.AssetOperation 5 ASSET_OPERATION_CONTAINER_SORT
 E shj.v1.AssetOperation 6 ASSET_OPERATION_ITEM_LOCK
@@ -328,6 +329,8 @@ E shj.v1.ErrorCode 2202 ERROR_CODE_QUEST_NOT_COMPLETABLE
 E shj.v1.ErrorCode 2203 ERROR_CODE_QUEST_DIALOGUE_INVALID
 E shj.v1.ErrorCode 2204 ERROR_CODE_QUEST_TUTORIAL_SKIP_NOT_ALLOWED
 E shj.v1.ErrorCode 2205 ERROR_CODE_QUEST_ABANDON_NOT_ALLOWED
+E shj.v1.ErrorCode 2206 ERROR_CODE_QUEST_SLOT_FULL
+E shj.v1.ErrorCode 2207 ERROR_CODE_QUEST_PIN_INVALID
 E shj.v1.ErrorCode 2220 ERROR_CODE_REALM_CULTIVATION_INSUFFICIENT
 E shj.v1.ErrorCode 2221 ERROR_CODE_REALM_BREAKTHROUGH_DISABLED
 E shj.v1.ErrorCode 2222 ERROR_CODE_REALM_MANUAL_LOCKED
@@ -701,6 +704,7 @@ F shj.v1.AssetCommand 34 skill_loadout_set optional shj.v1.SkillLoadoutSet body
 F shj.v1.AssetCommand 35 settings_write optional shj.v1.SettingsWrite body
 F shj.v1.AssetCommand 36 tutorial_skip optional shj.v1.TutorialSkip body
 F shj.v1.AssetCommand 37 hotbar_write optional shj.v1.HotbarWrite body
+F shj.v1.AssetCommand 38 quest_pin_set optional shj.v1.QuestPinSet body
 F shj.v1.AssetCommand 4 expected_versions repeated shj.v1.ExpectedVersion -
 F shj.v1.AssetCommand 5 config_hash_seen optional string -
 F shj.v1.AssetCommand 6 client_build optional string -
@@ -708,6 +712,7 @@ F shj.v1.AssetCommandResult 1 request_id optional string -
 F shj.v1.AssetCommandResult 10 pickups repeated shj.v1.PickupItemResult -
 F shj.v1.AssetCommandResult 11 costs repeated shj.v1.RewardGrant -
 F shj.v1.AssetCommandResult 12 sell_preview optional shj.v1.ShopSellPreview -
+F shj.v1.AssetCommandResult 13 quest_slot_full optional shj.v1.QuestSlotFull -
 F shj.v1.AssetCommandResult 2 operation optional shj.v1.AssetOperation -
 F shj.v1.AssetCommandResult 3 result optional shj.v1.AssetResult -
 F shj.v1.AssetCommandResult 4 error_code optional shj.v1.ErrorCode -
@@ -1817,6 +1822,9 @@ F shj.v1.QuestObjective 5 done optional bool -
 F shj.v1.QuestObjective 6 target_map_id optional string -
 F shj.v1.QuestObjective 7 target_position optional shj.v1.Vec2 -
 F shj.v1.QuestObjective 8 dialogue optional shj.v1.DialogueView -
+F shj.v1.QuestPinSet 1 quest_ids repeated string -
+F shj.v1.QuestSlotFull 1 kind optional shj.v1.QuestKind -
+F shj.v1.QuestSlotFull 2 cap optional uint32 -
 F shj.v1.QuestSubmit 1 quest_id optional string -
 F shj.v1.QuestSubmit 2 npc_entity_id optional uint64 -
 F shj.v1.QuestSubmit 3 reward_option_id optional string -
@@ -1827,6 +1835,7 @@ F shj.v1.QuestTrack 4 title_key optional string -
 F shj.v1.QuestTrack 5 objectives repeated shj.v1.QuestObjective -
 F shj.v1.QuestTrack 6 tracked optional bool -
 F shj.v1.QuestTrack 7 track_order optional uint32 -
+F shj.v1.QuestTrack 8 pinned optional bool -
 F shj.v1.QuestTrackerUpdate 1 upserts repeated shj.v1.QuestTrack -
 F shj.v1.QuestTrackerUpdate 2 removed_quest_ids repeated string -
 F shj.v1.RealmBreakthrough 1 target_node optional uint32 -
@@ -2735,6 +2744,8 @@ T shj.v1.QuestAbandon asset_commands.proto
 T shj.v1.QuestAccept asset_commands.proto
 T shj.v1.QuestKind world_progress.proto
 T shj.v1.QuestObjective world_progress.proto
+T shj.v1.QuestPinSet asset_commands.proto
+T shj.v1.QuestSlotFull asset.proto
 T shj.v1.QuestState world_progress.proto
 T shj.v1.QuestSubmit asset_commands.proto
 T shj.v1.QuestTrack world_progress.proto

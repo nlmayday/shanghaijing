@@ -567,6 +567,14 @@
         "number": 2205
       },
       {
+        "name": "ERROR_CODE_QUEST_SLOT_FULL",
+        "number": 2206
+      },
+      {
+        "name": "ERROR_CODE_QUEST_PIN_INVALID",
+        "number": 2207
+      },
+      {
         "name": "ERROR_CODE_REALM_CULTIVATION_INSUFFICIENT",
         "number": 2220
       },
@@ -2277,6 +2285,20 @@
       "type": "shj.v1.ErrorReply",
       "json": {
         "code": "ERROR_CODE_QUEST_ABANDON_NOT_ALLOWED"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_QUEST_SLOT_FULL",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_QUEST_SLOT_FULL"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_QUEST_PIN_INVALID",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_QUEST_PIN_INVALID"
       }
     },
     {

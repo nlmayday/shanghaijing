@@ -20,7 +20,11 @@ func (s source) ParamSet(id string) (gamedata.ParamSet, bool) {
 	}
 	ps := gamedata.ParamSet{ID: id, Params: map[string]gamedata.Param{}}
 	for k, v := range rows[0] {
-		ps.Params[k] = gamedata.Param{Type: "_count", Value: v}
+		typ := "_count"
+		if _, list := v.([]any); list {
+			typ = "_ids"
+		}
+		ps.Params[k] = gamedata.Param{Type: typ, Value: v}
 	}
 	return ps, true
 }
@@ -29,7 +33,8 @@ func (s source) ParamSet(id string) (gamedata.ParamSet, bool) {
 func limits() map[string]any {
 	return map[string]any{"cap.tutorial": int64(1), "cap.main": int64(1), "cap.side": int64(5),
 		"cap.weekly_region": int64(1), "cap.bounty": int64(3), "cap.trial": int64(1), "cap.guild": int64(2),
-		"cap.ranger": int64(2), "cap.manhunt": int64(1), "hud_pin_max": int64(8), "map_nav_max": int64(3)}
+		"cap.ranger": int64(2), "cap.manhunt": int64(1), "hud_pin_max": int64(8), "map_nav_max": int64(3),
+		"hud_pin_priority_type_ids": anys("TUTORIAL", "MAIN")}
 }
 
 // source is a configuration with only the quest tables.
@@ -252,6 +257,10 @@ func TestBindRulesReadsTheLimits(t *testing.T) {
 	if r.HUDPinMax() != 8 || r.MapNavMax() != 3 {
 		t.Errorf("hud %d nav %d, want 8 and 3", r.HUDPinMax(), r.MapNavMax())
 	}
+	// ISS-325①: tutorial, then main, ahead of the acceptance order.
+	if got := r.PinPriority(); strings.Join(got, ",") != "TUTORIAL,MAIN" {
+		t.Errorf("pin priority %v, want TUTORIAL,MAIN", got)
+	}
 }
 
 func TestBindRulesRejectsBrokenLimits(t *testing.T) {
@@ -264,6 +273,14 @@ func TestBindRulesRejectsBrokenLimits(t *testing.T) {
 		"stray key":    func(m map[string]any) { m["other"] = int64(1) },
 		"not a number": func(m map[string]any) { m["cap.side"] = "five" },
 		"fractional":   func(m map[string]any) { m["cap.side"] = 1.5 },
+		// ISS-325①: the automatic pin priority names quest types on the quest bar, each once.
+		"no pin priority":       func(m map[string]any) { delete(m, "hud_pin_priority_type_ids") },
+		"priority not a list":   func(m map[string]any) { m["hud_pin_priority_type_ids"] = int64(1) },
+		"priority unknown type": func(m map[string]any) { m["hud_pin_priority_type_ids"] = anys("DRAGON") },
+		"priority off the bar":  func(m map[string]any) { m["hud_pin_priority_type_ids"] = anys("WORLD_EVENT") },
+		"priority twice":        func(m map[string]any) { m["hud_pin_priority_type_ids"] = anys("MAIN", "MAIN") },
+		"priority not a string": func(m map[string]any) { m["hud_pin_priority_type_ids"] = []any{int64(1)} },
+		"count given as a list": func(m map[string]any) { m["hud_pin_max"] = anys("8") },
 	} {
 		s := testConfig()
 		l := limits()

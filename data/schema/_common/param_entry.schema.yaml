@@ -79,3 +79,8 @@ $defs:
     type: object
     required: [type, value]
     properties: {type: {const: _key}, value: {$ref: types.schema.yaml#/$defs/key}}
+  # 机器码列表（_ids，大写业务键，如任务类型 TUTORIAL、MAIN；QUEST-LIMITS-V1 hud_pin_priority_type_ids，ISS-325①）。
+  code_ids:
+    type: object
+    required: [type, value]
+    properties: {type: {const: _ids}, value: {$ref: types.schema.yaml#/$defs/code_ids}}

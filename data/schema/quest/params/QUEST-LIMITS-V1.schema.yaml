@@ -1,0 +1,67 @@
+# QUEST-LIMITS-V1：任务容量与任务栏排序（P2-B13b、ISS-325①、P2-B13c；02_requirements/14§3）。domain/quest 直接读取。
+# 计数直接取用，不经公式，无结算取整。全部键必填，代码不写默认值（缺键、多键拒绝加载）。
+# cap.<类型> 的类型须是 quests.type 之一（世界事件不占任务栏，没有键）；hud_pin_priority_type_ids 只能列有 cap 的类型、
+# 不重复——这两条跨键约束由 domain/quest 的 BindRules 检查（JSON Schema 不能比较键）。
+$schema: https://json-schema.org/draft/2020-12/schema
+x-sources: [02_requirements/14§3]
+type: object
+properties:
+  params:
+    type: object
+    additionalProperties: false
+    required: [cap.tutorial, cap.main, cap.side, cap.weekly_region, cap.bounty, cap.trial, cap.guild, cap.ranger,
+      cap.manhunt, hud_pin_max, map_nav_max, hud_pin_priority_type_ids]
+    properties:
+      # 各类型同时进行（含可提交）的上限：14§3 表“同时追踪”一栏。达到上限再接取回 QUEST_SLOT_FULL（ISS-325②）。
+      cap.tutorial:
+        $ref: ../../_common/param_entry.schema.yaml#/$defs/count
+        x-unit: quests
+        properties: {value: {minimum: 1}}
+      cap.main:
+        $ref: ../../_common/param_entry.schema.yaml#/$defs/count
+        x-unit: quests
+        properties: {value: {minimum: 1}}
+      cap.side:
+        $ref: ../../_common/param_entry.schema.yaml#/$defs/count
+        x-unit: quests
+        properties: {value: {minimum: 1}}
+      cap.weekly_region:
+        $ref: ../../_common/param_entry.schema.yaml#/$defs/count
+        x-unit: quests
+        properties: {value: {minimum: 1}}
+      cap.bounty:
+        $ref: ../../_common/param_entry.schema.yaml#/$defs/count
+        x-unit: quests
+        properties: {value: {minimum: 1}}
+      cap.trial:
+        $ref: ../../_common/param_entry.schema.yaml#/$defs/count
+        x-unit: quests
+        properties: {value: {minimum: 1}}
+      cap.guild:
+        $ref: ../../_common/param_entry.schema.yaml#/$defs/count
+        x-unit: quests
+        properties: {value: {minimum: 1}}
+      cap.ranger:
+        $ref: ../../_common/param_entry.schema.yaml#/$defs/count
+        x-unit: quests
+        properties: {value: {minimum: 1}}
+      cap.manhunt:
+        $ref: ../../_common/param_entry.schema.yaml#/$defs/count
+        x-unit: quests
+        properties: {value: {minimum: 1}}
+      # 任务栏（HUD）同时置顶追踪上限（14§3 表下）；也是手动置顶条数上限（P2-B13c）。
+      hud_pin_max:
+        $ref: ../../_common/param_entry.schema.yaml#/$defs/count
+        x-unit: quests
+        properties: {value: {minimum: 1}}
+      # 地图同时显示的导航目标上限（14§3 表下）。
+      map_nav_max:
+        $ref: ../../_common/param_entry.schema.yaml#/$defs/count
+        x-unit: targets
+        properties: {value: {minimum: 1}}
+      # 任务栏自动排序时排在前面的任务类型，按列出顺序，其后按接取顺序（ISS-325①，总指挥 2026-12-25）。
+      hud_pin_priority_type_ids:
+        $ref: ../../_common/param_entry.schema.yaml#/$defs/code_ids
+        properties:
+          value:
+            items: {enum: [TUTORIAL, MAIN, SIDE, WEEKLY_REGION, BOUNTY, TRIAL, GUILD, RANGER, MANHUNT]}

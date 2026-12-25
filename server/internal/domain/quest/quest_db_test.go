@@ -514,16 +514,18 @@ func TestLogMatchesTheDatabase(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(log.Tracks) != 2 || log.Tracks[0].GetQuestId() != "q_kill" || !log.Tracks[0].GetTracked() ||
-		log.Tracks[0].GetTrackOrder() != 1 || log.Tracks[1].GetKind() != pb.QuestKind_QUEST_KIND_MAIN {
+	// ISS-325①: the main quest is placed ahead of the earlier side quest.
+	if len(log.Tracks) != 2 || log.Tracks[1].GetQuestId() != "q_kill" || !log.Tracks[1].GetTracked() ||
+		log.Tracks[1].GetTrackOrder() != 2 || log.Tracks[0].GetKind() != pb.QuestKind_QUEST_KIND_MAIN ||
+		log.Tracks[0].GetTrackOrder() != 1 {
 		t.Fatalf("tracks %v", log.Tracks)
 	}
 	k := objectiveOf(t, log, "q_kill", "o_kill")
 	if k.GetCurrent() != 1 || k.GetRequired() != 3 || k.GetDone() || k.GetDescKey() != "loc.quest.obj.o_kill" {
 		t.Fatalf("kill objective %v", k)
 	}
-	if log.Tracks[0].GetTitleKey() != "loc.quest.q_kill.name" || log.Tracks[0].GetState() != pb.QuestState_QUEST_STATE_ACTIVE {
-		t.Fatalf("track %v", log.Tracks[0])
+	if log.Tracks[1].GetTitleKey() != "loc.quest.q_kill.name" || log.Tracks[1].GetState() != pb.QuestState_QUEST_STATE_ACTIVE {
+		t.Fatalf("track %v", log.Tracks[1])
 	}
 	want := map[quest.Watch]bool{{Kind: quest.KindKill, Ref: "mob_a"}: true, {Kind: quest.KindKill, Ref: "mob_b"}: true,
 		{Kind: quest.KindVisitLandmark, Ref: "lm_a"}: true, {Kind: quest.KindChoice, Ref: "go"}: true,

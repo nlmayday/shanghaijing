@@ -414,19 +414,20 @@
   - 实现：
     - [x] 配置：任务类型的同时接取上限、HUD 置顶上限、地图导航上限（值取 14§3，不写死）
     - [x] `domain/quest` 接取校验与追踪标记
-  - 合入说明（2026-12-25）：参数集 `QUEST-LIMITS-V1`（`data/config/quest/params/`）：`cap.<类型>`、`hud_pin_max`=8、`map_nav_max`=3，`BindRules` 绑定并校验；接取时同类型进行中（含可提交）数达上限即 `QUEST_NOT_AVAILABLE`；`QuestTrack.tracked/track_order` 按接取顺序前 8 条置顶（ISS-325）。地图导航上限只进配置，服务端暂无消费；手动置顶未做。
+  - 合入说明（2026-12-25）：参数集 `QUEST-LIMITS-V1`（`data/config/quest/params/`）：`cap.<类型>`、`hud_pin_max`=8、`map_nav_max`=3，`BindRules` 绑定并校验；接取时同类型进行中（含可提交）数达上限即 `QUEST_NOT_AVAILABLE`（ISS-325② 起改为 `QUEST_SLOT_FULL`，结果带 `quest_slot_full`）；`QuestTrack.tracked/track_order` 按接取顺序前 8 条置顶（ISS-325）。地图导航上限只进配置，服务端暂无消费；手动置顶未做。
 
-- [ ] **P2-B13c 任务手动置顶**（S；依赖 P2-B13b、P2-B15；总指挥 2026-12-25 批准，见 README 合同变更）
+- [x] **P2-B13c 任务手动置顶**（S；依赖 P2-B13b、P2-B15；总指挥 2026-12-25 批准，见 README 合同变更）
   - 依据：`02_requirements/14`§3 表下说明（“玩家可手动置顶”、HUD 置顶上限 8 条）；ISS-325
   - 排序口径（ISS-326，总指挥 2026-12-25，临时）：手动置顶按玩家顺序在最前，其后引导、主线，其余按接取顺序；主线始终保留一个位置，手动置顶占满 8 个时主线挤掉最后一条手动置顶在 HUD 的位置（该条保留置顶标记，主线结束后回到 HUD）
   - 测试先行：
-    - [ ] 设置置顶顺序后 `QuestTrack.tracked`、`track_order` 按手动顺序给出；超过 `hud_pin_max` 的请求被拒（错误码），状态不变
-    - [ ] 置顶顺序按角色持久化，重登后保留；任务完成或放弃后自动移出置顶
-    - [ ] 只能置顶占任务栏的类型（世界事件不占任务栏，不可置顶）
-    - [ ] 8 个位置全被手动置顶占满时主线仍在 HUD，最后一条手动置顶让位；主线结束后它回到 HUD（ISS-326）
+    - [x] 设置置顶顺序后 `QuestTrack.tracked`、`track_order` 按手动顺序给出；超过 `hud_pin_max` 的请求被拒（错误码），状态不变
+    - [x] 置顶顺序按角色持久化，重登后保留；任务完成或放弃后自动移出置顶
+    - [x] 只能置顶占任务栏的类型（世界事件不占任务栏，不可置顶）
+    - [x] 8 个位置全被手动置顶占满时主线仍在 HUD，最后一条手动置顶让位；主线结束后它回到 HUD（ISS-326）
   - 实现：
-    - [ ] 协议：只增一条上行命令与必要的回执字段；迁移：按角色存置顶顺序（取下一个空号）
-    - [ ] `domain/quest` 置顶命令与追踪标记合并手动顺序与自动规则
+    - [x] 协议：只增一条上行命令与必要的回执字段；迁移：按角色存置顶顺序（取下一个空号）
+    - [x] `domain/quest` 置顶命令与追踪标记合并手动顺序与自动规则
+  - 合入说明（2026-12-25）：协议只增：上行资产命令 `ASSET_OPERATION_QUEST_PIN_SET = 34`，载荷 `AssetCommand.quest_pin_set = 38`（`QuestPinSet.quest_ids`，任务配置 ID，即 `QuestTrack.quest_id`；服务端换成进行中的实例 ID 保存），按角色幂等；`QuestTrack.pinned = 8`（客户端据此显示置顶状态）；新错误码 `QUEST_PIN_INVALID`（2207：超过 `hud_pin_max`、重复、不是本角色进行中的任务、世界事件）。迁移 00047 `quest_pins`（一个角色一行，只存实例 ID 顺序，见 `persist/README.md`§8.10.19；`character_skill_loadouts` 草案顺延为 00048）。排序按 ISS-326 在 `domain/quest/pin.go`：手动置顶、`hud_pin_priority_type_ids`（引导、主线）、接取顺序；手动置顶占满时主线挤掉最后一条手动置顶的 HUD 位置（该条 `pinned` 仍为 true、`tracked` 为 false、名次排在主线后），主线结束后回到 HUD。完成或放弃的任务读时自动移出（实例不再进行中；重接是新实例、不带置顶）。任务日志 `Tracks` 改按名次排列；置顶行的 version 计入 `Log.Version`。世界提交后重读日志需 `world/scene` 的 `questOps` 加这条命令，已在 A.md 他方请求登记。测试先行：先红后绿（参数绑定、连库命令与排序、00047 约束）。
 
 - [x] **P2-B14 奖励资格、发放与奖励暂存**（M；依赖 P2-B13、P2-B09）
   - 合入说明（2026-12-16，8aeb8a20）：迁移 00043 `reward_entitlements`、`pending_claims`，两份草案合成一个迁移，同一迁移给 `quest_instances` 加 `reward_snapshot`；与草案的差别见 `persist/README.md`§8.10.14–§8.10.15。分工：`persist/rewarddb` 只读写。`domain/reward` 提供：
