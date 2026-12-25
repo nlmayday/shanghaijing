@@ -45,7 +45,7 @@ export interface DesignRect {
 /** 窗口尺寸（像素）。 */
 export const WINDOW_SIZE: Readonly<Record<WindowId, { readonly w: number; readonly h: number }>> = {
   /** M 档 560（窗口宽度四档，WINDOW_SPEC 第 13 节）；原注 700 宽：右边留给背包（背包在小地图左边、两窗并排不重叠，总指挥 2026-12-02）。 */
-  character: { w: 560, h: 452 },
+  character: { w: 560, h: 500 },
   /** 背包高度拿到目标框下沿到技能栏上方的整段（bagHeight），格子区 1080 下至少 5 行、720 下至少 4 行。 */
   bag: { w: 428, h: 544 },
   /** 仓库连同停靠在右侧的背包一起算宽（窗口规格 7，warehouse-size.ts）：居中的是这一对窗口。 */
