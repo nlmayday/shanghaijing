@@ -416,6 +416,16 @@
     - [x] `domain/quest` 接取校验与追踪标记
   - 合入说明（2026-12-25）：参数集 `QUEST-LIMITS-V1`（`data/config/quest/params/`）：`cap.<类型>`、`hud_pin_max`=8、`map_nav_max`=3，`BindRules` 绑定并校验；接取时同类型进行中（含可提交）数达上限即 `QUEST_NOT_AVAILABLE`；`QuestTrack.tracked/track_order` 按接取顺序前 8 条置顶（ISS-325）。地图导航上限只进配置，服务端暂无消费；手动置顶未做。
 
+- [ ] **P2-B13c 任务手动置顶**（S；依赖 P2-B13b、P2-B15；总指挥 2026-12-25 批准，见 README 合同变更）
+  - 依据：`02_requirements/14`§3 表下说明（“玩家可手动置顶”、HUD 置顶上限 8 条）；ISS-325
+  - 测试先行：
+    - [ ] 设置置顶顺序后 `QuestTrack.tracked`、`track_order` 按手动顺序给出；超过 `hud_pin_max` 的请求被拒（错误码），状态不变
+    - [ ] 置顶顺序按角色持久化，重登后保留；任务完成或放弃后自动移出置顶
+    - [ ] 只能置顶占任务栏的类型（世界事件不占任务栏，不可置顶）
+  - 实现：
+    - [ ] 协议：只增一条上行命令与必要的回执字段；迁移：按角色存置顶顺序（取下一个空号）
+    - [ ] `domain/quest` 置顶命令与追踪标记合并手动顺序与自动规则
+
 - [x] **P2-B14 奖励资格、发放与奖励暂存**（M；依赖 P2-B13、P2-B09）
   - 合入说明（2026-12-16，8aeb8a20）：迁移 00043 `reward_entitlements`、`pending_claims`，两份草案合成一个迁移，同一迁移给 `quest_instances` 加 `reward_snapshot`；与草案的差别见 `persist/README.md`§8.10.14–§8.10.15。分工：`persist/rewarddb` 只读写。`domain/reward` 提供：
     - QUEST_SUBMIT：COMPLETABLE→REWARDING→COMPLETED 在一个事务里完成；先建唯一资格，再消费一次；结算事件 `reward:quest:<实例>`，重试不变。修为走 realm 记账，灵石走钱包，章节材料按千分之一份的额度跨任务累计，QR-E 教学装按门派生成；本命魂、图鉴等还没有对应系统的奖励记 AWAITING_SYSTEM。
