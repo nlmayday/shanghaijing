@@ -1273,6 +1273,243 @@
       }
     },
     {
+      "name": "ListServersRequest/empty",
+      "type": "shj.v1.ListServersRequest",
+      "json": {},
+      "accepts": [
+        {}
+      ],
+      "rejects": [
+        {
+          "noSuchField": 1
+        }
+      ]
+    },
+    {
+      "name": "ListServersResponse/empty",
+      "type": "shj.v1.ListServersResponse",
+      "json": {},
+      "accepts": [
+        {
+          "servers": [],
+          "characterCountsIncluded": false
+        }
+      ]
+    },
+    {
+      "name": "ListServersResponse/full",
+      "type": "shj.v1.ListServersResponse",
+      "json": {
+        "servers": [
+          {
+            "serverId": "server_qingqiu",
+            "nameKey": "loc.server.qingqiu.name",
+            "status": "SERVER_STATUS_NEW",
+            "recommended": true,
+            "characterCount": 3
+          },
+          {
+            "serverId": "server_b",
+            "nameKey": "loc.server.b.name",
+            "status": "SERVER_STATUS_NORMAL"
+          },
+          {
+            "serverId": "server_c",
+            "nameKey": "loc.server.c.name",
+            "status": "SERVER_STATUS_BUSY"
+          },
+          {
+            "serverId": "server_d",
+            "nameKey": "loc.server.d.name",
+            "status": "SERVER_STATUS_MAINTENANCE"
+          }
+        ],
+        "characterCountsIncluded": true
+      },
+      "accepts": [
+        {
+          "servers": [
+            {
+              "server_id": "server_qingqiu",
+              "name_key": "loc.server.qingqiu.name",
+              "status": 4,
+              "recommended": true,
+              "character_count": "3"
+            },
+            {
+              "serverId": "server_b",
+              "nameKey": "loc.server.b.name",
+              "status": "SERVER_STATUS_NORMAL"
+            },
+            {
+              "serverId": "server_c",
+              "nameKey": "loc.server.c.name",
+              "status": 2
+            },
+            {
+              "serverId": "server_d",
+              "nameKey": "loc.server.d.name",
+              "status": "SERVER_STATUS_MAINTENANCE"
+            }
+          ],
+          "character_counts_included": true
+        }
+      ],
+      "rejects": [
+        {
+          "servers": {}
+        },
+        {
+          "servers": [
+            {
+              "characterCount": -1
+            }
+          ]
+        },
+        {
+          "characterCountsIncluded": "yes"
+        }
+      ]
+    },
+    {
+      "name": "ListAnnouncementsRequest/empty",
+      "type": "shj.v1.ListAnnouncementsRequest",
+      "json": {},
+      "accepts": [
+        {}
+      ],
+      "rejects": [
+        {
+          "noSuchField": 1
+        }
+      ]
+    },
+    {
+      "name": "ListAnnouncementsResponse/empty",
+      "type": "shj.v1.ListAnnouncementsResponse",
+      "json": {},
+      "accepts": [
+        {
+          "announcements": []
+        }
+      ]
+    },
+    {
+      "name": "ListAnnouncementsResponse/full",
+      "type": "shj.v1.ListAnnouncementsResponse",
+      "json": {
+        "announcements": [
+          {
+            "announcementId": "500",
+            "titleKey": "loc.notice.a.title",
+            "title": "维护 公告",
+            "bodyKey": "loc.notice.a.body",
+            "body": "今晚 维护",
+            "publishedAtUnixMs": "1764400000000",
+            "priority": 7,
+            "expiresAtUnixMs": "9223372036854775807"
+          },
+          {
+            "announcementId": "notice_p2_welcome",
+            "titleKey": "loc.notice.p2_welcome.title",
+            "bodyKey": "loc.notice.p2_welcome.body",
+            "publishedAtUnixMs": "1764400000000"
+          }
+        ]
+      },
+      "accepts": [
+        {
+          "announcements": [
+            {
+              "announcement_id": "500",
+              "title_key": "loc.notice.a.title",
+              "title": "维护 公告",
+              "body_key": "loc.notice.a.body",
+              "body": "今晚 维护",
+              "published_at_unix_ms": 1764400000000,
+              "priority": "7",
+              "expires_at_unix_ms": "9223372036854775807"
+            },
+            {
+              "announcementId": "notice_p2_welcome",
+              "titleKey": "loc.notice.p2_welcome.title",
+              "bodyKey": "loc.notice.p2_welcome.body",
+              "publishedAtUnixMs": "1764400000000"
+            }
+          ]
+        }
+      ],
+      "rejects": [
+        {
+          "announcements": [
+            {
+              "priority": "high"
+            }
+          ]
+        },
+        {
+          "announcements": [
+            {
+              "title": 5
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "GetRegistrationAgreementRequest/empty",
+      "type": "shj.v1.GetRegistrationAgreementRequest",
+      "json": {},
+      "accepts": [
+        {}
+      ],
+      "rejects": [
+        {
+          "agreementVersion": 1
+        }
+      ]
+    },
+    {
+      "name": "GetRegistrationAgreementResponse/empty",
+      "type": "shj.v1.GetRegistrationAgreementResponse",
+      "json": {},
+      "accepts": [
+        {
+          "agreementVersion": 0,
+          "documentKey": ""
+        }
+      ]
+    },
+    {
+      "name": "GetRegistrationAgreementResponse/full",
+      "type": "shj.v1.GetRegistrationAgreementResponse",
+      "json": {
+        "agreementVersion": 1,
+        "documentKey": "loc.agreement.v1.body"
+      },
+      "accepts": [
+        {
+          "agreement_version": 1,
+          "document_key": "loc.agreement.v1.body"
+        },
+        {
+          "agreementVersion": "1",
+          "documentKey": "loc.agreement.v1.body"
+        }
+      ],
+      "rejects": [
+        {
+          "agreementVersion": "v1"
+        },
+        {
+          "agreementVersion": -1
+        },
+        {
+          "documentKey": 5
+        }
+      ]
+    },
+    {
       "name": "ErrorReply/empty",
       "type": "shj.v1.ErrorReply",
       "json": {},

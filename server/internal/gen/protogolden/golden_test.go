@@ -56,6 +56,9 @@ var accountMessages = []proto.Message{
 	&pb.ReverifyIdentityRequest{}, &pb.ReverifyIdentityResponse{},
 	&pb.DeleteCharacterRequest{}, &pb.DeleteCharacterResponse{},
 	&pb.RestoreCharacterRequest{}, &pb.RestoreCharacterResponse{},
+	&pb.ListServersRequest{}, &pb.ListServersResponse{},
+	&pb.ListAnnouncementsRequest{}, &pb.ListAnnouncementsResponse{},
+	&pb.GetRegistrationAgreementRequest{}, &pb.GetRegistrationAgreementResponse{},
 	&pb.ErrorReply{},
 }
 
@@ -101,6 +104,7 @@ func TestCoverageEnumValues(t *testing.T) {
 		pb.ErrorCode(0).Descriptor(), pb.LoginOutcome(0).Descriptor(), pb.RealNameCheck(0).Descriptor(),
 		pb.CharacterLifecycleState(0).Descriptor(), pb.RestoreBlockReason(0).Descriptor(),
 		pb.DeleteBlockReason(0).Descriptor(), pb.DeleteNotice(0).Descriptor(), pb.ReverifyPurpose(0).Descriptor(),
+		pb.ServerStatus(0).Descriptor(),
 	} {
 		for i := 0; i < ed.Values().Len(); i++ {
 			v := ed.Values().Get(i)
