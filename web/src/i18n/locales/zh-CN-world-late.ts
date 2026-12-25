@@ -139,6 +139,11 @@ export const zhCNWorldLate = {
   "loc.err.quest_not_completable": "任务目标还没有完成，不能提交。奖励没有发放。",
   "loc.err.quest_dialogue_invalid": "这个选项现在不能选，对话已刷新。",
   "loc.err.world_in_combat.equip": "战斗中不能更换装备，脱离战斗后再试。装备没有变化。",
+  // P2-S07e 交互与节点门槛。
+  "loc.err.world_interact_out_of_range": "离得太远了，走近一些再试。",
+  "loc.err.world_interact_disabled": "这里现在不能交互。",
+  "loc.err.world_interact_condition_unmet": "现在没有需要在这里做的事。",
+  "loc.err.quest_node_insufficient": "境界不够，到达要求的修行节点后再来接这个任务。",
   "loc.err.quest_slot_full": "这类任务已达数量上限，先完成或放弃一个再接。任务没有接取。",
   "loc.err.quest_pin_invalid": "置顶没有变化：最多置顶 8 条，只能置顶自己进行中的任务。",
   "loc.err.quest_tutorial_skip_not_allowed": "现在不能一键跳过教学，请按提示继续。",

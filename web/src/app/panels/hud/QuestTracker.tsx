@@ -110,6 +110,11 @@ function Entry({ track, resolve, nav, disabled, onNavigate }: EntryProps): React
           <span className="hud-quest__progress">{th("loc.ui.hud.quest.progress", { current: track.current, required: track.required })}</span>
         )}
       </span>
+      {track.hintKey !== undefined && track.hintKey !== "" ? (
+        <span className="hud-quest__hint" data-testid="hud-quest-hint">
+          {resolve(track.hintKey)}
+        </span>
+      ) : null}
     </button>
   );
 }

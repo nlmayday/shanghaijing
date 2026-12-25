@@ -120,3 +120,13 @@ describe("HUD 任务追踪", () => {
     expect(entries()[0]?.textContent).toContain("test.track.k.objective");
   });
 });
+
+// P2-S07e：当前目标的系统提示或旁白（hint_key）显示在目标下方；没有提示不占行。
+describe("HUD 任务追踪：目标提示", () => {
+  it("有提示键时在目标下方显示提示文案；没有时不显示", () => {
+    const resolve = (k: string): string => `文:${k}`;
+    show(ready({ entries: [track("a", { hintKey: "loc.dialogue.mq102.m01" }), track("b")] }), { resolve });
+    const hints = screen.queryAllByTestId("hud-quest-hint");
+    expect(hints.map((h) => h.textContent)).toEqual(["文:loc.dialogue.mq102.m01"]);
+  });
+});

@@ -205,3 +205,17 @@ describe("任务详情 UI-QUEST-002", () => {
     expect(within(detail()).getByRole("alert").textContent).toBe("被拒原因");
   });
 });
+
+// P2-S07e：任务详情里，进行中的目标下方显示它的提示（hint_key）；已完成的目标不显示。
+describe("任务详情：目标提示", () => {
+  it("进行中的目标显示提示，已完成的不显示", () => {
+    const resolve = (k: string): string => `文:${k}`;
+    const m = quest("m9", { objectives: [
+      { objectiveId: "m9-o1", textKey: "test.o1", current: 1, required: 1, hintKey: "loc.x.done" },
+      { objectiveId: "m9-o2", textKey: "test.o2", current: 0, required: 1, hintKey: "loc.x.now" },
+    ] });
+    open({ log: { ...LOG, entries: [m] }, resolve });
+    pick("main", "m9");
+    expect([...detail().querySelectorAll("[data-testid='quest-objective-hint']")].map((h) => h.textContent)).toEqual(["文:loc.x.now"]);
+  });
+});

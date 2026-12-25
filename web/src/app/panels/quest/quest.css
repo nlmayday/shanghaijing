@@ -224,3 +224,11 @@
   justify-content: flex-end;
   gap: var(--sp-2);
 }
+
+/* P2-S07e 目标提示（hint_key）：进行中的目标下方，弱色斜体。 */
+.quest__objective-hint {
+  margin: var(--sp-1) 0 0;
+  color: var(--c-accent);
+  font-size: var(--fs-body);
+  font-style: italic;
+}

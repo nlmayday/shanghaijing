@@ -67,7 +67,14 @@ function Objectives({ entry, resolve }: { readonly entry: QuestEntry; readonly r
     <section className="quest__section">
       <h4 className="quest__section-title">{tq("loc.ui.quest.objectives")}</h4>
       {entry.objectives.map((o) => (
-        <ProgressBar key={o.objectiveId} view="ready" label={resolve(o.textKey)} value={o.current} max={o.required} />
+        <div key={o.objectiveId} className="quest__objective">
+          <ProgressBar view="ready" label={resolve(o.textKey)} value={o.current} max={o.required} />
+          {o.hintKey !== undefined && o.hintKey !== "" && o.current < o.required ? (
+            <p className="quest__objective-hint" data-testid="quest-objective-hint">
+              {resolve(o.hintKey)}
+            </p>
+          ) : null}
+        </div>
       ))}
     </section>
   );

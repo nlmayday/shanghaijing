@@ -9,6 +9,8 @@ export interface HudQuestTrack {
   readonly current: number;
   readonly required: number;
   readonly submittable: boolean;
+  /** 当前目标的提示文案键（P2-S07e hint_key），空或缺省不显示。 */
+  readonly hintKey?: string;
 }
 
 export type HudQuestTracker = {

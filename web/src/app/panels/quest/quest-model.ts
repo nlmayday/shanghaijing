@@ -23,6 +23,8 @@ export interface QuestObjective {
   readonly textKey: string;
   readonly current: number;
   readonly required: number;
+  /** 目标进行中显示的系统提示或旁白文案键（P2-S07e hint_key）；空或缺省表示没有。 */
+  readonly hintKey?: string;
 }
 
 export interface QuestReward {

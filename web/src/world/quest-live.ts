@@ -17,7 +17,7 @@ function typeOf(kind: QuestKind): QuestType {
   return kind === QuestKind.MAIN ? "main" : "side";
 }
 
-const objectiveOf = (o: QuestTrack["objectives"][number]): QuestObjective => ({ objectiveId: o.objectiveId, textKey: o.descKey, current: Number(o.current), required: Number(o.required) });
+const objectiveOf = (o: QuestTrack["objectives"][number]): QuestObjective => ({ objectiveId: o.objectiveId, textKey: o.descKey, current: Number(o.current), required: Number(o.required), hintKey: o.hintKey });
 
 function entryOf(q: QuestTrack): QuestEntry | null {
   const state = STATES.get(q.state);
@@ -54,6 +54,7 @@ function hudTrackOf(q: QuestTrack): HudQuestTrack {
     current: o === undefined ? 0 : Number(o.current),
     required: o === undefined ? 0 : Number(o.required),
     submittable: q.state === QuestState.COMPLETABLE,
+    hintKey: q.state === QuestState.COMPLETABLE || o === undefined || o.done ? "" : o.hintKey,
   };
 }
 

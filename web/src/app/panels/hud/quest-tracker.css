@@ -159,3 +159,13 @@
 .hud-quest__note--error {
   color: var(--c-warn);
 }
+
+/* P2-S07e 目标提示（hint_key）：当前目标下方一行，斜体弱色，超长省略。 */
+.hud-quest__hint {
+  display: block;
+  overflow: hidden;
+  color: var(--c-accent);
+  font-style: italic;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

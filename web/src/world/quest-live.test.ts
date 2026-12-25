@@ -27,7 +27,7 @@ describe("任务日志视图（questLogOf）", () => {
   it("目标、标题键、追踪标记取服务端；没有奖励、摘要和替代路径；可提交才有红点", () => {
     const e = questLogOf([track("a", { state: QuestState.COMPLETABLE, tracked: false })]).entries[0];
     expect(e).toMatchObject({ titleKey: "loc.quest.a.name", tracked: false, rewards: [], summaryKey: "", altPathKey: null, redDot: true });
-    expect(e?.objectives).toEqual([{ objectiveId: "a_o1", textKey: "loc.quest.obj.a_o1", current: 2, required: 5 }]);
+    expect(e?.objectives).toEqual([{ objectiveId: "a_o1", textKey: "loc.quest.obj.a_o1", current: 2, required: 5, hintKey: "" }]);
   });
 
   it("新手引导、未标明类别归支线；不在日志里的状态（已完成、未知等）不显示，不抛错", () => {
@@ -55,7 +55,7 @@ describe("HUD 追踪视图（hudTrackerOf）", () => {
     ]);
     expect(t.phase).toBe("ready");
     expect(t.entries.map((e) => e.questId)).toEqual(["a", "b", "c"]);
-    expect(t.entries[0]).toEqual({ questId: "a", titleKey: "loc.quest.a.name", objectiveKey: "loc.quest.obj.a2", current: 1, required: 3, submittable: false });
+    expect(t.entries[0]).toEqual({ questId: "a", titleKey: "loc.quest.a.name", objectiveKey: "loc.quest.obj.a2", current: 1, required: 3, submittable: false, hintKey: "" });
     expect(t.entries[2]).toMatchObject({ objectiveKey: "loc.quest.obj.c1", current: 4, required: 4, submittable: true });
     expect(t.navigatingId).toBeNull();
     expect(t.navigationFailed).toBe(false);
@@ -63,7 +63,7 @@ describe("HUD 追踪视图（hudTrackerOf）", () => {
 
   it("没有目标的任务：目标键为空、进度 0/0；不显示未映射状态", () => {
     const t = hudTrackerOf([track("a", { objectives: [] }), track("x", { state: QuestState.COMPLETED })]);
-    expect(t.entries).toEqual([{ questId: "a", titleKey: "loc.quest.a.name", objectiveKey: "", current: 0, required: 0, submittable: false }]);
+    expect(t.entries).toEqual([{ questId: "a", titleKey: "loc.quest.a.name", objectiveKey: "", current: 0, required: 0, submittable: false, hintKey: "" }]);
   });
 
   it("没有任务时为空列表", () => {
@@ -83,5 +83,20 @@ describe("questLiveReader", () => {
     self = null;
     expect(read().tracker.entries).toEqual([]);
     expect(read().log.entries).toEqual([]);
+  });
+});
+
+// P2-S07e：目标的系统提示或旁白（hint_key），进行中的目标在任务追踪和任务详情里显示，空串表示没有。
+describe("目标提示 hint_key", () => {
+  const hinted = (id: string, current: number, required: number, hintKey: string) => create(QuestObjectiveSchema, { objectiveId: id, descKey: `loc.quest.obj.${id}`, current: BigInt(current), required: BigInt(required), done: current >= required, hintKey });
+
+  it("任务日志的目标带上提示键", () => {
+    const log = questLogOf([track("a", { objectives: [hinted("a1", 0, 1, "loc.dialogue.mq102.m01"), obj("a2", 0, 1)] })]);
+    expect(log.entries[0]!.objectives.map((o) => o.hintKey)).toEqual(["loc.dialogue.mq102.m01", ""]);
+  });
+
+  it("追踪取当前未完成目标的提示；任务可交付时不显示提示", () => {
+    expect(hudTrackerOf([track("a", { objectives: [hinted("a1", 1, 1, "loc.x.done"), hinted("a2", 0, 1, "loc.x.now")] })]).entries[0]!.hintKey).toBe("loc.x.now");
+    expect(hudTrackerOf([track("c", { state: QuestState.COMPLETABLE, objectives: [hinted("c1", 1, 1, "loc.x.done")] })]).entries[0]!.hintKey).toBe("");
   });
 });
