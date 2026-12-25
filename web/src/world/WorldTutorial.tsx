@@ -7,7 +7,7 @@ import { TutorialOverlay } from "../app/panels/tutorial/TutorialOverlay";
 import type { EmptyHud, MarkerProjector } from "../app/panels/tutorial/TutorialMarks";
 import { currentStep, useHudWhitelist, type TutorialView } from "../app/panels/tutorial/tutorial-model";
 import type { TutorialStepUpdate } from "../gen/shj/v1/world_progress_pb";
-import { lookupCopy } from "../i18n";
+import { hasCopy, lookupCopy } from "../i18n";
 import { errorCopyKey } from "../i18n/errors";
 import type { AssetSession } from "../state/asset";
 import { useAssetCommand } from "../state/asset/react";
@@ -35,7 +35,7 @@ export function useWorldTutorial(source: TutorialSource | null): { readonly view
   const src = source ?? NONE;
   const update = useSyncExternalStore(src.subscribe, src.read);
   const dropKey = useSyncExternalStore(src.subscribe, () => dropKeyOf(src.personalDrop?.() ?? null));
-  const view = useMemo(() => withPersonalDrop(tutorialViewOf(update), dropKey === "" ? null : (src.personalDrop?.() ?? null)), [update, dropKey, src]);
+  const view = useMemo(() => withPersonalDrop(tutorialViewOf(update), dropKey === "" ? null : (src.personalDrop?.() ?? null), hasCopy), [update, dropKey, src]);
   return { view, visible: useHudWhitelist(view) };
 }
 

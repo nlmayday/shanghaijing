@@ -52,9 +52,19 @@ export function tutorialViewOf(update: TutorialStepUpdate | null): TutorialView 
   return { phase: "ready", step: stepOf(update.step), skipOffer: skipOfferOf(update) };
 }
 
-/** 地上有自己的专属掉落（ISS-331 教学武器掉在脚边）时，当前一步的高亮改为指向它；捡起后服务端的高亮（背包）恢复。 */
-export function withPersonalDrop(view: TutorialView, drop: { readonly dropId: string; readonly x: number; readonly y: number } | null): TutorialView {
-  if (drop === null || view.phase !== "ready" || view.step === null) return view;
+/** 已拾取时的提示变体键：原提示键加 _picked（文案表里有才用）。 */
+export const PICKED_HINT_SUFFIX = "_picked";
+
+/**
+ * 地上有自己的专属掉落（ISS-331 教学武器掉在脚边）时，当前一步的高亮改为指向它；捡起后服务端的高亮（背包）恢复。
+ * 地上没有时，若文案表有“提示键_picked”变体就换成它（总指挥 2026-12-26：自动拾取开着时武器一落地就进包，原提示的“先捡起来”多余）。
+ */
+export function withPersonalDrop(view: TutorialView, drop: { readonly dropId: string; readonly x: number; readonly y: number } | null, hasCopy: (key: string) => boolean = () => false): TutorialView {
+  if (view.phase !== "ready" || view.step === null) return view;
+  if (drop === null) {
+    const picked = view.step.hintKey + PICKED_HINT_SUFFIX;
+    return hasCopy(picked) ? { ...view, step: { ...view.step, hintKey: picked } } : view;
+  }
   const highlight: TutorialHighlight = { kind: "world", markerId: `drop:${drop.dropId}`, pos: { x: drop.x, y: drop.y } };
   return { ...view, step: { ...view.step, highlights: [highlight] } };
 }

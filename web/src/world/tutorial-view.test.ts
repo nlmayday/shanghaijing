@@ -81,3 +81,22 @@ describe("教学高亮指向脚边的专属掉落", () => {
     expect(withPersonalDrop(none, drop)).toBe(none);
   });
 });
+
+// 总指挥 2026-12-26：武器已拾取（地上没有专属掉落）时，提示换成文案表里的“_picked”变体；没有变体的步骤不变。
+describe("已拾取时的提示变体", () => {
+  const has = (k: string) => k === "loc.tutorial.forced.step2_picked";
+  const hintOf = (v: ReturnType<typeof tutorialViewOf>) => (v.phase === "ready" ? v.step?.hintKey : null);
+
+  it("地上没有专属掉落且有变体：换成 _picked", () => {
+    expect(hintOf(withPersonalDrop(tutorialViewOf(update()), null, has))).toBe("loc.tutorial.forced.step2_picked");
+  });
+
+  it("地上还有：用原提示", () => {
+    expect(hintOf(withPersonalDrop(tutorialViewOf(update()), { dropId: "d9", x: 1, y: 2 }, has))).toBe("loc.tutorial.forced.step2");
+  });
+
+  it("没有变体：原样", () => {
+    const base = tutorialViewOf(update());
+    expect(withPersonalDrop(base, null, () => false)).toBe(base);
+  });
+});
