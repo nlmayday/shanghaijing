@@ -1,7 +1,7 @@
 // PixiJS 场景：图层（地表、地物、单位、特效、调试）、镜头、视口留边。
 // 世界容器按固定像素缩放（camera-frame.ts）；窗口比 1920×1080 大时，上限框外盖遮罩，特效、伤害数字、预警按框裁掉，
 // 单位与掉落由各自的层按 limit() 过滤（scene/limit-filter.ts）。
-import { Application, Container, Graphics } from "pixi.js";
+import { Application, Container, Graphics, RenderLayer } from "pixi.js";
 import { viewTransform, worldOrigin, type CameraPos } from "../camera";
 import { visibleFrame } from "../camera-frame";
 import { createFramePacer } from "../frame-pacer";
@@ -35,6 +35,8 @@ export interface WorldLayers {
   readonly damage: Container;
   /** 地面预警（P1-C11）：高于单位与伤害数字，轮廓与填充半透明，不挡住下面的角色。 */
   readonly telegraph: Container;
+  /** 头顶名字与血条（2026-12-26）：在预警之上，只改绘制顺序，见 LAYER_ORDER。 */
+  readonly labels: RenderLayer;
   readonly debug: Container;
 }
 
@@ -71,9 +73,17 @@ export interface WorldScene {
 }
 
 /** 图层从下到上的顺序。预警在角色、怪物、伤害数字之上（04_ux/01：预警不被角色遮住）。 */
-export const LAYER_ORDER = ["ground", "objects", "units", "fx", "damage", "telegraph", "debug"] as const;
+/** 头顶名字与血条在预警之上的名字层（总指挥 2026-12-26：名字压在红色预警下看不清）；身体仍在预警之下。 */
+export const LAYER_ORDER = ["ground", "objects", "units", "fx", "damage", "telegraph", "labels", "debug"] as const;
 
 export function makeLayers(world: Container): WorldLayers {
+  // 名字层只改绘制顺序：挂上来的头顶名字条仍是角色节点的子级，位置、显隐跟着角色。
+  const makeLabels = (): RenderLayer => {
+    const layer = new RenderLayer();
+    layer.label = "labels";
+    world.addChild(layer);
+    return layer;
+  };
   const make = (label: string): Container => {
     const c = new Container({ label });
     world.addChild(c);
@@ -86,6 +96,7 @@ export function makeLayers(world: Container): WorldLayers {
     fx: make("fx"),
     damage: make("damage"),
     telegraph: make("telegraph"),
+    labels: makeLabels(),
     debug: make("debug"),
   };
 }

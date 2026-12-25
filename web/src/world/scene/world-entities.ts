@@ -3,7 +3,7 @@
 // P1 v0.1：动作（出招、受击、死亡）由服务端事件驱动，受击推开与后仰只是身体的表现偏移，不改实体位置；
 // 头顶内容按界面系数保持屏幕大小；悬停与选中各有标记，选中更强。
 import { overheadShown } from "./overhead-rule";
-import type { Container } from "pixi.js";
+import type { Container, RenderLayer } from "pixi.js";
 import type { AssetLoader } from "../../assets/loader";
 import type { ResourceId } from "../../assets/manifest";
 import { EntityKind } from "../../gen/shj/v1/common_types_pb";
@@ -120,6 +120,8 @@ export interface WorldEntitiesDeps {
   readonly overlay: Container;
   readonly loader: AssetLoader<LoadedSprite>;
   readonly palette: Palette;
+  /** 头顶名字条画到的名字层（预警之上）。 */
+  readonly labelLayer?: RenderLayer;
   /** 大屏上限框过滤（scene/limit-filter.ts）：框外的他人与怪物整个不画（身体、名字条、血条），也不能点选。 */
   readonly inLimit?: () => LimitFilter;
   /** 真地图的地标美术：烘焙标记与图片加载器（scene/landmark-art-layer.ts）。不给就不画。 */
@@ -207,7 +209,7 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
   };
   /** NPC 临时外观的染色（palette 键换成数值）；没有表的 NPC 不染。 */
   const npcTints = (npcId: string): readonly (number | null)[] | undefined => npcLookOf(npcId)?.tints.map((k) => (k === null ? null : palette[k]));
-  const selfActor = createActor("self", loader, palette, { overhead: true });
+  const selfActor = createActor("self", loader, palette, { overhead: true, ...(deps.labelLayer === undefined ? {} : { labelLayer: deps.labelLayer }) });
   selfActor.setLayers(PLAYER_LAYERS);
   selfActor.setVisible(false);
   sortLayer.addChild(selfActor.node);
@@ -227,7 +229,7 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
 
   const sync = createEntitySync<View, WorldEntity>({
     create: () => {
-      const actor = createActor("unit", loader, palette, { overhead: true });
+      const actor = createActor("unit", loader, palette, { overhead: true, ...(deps.labelLayer === undefined ? {} : { labelLayer: deps.labelLayer }) });
       sortLayer.addChild(actor.node);
       return { actor, last: null };
     },

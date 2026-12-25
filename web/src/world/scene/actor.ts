@@ -2,7 +2,7 @@
 // 精灵没到或缺失时显示占位立柱，不留空白。另带一个“轮廓”副本，被地物挡住时画在最上层，
 // 以及头顶名字与生命条（屏幕像素固定大小，P1 v0.1）。显示对象可复用：换实体时用 setLayers 与 setInfo 重新绑定。
 // 动作（挥砍、施法、受击、死亡）由动作时间线（action-timeline.ts）给出，这里只按它取帧。
-import { type ColorMatrix, ColorMatrixFilter, Container, Graphics, Sprite, Text, type Texture } from "pixi.js";
+import { type ColorMatrix, ColorMatrixFilter, Container, Graphics, Sprite, Text, type RenderLayer, type Texture, type TextStyleOptions } from "pixi.js";
 import type { AssetLoader } from "../../assets/loader";
 import type { ResourceId } from "../../assets/manifest";
 import { worldCircleRadiiPx, worldToScreen } from "../projection";
@@ -19,7 +19,18 @@ const OUTLINE_ALPHA = 0.45;
 /** 遮挡判断用的人体包围框：1.75 米高、左右各约 0.4 米（画面像素随投影常量换算）。 */
 const BODY_HEIGHT_PX = -worldToScreen({ x: 0, y: 0, z: 1.75 }).sy;
 const BODY_HALF_WIDTH_PX = worldCircleRadiiPx(0.4).rx;
-const LABEL_STROKE_PX = 3;
+/** 头顶名字的深色描边与阴影（总指挥 2026-12-26：名字压在红色预警上也要看得清）；颜色取 --world-bg。 */
+const LABEL_STROKE_PX = config.labelStrokePx;
+
+function labelStyle(fill: number, palette: Palette): TextStyleOptions {
+  const s = config.labelShadow;
+  return {
+    fontSize: config.labelFontPx,
+    fill,
+    stroke: { color: palette.bg, width: LABEL_STROKE_PX, join: "round" },
+    dropShadow: { color: palette.bg, alpha: s.alpha, blur: s.blurPx, distance: s.distancePx, angle: Math.PI / 2 },
+  };
+}
 
 /** 把颜色向白色混合 white（0 到 1）的 5×4 颜色矩阵，透明度不变。 */
 function whiteMatrix(white: number): ColorMatrixFilter["matrix"] {
@@ -113,6 +124,8 @@ interface Layer {
 export interface ActorOptions {
   /** 画头顶名字与生命条（自己的角色也画）。 */
   readonly overhead: boolean;
+  /** 头顶名字条改画到这一层（预警之上，2026-12-26）；不给时随角色节点绘制。 */
+  readonly labelLayer?: RenderLayer;
 }
 
 /** 这一层精灵此刻的动作与帧号。 */
@@ -157,11 +170,11 @@ function makeOverhead(palette: Palette): { root: Container; bar: Graphics; name:
   const root = new Container({ label: "overhead" });
   root.y = -BODY_HEIGHT_PX;
   const bar = new Graphics({ label: "hp-bar" });
-  const name = new Text({ text: "", style: { fontSize: config.labelFontPx, fill: palette.label, stroke: { color: palette.bg, width: LABEL_STROKE_PX } } });
+  const name = new Text({ text: "", style: labelStyle(palette.label, palette) });
   name.anchor.set(0.5, 1);
   bar.position.set(-config.hpBarWidthPx / 2, -config.overheadGapPx - config.hpBarHeightPx);
   name.position.set(0, -config.overheadGapPx * 2 - config.hpBarHeightPx);
-  const affix = new Text({ text: "", style: { fontSize: config.labelFontPx, fill: palette.elite, stroke: { color: palette.bg, width: LABEL_STROKE_PX } } });
+  const affix = new Text({ text: "", style: labelStyle(palette.elite, palette) });
   affix.anchor.set(0, 1);
   affix.position.set(0, name.position.y);
   affix.visible = false;
@@ -198,7 +211,10 @@ export function createActor(label: string, loader: AssetLoader<LoadedSprite>, pa
   node.addChild(body);
   const layers: Layer[] = [];
   const overhead = makeOverhead(palette);
-  if (options.overhead) node.addChild(overhead.root);
+  if (options.overhead) {
+    node.addChild(overhead.root);
+    options.labelLayer?.attach(overhead.root);
+  }
   let row = FACING_CAMERA_ROW;
   let whiteFilter: ColorMatrixFilter | null = null;
   let shownName = "";

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { type Container, Sprite, Text, Texture } from "pixi.js";
+import { type Container, RenderLayer, Sprite, Text, Texture } from "pixi.js";
 import { describe, expect, it } from "vitest";
 import { createAssetLoader, type AssetLoader } from "../../assets/loader";
 import { rid } from "../../assets/manifest";
@@ -13,14 +13,14 @@ HTMLCanvasElement.prototype.getContext = (() => null) as never;
 
 const palette = Object.fromEntries(PALETTE_KEYS.map((k, i) => [k, 0x111111 * ((i % 14) + 1)])) as Palette;
 
-function make() {
+function make(labelLayer?: RenderLayer) {
   const loader = createAssetLoader<LoadedSprite>({
     manifest: {},
     load: () => Promise.reject(new Error("none")),
     loadManifest: () => new Promise(() => undefined),
     report: () => undefined,
   } as never);
-  return createActor("t", loader, palette, { overhead: true });
+  return createActor("t", loader, palette, { overhead: true, ...(labelLayer === undefined ? {} : { labelLayer }) });
 }
 
 const hasFilter = (n: Container): boolean => (Array.isArray(n.filters) ? n.filters.length > 0 : n.filters != null);
@@ -182,5 +182,20 @@ describe("序列帧图集的遮挡范围按实际身体框（P2-C21）", () => {
 
   it("没有身体框（读不到像素）时退回整格", () => {
     expect(actorWith(sprite()).extentPx()).toEqual({ halfWidthPx: 72, heightPx: 114 });
+  });
+});
+
+describe("头顶名字画在名字层（预警之上）", () => {
+  it("给了名字层：头顶名字条挂到名字层上绘制，仍是角色节点的子级（跟着角色走、随角色隐藏）", () => {
+    const layer = new RenderLayer();
+    const a = make(layer);
+    const overhead = a.node.children.find((c) => c.label === "overhead");
+    expect(overhead).toBeDefined();
+    expect(overhead?.parentRenderLayer).toBe(layer);
+  });
+
+  it("没给名字层：照旧随角色节点绘制", () => {
+    const overhead = make().node.children.find((c) => c.label === "overhead");
+    expect(overhead?.parentRenderLayer ?? null).toBeNull();
   });
 });

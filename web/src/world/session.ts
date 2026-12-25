@@ -278,6 +278,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
     map,
     store: feed.store,
     sortLayer: scene.layers.units,
+    labelLayer: scene.layers.labels,
     objectLayer: scene.layers.objects,
     overlay: scene.layers.fx,
     loader: getSpriteLoader(),
