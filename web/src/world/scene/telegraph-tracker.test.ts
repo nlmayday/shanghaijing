@@ -98,4 +98,11 @@ describe("预警带上整段前摇时长（中央提示按门槛过滤用）", (
     const t = createTelegraphTracker();
     expect(t.update([src(7n, cast(12n, 7n, 1500))], SELF, 0, 0).views[0]?.windupMs).toBe(2000);
   });
+
+  it("heavy 照搬服务端的重型技能标记（CastStarted.heavy）：带标记的施法中央提示一定弹", () => {
+    const t = createTelegraphTracker();
+    const heavy = create(CastStartedSchema, { ...cast(13n, 7n, 500), heavy: true });
+    expect(t.update([src(7n, heavy)], SELF, 0, 0).views[0]?.heavy).toBe(true);
+    expect(createTelegraphTracker().update([src(8n, cast(14n, 8n, 500))], SELF, 0, 0).views[0]?.heavy).toBe(false);
+  });
 });

@@ -21,6 +21,8 @@ export interface TelegraphView {
   readonly progress: number;
   /** 技能的整段前摇（毫秒，服务端下发）；中央提示按门槛过滤用。 */
   readonly windupMs: number;
+  /** 服务端的重型技能标记（CastStarted.heavy）：中央提示按它过滤。 */
+  readonly heavy: boolean;
   /** 还剩多少毫秒撤下（= 显示时长 − 已显示）；关键提示的倒计时用。 */
   readonly remainingMs: number;
 }
@@ -84,6 +86,7 @@ export function createTelegraphTracker(): TelegraphTracker {
           progress: elapsed / entry.durationMs,
           remainingMs: entry.durationMs - elapsed,
           windupMs: casting.windupMs,
+          heavy: casting.heavy,
         });
       }
       for (const [key, entry] of tracked) {
