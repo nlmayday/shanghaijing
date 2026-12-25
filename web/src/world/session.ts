@@ -42,6 +42,7 @@ import { createLootLayer, type LootLabelCopy, type LootLayer, type LootPointer }
 import type { GroundLoot } from "./scene/loot-labels";
 import type { RenderQuality } from "./scene/telegraph-style";
 import { countdownShape, telegraphGeometry } from "./scene/telegraph-geometry";
+import { zoneEdgeOf } from "./scene/telegraph-edge";
 import { createTelegraphTracker, type CastSource } from "./scene/telegraph-tracker";
 import { groundWarningViews } from "./scene/ground-warnings";
 import { telegraphVisibleEvent } from "./telegraph-report";
@@ -497,7 +498,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
       const target = v.shape.targetEntityId === 0n ? null : positionOf(v.shape.targetEntityId, t);
       const geometry = telegraphGeometry(v.shape, target);
       const countdown = countdownShape(v.shape, v.progress);
-      if (geometry !== null) draws.push({ geometry, hostile: v.hostile, progress: v.progress, countdown: countdown === null ? null : telegraphGeometry(countdown, target) });
+      if (geometry !== null) draws.push({ geometry, hostile: v.hostile, progress: v.progress, countdown: countdown === null ? null : telegraphGeometry(countdown, target), edge: zoneEdgeOf(v.shape.cueId) });
       const casterRank = state.entities.get(v.casterId)?.rank ?? MonsterRank.UNSPECIFIED;
       const worthy = promptWorthy({ heavy: v.heavy, windupMs: v.windupMs, casterRank });
       dangers.push({ hostile: v.hostile, worthy, geometry, targetId: v.shape.targetEntityId, remainingMs: v.remainingMs });
@@ -506,7 +507,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
     for (const g of groundWarningViews(state.groundWarnings, feed.store.serverUnixMs(t))) {
       const geometry = telegraphGeometry(g.shape, null);
       const countdown = countdownShape(g.shape, g.progress);
-      if (geometry !== null) draws.push({ geometry, hostile: true, progress: g.progress, countdown: countdown === null ? null : telegraphGeometry(countdown, null) });
+      if (geometry !== null) draws.push({ geometry, hostile: true, progress: g.progress, countdown: countdown === null ? null : telegraphGeometry(countdown, null), edge: zoneEdgeOf(g.shape.cueId) });
       dangers.push({ hostile: true, worthy: false, geometry, targetId: 0n, remainingMs: g.remainingMs });
     }
     telegraphLayer.show(draws);

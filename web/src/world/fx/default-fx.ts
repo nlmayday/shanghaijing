@@ -6,6 +6,10 @@ const MM_PER_M = 1000;
 const TELEGRAPH_PREFIX = "fx_telegraph_";
 const SHAPES: readonly FxTelegraphShape[] = ["circle", "sector", "line"];
 
+/** 区域预警的边缘类型（P2-C15，fx_telegraph_zone_<名字>，键名经后端登记，DEC-153）：只换轮廓画法，形状仍按几何推断。 */
+export type TelegraphZone = "poison" | "fire" | "heal";
+export const TELEGRAPH_ZONES: readonly TelegraphZone[] = ["poison", "fire", "heal"];
+
 /** 预警条目 fx_telegraph_circle/sector/line 对应形状；别的键按几何推断（有长度是线，有角度是扇形，其余是圆）。 */
 function shapeOf(key: string, area: FxArea): FxTelegraphShape {
   const named = SHAPES.find((s) => key === `${TELEGRAPH_PREFIX}${s}`);

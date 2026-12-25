@@ -1,0 +1,11 @@
+{
+  "note": "预警区域边缘（P2-C15）：表现参数，屏幕像素。毒是波浪虚线，火是向外的锯齿，治疗是点线；其余实线。",
+  "waveAmplitudePx": 3,
+  "waveLengthPx": 18,
+  "dashPx": 22,
+  "gapPx": 10,
+  "toothPx": 12,
+  "toothHeightPx": 5,
+  "dotSpacingPx": 12,
+  "dotRadiusPx": 2
+}

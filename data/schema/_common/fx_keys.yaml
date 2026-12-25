@@ -8,6 +8,9 @@ keys:
   - fx_telegraph_circle
   - fx_telegraph_sector
   - fx_telegraph_line
+  - fx_telegraph_zone_poison
+  - fx_telegraph_zone_fire
+  - fx_telegraph_zone_heal
   - fx_hit_default
   - fx_qmj_cast_slash
   - fx_qmj_cast_dash

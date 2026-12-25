@@ -5,6 +5,8 @@ import { Graphics, type Container } from "pixi.js";
 import { worldToScreen } from "../projection";
 import config from "../render-config.json";
 import countdownConfig from "./telegraph-countdown-config.json";
+import edgeConfig from "./telegraph-edge-config.json";
+import { edgeStrokes, type ScreenPt, type ZoneEdge } from "./telegraph-edge";
 import type { AimGeometry } from "./aim-geometry";
 import { hatchSegments } from "./hatch";
 import type { Palette } from "./palette";
@@ -17,6 +19,19 @@ export interface TelegraphDraw {
   readonly progress: number;
   /** 倒计时（P2-C15）：同一形状按进度长到满的那一块；没有为 null 或不给。 */
   readonly countdown?: AimGeometry | null;
+  /** 区域边缘（P2-C15，按 cue_id）；不给是实线。 */
+  readonly edge?: ZoneEdge;
+}
+
+function strokeOutline(g: Graphics, pts: readonly ScreenPt[], closed: boolean, edge: ZoneEdge, width: number, color: number): void {
+  const strokes = closed ? edgeStrokes(pts, edge) : { paths: [{ points: pts, closed: false }], dots: [] };
+  for (const path of strokes.paths) {
+    g.moveTo(path.points[0]?.sx ?? 0, path.points[0]?.sy ?? 0);
+    for (const p of path.points.slice(1)) g.lineTo(p.sx, p.sy);
+    if (path.closed) g.closePath();
+  }
+  if (strokes.paths.length > 0) g.stroke({ width, color, alpha: 1 });
+  for (const d of strokes.dots) g.circle(d.sx, d.sy, edgeConfig.dotRadiusPx).fill({ color, alpha: 1 });
 }
 
 function fillCountdown(g: Graphics, geometry: AimGeometry | null | undefined, color: number): void {
@@ -55,10 +70,7 @@ export function createTelegraphLayer(parent: Container, palette: Palette, initia
           for (const s of hatchSegments(pts, config.telegraph.hatchSpacingPx)) g.moveTo(s.a.sx, s.a.sy).lineTo(s.b.sx, s.b.sy);
           g.stroke({ width: config.telegraph.hatchWidthPx, color, alpha: config.telegraph.hatchAlpha });
         }
-        g.moveTo(pts[0]?.sx ?? 0, pts[0]?.sy ?? 0);
-        for (const p of pts.slice(1)) g.lineTo(p.sx, p.sy);
-        if (d.geometry.closed) g.closePath();
-        g.stroke({ width: style.lineWidthPx, color, alpha: 1 });
+        strokeOutline(g, pts, d.geometry.closed, d.edge ?? "solid", style.lineWidthPx, color);
       }
     },
     setQuality(next) {
