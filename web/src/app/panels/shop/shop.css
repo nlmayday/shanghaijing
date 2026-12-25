@@ -166,12 +166,17 @@
   color: var(--c-danger);
 }
 
+/* 货币栏与背包底部同一样式（界面盘点 2026-12-25：原来是一行小字）：凹槽底、金色数字、靠右。 */
 .shop__wallet {
   flex: none;
-  margin: 0;
+  margin: var(--sp-2) 0 0;
   padding: var(--sp-1) var(--sp-2);
-  border-top: var(--border-hairline) solid var(--c-gold-line);
-  color: var(--c-amount);
+  border: var(--border-hairline) solid var(--c-gold-faint);
+  border-radius: var(--r-sm);
+  background: var(--c-well);
+  color: var(--c-gold-bright);
+  font-family: var(--font-number);
+  text-align: right;
 }
 
 .shop-row__dim {

@@ -102,9 +102,11 @@
 }
 
 /* 槽位定尺寸：图标不把格子撑大，八个槽在定高窗口里放得下。 */
+/* 装备格放大到 52（界面盘点 2026-12-25：44 的小方块像背包格，不像纸娃娃两侧的装备位）。 */
 .char__slot .ui-slot {
-  width: var(--touch-min);
-  height: var(--touch-min);
+  --slot-size: calc(52 * var(--u));
+  width: var(--slot-size);
+  height: var(--slot-size);
 }
 
 .char__slot[data-active] .ui-slot {
@@ -126,14 +128,29 @@
 .char__attrs {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-1);
+  gap: 0;
   margin: 0;
+  overflow: hidden;
+  border: var(--border-hairline) solid var(--c-gold-faint);
+  border-radius: var(--r-sm);
+  background: var(--c-well);
 }
 
+/* 属性表：细分隔线、隔行加底（界面盘点 2026-12-25：6 行裸字，没有表格感）。 */
 .char__attr {
   display: flex;
   justify-content: space-between;
   gap: var(--sp-3);
+  padding: var(--sp-1) var(--sp-2);
+  border-bottom: var(--border-hairline) solid var(--c-gold-faint);
+}
+
+.char__attr:last-child {
+  border-bottom: none;
+}
+
+.char__attr:nth-child(even) {
+  background: var(--c-gold-faint);
 }
 
 .char__attr dt,
@@ -148,6 +165,7 @@
 
 .char__attr dd {
   color: var(--c-amount);
+  font-family: var(--font-number);
 }
 
 /* 溢出行：灰色，不生效（02_requirements/05 §10.5）。 */
