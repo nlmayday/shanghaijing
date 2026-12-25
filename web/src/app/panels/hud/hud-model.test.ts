@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { isResourceId } from "../../../assets/manifest";
 import { setCopyReporter } from "../../../i18n";
 import { th } from "../../../i18n/hud";
-import { HUD_ICONS, manualIconId, realmNodeLabel, respawnButtonOf, sameHudView, skillLockReason, statusIconId, targetDisplayName } from "./hud-model";
+import { HUD_ICONS, manualIconId, realmNodeLabel, respawnButtonOf, respawnPointText, sameHudView, skillLockReason, statusIconId, targetDisplayName } from "./hud-model";
 import { EMPTY_HUD_VIEW, type HudDeath, type HudView } from "./hud-types";
 
 describe("图标资源 ID", () => {
@@ -123,5 +123,14 @@ describe("技能键的网络禁用（P1-C12，供 P1-C10 的技能区使用）",
   it("正常与弱网：不禁用", () => {
     expect(skillLockReason("ok")).toBeUndefined();
     expect(skillLockReason("weak")).toBeUndefined();
+  });
+});
+
+describe("复活点名称取文案（实机 2026-12-25：服务端下发了 loc.world.respawn.respawn_cy，界面却写“就近复活点”）", () => {
+  it("复活点名称键在主文案表里（loc.world.respawn.*）也能取到", () => {
+    expect(respawnPointText("loc.world.respawn.respawn_cy")).toBe(th("loc.ui.hud.death.point_named", { name: "赤炎关" }));
+  });
+  it("空键写通用的“就近复活点”", () => {
+    expect(respawnPointText("")).toBe(th("loc.ui.hud.death.point"));
   });
 });

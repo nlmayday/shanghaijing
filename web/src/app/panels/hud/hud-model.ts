@@ -1,5 +1,6 @@
 // HUD 的纯函数：图标资源 ID、名称文案、视图比较。
 import { isResourceId, rid, type ResourceId } from "../../../assets/manifest";
+import { hasCopy, lookupCopy } from "../../../i18n";
 import { hasHudCopy, lookupHudCopy, th } from "../../../i18n/hud";
 import type { HudDeath, HudTarget, HudView, NetLevel } from "./hud-types";
 
@@ -45,6 +46,8 @@ const reportedPoints = new Set<string>();
 export function respawnPointText(nameKey: string): string {
   if (nameKey === "") return th("loc.ui.hud.death.point");
   if (hasHudCopy(nameKey)) return th("loc.ui.hud.death.point_named", { name: lookupHudCopy(nameKey) });
+  // 复活点名称（loc.world.respawn.*）在主文案表里，和区域地图共用一份（实机 2026-12-25 漏查主表，一直显示“就近复活点”）。
+  if (hasCopy(nameKey)) return th("loc.ui.hud.death.point_named", { name: lookupCopy(nameKey) });
   if (!reportedPoints.has(nameKey)) {
     reportedPoints.add(nameKey);
     lookupHudCopy(nameKey);
