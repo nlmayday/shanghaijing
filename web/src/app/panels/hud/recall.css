@@ -9,7 +9,9 @@
   overflow: hidden;
   border: var(--border-hairline) solid var(--c-gold-line);
   border-radius: var(--r-pill);
-  background: var(--c-scrim);
+  /* 读条用 HUD 面板材质（界面盘点 2026-12-25：原来是黑底细边，太朴素）。 */
+  background: var(--grad-hud-panel);
+  box-shadow: inset 0 0 0 var(--border-hairline) var(--c-panel-inner), var(--sh-hud-frame);
   box-shadow: var(--sh-hud);
   color: var(--c-text);
   font-size: var(--fs-body);
@@ -46,8 +48,10 @@
   inset: 0 auto 0 0;
   width: calc(var(--recall-pct) * 1%);
   /* 进度填充要在深底上看得出来：用玄玉色的亮色，半透明，文字仍清楚。 */
-  background: var(--c-jade-text);
-  opacity: 0.4;
+  /* 前沿亮、尾部淡，看得出在往前走。 */
+  background: linear-gradient(90deg, transparent, var(--c-jade-text));
+  box-shadow: inset calc(-2 * var(--u)) 0 0 var(--c-gold-bright);
+  opacity: 0.5;
   transition: width var(--dur-fast) linear;
 }
 

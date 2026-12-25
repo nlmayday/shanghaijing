@@ -274,7 +274,7 @@ export const zhCNHud = {
   "loc.ui.hud.chat.expand": "展开聊天框",
   "loc.ui.hud.chat.input_unopened": "聊天输入将在后续版本开放",
   "loc.ui.hud.chat.empty": "暂无消息",
-  "loc.ui.hud.chat.empty_nearby": "附近频道即将开放，目前没有消息",
+  "loc.ui.hud.chat.empty_nearby": "附近频道未开放，将在后续版本开放",
   "loc.ui.hud.chat.loading": "消息读取中",
   "loc.ui.hud.chat.error": "连接中断，消息暂停更新；恢复后会继续显示",
   "loc.ui.hud.chat.gallery_title": "HUD 聊天框",

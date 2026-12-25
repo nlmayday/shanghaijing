@@ -13,7 +13,7 @@ export const zhCNRealm = {
   "loc.ui.realm.next_expand_slots": "背包 +{bag} 格，角色仓库 +{warehouse} 格",
   "loc.ui.realm.next_expand_none": "背包与角色仓库的免费扩容已全部获得",
   "loc.ui.realm.breakthrough": "突破",
-  "loc.ui.realm.arts_soon": "功法与技能装配即将开放。",
+  "loc.ui.realm.arts_soon": "功法与技能装配将在后续版本开放。",
   "loc.ui.realm.nodeup.title": "境界提升：{node}",
   "loc.ui.realm.nodeup.attrs": "属性变化",
   "loc.ui.realm.nodeup.unlocks": "新解锁",

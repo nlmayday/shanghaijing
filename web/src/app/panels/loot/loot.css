@@ -17,10 +17,11 @@
   max-height: 100%;
   padding: var(--sp-2);
   overflow: hidden;
+  /* HUD 面板材质（界面盘点 2026-12-25：原来是半透明黑底细边，像普通列表）：同系统按钮面板的金边与青底。 */
   border: var(--border-hairline) solid var(--c-gold-line);
   border-radius: var(--r-md);
-  background: var(--c-scrim);
-  box-shadow: var(--sh-hud);
+  background: var(--grad-hud-panel);
+  box-shadow: inset 0 0 0 var(--border-hairline) var(--c-panel-inner), var(--sh-hud-frame);
   color: var(--c-text);
   font-size: var(--fs-body);
   line-height: var(--lh-tight);
@@ -37,6 +38,8 @@
 
 .hud-loot__title {
   margin: 0;
+  font-family: var(--font-title);
+  letter-spacing: var(--ls-title);
   color: var(--c-gold-bright);
   font-size: var(--fs-title);
   text-shadow: var(--sh-text);
@@ -124,7 +127,8 @@
   padding: var(--sp-1) var(--sp-1) var(--sp-1) var(--sp-2);
   border-left: var(--border-thick) solid var(--loot-color);
   border-radius: var(--r-sm);
-  background: var(--c-gold-faint);
+  /* 品质色从左边的色条往右淡出，一眼分出高品质掉落。 */
+  background: linear-gradient(90deg, color-mix(in srgb, var(--loot-color) 22%, transparent), var(--c-gold-faint) 60%);
 }
 
 .hud-loot__row[data-urgent="true"] {
