@@ -151,3 +151,23 @@ for (const vp of VIEWPORTS) {
     expect(b.y + b.height, "普攻格不出下边").toBeLessThanOrEqual(s.y + s.height + 1);
   });
 }
+
+// P2-B18（总指挥 2026-12-26）：注册页协议勾选默认不勾；不勾时即使字段都填好，创建账号也是禁用的。
+test("注册页：协议默认不勾，不勾时创建账号禁用；勾选后可提交", async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 });
+  await page.goto("/");
+  await page.getByRole("button", { name: "注册新账号" }).click();
+  await page.getByLabel("账号名").fill("e2e_agree_probe");
+  await page.getByLabel("密码", { exact: true }).fill("probe-pass-123");
+  await page.getByLabel("确认密码").fill("probe-pass-123");
+  const agree = page.getByRole("checkbox", { name: "我已阅读并同意" });
+  const create = page.getByRole("button", { name: /创建账号/u });
+  await expect(agree).toHaveAttribute("aria-checked", "false");
+  await expect(create).toHaveAttribute("aria-disabled", "true");
+  await expect(page.getByText("请先勾选同意用户协议，再创建账号")).toBeVisible();
+  // 协议取到后勾选，按钮可用（不点提交，不建号）。
+  await expect(page.getByText(/协议版本 \d+/u)).toBeVisible({ timeout: 10_000 });
+  await agree.click();
+  await expect(agree).toHaveAttribute("aria-checked", "true");
+  await expect(create).not.toHaveAttribute("aria-disabled", "true");
+});
