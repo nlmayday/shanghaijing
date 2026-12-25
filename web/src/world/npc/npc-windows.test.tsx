@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 // 从 NPC 打开资产窗口（P2-C14）：仓库带菜单里 NPC 的实体 ID，商店带商店 ID 与页签；NPC 离开或自己倒下时关掉这些窗口；
 // 背包“去仓库”只有仓库已从 NPC 打开时可用。开关按注入的值（提交的 asset-windows.json 里仓库、商店仍关）。
+import { createAttrDetailStore } from "../../state/asset/attr-detail";
 import { act, cleanup, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { EntityKind, EntityRefSchema } from "../../gen/shj/v1/common_types_pb";
@@ -47,7 +48,7 @@ function fakeAssets(): { readonly assets: WorldAssets; readonly net: FakeAssetNe
   const session = createAssetSession({ net, clock: createFakeClock(0), requestIds: sequentialRequestIds("a"), clientBuild: "test" });
   const shop = createShopStore(net);
   const teleport = createTeleportStore(net);
-  return { net, assets: { session, shop, teleport, catalog: { name: (k) => k }, identity: () => IDENTITY, subscribeIdentity: () => () => undefined, realmLive: () => REALM_LIVE, questLive: () => QUEST_LIVE, cooldownOf: () => undefined, dispose: () => undefined } };
+  return { net, assets: { session, shop, attrDetail: createAttrDetailStore(net), teleport, catalog: { name: (k) => k }, identity: () => IDENTITY, subscribeIdentity: () => () => undefined, realmLive: () => REALM_LIVE, questLive: () => QUEST_LIVE, cooldownOf: () => undefined, dispose: () => undefined } };
 }
 
 const useRig = (flags: AssetWindowFlags) => {

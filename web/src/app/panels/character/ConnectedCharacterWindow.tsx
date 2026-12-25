@@ -7,6 +7,9 @@ import { useAssetSnapshot, type AssetSession } from "../../../state/asset";
 import { unequipSpec } from "../../../state/asset/inventory-commands";
 import { targetBusy, type AssetSnapshot, type CommandEntry } from "../../../state/asset/table";
 import type { UiTelemetry } from "../../../telemetry/ui-events";
+import type { AttributeDetailView } from "../../../gen/shj/v1/world_combat_pb";
+import { instanceNameKey } from "../bag/bag-assets";
+import { withAttrDetail } from "./attr-detail-model";
 import { characterViewFromAssets, type CharacterIdentity, type EquipCatalog } from "./character-assets";
 import { CharacterWindow, type CharacterWindowProps } from "./CharacterWindow";
 
@@ -16,6 +19,8 @@ export type ConnectedCharacterWindowProps = Omit<CharacterWindowProps, "phase" |
   readonly session: AssetSession;
   readonly identity: CharacterIdentity;
   readonly catalog: EquipCatalog;
+  /** 属性明细（UI-CHAR-002，服务端订阅推送）；没有时属性行不带来源。 */
+  readonly detail?: AttributeDetailView | null;
 };
 
 /** 卸下命令里最近一条已有结果且没成功的（被拒、最终失败、可重试失败）。 */
@@ -23,10 +28,15 @@ function unequipFailure(snapshot: AssetSnapshot): CommandEntry | undefined {
   return [...snapshot.commands.values()].find((e) => e.key.startsWith("unequip:") && (e.phase === "rejected" || e.phase === "failed" || e.phase === "retryable"));
 }
 
-export function ConnectedCharacterWindow({ session, identity, catalog, telemetry, ...rest }: ConnectedCharacterWindowProps): ReactElement {
+export function ConnectedCharacterWindow({ session, identity, catalog, detail = null, telemetry, ...rest }: ConnectedCharacterWindowProps): ReactElement {
   const snapshot = useAssetSnapshot(session);
   const failure = unequipFailure(snapshot);
-  const character = characterViewFromAssets(snapshot.assets, identity, catalog, (id) => targetBusy(snapshot, id));
+  const nameOf = (instanceId: string): string | null => {
+    const item = snapshot.assets.items.get(instanceId);
+    return item === undefined ? null : catalog.name(instanceNameKey(item));
+  };
+  const attrs = withAttrDetail(identity.attrs, detail, nameOf);
+  const character = characterViewFromAssets(snapshot.assets, attrs === identity.attrs ? identity : { ...identity, attrs }, catalog, (id) => targetBusy(snapshot, id));
   return (
     <CharacterWindow
       {...rest}

@@ -212,3 +212,71 @@
 @keyframes char-flash-down {
   from { color: var(--c-danger); }
 }
+
+/* 属性详情（UI-CHAR-002）：属性名可点开，来源明细展开在该行下方，凹槽底，数值右对齐。 */
+.char__attr-toggle {
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline dotted var(--c-gold-line);
+  text-underline-offset: var(--sp-1);
+  cursor: pointer;
+}
+
+.char__attr-toggle:hover,
+.char__attr-toggle[aria-expanded="true"] {
+  color: var(--c-gold-bright);
+}
+
+.char__attr-toggle:focus-visible {
+  outline: none;
+  box-shadow: var(--sh-focus-jade);
+}
+
+.char__attr-detail {
+  margin: 0 var(--sp-2) var(--sp-1);
+  padding: var(--sp-1) var(--sp-2);
+  border: var(--border-hairline) solid var(--c-gold-faint);
+  border-radius: var(--r-sm);
+  background: var(--c-well);
+  box-shadow: var(--sh-input);
+  font-size: var(--fs-body);
+}
+
+.char__sources {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.char__source {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  column-gap: var(--sp-2);
+}
+
+.char__source-name {
+  color: var(--c-text-dim);
+}
+
+.char__source-value {
+  color: var(--c-amount);
+  font-family: var(--font-number);
+}
+
+.char__source-overflow {
+  flex-basis: 100%;
+  color: var(--c-text-disabled);
+  text-align: right;
+}
+
+.char__attr-note {
+  margin: var(--sp-1) 0 0;
+  color: var(--c-text-dim);
+}

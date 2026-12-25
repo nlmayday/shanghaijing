@@ -7,7 +7,7 @@ import { realmNodeLabel } from "../../../i18n/realm";
 import { ArtImage, Button, ItemHoverTip, ItemSlot, Window, type WindowProps } from "../../../ui";
 import { sectArt } from "../roster/sect-art";
 import { WINDOW_SIZE } from "../window-layout";
-import { formatAttr, SLOT_SIDES, type AttrRow, type CharacterView, type EquipSlot, type EquippedItem } from "./character-model";
+import { formatAttr, SLOT_SIDES, type AttrRow, type AttrSource, type CharacterView, type EquipSlot, type EquippedItem } from "./character-model";
 import "./character.css";
 
 /** 窗口尺寸（设计单位）：两栏，默认落点按它避开 HUD。 */
@@ -139,13 +139,54 @@ function useChange(score: number): Change | null {
   return change;
 }
 
+const rangeText = (min: number, max: number | undefined, unit: AttrRow["unit"]): string =>
+  max === undefined ? formatAttr(min, unit) : tc("loc.ui.char.range", { min: formatAttr(min, unit), max: formatAttr(max, unit) });
+
+function SourceRow({ source, unit }: { readonly source: AttrSource; readonly unit: AttrRow["unit"] }): ReactElement {
+  const group = tc(`loc.ui.char.source.${source.group}`);
+  return (
+    <li className="char__source" data-testid="char-attr-source">
+      <span className="char__source-name">{source.name === null ? group : tc("loc.ui.char.source.named", { group, name: source.name })}</span>
+      <span className="char__source-value">{rangeText(source.effective, source.max, unit)}</span>
+      {source.overflow > 0 ? <span className="char__source-overflow">{tc("loc.ui.char.overflow", { value: formatAttr(source.overflow, unit) })}</span> : null}
+    </li>
+  );
+}
+
+// UI-CHAR-002 属性详情：来源、上限、溢出都是服务端 AttributeDetailView 给的，这里只排版。
+function AttrDetail({ attr, sources }: { readonly attr: AttrRow; readonly sources: readonly AttrSource[] }): ReactElement {
+  const version = sources.find((s) => s.capVersion !== "")?.capVersion;
+  return (
+    <div className="char__attr-detail" data-testid={`char-attr-${attr.id}-detail`}>
+      <ul className="char__sources">
+        {sources.map((s, i) => (
+          <SourceRow key={`${s.group}-${i}`} source={s} unit={attr.unit} />
+        ))}
+      </ul>
+      {attr.combatCap != null ? <p className="char__attr-note">{tc("loc.ui.char.combat_cap", { value: formatAttr(attr.combatCap, attr.unit) })}</p> : null}
+      {version !== undefined ? <p className="char__attr-note">{tc("loc.ui.char.cap_version", { version })}</p> : null}
+    </div>
+  );
+}
+
 function Attr({ attr }: { readonly attr: AttrRow }): ReactElement {
   const change = useChange(attr.effective + (attr.max ?? 0));
-  const value = attr.max === undefined ? formatAttr(attr.effective, attr.unit) : tc("loc.ui.char.range", { min: formatAttr(attr.effective, attr.unit), max: formatAttr(attr.max, attr.unit) });
+  const [open, setOpen] = useState(false);
+  const value = rangeText(attr.effective, attr.max, attr.unit);
+  const sources = attr.sources !== undefined && attr.sources.length > 0 ? attr.sources : null;
+  const label = tc(`loc.ui.char.attr.${attr.id}`);
   return (
     <>
-      <div className="char__attr" data-testid={`char-attr-${attr.id}`}>
-        <dt>{tc(`loc.ui.char.attr.${attr.id}`)}</dt>
+      <div className="char__attr" data-testid={`char-attr-${attr.id}`} data-open={open || undefined}>
+        <dt>
+          {sources === null ? (
+            label
+          ) : (
+            <button type="button" className="char__attr-toggle" aria-expanded={open} title={tc("loc.ui.char.detail_hint")} onClick={() => setOpen((v) => !v)}>
+              {label}
+            </button>
+          )}
+        </dt>
         <dd data-change={change ?? undefined}>{attr.cap === null ? value : `${value} / ${formatAttr(attr.cap, attr.unit)}`}</dd>
       </div>
       {attr.overflow > 0 ? (
@@ -154,6 +195,7 @@ function Attr({ attr }: { readonly attr: AttrRow }): ReactElement {
           <dd>{tc("loc.ui.char.overflow", { value: formatAttr(attr.overflow, attr.unit) })}</dd>
         </div>
       ) : null}
+      {open && sources !== null ? <AttrDetail attr={attr} sources={sources} /> : null}
     </>
   );
 }

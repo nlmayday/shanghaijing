@@ -1,7 +1,10 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { create } from "@bufbuild/protobuf";
 import { AssetResult } from "../../../gen/shj/v1/asset_pb";
+import { AttributeDetailViewSchema, AttributeSourceGroup } from "../../../gen/shj/v1/world_combat_pb";
+import { tc } from "../../../i18n/character";
 import { AssetOperation, ContainerKind, ItemLocation } from "../../../gen/shj/v1/asset_types_pb";
 import { ErrorCode } from "../../../gen/shj/v1/errors_pb";
 import { sequentialRequestIds } from "../../../net/request-id";
@@ -154,5 +157,18 @@ describe("穿戴按钮", () => {
     fireEvent.click(screen.getByRole("button", { name: "穿戴" }));
     expect(net.sentOf("assetCommand")).toHaveLength(0);
     expect(document.querySelector("[data-state='disabled']")).not.toBeNull();
+  });
+});
+
+describe("属性明细接到角色窗口（UI-CHAR-002）", () => {
+  it("服务端明细的装备来源按实例 ID 显示物品名；点开攻击行看到", () => {
+    const s = loaded();
+    const detail = create(AttributeDetailViewSchema, {
+      panelVersion: 1n,
+      attributes: [{ statId: "ATK_MIN", value: 120n, sources: [{ group: AttributeSourceGroup.EQUIPMENT, sourceId: "eq-2", rawValue: 120n, effectiveValue: 120n }] }],
+    });
+    render(<ConnectedCharacterWindow session={s.session} identity={IDENTITY} catalog={CATALOG} detail={detail} inline initial={{ x: 0, y: 0 }} onClose={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(tc("loc.ui.char.attr.attack")) }));
+    expect(screen.getByTestId("char-attr-attack-detail").textContent).toContain("名:cfg.item.eq_sword");
   });
 });

@@ -41,6 +41,26 @@ export interface AttrRow {
   readonly overflow: number;
   /** flat 为整数原值；bps 为万分比，显示成百分数。 */
   readonly unit: "flat" | "bps";
+  /** 战斗上限（再计入临时技能、条件套装等）；服务端不设时没有。 */
+  readonly combatCap?: number | null;
+  /** 来源明细（UI-CHAR-002，服务端 AttributeDetailView）；没有明细时不给。 */
+  readonly sources?: readonly AttrSource[];
+}
+
+/** 来源分组，同服务端 AttributeSourceGroup；不认识的值按 other。 */
+export type AttrSourceGroup = "base" | "equipment" | "manual" | "soul" | "realm" | "set" | "temporary" | "other";
+
+export interface AttrSource {
+  readonly group: AttrSourceGroup;
+  /** 能叫出名字的来源（装备显示物品名）；其余为 null，界面只写分组名。 */
+  readonly name: string | null;
+  readonly effective: number;
+  /** 区间属性（攻击）的上端。 */
+  readonly max?: number;
+  /** 本来源被上限截断的部分。 */
+  readonly overflow: number;
+  /** 上限口径版本；空串表示服务端没给。 */
+  readonly capVersion: string;
 }
 
 export interface CharacterView {

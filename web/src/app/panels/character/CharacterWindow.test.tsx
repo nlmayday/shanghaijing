@@ -144,3 +144,35 @@ describe("装备格图标占位（总指挥 2026-12-14）", () => {
     expect(root().querySelector("[data-slot='weapon'] .ui-icon")).not.toBeNull();
   });
 });
+
+describe("属性详情 UI-CHAR-002：点属性行展开来源明细（服务端给的分组、来源、生效值、溢出）", () => {
+  const HP = {
+    id: "hp_max" as const, effective: 610, cap: 600, combatCap: 700, overflow: 10, unit: "flat" as const,
+    sources: [
+      { group: "base" as const, name: null, effective: 520, overflow: 0, capVersion: "" },
+      { group: "equipment" as const, name: "月痕青锋", effective: 90, overflow: 10, capVersion: "v2" },
+    ],
+  };
+  it("有来源时行可点开；展开后按分组列出来源与数值，溢出另标，带战斗上限与口径版本", () => {
+    open({ character: { ...VIEW, attrs: [HP] } });
+    const toggle = screen.getByRole("button", { name: new RegExp(tc("loc.ui.char.attr.hp_max")) });
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(screen.queryByTestId("char-attr-hp_max-detail")).toBeNull();
+    fireEvent.click(toggle);
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    const detail = screen.getByTestId("char-attr-hp_max-detail");
+    const rows = within(detail).getAllByTestId("char-attr-source");
+    expect(rows.map((r) => r.textContent)).toEqual([
+      `${tc("loc.ui.char.source.base")}520`,
+      `${tc("loc.ui.char.source.equipment")} · 月痕青锋90${tc("loc.ui.char.overflow", { value: "10" })}`,
+    ]);
+    expect(detail.textContent).toContain(tc("loc.ui.char.combat_cap", { value: "700" }));
+    expect(detail.textContent).toContain(tc("loc.ui.char.cap_version", { version: "v2" }));
+    fireEvent.click(toggle);
+    expect(screen.queryByTestId("char-attr-hp_max-detail")).toBeNull();
+  });
+  it("没有来源明细的行不可点开", () => {
+    open();
+    expect(screen.queryByRole("button", { name: new RegExp(tc("loc.ui.char.attr.attack")) })).toBeNull();
+  });
+});

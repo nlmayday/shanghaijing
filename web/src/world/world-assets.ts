@@ -1,5 +1,6 @@
 // 游戏页的资产会话（P2-B04 资产通道接线）：真实连接进世界后建一个资产会话，进图即取整份视图。
 // 资产窗口（背包、角色、仓库、商店）都读这一个会话；NPC 商店的视图另有商店视图源（ShopStore）；窗口开关关着时会话照样维持视图，界面不显示。
+import { createAttrDetailStore, type AttrDetailStore } from "../state/asset/attr-detail";
 import { lookupCopy, hasCopy } from "../i18n";
 import { hasItemCopy, itemCopy } from "../i18n/items";
 import type { NetClient } from "../net";
@@ -21,6 +22,8 @@ export interface WorldAssets {
   readonly session: AssetSession;
   /** NPC 商店的视图与出售预览（P2-C14 从 NPC 打开商店时用）。 */
   readonly shop: ShopStore;
+  /** 属性明细（UI-CHAR-002）：角色窗口打开时订阅，关闭时退订。 */
+  readonly attrDetail: AttrDetailStore;
   /** 传送 NPC 的目的地视图（P2-C10）。 */
   readonly teleport: TeleportStore;
   readonly catalog: BagCatalog & EquipCatalog;
@@ -52,9 +55,11 @@ export function createWorldAssets(net: NetClient, clientBuild: string, readSelf:
   session.start();
   const shop = createShopStore(net);
   const teleport = createTeleportStore(net);
+  const attrDetail = createAttrDetailStore(net);
   return {
     session,
     shop,
+    attrDetail,
     teleport,
     catalog: { name: itemName },
     identity: identityReader(readSelf),
@@ -67,6 +72,7 @@ export function createWorldAssets(net: NetClient, clientBuild: string, readSelf:
     },
     dispose() {
       shop.dispose();
+      attrDetail.dispose();
       teleport.dispose();
       session.dispose();
     },

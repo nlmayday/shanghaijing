@@ -4,7 +4,7 @@
 // “去出售”同理要去商店 NPC，暂不响应。
 import type { UiTelemetry } from "../telemetry/ui-events";
 import { hasCopy, lookupCopy } from "../i18n";
-import { lazy, useState, useSyncExternalStore, type ReactElement } from "react";
+import { lazy, useEffect, useState, useSyncExternalStore, type ReactElement } from "react";
 import type { WindowId } from "../app/panels/window-layout";
 import type { WarehouseKind } from "../app/panels/warehouse/warehouse-model";
 import type { GameWindowsState } from "./GameWindows";
@@ -98,7 +98,13 @@ export function AssetWindows({ state, assets, npc, at, telemetry }: AssetWindows
 /** 角色窗口跟着自己状态刷新：穿脱后服务端同 tick 推 AttributesSync，属性栏随之更新。 */
 function LiveCharacterWindow({ assets, initial, onClose, telemetry }: { readonly assets: WorldAssets; readonly initial: ReturnType<AssetWindowsProps["at"]>; readonly onClose: () => void; readonly telemetry: UiTelemetry | undefined }): ReactElement {
   const identity = useSyncExternalStore(assets.subscribeIdentity, assets.identity);
-  return <ConnectedCharacterWindow session={assets.session} identity={identity} catalog={assets.catalog} initial={initial} onClose={onClose} telemetry={telemetry} />;
+  const detail = useSyncExternalStore(assets.attrDetail.subscribe, assets.attrDetail.get);
+  // UI-CHAR-002：窗口开着时订阅属性明细，关掉退订。
+  useEffect(() => {
+    assets.attrDetail.open();
+    return () => assets.attrDetail.close();
+  }, [assets.attrDetail]);
+  return <ConnectedCharacterWindow session={assets.session} identity={identity} detail={detail.view} catalog={assets.catalog} initial={initial} onClose={onClose} telemetry={telemetry} />;
 }
 
 const skillName = (id: string): string => {
