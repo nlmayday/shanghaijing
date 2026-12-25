@@ -182,3 +182,25 @@
   padding-top: var(--sp-2);
   border-top: var(--border-hairline) solid var(--c-gold-line);
 }
+
+/* 对白选项（2026-12-26 走查：选项与“返回”挤在一行，长句换行、“返回”被压成竖排）：竖排整行，文字左对齐可换行。 */
+.npc-talk__options {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+
+.npc-talk__options .ui-button-wrap,
+.npc-talk__options .ui-button {
+  width: 100%;
+}
+
+.npc-talk__options .ui-button {
+  justify-content: flex-start;
+  text-align: left;
+  white-space: normal;
+}
+
+.npc-talk__actions .ui-button {
+  white-space: nowrap;
+}

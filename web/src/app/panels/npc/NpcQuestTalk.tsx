@@ -30,11 +30,17 @@ export function NpcQuestTalk({ lines, action, button, onConfirm, onBack, options
           <p className="npc-talk__text">{line.text}</p>
         </>
       )}
+      {/* 对白选项：竖排整行（同类 PC MMO 的对话选项样式），一行一个，长句不挤成窄按钮。 */}
+      {last && action === "choose" ? (
+        <div className="npc-talk__options">
+          {options.map((o) => (
+            <Button key={`opt-${o.optionId}`} label={o.label} size="small" {...button} onPress={() => onChoose?.(o.optionId)} />
+          ))}
+        </div>
+      ) : null}
       <div className="npc-talk__actions">
         <Button label={tn("loc.ui.npc.quest.back")} state="idle" variant="secondary" size="small" onPress={onBack} />
-        {last && action === "choose" ? (
-          options.map((o) => <Button key={`opt-${o.optionId}`} label={o.label} size="small" {...button} onPress={() => onChoose?.(o.optionId)} />)
-        ) : last ? (
+        {last && action === "choose" ? null : last ? (
           <Button key="confirm" label={tn(action === "submit" ? "loc.ui.npc.quest.submit" : "loc.ui.npc.quest.accept")} size="small" {...button} onPress={onConfirm} />
         ) : (
           <Button key={`next-${index}`} label={tn("loc.ui.npc.quest.next")} state="idle" size="small" onPress={() => setIndex(index + 1)} />

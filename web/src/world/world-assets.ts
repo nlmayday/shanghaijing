@@ -3,6 +3,7 @@
 import { createAttrDetailStore, type AttrDetailStore } from "../state/asset/attr-detail";
 import { lookupCopy, hasCopy } from "../i18n";
 import { hasItemCopy, itemCopy } from "../i18n/items";
+import { hasHudCopy, lookupHudCopy } from "../i18n/hud";
 import type { NetClient } from "../net";
 import { browserClock } from "../net/browser";
 import { createRequestIdGenerator } from "../net/request-id";
@@ -48,7 +49,13 @@ export function grantName(refId: string, nameKey: string): string {
   return byTemplate !== "" ? byTemplate : itemName(nameKey);
 }
 
-export const itemName = (nameKey: string): string => (hasItemCopy(nameKey) ? itemCopy(nameKey) : nameKey !== "" && hasCopy(nameKey) ? lookupCopy(nameKey) : nameKey);
+/** 物品文案表、主文案表、HUD 文案表依次查（奖励里的“修为”是 HUD 文案）；都没有时原样显示。 */
+export function itemName(nameKey: string): string {
+  if (hasItemCopy(nameKey)) return itemCopy(nameKey);
+  if (nameKey === "") return nameKey;
+  if (hasCopy(nameKey)) return lookupCopy(nameKey);
+  return hasHudCopy(nameKey) ? lookupHudCopy(nameKey) : nameKey;
+}
 
 export function createWorldAssets(net: NetClient, clientBuild: string, readSelf: () => SelfStatus | null, readServerMs: () => number | null, subscribeSelf: (listener: () => void) => () => void): WorldAssets {
   const session = createAssetSession({ net, clock: browserClock, requestIds: createRequestIdGenerator(), clientBuild });
