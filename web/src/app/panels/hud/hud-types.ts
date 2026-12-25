@@ -103,6 +103,8 @@ export interface HudMapMark {
   readonly x: number;
   readonly y: number;
   readonly kind: HudMapMarkKind;
+  /** 地点名（区域地图在标记旁写出，HUD 小地图不写）。 */
+  readonly label?: string;
 }
 
 /** 回城被打断的原因（02_requirements/09 §7：受到有效敌对伤害、移动、施法；玩家主动取消）。 */

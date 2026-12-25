@@ -95,6 +95,17 @@ function Mark({ mark, height, size }: { readonly mark: HudMapMark; readonly heig
   return <polygon className={`hud-map__${mark.kind}`} data-mark={mark.kind} transform={at} points={scaled(MARK_SHAPES[mark.kind], r)} />;
 }
 
+// 地点名：写在标记旁，靠左半边的向右写、靠右半边的向左写，名字不出图边；字号随取景框，深色描边压在地表上也看得清。
+function MarkLabel({ mark, label, width, height, size }: { readonly mark: HudMapMark; readonly label: string; readonly width: number; readonly height: number; readonly size: number }): ReactElement {
+  const left = mark.x < width / 2;
+  const gap = size * 1.3;
+  return (
+    <text className="hud-map__label" data-mark-label={mark.kind} x={mark.x + (left ? gap : -gap)} y={height - mark.y} fontSize={size * 1.5} textAnchor={left ? "start" : "end"} dominantBaseline="middle">
+      {label}
+    </text>
+  );
+}
+
 /** 朝东的箭头（本地坐标），整体按朝向旋转。 */
 function arrowPoints(r: number): string {
   return `${r},0 ${-r * 0.7},${r * 0.65} ${-r * 0.35},0 ${-r * 0.7},${-r * 0.65}`;
@@ -165,6 +176,9 @@ export function MiniMap({ shape, self, facingMdeg, dots, marks = [], variant = "
         {marks.map((mark, i) => (
           <Mark key={`m${i}`} mark={mark} height={h} size={size} />
         ))}
+        {variant === "region"
+          ? marks.map((mark, i) => (mark.label === undefined ? null : <MarkLabel key={`l${i}`} mark={mark} label={mark.label} width={w} height={h} size={size} />))
+          : null}
         {dots.map((dot, i) => (
           <Dot key={i} dot={dot} height={h} size={size} />
         ))}

@@ -973,3 +973,13 @@
   width: calc(232 * var(--u));
   height: calc(44 * var(--u));
 }
+
+/* 区域地图上的地点名（界面改造第五步）：浅金字、深色描边。 */
+.hud-map__label {
+  fill: var(--c-gold-bright);
+  stroke: var(--c-ink);
+  stroke-width: 0.18em;
+  paint-order: stroke;
+  font-family: var(--font-title);
+  pointer-events: none;
+}

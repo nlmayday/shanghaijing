@@ -142,3 +142,22 @@ describe("取景：HUD 小地图始终以自己为中心（站在地图角上也
     expect(map().getAttribute("viewBox")).toBe("0 40 50 40");
   });
 });
+
+describe("区域地图上的地点名（界面改造第五步）", () => {
+  const marks = [
+    { x: 2, y: 30, kind: "exit" as const, label: "通往 山海城" },
+    { x: 58, y: 30, kind: "exit" as const, label: "通往 青丘外围" },
+  ];
+  it("区域地图在标记旁写名字；靠左的向右写、靠右的向左写，不出图边", () => {
+    render(<MiniMap shape={SHAPE} self={{ x: 30, y: 30 }} facingMdeg={0} dots={[]} marks={marks} variant="region" />);
+    const labels = [...document.querySelectorAll(".hud-map__label")];
+    expect(labels.map((l) => [l.textContent, l.getAttribute("text-anchor")])).toEqual([
+      ["通往 山海城", "start"],
+      ["通往 青丘外围", "end"],
+    ]);
+  });
+  it("HUD 小地图不写名字", () => {
+    render(<MiniMap shape={SHAPE} self={{ x: 30, y: 30 }} facingMdeg={0} dots={[]} marks={marks} />);
+    expect(document.querySelectorAll(".hud-map__label")).toHaveLength(0);
+  });
+});

@@ -5,14 +5,14 @@
 import type { ReactElement } from "react";
 import { mapText, tm } from "../../../i18n/map";
 import { MiniMap } from "../hud/MiniMap";
-import { MAP_SCREEN, marksOf, pointLabel, shownPoints, SHOWN_POINT_KINDS, type RegionMapView } from "./map-model";
+import { labelledMarksOf, MAP_SCREEN, pointLabel, shownPoints, SHOWN_POINT_KINDS, type RegionMapView } from "./map-model";
 
 export function RegionMapTab({ region }: { readonly region: RegionMapView }): ReactElement {
   const points = shownPoints(region.points);
   return (
     <div className="map-area" data-screen={MAP_SCREEN.region}>
       <div className="map-area__map">
-        <MiniMap shape={region.shape} self={region.self} facingMdeg={region.facingMdeg} dots={[]} marks={marksOf(points)} variant="region" />
+        <MiniMap shape={region.shape} self={region.self} facingMdeg={region.facingMdeg} dots={[]} marks={labelledMarksOf(points)} variant="region" />
       </div>
       <section className="map-area__side" aria-label={tm("loc.ui.map.region.points")}>
         <h3 className="map-area__name">{mapText(region.nameKey)}</h3>
