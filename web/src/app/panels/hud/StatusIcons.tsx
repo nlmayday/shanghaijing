@@ -2,6 +2,7 @@ import type { ReactElement } from "react";
 import { hasCopy, lookupCopy } from "../../../i18n";
 import config from "./hud-config.json";
 import { CONTROL_STATUS_IDS } from "./control-ids";
+import { StatusGlyph } from "./status-glyph";
 import { statusIconId } from "./hud-model";
 import type { HudIconRenderer, HudStatus } from "./hud-types";
 
@@ -18,6 +19,7 @@ export function StatusIcons({ statuses, icon }: { readonly statuses: readonly Hu
       {statuses.slice(0, config.statusIconMax).map((s) => (
         <li key={s.statusId} className="hud-status" title={statusName(s.statusId)} data-control={CONTROL_STATUS_IDS.has(s.statusId) ? true : undefined}>
           {icon(statusIconId(s.statusId), statusName(s.statusId))}
+          <StatusGlyph name={statusName(s.statusId)} />
           {s.stacks > 1 ? <span className="hud-status__stacks">{s.stacks}</span> : null}
         </li>
       ))}

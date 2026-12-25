@@ -45,4 +45,13 @@ describe("失控提示（P2-A02 接线，UI-HUD-003/005）：中央偏下，状�
     const marks = [...container.querySelectorAll(".hud-status")].map((li) => li.getAttribute("data-control"));
     expect(marks).toEqual(["true", null]);
   });
+
+  it("图标还没到时占位格上叠状态名的末字（沉默→默、缴械→械、击飞→飞、恐惧→惧），提示与状态行都有", () => {
+    const r = render(<ControlAlert control={{ statusId: "silence", kind: "silence", remainingMs: 500 }} icon={icon} />);
+    expect(screen.getByTestId("hud-control").querySelector(".hud-glyph")?.textContent).toBe("默");
+    r.unmount();
+    const { container } = render(<StatusIcons statuses={["disarm", "knockup", "fear"].map((statusId) => ({ statusId, stacks: 1 }))} icon={icon} />);
+    expect([...container.querySelectorAll(".hud-status .hud-glyph")].map((g) => g.textContent)).toEqual(["械", "飞", "惧"]);
+  });
 });
+

@@ -2,6 +2,7 @@ import type { ReactElement } from "react";
 import { hasCopy, lookupCopy } from "../../../i18n";
 import { th } from "../../../i18n/hud";
 import { statusIconId } from "./hud-model";
+import { StatusGlyph } from "./status-glyph";
 import type { HudControl, HudIconRenderer } from "./hud-types";
 
 const MS_PER_TENTH = 100;
@@ -21,7 +22,10 @@ export function ControlAlert({ control, icon, inline = false }: { readonly contr
   const name = nameOf(control.statusId);
   return (
     <div className={`hud-control${inline ? " hud-control--inline" : ""}`} data-testid="hud-control" data-kind={control.kind} role="status">
-      <span className="hud-control__icon">{icon(statusIconId(control.statusId), name)}</span>
+      <span className="hud-control__icon">
+        {icon(statusIconId(control.statusId), name)}
+        <StatusGlyph name={name} />
+      </span>
       <span className="hud-control__name">{name}</span>
       <span className="hud-control__effect">{th(`loc.ui.hud.control.${control.kind}`)}</span>
       {control.remainingMs === null ? null : <span className="hud-control__time">{th("loc.ui.hud.danger.seconds", { s: secondsOf(control.remainingMs) })}</span>}

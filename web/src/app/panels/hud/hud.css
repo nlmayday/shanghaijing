@@ -1080,6 +1080,14 @@
   height: calc(22 * var(--u));
 }
 
+.hud-control__icon .ui-icon {
+  width: 100%;
+  min-width: 0;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
 .hud-control__name {
   font-family: var(--font-title);
 }
@@ -1100,4 +1108,29 @@
 /* 状态图标行里的控制状态：危险色描边，和增益区分开。 */
 .hud-status[data-control="true"] {
   outline: var(--border-hairline) solid var(--c-danger);
+}
+
+/* 占位格上的状态名末字：只在图标是占位时显示，盖住占位格里的资源前缀。 */
+.hud-glyph {
+  display: none;
+}
+
+.hud-status:has(.ui-icon--fallback),
+.hud-control__icon:has(.ui-icon--fallback) {
+  position: relative;
+}
+
+.hud-status:has(.ui-icon--fallback) .hud-glyph,
+.hud-control__icon:has(.ui-icon--fallback) .hud-glyph {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: inherit;
+  background: var(--c-surface-raised);
+  color: var(--c-text);
+  font-family: var(--font-title);
+  font-size: var(--fs-body);
+  line-height: 1;
 }
