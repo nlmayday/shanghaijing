@@ -237,6 +237,17 @@
   - 完成标准：`make gen` 两端编译通过；字段一览登记到 `docs/tasks/P2/C.md` 他方请求
   - 合入说明（2026-12-25，a/P2-S07f）：协议只增：`WorldEvent.self_combat_state = 30`（`SelfCombatState{in_combat 1, leaves_combat_at_unix_ms 2}`，私有事件，随 WorldTickUpdate.events）、`SelfState.leaves_combat_at_unix_ms = 36`（`in_combat = 25` 现在由服务端填）、`QuestObjective.interact_marker_id = 10`；`target_map_id`、`target_position` 在绑定任务配置时按地图数据解析一次（交互点、地标标记、刷怪池中心，规则见 `world_progress.proto` 注释）；`NpcQuestEntry` 新增 ACTIVE 条目（枚举不变）。重发节流阈值 `COMBAT-COMBAT-RULES-V1/out_of_combat_ms.resend_threshold` = 1000 ms（占位，ISS-336），`combat_rules.out_of_combat_ms.resend_threshold_ref`（schema 可选字段）。
 
+- [ ] **P2-S07g 状态效果下发：效果挂上、刷新与移除，快照效果列表，状态分类**（M；依赖 P2-S01、P2-A11；前端 P2-C15 请求，2026-12-26）
+  - 依据：`world_combat.proto` 已有 `EffectState`、`EffectApplied`、`EffectRemoved`，`SelfState.effects`（23）、`EntityAppearance.effects`（13）；`02_requirements/05`§7.0.1 状态字典；`06_data/04`§5.8 status.category
+  - 现状：服务端从未填写这些消息与字段（只在战斗事件流和埋点里有），客户端看不到任何增益、减益、控制、护盾
+  - 测试先行：
+    - [ ] 契约测试：`EffectState` 只增状态分类字段（枚举取 status.category 全集，含 STAT_DEBUFF），`published.txt` 只追加
+    - [ ] 效果挂上、叠层、刷新时长时，向目标及其可见者发 `EffectApplied`（change 区分新获得、刷新、叠层）；移除（到期、净化、驱散、死亡）发 `EffectRemoved`
+    - [ ] 本人快照 `SelfState.effects`、可见实体 `EntityAppearance.effects` 带当前效果；进入视野时带上
+    - [ ] 绝对到期时间戳、总时长、护盾剩余量正确；无时限为 0
+    - [ ] 世界循环热路径不为每 tick 分配（基准）
+  - 完成标准：`make gen` 两端编译通过；字段一览登记到 `docs/tasks/P2/C.md` 他方请求
+
 ## 阶段门禁
 
 - [ ] **P2-G01 全量检查**
@@ -344,3 +355,5 @@
 
 | 2026-12-25 | 新增 P2-S07f 本人战斗状态事件与脱战时刻（协议只增） | 教学第 3 步战斗中不能换装，总指挥选 A（改引导、不开规则口子）并要求 HUD 显示“战斗中 · Ns”；现有只有快照里的 SelfState.in_combat，没有实时变化也没有脱战时刻 | P2-S07f（后端）；前端接头像框战斗指示，在 C.md 登记 |
 | 2026-12-25 | P2-S07f 追加：NPC 菜单列出进行中的对话选择（`NpcQuestEntry` 以 QUEST_STATE_ACTIVE 列出，带对白与选项；协议只改注释） | 前端发现 MQ101、MQ104 接取后 CHOICE 目标的对白没有入口，真实客户端发不出 DialogueChoose，第一章走不通（S07e 的章节测试绕过了菜单）；总指挥 2026-12-25 并入 P2-S07f | P2-S07f（后端）；前端接 ACTIVE 条目，在 C.md 登记 |
+
+| 2026-12-26 | 新增 P2-S07g 状态效果下发与状态分类 | 前端做 P2-C15 时发现：协议里的 EffectState、EffectApplied、EffectRemoved 与快照效果列表服务端从未填写，客户端看不到任何状态；另需状态分类区分增益减益（STAT_DEBUFF 等） | P2-S07g（后端）；前端 P2-C15 接状态条 |
