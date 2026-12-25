@@ -50,6 +50,9 @@ export interface AttrRow {
 /** 来源分组，同服务端 AttributeSourceGroup；不认识的值按 other。 */
 export type AttrSourceGroup = "base" | "equipment" | "manual" | "soul" | "realm" | "set" | "temporary" | "other";
 
+/** 服务端“其他”分组里的规则差额行（后端 2026-12-25：rule:attack_spread、rule:stat_floor、gm）。 */
+export type AttrSourceRule = "attack_spread" | "stat_floor" | "gm";
+
 export interface AttrSource {
   readonly group: AttrSourceGroup;
   /** 能叫出名字的来源（装备显示物品名）；其余为 null，界面只写分组名。 */
@@ -59,8 +62,10 @@ export interface AttrSource {
   readonly max?: number;
   /** 本来源被上限截断的部分。 */
   readonly overflow: number;
-  /** 上限口径版本；空串表示服务端没给。 */
+  /** 上限口径版本；空串表示服务端没给。内部编号，界面不显示。 */
   readonly capVersion: string;
+  /** “其他”里认得出的规则行：攻击区间派生、保底补足、GM 调整。 */
+  readonly rule?: AttrSourceRule;
 }
 
 export interface CharacterView {

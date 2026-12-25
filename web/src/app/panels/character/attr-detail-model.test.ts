@@ -40,6 +40,13 @@ describe("属性明细并进面板行（UI-CHAR-002）：上限、溢出、来�
   it("不认识的分组按“其他”", () => {
     expect(withAttrDetail(ROWS, detail, names)[2]?.sources?.[0]?.group).toBe("other");
   });
+  it("“其他”里的规则行认出是哪条规则（攻击区间派生、保底补足、GM 调整），不认识的不标", () => {
+    const other = (sourceId: string) => create(AttributeDetailViewSchema, { attributes: [{ statId: "CRIT_CHANCE", sources: [{ group: AttributeSourceGroup.OTHER, sourceId, effectiveValue: -6n }] }] });
+    expect(withAttrDetail(ROWS, other("rule:attack_spread"), names)[2]?.sources?.[0]?.rule).toBe("attack_spread");
+    expect(withAttrDetail(ROWS, other("rule:stat_floor"), names)[2]?.sources?.[0]?.rule).toBe("stat_floor");
+    expect(withAttrDetail(ROWS, other("gm"), names)[2]?.sources?.[0]?.rule).toBe("gm");
+    expect(withAttrDetail(ROWS, other("rule:new_thing"), names)[2]?.sources?.[0]?.rule).toBeUndefined();
+  });
   it("没有明细时行原样返回（不显示来源）", () => {
     expect(withAttrDetail(ROWS, null, names)).toBe(ROWS);
   });

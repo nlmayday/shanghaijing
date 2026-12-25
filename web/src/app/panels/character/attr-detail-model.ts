@@ -1,7 +1,7 @@
 // 属性明细并进角色面板行（UI-CHAR-002）：上限、溢出、来源一律取服务端 AttributeDetailView，客户端只换显示格式、
 // 不汇总、不判断上限（02_requirements/05 §10.5）。有效值仍取 AttributesSync（两者同一次重算下发）。
 import { AttributeSourceGroup, type AttributeDetail, type AttributeDetailView, type AttributeSource } from "../../../gen/shj/v1/world_combat_pb";
-import type { AttrId, AttrRow, AttrSource, AttrSourceGroup } from "./character-model";
+import type { AttrId, AttrRow, AttrSource, AttrSourceGroup, AttrSourceRule } from "./character-model";
 
 /** 面板行 → 服务端属性 ID；攻击是区间，下端 ATK_MIN、上端 ATK_MAX。 */
 const STAT_OF: Readonly<Record<AttrId, string>> = {
@@ -29,6 +29,17 @@ export type SourceNamer = (sourceId: string) => string | null;
 
 const keyOf = (s: AttributeSource): string => `${s.group}:${s.sourceId}`;
 
+const RULES: ReadonlyMap<string, AttrSourceRule> = new Map([
+  ["rule:attack_spread", "attack_spread"],
+  ["rule:stat_floor", "stat_floor"],
+  ["gm", "gm"],
+]);
+
+const ruleOf = (group: AttrSourceGroup, sourceId: string): { readonly rule?: AttrSourceRule } => {
+  const rule = group === "other" ? RULES.get(sourceId) : undefined;
+  return rule === undefined ? {} : { rule };
+};
+
 function sourceOf(s: AttributeSource, nameOf: SourceNamer, upper: AttributeSource | undefined): AttrSource {
   const group = GROUPS.get(s.group) ?? "other";
   return {
@@ -38,6 +49,7 @@ function sourceOf(s: AttributeSource, nameOf: SourceNamer, upper: AttributeSourc
     ...(upper === undefined ? {} : { max: Number(upper.effectiveValue) }),
     overflow: Number(s.overflow),
     capVersion: s.capVersion,
+    ...ruleOf(group, s.sourceId),
   };
 }
 

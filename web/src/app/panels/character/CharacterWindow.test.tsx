@@ -153,7 +153,7 @@ describe("属性详情 UI-CHAR-002：点属性行展开来源明细（服务端�
       { group: "equipment" as const, name: "月痕青锋", effective: 90, overflow: 10, capVersion: "v2" },
     ],
   };
-  it("有来源时行可点开；展开后按分组列出来源与数值，溢出另标，带战斗上限与口径版本", () => {
+  it("有来源时行可点开；展开后按分组列出来源与数值，溢出另标，带战斗上限；口径版本是内部编号，不显示", () => {
     open({ character: { ...VIEW, attrs: [HP] } });
     const toggle = screen.getByRole("button", { name: new RegExp(tc("loc.ui.char.attr.hp_max")) });
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
@@ -167,9 +167,16 @@ describe("属性详情 UI-CHAR-002：点属性行展开来源明细（服务端�
       `${tc("loc.ui.char.source.equipment")} · 月痕青锋90${tc("loc.ui.char.overflow", { value: "10" })}`,
     ]);
     expect(detail.textContent).toContain(tc("loc.ui.char.combat_cap", { value: "700" }));
-    expect(detail.textContent).toContain(tc("loc.ui.char.cap_version", { version: "v2" }));
+    expect(detail.textContent).not.toContain("v2");
     fireEvent.click(toggle);
     expect(screen.queryByTestId("char-attr-hp_max-detail")).toBeNull();
+  });
+  it("规则行写规则名；有负数的区间两端都带正负号", () => {
+    const ATK = { id: "attack" as const, effective: 47, max: 59, cap: null, overflow: 0, unit: "flat" as const, sources: [{ group: "other" as const, name: null, rule: "attack_spread" as const, effective: -6, max: 6, overflow: 0, capVersion: "" }] };
+    open({ character: { ...VIEW, attrs: [ATK] } });
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(tc("loc.ui.char.attr.attack")) }));
+    const row = within(screen.getByTestId("char-attr-attack-detail")).getByTestId("char-attr-source");
+    expect(row.textContent).toBe(`${tc("loc.ui.char.source.rule.attack_spread")}${tc("loc.ui.char.range", { min: "-6", max: "+6" })}`);
   });
   it("没有来源明细的行不可点开", () => {
     open();

@@ -139,14 +139,24 @@ function useChange(score: number): Change | null {
   return change;
 }
 
-const rangeText = (min: number, max: number | undefined, unit: AttrRow["unit"]): string =>
-  max === undefined ? formatAttr(min, unit) : tc("loc.ui.char.range", { min: formatAttr(min, unit), max: formatAttr(max, unit) });
+/** 有负数的区间（攻击区间派生行：下端减、上端加）两端都带正负号，否则照常。 */
+const signed = (v: number, unit: AttrRow["unit"]): string => (v > 0 ? `+${formatAttr(v, unit)}` : formatAttr(v, unit));
+const rangeText = (min: number, max: number | undefined, unit: AttrRow["unit"]): string => {
+  if (max === undefined) return formatAttr(min, unit);
+  const fmt = min < 0 || max < 0 ? signed : formatAttr;
+  return tc("loc.ui.char.range", { min: fmt(min, unit), max: fmt(max, unit) });
+};
+
+const sourceName = (source: AttrSource): string => {
+  if (source.rule !== undefined) return tc(`loc.ui.char.source.rule.${source.rule}`);
+  const group = tc(`loc.ui.char.source.${source.group}`);
+  return source.name === null ? group : tc("loc.ui.char.source.named", { group, name: source.name });
+};
 
 function SourceRow({ source, unit }: { readonly source: AttrSource; readonly unit: AttrRow["unit"] }): ReactElement {
-  const group = tc(`loc.ui.char.source.${source.group}`);
   return (
     <li className="char__source" data-testid="char-attr-source">
-      <span className="char__source-name">{source.name === null ? group : tc("loc.ui.char.source.named", { group, name: source.name })}</span>
+      <span className="char__source-name">{sourceName(source)}</span>
       <span className="char__source-value">{rangeText(source.effective, source.max, unit)}</span>
       {source.overflow > 0 ? <span className="char__source-overflow">{tc("loc.ui.char.overflow", { value: formatAttr(source.overflow, unit) })}</span> : null}
     </li>
@@ -155,7 +165,6 @@ function SourceRow({ source, unit }: { readonly source: AttrSource; readonly uni
 
 // UI-CHAR-002 属性详情：来源、上限、溢出都是服务端 AttributeDetailView 给的，这里只排版。
 function AttrDetail({ attr, sources }: { readonly attr: AttrRow; readonly sources: readonly AttrSource[] }): ReactElement {
-  const version = sources.find((s) => s.capVersion !== "")?.capVersion;
   return (
     <div className="char__attr-detail" data-testid={`char-attr-${attr.id}-detail`}>
       <ul className="char__sources">
@@ -164,7 +173,6 @@ function AttrDetail({ attr, sources }: { readonly attr: AttrRow; readonly source
         ))}
       </ul>
       {attr.combatCap != null ? <p className="char__attr-note">{tc("loc.ui.char.combat_cap", { value: formatAttr(attr.combatCap, attr.unit) })}</p> : null}
-      {version !== undefined ? <p className="char__attr-note">{tc("loc.ui.char.cap_version", { version })}</p> : null}
     </div>
   );
 }
