@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactElement, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent, type ReactElement, type ReactNode } from "react";
 import { cssNumbers } from "./css-vars";
 import { Panel, type PanelProps } from "./Panel";
 import config from "./ui-config.json";
@@ -19,17 +19,38 @@ export function clampWindow(p: Pos, size: { width: number; height: number }, vie
   return { x, y };
 }
 
-/** 窗口叠放顺序：点到哪个，哪个到最上层。 */
-const StackContext = /* @__PURE__ */ createContext<(() => number) | null>(null);
-
-export function WindowStack({ children }: { readonly children: ReactNode }): ReactElement {
-  const top = useRef(0);
-  const raise = useCallback(() => (top.current += 1), []);
-  return <StackContext.Provider value={raise}>{children}</StackContext.Provider>;
+/** 窗口叠放顺序：点到哪个，哪个到最上层；最上层那扇是焦点窗口（边框加辉光，WINDOW_SPEC 第 12 节）。 */
+interface Stack {
+  readonly raise: () => number;
+  readonly top: () => number;
+  readonly subscribe: (listener: () => void) => () => void;
 }
 
-let looseTop = 0;
-const looseRaise = (): number => (looseTop += 1);
+function createStack(): Stack {
+  let top = 0;
+  const listeners = new Set<() => void>();
+  return {
+    raise: () => {
+      top += 1;
+      for (const l of listeners) l();
+      return top;
+    },
+    top: () => top,
+    subscribe: (listener) => {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
+  };
+}
+
+const StackContext = /* @__PURE__ */ createContext<Stack | null>(null);
+
+export function WindowStack({ children }: { readonly children: ReactNode }): ReactElement {
+  const [stack] = useState(createStack);
+  return <StackContext.Provider value={stack}>{children}</StackContext.Provider>;
+}
+
+const looseStack = /* @__PURE__ */ createStack();
 
 export type WindowProps = PanelProps & {
   /** 打开时的左上角（视口像素）。 */
@@ -72,9 +93,11 @@ export function Window(props: WindowProps): ReactElement {
     ...(heightU === undefined ? {} : { "--win-h": heightU }),
     ...(fit ? { "--win-min-h": minHeightU ?? 0, "--win-max-h": maxHeightU } : {}),
   };
-  const raise = useContext(StackContext) ?? looseRaise;
+  const stack = useContext(StackContext) ?? looseStack;
+  const raise = stack.raise;
   const [pos, setPos] = useState(() => (memoryKey === undefined ? undefined : remembered.get(memoryKey)) ?? initial);
   const [z, setZ] = useState(() => raise());
+  const top = useSyncExternalStore(stack.subscribe, stack.top, stack.top);
   const drag = useRef<Drag | null>(null);
   const el = useRef<HTMLElement>(null);
 
@@ -125,6 +148,7 @@ export function Window(props: WindowProps): ReactElement {
       data-x={pos.x}
       data-y={pos.y}
       data-z={z}
+      data-focused={z === top ? true : undefined}
       data-fixed-height={heightU === undefined ? undefined : true}
       data-fit-height={fit ? true : undefined}
       style={cssNumbers({ "--win-x": pos.x, "--win-y": pos.y, "--win-z": z, "--win-w": widthU, ...sizeVars })}

@@ -1,0 +1,30 @@
+/* 未开放（WINDOW_SPEC 第 17 节）：样式同建角页“本阶段未开放”标签——金色细边小标，后跟一行次级色说明。 */
+.ui-unopened {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  min-height: var(--win-toolbar-h);
+  margin: 0;
+  padding: 0 var(--sp-2);
+  border-radius: var(--r-md);
+  background: var(--c-well);
+  box-shadow: var(--sh-input);
+  color: var(--c-text-dim);
+  font-size: var(--fs-body);
+}
+
+.ui-unopened__tag {
+  flex: none;
+  padding: 0 var(--sp-2);
+  border: var(--border-hairline) solid var(--c-gold);
+  border-radius: var(--r-sm);
+  color: var(--c-gold-bright);
+  line-height: var(--lh-tight);
+}
+
+.ui-unopened__text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

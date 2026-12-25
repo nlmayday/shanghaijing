@@ -73,9 +73,7 @@ export interface HudProps {
   readonly onRecall?: () => void;
   /** 打开地图窗口：给了才把小地图做成按钮、启用世界地图按钮。 */
   readonly onOpenMap?: () => void;
-  /** 打开系统菜单：右下系统按钮里的“设置（Esc）”；不给时该按钮置灰。 */
-  readonly onOpenMenu?: () => void;
-  /** 右下系统按钮里已开放的其他入口（角色、背包、商店等，世界页按资产窗口开关给）；没给的置灰。 */
+  /** 右下系统按钮里已开放的入口（设置齿轮、角色、背包等，世界页给）；没给的置灰。 */
   readonly systemHandlers?: SystemHandlers;
   /** 拾取列表（P2-C13，UI-HUD-004）：靠近掉落时由世界侧给出，显示在右下的临时格；单取、全取只报意图。 */
   /** 世界页给 LootSource（按轮询读附近掉落）；整屏预览直接给固定视图。 */
@@ -229,7 +227,7 @@ function Overlays({ view, props }: { readonly view: HudView; readonly props: Hud
 
 // UI-HUD-001 世界 HUD 的布局骨架（DEC-2026-167 PC 布局，方案 C）。位置全部取自 hud-layout.ts。
 export default function Hud(props: HudProps): ReactElement {
-  const { read, subscribe, map, renderIcon, telemetry, now, questTracker, visibleElements, mapMarks, onRecall, onOpenMap, onOpenMenu, loot, systemHandlers } = props;
+  const { read, subscribe, map, renderIcon, telemetry, now, questTracker, visibleElements, mapMarks, onRecall, onOpenMap, loot, systemHandlers } = props;
   const view = useHudView(read, config.pollMs, subscribe);
   useHudTelemetry(telemetry, now, view);
   const shows: Shows = (el) => hudShows(visibleElements, el);
@@ -239,7 +237,7 @@ export default function Hud(props: HudProps): ReactElement {
       <MapCluster view={view} map={map} {...(mapMarks !== undefined ? { marks: mapMarks } : {})} {...(onOpenMap !== undefined ? { onOpenMap } : {})} {...(onRecall !== undefined ? { onRecall } : {})} show={{ minimap: shows("minimap"), net: shows("net"), recall: shows("recall") }} icon={renderIcon} />
       <SkillDock view={view} shows={shows} props={props} />
       <ChatAndExp view={view} feed={props.chat ?? NO_FEED} shows={shows} sizeStore={props.chatSize} />
-      {shows("settings") ? <SystemButtons phase={view.phase} handlers={{ ...systemHandlers, ...(onOpenMenu !== undefined ? { settings: onOpenMenu } : {}) }} icon={renderIcon} /> : null}
+      {shows("settings") ? <SystemButtons phase={view.phase} handlers={systemHandlers ?? {}} icon={renderIcon} /> : null}
       {loot !== undefined && loot !== null && shows("loot") ? (
         // 格子本身放行指针（列表短时空出来的部分照常点地），列表贴底向上长，列表自身拦住指针。
         <Slot id="loot-list" active={false}>

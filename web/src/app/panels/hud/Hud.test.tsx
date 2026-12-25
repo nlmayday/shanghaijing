@@ -6,6 +6,7 @@ import { createAssetLoader } from "../../../assets/loader";
 import { parseManifest } from "../../../assets/manifest";
 import { AssetProvider } from "../../../assets/react";
 import { Icon } from "../../../ui/Icon";
+import { t } from "../../../i18n";
 import { th } from "../../../i18n/hud";
 import { createBufferedTelemetry } from "../../../telemetry/ui-events";
 import Hud, { type HudProps } from "./Hud";
@@ -304,23 +305,24 @@ describe("控件：目标切换、设置、网络", () => {
     expect(screen.getByTestId("hud-reason").textContent).toBe(th("loc.ui.hud.target.cycle_none"));
   });
 
-  it("右下系统按钮里的设置（Esc）打开系统菜单（DEC-2026-167）；没给 onOpenMenu 时置灰并提示即将开放", () => {
-    const h = show(READY, { onOpenMenu: vi.fn() });
-    fireEvent.click(screen.getByRole("button", { name: th("loc.ui.hud.system.settings", { key: "Esc" }) }));
-    expect(h.props.onOpenMenu).toHaveBeenCalledTimes(1);
+  it("右下系统按钮里的设置（齿轮）由 systemHandlers.settings 接（总指挥 2026-12-25：直接打开设置）；没给时置灰并提示即将开放", () => {
+    const settings = vi.fn();
+    show(READY, { systemHandlers: { settings } });
+    fireEvent.click(screen.getByRole("button", { name: th("loc.ui.hud.system.name.settings") }));
+    expect(settings).toHaveBeenCalledTimes(1);
     cleanup();
     show(READY);
-    const btn = screen.getByRole("button", { name: th("loc.ui.hud.system.settings", { key: "Esc" }) });
+    const btn = screen.getByRole("button", { name: th("loc.ui.hud.system.name.settings") });
     expect(btn.getAttribute("aria-disabled")).toBe("true");
     vi.useFakeTimers();
     fireEvent.pointerEnter(btn.closest(".ui-tip-anchor") as HTMLElement);
     act(() => void vi.advanceTimersByTime(2000));
-    expect(screen.getByRole("tooltip").textContent).toContain(th("loc.ui.hud.system.soon"));
+    expect(screen.getByRole("tooltip").textContent).toContain(t("loc.ui.common.unopened.text"));
     vi.useRealTimers();
   });
 
   it("右下其余 7 个系统按钮都置灰：资产窗口在后端 P2-B04 合入前不挂进游戏页", () => {
-    show(READY, { onOpenMenu: vi.fn() });
+    show(READY, { systemHandlers: { settings: vi.fn() } });
     for (const name of ["character", "bag", "skills", "quest", "sect", "friends", "shop"]) {
       expect(screen.getByTestId(`hud-sys-${name}`).getAttribute("aria-disabled"), name).toBe("true");
     }
@@ -338,11 +340,12 @@ describe("控件：目标切换、设置、网络", () => {
     expect(screen.queryByTestId("hud-slot-recall")).toBeNull();
   });
 
-  it("小地图框：上方地图名、下沿坐标（米，向下取整）与线路“一线”", () => {
+  it("小地图框：上方地图名、下沿坐标（米，向下取整）与分线标识“分线 1”（总指挥 2026-12-25：正式文案走文案表；服务端下发分线前固定 1）", () => {
     show({ ...READY, selfPos: { x: 10.7, y: 20.2 } });
     expect(screen.getByTestId("hud-map-name").textContent).toBe("青丘外围");
     expect(screen.getByTestId("hud-map-coords").textContent).toBe(th("loc.ui.hud.map.coords", { x: 10, y: 20 }));
-    expect(screen.getByTestId("hud-map-info").textContent).toContain(th("loc.ui.hud.map.line_default"));
+    expect(screen.getByTestId("hud-map-info").textContent).toMatch(/分线\s1/u);
+    expect(screen.getByTestId("hud-map-info").textContent).not.toContain("一线");
   });
 
   it("小地图默认 2 倍（看身边，整张图交给区域地图，总指挥 2026-12-08）", () => {

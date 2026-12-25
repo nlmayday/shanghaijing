@@ -1,6 +1,7 @@
 // NPC 菜单里的不可用原因（总指挥 2026-12-08）：每个原因一个行尾短标签和一句完整原因（悬停提示里显示）。
 // 打开菜单不涉及资产，不复用资产命令的错误文案（那些写“物品和灵石没有变化”），用菜单自己的一套。
 import { ErrorCode } from "../../../gen/shj/v1/errors_pb";
+import { t } from "../../../i18n";
 import { tn, type NpcMenuCopyKey } from "../../../i18n/npc-menu";
 
 export interface BlockCopy {
@@ -33,5 +34,5 @@ export function blockCopy(code: ErrorCode): BlockCopy {
 /** 打开菜单失败时窗口里的错误文案。 */
 export const npcErrorText = (code: ErrorCode): string => blockCopy(code).text;
 
-/** 客户端还接不上的服务。 */
-export const NPC_SOON = (): BlockCopy => pair("loc.ui.npc.soon.tag", "loc.ui.npc.soon.text");
+/** 客户端还接不上的服务：全游戏统一的“未开放”小标与说明（WINDOW_SPEC 第 17 节，总指挥 2026-12-25）。 */
+export const NPC_SOON = (): BlockCopy => ({ tag: t("loc.ui.common.unopened.tag"), text: t("loc.ui.common.unopened.text") });

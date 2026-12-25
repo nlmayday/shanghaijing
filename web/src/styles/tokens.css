@@ -318,6 +318,18 @@
   --win-icon-btn: calc(28 * var(--u));
   --win-slot: var(--touch-min);
   --win-slot-gap: var(--sp-1);
+  /* 外观与动效（WINDOW_SPEC.md 第 10–17 节，总指挥 2026-12-25 批准） */
+  --win-title-h: calc(40 * var(--u));
+  --win-w-s: calc(360 * var(--u));
+  --win-w-m: calc(560 * var(--u));
+  --win-w-l: calc(760 * var(--u));
+  --win-w-xl: calc(960 * var(--u));
+  --win-drag-keep: calc(48 * var(--u));
+  --corner-size-win: calc(14 * var(--u));
+  --c-win-border-idle: var(--c-gold-deep);
+  --c-well: var(--c-jade-deep);
+  --win-open-scale: 0.96;
+  --win-tip-w: calc(320 * var(--u));
 
   /* —— 列表行高（PC 键鼠的紧凑列表：NPC 对话选项等） —— */
   --row-list: calc(32 * var(--u));

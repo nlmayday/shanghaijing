@@ -1,7 +1,7 @@
 import { useRef, useState, type PointerEvent as ReactPointerEvent, type ReactElement } from "react";
 import { th } from "../../../i18n/hud";
 import { Tabs, type TabDef } from "../../../ui/Tabs";
-import { TextField } from "../../../ui/TextField";
+import { Unopened } from "../../../ui/Unopened";
 import config from "./hud-config.json";
 import { chatText } from "./chat-copy";
 import { resizeChat, type ChatEdge, type ChatSize } from "./chat-size";
@@ -123,7 +123,7 @@ export function ChatBox({ phase, messages, maxMessages = config.chatMaxMessages,
         {collapsed ? null : (
           <div className="hud-chat__body">
             <Body phase={phase} tab={tab} shown={shownOf(tab, messages, maxMessages)} />
-            <TextField label={th("loc.ui.hud.chat.input")} value="" onChange={() => undefined} hint={th("loc.ui.hud.chat.input_disabled")} view="disabled" disabledReason={th("loc.ui.hud.chat.input_disabled")} />
+            <Unopened text={th("loc.ui.hud.chat.input_unopened")} testId="hud-chat-unopened" />
           </div>
         )}
       </Tabs>

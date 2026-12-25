@@ -63,7 +63,7 @@ function MapInfo({ view }: { readonly view: HudView }): ReactElement {
       <span className="hud-map-info__coords" data-testid="hud-map-coords">
         {coords}
       </span>
-      <span className="hud-map-info__line">{th("loc.ui.hud.map.line_default")}</span>
+      <span className="hud-map-info__line">{th("loc.ui.hud.map.line", { n: config.defaultLine })}</span>
     </div>
   );
 }

@@ -43,6 +43,15 @@ describe("窗口式面板（Window，P1-C19）", () => {
     );
   const win = (title: string): HTMLElement => screen.getByRole("dialog", { name: title });
 
+  it("最上层的窗口标 data-focused（边框加辉光），其余不标；点哪扇哪扇变成焦点（WINDOW_SPEC 第 12 节，总指挥 2026-12-25）", () => {
+    open();
+    expect(win("角色").dataset["focused"]).toBe("true");
+    expect(win("背包").dataset["focused"]).toBeUndefined();
+    pointer(win("背包"), "pointerdown", 120, 120);
+    expect(win("背包").dataset["focused"]).toBe("true");
+    expect(win("角色").dataset["focused"]).toBeUndefined();
+  });
+
   it("按住标题栏拖动：窗口跟着移动", () => {
     open();
     const header = win("背包").querySelector(".ui-panel__header") as HTMLElement;

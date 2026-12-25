@@ -90,7 +90,7 @@ function QuestBody(props: QuestWindowProps): ReactElement {
   const tracked = props.log.entries.filter((q) => q.tracked).length;
   return (
     <div className="quest" data-testid="quest-tabs">
-      <Tabs view="ready" tabs={tabs} activeId={tab} onChange={change}>
+      <Tabs view="ready" variant="window" tabs={tabs} activeId={tab} onChange={change}>
         <div className="quest__page">
           <p className="quest__count">{tq("loc.ui.quest.tracked_count", { count: tracked, limit: props.log.trackLimit })}</p>
           <div className="quest__columns">

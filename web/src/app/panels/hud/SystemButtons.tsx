@@ -1,4 +1,5 @@
 import type { ReactElement } from "react";
+import { t } from "../../../i18n";
 import { th } from "../../../i18n/hud";
 import config from "./hud-config.json";
 import { Tooltip } from "../../../ui/Tooltip";
@@ -38,7 +39,7 @@ export type SystemHandlers = Partial<
 
 export interface SystemButtonsProps {
   readonly phase: HudPhase;
-  /** 已开放的入口：给了回调的按钮可点，没给的置灰并提示“即将开放”。 */
+  /** 已开放的入口：给了回调的按钮可点，没给的置灰并提示“该功能将在后续版本开放”。 */
   readonly handlers: SystemHandlers;
   /** 图标图片（资源清单按 ID 懒加载）；不给或图没到时用线描 SVG。 */
   readonly icon?: HudIconRenderer;
@@ -53,18 +54,20 @@ interface CellProps {
 
 function SystemCell({ id, onPress, loading, icon }: CellProps): ReactElement {
   const name = COPY[id];
+  // 没有快捷键的按钮（设置齿轮：Esc 归系统菜单，总指挥 2026-12-25）只写名字，不显示键位角标。
   const key = config.systemKeys[id];
+  const label = key === "" ? th(`loc.ui.hud.system.name.${name}`) : th(`loc.ui.hud.system.${name}`, { key });
   const disabled = onPress === undefined || loading;
   const reason = loading
     ? th("loc.ui.hud.system.loading")
     : onPress === undefined
-      ? th("loc.ui.hud.system.soon")
+      ? t("loc.ui.common.unopened.text")
       : undefined;
   // 图标是按钮主体（约 28 像素）；名字与快捷键、“即将开放”放在悬停提示里（总指挥 2026-12-02）。
   const tip = (
     <>
       <span className="ui-tip__title">
-        {th(`loc.ui.hud.system.${name}`, { key })}
+        {label}
       </span>
       {reason !== undefined ? (
         <span className="ui-tip__line">{reason}</span>
@@ -79,7 +82,7 @@ function SystemCell({ id, onPress, loading, icon }: CellProps): ReactElement {
           className="hud-sys"
           data-testid={`hud-sys-${name}`}
           data-open={onPress !== undefined}
-          aria-label={th(`loc.ui.hud.system.${name}`, { key })}
+          aria-label={label}
           aria-disabled={disabled}
           onClick={() => (disabled ? undefined : onPress?.())}
         >
@@ -92,7 +95,7 @@ function SystemCell({ id, onPress, loading, icon }: CellProps): ReactElement {
           <span className="hud-sys__name">
             {th(`loc.ui.hud.system.name.${name}`)}
           </span>
-          <span className="hud-sys__key">{key}</span>
+          {key === "" ? null : <span className="hud-sys__key">{key}</span>}
         </button>
       </Tooltip>
     </Slot>
@@ -100,7 +103,7 @@ function SystemCell({ id, onPress, loading, icon }: CellProps): ReactElement {
 }
 
 // 右下系统按钮（DEC-2026-167）：图标在上、名字与快捷键在下的方形格，8 个一排坐在一个面板里。
-// 只有给了回调的入口可用（目前只有设置＝系统菜单）；其余置灰，悬停提示“即将开放”，点了不触发任何东西。
+// 只有给了回调的入口可用（设置齿轮直接开设置窗口，总指挥 2026-12-25）；其余置灰，悬停提示“即将开放”，点了不触发任何东西。
 export function SystemButtons({
   phase,
   handlers,

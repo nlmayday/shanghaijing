@@ -73,7 +73,7 @@ function SettingsBody(props: SettingsWindowProps): ReactElement {
   };
   return (
     <div className="settings" data-screen={SETTINGS_SCREEN}>
-      <Tabs view="ready" tabs={tabs} activeId={tab} onChange={change}>
+      <Tabs view="ready" variant="window" tabs={tabs} activeId={tab} onChange={change}>
         <div className="settings__page">{tab === "help" ? <TutorialHelp {...props.help} /> : <CategoryPage {...props} category={tab} onReset={() => setResetting(tab)} />}</div>
       </Tabs>
       {resetting === null ? null : <SettingsReset category={resetting} inline={props.inline ?? false} accountMode={props.accountMode ?? "server"} onConfirm={() => confirmReset(resetting)} onCancel={() => setResetting(null)} />}

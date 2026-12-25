@@ -17,30 +17,66 @@
   background: transparent;
 }
 
+/* 对话框与窗口同一套材质（WINDOW_SPEC 第 10 节，总指挥 2026-12-25）：云纹面板底、金边、青玉内线、角饰；不拖动、居中、加遮罩。 */
 .ui-dialog {
+  position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
   gap: var(--sp-3);
   width: 100%;
-  max-width: calc(480 * var(--u));
+  max-width: var(--win-w-m);
   max-height: 100%;
   overflow: auto;
-  padding: var(--sp-4);
-  background: var(--c-surface);
-  border: var(--border-hairline) solid var(--c-border-strong);
-  border-radius: var(--r-lg);
-  box-shadow: var(--sh-panel);
+  padding: var(--win-pad);
+  background: var(--pattern-cloud), var(--grad-panel);
+  background-size: var(--pattern-cloud-size), auto;
+  border: var(--border-thick) solid var(--c-gold);
+  border-radius: var(--r-panel);
+  box-shadow: inset 0 0 0 var(--border-hairline) var(--c-panel-inner), var(--sh-inset), var(--sh-panel), var(--sh-glow);
   color: var(--c-text);
+}
+
+.ui-dialog::before,
+.ui-dialog::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  width: var(--corner-size-win);
+  height: var(--corner-size-win);
+  border: var(--border-thick) solid var(--c-gold-bright);
+  pointer-events: none;
+}
+
+.ui-dialog::before {
+  top: 0;
+  left: 0;
+  border-right: 0;
+  border-bottom: 0;
+}
+
+.ui-dialog::after {
+  right: 0;
+  bottom: 0;
+  border-top: 0;
+  border-left: 0;
 }
 
 .ui-dialog:focus {
   outline: none;
 }
 
+/* 标题与窗口标题同一字体与金色（WINDOW_SPEC 第 11 节），下面一条细金线。 */
 .ui-dialog__title {
   margin: 0;
+  padding-bottom: var(--sp-2);
+  border-bottom: var(--border-hairline) solid var(--c-gold-faint);
+  color: var(--c-gold-bright);
+  font-family: var(--font-title);
   font-size: var(--fs-title);
   font-weight: var(--fw-bold);
+  letter-spacing: var(--ls-title);
+  text-shadow: var(--sh-text);
 }
 
 .ui-dialog__body {
@@ -54,9 +90,9 @@
   gap: var(--sp-1);
   margin: 0;
   padding: var(--sp-2) var(--sp-3);
-  border: var(--border-hairline) solid var(--c-border);
   border-radius: var(--r-md);
-  background: var(--c-bg);
+  background: var(--c-well);
+  box-shadow: var(--sh-input);
   font-size: var(--fs-risk);
 }
 
@@ -136,4 +172,11 @@
 
 .ui-dialog__note[data-kind="status"] {
   color: var(--c-info);
+}
+
+/* 危险操作的最终确认（WINDOW_SPEC 第 16 节）：对话框里的危险按钮用实心危险色底，其余场合仍是描边。 */
+.ui-dialog__actions .ui-button--danger {
+  border-color: var(--c-danger);
+  background: var(--c-danger);
+  color: var(--c-on-accent);
 }

@@ -10,6 +10,25 @@
   font-size: var(--fs-body);
   line-height: var(--lh-body);
   pointer-events: auto;
+  animation: ui-window-open var(--dur-base) var(--ease-out);
+}
+
+/* 开窗：从略小加透明缩放淡入（WINDOW_SPEC 第 13 节）；减少动效时 --dur-base 为 0。 */
+@keyframes ui-window-open {
+  from {
+    opacity: 0;
+    transform: scale(var(--win-open-scale));
+  }
+}
+
+/* 叠放强调（WINDOW_SPEC 第 12 节）：非焦点窗口边框降为暗金，最上层那扇金边加辉光，一眼看出焦点在哪。 */
+.ui-window .ui-panel {
+  border-color: var(--c-win-border-idle);
+}
+
+.ui-window[data-focused] .ui-panel {
+  border-color: var(--c-gold);
+  box-shadow: inset 0 0 0 var(--border-hairline) var(--c-panel-inner), var(--sh-inset), var(--sh-panel), var(--sh-glow);
 }
 
 /* 定高窗口：高度固定（默认落点按它避开 HUD），正文区伸缩，内容超出由正文里的区域自己滚动。 */

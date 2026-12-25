@@ -6,7 +6,7 @@ import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-li
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SystemButtons } from "../app/panels/hud/SystemButtons";
 import config from "./asset-windows.json";
-import { ASSET_WINDOW_FLAGS, assetSystemHandlers, keyedPanels, type AssetWindowFlags } from "./asset-windows";
+import { ASSET_WINDOW_FLAGS, assetSystemHandlers, keyedPanels, worldSystemHandlers, type AssetWindowFlags } from "./asset-windows";
 import { useGameWindows } from "./GameWindows";
 
 const OFF: AssetWindowFlags = { bag: false, character: false, warehouse: false, shop: false, teleport: false, realm: false, quest: false };
@@ -51,6 +51,22 @@ describe("右下系统按钮", () => {
       fireEvent.click(button);
     }
     expect(toggle.mock.calls.map((c) => c[0])).toEqual(["character", "bag", "realm", "quest"]);
+  });
+
+  // 齿轮直接打开设置窗口（总指挥 2026-12-25 选 a）；Esc 在没有窗口时照旧开系统菜单，不归这个按钮管。
+  it("设置按钮（齿轮）直接开关设置窗口，资产开关关着也可用；按钮上不再标 Esc", () => {
+    const toggle = vi.fn();
+    render(<SystemButtons phase="ready" handlers={worldSystemHandlers(OFF, toggle)} />);
+    const gear = screen.getByTestId("hud-sys-settings");
+    expect(gear.getAttribute("aria-disabled")).toBe("false");
+    expect(gear.textContent ?? "").not.toContain("Esc");
+    fireEvent.click(gear);
+    expect(toggle.mock.calls.map((c) => c[0])).toEqual(["settings"]);
+    cleanup();
+    const toggleOn = vi.fn();
+    render(<SystemButtons phase="ready" handlers={worldSystemHandlers(ON, toggleOn)} />);
+    fireEvent.click(screen.getByTestId("hud-sys-bag"));
+    expect(toggleOn.mock.calls.map((c) => c[0])).toEqual(["bag"]);
   });
 
   // “商城”是付费外观商城，不是 NPC 商店（总指挥 2026-12-08）：商店开关开着也不接这个按钮，保持“即将开放”。

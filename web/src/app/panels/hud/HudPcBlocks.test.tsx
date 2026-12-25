@@ -2,6 +2,7 @@
 // DEC-2026-167 PC 布局的新区块：聊天框、系统按钮、20 格技能栏、经验条、月弧资源槽。
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { t } from "../../../i18n";
 import { th } from "../../../i18n/hud";
 import { Icon } from "../../../ui/Icon";
 import { ChatBox } from "./ChatBox";
@@ -56,11 +57,12 @@ describe("聊天框", () => {
     expect(screen.getByText(th("loc.ui.hud.chat.error"))).toBeTruthy();
   });
 
-  it("输入框禁用并说明聊天即将开放", () => {
+  it("聊天输入未开放：不放占位输入框，用统一的“未开放”画法（WINDOW_SPEC 第 17 节，总指挥 2026-12-25）", () => {
     render(<ChatBox phase="ready" messages={MESSAGES} />);
-    const input = screen.getByRole("textbox", { name: th("loc.ui.hud.chat.input") }) as HTMLInputElement;
-    expect(input.disabled).toBe(true);
-    expect(input.placeholder).toBe(th("loc.ui.hud.chat.input_disabled"));
+    expect(screen.queryByRole("textbox")).toBeNull();
+    const note = screen.getByTestId("hud-chat-unopened");
+    expect(note.querySelector(".ui-unopened__tag")?.textContent).toBe(t("loc.ui.common.unopened.tag"));
+    expect(note.textContent).toContain(th("loc.ui.hud.chat.input_unopened"));
   });
 
   it("可折叠：折叠后只剩标签条，再点展开", () => {
@@ -96,9 +98,9 @@ describe("系统按钮", () => {
     expect(buttons).toHaveLength(8);
     const bag = screen.getByRole("button", { name: th("loc.ui.hud.system.bag", { key: "B" }) });
     expect(bag.getAttribute("aria-disabled")).toBe("true");
-    expect(hoverTip(bag)).toContain(th("loc.ui.hud.system.soon"));
+    expect(hoverTip(bag)).toContain(t("loc.ui.common.unopened.text"));
     fireEvent.click(bag);
-    const settings = screen.getByRole("button", { name: th("loc.ui.hud.system.settings", { key: "Esc" }) });
+    const settings = screen.getByRole("button", { name: th("loc.ui.hud.system.name.settings") });
     expect(settings.getAttribute("aria-disabled")).toBe("false");
     fireEvent.click(settings);
     expect(onSettings).toHaveBeenCalledTimes(1);

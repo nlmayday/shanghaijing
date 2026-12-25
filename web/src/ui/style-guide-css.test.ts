@@ -99,3 +99,34 @@ describe("面板禁用状态的原因文字（总指挥 2026-12-08：对比度�
     expect(rule(read("./panel.css"), '.ui-panel[data-state="disabled"]')).not.toMatch(/opacity/u);
   });
 });
+
+// 窗口通用规范（WINDOW_SPEC.md 第 10–17 节，总指挥 2026-12-25 批准）：四类容器一套材质。
+describe("窗口与对话框同一套材质", () => {
+  const panel = read("./panel.css");
+  const dialog = read("./dialog.css");
+  const menu = read("../app/panels/system-menu/system-menu.css");
+  const win = read("./window.css");
+
+  it("对话框与系统菜单用窗口材质：云纹加面板渐变、2 单位金边、面板圆角，不用平面色块", () => {
+    for (const r of [rule(dialog, ".ui-dialog"), rule(menu, ".system-menu")]) {
+      expect(r).toMatch(/background:\s*var\(--pattern-cloud\),\s*var\(--grad-panel\)/u);
+      expect(r).toMatch(/border:\s*var\(--border-thick\) solid var\(--c-gold\)/u);
+      expect(r).toMatch(/border-radius:\s*var\(--r-panel\)/u);
+      expect(r).not.toMatch(/--c-surface|--r-lg/u);
+    }
+  });
+
+  it("窗口金边内侧一圈青玉细线；非焦点窗口边框降为 --c-win-border-idle，焦点窗口加辉光", () => {
+    expect(rule(panel, ".ui-panel")).toMatch(/inset 0 0 0 var\(--border-hairline\) var\(--c-panel-inner\)/u);
+    expect(rule(win, ".ui-window .ui-panel")).toMatch(/border-color:\s*var\(--c-win-border-idle\)/u);
+    const focused = rule(win, '.ui-window[data-focused] .ui-panel');
+    expect(focused).toMatch(/border-color:\s*var\(--c-gold\)/u);
+    expect(focused).toMatch(/var\(--sh-glow\)/u);
+  });
+
+  it("标题栏高 --win-title-h；开窗从 --win-open-scale 缩放淡入，时长 --dur-base", () => {
+    expect(rule(panel, ".ui-panel__header")).toMatch(/min-height:\s*var\(--win-title-h\)/u);
+    expect(rule(win, ".ui-window")).toMatch(/animation:\s*ui-window-open var\(--dur-base\) var\(--ease-out\)/u);
+    expect(win).toMatch(/@keyframes ui-window-open\s*\{\s*from\s*\{[^}]*scale\(var\(--win-open-scale\)\)/u);
+  });
+});

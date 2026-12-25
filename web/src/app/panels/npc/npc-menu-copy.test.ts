@@ -2,6 +2,7 @@
 // 打开菜单不涉及资产，所有提示都不写“物品和灵石没有变化”。
 import { describe, expect, it } from "vitest";
 import { ErrorCode } from "../../../gen/shj/v1/errors_pb";
+import { t } from "../../../i18n";
 import { blockCopy, NPC_SOON, npcErrorText } from "./npc-menu-copy";
 
 const CODES = [
@@ -30,9 +31,9 @@ describe("NPC 菜单的不可用原因", () => {
     expect(blockCopy(ErrorCode.WORLD_NPC_OUT_OF_RANGE).text).toBe("离 NPC 太远，走近后再试。");
   });
 
-  it("打开失败的错误文案就是完整原因；即将开放有短标签与说明", () => {
+  it("打开失败的错误文案就是完整原因；未开放的服务用全游戏统一的“未开放”小标与说明（WINDOW_SPEC 第 17 节）", () => {
     expect(npcErrorText(ErrorCode.WORLD_NPC_OUT_OF_RANGE)).toBe("离 NPC 太远，走近后再试。");
-    expect(NPC_SOON().tag).toBe("即将开放");
+    expect(NPC_SOON()).toEqual({ tag: t("loc.ui.common.unopened.tag"), text: t("loc.ui.common.unopened.text") });
     expect(npcErrorText(ErrorCode.UNSPECIFIED)).toBe("没有收到回应，请重试。");
     expect(NPC_SOON().text).not.toMatch(/物品|灵石/u);
   });

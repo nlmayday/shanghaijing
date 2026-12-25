@@ -59,7 +59,7 @@ function MapBody(props: MapWindowProps): ReactElement {
   const change = (id: string): void => setTab(MAP_TABS.find((x) => x === id) ?? "world");
   return (
     <div className="map" data-testid="map-tabs">
-      <Tabs view="ready" tabs={tabs} activeId={tab} onChange={change}>
+      <Tabs view="ready" variant="window" tabs={tabs} activeId={tab} onChange={change}>
         <div className="map__page">
           {tab === "world" ? <WorldPage world={props.world} onPick={setOffer} /> : <RegionPage region={props.region} />}
         </div>

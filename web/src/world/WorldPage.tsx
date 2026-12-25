@@ -41,7 +41,7 @@ import type { NpcPhase } from "./npc/npc-interaction";
 import { WINDOW_SIZE, windowOrigin } from "../app/panels/window-layout";
 import npcConfig from "./npc/npc-config.json";
 import { npcMenuOrigin } from "./npc/npc-menu-place";
-import { assetSystemHandlers } from "./asset-windows";
+import { NO_ASSET_WINDOWS, worldSystemHandlers } from "./asset-windows";
 import { questLiveReader } from "./quest-live";
 import { createWorldAssets, itemName, type WorldAssets } from "./world-assets";
 import { createWorldLoot, type WorldLoot } from "./loot-wiring";
@@ -489,8 +489,7 @@ export default function WorldPage(): ReactElement {
             }}
             onRecall={() => sessionRef.current?.toggleRecall()}
             onOpenMap={() => windows.show("map")}
-            onOpenMenu={() => setMenuOpen(true)}
-            systemHandlers={assets === null ? {} : assetSystemHandlers(windows.flags, windows.toggle)}
+            systemHandlers={worldSystemHandlers(assets === null ? NO_ASSET_WINDOWS : windows.flags, windows.toggle)}
             chat={hud.chat}
             {...(chatSizeStore === null ? {} : { chatSize: chatSizeStore })}
             {...(hotbar === undefined ? {} : { hotbar })}

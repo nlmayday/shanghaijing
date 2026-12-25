@@ -9,6 +9,9 @@ export type AssetWindowFlags = Readonly<Record<AssetWindowId, boolean>>;
 
 export const ASSET_WINDOW_FLAGS: AssetWindowFlags = { bag: config.bag, character: config.character, warehouse: config.warehouse, shop: config.shop, teleport: config.teleport, realm: config.realm, quest: config.quest };
 
+/** 资产接口没接上时：资产窗口一律不开（设置齿轮照常可用）。 */
+export const NO_ASSET_WINDOWS: AssetWindowFlags = { bag: false, character: false, warehouse: false, shop: false, teleport: false, realm: false, quest: false };
+
 /** 有快捷键的资产窗口（panel-keys.json）：背包 B、角色 C。仓库与商店没有快捷键。 */
 const KEYED_ASSET: readonly (AssetWindowId & PanelId)[] = ["bag", "character", "realm", "quest"];
 
@@ -33,6 +36,14 @@ const SYSTEM_ASSET: readonly (readonly [keyof SystemHandlers, AssetWindowId])[] 
 /** 右下系统按钮的回调：只给开关打开的窗口，其余不给（按钮置灰、提示“即将开放”）。 */
 export function assetSystemHandlers(flags: AssetWindowFlags, toggle: (id: AssetWindowId) => void): SystemHandlers {
   return Object.fromEntries(SYSTEM_ASSET.filter(([, id]) => flags[id]).map(([button, id]) => [button, () => toggle(id)]));
+}
+
+/**
+ * 游戏页右下系统按钮的全部回调：资产窗口看开关；设置齿轮一直可用，直接开关设置窗口
+ * （总指挥 2026-12-25 选 a）。Esc 在没有窗口打开时仍开系统菜单，由游戏页的 Esc 处理负责。
+ */
+export function worldSystemHandlers(flags: AssetWindowFlags, toggle: (id: AssetWindowId | "settings") => void): SystemHandlers {
+  return { ...assetSystemHandlers(flags, toggle), settings: () => toggle("settings") };
 }
 
 export const isAssetWindow = (id: string): id is AssetWindowId => id === "bag" || id === "character" || id === "warehouse" || id === "shop" || id === "teleport" || id === "realm" || id === "quest";

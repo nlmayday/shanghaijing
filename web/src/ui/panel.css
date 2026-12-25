@@ -11,8 +11,10 @@
   background-size: var(--pattern-cloud-size), auto;
   border: var(--border-thick) solid var(--c-gold);
   border-radius: var(--r-panel);
-  box-shadow: var(--sh-inset), var(--sh-panel);
+  /* 金边内侧一圈青玉细线（WINDOW_SPEC 第 12 节），与 .ui-frame 同一做法。 */
+  box-shadow: inset 0 0 0 var(--border-hairline) var(--c-panel-inner), var(--sh-inset), var(--sh-panel);
   color: var(--c-text);
+  transition: border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
 }
 
 .ui-frame {
@@ -87,6 +89,7 @@
   align-items: center;
   justify-content: flex-start;
   gap: var(--sp-2);
+  min-height: var(--win-title-h);
   padding-left: var(--sp-4);
   border-bottom: var(--border-hairline) solid var(--c-gold-faint);
   background: linear-gradient(180deg, var(--c-gold-faint), transparent);

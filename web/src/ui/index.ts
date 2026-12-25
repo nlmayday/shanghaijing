@@ -28,3 +28,4 @@ export { Frame } from "./Frame";
 export { Tooltip, placeTooltip } from "./Tooltip";
 export { clampWindow, rememberedPosition, Window, WindowStack, type WindowProps } from "./Window";
 export { HelpTip, IconButton, SegmentFilter, SlotGrid, WindowToolbar, type IconButtonProps, type IconGlyph, type SegmentFilterProps, type SegmentOption, type SlotGridProps, type WindowToolbarProps } from "./WindowParts";
+export { Unopened, type UnopenedProps } from "./Unopened";

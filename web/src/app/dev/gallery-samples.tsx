@@ -30,7 +30,7 @@ import { tn } from "../../i18n/npc-menu";
 import { npcMenuSample } from "./gallery-npc-samples";
 import { announcementSample, checkboxSample, loginSample, serverPickerSample, startupSample, textFieldSample } from "./gallery-account-samples";
 import { compareSample, confirmSample, itemTooltipSample, quantitySample, slotSample, stackTooltipSample, virtualListSample } from "./gallery-item-samples";
-import { Button, Panel, ProgressBar, Tabs, Toast, ToastRegion } from "../../ui";
+import { Button, Panel, ProgressBar, Tabs, Toast, ToastRegion, Unopened } from "../../ui";
 
 // 样张页的样本：每个控件五种状态各一个。新控件先加到这里（AGENTS.md §7）。
 
@@ -40,7 +40,7 @@ export const VIEW_STATES = ["loading", "empty", "ready", "error", "disabled"] as
 export type SampleState = (typeof BUTTON_STATES)[number] | (typeof VIEW_STATES)[number];
 
 export interface GalleryControl {
-  readonly id: "button" | "panel" | "item-slot" | "toast" | "confirm" | "tabs" | "progress" | "text-field" | "startup-check" | "login" | "checkbox" | "server-picker" | "announcement" | "roster" | "create-character" | "takeover" | "hud" | "hud-arc" | "hud-chat" | "hud-exp" | "hud-map" | "hud-system" | "death" | "net-status" | "skill-bar" | "skill-tip" | "combat-fx" | "tooltip" | "window" | "bag" | "character" | "item-tooltip" | "stack-tooltip" | "compare" | "quantity" | "context-menu" | "virtual-list" | "warehouse" | "warehouse-account" | "realm" | "arts" | "shop" | "shop-sell" | "shop-buyback" | "quest" | "quest-tracker" | "dialogue" | "tutorial" | "tutorial-help" | "map" | "map-region" | "teleport" | "teleport-list" | "recall" | "settings" | "role-delete" | "role-recycle" | "loot" | "npc-menu";
+  readonly id: "button" | "panel" | "item-slot" | "toast" | "confirm" | "tabs" | "progress" | "text-field" | "startup-check" | "login" | "checkbox" | "server-picker" | "announcement" | "roster" | "create-character" | "takeover" | "hud" | "hud-arc" | "hud-chat" | "hud-exp" | "hud-map" | "hud-system" | "death" | "net-status" | "skill-bar" | "skill-tip" | "combat-fx" | "tooltip" | "window" | "bag" | "character" | "item-tooltip" | "stack-tooltip" | "compare" | "quantity" | "context-menu" | "virtual-list" | "warehouse" | "warehouse-account" | "realm" | "arts" | "shop" | "shop-sell" | "shop-buyback" | "quest" | "quest-tracker" | "dialogue" | "tutorial" | "tutorial-help" | "map" | "map-region" | "teleport" | "teleport-list" | "recall" | "settings" | "role-delete" | "role-recycle" | "loot" | "npc-menu" | "unopened";
   readonly title: string;
   readonly states: readonly SampleState[];
   readonly render: (state: SampleState) => ReactNode;
@@ -74,6 +74,15 @@ function panelSample(state: SampleState): ReactNode {
         </Panel>
       );
   }
+}
+
+function unopenedSample(): ReactNode {
+  return (
+    <span className="gallery-col">
+      <Unopened />
+      <Unopened text={th("loc.ui.hud.chat.input_unopened")} />
+    </span>
+  );
 }
 
 function toastSample(state: SampleState): ReactNode {
@@ -160,6 +169,8 @@ export const GALLERY_CONTROLS: readonly GalleryControl[] = [
   { id: "tooltip", title: t("loc.ui.gallery.control.tooltip"), states: VIEW_STATES, render: tooltipSample },
   { id: "window", title: t("loc.ui.gallery.control.window"), states: VIEW_STATES, render: windowSample },
   { id: "toast", title: t("loc.ui.gallery.control.toast"), states: VIEW_STATES, render: toastSample },
+  // 未开放是静态说明，五态同一个样子（WINDOW_SPEC 第 17 节）：通用说法与带具体说明两种用法。
+  { id: "unopened", title: t("loc.ui.gallery.control.unopened"), states: VIEW_STATES, render: unopenedSample },
   { id: "confirm", title: t("loc.ui.gallery.control.confirm"), states: VIEW_STATES, render: confirmSample },
   { id: "tabs", title: t("loc.ui.gallery.control.tabs"), states: VIEW_STATES, render: tabsSample },
   { id: "progress", title: t("loc.ui.gallery.control.progress"), states: VIEW_STATES, render: progressSample },

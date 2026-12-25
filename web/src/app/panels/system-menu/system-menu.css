@@ -8,16 +8,19 @@
   background: var(--c-scrim);
 }
 
+/* 与窗口同一套材质（WINDOW_SPEC 第 10 节）：云纹面板底、金边、青玉内线；宽度 S 档。 */
 .system-menu {
+  position: relative;
   display: flex;
   flex-direction: column;
   gap: var(--sp-4);
-  width: calc(320 * var(--u));
+  width: var(--win-w-s);
   padding: var(--sp-5);
-  border: var(--border-hairline) solid var(--c-gold-line);
-  border-radius: var(--r-lg);
-  background: var(--grad-panel);
-  box-shadow: var(--sh-hud);
+  border: var(--border-thick) solid var(--c-gold);
+  border-radius: var(--r-panel);
+  background: var(--pattern-cloud), var(--grad-panel);
+  background-size: var(--pattern-cloud-size), auto;
+  box-shadow: inset 0 0 0 var(--border-hairline) var(--c-panel-inner), var(--sh-inset), var(--sh-panel), var(--sh-glow);
 }
 
 .system-menu__title {
@@ -37,4 +40,28 @@
 
 .system-menu__item {
   width: 100%;
+}
+
+.system-menu::before,
+.system-menu::after {
+  content: "";
+  position: absolute;
+  width: var(--corner-size-win);
+  height: var(--corner-size-win);
+  border: var(--border-thick) solid var(--c-gold-bright);
+  pointer-events: none;
+}
+
+.system-menu::before {
+  top: 0;
+  left: 0;
+  border-right: 0;
+  border-bottom: 0;
+}
+
+.system-menu::after {
+  right: 0;
+  bottom: 0;
+  border-top: 0;
+  border-left: 0;
 }
