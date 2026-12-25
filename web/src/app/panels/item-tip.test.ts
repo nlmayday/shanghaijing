@@ -54,6 +54,16 @@ describe("装备提示", () => {
     expect(tip.compare).toBeUndefined();
   });
 
+  it("套装名、唯一名按配置的显示名键查表（02_requirements/21 §5 §7）；表里没有的 ID 不显示", () => {
+    const tip = instanceTipOf(instance("eq-9", { slotId: "weapon", setId: "set_qm", uniqueId: "uni_sword_void" }), "剑", null);
+    if (tip.kind !== "equipment") throw new Error("kind");
+    expect(tip.detail).toMatchObject({ slotText: "武器", setText: "青冥剑宗", uniqueText: "太虚剑" });
+    const unknown = instanceTipOf(instance("eq-10", { setId: "set_nope", uniqueId: "uni_nope" }), "剑", null);
+    if (unknown.kind !== "equipment") throw new Error("kind");
+    expect(unknown.detail.setText).toBeUndefined();
+    expect(unknown.detail.uniqueText).toBeUndefined();
+  });
+
   it("同部位有已穿戴的装备时带对比行", () => {
     const worn = instance("eq-0", { slotId: "weapon", displayStats: [{ statId: "ATK_MIN", value: 20n }] });
     const tip = instanceTipOf(sword, "月痕青锋", worn);

@@ -197,9 +197,11 @@ describe("对比面板（P2-C02）", () => {
 
 describe("物品提示补全字段（UI-EQP-002）", () => {
   it("名字后写强化 +N；部位一行；锁定与测试物品标记", () => {
-    render(<ItemTooltip view="ready" item={{ ...detail, enhanceLevel: 3, slotText: "武器", locked: true, testMarked: true }} />);
+    render(<ItemTooltip view="ready" item={{ ...detail, enhanceLevel: 3, slotText: "武器", setText: "青冥剑宗", uniqueText: "太虚剑", locked: true, testMarked: true }} />);
     expect(screen.getByTestId("item-tip-enhance").textContent).toBe(ti("loc.ui.item_tip.enhance", { level: 3 }));
     expect(screen.getByText(ti("loc.ui.item_tip.slot")).parentElement?.textContent).toContain("武器");
+    expect(screen.getByText(ti("loc.ui.item_tip.set")).parentElement?.textContent).toContain("青冥剑宗");
+    expect(screen.getByText(ti("loc.ui.item_tip.unique")).parentElement?.textContent).toContain("太虚剑");
     expect(screen.getByText(ti("loc.ui.item_tip.locked"))).toBeTruthy();
     expect(screen.getByTestId("item-tip-test-marked").textContent).toBe(ti("loc.ui.item_tip.test_marked"));
   });

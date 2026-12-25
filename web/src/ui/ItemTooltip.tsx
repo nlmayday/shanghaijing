@@ -40,6 +40,9 @@ export interface ItemDetailView {
   readonly slotText?: string | undefined;
   /** 强化等级；0 不给。名字后写“+N”。 */
   readonly enhanceLevel?: number | undefined;
+  /** 套装名、唯一组名：只在服务端带了 ID 且文案表查得到时给。 */
+  readonly setText?: string | undefined;
+  readonly uniqueText?: string | undefined;
   readonly locked?: boolean | undefined;
   /** GM 与测试产生的物品（不能进市场、不能交易合成），提示里明确标出。 */
   readonly testMarked?: boolean | undefined;
@@ -116,6 +119,8 @@ function Requirements({ item }: { readonly item: ItemDetailView }): ReactElement
     <dl className="ui-item-tip__list">
       {item.slotText !== undefined ? <Line label={ti("loc.ui.item_tip.slot")}>{item.slotText}</Line> : null}
       {item.aptitudeText !== undefined ? <Line label={t("loc.ui.item_tip.aptitude")}>{item.aptitudeText}</Line> : null}
+      {item.setText !== undefined ? <Line label={ti("loc.ui.item_tip.set")}>{item.setText}</Line> : null}
+      {item.uniqueText !== undefined ? <Line label={ti("loc.ui.item_tip.unique")}>{item.uniqueText}</Line> : null}
       {item.classText !== undefined ? <Line label={t("loc.ui.item_tip.class")}>{item.classText}</Line> : null}
       {item.realmText !== undefined ? <Line label={t("loc.ui.item_tip.realm")}>{item.realmText}</Line> : null}
       <Line label={t("loc.ui.item_tip.source")}>{item.sourceText}</Line>

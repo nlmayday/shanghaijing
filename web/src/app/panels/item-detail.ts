@@ -15,6 +15,9 @@ export interface ItemDetailCatalog {
   readonly sourceText: (i: ItemInstanceView) => string;
   /** 部位名；查不到返回 null（不显示那一行）。不给按查不到。 */
   readonly slotText?: (slotId: string) => string | null;
+  /** 套装名、唯一组名；查不到返回 null。 */
+  readonly setText?: (setId: string) => string | null;
+  readonly uniqueText?: (uniqueId: string) => string | null;
 }
 
 /** 有 ID 且查得到名字才给。 */
@@ -52,6 +55,8 @@ export function itemDetailOf(i: ItemInstanceView, catalog: ItemDetailCatalog): I
     realmText: i.node > 0 ? realmNodeLabel(i.node) : undefined,
     slotText: named(i.slotId, catalog.slotText),
     enhanceLevel: i.enhanceLevel > 0 ? i.enhanceLevel : undefined,
+    setText: named(i.setId, catalog.setText),
+    uniqueText: named(i.uniqueId, catalog.uniqueText),
     locked: i.locked,
     testMarked: i.testMarked,
   };

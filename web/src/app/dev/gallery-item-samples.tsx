@@ -77,7 +77,7 @@ export function itemTooltipSample(state: SampleState): ReactNode {
     case "disabled":
       return <ItemTooltip view="disabled" disabledReason={t("loc.ui.gallery.sample.listed")} />;
     default:
-      return <ItemTooltip view="ready" item={{ ...sampleDetail(), slotText: ti("loc.ui.item_tip.slot_name.weapon"), enhanceLevel: 3, locked: true }} />;
+      return <ItemTooltip view="ready" item={{ ...sampleDetail(), slotText: ti("loc.ui.item_tip.slot_name.weapon"), setText: ti("loc.set.set_qm.name"), enhanceLevel: 3, locked: true }} />;
   }
 }
 

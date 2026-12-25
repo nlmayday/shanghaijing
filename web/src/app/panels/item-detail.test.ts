@@ -66,6 +66,14 @@ describe("装备详情补全（UI-EQP-002）：部位、强化、锁定、测试
     expect(v.locked).toBe(false);
     expect(v.testMarked).toBe(false);
   });
+  it("套装与唯一：有 ID 且查得到名字才给", () => {
+    const named = { ...names, setText: (id: string) => (id === "set_qm" ? "青冥" : null), uniqueText: (id: string) => (id === "uni_a" ? "剑魄" : null) };
+    expect(itemDetailOf(instance("eq-8", { setId: "set_qm", uniqueId: "uni_a" }), named)).toMatchObject({ setText: "青冥", uniqueText: "剑魄" });
+    const v = itemDetailOf(instance("eq-8", { setId: "set_x", uniqueId: "" }), named);
+    expect(v.setText).toBeUndefined();
+    expect(v.uniqueText).toBeUndefined();
+  });
+
   it("部位名查不到（文案表没有）：不显示这一行，不写原始 ID", () => {
     expect(itemDetailOf(instance("eq-7", { slotId: "unknown_slot" }), names).slotText).toBeUndefined();
   });
