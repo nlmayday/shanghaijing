@@ -7,6 +7,7 @@ import (
 
 	"github.com/nlmayday/shanghaijing/server/internal/domain/reward"
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
+	"github.com/nlmayday/shanghaijing/server/internal/world/port"
 )
 
 const settleL = "reward:quest:500"
@@ -234,6 +235,51 @@ func TestSubmitMergesIntoQuestStack(t *testing.T) {
 	for _, f := range evs[0].Fields {
 		if f.Key == "source_type" && f.Str != "QUEST" {
 			t.Errorf("merged_in source_type %s", f.Str)
+		}
+	}
+}
+
+// A cap cuts the quest cultivation (P2-B09c: the last node of a realm
+// before its breakthrough): the cultivation line carries what reached the
+// character and is marked capped, so the map loop pushes a capped
+// CultivationChanged as the kill path does. A grant cut to nothing keeps
+// the line with amount 0 (follow-up to 831cc506).
+func TestSubmitCappedCultivationLine(t *testing.T) {
+	p := pkg(t, "QR-L")
+	const lastNode, required = 4, 3500 // realm/realm_nodes node_04, the lianqi boundary
+	for _, c := range []struct {
+		name string
+		room int64 // cultivation left before the cap
+	}{{"whole", 0}, {"part", p.Cultivation / 2}} {
+		t.Run(c.name, func(t *testing.T) {
+			v := newEnv(t, capBag)
+			v.exec(t, `INSERT INTO character_progress (character_id, realm_node, cultivation, updated_at)
+				VALUES ($1, $2, $3, $4)`, char, lastNode, required-c.room, t0)
+			v.completable(t, char, 500, "q_l", "rb_l")
+			r := v.submit(t, char, "s1", "q_l")
+			ok(t, r)
+			var lines []*pb.RewardGrant
+			for _, g := range r.GetGrants() {
+				if g.GetNameKey() == port.CultivationGrantKey {
+					lines = append(lines, g)
+				}
+			}
+			if len(lines) != 1 || lines[0].GetAmount() != c.room || !lines[0].GetCapped() {
+				t.Fatalf("cultivation lines %v, want one of %d marked capped", lines, c.room)
+			}
+		})
+	}
+}
+
+// An uncapped submit's cultivation line is not marked.
+func TestSubmitUncappedCultivationLine(t *testing.T) {
+	v := newEnv(t, capBag)
+	v.completable(t, char, 500, "q_l", "rb_l")
+	r := v.submit(t, char, "s1", "q_l")
+	ok(t, r)
+	for _, g := range r.GetGrants() {
+		if g.GetNameKey() == port.CultivationGrantKey && (g.GetCapped() || g.GetAmount() != pkg(t, "QR-L").Cultivation) {
+			t.Fatalf("cultivation line %v", g)
 		}
 	}
 }

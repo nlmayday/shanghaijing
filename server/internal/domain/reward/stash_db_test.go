@@ -12,6 +12,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/persist/assetview"
 	"github.com/nlmayday/shanghaijing/server/internal/platform/clock"
 	"github.com/nlmayday/shanghaijing/server/internal/telemetry"
+	"github.com/nlmayday/shanghaijing/server/internal/world/port"
 )
 
 // claimID is the only open stash entry of c.
@@ -173,6 +174,45 @@ func TestCompletionTriggersDelivery(t *testing.T) {
 	}
 	if n := len(v.events.named("quest.instance.completed")); n != 2 {
 		t.Errorf("the watched events were not passed on (%d)", n)
+	}
+}
+
+// An automatic submit goes through no map's asset gate, so the deliverer
+// hands each committed result to its hook (the world pushes the cultivation
+// and refreshes the views from it); a stored result answered again, a
+// refused submit and a quest with a submit NPC are not handed on.
+func TestDelivererHandsCommittedResultsOn(t *testing.T) {
+	v := newEnv(t, capBag)
+	v.completable(t, char, 500, "q_l", "rb_l")
+	v.completable(t, char, 501, "q_npc", "rb_s")
+	d, err := reward.NewDeliverer(reward.DelivererDeps{Pool: v.f.Pool, Executor: v.e, Quests: testQuests,
+		Clock: clock.NewFake(t0), Log: slog.New(slog.DiscardHandler)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	type handed struct {
+		c   int64
+		res *pb.AssetCommandResult
+	}
+	var got []handed
+	d.OnCommitted(func(c int64, res *pb.AssetCommandResult) { got = append(got, handed{c, res}) })
+	for range 2 {
+		if err := d.Deliver(context.Background(), char, acct); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if len(got) != 1 || got[0].c != char || got[0].res.GetResult() != pb.AssetResult_ASSET_RESULT_SUCCESS ||
+		got[0].res.GetRequestId() != reward.SubmitRequestID(500) || got[0].res.GetRootEventId() == "" {
+		t.Fatalf("handed on %+v, want the one committed submit of instance 500", got)
+	}
+	var cult int64
+	for _, g := range got[0].res.GetGrants() {
+		if g.GetNameKey() == port.CultivationGrantKey {
+			cult += g.GetAmount()
+		}
+	}
+	if cult != pkg(t, "QR-L").Cultivation {
+		t.Errorf("handed-on cultivation %d", cult)
 	}
 }
 

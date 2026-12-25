@@ -74,4 +74,17 @@ func TestAssetPayloadsReachTheKernelThroughTheMapLoop(t *testing.T) {
 	if err := s.RefreshAssets(404, nil); port.CodeOf(err) != pb.ErrorCode_ERROR_CODE_WORLD_NOT_IN_MAP {
 		t.Errorf("refresh of a character in no map: %v", err)
 	}
+	// An automatic quest submit (domain/reward's Deliverer) reaches the
+	// character's loop: its asset views are reloaded there.
+	if err := s.RewardDelivered(9, &pb.AssetCommandResult{RequestId: "quest-submit:1",
+		Result: pb.AssetResult_ASSET_RESULT_SUCCESS}); err != nil {
+		t.Fatal(err)
+	}
+	h.step()
+	if _, views := k.counts(); views != 3 {
+		t.Fatalf("a delivered reward did not reload the view: %d loads", views)
+	}
+	if err := s.RewardDelivered(404, &pb.AssetCommandResult{}); port.CodeOf(err) != pb.ErrorCode_ERROR_CODE_WORLD_NOT_IN_MAP {
+		t.Errorf("delivered reward of a character in no map: %v", err)
+	}
 }

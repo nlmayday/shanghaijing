@@ -45,9 +45,20 @@ type DelivererDeps struct {
 // stored result. Deliver is also called before the quest log is read, as a
 // fallback for a trigger that failed or was dropped.
 type Deliverer struct {
-	d     DelivererDeps
-	queue chan int64
+	d         DelivererDeps
+	queue     chan int64
+	committed CommittedFunc
 }
+
+// CommittedFunc receives each automatic submit the deliverer committed,
+// with its result. The submit went through no map's asset gate, so this is
+// how the world learns of it (CultivationChanged, the asset views). It
+// runs on the deliverer's goroutine and must not block.
+type CommittedFunc func(character int64, res *pb.AssetCommandResult)
+
+// OnCommitted installs the committed hook. Call it before Start and before
+// the first Deliver.
+func (d *Deliverer) OnCommitted(fn CommittedFunc) { d.committed = fn }
 
 // NewDeliverer checks the dependencies.
 func NewDeliverer(d DelivererDeps) (*Deliverer, error) {
@@ -140,6 +151,10 @@ func (d *Deliverer) Deliver(ctx context.Context, character, account int64) error
 		if r := rep.Result; r.GetResult() != pb.AssetResult_ASSET_RESULT_SUCCESS {
 			d.d.Log.Warn("reward: automatic submit not done", "character_id", character, "request_id", cmd.RequestID,
 				"result", r.GetResult().String(), "error_code", r.GetErrorCode().String())
+			continue
+		}
+		if d.committed != nil && !rep.Replayed {
+			d.committed(character, rep.Result)
 		}
 	}
 	return nil

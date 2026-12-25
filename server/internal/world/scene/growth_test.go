@@ -364,3 +364,81 @@ func TestGrowthQuestSubmitCultivationIsPushed(t *testing.T) {
 		t.Fatalf("a submit without cultivation reloaded the progress: %+v", causes)
 	}
 }
+
+// A quest without a submit NPC is submitted by domain/reward's Deliverer,
+// through no map's asset gate. Its committed result reaches the loop via
+// RewardDelivered: the player gets the CultivationChanged (QUEST, the
+// automatic submit's root event, which no AssetCommandResult the client
+// received carries), the asset views are reloaded (the grants changed the
+// wallet and bag) and the quest log is reread. A character not here changes
+// nothing.
+func TestGrowthAutoDeliveredQuestCultivationIsPushed(t *testing.T) {
+	var causes []scene.GrowthCause
+	q := newQuestRig(t, func(c *scene.Config) {
+		c.Growth = &scene.GrowthConfig{Reload: func(_ port.CharacterID, why scene.GrowthCause) { causes = append(causes, why) }}
+	})
+	q.pl.Skills = entity.Loadout{Class: "qmj", Node: 1}
+	views := len(q.k.views)
+	res := &pb.AssetCommandResult{RequestId: "quest-submit:500", Operation: pb.AssetOperation_ASSET_OPERATION_QUEST_SUBMIT,
+		Result: pb.AssetResult_ASSET_RESULT_SUCCESS, RootEventId: "reward:quest:500",
+		Grants: []*pb.RewardGrant{{NameKey: port.CultivationGrantKey, Amount: 30, Bound: true},
+			{NameKey: "loc.eco.currency.spirit_stone", RefId: "SPIRIT_STONE", Amount: 10}}}
+	q.sc.RewardDelivered(9, res)
+	q.sc.RewardDelivered(77, res) // not in this map
+	if len(causes) != 1 || causes[0].Cultivation != 30 || causes[0].SourceClass != pb.SourceClass_SOURCE_CLASS_QUEST ||
+		causes[0].RootEventID != "reward:quest:500" || causes[0].Capped {
+		t.Fatalf("causes %+v, want one QUEST progress reload of 30 under the automatic submit's root", causes)
+	}
+	if len(q.k.views) != views+1 {
+		t.Errorf("%d asset view loads, want one", len(q.k.views)-views)
+	}
+	if len(q.reloads) != 1 || q.reloads[0] != 9 {
+		t.Errorf("quest log reloads %v, want one of 9", q.reloads)
+	}
+	q.fr.take()
+	q.sc.ProgressLoaded(q.now(), 9, port.Progress{Version: 3, Node: 1, Cultivation: 30, Required: 1000}, causes[0], nil)
+	cc := cultivationChanges(q.tick())
+	if len(cc) != 1 || cc[0].GetDelta() != 30 || cc[0].GetRootEventId() != "reward:quest:500" ||
+		cc[0].GetSourceClass() != pb.SourceClass_SOURCE_CLASS_QUEST {
+		t.Fatalf("cultivation changes %v", cc)
+	}
+}
+
+// A cap cut the quest cultivation (the line is marked capped; cut to
+// nothing it has amount 0): the progress reload carries Capped, and the
+// player gets a capped CultivationChanged with the delta that reached
+// them, 0 when nothing did, as the kill path does (GrowthCause.Capped).
+func TestGrowthQuestSubmitCappedCultivationIsPushed(t *testing.T) {
+	for _, c := range []struct {
+		name   string
+		amount int64
+	}{{"whole", 0}, {"part", 7}} {
+		t.Run(c.name, func(t *testing.T) {
+			var causes []scene.GrowthCause
+			q := newQuestRig(t, func(cfg *scene.Config) {
+				cfg.Growth = &scene.GrowthConfig{Reload: func(_ port.CharacterID, why scene.GrowthCause) { causes = append(causes, why) }}
+			})
+			q.pl.Skills = entity.Loadout{Class: "qmj", Node: 4}
+			env := &pb.Envelope{RequestId: "q1", Payload: &pb.Envelope_AssetCommand{AssetCommand: &pb.AssetCommand{RequestId: "q1",
+				Operation: pb.AssetOperation_ASSET_OPERATION_QUEST_SUBMIT,
+				Body:      &pb.AssetCommand_QuestSubmit{QuestSubmit: &pb.QuestSubmit{QuestId: "mq101", NpcEntityId: uint64(q.npcID)}}}}}
+			q.tick(env)
+			r, done := q.k.last()
+			done(port.AssetReply{Result: &pb.AssetCommandResult{RequestId: r.RequestID, Operation: r.Command.GetOperation(),
+				Result: pb.AssetResult_ASSET_RESULT_SUCCESS, CommittedAtUnixMs: int64(q.at()), RootEventId: "root:q1",
+				Grants: []*pb.RewardGrant{{NameKey: port.CultivationGrantKey, Amount: c.amount, Bound: true, Capped: true}}}})
+			q.tick()
+			if len(causes) != 1 || causes[0].Cultivation != c.amount || !causes[0].Capped ||
+				causes[0].SourceClass != pb.SourceClass_SOURCE_CLASS_QUEST || causes[0].RootEventID != "root:q1" {
+				t.Fatalf("causes %+v, want one capped QUEST reload of %d", causes, c.amount)
+			}
+			q.fr.take()
+			q.sc.ProgressLoaded(q.now(), 9, port.Progress{Version: 3, Node: 4, Cultivation: 3500, Required: 3500}, causes[0], nil)
+			cc := cultivationChanges(q.tick())
+			if len(cc) != 1 || cc[0].GetDelta() != c.amount || !cc[0].GetCapped() ||
+				cc[0].GetSourceClass() != pb.SourceClass_SOURCE_CLASS_QUEST {
+				t.Fatalf("cultivation changes %v", cc)
+			}
+		})
+	}
+}

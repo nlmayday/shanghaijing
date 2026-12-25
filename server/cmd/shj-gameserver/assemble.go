@@ -211,6 +211,11 @@ func (a *app) wire(st stores, ids id.Generator) error {
 		Tutorials: tutorialPort{svc: tutorials}}); err != nil {
 		return err
 	}
+	if a.assets.deliver != nil {
+		// Automatic quest submits go through no map's asset gate: the world
+		// pushes their cultivation and reloads the views (follow-up to 831cc506).
+		a.assets.deliver.OnCommitted(rewardDeliveredWith(a.world, slog.New(bridgeHandler{log: a.log})))
+	}
 	if a.account, err = account.NewService(a.p.accountCfg, account.Deps{Accounts: db, Characters: db, Limiter: rs,
 		Sessions: rs, Leases: rs, Connections: account.ConnectionEnderFunc(dl.endOlderSessions), IDs: ids,
 		Clock: a.clk, Log: a.log, Events: accountEvents{out: a.sink, clk: a.clk, log: a.log},

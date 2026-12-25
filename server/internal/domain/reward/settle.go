@@ -113,10 +113,12 @@ func (s *settle) cultivation(ctx context.Context) error {
 	}
 	s.cult = s.b.Cultivation
 	// The line carries what reached the character (a boundary or the last
-	// node may cut the grant, P2-B09c): the map loop pushes it as the
-	// CultivationChanged delta.
-	if p.Amount > 0 {
-		s.grants = append(s.grants, &pb.RewardGrant{NameKey: cultivationKey, Amount: p.Amount, Bound: true})
+	// node may cut the grant, P2-B09c) and whether a cap cut it: the map
+	// loop pushes it as the CultivationChanged delta and capped flag. A
+	// grant cut to nothing keeps its line with amount 0.
+	capped := p.Amount < p.Offered
+	if p.Amount > 0 || capped {
+		s.grants = append(s.grants, &pb.RewardGrant{NameKey: cultivationKey, Amount: p.Amount, Bound: true, Capped: capped})
 	}
 	return nil
 }

@@ -89,24 +89,45 @@ func (s *Scene) questCommitted(c port.CharacterID, ac *pb.AssetCommand) bool {
 // rewardCultivationCommitted asks for c's progress when a committed
 // result carries a cultivation line (a quest reward, the tutorial reward
 // or its skip; domain/reward posts them all with source QUEST), so the
-// player is told (CultivationChanged) as after a kill.
+// player is told (CultivationChanged) as after a kill: the delta is what
+// reached them, capped when a cap cut the grant (0 when it cut it all).
 func (s *Scene) rewardCultivationCommitted(c port.CharacterID, res *pb.AssetCommandResult) {
-	if amount := grantedCultivation(res); amount > 0 {
-		s.growthReload(c, GrowthCause{Cultivation: amount, RootEventID: res.GetRootEventId(),
+	if amount, capped, ok := grantedCultivation(res); ok && (amount > 0 || capped) {
+		s.growthReload(c, GrowthCause{Cultivation: amount, Capped: capped, RootEventID: res.GetRootEventId(),
 			SourceClass: pb.SourceClass_SOURCE_CLASS_QUEST})
 	}
 }
 
+// deliveredViews are the views an automatic quest submit can change: the
+// bag (items), the wallet and the stash (a full bag sends items there).
+var deliveredViews = []pb.AssetViewKind{pb.AssetViewKind_ASSET_VIEW_KIND_CONTAINERS,
+	pb.AssetViewKind_ASSET_VIEW_KIND_WALLETS, pb.AssetViewKind_ASSET_VIEW_KIND_PENDING_CLAIMS}
+
+// RewardDelivered tells player c of a quest submit committed outside this
+// loop (domain/reward's Deliverer: quests without a submit NPC, delivered
+// on completion): the cultivation is pushed as after a gate-committed
+// submit (CultivationChanged under the result's root event), the asset
+// views it changed are reloaded and the quest log is reread. Call it on
+// the loop; a character not here changes nothing.
+func (s *Scene) RewardDelivered(c port.CharacterID, res *pb.AssetCommandResult) {
+	if _, ok := s.ents.ByCharacter(c); !ok {
+		return
+	}
+	s.rewardCultivationCommitted(c, res)
+	s.RefreshAssets(c, deliveredViews)
+	s.questReload(c)
+}
+
 // grantedCultivation is the cultivation a committed result's grants carry
-// (port.CultivationGrantKey lines; 0 without one).
-func grantedCultivation(res *pb.AssetCommandResult) int64 {
-	var n int64
+// (port.CultivationGrantKey lines) and whether a cap cut any of it; ok is
+// false without a line.
+func grantedCultivation(res *pb.AssetCommandResult) (amount int64, capped, ok bool) {
 	for _, g := range res.GetGrants() {
 		if g.GetNameKey() == port.CultivationGrantKey {
-			n += g.GetAmount()
+			amount, capped, ok = amount+g.GetAmount(), capped || g.GetCapped(), true
 		}
 	}
-	return n
+	return amount, capped, ok
 }
 
 // questWatchers asks for the log of each character here whose objectives

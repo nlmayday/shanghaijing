@@ -2028,6 +2028,7 @@ F shj.v1.RewardGrant 2 amount optional int64 -
 F shj.v1.RewardGrant 3 bound optional bool -
 F shj.v1.RewardGrant 4 ref_id optional string -
 F shj.v1.RewardGrant 5 icon_asset_id optional string -
+F shj.v1.RewardGrant 6 capped optional bool -
 F shj.v1.SelectCharacterRequest 1 character_id optional string -
 F shj.v1.SelectCharacterResponse 1 connection_ticket optional string -
 F shj.v1.SelectCharacterResponse 2 ticket_expires_at_unix_ms optional int64 -
