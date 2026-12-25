@@ -35,3 +35,13 @@ pnpm -C web build:devhost  # 部署到开发机用的构建（含开发页）
 `lint-fixtures/` 是每条规则会被拒绝的夹具，由 `scripts/lint-rules.test.ts` 检查。
 
 归属规则见 `docs/tasks/README.md` 第 2 节。别的线需要改这里，在归属线文件的“他方请求”里登记。
+
+## 包体积预算怎么算
+
+预算在 `budget.config.json`，由 `scripts/check-budget.ts` 在构建后检查，按玩家打开某个界面时实际新增下载的量（gzip）算：
+
+- 每个懒加载入口算它的静态导入链，减去打开它之前一定已经下载的分包（首屏，以及引用它的分包）。
+- 第三方库自己懒加载的分包（`ownedDynamic`，如 PixiJS 内部的分包）算进引用它的那个单元，不单列。
+- 互斥分包组（`exclusiveDynamic`）在一个单元里只算组内最大的那个（总指挥 2026-12-25）。PixiJS 按浏览器能力只下载一套渲染器（WebGL、WebGPU、Canvas 三选一），所以世界模块按入口链加最大的那套渲染器计，它们共用的分包照常计入。2026-12-25 实测进世界只下载了 `WebGLRenderer`。
+- 文案表按场景分包：首屏只放白名单里的文案（`src/i18n/locales/first-screen.ts`）；世界文案随世界分包加载；游戏内错误码、技能说明等长文案在世界后加载表里，会话开始前异步加载，有单独的预算类别。
+- 配置 JSON 里写给人看的说明字段（`note`、`xxxNote`）打包时去掉（`scripts/strip-json-notes.ts`），代码不能读这些字段。

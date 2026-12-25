@@ -70,6 +70,13 @@
     "/pixi.js@",
     "/@pixi/"
   ],
+  "exclusiveDynamic": [
+    {
+      "id": "pixi-renderer",
+      "match": ["/rendering/renderers/gl/WebGLRenderer", "/rendering/renderers/gpu/WebGPURenderer", "/rendering/renderers/canvas/CanvasRenderer"],
+      "note": "总指挥 2026-12-25 口径：PixiJS 按浏览器能力只下载一套渲染器（实测进世界只下了 WebGLRenderer，WebGPU、Canvas 未下载），世界模块按入口链加最大的那套计；它们共用的分包照常计入"
+    }
+  ],
   "ownedDynamic": [
     "/pixi.js/",
     "/pixi.js@",

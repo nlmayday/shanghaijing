@@ -36,6 +36,13 @@ export interface BudgetCategory {
   readonly note?: string;
 }
 
+export interface ExclusiveGroup {
+  readonly id: string;
+  /** 分包入口源码路径含其中任一片段即属于本组。 */
+  readonly match: readonly string[];
+  readonly note?: string;
+}
+
 export interface BudgetConfig {
   readonly categories: readonly BudgetCategory[];
   /** 首屏加载单元里不许出现的模块路径片段。 */
@@ -45,6 +52,11 @@ export interface BudgetConfig {
    * 算进动态引用它的那个加载单元（几种渲染器都计入，偏保守）。
    */
   readonly ownedDynamic?: readonly string[];
+  /**
+   * 互斥的懒加载分包组（总指挥 2026-12-25）：运行时只会下载组里的一个（如 PixiJS 的 WebGL、WebGPU、Canvas 渲染器，
+   * 按浏览器能力选一套）。同一加载单元里只计组内最大的那个，按最坏情况；它们共用的分包照常计入。
+   */
+  readonly exclusiveDynamic?: readonly ExclusiveGroup[];
   /** 首屏 + 登录前必下分包的合计检查（DEC-2026-118③）。 */
   readonly preLogin?: PreLoginBudget;
   /** 首屏图片总量（总指挥 2026-12-02）。 */
@@ -175,6 +187,17 @@ function preLoginUnit(
   };
 }
 
+/** 每个互斥组只留下最大的那个分包。 */
+function dropExclusive(chunks: Set<string>, byName: ReadonlyMap<string, ManifestChunk>, groups: readonly ExclusiveGroup[]): Set<string> {
+  const out = new Set(chunks);
+  for (const g of groups) {
+    const members = [...chunks].filter((n) => g.match.some((m) => (byName.get(n)?.facade ?? "").includes(m)));
+    const keep = members.reduce<string | null>((best, n) => (best === null || (byName.get(n)?.gzipBytes ?? 0) > (byName.get(best)?.gzipBytes ?? 0) ? n : best), null);
+    for (const n of members) if (n !== keep) out.delete(n);
+  }
+  return out;
+}
+
 export function checkBudget(manifest: BuildManifest, config: BudgetConfig): BudgetReport {
   const byName = new Map(manifest.chunks.map((c) => [c.fileName, c]));
   const owned = config.ownedDynamic ?? [];
@@ -213,7 +236,7 @@ export function checkBudget(manifest: BuildManifest, config: BudgetConfig): Budg
     }
     const loaded = loadedBefore(chunk.fileName, manifest.chunks, byName, isOwned);
     const closure = [...staticClosure(chunk.fileName, byName, isOwned)];
-    const own = new Set(closure.filter((n) => n === chunk.fileName || (!firstScreen.has(n) && !loaded.has(n))));
+    const own = dropExclusive(new Set(closure.filter((n) => n === chunk.fileName || (!firstScreen.has(n) && !loaded.has(n)))), byName, config.exclusiveDynamic ?? []);
     const standalone = closure.filter((n) => n === chunk.fileName || !firstScreen.has(n));
     units.push({ ...makeUnit(facade, cat, own, byName), standaloneGzipBytes: sumGzip(standalone, byName) });
   }

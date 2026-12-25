@@ -121,6 +121,25 @@ describe("包体积预算", () => {
     expect(checkBudget(withRenderer, exact).errors.join("\n")).toContain("没有登记预算类别");
   });
 
+  it("互斥的渲染器分包（运行时只下载一套）：同一加载单元里只算最大的那套，按最坏情况；没登记互斥组时几套都算", () => {
+    const manifest = loadFixture();
+    const pixi = "../node_modules/.pnpm/pixi.js@8.23.0/node_modules/pixi.js/lib/rendering/renderers/";
+    const mk = (name: string, path: string, gzipBytes: number) => ({
+      fileName: `assets/${name}.js`, isEntry: false, isDynamicEntry: true, facade: `${pixi}${path}`,
+      imports: ["assets/pixi-e.js"], dynamicImports: [], modules: [`${pixi}${path}`], gzipBytes,
+    });
+    const gl = mk("WebGLRenderer-r", "gl/WebGLRenderer.mjs", 5000);
+    const gpu = mk("WebGPURenderer-r", "gpu/WebGPURenderer.mjs", 4000);
+    const chunks = manifest.chunks.map((c) => (c.fileName === "assets/pixi-e.js" ? { ...c, dynamicImports: [gl.fileName, gpu.fileName] } : c));
+    const built: BuildManifest = { ...manifest, chunks: [...chunks, gl, gpu] };
+    const owned: BudgetConfig = { ...exact, ownedDynamic: ["/pixi.js@"] };
+    const world = (cfg: BudgetConfig) => checkBudget(built, cfg).units.find((u) => u.category === "world");
+    expect(world(owned)?.gzipBytes).toBe(239000);
+    const exclusive: BudgetConfig = { ...owned, exclusiveDynamic: [{ id: "pixi-renderer", match: ["/gl/WebGLRenderer", "/gpu/WebGPURenderer", "/canvas/CanvasRenderer"] }] };
+    expect(world(exclusive)?.gzipBytes).toBe(235000);
+    expect(world(exclusive)?.chunks).not.toContain(gpu.fileName);
+  });
+
   it("只从世界模块里懒加载的面板：世界模块已经下载，它的静态导入链不再算进面板（P2-C10/C11 世界接线）", () => {
     const manifest = loadFixture();
     const panel = {
