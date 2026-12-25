@@ -240,9 +240,11 @@ func bindLootReplace(c *bctx, p *loot.Params) {
 		}
 	}
 	p.Replace.MinGrade = build.Grade(minGrade)
-	// Replacement runs on elite and above (set/sources eligibility.min_rank).
+	// Replacement runs on elite and above (set/sources eligibility.min_rank);
+	// a tier that rolls no equipment (the tutorial fox's, ISS-330) has
+	// nothing to replace.
 	for _, t := range p.Tiers {
-		if t.Tier != "NORMAL" && t.Tier != "RARE" {
+		if t.Tier != "NORMAL" && t.Tier != "RARE" && t.EquipRolls > 0 {
 			p.Replace.Tiers = append(p.Replace.Tiers, t.Tier)
 		}
 	}

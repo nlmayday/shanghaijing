@@ -28,7 +28,7 @@ func Check(m *Map, r Rules) []Issue {
 	gr := newGrid(m, g)
 	c.reach(g, gr)
 	if r.Distance {
-		c.spawnSafeGap(r.SpawnSafeGapMM)
+		c.spawnSafeGap(r.SpawnSafeGapMM, r.TutorialSpawnSafeGapMM)
 		c.blockerLoopGap(r.BlockerLoopGapMM)
 		c.walkTimes(g, gr, r)
 	}
@@ -245,13 +245,18 @@ func (c *checker) points(g *geom) {
 
 // spawnSafeGap: every enabled spawn circle edge keeps gap from every safe
 // zone edge (03_content/10§6, §7 item 7); dev-only circles (the dev
-// training spot) too (ISS-304).
-func (c *checker) spawnSafeGap(gap int64) {
+// training spot) too (ISS-304). A tutorial circle keeps tutorialGap
+// instead (ISS-330, controller 2026-12-25: 14§7.2 puts the tutorial fox
+// near the start).
+func (c *checker) spawnSafeGap(gap, tutorialGap int64) {
 	for _, s := range c.m.SpawnCircles {
 		if !s.Enabled {
 			continue
 		}
 		need := s.Circle.R + gap
+		if s.Tutorial {
+			need = s.Circle.R + tutorialGap
+		}
 		for _, z := range c.m.SafeZones {
 			ok := false
 			if z.Shape.Circle != nil {

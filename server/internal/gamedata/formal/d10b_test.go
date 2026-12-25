@@ -283,6 +283,9 @@ func TestD10SpawnWindows(t *testing.T) {
 		if slices.Contains(strs(r["tags"]), "dev_only") {
 			continue // the dev training spot is tooling, not 10§7 content (CFG-CHK-025 keeps it out of formal environments)
 		}
+		if slices.Contains(strs(r["tags"]), "tutorial_only") {
+			continue // the tutorial fox point (ISS-330) respawns on 14§7.2's 5 s, not a 10§7 window (iss330_test.go)
+		}
 		kind := ""
 		for k := range budget {
 			if len(id) > len(k) && id[len(id)-len(k):] == k {

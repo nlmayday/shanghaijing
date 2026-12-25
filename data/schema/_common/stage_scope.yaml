@@ -21,7 +21,8 @@ maps:
     # 2026-12-25 P2-A10：稀有巡线 rare_qh_m106 启用（m106 沿它巡游；巡线不是阻挡几何，navmesh_version 不变）。后端按用户授权自行更新哈希。
     # 2026-12-25 P2-D07：主线第一章六个交互点 int_qh_mq102_1–3、int_qh_mq106_1–3（enabled: false，不是几何，navmesh_version 不变）。后端按用户授权自行更新哈希。
     # 2026-12-25 P2-S07e：六个交互点启用、五个按 ISS-333⑧ 移位，断尾石 lm_qh_duanwei 启用（只改标记，不是几何，navmesh_version 不变）。后端按用户授权自行更新哈希。
-    bake_content_hash: 76eb2e5dfaf146328991e882cf87709379052fb33cf85e4c4ad2d34e866a042b
+    # 2026-12-25 ISS-330（总指挥）：教学专用刷怪圆 sp_qh_tut_fox 与标记 lm_qh_tut_fox（刷怪圆与标记不是几何，navmesh_version 不变）。后端按授权自行更新哈希。
+    bake_content_hash: a0a3ab91cbd2c26a3960ec55d7e84121e10c64d110d2dd842bc11016d712319e
   # DEC-173（总指挥 2026-12-16）：黑水泽 w02、山海城 town01 白盒；用户 2026-12-16 批准哈希。
   - id: w02
     navmesh_version: 2
@@ -53,7 +54,8 @@ maps:
 # 2026-12-25 P2-A10：青丘狐灵·异种 m106 进本阶段（w01 稀有巡线 rare_qh_m106，qingqiu_rare 池启用）。
 # 2026-12-25 P2-D07：主线第一章六节进本阶段（CFG-CHK-008 只数清单内的任务，30 主线 / 35 支线总数报“尚无数据”）。
 quests: [mq101, mq102, mq103, mq104, mq105, mq106]
-monsters: [m101, m102, m103, m104, m106, m201, m202, m203, m301, m302, m303]
+# 2026-12-25 ISS-330（总指挥）：教学狐灵 m101_tut 进本阶段（w01 教学点 qingqiu_tutorial）。
+monsters: [m101, m101_tut, m102, m103, m104, m106, m201, m202, m203, m301, m302, m303]
 skills:
   - qmj_a0
   - qmj_a1
@@ -73,6 +75,7 @@ skills:
   - n01_punch_m302
   - n01_bite_m303
   - n01_bite_m106
+  - n01_bite_m101_tut
 # 预警形状不出图（DEC-2026-114），不在此登记；VFX_…_TELEGRAPH_… 旧写法待 P1-F03 改为 fx_telegraph_*。
 resources:
   - SKL_QMJA0_DEFAULT_ICON_V001
@@ -90,6 +93,7 @@ resources:
   - SKL_N01SLASH_DEFAULT_ICON_V001
   - SKL_N02FEATHER_DEFAULT_ICON_V001
   - MON_M101_DEFAULT_SPRITE_V001
+  - MON_M101TUT_DEFAULT_SPRITE_V001
   - MON_M102_DEFAULT_SPRITE_V001
   - MON_M103_DEFAULT_SPRITE_V001
   - MON_M104_DEFAULT_SPRITE_V001

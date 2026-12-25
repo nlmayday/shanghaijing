@@ -151,13 +151,19 @@ func checkHexLattice(t *testing.T, id string, cs []SpawnCircle) {
 // Every circle a w01 pool spawns on (normal points and dev circles alike,
 // ISS-304: no dev exemption) keeps the formal gap from every safe zone,
 // lies wholly on walkable ground and does not touch a main loop route.
+// The one tutorial circle (ISS-330, controller 2026-12-25) keeps the
+// tutorial gap instead (TestW01TutorialFoxPoint checks the rest of it).
 func TestW01PoolPointsClearOfCampLoopAndBlockers(t *testing.T) {
 	m := w01Map(t)
-	gap := formalRules(t).SpawnSafeGapMM
+	rules := formalRules(t)
 	g := newGeom(m)
 	for _, p := range w01Pools(t, m) {
 		for _, c := range p.circles {
 			ci := c.Circle
+			gap := rules.SpawnSafeGapMM
+			if c.Tutorial {
+				gap = rules.TutorialSpawnSafeGapMM
+			}
 			for _, z := range m.SafeZones {
 				if !circleClearOfZone(ci, z.Shape, gap) {
 					t.Errorf("%s/%s: edge closer than %d mm to safe zone %s", p.id, c.ID, gap, z.ID)

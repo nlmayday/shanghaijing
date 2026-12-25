@@ -113,6 +113,9 @@ properties:
         enabled: {type: boolean}
         # 只在 dev/test 用的刷怪圆（开发练功点）：同样守营地间距规则（ISS-304），烘焙产物带 dev_only，客户端正式构建的小地图不画。
         dev_only: {type: boolean}
+        # 教学专用刷怪圆（ISS-330，总指挥 2026-12-25；14§7.2 教学狐灵在出生点附近）：离安全区只守
+        # WORLD-MAP-RULES-V1/map_rules.tutorial_spawn_safe_zone_gap_m，不守普通怪的 18 米。只给教学池用，烘焙产物不带这个键。
+        tutorial: {type: boolean}
       unevaluatedProperties: false
   routes:
     type: array

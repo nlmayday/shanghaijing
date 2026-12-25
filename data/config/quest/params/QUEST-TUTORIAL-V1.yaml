@@ -1,6 +1,6 @@
 # 教学参数集（P2-B15）：强制教学总时长上限、教学怪丢失后的重生时间、“进入区域”判定半径。
 # 14§7.2 表：“强制教学总时长上限3分钟”；第二行恢复列“怪物丢失则5秒重生”；第一行完成条件“进入3m区域”。
-# target_respawn_ms 由教学专用刷怪点使用；该刷怪点要改 w01 地图（ISS-330），接上前服务端暂无消费。
+# target_respawn_ms 由 w01 教学狐灵点 world/spawn_groups.qingqiu_tutorial 的 respawn_window_ref 引用（ISS-330，总指挥 2026-12-25）：教学狐灵死后固定 5 秒补刷。
 param_set: QUEST-TUTORIAL-V1
 sources: [02_requirements/14§7.2]
 meta:

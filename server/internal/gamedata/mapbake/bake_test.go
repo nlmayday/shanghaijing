@@ -93,7 +93,7 @@ func formalRules(t *testing.T) Rules {
 	}
 	r.Footprints = repoFootprints(t)
 	if !r.Distance || r.SpawnSafeGapMM <= 0 || r.BlockerLoopGapMM <= 0 || r.CampToPoolWalkMS <= 0 ||
-		r.PoolToExtractWalkMS <= 0 || r.WalkSpeedMMPerS <= 0 {
+		r.PoolToExtractWalkMS <= 0 || r.WalkSpeedMMPerS <= 0 || r.TutorialSpawnSafeGapMM <= 0 {
 		t.Fatalf("rules %+v", r)
 	}
 	return r
@@ -108,7 +108,8 @@ func TestRulesFromParamsRejectsMissing(t *testing.T) {
 	}
 	full := gamedata.ParamSet{ID: RulesParamSet, Params: map[string]gamedata.Param{
 		paramSpawnSafeGap: {Type: "_m", Value: int64(18)}, paramBlockerLoopGM: {Type: "_m", Value: int64(4)},
-		paramCampToPoolMS: {Type: "_ms", Value: int64(1)}, paramPoolToExtract: {Type: "_ms", Value: int64(1)}}}
+		paramTutorialSafeGap: {Type: "_m", Value: int64(3)},
+		paramCampToPoolMS:    {Type: "_ms", Value: int64(1)}, paramPoolToExtract: {Type: "_ms", Value: int64(1)}}}
 	if _, err := RulesFromParams(full, empty(ClassParamSet)); err == nil || !strings.Contains(err.Error(), paramWalkSpeedMMPS) {
 		t.Fatalf("missing walking speed: %v", err)
 	}

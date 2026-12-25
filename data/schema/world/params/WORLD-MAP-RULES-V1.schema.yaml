@@ -11,10 +11,16 @@ properties:
     type: object
     additionalProperties: false
     required: [map_rules.spawn_circle_safe_zone_gap_m, map_rules.blocker_main_loop_gap_m, map_rules.camp_to_pool_walk_max_ms,
-      map_rules.pool_to_extraction_walk_max_ms]
+      map_rules.pool_to_extraction_walk_max_ms, map_rules.tutorial_spawn_safe_zone_gap_m]
     properties:
       # 怪物出生圆边缘到安全区边缘的最小距离。
       map_rules.spawn_circle_safe_zone_gap_m:
+        $ref: ../../_common/param_entry.schema.yaml#/$defs/m
+        properties: {value: {exclusiveMinimum: 0}}
+      # 教学专用刷怪圆（地图源 spawn_circles 的 tutorial: true，ISS-330 总指挥 2026-12-25）边缘到安全区边缘的最小距离：
+      # 14§7.2 要教学狐灵在出生点附近，与 03_content/10§7 第 7 项的 18 米冲突，教学圆只守这个距离（只用于教学，不是普通怪口径）。
+      # 运行时同一个值由 world/spawn_groups 教学池的 safe_zone_margin_ref 引用。
+      map_rules.tutorial_spawn_safe_zone_gap_m:
         $ref: ../../_common/param_entry.schema.yaml#/$defs/m
         properties: {value: {exclusiveMinimum: 0}}
       # 阻挡多边形到主环路的最小距离。

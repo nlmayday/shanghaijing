@@ -530,6 +530,12 @@ func isDevOnly(d map[string]any) bool {
 	return slices.Contains(strs(list(d, "tags")), "dev_only")
 }
 
+// isTutorialOnly reports a row tagged tutorial_only (the tutorial fox and
+// its pool, ISS-330).
+func isTutorialOnly(d map[string]any) bool {
+	return slices.Contains(strs(list(d, "tags")), "tutorial_only")
+}
+
 // devOnlyScope: a row tagged dev_only (a pool or monster template of the
 // dev training spot) must name an environment_scope of dev and test only.
 func devOnlyScope(check string, g gamedata.Row, kind string) []Finding {

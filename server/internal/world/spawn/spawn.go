@@ -295,6 +295,9 @@ func (s *Spawner) placeDummies(p *pool, ents *entity.Table) {
 func (s *Spawner) place(p *pool, r *rng.Source, ents *entity.Table) (geom.Pt, int, bool) {
 	pl := s.cfg.Placement
 	margin := int64(pl.SafeMargin)
+	if p.def.SafeMargin > 0 {
+		margin = int64(p.def.SafeMargin) // the tutorial pool's own margin (ISS-330)
+	}
 	sp := int64(p.def.MinSpacing)
 	free := p.freePoints()
 	if len(free) == 0 {

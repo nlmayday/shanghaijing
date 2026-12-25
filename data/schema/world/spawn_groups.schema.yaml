@@ -42,7 +42,11 @@ properties:
     properties:
       count: {type: integer, minimum: 1}
       hp_max: {type: integer, minimum: 1}
+  # 刷新窗口：参数值写 [下限, 上限]（毫秒）；也可指向单个毫秒值，表示固定间隔（教学池用 QUEST-TUTORIAL-V1/target_respawn_ms，ISS-330）。
   respawn_window_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+  # 本池放怪离安全区的距离（可选，缺省用 WORLD-RUNTIME-V1 的 spawn_safe_zone_margin_m）。目前只有教学池（tags 含 tutorial_only）写：
+  # 教学狐灵刷在出生点附近（14§7.2，ISS-330 总指挥 2026-12-25），引用 WORLD-MAP-RULES-V1/map_rules.tutorial_spawn_safe_zone_gap_m。
+  safe_zone_margin_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
   budget_id: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
   budget:
     type: object

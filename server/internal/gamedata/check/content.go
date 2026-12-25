@@ -299,9 +299,13 @@ func checkMonsters(c *Context) []Finding {
 			}
 			continue
 		}
-		if slices.Contains(c.Targets.TeamBossRanks, str(m.Data, "rank")) {
+		switch {
+		case isTutorialOnly(m.Data):
+			// The tutorial fox (ISS-330): a tutorial variant, not one of the
+			// 40 regional monsters; it loads everywhere and needs its loot.
+		case slices.Contains(c.Targets.TeamBossRanks, str(m.Data, "rank")):
 			boss++
-		} else {
+		default:
 			region++
 		}
 		if p := str(m.Data, "loot_profile_id"); !profiles[p] {

@@ -31,11 +31,14 @@ const (
 	RulesParamSet      = "WORLD-MAP-RULES-V1"
 	paramSpawnSafeGap  = "map_rules.spawn_circle_safe_zone_gap_m"
 	paramBlockerLoopGM = "map_rules.blocker_main_loop_gap_m"
-	paramCampToPoolMS  = "map_rules.camp_to_pool_walk_max_ms"
-	paramPoolToExtract = "map_rules.pool_to_extraction_walk_max_ms"
-	ClassParamSet      = "CLASS-BASE-STATS-V1"
-	paramWalkSpeedMMPS = "base_move_speed_mm_s"
-	msPerSecond        = 1000
+	// paramTutorialSafeGap is the safe-zone gap of tutorial circles
+	// (ISS-330).
+	paramTutorialSafeGap = "map_rules.tutorial_spawn_safe_zone_gap_m"
+	paramCampToPoolMS    = "map_rules.camp_to_pool_walk_max_ms"
+	paramPoolToExtract   = "map_rules.pool_to_extraction_walk_max_ms"
+	ClassParamSet        = "CLASS-BASE-STATS-V1"
+	paramWalkSpeedMMPS   = "base_move_speed_mm_s"
+	msPerSecond          = 1000
 )
 
 // Check labels of the issues Check reports.
@@ -58,12 +61,15 @@ const (
 // checks, walking-time limits included (sample maps are too small for them,
 // data/maps/README.md §7).
 type Rules struct {
-	Distance            bool
-	SpawnSafeGapMM      int64
-	BlockerLoopGapMM    int64
-	CampToPoolWalkMS    int64 // 02_requirements/09§3.1
-	PoolToExtractWalkMS int64 // 02_requirements/09§3.1
-	WalkSpeedMMPerS     int64 // CLASS-BASE-STATS-V1 base_move_speed_mm_s
+	Distance       bool
+	SpawnSafeGapMM int64
+	// TutorialSpawnSafeGapMM is the gap a tutorial spawn circle keeps
+	// instead (ISS-330).
+	TutorialSpawnSafeGapMM int64
+	BlockerLoopGapMM       int64
+	CampToPoolWalkMS       int64 // 02_requirements/09§3.1
+	PoolToExtractWalkMS    int64 // 02_requirements/09§3.1
+	WalkSpeedMMPerS        int64 // CLASS-BASE-STATS-V1 base_move_speed_mm_s
 	// Footprints is the prop footprint table (data/maps/prop_footprints.yaml,
 	// README §2.7): props and enabled markers whose art it lists become
 	// blockers prop:<id>. Nil makes no prop solid (unit fixtures only; make
@@ -75,7 +81,8 @@ type Rules struct {
 // walking speed from CLASS-BASE-STATS-V1, with Distance on.
 func RulesFromParams(rules, class gamedata.ParamSet) (Rules, error) {
 	r := Rules{Distance: true}
-	for key, dst := range map[string]*int64{paramSpawnSafeGap: &r.SpawnSafeGapMM, paramBlockerLoopGM: &r.BlockerLoopGapMM} {
+	for key, dst := range map[string]*int64{paramSpawnSafeGap: &r.SpawnSafeGapMM, paramBlockerLoopGM: &r.BlockerLoopGapMM,
+		paramTutorialSafeGap: &r.TutorialSpawnSafeGapMM} {
 		p, ok := rules.Params[key]
 		if !ok {
 			return Rules{}, fmt.Errorf("%s: parameter %s missing", RulesParamSet, key)

@@ -113,6 +113,23 @@ rows:
   respawn_window_ref: param:WORLD-SPAWN-GROUPS-V1/respawn.rare
   budget_id: SPAWN-RARE
   budget: {cap_ref: 'param:WORLD-SPAWN-GROUPS-V1/cap.rare', unit: PER_HOUR_PER_LINE, on_exhausted: DEFER, scale_with_population: false}
+- id: qingqiu_tutorial
+  # 教学狐灵点（ISS-330，总指挥 2026-12-25；02_requirements/14§7.2 第二行“锁定并击败教学狐灵，怪物丢失则 5 秒重生”）：教学专用。
+  # 4 只 m101_tut 刷在出生点附近的 sp_qh_tut_fox（w01 map.yaml），死后固定 5 秒补刷（QUEST-TUTORIAL-V1/target_respawn_ms）；
+  # 放怪离安全区只守教学间距（safe_zone_margin_ref，3 米），不守普通怪的 18 米。临时做法：14§7.2 要求“只为教学中角色刷”，
+  # 现在是常驻点、所有角色都看得到（按角色刷怪登记在 ISS-330）；教学狐灵不给装备与修为，不成挂机点。回巢 12 米、预算同普通带。
+  display_name_key: loc.world.spawn.qingqiu_tutorial
+  pool_id: qingqiu_tutorial
+  map_id: w01
+  monster_pool: [m101_tut]
+  points: [sp_qh_tut_fox]
+  alive_limit: 4
+  return_radius_m: 12
+  tags: [tutorial_only]
+  respawn_window_ref: param:QUEST-TUTORIAL-V1/target_respawn_ms
+  safe_zone_margin_ref: param:WORLD-MAP-RULES-V1/map_rules.tutorial_spawn_safe_zone_gap_m
+  budget_id: SPAWN-NORMAL
+  budget: {cap_ref: 'param:WORLD-SPAWN-GROUPS-V1/cap.normal', unit: PER_HOUR_PER_LINE, on_exhausted: DEFER, scale_with_population: false}
 - id: qingqiu_region_boss
   display_name_key: loc.world.spawn.qingqiu_region_boss
   pool_id: qingqiu_region_boss

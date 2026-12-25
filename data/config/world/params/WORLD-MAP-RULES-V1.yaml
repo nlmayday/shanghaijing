@@ -19,5 +19,8 @@ meta:
 params:
   map_rules.spawn_circle_safe_zone_gap_m: {type: _m, value: 18}
   map_rules.blocker_main_loop_gap_m: {type: _m, value: 4}
+  # 教学专用（ISS-330，总指挥 2026-12-25）：教学狐灵刷怪圆边缘离安全区边缘至少 3 米（营地外、不压安全区，普通怪仍守上面的 18 米）；
+  # 烘焙检查与运行时放怪（spawn_groups.qingqiu_tutorial.safe_zone_margin_ref）共用这个值。占位，设计未给。
+  map_rules.tutorial_spawn_safe_zone_gap_m: {type: _m, value: 3}
   map_rules.camp_to_pool_walk_max_ms: {type: _ms, value: 35000}
   map_rules.pool_to_extraction_walk_max_ms: {type: _ms, value: 55000}

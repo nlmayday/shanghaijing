@@ -176,6 +176,12 @@ spawn_circles:
   # 开发训练怪 m_dev_brute 的刷新圆（前端 e2e“站着让怪打死”）：营地安全区外约 29 米、离练功点约 70 米、离普通刷怪点 25 米以上，
   # 8 米仇恨半径够不到它们；只在 dev/test 加载（spawn_groups.qingqiu_brute_dev）。
   - {id: sp_qh_brute, x_m: 72, y_m: 12, radius_m: 3, dev_only: true}
+  # 教学狐灵刷怪点（ISS-330，总指挥 2026-12-25；02_requirements/14§7.2 第二行“锁定并击败教学狐灵，丢失则 5 秒重生”）：
+  # 营地南工坊巷出口外（木栅南缺口 x 26–36 之外），圆心离新角色出生点 spawn_qh 21.7 米、离复活点 respawn_qh 22.5 米（整圆 15–25 米内）；
+  # 不压任何路线（最近的草谷环路起点 (42,35) 约 32 米），离最近的刷怪圆 sp_qh_brute 约 42 米（大于两圆半径加 m101 仇恨 8 米）。
+  # 圆边离安全区边缘 3.7 米：只守教学间距 WORLD-MAP-RULES-V1/map_rules.tutorial_spawn_safe_zone_gap_m（3 米），不守普通怪的 18 米
+  # （03_content/10§7 第 7 项，与 14§7.2“出生点附近”冲突，教学专用例外）。只给 spawn_groups.qingqiu_tutorial（m101_tut）用；坐标占位。
+  - {id: sp_qh_tut_fox, x_m: 31, y_m: 4.5, radius_m: 2, tutorial: true}
 # 路线：白盒控制点（03_content/10§3.1）之间加中间点、拐角磨圆、长直段轻微蜿蜒；首尾（三环路交汇点）不动，
 # 离白盒折线 ≤4.5 米，离普通带固定点 ≥3 米（白盒本来更近的保持不更近）。
 routes:
@@ -223,6 +229,11 @@ markers:
   - {id: lm_qh_liexi, marker_type: LANDMARK, x_m: 200, y_m: 54, radius_m: 8, enabled: false, art_id: ENV_LMQHLIEXI_DEFAULT_LANDMARK_V001}
   - {id: lm_qh_lieying, marker_type: LANDMARK, x_m: 48, y_m: 72, radius_m: 8, enabled: true, art_id: ENV_W01HUNTERCAMP_DEFAULT_LANDMARK_V001}
   - {id: lm_qh_dujietai, marker_type: LANDMARK, x_m: 36, y_m: 136, radius_m: 8, enabled: false}
+  # 教学狐灵点的世界标记（ISS-330，总指挥 2026-12-25）：强制教学第 2、4 步（quest/tutorial_steps 的 world_marker_ids）指向它，
+  # 服务端换成坐标下发（只认启用的标记）、客户端画目标光圈。不是地标玩法（不在 world/landmarks，没有图，不发现、不传送），
+  # 用 LANDMARK 类型是因为教学步骤的 world_marker_ids 只收 LANDMARK 标记（tutorial_steps.schema.yaml）。启用的 LANDMARK 按占地物检查，
+  # 不能压刷怪圆，所以放在刷怪圆北侧、木栅南缺口外 (31,8)：玩家出巷口先看到光圈，狐灵就在光圈南边 3.5 米；圆心离安全区边缘 2.2 米。半径 1 米。
+  - {id: lm_qh_tut_fox, marker_type: LANDMARK, x_m: 31, y_m: 8, radius_m: 1, enabled: true}
   # 营地服务 NPC 站位（P2-D06）：坐标取 03_content/10§3.1 白盒表，半径 1 米是占位。
   # facing_deg（DEC-173 v3）：0 朝东、逆时针增加。2026-12-17 总指挥：NPC 面朝镜头一侧——陆沉舟、白砚、阿绫、程鹤、程掌柜、鹿青崖朝南 270，
   # 顾长林、祁小锤仍朝西 180，闻溪照仍朝西南 225。

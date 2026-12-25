@@ -2,12 +2,12 @@
 # 强制教学五步按 order 顺序激活，每步完成条件由服务端判定（completion + 判定目标），完成即进入下一步。
 # - 第 1 步“出生青丘驿，移动至界碑，进入 3m 区域”：青丘驿没有界碑标记（加标记要改 w01 地图哈希，landmarks.yaml 头注释），
 #   目标暂用已启用的路途地标 lm_qh_lieying（ISS-327）；半径取 QUEST-TUTORIAL-V1/enter_radius_m。
-# - 第 2、4 步（击杀）也放 WORLD 标记指向猎户旧营：狐灵、山魈的刷怪带 sp_qh_a 在营地东侧（中心 78,60），死后在青丘驿复活的新手
-#   靠它找回目标（前端实测 2026-12-25）。教学专用刷怪点做好后（ISS-330）改指那里。
-# - 第 2 步“锁定并击败教学狐灵”：m101 青丘狐灵；“怪物丢失则 5 秒重生”的教学专用刷怪点要改 w01 地图（ISS-330），接上前计普通带里的狐灵。
+# - 第 2 步“锁定并击败教学狐灵”：教学狐灵 m101_tut，刷在出生点附近的教学点 qingqiu_tutorial（w01 sp_qh_tut_fox，死后 5 秒补刷）；
+#   世界高亮指向点旁的标记 lm_qh_tut_fox（ISS-330，总指挥 2026-12-25）。
 # - 第 3 步“拾取绑定门派武器并穿戴”：本步开始时交付 bundle_tutorial_weapon（MQ101 的 QR-E 门派武器，来源 QUEST，不经过掉落概率），
 #   背包满时直入奖励暂存；穿戴成功（ITEM_EQUIP 提交）完成本步。
-# - 第 4 步“使用核心技能击败第二只怪”：技能至少命中 1 次并击杀，不要求技能完成尾刀；青丘普通带的 m101、m102。
+# - 第 4 步“使用核心技能击败第二只怪”：技能至少命中 1 次并击杀，不要求技能完成尾刀；同样只计教学狐灵 m101_tut、指向同一标记
+#   （ISS-330：原计普通带 m101、m102，新角色在普通带会被打死，第二只怪也用教学狐灵）。
 # - 第 5 步“与引路人简短对话”：陆沉舟 npc_qh_01（03_content/09§2 MQ101），打开其服务菜单即完成（对话可立即跳过）。
 # hud_elements：各强制步默认放出 chat、exp（D.md 他方请求 2026-12-08），第 3 步放出 loot（2026-12-02）。
 # 可跳过教学各一步：精英预警判定“躲开一次重击”（P2 世界没有重击躲避事件源，ISS-329，可跳过、可重看）；属性比较判定一次物品对比；
@@ -34,9 +34,8 @@ rows:
 - {id: tut_forced_kill, display_name_key: loc.tutorial.tut_forced_kill.name, flow_id: tut_forced, order: 2, mode: FORCED,
   trigger: PREVIOUS_STEP_DONE, completion: LEGAL_KILL, input_gate: BASIC_ATTACK, title_key: loc.tutorial.tut_forced_kill.title,
   hint_key: loc.tutorial.tut_forced_kill.hint, hud_elements: [self, self-status, target, skill-basic, net, settings, chat, exp],
-  highlights: [HUD, WORLD], map_id: w01, world_marker_ids: [lm_qh_lieying], target_monster_ids: [m101], timeout_ms: null,
-  recovery: RESPAWN_TARGET,
-  telemetry_event: tutorial.forced.kill}
+  highlights: [HUD, WORLD], map_id: w01, world_marker_ids: [lm_qh_tut_fox], target_monster_ids: [m101_tut], timeout_ms: null,
+  recovery: RESPAWN_TARGET, telemetry_event: tutorial.forced.kill}
 - {id: tut_forced_equip, display_name_key: loc.tutorial.tut_forced_equip.name, flow_id: tut_forced, order: 3, mode: FORCED,
   trigger: PREVIOUS_STEP_DONE, completion: EQUIP_SUCCESS, input_gate: PICKUP_AND_BAG,
   title_key: loc.tutorial.tut_forced_equip.title, hint_key: loc.tutorial.tut_forced_equip.hint,
@@ -47,9 +46,8 @@ rows:
   trigger: PREVIOUS_STEP_DONE, completion: SKILL_HIT_AND_KILL, input_gate: SKILLS, title_key: loc.tutorial.tut_forced_skill.title,
   hint_key: loc.tutorial.tut_forced_skill.hint,
   hud_elements: [self, self-status, target, target-cycle, skill-basic, skills, loot, net, settings, chat, exp],
-  highlights: [HUD, WORLD], map_id: w01, world_marker_ids: [lm_qh_lieying], target_monster_ids: [m101, m102], timeout_ms: null,
-  recovery: RESPAWN_TARGET,
-  telemetry_event: tutorial.forced.skill}
+  highlights: [HUD, WORLD], map_id: w01, world_marker_ids: [lm_qh_tut_fox], target_monster_ids: [m101_tut], timeout_ms: null,
+  recovery: RESPAWN_TARGET, telemetry_event: tutorial.forced.skill}
 - {id: tut_forced_talk, display_name_key: loc.tutorial.tut_forced_talk.name, flow_id: tut_forced, order: 5, mode: FORCED,
   trigger: PREVIOUS_STEP_DONE, completion: SUBMIT_DIALOGUE, input_gate: DIALOGUE, title_key: loc.tutorial.tut_forced_talk.title,
   hint_key: loc.tutorial.tut_forced_talk.hint,

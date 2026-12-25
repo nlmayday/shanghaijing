@@ -69,7 +69,9 @@ func TestForcedTutorialHasFiveOrderedSteps(t *testing.T) {
 	if g := f.Steps[2]; g.GrantBundle != "bundle_tutorial_weapon" || g.Recovery != "TO_TUTORIAL_STAGING" {
 		t.Fatalf("equip step %+v", g)
 	}
-	if f.Steps[1].Recovery != "RESPAWN_TARGET" || !slices.Contains(f.Steps[1].Targets, "m101") {
+	// ISS-330: steps 2 and 4 count only the tutorial fox.
+	if f.Steps[1].Recovery != "RESPAWN_TARGET" || !slices.Equal(f.Steps[1].Targets, []string{"m101_tut"}) ||
+		!slices.Equal(f.Steps[3].Targets, []string{"m101_tut"}) {
 		t.Fatalf("kill step %+v", f.Steps[1])
 	}
 	if f.Steps[4].NPC != "npc_qh_01" {
@@ -114,12 +116,14 @@ func TestStepMatchesOnlyItsFact(t *testing.T) {
 	}{
 		{0, tutorial.Fact{Kind: tutorial.EnterRadius, Ref: "lm_qh_lieying"}, true},
 		{0, tutorial.Fact{Kind: tutorial.EnterRadius, Ref: "lm_qh_guci"}, false},
-		{1, tutorial.Fact{Kind: tutorial.LegalKill, Ref: "m101"}, true},
+		{1, tutorial.Fact{Kind: tutorial.LegalKill, Ref: "m101_tut"}, true},
+		{1, tutorial.Fact{Kind: tutorial.LegalKill, Ref: "m101"}, false}, // ISS-330: only the tutorial fox
 		{1, tutorial.Fact{Kind: tutorial.LegalKill, Ref: "m104"}, false},
 		{1, tutorial.Fact{Kind: tutorial.EquipSuccess}, false},
 		{2, tutorial.Fact{Kind: tutorial.EquipSuccess}, true},
-		{3, tutorial.Fact{Kind: tutorial.LegalKill, Ref: "m102"}, false},
-		{3, tutorial.Fact{Kind: tutorial.LegalKill, Ref: "m102", SkillHit: true}, true},
+		{3, tutorial.Fact{Kind: tutorial.LegalKill, Ref: "m101_tut"}, false},
+		{3, tutorial.Fact{Kind: tutorial.LegalKill, Ref: "m101_tut", SkillHit: true}, true},
+		{3, tutorial.Fact{Kind: tutorial.LegalKill, Ref: "m102", SkillHit: true}, false}, // ISS-330: only the tutorial fox
 		{4, tutorial.Fact{Kind: tutorial.SubmitDialogue, Ref: "npc_qh_02"}, false},
 		{4, tutorial.Fact{Kind: tutorial.SubmitDialogue, Ref: "npc_qh_01"}, true},
 	}

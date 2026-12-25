@@ -33,4 +33,6 @@ flare_sprites:
   MON_TESTDUMMY_DEFAULT_SPRITE_V001: sprites/enemies/boulder.json
   # 开发训练怪 m_dev_brute（只在 dev/test 出现，P1-C14 e2e 用），占位借用 minotaur。
   MON_MDEVBRUTE_DEFAULT_SPRITE_V001: sprites/enemies/minotaur.json
+  # 教学狐灵 m101_tut（ISS-330，总指挥 2026-12-25），与 m101 同一份 Flare 占位 goblin_runner；m101 的原创图集要另按本 ID 复制一份才显示。
+  MON_M101TUT_DEFAULT_SPRITE_V001: sprites/enemies/goblin_runner.json
   CHR_QMJ_DEFAULT_SPRITE_V001: { path: sprites/avatar/male/default_chest.json, license: CHR_QMJ_DEFAULT_SPRITE_V001@flare }

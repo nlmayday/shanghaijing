@@ -248,6 +248,20 @@ func TestMonstersDevOnlyTemplate(t *testing.T) {
 	}
 }
 
+// ISS-330: a tutorial_only template (the tutorial fox m101_tut) is not one
+// of the 40 regional monsters either, but loads everywhere and still needs
+// its loot profile.
+func TestMonstersTutorialOnlyTemplate(t *testing.T) {
+	f := monstersFixture(t)
+	rows := f.rows("monster/monster_templates")
+	r := deep(rows[0]).(map[string]any)
+	r["id"], r["monster_id"], r["tags"] = "mtut", "mtut", []any{"tutorial_only"}
+	f.setRows("monster/monster_templates", append(rows, r))
+	mustPass(t, f.run("CFG-CHK-005"))
+	r["loot_profile_id"] = "nope"
+	mustFail(t, f.run("CFG-CHK-005"), "CFG-CHK-005", "mtut", "nope")
+}
+
 func TestMonstersRegionCount(t *testing.T) {
 	f := monstersFixture(t)
 	f.row("monster/monster_templates", 0)["status"] = "deprecated"

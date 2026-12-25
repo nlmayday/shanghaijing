@@ -101,8 +101,9 @@ func TestLootBindsFromFormalConfig(t *testing.T) {
 	// All 43 templates (40 region monsters, 3 team bosses): m101–m103 left the
 	// empty P1 placeholder in P2-D04 and are active, the rest are still
 	// drafts read as simulation inputs; only the dev training monster stays
-	// on the placeholder and drops nothing (DEC-2026-135②).
-	if len(p.Monsters) != 43 || len(p.Regions) != 4 || len(p.SetSources) == 0 || p.Replace.SetChance != 3000 {
+	// on the placeholder and drops nothing (DEC-2026-135②). The tutorial fox
+	// m101_tut (ISS-330) is the 44th, on the tutorial profile.
+	if len(p.Monsters) != 44 || len(p.Regions) != 4 || len(p.SetSources) == 0 || p.Replace.SetChance != 3000 {
 		t.Errorf("monsters %d regions %d set sources %d replace %+v", len(p.Monsters), len(p.Regions), len(p.SetSources), p.Replace)
 	}
 	probe := p

@@ -482,6 +482,11 @@
     - 世界侧：进世界前读教学（读不到照常进入、完整 HUD），`SelfState.tutorial` 与 `TutorialStepUpdate` 按版本推送；循环只上报当前步等待的事实（进入标记圈、合法击杀及是否非普攻技能命中、穿戴成功、打开步骤 NPC 菜单、物品对比、锁定），判定在 `domain/tutorial`；`TutorialSkipItem`、`TutorialReplay`、`TutorialHelpRequest` 在循环外处理并以原 request_id 回 `TutorialCommandReceipt` 或 `TutorialHelpList`（没接教学的场景仍回 NOT_IMPLEMENTED）。
     - 未完成：“教学怪丢失 5 秒重生”缺教学专用刷怪点（ISS-330，参数已绑定）；MQ101–MQ106 的任务、目标、对白与奖励包数据、MQ106 个人调查替代目标、MQ104 本命魂待发资格都要等 P2-D07 录入主线第一章数据（`data/config/quest` 目前没有任务行），B15 已备好的是校验与 MQ101 不重复发放。ISS-327（出生点界碑标记）、ISS-329（重击躲避事件源）、ISS-331（教学武器的地面掉落呈现）为临时做法。
     - 测试先行记录：domain/tutorial、world 与 scene 的教学测试、quest 的前置环与入口校验、persist 约束测试、协议合同测试均先红后绿；MQ101 不重复发放另做了变异验证（去掉判定后该测试失败）。
+  - ISS-330 教学狐灵点（b/ISS-330，总指挥 2026-12-25 提前做）：w01 加教学专用刷怪圆 `sp_qh_tut_fox` (31,4.5) r2 与标记 `lm_qh_tut_fox` (31,8)；
+    `world/spawn_groups.qingqiu_tutorial` 常驻 4 只 `m101_tut`，死后固定 5 秒补刷（`QUEST-TUTORIAL-V1/target_respawn_ms` 从此有消费方）；
+    `m101_tut` 是 m101 的教学变体（咬击 `n01_bite_m101_tut` 系数 1500，掉落档案 `tutorial` 不出装备、兽魂、材料、修为）；第 2、4 步只计 `m101_tut`、
+    世界高亮指向 `lm_qh_tut_fox`。“教学怪丢失时规定时间内重生”一项的重生部分由此有了刷怪点（`scene` 的 `TestW01TutorialFoxPool`），
+    但 14§7.2 的“只为教学中角色刷”仍是临时做法（常驻点，见 ISS-330），该测试先行项保持未勾。文案键见 `docs/tasks/P2/iss330-copy-keys.md`。
 
 - [x] **P2-B16 角色删除与恢复、设置存储**（M；依赖 P2-B05）
   - 依据：`02_requirements/15`§3.3、§12.1 末段、§15 的 `settings`；`04_ux/02`§4.1 的 UI-ROLE-003、§4.9 的 UI-SET-001；`06_data/03`§9 的 `accessibility.setting.changed`；FR-ROLE-002、FR-SET-001

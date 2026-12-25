@@ -38,6 +38,33 @@ rows:
   vein_tax_right_grant: false
   soul_quality_pool_id: soul_pool_field
   item_level_roll_id: item_level_roll_v1
+- id: tutorial
+  # 教学狐灵 m101_tut 的掉落（ISS-330，总指挥 2026-12-25；教学专用）：不掷装备（death_roll_count 0），兽魂、材料掉率、修为灵石系数为 0
+  # （LOOT-LOOT-PROFILES-V1 的 tutorial.*）。灵石按 11§4 公式保底 stone_min（1 枚）。教学点在营地旁、5 秒重生，不给修为避免成为挂机点。
+  # 保留首攻归属：击杀照常结算，计教学步骤的合法击杀（Attribution.Eligible）。
+  display_name_key: loc.loot.profile.tutorial
+  death_roll_count: 0
+  eligibility: FIRST_HIT_OWNER
+  shared_pool: NONE
+  personal_pool: NONE
+  quality_pool_ref: field
+  template_filter: src_base_lianqi
+  luck_rule: NONE
+  ownership: FIRST_HIT
+  ground_expiry: PROTECT_10S_THEN_PUBLIC
+  protection_ms_ref: param:LOOT-LOOT-PROFILES-V1/ownership.protection_ms
+  after_protection: PUBLIC_PICKUP
+  first_hit_release_ms_ref: param:LOOT-LOOT-PROFILES-V1/ownership.first_hit_release_ms
+  audit_level: STANDARD
+  party_scale:
+    basis: ELIGIBLE_COUNT
+    formula_ref: {formula: loot.party_scale, rounding: FLOOR}
+    applies_to: []
+  hp_scale_basis: ENTRY_COUNT
+  weekly_rare_reward_cap_ref: param:LOOT-LOOT-PROFILES-V1/weekly_rare_reward_cap
+  vein_tax_right_grant: false
+  soul_quality_pool_id: soul_pool_field
+  item_level_roll_id: item_level_roll_v1
 - id: rare
   display_name_key: loc.loot.profile.rare
   death_roll_count: 1

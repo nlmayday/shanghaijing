@@ -52,6 +52,34 @@ rows:
   node_hi: 4
   soul_species_pool: []
   audio_cue_id: null
+- id: m101_tut
+  # 教学狐灵（ISS-330，总指挥 2026-12-25；02_requirements/14§7.2 第二行“锁定并击败教学狐灵”、第四行“第二只怪”）：教学专用，不是普通怪口径。
+  # 只刷在 w01 出生点附近的教学点（world/spawn_groups.qingqiu_tutorial）。层级、节点、移速、仇恨与 m101 相同，
+  # 只有咬击换成 n01_bite_m101_tut（系数为 n01_bite 的 30%，新角色只用普攻也打得过、不会死），掉落用教学档案 tutorial
+  # （不出装备、兽魂、材料、修为，只有灵石保底 stone_min）；击杀照常结算首攻归属，所以是教学步骤的合法击杀。不计入 40 种区域怪（CFG-CHK-005）。
+  display_name_key: loc.monster.m101_tut.name
+  status: active
+  tags: [tutorial_only]
+  monster_id: m101_tut
+  rank: NORMAL_MELEE
+  region_tags: [qingqiu]
+  realm_tags: [lianqi]
+  stat_formula_ref: {formula: monster.stat_by_rank, rounding: ROUND_HALF_UP}
+  behavior_tree_id: n01
+  skill_ids: [n01_bite_m101_tut]
+  aggro_m: 8
+  leash_m: 20
+  move_speed_mm_s: 3000
+  collision: BODY
+  contribution_rule_id: first_hit
+  loot_profile_id: tutorial
+  # 精灵 ID 按模板 ID 派生（CFG-X-MONSTER-ASSET）；data/assets/registry.yaml 映射到 m101 同一份 Flare 占位，原创图集待美术线按 m101 复制（见 ISS-330）。
+  # 不进图鉴，不写 art_id。
+  asset_bundle_id: MON_M101TUT_DEFAULT_SPRITE_V001
+  node_lo: 1
+  node_hi: 4
+  soul_species_pool: []
+  audio_cue_id: null
 - id: m102
   display_name_key: loc.monster.m102.name
   status: active

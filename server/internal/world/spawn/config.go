@@ -99,8 +99,15 @@ type Pool struct {
 	// ReturnRadius is return_radius_m (P1-A14 leash home).
 	ReturnRadius num.Millimetres
 	// Window is respawn_window_ref: a dead monster's replacement spawns
-	// at death + a uniform draw in [Lo, Hi].
+	// at death + a uniform draw in [Lo, Hi]. A reference to a single value
+	// is a fixed delay, Lo = Hi (the tutorial pool's
+	// QUEST-TUTORIAL-V1/target_respawn_ms, ISS-330).
 	Window struct{ Lo, Hi num.Millis }
+	// SafeMargin is safe_zone_margin_ref: this pool's distance from a safe
+	// zone, replacing the placement's global margin; 0 = the global one.
+	// Only the tutorial pool sets it (ISS-330, controller 2026-12-25:
+	// 14§7.2 puts the tutorial fox near the start).
+	SafeMargin num.Millimetres
 	// Budget is budget.cap_ref: spawns per clock hour per line; when it is
 	// used up spawns are deferred to the next hour (on_exhausted DEFER),
 	// whatever the population (scale_with_population false).
@@ -195,12 +202,18 @@ func poolFrom(res bind.Resolver, r map[string]any, m Circles) (Pool, error) {
 		p.Route = pts
 		p.Circles = append(p.Circles, RoutePoints(rid, pts)...)
 	}
-	ref, _ := r["respawn_window_ref"].(string)
-	w, err := res.Ints(ref)
+	w, err := window(res, r)
 	if err != nil || len(w) != 2 || w[0] < 0 || w[1] < w[0] {
 		return Pool{}, fmt.Errorf("%w: pool %s respawn window %v: %v", ErrConfig, id, w, err)
 	}
 	p.Window.Lo, p.Window.Hi = num.Millis(w[0]), num.Millis(w[1])
+	if ref, _ := r["safe_zone_margin_ref"].(string); ref != "" {
+		mm, err := res.Metres(ref)
+		if err != nil || mm <= 0 {
+			return Pool{}, fmt.Errorf("%w: pool %s safe zone margin %d: %v", ErrConfig, id, mm, err)
+		}
+		p.SafeMargin = num.Millimetres(mm)
+	}
 	b, _ := r["budget"].(map[string]any)
 	if b["on_exhausted"] != onExhaustedDefer || b["unit"] != unitPerHour || b["scale_with_population"] != false {
 		return Pool{}, fmt.Errorf("%w: pool %s budget %v: only DEFER, PER_HOUR_PER_LINE, not scaled", ErrConfig, id, b)
@@ -218,6 +231,19 @@ func poolFrom(res bind.Resolver, r map[string]any, m Circles) (Pool, error) {
 	p.MinSpacing, p.DevOnly = num.Millimetres(spacing*1000), devOnly(r)
 	p.OnePerPoint, _ = r["one_per_point"].(bool)
 	return p, p.validate()
+}
+
+// window reads respawn_window_ref as [Lo, Hi]: a two-value parameter, or a
+// single value meaning a fixed delay.
+func window(res bind.Resolver, r map[string]any) ([]int64, error) {
+	ref, _ := r["respawn_window_ref"].(string)
+	if v, err := res.Value(ref); err == nil {
+		if _, list := v.([]any); !list {
+			n, err := res.Int(ref)
+			return []int64{n, n}, err
+		}
+	}
+	return res.Ints(ref)
 }
 
 // devEnvs are the environments dev_only pools may load in.
@@ -268,7 +294,7 @@ func (p Pool) validate() error {
 	if p.ID == "" || p.AliveLimit <= 0 || len(p.Monsters) == 0 || len(p.Circles) == 0 || p.Budget <= 0 {
 		return fmt.Errorf("%w: pool %q needs an alive limit, monsters, points and a budget", ErrConfig, p.ID)
 	}
-	if p.MinSpacing < 0 {
+	if p.MinSpacing < 0 || p.SafeMargin < 0 {
 		return fmt.Errorf("%w: pool %q min spacing %d", ErrConfig, p.ID, p.MinSpacing)
 	}
 	if p.OnePerPoint && p.AliveLimit > len(p.Circles) {

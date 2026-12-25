@@ -246,10 +246,11 @@ func TestW01HasTheWhiteBoxObjects(t *testing.T) {
 	// Three normal band outlines and their 3×18 fixed points (ISS-305④
 	// plan 1), plus the dev-only training spot (sp_qh_train) and the
 	// dev-only high-damage monster's circle (sp_qh_brute), plus the three
-	// fixed points of elite spot EL-QH-1 (controller 2026-12-16).
-	const elitePoints = 3
+	// fixed points of elite spot EL-QH-1 (controller 2026-12-16), plus the
+	// tutorial fox circle (sp_qh_tut_fox, ISS-330).
+	const elitePoints, tutorialPoints = 3, 1
 	src := len(b.Blockers) - len(propBlockerIDs(b.Blockers))
-	if want := 3 + 3*bandPoints + 2 + elitePoints; src != 5+len(w01CampFillIDs) || len(b.SpawnCircles) != want {
+	if want := 3 + 3*bandPoints + 2 + elitePoints + tutorialPoints; src != 5+len(w01CampFillIDs) || len(b.SpawnCircles) != want {
 		t.Errorf("%d source blockers, %d spawn circles, want %d and %d", src, len(b.SpawnCircles), 5+len(w01CampFillIDs), want)
 	}
 	for _, sc := range b.SpawnCircles {
@@ -260,10 +261,11 @@ func TestW01HasTheWhiteBoxObjects(t *testing.T) {
 	// Only landmarks with delivered art (drawn) and NPC stand markers (an NPC
 	// whose stand marker is disabled is not spawned; controller ruling
 	// 2026-12-08, P2-A17), the region exits that lead to W02 and TOWN-01 and
-	// the M104 elite spot (DEC-173, controller 2026-12-16) and the six
-	// chapter-1 interaction points (P2-S07e) are enabled; every other
-	// marker only records its position.
-	opened := map[string]bool{"gate_qh_city": true, "gate_qh_bs": true, "el_qh_1": true}
+	// the M104 elite spot (DEC-173, controller 2026-12-16), the six
+	// chapter-1 interaction points (P2-S07e) and the tutorial fox point's
+	// highlight marker (ISS-330; the tutorial resolves only enabled markers)
+	// are enabled; every other marker only records its position.
+	opened := map[string]bool{"gate_qh_city": true, "gate_qh_bs": true, "el_qh_1": true, "lm_qh_tut_fox": true}
 	for id := range w01Interacts {
 		opened[id] = true
 	}
@@ -280,7 +282,8 @@ func TestW01HasTheWhiteBoxObjects(t *testing.T) {
 // are enabled; broken tail, foxfire wood and the Blackwater fissure got
 // their art on 2026-12-17 (DEC-173); broken tail is discovered since
 // P2-S07e (MQ103's landmark), the other two stay off; the tribulation
-// terrace has no art.
+// terrace has no art. The tutorial fox point's highlight marker (ISS-330)
+// is an enabled LANDMARK without art: nothing is drawn.
 func TestW01LandmarkArt(t *testing.T) {
 	b := bakeW01(t)
 	type want struct {
@@ -294,6 +297,7 @@ func TestW01LandmarkArt(t *testing.T) {
 		"lm_qh_huohuolin": {"ENV_LMQHHUOHUOLIN_DEFAULT_LANDMARK_V002", false},
 		"lm_qh_liexi":     {"ENV_LMQHLIEXI_DEFAULT_LANDMARK_V001", false},
 		"lm_qh_dujietai":  {"", false},
+		"lm_qh_tut_fox":   {"", true},
 	}
 	seen := 0
 	for _, m := range b.Markers {
@@ -366,9 +370,10 @@ func TestW01WalkingTimeLimits(t *testing.T) {
 
 // Every pool edge keeps the WORLD-MAP-RULES-V1 gap from the camp edge
 // (03_content/10§6). The camp is the safe zone holding the spawn point
-// (DEC-2026-111③); its circle is read from the w01 source.
+// (DEC-2026-111③); its circle is read from the w01 source. The tutorial
+// fox circle keeps the tutorial gap instead (ISS-330).
 func TestW01PoolsKeepFromTheCamp(t *testing.T) {
-	gap := formalRules(t).SpawnSafeGapMM
+	rules := formalRules(t)
 	m := mustParse(t, string(readFile(t, filepath.Join(w01Dir, "map.yaml"))))
 	var camp *Circle
 	for _, z := range m.SafeZones {
@@ -381,6 +386,10 @@ func TestW01PoolsKeepFromTheCamp(t *testing.T) {
 	}
 	for _, p := range m.SpawnCircles {
 		// ISS-304: the dev training spot keeps the gap too (no exemption).
+		gap := rules.SpawnSafeGapMM
+		if p.Tutorial {
+			gap = rules.TutorialSpawnSafeGapMM
+		}
 		d := math.Hypot(float64(p.Circle.C.X-camp.C.X), float64(p.Circle.C.Y-camp.C.Y)) - float64(p.Circle.R) - float64(camp.R)
 		if d < float64(gap) {
 			t.Errorf("%s edge is %.0f mm from the camp edge, need %d", p.ID, d, gap)

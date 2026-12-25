@@ -74,6 +74,10 @@ type SpawnCircle struct {
 	// DevOnly marks a dev/test-only circle (the dev training spot), carried
 	// as dev_only in the product; it keeps the camp gap rule (ISS-304).
 	DevOnly bool
+	// Tutorial marks the tutorial fox circle (ISS-330, controller
+	// 2026-12-25): it keeps only the tutorial safe-zone gap. Not carried in
+	// the product.
+	Tutorial bool
 }
 
 // Route is a polyline.
@@ -210,7 +214,9 @@ func Parse(src []byte) (*Map, error) {
 	m.RespawnPoints = p.spots(root, "respawn_points")
 	for _, o := range p.list(root, "spawn_circles") {
 		devOnly, _ := o["dev_only"].(bool)
-		m.SpawnCircles = append(m.SpawnCircles, SpawnCircle{ID: p.id(o), Circle: p.circle(o, p.id(o)), Enabled: enabled(o), DevOnly: devOnly})
+		tutorial, _ := o["tutorial"].(bool)
+		m.SpawnCircles = append(m.SpawnCircles, SpawnCircle{ID: p.id(o), Circle: p.circle(o, p.id(o)), Enabled: enabled(o),
+			DevOnly: devOnly, Tutorial: tutorial})
 	}
 	for _, o := range p.list(root, "routes") {
 		id := p.id(o)

@@ -99,10 +99,11 @@ func w01Spawn(tb testing.TB) (*mapdata.Map, []spawn.Pool, map[string]spawn.Templ
 // The three normal bands of w01 come from spawn_groups: 12 alive, 8–12 s,
 // 1800 per hour, 20 m home radius, each on its map circle. The fourth pool
 // is the M104 elite spot EL-QH-1 (controller 2026-12-16), the fifth the
-// M106 rare patrolling route rare_qh_m106 (P2-A10).
+// M106 rare patrolling route rare_qh_m106 (P2-A10), the sixth the tutorial
+// fox point (ISS-330, TestW01TutorialFoxPool).
 func TestW01SpawnPools(t *testing.T) {
 	_, pools, _, _ := w01Spawn(t)
-	if len(pools) != 5 {
+	if len(pools) != 6 {
 		t.Fatalf("pools %+v", pools)
 	}
 	if r := pools[4]; r.ID != "qingqiu_rare" || r.AliveLimit != 1 || len(r.Route) == 0 || len(r.Monsters) != 1 || r.Monsters[0] != "m106" {
@@ -307,7 +308,7 @@ func TestDevOnlyPoolRefusedInFormalEnvironments(t *testing.T) {
 			t.Fatalf("%s with a dev_only pool in scope: %v", env, err)
 		}
 	}
-	if pools, err := spawn.PoolsFrom(src, "w01", m, "dev"); err != nil || len(pools) != 7 {
+	if pools, err := spawn.PoolsFrom(src, "w01", m, "dev"); err != nil || len(pools) != 8 {
 		t.Fatalf("dev: %d pools %v", len(pools), err)
 	}
 }
@@ -408,7 +409,7 @@ func runBands(t *testing.T, d num.Millis) {
 	if want := 36 + int(d/1000) - 15; len(spawned) < want {
 		t.Fatalf("%d spawns over %d ms with a kill per second, want at least %d", len(spawned), d, want)
 	}
-	if sp.Errors() != 0 || len(byHour) != 5 { // three bands, the elite spot and the rare (P2-A10)
+	if sp.Errors() != 0 || len(byHour) != 6 { // three bands, the elite spot, the rare (P2-A10) and the tutorial foxes (ISS-330)
 		t.Fatalf("spawner errors %d, pools seen %d", sp.Errors(), len(byHour))
 	}
 }
@@ -416,3 +417,58 @@ func runBands(t *testing.T, d num.Millis) {
 // Three normal bands for two minutes (the hour-long run is the non-race
 // step's, spawn_hour_norace_test.go).
 func TestW01BandsShort(t *testing.T) { runBands(t, 120_000) }
+
+// ISS-330 (controller 2026-12-25): the tutorial fox pool loads in every
+// environment and, although its circle is only a few metres outside the
+// camp, fills to its limit under the formal 18 m placement margin (it
+// keeps its own tutorial margin); a dead fox is replaced exactly
+// QUEST-TUTORIAL-V1/target_respawn_ms (5 s) later, on its circle.
+func TestW01TutorialFoxPool(t *testing.T) {
+	m, pools, tpl, f := w01Spawn(t)
+	p := poolByID(t, pools, "qingqiu_tutorial")
+	if len(p.Monsters) != 1 || p.Monsters[0] != "m101_tut" || len(p.Circles) != 1 || p.AliveLimit < 3 || p.AliveLimit > 4 {
+		t.Fatalf("tutorial pool %+v", p)
+	}
+	if p.Window.Lo != 5000 || p.Window.Hi != 5000 || p.SafeMargin <= 0 || p.SafeMargin >= 18_000 {
+		t.Fatalf("tutorial pool window %+v safe margin %d, want 5 s and a margin under the formal 18 m", p.Window, p.SafeMargin)
+	}
+	if !m.NearSafeZone(p.Circles[0].Center, 18_000) {
+		t.Fatalf("tutorial circle %v is not near the camp; the test would not exercise the margin", p.Circles[0].Center)
+	}
+	sp, err := spawn.New(spawn.Config{Pools: []spawn.Pool{p}, Templates: tpl, Space: m, Builder: f,
+		Placement: spawn.Placement{Clearance: 1000, SafeMargin: 18_000, Attempts: 32}, Seed: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ents := entity.NewTable()
+	sp.Step(0, ents)
+	if st, _ := sp.Stats(p.ID); st.Alive != p.AliveLimit {
+		t.Fatalf("%d of %d tutorial foxes after the first step", st.Alive, p.AliveLimit)
+	}
+	var victim *entity.Entity
+	c := p.Circles[0]
+	for _, e := range ents.All() {
+		if e.Template != "m101_tut" {
+			t.Fatalf("pool spawned %s", e.Template)
+		}
+		dx, dy := e.Move.Pos().X-c.Center.X, e.Move.Pos().Y-c.Center.Y
+		if dx*dx+dy*dy > c.RadiusMM*c.RadiusMM {
+			t.Fatalf("fox at %v outside its circle %+v", e.Move.Pos(), c)
+		}
+		victim = e
+	}
+	const died num.Millis = 1000
+	victim.Alive = false
+	sp.Step(died, ents)
+	if st, _ := sp.Stats(p.ID); st.Alive != p.AliveLimit-1 || st.NextDue != died+5000 {
+		t.Fatalf("after a death: %+v, want %d alive and the replacement due at %d", st, p.AliveLimit-1, died+5000)
+	}
+	sp.Step(died+4950, ents)
+	if st, _ := sp.Stats(p.ID); st.Alive != p.AliveLimit-1 {
+		t.Fatalf("replacement came early: %+v", st)
+	}
+	sp.Step(died+5000, ents)
+	if st, _ := sp.Stats(p.ID); st.Alive != p.AliveLimit {
+		t.Fatalf("no replacement 5 s after the death: %+v", st)
+	}
+}

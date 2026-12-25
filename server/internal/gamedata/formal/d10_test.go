@@ -140,7 +140,9 @@ func TestD10Monsters(t *testing.T) {
 		// (p2d04Active in p2d04_skills_test.go: since the ISS-299 ruling all
 		// of M101–M106, M108, M201–M206, M208; the cave bosses stay draft).
 		// W03 M301–M303 are active since 总指挥 2026-12-25 (w03Active).
-		if m["status"] != "draft" && !slices.Contains(append(append([]string{"m_dev_brute"}, p2d04Active...), w03Active...), id) {
+		// The tutorial fox m101_tut (ISS-330) is a tutorial variant of m101,
+		// active, not one of the 40 regional templates.
+		if m["status"] != "draft" && !slices.Contains(append(append([]string{"m_dev_brute", "m101_tut"}, p2d04Active...), w03Active...), id) {
 			t.Errorf("monster %s status %v, want draft until behaviour, skills and assets land", id, m["status"])
 		}
 		lo, hi := ival(t, m["node_lo"]), ival(t, m["node_hi"])
@@ -177,8 +179,10 @@ func TestD10LootPools(t *testing.T) {
 	}
 	jsonFile(t, "loot", "death.json", &death)
 	profiles := byKey(t, table(t, "loot/loot_profiles"), "id")
-	// Six tiers plus the empty P1 placeholder loot_profile_p1_none (DEC-2026-135②).
+	// Six tiers plus the empty P1 placeholder loot_profile_p1_none (DEC-2026-135②)
+	// and the tutorial fox's empty profile tutorial (ISS-330, iss330_test.go).
 	delete(profiles, "loot_profile_p1_none")
+	delete(profiles, "tutorial")
 	if len(profiles) != 6 {
 		t.Fatalf("%d loot profiles, want 6", len(profiles))
 	}

@@ -25,6 +25,15 @@ params:
   normal.material_bps: {type: _bps, value: 2000}
   normal.material_qty: {type: _count, value: 1}
   normal.reward_multiplier: {type: _count, value: 1}
+  # 教学档案 tutorial（ISS-330，总指挥 2026-12-25；教学狐灵 m101_tut 专用）：什么都不掉，修为灵石系数 0（灵石只剩 stone_min 保底）。
+  tutorial.equip_bps: {type: _bps, value: 0}
+  tutorial.soul_bps: {type: _bps, value: 0}
+  tutorial.material_bps: {type: _bps, value: 0}
+  tutorial.material_qty: {type: _count, value: 0}
+  tutorial.reward_multiplier: {type: _count, value: 0}
+  tutorial.vendor_discount: {type: _amount, value: 0}
+  tutorial.essence_bps: {type: _bps, value: 0}
+  tutorial.essence_qty: {type: _count, value: 0}
   rare.equip_bps: {type: _bps, value: 3000}
   rare.soul_bps: {type: _bps, value: 200}
   rare.material_bps: {type: _bps, value: 10000}
