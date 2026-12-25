@@ -3,6 +3,7 @@ package entity
 import (
 	"slices"
 
+	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/status"
 )
 
@@ -11,6 +12,20 @@ import (
 // is, where it came from, its layers and absolute expiry. Timing,
 // stacking and ticking are the container's and the kernel's.
 type Effect = status.Instance
+
+// EffectMark is what the scene compares to tell an effect's change
+// (P2-S07g): the instance ID, the shield kind for a shield (empty for a
+// container instance), layers, absolute expiry, a shield's remaining
+// amount, and whether it is damage over time (it ends after its last tick,
+// which may come before its expiry).
+type EffectMark struct {
+	ID        uint64
+	Shield    string
+	Stacks    int
+	ExpiresAt num.Millis
+	Remaining int64
+	Periodic  bool
+}
 
 // HitCount is one target's count on an effect instance.
 type HitCount = status.HitCount

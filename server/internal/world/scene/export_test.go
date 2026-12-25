@@ -56,6 +56,13 @@ func (s *Scene) AreaTickForBench(t zone.Tick) int {
 // AffixAurasForBench runs the AI phase's same-affix aura refresh once.
 func (s *Scene) AffixAurasForBench() { s.affixAuras() }
 
+// EffectSyncForTest runs the effect downlink pass of the sync phase
+// (effect_sync.go) alone.
+func (s *Scene) EffectSyncForTest(t zone.Tick) {
+	s.begin(t)
+	s.effectSyncAll(t)
+}
+
 // AreaTargetsForBench selects the first ground area's targets only.
 func (s *Scene) AreaTargetsForBench() int {
 	z := &s.fight.zones[0]

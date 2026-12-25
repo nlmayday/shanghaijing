@@ -191,6 +191,7 @@ E shj.v1.EffectRemoveReason 6 EFFECT_REMOVE_REASON_SCENE_RULE
 E shj.v1.EntityFlag 0 ENTITY_FLAG_UNSPECIFIED
 E shj.v1.EntityFlag 1 ENTITY_FLAG_RETURNING
 E shj.v1.EntityFlag 2 ENTITY_FLAG_IN_SAFE_ZONE
+E shj.v1.EntityFlag 3 ENTITY_FLAG_IN_COMBAT
 E shj.v1.EntityKind 0 ENTITY_KIND_UNSPECIFIED
 E shj.v1.EntityKind 1 ENTITY_KIND_PLAYER
 E shj.v1.EntityKind 2 ENTITY_KIND_MONSTER
@@ -637,6 +638,21 @@ E shj.v1.StackCategory 0 STACK_CATEGORY_UNSPECIFIED
 E shj.v1.StackCategory 1 STACK_CATEGORY_MATERIAL
 E shj.v1.StackCategory 2 STACK_CATEGORY_CONSUMABLE
 E shj.v1.StackCategory 3 STACK_CATEGORY_QUEST_ITEM
+E shj.v1.StatusCategory 0 STATUS_CATEGORY_UNSPECIFIED
+E shj.v1.StatusCategory 1 STATUS_CATEGORY_HARD_CC
+E shj.v1.StatusCategory 10 STATUS_CATEGORY_SUPER_ARMOR
+E shj.v1.StatusCategory 11 STATUS_CATEGORY_BUFF_STAT
+E shj.v1.StatusCategory 12 STATUS_CATEGORY_SCHOOL_RESOURCE
+E shj.v1.StatusCategory 13 STATUS_CATEGORY_INSTANCE_MECHANIC
+E shj.v1.StatusCategory 14 STATUS_CATEGORY_STAT_DEBUFF
+E shj.v1.StatusCategory 2 STATUS_CATEGORY_ROOT
+E shj.v1.StatusCategory 3 STATUS_CATEGORY_KNOCKBACK
+E shj.v1.StatusCategory 4 STATUS_CATEGORY_BEHAVIOR_LIMIT
+E shj.v1.StatusCategory 5 STATUS_CATEGORY_SLOW
+E shj.v1.StatusCategory 6 STATUS_CATEGORY_ANTI_HEAL
+E shj.v1.StatusCategory 7 STATUS_CATEGORY_DOT
+E shj.v1.StatusCategory 8 STATUS_CATEGORY_MARK
+E shj.v1.StatusCategory 9 STATUS_CATEGORY_SHIELD
 E shj.v1.StoreBlockReason 0 STORE_BLOCK_REASON_UNSPECIFIED
 E shj.v1.StoreBlockReason 1 STORE_BLOCK_REASON_EQUIPPED
 E shj.v1.StoreBlockReason 2 STORE_BLOCK_REASON_ESCROW
@@ -1270,6 +1286,7 @@ F shj.v1.EffectState 5 stacks optional uint32 -
 F shj.v1.EffectState 6 expires_at_unix_ms optional int64 -
 F shj.v1.EffectState 7 duration_ms optional uint32 -
 F shj.v1.EffectState 8 shield_remaining optional int64 -
+F shj.v1.EffectState 9 category optional shj.v1.StatusCategory -
 F shj.v1.EnterWorldRequest 1 map_content_hash optional string -
 F shj.v1.EntityAppearance 1 ref optional shj.v1.EntityRef -
 F shj.v1.EntityAppearance 10 hp optional int64 -
@@ -1286,6 +1303,8 @@ F shj.v1.EntityAppearance 2 character_id optional string -
 F shj.v1.EntityAppearance 20 affix_id optional string -
 F shj.v1.EntityAppearance 21 affix_name_key optional string -
 F shj.v1.EntityAppearance 22 phantom_source_entity_id optional uint64 -
+F shj.v1.EntityAppearance 23 phase_thresholds_bps repeated uint32 -
+F shj.v1.EntityAppearance 24 phase_index optional uint32 -
 F shj.v1.EntityAppearance 3 name optional string -
 F shj.v1.EntityAppearance 4 class_id optional string -
 F shj.v1.EntityAppearance 5 template_id optional string -
@@ -2922,6 +2941,7 @@ T shj.v1.StarterGrant asset_commands.proto
 T shj.v1.StatEntry world_combat.proto
 T shj.v1.StatLine gm_calc_combat.proto
 T shj.v1.StatValue gm_calc_types.proto
+T shj.v1.StatusCategory world_combat.proto
 T shj.v1.StoreBlock asset.proto
 T shj.v1.StoreBlockReason asset.proto
 T shj.v1.SubscribeCombatEventsRequest world_range.proto

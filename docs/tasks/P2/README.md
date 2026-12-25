@@ -237,17 +237,17 @@
   - 完成标准：`make gen` 两端编译通过；字段一览登记到 `docs/tasks/P2/C.md` 他方请求
   - 合入说明（2026-12-25，a/P2-S07f）：协议只增：`WorldEvent.self_combat_state = 30`（`SelfCombatState{in_combat 1, leaves_combat_at_unix_ms 2}`，私有事件，随 WorldTickUpdate.events）、`SelfState.leaves_combat_at_unix_ms = 36`（`in_combat = 25` 现在由服务端填）、`QuestObjective.interact_marker_id = 10`；`target_map_id`、`target_position` 在绑定任务配置时按地图数据解析一次（交互点、地标标记、刷怪池中心，规则见 `world_progress.proto` 注释）；`NpcQuestEntry` 新增 ACTIVE 条目（枚举不变）。重发节流阈值 `COMBAT-COMBAT-RULES-V1/out_of_combat_ms.resend_threshold` = 1000 ms（占位，ISS-336），`combat_rules.out_of_combat_ms.resend_threshold_ref`（schema 可选字段）。
 
-- [ ] **P2-S07g 状态效果下发：效果挂上、刷新与移除，快照效果列表，状态分类**（M；依赖 P2-S01、P2-A11；前端 P2-C15 请求，2026-12-26）
+- [x] **P2-S07g 状态效果下发：效果挂上、刷新与移除，快照效果列表，状态分类**（M；依赖 P2-S01、P2-A11；前端 P2-C15 请求，2026-12-26）
   - 依据：`world_combat.proto` 已有 `EffectState`、`EffectApplied`、`EffectRemoved`，`SelfState.effects`（23）、`EntityAppearance.effects`（13）；`02_requirements/05`§7.0.1 状态字典；`06_data/04`§5.8 status.category
   - 现状：服务端从未填写这些消息与字段（只在战斗事件流和埋点里有），客户端看不到任何增益、减益、控制、护盾
   - 测试先行：
-    - [ ] 契约测试：`EffectState` 只增状态分类字段（枚举取 status.category 全集，含 STAT_DEBUFF），`published.txt` 只追加
-    - [ ] 效果挂上、叠层、刷新时长时，向目标及其可见者发 `EffectApplied`（change 区分新获得、刷新、叠层）；移除（到期、净化、驱散、死亡）发 `EffectRemoved`
-    - [ ] 本人快照 `SelfState.effects`、可见实体 `EntityAppearance.effects` 带当前效果；进入视野时带上
-    - [ ] 绝对到期时间戳、总时长、护盾剩余量正确；无时限为 0
-    - [ ] 下发节流（总指挥 2026-12-26）：只在挂上、叠层变化、刷新到期时间、移除时发；DOT 每跳不单独发
-    - [ ] 首领阶段（前端 P2-C15 请求）：`EntityAppearance` 只增 `phase_thresholds_bps`（repeated，取 `boss_phase.enter_hp_bps`）与 `phase_index`（当前阶段，从 1 起），进视野即带；无阶段的怪物为空与 0
-    - [ ] 世界循环热路径不为每 tick 分配（基准）
+    - [x] 契约测试：`EffectState` 只增状态分类字段（枚举取 status.category 全集，含 STAT_DEBUFF），`published.txt` 只追加
+    - [x] 效果挂上、叠层、刷新时长时，向目标及其可见者发 `EffectApplied`（change 区分新获得、刷新、叠层）；移除（到期、净化、驱散、死亡）发 `EffectRemoved`
+    - [x] 本人快照 `SelfState.effects`、可见实体 `EntityAppearance.effects` 带当前效果；进入视野时带上
+    - [x] 绝对到期时间戳、总时长、护盾剩余量正确；无时限为 0
+    - [x] 下发节流（总指挥 2026-12-26）：只在挂上、叠层变化、刷新到期时间、移除时发；DOT 每跳不单独发
+    - [x] 首领阶段（前端 P2-C15 请求）：`EntityAppearance` 只增 `phase_thresholds_bps`（repeated，取 `boss_phase.enter_hp_bps`）与 `phase_index`（当前阶段，从 1 起），进视野即带；无阶段的怪物为空与 0
+    - [x] 世界循环热路径不为每 tick 分配（基准）
   - 完成标准：`make gen` 两端编译通过；字段一览登记到 `docs/tasks/P2/C.md` 他方请求
 
 ## 阶段门禁

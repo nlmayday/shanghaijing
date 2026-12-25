@@ -281,6 +281,13 @@ type Entity struct {
 	Revives bool
 	// SentLocks are the move locks last told to the player (MoveLockSync).
 	SentLocks uint8
+	// EffectView is the effective status set as observers last heard it
+	// (SelfState.effects, EntityAppearance.effects; EffectApplied and
+	// EffectRemoved, P2-S07g), built by the scene; replaced whole, never
+	// modified: shared, read only. EffectMarks are its comparison keys in
+	// the same order.
+	EffectView  []*pb.EffectState
+	EffectMarks []EffectMark
 	// SkillView is the player's skill bar as last built by the scene
 	// (SelfState skills and bar fields, SelfSkillsChanged); shared, read
 	// only.

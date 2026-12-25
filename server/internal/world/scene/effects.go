@@ -416,6 +416,9 @@ func (s *Scene) ended(t zone.Tick, e *entity.Entity, ended []entity.Effect, reas
 	if len(ended) == 0 {
 		return
 	}
+	for i := range ended {
+		s.noteRemoved(e, &ended[i], reason)
+	}
 	s.effectsChanged(e)
 	s.emitPromoted(t, e)
 	var hs []entity.Effect
@@ -445,6 +448,7 @@ func (s *Scene) removeWhere(t zone.Tick, e *entity.Entity, pred func(*entity.Eff
 	for i := range e.Combat.Effects {
 		x := e.Combat.Effects[i]
 		if pred(&x) {
+			s.noteRemoved(e, &x, reason)
 			if x.Handler != "" {
 				ended = append(ended, x)
 			}

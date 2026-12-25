@@ -42,6 +42,8 @@ type fightState struct {
 	zoneSeq uint64
 	// effectSeq numbers effect instances (creation event, cleanse order).
 	effectSeq uint64
+	// fx is the effect downlink's bookkeeping (effect_sync.go, P2-S07g).
+	fx effectSync
 	// behaviorFails counts isolated hook failures; ctxs and depth are the
 	// kernel context stack of hook calls.
 	behaviorFails uint64

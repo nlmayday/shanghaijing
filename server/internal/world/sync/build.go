@@ -81,6 +81,11 @@ func (st *entState) appearance(s *Syncer) *pb.EntityAppearance {
 			NpcId:              e.Profile.NPCID,
 			// P2-A11: a phantom points at its source boss.
 			PhantomSourceEntityId: uint64(e.PhantomOf),
+			// P2-S07g: the effective statuses as observers last heard them.
+			Effects: e.EffectView,
+		}
+		if len(e.Mob.PhaseBPS) > 0 { // P2-S07g: a phased boss's thresholds and current phase
+			st.app.PhaseThresholdsBps, st.app.PhaseIndex = e.Mob.PhaseBPS, uint32(max(e.Mob.Phase, 1))
 		}
 		if a := e.Mob.Affix; a != nil {
 			st.app.AffixId, st.app.AffixNameKey = a.ID, a.NameKey // P2-S07d, ISS-332⑤
@@ -155,6 +160,7 @@ func selfState(e *entity.Entity, at num.Millis) *pb.SelfState {
 		Cultivation:           Cultivation(e),
 		Quests:                e.Skills.Quests.Tracks,
 		Tutorial:              e.Skills.Tutorial.Update,
+		Effects:               e.EffectView, // P2-S07g
 	}
 	if st := &e.Combat.State; st.Active && at < st.Until { // P2-S07f: the reconnect resumes the countdown
 		self.InCombat, self.LeavesCombatAtUnixMs = true, int64(st.Until)

@@ -45,6 +45,12 @@ type Instance struct {
 	AppliedAt, ExpiresAt num.Millis
 	// Created is the creation event (cleanse order, 05 §7.0.1).
 	Created uint64
+	// ID is the instance ID the client knows the instance by
+	// (EffectState.instance_id, P2-S07g): the creation event of the
+	// instance as first created, kept through refreshes and stack changes
+	// (Created moves to the refreshing application). 0 until a refresh:
+	// InstanceID reads Created then.
+	ID uint64
 	// Interval is a timed handler effect's tick interval (0: no ticks).
 	Interval num.Millis
 	// Periodic marks damage over time: Dot is the instance, Ticked the
@@ -77,6 +83,14 @@ type Regen struct {
 	MP    bool
 	Total combat.PotionAmount
 	Ticks int
+}
+
+// InstanceID is the instance's stable ID (ID, else its creation event).
+func (x *Instance) InstanceID() uint64 {
+	if x.ID != 0 {
+		return x.ID
+	}
+	return x.Created
 }
 
 // CountOf is the index of target's count on x, -1 without one.
@@ -158,6 +172,7 @@ func (c *Container) Add(p combat.Params, in Instance, buf *Scratch) (before, aft
 func refreshed(old, in Instance) Instance {
 	x := in
 	x.Counts = old.Counts
+	x.ID = old.InstanceID()
 	if old.Periodic && in.Periodic {
 		if d, err := combat.RefreshDot(old.Dot, in.Dot); err == nil {
 			x.Dot, x.Ticked, x.Root, x.Seq, x.AppliedAt = d, old.Ticked, old.Root, old.Seq, old.AppliedAt

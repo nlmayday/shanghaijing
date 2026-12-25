@@ -10,6 +10,7 @@ import (
 const (
 	flagReturning uint8 = 1 << iota
 	flagInSafeZone
+	flagInCombat
 )
 
 // FlagBits is e's state flag set; safe says e stands in a safe zone.
@@ -20,6 +21,9 @@ func FlagBits(e *entity.Entity, safe bool) uint8 {
 	}
 	if safe {
 		b |= flagInSafeZone
+	}
+	if InCombat(e) {
+		b |= flagInCombat
 	}
 	return b
 }
@@ -33,5 +37,16 @@ func FlagList(b uint8) []pb.EntityFlag {
 	if b&flagInSafeZone != 0 {
 		out = append(out, pb.EntityFlag_ENTITY_FLAG_IN_SAFE_ZONE)
 	}
+	if b&flagInCombat != 0 {
+		out = append(out, pb.EntityFlag_ENTITY_FLAG_IN_COMBAT)
+	}
 	return out
+}
+
+// InCombat reports a living monster the AI has in combat (ENTITY_FLAG_IN_COMBAT,
+// P2-S07g): from taking a target (aggro or being hit, before its first hit
+// lands) until it gives up and walks home or dies. Players never carry the
+// flag (their own combat state is SelfCombatState).
+func InCombat(e *entity.Entity) bool {
+	return e.Kind == entity.Monster && e.Alive && e.Mob.State == entity.MobChase
 }

@@ -248,10 +248,35 @@ message EffectState {
   uint32 duration_ms = 7;
   // 护盾类效果的剩余吸收量；其他效果为 0。
   int64 shield_remaining = 8;
+  // 状态分类（P2-S07g）：取该效果 status_id 在状态字典里的 status.category；没有状态行的效果
+  // （只有 handler 的效果）为 UNSPECIFIED，护盾为 SHIELD。客户端按它排序与分组，只增字段。
+  StatusCategory category = 9;
+}
+
+// 状态分类，取值与 status.category 一一对应（06_data/04 §5.8、02_requirements/05 §7.0.1 的 13 类），
+// 再加 STAT_DEBUFF（属性减益，ISS-302 总指挥裁决的第 14 类）。客户端用它把减益（控制、减速、禁疗、
+// 持续伤、标记、属性减益）排在增益（护盾、霸体、属性增益、门派资源）前面（P2-S07g）。
+enum StatusCategory {
+  STATUS_CATEGORY_UNSPECIFIED = 0;
+  STATUS_CATEGORY_HARD_CC = 1;
+  STATUS_CATEGORY_ROOT = 2;
+  STATUS_CATEGORY_KNOCKBACK = 3;
+  STATUS_CATEGORY_BEHAVIOR_LIMIT = 4;
+  STATUS_CATEGORY_SLOW = 5;
+  STATUS_CATEGORY_ANTI_HEAL = 6;
+  STATUS_CATEGORY_DOT = 7;
+  STATUS_CATEGORY_MARK = 8;
+  STATUS_CATEGORY_SHIELD = 9;
+  STATUS_CATEGORY_SUPER_ARMOR = 10;
+  STATUS_CATEGORY_BUFF_STAT = 11;
+  STATUS_CATEGORY_SCHOOL_RESOURCE = 12;
+  STATUS_CATEGORY_INSTANCE_MECHANIC = 13;
+  STATUS_CATEGORY_STAT_DEBUFF = 14;
 }
 
 // 服务端 → 客户端（WorldTickUpdate.events）：效果挂上、叠层或刷新时长的 tick 广播给
-// 目标及其可见者。
+// 目标及其可见者。下发节流（P2-S07g，总指挥 2026-12-26）：只在挂上、层数变化、刷新到期时间时发；
+// DOT 每跳、护盾吸收不单独发（护盾量变化走 ShieldChanged）。同一实例同一 tick 最多一条。
 message EffectApplied {
   uint64 root_event_id = 1;
   EffectState effect = 2;

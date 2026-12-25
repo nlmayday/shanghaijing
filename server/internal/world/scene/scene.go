@@ -598,6 +598,7 @@ func (s *Scene) Phase(t zone.Tick, p zone.Phase) {
 		s.assetReplies(t)
 		s.lockSync(t)
 		s.resourceSync(t)
+		s.effectSyncAll(t)
 		s.groundSync(t)
 		s.sync(t)
 		s.periodicSnapshots(t)

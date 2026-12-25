@@ -39,6 +39,12 @@ type Mob struct {
 	// 0 or 1 = the first): it only rises, and resets when the monster
 	// leaves combat.
 	Phase uint8
+	// PhaseBPS are the boss phase HP thresholds a phased boss shows
+	// (EntityAppearance.phase_thresholds_bps, P2-S07g; shared, read only),
+	// nil for a monster without phased skills; PhaseChecked: the scene
+	// has looked.
+	PhaseBPS     []uint32
+	PhaseChecked bool
 	// Draws numbers the AI's weighted skill draws (the RNG stream seq).
 	Draws uint64
 	// Threat is the threat table in the order sources entered it.
