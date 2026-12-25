@@ -12,8 +12,8 @@ import (
 
 // w03 (赤炎山) normal bands, white-box SP-CY-A/B/C (03_content/10§3.3): M301/M302,
 // M302/M303, M301/M303, each on its 18 fixed points <band circle>_01 … _18 of the
-// w03 map (总指挥 2026-12-25 审过 W03 v1, Q11). The pools stay disabled until
-// m301–m303 have skills and placeholder sprites in the stage scope (P3-D05).
+// w03 map (总指挥 2026-12-25 审过 W03 v1, Q11). The pools run since m301–m303
+// got their skills and placeholder sprites (总指挥 2026-12-25, P3-D05 monsters).
 var w03Pools = []poolWant{
 	{"chiyan_a_normal", "sp_cy_a", []string{"m301", "m302"}},
 	{"chiyan_b_normal", "sp_cy_b", []string{"m302", "m303"}},
@@ -33,8 +33,11 @@ func TestW03NormalPoolsPerBand(t *testing.T) {
 		if str(p["pool_id"]) != w.id || str(p["map_id"]) != "w03" {
 			t.Errorf("%s: pool_id %v map_id %v", w.id, p["pool_id"], p["map_id"])
 		}
-		if str(p["status"]) != "disabled" {
-			t.Errorf("%s: status %v, want disabled until m301–m303 enter the stage scope", w.id, p["status"])
+		if st := str(p["status"]); st != "" && st != "active" {
+			t.Errorf("%s: status %v, want active", w.id, p["status"])
+		}
+		if str(p["respawn_window_ref"]) != "param:WORLD-SPAWN-GROUPS-V1/respawn.normal" || str(p["budget_id"]) != "SPAWN-NORMAL" {
+			t.Errorf("%s: window %v budget %v", w.id, p["respawn_window_ref"], p["budget_id"])
 		}
 		if got := strs(p["monster_pool"]); !slices.Equal(got, w.monsters) {
 			t.Errorf("%s: monster_pool %v, want %v", w.id, got, w.monsters)

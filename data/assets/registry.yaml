@@ -26,6 +26,10 @@ flare_sprites:
   MON_M201_DEFAULT_SPRITE_V001: sprites/enemies/zombie_ghost.json
   MON_M202_DEFAULT_SPRITE_V001: sprites/enemies/antlion_armored.json
   MON_M203_DEFAULT_SPRITE_V001: sprites/enemies/hobgoblin.json
+  # 赤炎山 m301–m303 的占位动画（总指挥 2026-12-25）：Flare 火飞龙、精英地精、火蚁，P9 换原创。
+  MON_M301_DEFAULT_SPRITE_V001: sprites/enemies/wyvern_fire.json
+  MON_M302_DEFAULT_SPRITE_V001: sprites/enemies/goblin_elite.json
+  MON_M303_DEFAULT_SPRITE_V001: sprites/enemies/fire_ant.json
   MON_TESTDUMMY_DEFAULT_SPRITE_V001: sprites/enemies/boulder.json
   # 开发训练怪 m_dev_brute（只在 dev/test 出现，P1-C14 e2e 用），占位借用 minotaur。
   MON_MDEVBRUTE_DEFAULT_SPRITE_V001: sprites/enemies/minotaur.json

@@ -148,7 +148,7 @@ func TestP1D04MonsterSkills(t *testing.T) {
 		if got := optInt(t, s["projectile_speed_mm_per_s"]); got != w.speed {
 			t.Errorf("%s: projectile_speed_mm_per_s %d, want %d (DEC-2026-107)", w.id, got, w.speed)
 		}
-		// Windup reaches telegraph.windup_min_ms (DEC-2026-145), so the SINGLE
+		// Any monster windup needs a warning (CFG-X-SKILL-TELEGRAPH, 2026-12-25), so the SINGLE
 		// monster skill names the marker ring under the target (ISS-160,
 		// DEC-2026-153①).
 		if got := str(s["telegraph_asset"]); got != "fx_telegraph_circle" {

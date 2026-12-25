@@ -191,12 +191,11 @@ rows:
   budget: {cap_ref: 'param:WORLD-SPAWN-GROUPS-V1/cap.region_boss', unit: PER_HOUR_PER_LINE, on_exhausted: DEFER, scale_with_population: false}
 - id: chiyan_a_normal
   display_name_key: loc.world.spawn.chiyan_a_normal
-  status: disabled
   pool_id: chiyan_a_normal
   map_id: w03
   monster_pool: [m301, m302]
   # 总指挥 2026-12-25（W03 白盒 v1 Q11）：赤炎山三个普通带（SP-CY-A/B/C，03_content/10§3.3）做法同青丘、黑水泽：18 个固定刷怪点（w03 map.yaml），
-  # 一点一只，存活 12 只。m301–m303 还是 draft（没有技能、占位精灵未入阶段范围），三个池先 disabled，P3-D05 补怪后转 active。
+  # 一点一只，存活 12 只。总指挥 2026-12-25：m301–m303 补齐技能与 Flare 占位精灵后三个池转 active（存活、回巢、刷新窗与预算同黑水泽）。
   points: [sp_cy_a_01, sp_cy_a_02, sp_cy_a_03, sp_cy_a_04, sp_cy_a_05, sp_cy_a_06, sp_cy_a_07, sp_cy_a_08, sp_cy_a_09,
     sp_cy_a_10, sp_cy_a_11, sp_cy_a_12, sp_cy_a_13, sp_cy_a_14, sp_cy_a_15, sp_cy_a_16, sp_cy_a_17, sp_cy_a_18]
   one_per_point: true
@@ -207,7 +206,6 @@ rows:
   budget: {cap_ref: 'param:WORLD-SPAWN-GROUPS-V1/cap.normal', unit: PER_HOUR_PER_LINE, on_exhausted: DEFER, scale_with_population: false}
 - id: chiyan_b_normal
   display_name_key: loc.world.spawn.chiyan_b_normal
-  status: disabled
   pool_id: chiyan_b_normal
   map_id: w03
   monster_pool: [m302, m303]
@@ -221,7 +219,6 @@ rows:
   budget: {cap_ref: 'param:WORLD-SPAWN-GROUPS-V1/cap.normal', unit: PER_HOUR_PER_LINE, on_exhausted: DEFER, scale_with_population: false}
 - id: chiyan_c_normal
   display_name_key: loc.world.spawn.chiyan_c_normal
-  status: disabled
   pool_id: chiyan_c_normal
   map_id: w03
   monster_pool: [m301, m303]

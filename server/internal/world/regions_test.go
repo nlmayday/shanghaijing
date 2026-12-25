@@ -193,3 +193,22 @@ func TestChengHeTransportReachesCityAndMarsh(t *testing.T) {
 		t.Errorf("w01 teleport destinations %v, want town01 and w02", dests)
 	}
 }
+
+// 赤霄驿使 npc_cy_07 (24 §4, 总指挥 2026-12-25) sends players from 赤炎关 to
+// 山海城's transport pad: the route runs from w03 and lands standable.
+func TestW03TransportReachesCity(t *testing.T) {
+	r, maps := regionRuntime(t)
+	dests := map[port.MapID]bool{}
+	for _, d := range r.teleports["w03"] {
+		if !d.Runs || d.Here {
+			t.Errorf("route %s from w03: runs %v here %v", d.Route, d.Runs, d.Here)
+		}
+		if !maps[string(d.Map)].Standable(d.Arrival) {
+			t.Errorf("route %s lands at %v, not standable on %s", d.Route, d.Arrival, d.Map)
+		}
+		dests[d.Map] = true
+	}
+	if !dests["town01"] {
+		t.Errorf("w03 teleport destinations %v, want town01", dests)
+	}
+}

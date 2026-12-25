@@ -60,32 +60,22 @@ func TestP1F03TelegraphMatchesShape(t *testing.T) {
 	}
 }
 
-func telegraphMinWindup(t *testing.T) int64 {
-	t.Helper()
+// Controller ruling 2026-12-25: any windup > 0 needs a warning, so there is no
+// threshold param any more; every swordsman skill has a windup and therefore
+// goes through CFG-X-SKILL-TELEGRAPH.
+func TestP1F03QmjSkillsHaveWindup(t *testing.T) {
+	rows := qmjRows(t)
+	for _, id := range []string{"qmj_a0", "qmj_a1", "qmj_a2", "qmj_a3", "qmj_s1", "qmj_s2", "qmj_q1", "qmj_q2"} {
+		if w := ival(t, rows[id]["windup_ms"]); w <= 0 {
+			t.Errorf("%s: windup %d, want > 0", id, w)
+		}
+	}
 	ps, ok := snap(t).ParamSet("SKILL-SKILLS-V1")
 	if !ok {
 		t.Fatal("SKILL-SKILLS-V1 missing")
 	}
-	p, ok := ps.Params["telegraph.windup_min_ms"]
-	if !ok {
-		t.Fatal("telegraph.windup_min_ms missing from SKILL-SKILLS-V1 (DEC-2026-145)")
-	}
-	return ival(t, p.Value)
-}
-
-// Controller ruling 2026-12-25: any windup > 0 needs a warning, so the short ones (a0, a2, s2) are below the old threshold yet still have one.
-func TestP1F03TelegraphThresholdSeparatesSkills(t *testing.T) {
-	rows := qmjRows(t)
-	min := telegraphMinWindup(t)
-	for _, id := range []string{"qmj_a1", "qmj_a3", "qmj_s1", "qmj_q1", "qmj_q2"} {
-		if w := ival(t, rows[id]["windup_ms"]); w < min {
-			t.Errorf("%s: windup %d below threshold %d", id, w, min)
-		}
-	}
-	for _, id := range []string{"qmj_a0", "qmj_a2", "qmj_s2"} {
-		if w := ival(t, rows[id]["windup_ms"]); w >= min || w <= 0 {
-			t.Errorf("%s: windup %d should be in (0, %d)", id, w, min)
-		}
+	if _, dead := ps.Params["telegraph.windup_min_ms"]; dead {
+		t.Error("telegraph.windup_min_ms is no longer read; remove it from SKILL-SKILLS-V1")
 	}
 }
 

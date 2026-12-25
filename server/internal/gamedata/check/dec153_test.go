@@ -24,7 +24,7 @@ func runTelegraph(ctx *Context) []Finding {
 }
 
 func TestSkillTelegraphInScopeBlocks(t *testing.T) {
-	f := windupFixture(t, 250, 650, "ON_COMMIT", nil)
+	f := windupFixture(t, 650, "ON_COMMIT", nil)
 	id := rowID(f.context().Snap.TableRows("skill/skills")[0])
 	mustFail(t, runTelegraph(scopedTelegraphContext(f, id)), ExtraSkillTelegraph, "skill/skills", id, "telegraph_asset")
 }
@@ -34,7 +34,7 @@ func TestSkillTelegraphInScopeBlocks(t *testing.T) {
 // A geometry mismatch outside the scope warns; a missing warning never does
 // (skill_telegraph_split_test.go).
 func TestSkillTelegraphOutOfScopeWarns(t *testing.T) {
-	f := windupFixture(t, 250, 650, "ON_COMMIT", "fx_telegraph_sector")
+	f := windupFixture(t, 650, "ON_COMMIT", "fx_telegraph_sector")
 	id := rowID(f.context().Snap.TableRows("skill/skills")[0])
 	fs := runTelegraph(scopedTelegraphContext(f, "some_other_skill"))
 	mustPass(t, fs)
@@ -42,7 +42,7 @@ func TestSkillTelegraphOutOfScopeWarns(t *testing.T) {
 }
 
 func TestSkillTelegraphWithoutScopeStillBlocks(t *testing.T) {
-	f := windupFixture(t, 250, 650, "ON_COMMIT", nil)
+	f := windupFixture(t, 650, "ON_COMMIT", nil)
 	id := rowID(f.context().Snap.TableRows("skill/skills")[0])
 	mustFail(t, f.run(ExtraSkillTelegraph), ExtraSkillTelegraph, "skill/skills", id, "telegraph_asset")
 }

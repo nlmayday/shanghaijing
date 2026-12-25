@@ -139,7 +139,8 @@ func TestD10Monsters(t *testing.T) {
 		// P2-D04 turns the 青丘 and 黑水 templates whose skills are in active
 		// (p2d04Active in p2d04_skills_test.go: since the ISS-299 ruling all
 		// of M101–M106, M108, M201–M206, M208; the cave bosses stay draft).
-		if m["status"] != "draft" && !slices.Contains(append([]string{"m_dev_brute"}, p2d04Active...), id) {
+		// W03 M301–M303 are active since 总指挥 2026-12-25 (w03Active).
+		if m["status"] != "draft" && !slices.Contains(append(append([]string{"m_dev_brute"}, p2d04Active...), w03Active...), id) {
 			t.Errorf("monster %s status %v, want draft until behaviour, skills and assets land", id, m["status"])
 		}
 		lo, hi := ival(t, m["node_lo"]), ival(t, m["node_hi"])

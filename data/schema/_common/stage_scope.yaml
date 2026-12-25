@@ -39,13 +39,14 @@ maps:
     bake_content_hash: a22cafd63066141bf98d7f9bfe585b204207b128b9a08dcbbfda87d749586741
   # 2026-12-25 W03 赤炎山白盒（03_content/10§3.3，总指挥审过摆位 v1）：首次烘焙，navmesh_version 1；含 tools/maps/w03_deco.py 撒的 233 件
   # 不挡路装饰（固定种子 20261225）。后端按用户授权自行更新哈希。
-  # 普通怪 m301–m303 未进本阶段（还是 draft，三个池 disabled），P3-D05 补技能与精灵后再加进 monsters。
+  # 2026-12-25 总指挥：普通怪 m301–m303 补技能与 Flare 占位精灵后进本阶段、三个池启用（只改配置，未动地图源，哈希不变）。
   - id: w03
     navmesh_version: 1
     bake_content_hash: 81e8faf55896e51e7c03346c32c29b365a4d2463fe6a74cf3c3a14b2ab215a0e
 # 2026-12-16 总指挥：青丘妖卫 m104 进本阶段（精英点 EL-QH-1）。
 # 2026-12-17 总指挥：黑水泽普通怪 m201–m203 进本阶段（w02 三个普通带）。
-monsters: [m101, m102, m103, m104, m201, m202, m203]
+# 2026-12-25 总指挥：赤炎山普通怪 m301–m303 进本阶段（w03 三个普通带）。
+monsters: [m101, m102, m103, m104, m201, m202, m203, m301, m302, m303]
 skills:
   - qmj_a0
   - qmj_a1
@@ -61,6 +62,9 @@ skills:
   - n02_bolt_m201
   - n01_bite_m202
   - n01_slash_m203
+  - n02_feather_m301
+  - n01_punch_m302
+  - n01_bite_m303
 # 预警形状不出图（DEC-2026-114），不在此登记；VFX_…_TELEGRAPH_… 旧写法待 P1-F03 改为 fx_telegraph_*。
 resources:
   - SKL_QMJA0_DEFAULT_ICON_V001
@@ -76,6 +80,7 @@ resources:
   - SKL_N02VENOM_DEFAULT_ICON_V001
   - SKL_N02BOLT_DEFAULT_ICON_V001
   - SKL_N01SLASH_DEFAULT_ICON_V001
+  - SKL_N02FEATHER_DEFAULT_ICON_V001
   - MON_M101_DEFAULT_SPRITE_V001
   - MON_M102_DEFAULT_SPRITE_V001
   - MON_M103_DEFAULT_SPRITE_V001
@@ -83,6 +88,9 @@ resources:
   - MON_M201_DEFAULT_SPRITE_V001
   - MON_M202_DEFAULT_SPRITE_V001
   - MON_M203_DEFAULT_SPRITE_V001
+  - MON_M301_DEFAULT_SPRITE_V001
+  - MON_M302_DEFAULT_SPRITE_V001
+  - MON_M303_DEFAULT_SPRITE_V001
   - MON_TESTDUMMY_DEFAULT_SPRITE_V001
   # 怪物图鉴图（monster_templates.art_id）。
   - MON_M101_DEFAULT_ART_V001
@@ -92,6 +100,9 @@ resources:
   - MON_M201_DEFAULT_ART_V001
   - MON_M202_DEFAULT_ART_V001
   - MON_M203_DEFAULT_ART_V001
+  - MON_M301_DEFAULT_ART_V001
+  - MON_M302_DEFAULT_ART_V001
+  - MON_M303_DEFAULT_ART_V001
   - CHR_QMJ_DEFAULT_SPRITE_V001
   - ENV_QINGQIU_OUTER_ATLAS_V001
   # w01 地标图（地图源文件 markers[].art_id）。

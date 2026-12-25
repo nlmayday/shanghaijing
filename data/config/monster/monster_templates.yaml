@@ -4,6 +4,8 @@
 # P2-D04 第三步：按 10§4、§5 与 ISS-295 录入技能（技能 id 后缀为怪物 id，见 skill/skills），技能齐的 m104、m106、m201–m204、m206 转 active
 # （不在 w01 的 spawn_groups 里就不会出现在游戏里；精英点、稀有巡线、妖王场地随 P2-D05）。稀有怪的异种词缀见 monster/variant_affixes，
 # 出生抽词缀随稀有怪刷新池实现。
+# W03 赤炎山普通怪（总指挥 2026-12-25，P3-D05 的怪物部分提前做，照 m201–m203）：M301 火鸦 N02 火羽、M302 炎猿 N01 重拳、M303 赤甲兽 N01 扑咬（10§3.3、§4），
+# 转 active；属性照旧由层级公式乘节点 9 锚点生成，掉落用 normal 档案；兽魂物种池 P3 启用（soul_pool_p3，10§3.3 只写主要物种、没写权重，同 ISS-098）。
 # P2-D04 第四步（ISS-299 总指挥裁决）：E02 施放距离、W01 第二三阶段、精英与妖王普攻补齐，m105、m108、m205、m208 转 active。
 # 精英与妖王的普攻按近战或远程套用 N01 或 N02（ISS-299⑤），放在 skill_ids 第一位；世界运行时怪物 AI 按冷却、距离与技能的 ai_priority 在全部 skill_ids 里选招（ISS-316）；
 # 其后是 10§4、§5 的招牌技能，妖王按阶段顺序。
@@ -426,18 +428,19 @@ rows:
   audio_cue_id: null
 - id: m301
   display_name_key: loc.monster.m301.name
-  status: draft
+  status: active
+  tags: [soul_pool_p3]
   monster_id: m301
   rank: NORMAL_RANGED
   region_tags: [chiyan]
   realm_tags: [jindan]
   stat_formula_ref: {formula: monster.stat_by_rank, rounding: ROUND_HALF_UP}
   behavior_tree_id: n02
-  skill_ids: []
+  skill_ids: [n02_feather_m301]
   aggro_m: 8
   leash_m: 20
   move_speed_mm_s: 3000 # 占位，设计未给（ISS-148、ISS-171）
-  collision: null
+  collision: BODY # 占位，设计未给（同 ISS-148 对 m101–m103 的临时值）
   contribution_rule_id: first_hit
   loot_profile_id: normal
   asset_bundle_id: MON_M301_DEFAULT_SPRITE_V001
@@ -448,18 +451,19 @@ rows:
   audio_cue_id: null
 - id: m302
   display_name_key: loc.monster.m302.name
-  status: draft
+  status: active
+  tags: [soul_pool_p3]
   monster_id: m302
   rank: NORMAL_MELEE
   region_tags: [chiyan]
   realm_tags: [jindan]
   stat_formula_ref: {formula: monster.stat_by_rank, rounding: ROUND_HALF_UP}
   behavior_tree_id: n01
-  skill_ids: []
+  skill_ids: [n01_punch_m302]
   aggro_m: 8
   leash_m: 20
   move_speed_mm_s: 3000 # 占位，设计未给（ISS-148、ISS-171）
-  collision: null
+  collision: BODY # 占位，设计未给（同 ISS-148 对 m101–m103 的临时值）
   contribution_rule_id: first_hit
   loot_profile_id: normal
   asset_bundle_id: MON_M302_DEFAULT_SPRITE_V001
@@ -470,18 +474,19 @@ rows:
   audio_cue_id: null
 - id: m303
   display_name_key: loc.monster.m303.name
-  status: draft
+  status: active
+  tags: [soul_pool_p3]
   monster_id: m303
   rank: NORMAL_HEAVY
   region_tags: [chiyan]
   realm_tags: [jindan]
   stat_formula_ref: {formula: monster.stat_by_rank, rounding: ROUND_HALF_UP}
   behavior_tree_id: n01
-  skill_ids: []
+  skill_ids: [n01_bite_m303]
   aggro_m: 8
   leash_m: 20
   move_speed_mm_s: 3000 # 占位，设计未给（ISS-148、ISS-171）
-  collision: null
+  collision: BODY # 占位，设计未给（同 ISS-148 对 m101–m103 的临时值）
   contribution_rule_id: first_hit
   loot_profile_id: normal
   asset_bundle_id: MON_M303_DEFAULT_SPRITE_V001

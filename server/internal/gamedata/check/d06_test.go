@@ -65,28 +65,25 @@ func TestSkillTelegraphRejected(t *testing.T) {
 }
 
 // DEC-2026-145, replaced 2026-12-25: any windup > 0 needs a warning (the old
-// threshold telegraph.windup_min_ms gates nothing; heavy tags and NONE-shape
-// player skills: skill_telegraph_split_test.go).
-func windupFixture(t *testing.T, thresholdMs, windupMs int64, hitTiming string, asset any) *fixture {
+// threshold param is gone; heavy tags and NONE-shape player skills:
+// skill_telegraph_split_test.go).
+func windupFixture(t *testing.T, windupMs int64, hitTiming string, asset any) *fixture {
 	f := telegraphFixture(t, "CIRCLE", 2.5, nil, nil, nil, asset)
-	f.paramSet("skill", "SKILL-SKILLS-V1", map[string]any{
-		"telegraph.windup_min_ms": p("_ms", thresholdMs),
-	})
 	r := f.row("skill/skills", 0)
 	r["windup_ms"], r["hit_timing"], r["tags"] = windupMs, hitTiming, []any{}
 	return f
 }
 
 func TestSkillTelegraphOptionalWhenShort(t *testing.T) {
-	mustPass(t, windupFixture(t, 250, 0, "ON_COMMIT", nil).run(ExtraSkillTelegraph))
-	mustPass(t, windupFixture(t, 250, 650, "ON_COMMIT", "fx_telegraph_circle").run(ExtraSkillTelegraph))
+	mustPass(t, windupFixture(t, 0, "ON_COMMIT", nil).run(ExtraSkillTelegraph))
+	mustPass(t, windupFixture(t, 650, "ON_COMMIT", "fx_telegraph_circle").run(ExtraSkillTelegraph))
 }
 
 func TestSkillTelegraphRequiredWhenHeavyOrArea(t *testing.T) {
 	cases := map[string]*fixture{
-		"windup at threshold":    windupFixture(t, 250, 250, "ON_COMMIT", nil),
-		"windup above threshold": windupFixture(t, 250, 650, "ON_COMMIT", nil),
-		"threshold from config":  windupFixture(t, 100, 150, "ON_COMMIT", nil),
+		"windup 250 ms":    windupFixture(t, 250, "ON_COMMIT", nil),
+		"windup 650 ms":    windupFixture(t, 650, "ON_COMMIT", nil),
+		"short windup 150": windupFixture(t, 150, "ON_COMMIT", nil),
 	}
 	for name, f := range cases {
 		t.Run(name, func(t *testing.T) {
@@ -214,7 +211,7 @@ func TestRepositoryScopeList(t *testing.T) {
 	if err != nil || s == nil {
 		t.Fatalf("stage scope list: %v (nil=%v)", err, s == nil)
 	}
-	if s.Stage != "P1" || len(s.Maps) == 0 || len(s.Monsters) != 7 || len(s.Skills) == 0 || len(s.Resources) == 0 {
+	if s.Stage != "P1" || len(s.Maps) == 0 || len(s.Monsters) != 10 || len(s.Skills) == 0 || len(s.Resources) == 0 {
 		t.Fatalf("scope %+v", s)
 	}
 }
