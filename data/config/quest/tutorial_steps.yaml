@@ -49,8 +49,8 @@ rows:
 - {id: tut_forced_talk, display_name_key: loc.tutorial.tut_forced_talk.name, flow_id: tut_forced, order: 5, mode: FORCED,
   trigger: PREVIOUS_STEP_DONE, completion: SUBMIT_DIALOGUE, input_gate: DIALOGUE, title_key: loc.tutorial.tut_forced_talk.title,
   hint_key: loc.tutorial.tut_forced_talk.hint,
-  hud_elements: [self, self-status, target, target-cycle, skill-basic, skills, loot, quest-tracker, minimap, net, settings, chat,
-    exp], highlights: [HUD], npc_id: npc_qh_01, timeout_ms: null, recovery: RESUME_STEP,
+  hud_elements: [self, self-status, target, target-cycle, skill-basic, skills, loot, quest-tracker, minimap, net, settings, chat, exp],
+  highlights: [HUD], npc_id: npc_qh_01, timeout_ms: null, recovery: RESUME_STEP,
   telemetry_event: tutorial.forced.talk}
 - {id: tut_elite_warning_dodge, display_name_key: loc.tutorial.tut_elite_warning_dodge.name, flow_id: tut_elite_warning, order: 1,
   mode: OPTIONAL, trigger: NODE_UNLOCKED, completion: PANEL_ACTION, action_id: HEAVY_HIT_DODGED, input_gate: NONE,
