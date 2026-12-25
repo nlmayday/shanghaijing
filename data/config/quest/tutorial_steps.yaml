@@ -2,6 +2,8 @@
 # 强制教学五步按 order 顺序激活，每步完成条件由服务端判定（completion + 判定目标），完成即进入下一步。
 # - 第 1 步“出生青丘驿，移动至界碑，进入 3m 区域”：青丘驿没有界碑标记（加标记要改 w01 地图哈希，landmarks.yaml 头注释），
 #   目标暂用已启用的路途地标 lm_qh_lieying（ISS-327）；半径取 QUEST-TUTORIAL-V1/enter_radius_m。
+# - 第 2、4 步（击杀）也放 WORLD 标记指向猎户旧营：狐灵、山魈的刷怪带 sp_qh_a 在营地东侧（中心 78,60），死后在青丘驿复活的新手
+#   靠它找回目标（前端实测 2026-12-25）。教学专用刷怪点做好后（ISS-330）改指那里。
 # - 第 2 步“锁定并击败教学狐灵”：m101 青丘狐灵；“怪物丢失则 5 秒重生”的教学专用刷怪点要改 w01 地图（ISS-330），接上前计普通带里的狐灵。
 # - 第 3 步“拾取绑定门派武器并穿戴”：本步开始时交付 bundle_tutorial_weapon（MQ101 的 QR-E 门派武器，来源 QUEST，不经过掉落概率），
 #   背包满时直入奖励暂存；穿戴成功（ITEM_EQUIP 提交）完成本步。
@@ -32,7 +34,8 @@ rows:
 - {id: tut_forced_kill, display_name_key: loc.tutorial.tut_forced_kill.name, flow_id: tut_forced, order: 2, mode: FORCED,
   trigger: PREVIOUS_STEP_DONE, completion: LEGAL_KILL, input_gate: BASIC_ATTACK, title_key: loc.tutorial.tut_forced_kill.title,
   hint_key: loc.tutorial.tut_forced_kill.hint, hud_elements: [self, self-status, target, skill-basic, net, settings, chat, exp],
-  highlights: [HUD], target_monster_ids: [m101], timeout_ms: null, recovery: RESPAWN_TARGET,
+  highlights: [HUD, WORLD], map_id: w01, world_marker_ids: [lm_qh_lieying], target_monster_ids: [m101], timeout_ms: null,
+  recovery: RESPAWN_TARGET,
   telemetry_event: tutorial.forced.kill}
 - {id: tut_forced_equip, display_name_key: loc.tutorial.tut_forced_equip.name, flow_id: tut_forced, order: 3, mode: FORCED,
   trigger: PREVIOUS_STEP_DONE, completion: EQUIP_SUCCESS, input_gate: PICKUP_AND_BAG,
@@ -44,7 +47,8 @@ rows:
   trigger: PREVIOUS_STEP_DONE, completion: SKILL_HIT_AND_KILL, input_gate: SKILLS, title_key: loc.tutorial.tut_forced_skill.title,
   hint_key: loc.tutorial.tut_forced_skill.hint,
   hud_elements: [self, self-status, target, target-cycle, skill-basic, skills, loot, net, settings, chat, exp],
-  highlights: [HUD], target_monster_ids: [m101, m102], timeout_ms: null, recovery: RESPAWN_TARGET,
+  highlights: [HUD, WORLD], map_id: w01, world_marker_ids: [lm_qh_lieying], target_monster_ids: [m101, m102], timeout_ms: null,
+  recovery: RESPAWN_TARGET,
   telemetry_event: tutorial.forced.skill}
 - {id: tut_forced_talk, display_name_key: loc.tutorial.tut_forced_talk.name, flow_id: tut_forced, order: 5, mode: FORCED,
   trigger: PREVIOUS_STEP_DONE, completion: SUBMIT_DIALOGUE, input_gate: DIALOGUE, title_key: loc.tutorial.tut_forced_talk.title,

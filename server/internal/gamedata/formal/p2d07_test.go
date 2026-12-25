@@ -559,3 +559,18 @@ func TestP2D07AwaitingSystemRewards(t *testing.T) {
 		t.Errorf("mq104 grants items besides the natal soul entitlement: %v %v", b["item_grants"], b["equipment_grants"])
 	}
 }
+
+// A forced kill step must point the player back to where its targets live:
+// after a death the player respawns at the hub with no target in sight
+// (frontend playtest 2026-12-25), so the step carries a WORLD highlight on
+// a map marker near the targets' spawn band.
+func TestTutorialKillStepsPointToTheirTargets(t *testing.T) {
+	for _, s := range table(t, "quest/tutorial_steps") {
+		if str(s["mode"]) != "FORCED" || len(strs(s["target_monster_ids"])) == 0 {
+			continue
+		}
+		if !slices.Contains(strs(s["highlights"]), "WORLD") || len(strs(s["world_marker_ids"])) == 0 || str(s["map_id"]) == "" {
+			t.Errorf("forced kill step %v has no WORLD marker toward its targets", s["id"])
+		}
+	}
+}
