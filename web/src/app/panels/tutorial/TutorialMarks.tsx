@@ -7,7 +7,8 @@ import { arrowDir, highlightRect, MARKER_RADIUS, MOVE_RECT } from "./tutorial-la
 import type { TutorialHighlight, WorldPos } from "./tutorial-model";
 
 /** 世界坐标（米）按当前镜头投影到屏幕：相对屏幕中心的偏移（设计单位）；不在视野里时为 null。由世界层提供，镜头动了就重新投影。 */
-export type MarkerProjector = (pos: WorldPos) => { readonly x: number; readonly y: number } | null;
+/** edge：目标在屏幕外时，世界层算好的边缘位置（同一单位）与指向目标的角度（0 朝右、顺时针）；给了就画边缘箭头、不画光圈。 */
+export type MarkerProjector = (pos: WorldPos) => { readonly x: number; readonly y: number; readonly edge?: { readonly x: number; readonly y: number; readonly angleDeg: number } | null } | null;
 
 interface BoxProps {
   readonly rect: HudRect;
@@ -44,9 +45,12 @@ function MoveHint(): ReactElement {
 
 function WorldMarker({ markerId, pos, project }: { readonly markerId: string; readonly pos: WorldPos; readonly project: MarkerProjector | undefined }): ReactElement | null {
   const at = project?.(pos) ?? null;
+  const edge = at?.edge ?? null;
   return (
     <div className="tutorial-hl tutorial-hl--world" data-testid="tutorial-highlight" data-target={`world:${markerId}`}>
-      {at !== null ? (
+      {edge !== null ? (
+        <span className="tutorial-edge" data-testid="tutorial-edge-pointer" role="img" aria-label={tt("loc.ui.tutorial.marker")} style={cssNumbers({ "--ex": edge.x, "--ey": edge.y, "--ea": edge.angleDeg })} />
+      ) : at !== null ? (
         <span className="tutorial-marker" data-testid="tutorial-marker" role="img" aria-label={tt("loc.ui.tutorial.marker")} style={cssNumbers({ "--mx": at.x, "--my": at.y, "--mr": MARKER_RADIUS })}>
           <span className="tutorial-arrow" data-testid="tutorial-arrow" data-dir="down" aria-hidden="true" />
         </span>

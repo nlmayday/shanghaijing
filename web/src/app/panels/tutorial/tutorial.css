@@ -237,3 +237,17 @@
 .tutorial-help__row[data-state="locked"] .tutorial-help__name {
   color: var(--c-text-disabled);
 }
+
+/* 屏幕外目标的边缘箭头（实测 2026-12-25）：停在屏幕边缘内侧，朝目标方向旋转；三角形用边框画，颜色同光圈。 */
+.tutorial-edge {
+  position: absolute;
+  top: calc(50% + var(--ey) * var(--u));
+  left: calc(50% + var(--ex) * var(--u));
+  width: 0;
+  height: 0;
+  border-top: calc(14 * var(--u)) solid transparent;
+  border-bottom: calc(14 * var(--u)) solid transparent;
+  border-left: calc(28 * var(--u)) solid var(--c-gold-bright);
+  filter: drop-shadow(0 0 calc(6 * var(--u)) var(--c-gold-bright));
+  transform: translate(-50%, -50%) rotate(calc(var(--ea) * 1deg));
+}

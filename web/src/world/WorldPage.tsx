@@ -34,7 +34,7 @@ import lootConfig from "../app/panels/loot/loot-config.json";
 import { createWorldSession, type SessionDeps, type SessionNotice, type WorldSession } from "./session";
 import { createTutorialCommands, type TutorialCommands } from "./tutorial-commands";
 import { useWorldTutorial, WorldTutorial, type TutorialSource } from "./WorldTutorial";
-import { documentUnitPx, markerOffset } from "./tutorial-marker";
+import { documentUnitPx, projectMarker } from "./tutorial-marker";
 import { browserSettingsStorage, createDeviceSettingsStore, createLocalAccountSettingsStore } from "../app/panels/settings/settings-store";
 import { createKeymapStore } from "../app/keymap/keymap-store";
 import { HudKeysContext, hudKeysOf } from "../app/panels/hud/hud-keys";
@@ -414,7 +414,7 @@ export default function WorldPage(): ReactElement {
           respawn: () => respawnRef.current?.request(),
           retryNet: () => net?.retry(),
           loot: worldLoot?.source ?? null,
-          tutorial: { read: () => active.store.get().self?.tutorial ?? null, subscribe: (l) => active.store.subscribe(l), project: (pos) => markerOffset(s.screenAt(pos.x, pos.y, 0), { width: window.innerWidth, height: window.innerHeight }, documentUnitPx()) },
+          tutorial: { read: () => active.store.get().self?.tutorial ?? null, subscribe: (l) => active.store.subscribe(l), project: (pos) => projectMarker(s.screenAt(pos.x, pos.y, 0), { width: window.innerWidth, height: window.innerHeight }, documentUnitPx()) },
         });
         // 开发构建的模拟源：开场选中最近的一只怪做目标（方案 C 对照截图用；正式连接不走这里）。
         if (__SHJ_DEV_PAGES__ && active.simulated) s.cycleTarget();

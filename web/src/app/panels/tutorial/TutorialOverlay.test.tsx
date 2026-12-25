@@ -56,6 +56,15 @@ describe("按服务端下发的步骤显示", () => {
     expect(screen.getByTestId("tutorial-hint")).toBeTruthy();
   });
 
+  // 实测 2026-12-25：目标在屏幕外时光圈看不到。世界层给出边缘位置与方向，这里在边缘画指向目标的箭头，不画光圈。
+  it("世界标记在屏幕外：在边缘画指向它的箭头，不画光圈", () => {
+    show(ready(step("s1", { highlights: [{ kind: "world", markerId: "goal", pos: { x: 90, y: 10 } }] })), { projectMarker: () => ({ x: 3000, y: 0, edge: { x: 900, y: 0, angleDeg: 0 } }) });
+    expect(screen.queryByTestId("tutorial-marker")).toBeNull();
+    const pointer = screen.getByTestId("tutorial-edge-pointer");
+    expect(pointer.style.getPropertyValue("--ex")).toBe("900");
+    expect(pointer.style.getPropertyValue("--ea")).toBe("0");
+  });
+
   it("没有进行中的教学时什么都不显示", () => {
     show(ready(null));
     expect(screen.queryByTestId("tutorial-hint")).toBeNull();

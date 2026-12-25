@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { markerOffset, unitPxOf } from "./tutorial-marker";
+import { markerOffset, unitPxOf, edgePointer, EDGE_MARGIN_U, projectMarker } from "./tutorial-marker";
 
 // 教学世界标记（P2-B15）：引导层按“相对屏幕中心、以 --u 为单位”的偏移画光圈，世界层给的是窗口像素，这里换算。
 describe("世界标记的屏幕偏移", () => {
@@ -12,5 +12,31 @@ describe("世界标记的屏幕偏移", () => {
     expect(unitPxOf("")).toBe(1);
     expect(unitPxOf("abc")).toBe(1);
     expect(unitPxOf("0px")).toBe(1);
+  });
+});
+
+// 实测 2026-12-25：第 2 步的狐灵点在屏幕外，光圈画到了屏幕外，玩家看不到该往哪走。屏幕外时在边缘画一个指向它的箭头。
+describe("屏幕外的教学标记：边缘指示", () => {
+  const half = { x: 960, y: 540 };
+
+  it("在屏幕内（含边距）不需要指示", () => {
+    expect(edgePointer({ x: 100, y: -200 }, half, 60)).toBeNull();
+  });
+
+  it("在屏幕外：沿中心到目标的方向停在边距内，角度指向目标（0 度朝右，顺时针）", () => {
+    expect(edgePointer({ x: 3000, y: 0 }, half, 60)).toEqual({ x: 900, y: 0, angleDeg: 0 });
+    expect(edgePointer({ x: 0, y: 2000 }, half, 60)).toEqual({ x: 0, y: 480, angleDeg: 90 });
+    const p = edgePointer({ x: -2000, y: 2000 }, half, 60)!;
+    expect(p.angleDeg).toBe(135);
+    expect(p.y).toBe(480);
+    expect(p.x).toBe(-480);
+  });
+});
+
+describe("投影加边缘指示", () => {
+  it("屏幕内没有 edge；屏幕外带 edge（按 --u 换算的半屏尺寸与边距）", () => {
+    const vp = { width: 1920, height: 1080 };
+    expect(projectMarker({ x: 1000, y: 500 }, vp, 1).edge).toBeNull();
+    expect(projectMarker({ x: 5000, y: 540 }, vp, 1).edge).toEqual({ x: 960 - EDGE_MARGIN_U, y: 0, angleDeg: 0 });
   });
 });
