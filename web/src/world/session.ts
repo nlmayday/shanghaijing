@@ -267,7 +267,13 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
     stopShortMm: Math.round(npcConfig.stopShortM * 1000),
   });
   const npc = npcSession.interaction;
-  const questNav = createQuestNav({ walkTo: (p) => controller.walkTo(p), quests: () => feed.store.get().self?.quests ?? [], mapId: () => feed.store.get().mapId });
+  const questNav = createQuestNav({
+    walkTo: (p) => controller.walkTo(p),
+    quests: () => feed.store.get().self?.quests ?? [],
+    mapId: () => feed.store.get().mapId,
+    selfPosition: () => ({ xMm: Math.round(position.x * 1000), yMm: Math.round(position.y * 1000) }),
+    stopShortMm: Math.round(npcConfig.stopShortM * 1000),
+  });
   const entities = createWorldEntities({
     map,
     store: feed.store,

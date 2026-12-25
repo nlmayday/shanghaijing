@@ -73,3 +73,35 @@ describe("可提交的任务", () => {
     expect(nav.get().completed).toBeUndefined();
   });
 });
+
+// 交付人站位（后端 04f7fbfa，QuestTrack.submit_*）：可提交的任务点条目，走到交付人跟前（与点 NPC 同样停在 stopShortMm 外）。
+describe("可提交：寻路到交付人", () => {
+  const completable = (mapId: string, at: { x: number; y: number }) =>
+    create(QuestTrackSchema, { questId: "mq102", state: QuestState.COMPLETABLE, objectives: [obj("o1", true, { x: 57, y: 120 })], submitNpcId: "npc_wl_02", submitMapId: mapId, submitPosition: { xMm: at.x * 1000, yMm: at.y * 1000 } });
+  const withSelf = (quests: QuestTrack[], self: PositionMm) => {
+    const walkTo = vi.fn<(p: PositionMm) => boolean>(() => true);
+    const nav = createQuestNav({ walkTo, quests: () => quests, mapId: () => "w01", selfPosition: () => self, stopShortMm: 1500 });
+    return { nav, walkTo };
+  };
+
+  it("交付人在本图：走到离他 1.5 米处，寻路中", () => {
+    const { nav, walkTo } = withSelf([completable("w01", { x: 10, y: 0 })], { xMm: 0, yMm: 0 });
+    nav.navigate("mq102");
+    expect(walkTo).toHaveBeenCalledWith({ xMm: 8500, yMm: 0 });
+    expect(nav.get()).toEqual({ navigatingId: "mq102", failed: false });
+  });
+
+  it("已经在交付人跟前：不走路，也不报错", () => {
+    const { nav, walkTo } = withSelf([completable("w01", { x: 1, y: 0 })], { xMm: 0, yMm: 0 });
+    nav.navigate("mq102");
+    expect(walkTo).not.toHaveBeenCalled();
+    expect(nav.get()).toEqual({ navigatingId: null, failed: false });
+  });
+
+  it("交付人在别的地图：仍提示回去找交付人", () => {
+    const { nav, walkTo } = withSelf([completable("w02", { x: 10, y: 0 })], { xMm: 0, yMm: 0 });
+    nav.navigate("mq102");
+    expect(walkTo).not.toHaveBeenCalled();
+    expect(nav.get()).toEqual({ navigatingId: "mq102", failed: true, completed: true });
+  });
+});
