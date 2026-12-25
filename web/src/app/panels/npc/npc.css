@@ -7,15 +7,38 @@
 }
 
 /* 半身立绘：左栏，取上半身（立绘头肩在上方居中），淡入；没到图时露出底色纹样。 */
+.npc-dialog__side {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--sp-2);
+}
+
+/* 立绘放大到 160×240、金线外再加一圈青玉内线（界面盘点 2026-12-25：原来 132×200 偏小）。 */
 .npc-dialog__bust {
   --art-fit: cover;
   --art-pos: 50% 0;
   flex: none;
-  width: calc(132 * var(--u));
-  height: calc(200 * var(--u));
+  width: calc(160 * var(--u));
+  height: calc(240 * var(--u));
   border: var(--border-hairline) solid var(--c-gold-line);
   border-radius: var(--r-sm);
   background: radial-gradient(circle at 50% 30%, var(--c-jade) 0%, var(--c-jade-deep) 100%);
+  box-shadow: inset 0 0 0 var(--border-hairline) var(--c-panel-inner), var(--sh-raised);
+}
+
+.npc-dialog__name {
+  padding: var(--sp-1) var(--sp-2);
+  border: var(--border-hairline) solid var(--c-gold-deep);
+  border-radius: var(--r-sm);
+  background: var(--c-well);
+  color: var(--c-gold-bright);
+  font-family: var(--font-title);
+  font-size: var(--fs-title);
+  letter-spacing: var(--ls-title);
+  text-align: center;
+  text-shadow: var(--sh-text);
 }
 
 .npc-dialog__main {

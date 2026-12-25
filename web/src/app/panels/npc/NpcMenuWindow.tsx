@@ -64,7 +64,15 @@ export function NpcMenuWindow(props: NpcMenuWindowProps): ReactElement {
   return (
     <Window {...common} view="ready">
       <div className="npc-dialog" data-testid="npc-menu" data-all-closed={allClosed ? "true" : "false"}>
-        {props.bust === null ? null : <ArtImage id={props.bust} className="npc-dialog__bust" />}
+        {props.bust === null ? null : (
+          <div className="npc-dialog__side">
+            <ArtImage id={props.bust} className="npc-dialog__bust" />
+            {/* 立绘下的名牌（界面盘点 2026-12-25：名字原来只在标题栏）；读屏已从标题读到名字，这里不重复。 */}
+            <span className="npc-dialog__name" aria-hidden="true">
+              {props.title}
+            </span>
+          </div>
+        )}
         <div className="npc-dialog__main">
           <p className="npc-dialog__greet">{props.greeting}</p>
           {/* 没有服务的 NPC（w01 v3 的任务 NPC）只显示问候，不出空菜单。 */}

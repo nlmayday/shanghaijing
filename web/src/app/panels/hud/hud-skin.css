@@ -240,12 +240,19 @@
   text-shadow: var(--sh-text), 0 0 calc(6 * var(--u)) var(--c-ink);
 }
 
-/* 未解锁与空位：虚线环、去色，中央锁形（不只靠颜色）。 */
-.hud-skill[data-state="locked"],
-.hud-skill--empty {
+/* 未解锁：虚线环、去色，中央锁形（不只靠颜色）。 */
+.hud-skill[data-state="locked"] {
   border-style: dashed;
   border-color: var(--c-border-strong);
   box-shadow: var(--sh-hud), inset 0 0 calc(8 * var(--u)) var(--c-ink);
+}
+
+/* 空位：实线细边的凹槽，不画虚线（界面盘点 2026-12-25：20 格里 18 格虚线，像表格）。 */
+.hud-skill--empty {
+  border-style: solid;
+  border-color: var(--c-gold-faint);
+  background: var(--c-well);
+  box-shadow: inset 0 0 calc(8 * var(--u)) var(--c-ink);
 }
 
 .hud-skill[data-state="locked"] .ui-icon {
