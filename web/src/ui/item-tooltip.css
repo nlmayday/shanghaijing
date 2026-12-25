@@ -166,3 +166,34 @@
   color: var(--c-text);
   font-size: var(--fs-body);
 }
+
+/* 头部图标（界面盘点 2026-12-25）。 */
+.ui-item-tip__icon {
+  display: inline-flex;
+  flex: none;
+  width: calc(36 * var(--u));
+  height: calc(36 * var(--u));
+  overflow: hidden;
+  border: var(--border-hairline) solid var(--c-gold-line);
+  border-radius: var(--r-sm);
+  background: var(--c-well);
+}
+
+.ui-item-tip__icon .ui-icon {
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+/* 有图标时：图标占左边两行，名称与品阶在右边上下排。 */
+.ui-item-tip__head:has(> .ui-item-tip__icon) {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: var(--sp-2);
+  align-items: center;
+}
+
+.ui-item-tip__head > .ui-item-tip__icon {
+  grid-row: span 2;
+}

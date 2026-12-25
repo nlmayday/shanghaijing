@@ -1,5 +1,7 @@
 import type { ReactElement, ReactNode } from "react";
+import type { ResourceId } from "../assets/manifest";
 import { t } from "../i18n";
+import { TipIcon } from "./TipIcon";
 import { cssVars } from "./css-vars";
 import { StateView } from "./StateView";
 import type { QualityId, ViewState } from "./types";
@@ -23,6 +25,8 @@ export interface ItemAffixRow {
  */
 export interface ItemDetailView {
   readonly name: string;
+  /** 物品图标（模板的 icon_asset_id）；没有不画。 */
+  readonly iconId?: ResourceId | undefined;
   readonly quality: QualityId;
   readonly aptitudeText?: string | undefined;
   readonly baseStats: readonly ItemStatRow[];
@@ -49,6 +53,7 @@ function Line({ label, children }: { readonly label: string; readonly children: 
 function Header({ item }: { readonly item: ItemDetailView }): ReactElement {
   return (
     <header className="ui-item-tip__head">
+      <TipIcon id={item.iconId} label={item.name} />
       <span className="ui-item-tip__name">{item.name}</span>
       <span className="ui-item-tip__quality">
         <span className="ui-item-tip__mark" style={cssVars({ "--mark-shape": `var(--q-${item.quality}-mark)` })} aria-hidden="true" />

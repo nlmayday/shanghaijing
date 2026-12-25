@@ -1,5 +1,7 @@
 import type { ReactElement, ReactNode } from "react";
+import type { ResourceId } from "../assets/manifest";
 import { t } from "../i18n";
+import { TipIcon } from "./TipIcon";
 import { ti } from "../i18n/item-tip";
 import { cssVars } from "./css-vars";
 import { effectText, msSecondsText, sellText, type StackSell, type StackUseEffect } from "./item-format";
@@ -13,6 +15,8 @@ import "./item-tooltip.css";
  */
 export interface StackDetailView {
   readonly name: string;
+  /** 物品图标（模板的 icon_asset_id）；没有不画。 */
+  readonly iconId?: ResourceId | undefined;
   /** null：模板没有品阶，不写品阶。 */
   readonly quality: QualityId | null;
   readonly categoryText?: string | undefined;
@@ -44,6 +48,7 @@ function Line({ row, label, children }: { readonly row: string; readonly label: 
 function Header({ stack }: { readonly stack: StackDetailView }): ReactElement {
   return (
     <header className="ui-item-tip__head">
+      <TipIcon id={stack.iconId} label={stack.name} />
       <span className="ui-item-tip__name">{stack.name}</span>
       {stack.quality === null ? null : (
         <span className="ui-item-tip__quality">

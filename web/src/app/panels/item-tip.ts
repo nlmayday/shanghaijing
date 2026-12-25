@@ -3,6 +3,7 @@
 // 标签（属性、词条、资质档、来源、品类、冷却组）走物品提示文案表；表里没有的服务端 ID 原样显示，不丢行。
 import type { ItemInstanceView, StackView, UseEffectSummary } from "../../gen/shj/v1/asset_pb";
 import { Binding, SourceClass, StackCategory } from "../../gen/shj/v1/asset_types_pb";
+import { isResourceId } from "../../assets/manifest";
 import { hasCopy, lookupCopy } from "../../i18n";
 import { ti, tiOptional } from "../../i18n/item-tip";
 import { hasItemCopy, itemCopy } from "../../i18n/items";
@@ -40,7 +41,7 @@ const tierTextOf = (tier: number): string => ti("loc.ui.item_tip.tier", { tier: 
 /** 装备提示；给了同部位已穿戴的装备就带对比行。 */
 export function instanceTipOf(i: ItemInstanceView, name: string, equipped: ItemInstanceView | null): ItemTip {
   const catalog: ItemDetailCatalog = { name: () => name, statLabel, affixLabel, tierText: tierTextOf, aptitudeText, sourceText };
-  const detail = { ...itemDetailOf(i, catalog), classText: classTextOf(i.allowedClassIds) };
+  const detail = { ...itemDetailOf(i, catalog), classText: classTextOf(i.allowedClassIds), ...(isResourceId(i.iconAssetId) ? { iconId: i.iconAssetId } : {}) };
   return equipped === null ? { kind: "equipment", detail } : { kind: "equipment", detail, compare: compareRows(i.displayStats, equipped.displayStats) };
 }
 
@@ -78,6 +79,7 @@ export function stackTipOf(s: StackView, name: string): ItemTip {
     kind: "stack",
     detail: {
       name,
+      ...(isResourceId(s.iconAssetId) ? { iconId: s.iconAssetId } : {}),
       quality: qualityOrNull(s.qualityId),
       ...(category === undefined ? {} : { categoryText: category }),
       amount: Number(s.amount),

@@ -2,6 +2,7 @@
 // 物品悬停提示（P2-C02 接线）：堆叠提示、五种状态、跟随光标的位置夹取、显示格式（千分比、毫秒、出售价）。
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { rid } from "../assets/manifest";
 import { t } from "../i18n";
 import { ti } from "../i18n/item-tip";
 import { ItemHoverTip, ItemTipCard, placeAtCursor, type ItemTip } from "./ItemHoverTip";
@@ -200,5 +201,21 @@ describe("一个悬停提示组件给所有物品格用", () => {
   it("堆叠提示走同一个组件", () => {
     render(<ItemTipCard tip={{ kind: "stack", detail: POTION }} />);
     expect(screen.getByRole("group", { name: POTION.name })).toBeTruthy();
+  });
+});
+
+describe("提示头部的物品图标（界面盘点 2026-12-25：提示没有物品图标）", () => {
+  const ICON = rid("ICN_ITEM_HPPOT_DEFAULT_ICON_V001");
+  it("装备提示：给了图标就画在名称左边", () => {
+    render(<ItemTooltip view="ready" item={{ ...SWORD, iconId: ICON }} />);
+    expect(screen.getByTestId("item-tip-icon")).toBeTruthy();
+  });
+  it("堆叠提示：给了图标就画在名称左边", () => {
+    render(<StackTooltip view="ready" stack={{ ...POTION, iconId: ICON }} />);
+    expect(screen.getByTestId("item-tip-icon")).toBeTruthy();
+  });
+  it("没给图标不留空位", () => {
+    render(<StackTooltip view="ready" stack={POTION} />);
+    expect(screen.queryByTestId("item-tip-icon")).toBeNull();
   });
 });
