@@ -62,12 +62,15 @@ var fullTriggerPaths = []string{"proto/", "server/internal/platform/", "server/i
 // and economy config the simulations read: combat rules and builds, skills,
 // class stats, monsters, loot, items, affixes, sets, souls, realm growth,
 // currencies and tax, production costs, the monthly pass and the NPC shop
-// prices. make check-main always runs the full sim.
+// prices; and the standing rewards (AGENTS §4: a change to standing output
+// reruns the sims; 总指挥 2026-12-25): quest reward bundles, activity and
+// achievement rewards. make check-main always runs the full sim.
 var simFullPaths = []string{"server/internal/sim/", "server/internal/rules/",
 	"data/config/combat/", "data/config/skill/", "data/config/class/", "data/config/monster/",
 	"data/config/loot/", "data/config/item/", "data/config/affix/", "data/config/set/",
 	"data/config/soul/", "data/config/realm/", "data/config/eco/", "data/config/prod/",
-	"data/config/commerce/", "data/config/npc/shops.yaml", "data/config/npc/offers.yaml"}
+	"data/config/commerce/", "data/config/npc/shops.yaml", "data/config/npc/offers.yaml",
+	"data/config/quest/", "data/config/activity/", "data/config/achieve/"}
 
 func hasPathPrefix(file string, prefixes []string) bool {
 	for _, p := range prefixes {

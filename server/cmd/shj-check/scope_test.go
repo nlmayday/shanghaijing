@@ -148,6 +148,7 @@ func TestScopeSimFullTriggers(t *testing.T) {
 		"data/config/soul/soul_species.yaml", "data/config/realm/realms.yaml", "data/config/eco/currencies.yaml",
 		"data/config/prod/enhance_levels.yaml", "data/config/commerce/monthly_pass.yaml",
 		"data/config/npc/shops.yaml", "data/config/npc/offers.yaml", "data/config/loot/params/p.yaml",
+		"data/config/quest/reward_bundles.yaml", "data/config/activity/rewards.yaml", "data/config/achieve/rewards.yaml",
 	} {
 		if r := scopeOf(f, ""); !r.SimFull {
 			t.Errorf("own change to %s should run the full sim", f)
@@ -159,7 +160,7 @@ func TestScopeSimFullTriggers(t *testing.T) {
 	for _, f := range []string{
 		"server/internal/world/a.go", "server/internal/simx/a.go", "web/src/a.ts", "docs/tasks/README.md",
 		"data/config/npc/npcs.yaml", "data/config/npc/transport.yaml", "data/config/ux/hotbar.yaml",
-		"data/config/quest/reward_bundles.yaml", "data/maps/w01/map.yaml", "data/schema/_common/fx_keys.yaml",
+		"data/maps/w01/map.yaml", "data/schema/_common/fx_keys.yaml",
 	} {
 		if r := scopeOf(f, ""); r.SimFull {
 			t.Errorf("change %s should keep -short for the sim: %+v", f, r)

@@ -135,7 +135,7 @@ QUICK_GO_P ?= 2
 # 总指挥 2026-12-25：check-quick 的 Go 测试带 -short，sim 包的长仿真用例（testing.Short() 跳过）留给
 # check-main（完整 make check 不带 -short）。本分支自己的改动动了 server/internal/sim、rules 或战斗、掉落、
 # 经济配置（data/config 下 combat skill class monster loot item affix set soul realm eco prod commerce，
-# 及 npc/shops.yaml、npc/offers.yaml；清单在 server/cmd/shj-check/scope.go 的 simFullPaths）时，
+# 及 npc/shops.yaml、npc/offers.yaml、常驻奖励 quest/ activity/ achieve/；清单在 server/cmd/shj-check/scope.go 的 simFullPaths）时，
 # quick.sh 传 SIM_FULL=1，去掉 -short 跑完整仿真。
 QUICK_SHORT = $(if $(filter 1,$(SIM_FULL)),,-short)
 
