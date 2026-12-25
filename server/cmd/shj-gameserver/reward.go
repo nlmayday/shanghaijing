@@ -36,15 +36,15 @@ func bindRewards(p *prepared) (reward.Rules, error) {
 // registerReward adds the reward commands; cultivation goes through the
 // realm rules of this environment.
 func registerReward(reg *tx.Registry, p *prepared, pool *pgxpool.Pool, clk clock.Clock, ids id.Generator,
-	events telemetry.Emitter, rules reward.Rules, quests quest.Rules, growth realm.Rules) error {
+	events telemetry.Emitter, rules reward.Rules, quests quest.Rules, growth realm.Rules) (*reward.Granter, error) {
 	ledger, _, err := newLedger(p, pool, clk, ids, events)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	d := reward.Deps{Rules: func() reward.Rules { return rules }, Quests: quests,
 		Ledger: ledger, Cultivator: growth, Tests: accountdb.New(pool)}
 	if err := reward.Register(reg, d); err != nil {
-		return err
+		return nil, err
 	}
 	return registerTutorial(reg, p, d)
 }

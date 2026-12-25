@@ -10,9 +10,11 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/nlmayday/shanghaijing/server/internal/asset/lootplan"
 	"github.com/nlmayday/shanghaijing/server/internal/asset/tx"
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/itemdb"
+	"github.com/nlmayday/shanghaijing/server/internal/persist/lootdb"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/tutorialdb"
 	"github.com/nlmayday/shanghaijing/server/internal/platform/clock"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
@@ -131,7 +133,8 @@ func (s *Service) Enter(ctx context.Context, character, account int64) (State, e
 	if err != nil {
 		return State{}, err
 	}
-	st.Grant = s.ensureGrant(ctx, rules, sn, account)
+	st.Grant = s.ensureGrant(ctx, rules, sn, account, Spot{})
+	st.Drop = s.liveDrop(ctx, character)
 	return st, nil
 }
 
@@ -238,8 +241,10 @@ func (s *Service) stateOf(ctx context.Context, q pgx.Tx, rules Rules, sn *snapsh
 // ensureGrant submits the delivery of the active forced step when the
 // flow has reached a step with a bundle and nothing was delivered yet
 // (the first try, or a retry after a crash). A failure is logged: the
-// next Enter or Record submits again under the same request ID.
-func (s *Service) ensureGrant(ctx context.Context, rules Rules, sn *snapshot, account int64) *pb.AssetCommandResult {
+// next Enter or Record submits again under the same request ID. at is
+// where the player stood when the step before completed (ISS-331: the
+// weapon drops there); a retry without a position delivers to the bag.
+func (s *Service) ensureGrant(ctx context.Context, rules Rules, sn *snapshot, account int64, at Spot) *pb.AssetCommandResult {
 	f := rules.Forced()
 	r, ok := sn.rows[f.ID]
 	if !ok || r.State != tutorialdb.StateActive || r.Replay || r.GrantRequestID != "" {
@@ -252,6 +257,7 @@ func (s *Service) ensureGrant(ctx context.Context, rules Rules, sn *snapshot, ac
 		cmd, err := tx.NewServerCommand(tx.ScopeCharacter, r.Character, account, pb.AssetOperation_ASSET_OPERATION_TUTORIAL_GRANT,
 			GrantRequestID(r.Character, f.ID), &pb.TutorialGrant{FlowId: f.ID, StepId: st.ID}, s.d.Clock.Now())
 		if err == nil {
+			cmd.Spot = at
 			res := s.d.Exec.Execute(ctx, cmd).Result
 			if res.GetResult() == pb.AssetResult_ASSET_RESULT_SUCCESS {
 				return res
@@ -263,4 +269,19 @@ func (s *Service) ensureGrant(ctx context.Context, rules Rules, sn *snapshot, ac
 		return nil
 	}
 	return nil
+}
+
+// liveDrop is the character's tutorial weapon still on the ground (nil
+// for none, or when the read fails: logged, the loop that holds it keeps
+// it and its expiry still claims it).
+func (s *Service) liveDrop(ctx context.Context, character int64) *lootplan.GroundDropRecord {
+	recs, err := lootdb.LiveTutorialDrops(ctx, s.d.Pool, character)
+	if err != nil {
+		s.d.Log.Warn("tutorial drop not read", slog.Int64("character_id", character), slog.String("error", err.Error()))
+		return nil
+	}
+	if len(recs) == 0 {
+		return nil
+	}
+	return &recs[0]
 }

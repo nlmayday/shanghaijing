@@ -71,10 +71,20 @@ func (d *Drop) Live() bool {
 // after it. Party owners arrive with parties (P4): until then a party
 // drop is nobody's during its window.
 func (d *Drop) PickableBy(c int64, now int64) bool {
-	if d.ProtectedUntil == 0 || now >= d.ProtectedUntil {
+	if !d.OwnerOnly() && (d.ProtectedUntil == 0 || now >= d.ProtectedUntil) {
 		return true
 	}
 	return d.Owner.Kind == lootplan.OwnerCharacter && d.Owner.CharacterID == c
+}
+
+// OwnerOnly reports a drop protected for its whole ground life (the
+// tutorial weapon, ISS-331: protected_until = expires_at): it never turns
+// PUBLIC; at its expiry the kernel claims it for its owner.
+func (d *Drop) OwnerOnly() bool { return d.ProtectedUntil != 0 && d.ProtectedUntil >= d.ExpiresAt }
+
+// publicAt reports whether a PROTECTED drop turns PUBLIC at now.
+func (d *Drop) publicAt(now int64) bool {
+	return d.State == lootplan.StateProtected && now >= d.ProtectedUntil && !d.OwnerOnly()
 }
 
 // Removed is a drop that left the ground this tick and why.
@@ -202,7 +212,7 @@ func (t *Table) Restore(d Drop, now int64) error {
 	if _, ok := t.drops[d.ID]; ok || t.Closed(d.ID) {
 		return nil
 	}
-	if d.State == lootplan.StateProtected && now >= d.ProtectedUntil {
+	if d.publicAt(now) {
 		d.State = lootplan.StatePublic
 	}
 	t.insert(d)
@@ -244,7 +254,7 @@ func (t *Table) Advance(now int64) []int64 {
 		if !e.d.Live() {
 			continue
 		}
-		if e.d.State == lootplan.StateProtected && now >= e.d.ProtectedUntil {
+		if e.d.publicAt(now) {
 			e.d.State = lootplan.StatePublic
 			t.changed = append(t.changed, id)
 		}

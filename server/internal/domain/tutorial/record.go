@@ -32,7 +32,8 @@ func (s *Service) Record(ctx context.Context, character, account int64, f Fact) 
 	if err != nil || !changed {
 		return State{}, false, err
 	}
-	st.Grant = s.ensureGrant(ctx, rules, sn, account)
+	st.Grant = s.ensureGrant(ctx, rules, sn, account, f.At)
+	st.Drop = s.liveDrop(ctx, character)
 	return st, true, nil
 }
 

@@ -51,6 +51,12 @@ func NewGranter(d Deps) (*Granter, error) {
 // delivery already made answers SUCCESS with the views and no grant lines
 // (delivered false).
 func (g *Granter) GrantTutorial(ctx context.Context, w *tx.Work, flowID, bundleID string) (tx.Outcome, bool, error) {
+	return g.grantTutorial(ctx, w, flowID, bundleID, nil)
+}
+
+// grantTutorial grants the bundle; equipment goes to the ground at drop
+// when it is set (DropTutorial), else to the bag or the stash.
+func (g *Granter) grantTutorial(ctx context.Context, w *tx.Work, flowID, bundleID string, drop *DropAt) (tx.Outcome, bool, error) {
 	rules := g.h.d.Rules()
 	b, ok := rules.Bundle(bundleID)
 	if !ok {
@@ -62,6 +68,7 @@ func (g *Granter) GrantTutorial(ctx context.Context, w *tx.Work, flowID, bundleI
 	if err != nil {
 		return tx.Outcome{}, false, err
 	}
+	s.drop = drop
 	e, err := rewarddb.EnsureEntitlement(ctx, w.Tx, rewarddb.Entitlement{ID: int64(w.IDs.Next()), Character: w.Cmd.Actor,
 		SourceType: tutorialSource, SourceID: flowID, RewardKey: b.ID, State: rewarddb.StateCreated,
 		Payload: s.payload(), Settlement: s.root}, w.Now)

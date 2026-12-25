@@ -229,13 +229,29 @@ type ExpireRequest struct {
 }
 
 // ExpireResult is the drop's state after the call: EXPIRED (destroyed, now
-// or earlier), PICKED (a pickup won the race), or PROTECTED/PUBLIC when the
-// commit time is still before the expiry (the loop reschedules).
+// or earlier), PICKED (a pickup won the race, or an owner-only drop was
+// claimed for its owner), or PROTECTED/PUBLIC when the commit time is
+// still before the expiry (the loop reschedules).
 type ExpireResult struct {
 	DropID         int64
 	State          DropState
 	ClosedAtUnixMs int64
+	// ClaimedBy is the owner an owner-only drop (the tutorial weapon,
+	// ISS-331) was claimed for at its expiry by this call (bag or reward
+	// stash): the loop refreshes that player's asset views. 0 otherwise.
+	ClaimedBy int64
 }
+
+// Sources of a ground drop (ground_drops.source_kind, ISS-331).
+const (
+	// SourceKill: a kill settlement's drop (death event and draw).
+	SourceKill = "KILL"
+	// SourceTutorial: the forced tutorial's weapon dropped at the
+	// player's feet: owned by that character for its whole ground life
+	// (protected until its expiry) and claimed for it at its expiry
+	// instead of being destroyed.
+	SourceTutorial = "TUTORIAL"
+)
 
 // GroundDropRecord is a live drop as a restarting map loop loads it
 // (PROTECTED or PUBLIC rows of its map instance), with what GroundDrop

@@ -59,6 +59,7 @@ type settle struct {
 	cult      int64
 	claim     int64             // stash entry, 0 for none
 	otherOuts []telemetry.Event // realm events of the cultivation credit
+	drop      *DropAt           // equipment goes to the ground here (ISS-331); nil: bag and stash
 }
 
 func newSettle(ctx context.Context, h handler, w *tx.Work, rules Rules, in origin, root string, b Bundle) (*settle, error) {

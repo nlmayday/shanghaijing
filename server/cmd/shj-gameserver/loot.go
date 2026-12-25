@@ -24,9 +24,11 @@ import (
 )
 
 // registerLoot adds the server-built PICKUP command (P2-B06) with its
-// pickup hooks (P2-B13: collect objectives).
-func registerLoot(reg *tx.Registry, p *prepared, hooks ...loot.PickupHook) error {
-	return loot.Register(reg, inventory.BindTemplates(p.snap), hooks...)
+// pickup hooks (P2-B13: collect objectives) and the overflow that takes
+// the tutorial weapon claimed with a full bag into the reward stash
+// (ISS-331).
+func registerLoot(reg *tx.Registry, p *prepared, overflow loot.Overflow, hooks ...loot.PickupHook) error {
+	return loot.Register(reg, inventory.BindTemplates(p.snap), overflow, hooks...)
 }
 
 // newLootPort builds the kill settlement and ground drop transactions

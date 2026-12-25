@@ -4,6 +4,7 @@ import (
 	"context"
 	"log/slog"
 
+	"github.com/nlmayday/shanghaijing/server/internal/asset/lootplan"
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/world/port"
 	"github.com/nlmayday/shanghaijing/server/internal/world/scene"
@@ -101,6 +102,24 @@ func (s *Service) applyTutorial(ctx context.Context, c port.CharacterID, st port
 	}
 	if err := in.z.Exec(func(t zone.Tick) { in.sc.TutorialLoaded(t, c, st) }); err != nil {
 		s.deps.Log.Warn(ctx, "tutorial not queued", slog.Int64("character_id", int64(c)), slog.String("error", err.Error()))
+	}
+	s.placeTutorialDrop(ctx, in, st.Drop)
+}
+
+// placeTutorialDrop puts the tutorial weapon's drop (ISS-331) on the loop
+// of its map instance when that is not cur (whose TutorialLoaded already
+// places it); a loop that holds it already leaves it as it is.
+func (s *Service) placeTutorialDrop(ctx context.Context, cur *instance, d *lootplan.GroundDropRecord) {
+	if d == nil || port.MapInstanceID(d.MapInstance) == cur.id {
+		return
+	}
+	in, ok := s.instanceByID(port.MapInstanceID(d.MapInstance))
+	if !ok {
+		return // not running: its start loads the drop (LiveDrops)
+	}
+	rec := []lootplan.GroundDropRecord{*d}
+	if err := in.z.Exec(func(t zone.Tick) { in.sc.RestoreDrops(t, rec) }); err != nil {
+		s.deps.Log.Warn(ctx, "tutorial drop not queued", slog.Int64("drop_id", d.DropID), slog.String("error", err.Error()))
 	}
 }
 

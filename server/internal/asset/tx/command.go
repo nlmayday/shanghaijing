@@ -109,6 +109,11 @@ type Command struct {
 	// when the command names none or no loop resolved it. Not part of the
 	// request hash: business events report it, rules never read it.
 	NPC string
+	// Spot is where the map loop saw the actor when it reported the fact
+	// that led to a server-built command (the tutorial weapon drops there,
+	// ISS-331); zero when none. Not part of the request hash: a retry of a
+	// committed command returns the stored result whatever it holds.
+	Spot Spot
 	// Malformed is set by FromProto when the key is usable but the body is
 	// not (a bad target ID): the executor stores FAILED_FINAL
 	// INVALID_ARGUMENT for it, so a resend gets the same answer.
@@ -119,6 +124,15 @@ type Command struct {
 	// a result.
 	Refused pb.ErrorCode
 }
+
+// Spot is a position on a map instance, in millimetres.
+type Spot struct {
+	MapID, MapInstance string
+	XMM, YMM           int32
+}
+
+// Known reports a spot with a map instance.
+func (s Spot) Known() bool { return s.MapInstance != "" && s.MapID != "" }
 
 // FromProto builds the server-side command of a client AssetCommand.
 func FromProto(scope Scope, actor, account int64, c *pb.AssetCommand, submitted time.Time, tick uint64) (Command, error) {

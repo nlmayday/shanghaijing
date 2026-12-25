@@ -28,12 +28,14 @@ var pickupCodes = []pb.ErrorCode{pb.ErrorCode_ERROR_CODE_INVALID_ARGUMENT, pb.Er
 
 // Register adds the server-built PICKUP command to reg: character scope,
 // one result per drop (sub key = drop ID), the character lock (so it runs
-// after the character's other asset commands).
-func Register(reg *tx.Registry, stacks StackTemplates, hooks ...PickupHook) error {
+// after the character's other asset commands). overflow takes an
+// owner-only drop claimed with a full bag (nil: such a claim is refused
+// BAG_FULL and retried).
+func Register(reg *tx.Registry, stacks StackTemplates, overflow Overflow, hooks ...PickupHook) error {
 	if stacks == nil {
 		return errors.New("loot: Register needs the stack templates")
 	}
-	h := pickupHandler{stacks: stacks, hooks: hooks}
+	h := pickupHandler{stacks: stacks, overflow: overflow, hooks: hooks}
 	events := []string{instance.EventMoved, EventPicked}
 	for _, k := range hooks {
 		events = append(events, k.Emits()...)
@@ -53,6 +55,16 @@ func Register(reg *tx.Registry, stacks StackTemplates, hooks ...PickupHook) erro
 type PickupHook interface {
 	OnPickup(ctx context.Context, q tx.Querier, p Picked) ([]telemetry.Event, error)
 	Emits() []string
+}
+
+// Overflow stores the instance of an owner-only drop (the tutorial weapon,
+// ISS-331) claimed for its owner at its ground expiry when the owner's bag
+// cannot hold it: the reward stash under the drop's entitlement (14 §7.2
+// 背包满时直入教学暂存). It runs inside the pickup transaction, moves the
+// instance (GROUND → PENDING_CLAIM) through op and returns the changed
+// views. domain/reward implements it.
+type Overflow interface {
+	StashDrop(ctx context.Context, w *tx.Work, op *instance.Op, it instance.Item, entitlement int64) (*pb.AssetViewSync, error)
 }
 
 // Picked is one committed-to-be pickup as a hook sees it.
@@ -114,8 +126,9 @@ func withPickup(res *pb.AssetCommandResult, drop int64) *pb.AssetCommandResult {
 }
 
 type pickupHandler struct {
-	stacks StackTemplates
-	hooks  []PickupHook
+	stacks   StackTemplates
+	overflow Overflow
+	hooks    []PickupHook
 }
 
 // run is the PICKUP transaction body: lock the drop row, check its state
@@ -155,12 +168,16 @@ func (h pickupHandler) refusal(ctx context.Context, w *tx.Work, d lootdb.Drop) (
 		return out, true, err
 	case d.State == lootplan.StatePicked:
 		return tx.Reject(pb.ErrorCode_ERROR_CODE_LOOT_ALREADY_PICKED), true, nil
-	case d.State == lootplan.StateExpired || (d.Live() && !w.Now.Before(d.ExpiresAt)):
+	case d.State == lootplan.StateExpired:
 		return tx.Reject(pb.ErrorCode_ERROR_CODE_LOOT_EXPIRED), true, nil
 	case !d.Live():
 		return tx.Reject(pb.ErrorCode_ERROR_CODE_LOOT_NOT_FOUND), true, nil
 	case protectedFrom(d, w.Cmd.Actor, w.Now):
 		return tx.Reject(pb.ErrorCode_ERROR_CODE_LOOT_PROTECTED), true, nil
+	case !w.Now.Before(d.ExpiresAt) && !d.OwnerOnly():
+		// An owner-only drop past its expiry is claimed for its owner, not
+		// destroyed (ISS-331): its owner's pickup still takes it.
+		return tx.Reject(pb.ErrorCode_ERROR_CODE_LOOT_EXPIRED), true, nil
 	}
 	return tx.Outcome{}, false, nil
 }
@@ -168,9 +185,14 @@ func (h pickupHandler) refusal(ctx context.Context, w *tx.Work, d lootdb.Drop) (
 // protectedFrom: the drop is still in its protection window at now and
 // the actor is not its owner. Party owners arrive with parties (P4); until
 // then a party-owned drop is protected from everyone until it turns public.
+// An owner-only drop (ISS-331) is protected from everyone else always.
 func protectedFrom(d lootdb.Drop, actor int64, now time.Time) bool {
+	owner := d.Owner.Kind == lootplan.OwnerCharacter && d.Owner.CharacterID == actor
+	if d.OwnerOnly() {
+		return !owner
+	}
 	if d.ProtectedUntil.IsZero() || !now.Before(d.ProtectedUntil) {
 		return false
 	}
-	return !(d.Owner.Kind == lootplan.OwnerCharacter && d.Owner.CharacterID == actor)
+	return !owner
 }

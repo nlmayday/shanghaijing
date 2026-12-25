@@ -106,6 +106,10 @@ func (s *Scene) TutorialLoaded(t zone.Tick, c port.CharacterID, st port.Tutorial
 	if st.Grant != nil && s.cfg.Assets != nil {
 		s.cfg.Assets.Refresh(c, tutorialViews)
 	}
+	if st.Drop != nil && st.Drop.MapInstance == s.mapInstance() && s.gnd != nil {
+		s.restoreDrop(t, *st.Drop) // the tutorial weapon at the player's feet (ISS-331)
+	}
+	st.Drop = nil
 	held := e.Skills.Tutorial
 	if e.Skills.TutorialLoaded && st.Version <= held.Version {
 		return
@@ -158,11 +162,13 @@ func (s *Scene) placeMarkers(up *pb.TutorialStepUpdate) *pb.TutorialStepUpdate {
 }
 
 // tutorialRecord reports fact f of e when its active step waits for one
-// of f's kind.
+// of f's kind, with where e stands (ISS-331: the weapon drops there).
 func (s *Scene) tutorialRecord(e *entity.Entity, f port.TutorialFact) {
 	if s.cfg.Tutorials == nil || s.cfg.Tutorials.Record == nil || !e.Skills.TutorialLoaded {
 		return
 	}
+	p := e.Move.Pos()
+	f.At = port.TutorialSpot{MapID: s.cfg.MapID, MapInstance: s.mapInstance(), XMM: int32(p.X), YMM: int32(p.Y)}
 	s.cfg.Tutorials.Record(e.Character, f)
 }
 

@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"github.com/nlmayday/shanghaijing/server/internal/asset/instance"
+	"github.com/nlmayday/shanghaijing/server/internal/asset/tx"
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/itemdb"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/rewarddb"
@@ -46,6 +47,12 @@ func (s *settle) deliver(ctx context.Context, ps []piece) error {
 	var left []piece
 	for _, p := range ps {
 		s.grants = append(s.grants, grantLine(p))
+		if s.drop != nil && p.equipment {
+			if err := s.dropPiece(ctx, p); err != nil {
+				return err
+			}
+			continue
+		}
 		box := sh[p.container]
 		l, ok := box.place(p, s.w.Cmd.Actor)
 		if !ok {
@@ -106,18 +113,6 @@ func (s *settle) stash(ctx context.Context, left []piece) error {
 	if len(left) == 0 {
 		return nil
 	}
-	open, err := rewarddb.OpenClaims(ctx, s.w.Tx, s.w.Cmd.Actor, true)
-	if err != nil {
-		return err
-	}
-	state := rewarddb.ClaimAvailable
-	if available, queued := countOpen(open); queued > 0 || available >= s.rules.Capacity() {
-		state = rewarddb.ClaimDelivering
-	}
-	seq, err := rewarddb.NextSeq(ctx, s.w.Tx, s.w.Cmd.Actor)
-	if err != nil {
-		return err
-	}
 	lines := make([]*pb.RewardGrant, len(left))
 	for i, p := range left {
 		lines[i] = grantLine(p)
@@ -126,9 +121,7 @@ func (s *settle) stash(ctx context.Context, left []piece) error {
 	if err != nil {
 		return fmt.Errorf("reward: stash grants: %w", err)
 	}
-	s.claim = int64(s.w.IDs.Next())
-	if err := rewarddb.InsertClaim(ctx, s.w.Tx, rewarddb.Claim{ID: s.claim, Character: s.w.Cmd.Actor,
-		Entitlement: s.ent.ID, Seq: seq, State: state, SourceNameKey: s.b.NameKey, Grants: grants}, s.w.Now); err != nil {
+	if s.claim, err = insertClaim(ctx, s.w, s.rules, s.ent.ID, s.b.NameKey, grants); err != nil {
 		return err
 	}
 	at := instance.AtRef(instance.LocPendingClaim, s.claim, s.w.Cmd.Actor)
@@ -141,6 +134,33 @@ func (s *settle) stash(ctx context.Context, left []piece) error {
 	}
 	return nil
 }
+
+// insertClaim writes a new stash entry of the actor with its grant lines:
+// AVAILABLE while the stash has room and nothing is queued, else
+// DELIVERING (15 §9.2). P2 entries do not expire.
+func insertClaim(ctx context.Context, w *tx.Work, rules Rules, entitlement int64, nameKey string, grants []byte) (int64, error) {
+	open, err := rewarddb.OpenClaims(ctx, w.Tx, w.Cmd.Actor, true)
+	if err != nil {
+		return 0, err
+	}
+	state := rewarddb.ClaimAvailable
+	if available, queued := countOpen(open); queued > 0 || available >= rules.Capacity() {
+		state = rewarddb.ClaimDelivering
+	}
+	seq, err := rewarddb.NextSeq(ctx, w.Tx, w.Cmd.Actor)
+	if err != nil {
+		return 0, err
+	}
+	id := int64(w.IDs.Next())
+	if err := rewarddb.InsertClaim(ctx, w.Tx, rewarddb.Claim{ID: id, Character: w.Cmd.Actor, Entitlement: entitlement,
+		Seq: seq, State: state, SourceNameKey: nameKey, Grants: grants}, w.Now); err != nil {
+		return 0, err
+	}
+	return id, nil
+}
+
+// newStore is the item store of a command's transaction.
+func newStore(w *tx.Work) *itemdb.Store { return itemdb.New(w.Tx) }
 
 // countOpen counts the AVAILABLE and the DELIVERING entries.
 func countOpen(open []rewarddb.Claim) (available, queued int) {

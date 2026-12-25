@@ -52,6 +52,9 @@ func (h pickupHandler) take(ctx context.Context, w *tx.Work, d lootdb.Drop) (tx.
 	if err != nil {
 		return tx.Outcome{}, err
 	}
+	if !placed && h.stashes(d, w) {
+		return h.stash(ctx, w, op, it, d)
+	}
 	if !placed {
 		return tx.Reject(pb.ErrorCode_ERROR_CODE_BAG_FULL), nil
 	}
@@ -74,6 +77,39 @@ func (h pickupHandler) take(ctx context.Context, w *tx.Work, d lootdb.Drop) (tx.
 	if err := h.runHooks(ctx, w, it); err != nil {
 		return tx.Outcome{}, err
 	}
+	return tx.Success(views, &pb.RewardGrant{RefId: it.TemplateID, Amount: it.Amount,
+		Bound: it.Binding != instance.Unbound, IconAssetId: h.stacks.Icon(it.TemplateID), NameKey: h.stacks.NameKey(it.TemplateID)}), nil
+}
+
+// stashes reports an owner-only drop claimed at or after its expiry (the
+// tutorial weapon's auto-claim, ISS-331): with a full bag it goes to the
+// owner's reward stash. Before its expiry the owner's pickup with a full
+// bag is refused BAG_FULL like any other and the drop stays.
+func (h pickupHandler) stashes(d lootdb.Drop, w *tx.Work) bool {
+	return h.overflow != nil && d.OwnerOnly() && !w.Now.Before(d.ExpiresAt)
+}
+
+// stash hands the instance to the overflow (reward stash) and closes the
+// drop as PICKED: the instance moved to a legal location (05_technology/02
+// §5.1). Pickup hooks (collect objectives) do not run: nothing reached the
+// bag.
+func (h pickupHandler) stash(ctx context.Context, w *tx.Work, op *instance.Op, it instance.Item,
+	d lootdb.Drop) (tx.Outcome, error) {
+	views, err := h.overflow.StashDrop(ctx, w, op, it, d.Entitlement)
+	if err != nil {
+		return tx.Outcome{}, fmt.Errorf("loot: stash drop %d: %w", d.DropID, err)
+	}
+	if err := lootdb.Close(ctx, w.Tx, d.DropID, lootplan.StatePicked, w.Cmd.Actor, w.Cmd.RequestID, w.Now); err != nil {
+		return tx.Outcome{}, err
+	}
+	got, err := itemdb.New(w.Tx).Lock(ctx, it.ID)
+	if err != nil {
+		return tx.Outcome{}, fmt.Errorf("loot: stashed item %d: %w", it.ID, err)
+	}
+	for _, ev := range op.Events() {
+		w.Emit(ev)
+	}
+	w.Emit(pickedEvent(w, it, got[it.ID], string(instance.LocPendingClaim)))
 	return tx.Success(views, &pb.RewardGrant{RefId: it.TemplateID, Amount: it.Amount,
 		Bound: it.Binding != instance.Unbound, IconAssetId: h.stacks.Icon(it.TemplateID), NameKey: h.stacks.NameKey(it.TemplateID)}), nil
 }

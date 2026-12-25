@@ -242,7 +242,7 @@ func newEnv(t *testing.T, opts ...func(*loot.Deps)) *env {
 	v.seed(t)
 	ids := id.NewSequence(50_000)
 	treg := tx.NewRegistry()
-	if err := loot.Register(treg, testStacks{}, v.pickHook); err != nil {
+	if err := loot.Register(treg, testStacks{}, nil, v.pickHook); err != nil {
 		t.Fatal(err)
 	}
 	v.exec, err = tx.NewExecutor(tx.Deps{Store: requestdb.New(f.Pool), Registry: treg, Clock: v.execClk, IDs: ids,

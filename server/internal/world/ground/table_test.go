@@ -228,3 +228,40 @@ func TestRestore(t *testing.T) {
 		t.Fatalf("restored a closed drop: %v", err)
 	}
 }
+
+// A drop protected for its whole ground life (the tutorial weapon,
+// ISS-331: protected_until = expires_at) never turns PUBLIC: when its
+// expiry is due it is handed to the expiry (the kernel claims it for its
+// owner) while still PROTECTED, and nobody else may pick it meanwhile. A
+// restored one past its expiry stays PROTECTED too.
+func TestOwnerOnlyDropNeverTurnsPublic(t *testing.T) {
+	d := drop(1, true)
+	d.ProtectedUntil = d.ExpiresAt
+	tb := NewTable()
+	if err := tb.Plan(d); err != nil {
+		t.Fatal(err)
+	}
+	if err := tb.Commit(1, killed); err != nil {
+		t.Fatal(err)
+	}
+	tb.TakeChanges()
+	due := tb.Advance(d.ExpiresAt)
+	got, _ := tb.Get(1)
+	if len(due) != 1 || got.State != lootplan.StateProtected {
+		t.Fatalf("at expiry: due %v state %s", due, got.State)
+	}
+	if changed, _ := tb.TakeChanges(); len(changed) != 0 {
+		t.Fatalf("announced %v", changed)
+	}
+	if got.PickableBy(strangerC, d.ExpiresAt) || !got.PickableBy(ownerC, d.ExpiresAt) {
+		t.Fatal("pickable by a stranger at its expiry, or not by its owner")
+	}
+	rt := NewTable()
+	d.State = lootplan.StateProtected
+	if err := rt.Restore(d, d.ExpiresAt+1); err != nil {
+		t.Fatal(err)
+	}
+	if r, _ := rt.Get(1); r.State != lootplan.StateProtected {
+		t.Fatalf("restored as %s", r.State)
+	}
+}

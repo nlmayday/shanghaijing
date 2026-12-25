@@ -1,6 +1,8 @@
 # 教学参数集（P2-B15）：强制教学总时长上限、教学怪丢失后的重生时间、“进入区域”判定半径。
 # 14§7.2 表：“强制教学总时长上限3分钟”；第二行恢复列“怪物丢失则5秒重生”；第一行完成条件“进入3m区域”。
 # target_respawn_ms 由 w01 教学狐灵点 world/spawn_groups.qingqiu_tutorial 的 respawn_window_ref 引用（ISS-330，总指挥 2026-12-25）：教学狐灵死后固定 5 秒补刷。
+# weapon_drop_claim_ms（ISS-331，总指挥 2026-12-25“照设计从地上拾取……几分钟没捡自动进背包或暂存”）：第三步的门派武器落在玩家脚边、
+# 只有本人能捡；落地后这么久没捡，服务端自动交付（进背包，背包满进奖励暂存）。设计没给数值，占位 3 分钟，见 ISS-331 行。
 param_set: QUEST-TUTORIAL-V1
 sources: [02_requirements/14§7.2]
 meta:
@@ -20,3 +22,4 @@ params:
   forced_time_limit_ms: {type: _ms, value: 180000}
   target_respawn_ms: {type: _ms, value: 5000}
   enter_radius_m: {type: _m, value: 3}
+  weapon_drop_claim_ms: {type: _ms, value: 180000}

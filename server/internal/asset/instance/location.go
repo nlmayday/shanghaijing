@@ -48,7 +48,10 @@ var creatable = map[Location]bool{LocGround: true, LocBag: true, LocPendingClaim
 // party, craft, risk, breakthrough and GM isolation edges are added by the
 // tasks that open them. Anything not listed is refused.
 var edges = map[Location]map[Location]bool{
-	LocGround:           {LocBag: true, LocDestroyed: true},
+	// GROUND → PENDING_CLAIM: only the tutorial weapon claimed at its
+	// ground expiry with a full bag (ISS-331, 14 §7.2); a natural drop stays
+	// on the ground until it expires (05_technology/02 §5.1).
+	LocGround:           {LocBag: true, LocDestroyed: true, LocPendingClaim: true},
 	LocBag:              {LocBag: true, LocEquipped: true, LocCharWarehouse: true, LocAccountWarehouse: true, LocNPCBuybackEscrow: true, LocConsumed: true, LocDestroyed: true},
 	LocEquipped:         {LocBag: true},
 	LocCharWarehouse:    {LocCharWarehouse: true, LocBag: true},

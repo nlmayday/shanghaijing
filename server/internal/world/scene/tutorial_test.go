@@ -37,6 +37,13 @@ func withTutorials(l *tutorialLog) func(*scene.Config) {
 	}
 }
 
+// bare is f without where it happened (ISS-331 adds the position to every
+// fact; tests about the fact itself ignore it).
+func bare(f port.TutorialFact) port.TutorialFact {
+	f.At = port.TutorialSpot{}
+	return f
+}
+
 func gnow(g *groundRig) zone.Tick { return zone.Tick{Seq: g.n + 1, At: g.at()} }
 
 func gstep(g *groundRig, envs ...*pb.Envelope) []*pb.Envelope {
@@ -88,6 +95,38 @@ func TestTutorialStateByVersion(t *testing.T) {
 	}
 }
 
+// ISS-331: a tutorial state that carries the weapon's ground drop of this
+// map instance puts it on the ground (owner-only: protected until its
+// expiry, shown to the owner as owned); the same state again leaves it as
+// it is, and a drop of another map instance is not placed here.
+func TestTutorialDropPlacedOnItsMapInstance(t *testing.T) {
+	var l tutorialLog
+	g := newGroundRig(t, withTutorials(&l))
+	rec := g.record(77)
+	rec.DeathEvent, rec.DrawSeq, rec.ProtectedUntilUnixMs = 0, 0, rec.ExpiresAtUnixMs
+	other := rec
+	other.DropID, other.MapInstance = 78, "w01#9"
+	st := moveStep("lm_t")
+	st.Drop = &other
+	g.sc.TutorialLoaded(gnow(g), 9, st)
+	g.tick()
+	if n := g.sc.GroundDrops(); n != 0 {
+		t.Fatalf("%d drops from another map instance", n)
+	}
+	for i := range 2 {
+		st.Version, st.Drop = int64(i+2), &rec
+		g.sc.TutorialLoaded(gnow(g), 9, st)
+		g.tick()
+		if n := g.sc.GroundDrops(); n != 1 {
+			t.Fatalf("round %d: %d drops", i, n)
+		}
+	}
+	snap := g.sc.Snapshot(g.pl, pb.SnapshotReason_SNAPSHOT_REASON_RESUME)
+	if d := snap.GetGroundDrops(); len(d) != 1 || !d[0].GetOwnedByYou() || d[0].GetProtectedUntilUnixMs() != d[0].GetExpiresAtUnixMs() {
+		t.Fatalf("snapshot drops %v", d)
+	}
+}
+
 // Walking into the active step's marker circle reports ENTER_RADIUS once;
 // outside it nothing is reported.
 func TestTutorialEnterRadiusReportedOnce(t *testing.T) {
@@ -101,7 +140,7 @@ func TestTutorialEnterRadiusReportedOnce(t *testing.T) {
 	g.sc.Teleport(gnow(g), g.pl, geom.Pt{X: tutorialMarkerAt.X + 2000, Y: tutorialMarkerAt.Y})
 	g.tick()
 	g.tick()
-	if len(l.facts) != 1 || l.facts[0] != (port.TutorialFact{Kind: port.TutorialEnterRadius, Ref: "lm_t"}) {
+	if len(l.facts) != 1 || bare(l.facts[0]) != (port.TutorialFact{Kind: port.TutorialEnterRadius, Ref: "lm_t"}) {
 		t.Fatalf("facts %v", l.facts)
 	}
 }
@@ -123,7 +162,7 @@ func TestTutorialKillReported(t *testing.T) {
 		p := g.plans[0]
 		g.sc.KillSettled(zone.Tick{Seq: g.n + 1, At: g.at()}, p.DeathEvent, lootplan.SettleResult{DeathEvent: p.DeathEvent}, nil)
 		want := port.TutorialFact{Kind: port.TutorialKill, Ref: "m101", SkillHit: !basic}
-		if len(l.facts) != 1 || l.facts[0] != want {
+		if len(l.facts) != 1 || bare(l.facts[0]) != want {
 			t.Fatalf("basic %v: facts %v", basic, l.facts)
 		}
 	}
@@ -173,7 +212,7 @@ func TestTutorialDialogueAndCompareReported(t *testing.T) {
 		Watch: port.TutorialWatch{Step: "s", Completion: port.TutorialDialogue, NPC: "npc_lu"}})
 	q.tick(&pb.Envelope{RequestId: "open", Payload: &pb.Envelope_NpcServiceOpen{NpcServiceOpen: &pb.NpcServiceOpen{
 		NpcEntityId: uint64(q.npcID)}}})
-	if len(l.facts) != 1 || l.facts[0] != (port.TutorialFact{Kind: port.TutorialDialogue, Ref: "npc_lu"}) {
+	if len(l.facts) != 1 || bare(l.facts[0]) != (port.TutorialFact{Kind: port.TutorialDialogue, Ref: "npc_lu"}) {
 		t.Fatalf("facts %v", l.facts)
 	}
 }

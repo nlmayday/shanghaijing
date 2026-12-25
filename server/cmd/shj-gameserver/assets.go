@@ -68,6 +68,9 @@ type assetKernel struct {
 	deliver *reward.Deliverer
 	events  telemetry.Emitter
 	rewards reward.Rules
+	// granter grants tutorial bundles and takes the tutorial weapon claimed
+	// with a full bag into the reward stash (PICKUP's overflow, ISS-331).
+	granter *reward.Granter
 }
 
 // setupQuests binds the quest and reward rules, registers their commands
@@ -91,7 +94,8 @@ func (k *assetKernel) setupQuests(p *prepared, pool *pgxpool.Pool, clk clock.Clo
 	if err := registerQuest(k.registry, k.quests, k.rewards); err != nil {
 		return nil, err
 	}
-	return late, registerReward(k.registry, p, pool, clk, ids, k.events, k.rewards, k.quests, k.growth)
+	k.granter, err = registerReward(k.registry, p, pool, clk, ids, k.events, k.rewards, k.quests, k.growth)
+	return late, err
 }
 
 func newAssetKernel(p *prepared, pool *pgxpool.Pool, clk clock.Clock, ids id.Generator, events telemetry.Emitter,
@@ -130,7 +134,7 @@ func newAssetKernel(p *prepared, pool *pgxpool.Pool, clk clock.Clock, ids id.Gen
 	if k.shops, k.buyback, err = registerShop(k.registry, p, pool, clk, ids, events, sl); err != nil {
 		return nil, err
 	}
-	if err := registerLoot(k.registry, p, questPickupHook{}); err != nil {
+	if err := registerLoot(k.registry, p, k.granter, questPickupHook{}); err != nil {
 		return nil, err
 	}
 	kits, err := registerStarter(k.registry, p)

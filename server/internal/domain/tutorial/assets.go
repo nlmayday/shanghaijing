@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
+	"time"
 
 	"github.com/nlmayday/shanghaijing/server/internal/asset/instance"
 	"github.com/nlmayday/shanghaijing/server/internal/asset/tx"
@@ -14,7 +15,8 @@ import (
 
 // The tutorial's two asset commands, one transaction each under the
 // character lock: TUTORIAL_SKIP (the client's one-click skip, 14 §7.2) and
-// TUTORIAL_GRANT (the server's early delivery at the configured step).
+// TUTORIAL_GRANT (the server's early delivery at the configured step; the
+// weapon lands at the player's feet as an owner-only ground drop, ISS-331).
 // Both grant through Grants, which makes the TUTORIAL entitlement of the
 // flow once; a character's tutorial delivers at most one bundle
 // (tutorial_progress.grant_request_id), so a skip after the delivery or a
@@ -24,6 +26,10 @@ import (
 // (domain/reward.Granter).
 type Grants interface {
 	GrantTutorial(ctx context.Context, w *tx.Work, flowID, bundleID string) (tx.Outcome, bool, error)
+	// DropTutorial grants it with its equipment on the ground at spot, an
+	// owner-only drop until expiresAt (ISS-331).
+	DropTutorial(ctx context.Context, w *tx.Work, flowID, bundleID string, spot tx.Spot,
+		expiresAt time.Time) (tx.Outcome, bool, error)
 }
 
 // AssetDeps are the handlers' collaborators.
@@ -129,7 +135,7 @@ func (h assets) grant(ctx context.Context, w *tx.Work) (tx.Outcome, error) {
 	if row.GrantRequestID != "" || row.Replay {
 		return tx.Success(nil), nil
 	}
-	out, _, err := h.d.Grants.GrantTutorial(ctx, w, f.ID, s.GrantBundle)
+	out, err := h.deliver(ctx, w, f.ID, s.GrantBundle)
 	if err != nil || out.Status != tx.StatusSuccess {
 		return out, err
 	}
@@ -138,6 +144,22 @@ func (h assets) grant(ctx context.Context, w *tx.Work) (tx.Outcome, error) {
 		return tx.Outcome{}, err
 	}
 	return out, nil
+}
+
+// deliver grants the step's bundle: its equipment at the player's feet
+// when the map loop reported where the player stood (ISS-331, the step
+// completed on a world fact), as an owner-only ground drop claimed for the
+// player after the configured time; else (a retry from a reconnect, which
+// knows no position) into the bag, or the stash when the bag is full.
+func (h assets) deliver(ctx context.Context, w *tx.Work, flowID, bundleID string) (tx.Outcome, error) {
+	var out tx.Outcome
+	var err error
+	if w.Cmd.Spot.Known() {
+		out, _, err = h.d.Grants.DropTutorial(ctx, w, flowID, bundleID, w.Cmd.Spot, w.Now.Add(h.d.Rules().DropClaim()))
+	} else {
+		out, _, err = h.d.Grants.GrantTutorial(ctx, w, flowID, bundleID)
+	}
+	return out, err
 }
 
 func stepByID(f Flow, id string) (Step, bool) {

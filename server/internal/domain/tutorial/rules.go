@@ -12,7 +12,10 @@
 // world reports (Record) that matches the step's completion condition and
 // target. The step that hands MQ101's class weapon over early runs the
 // server-only asset command TUTORIAL_GRANT (source class QUEST, no drop
-// roll, reward stash when the bag is full). A character whose account
+// roll): the weapon lands at the player's feet as a ground drop only that
+// player may pick, claimed for it after weapon_drop_claim_ms into the bag
+// or, when the bag is full, the reward stash (ISS-331); a retry that knows
+// no position delivers straight to the bag or stash. A character whose account
 // already completed the tutorial may skip it all (TUTORIAL_SKIP), which
 // grants the same bound basic gear only, never more. Optional tutorials
 // start once their unlock node is reached and the forced one is done;
@@ -25,6 +28,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/nlmayday/shanghaijing/server/internal/asset/tx"
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata"
 )
 
@@ -41,6 +45,10 @@ const (
 	keyTimeLimit = "forced_time_limit_ms"
 	keyRespawn   = "target_respawn_ms"
 	keyRadius    = "enter_radius_m"
+	// keyDropClaim: how long the tutorial weapon lies at the player's feet
+	// before it is claimed for the player (ISS-331; placeholder, the design
+	// gives no number).
+	keyDropClaim = "weapon_drop_claim_ms"
 	mmPerM       = 1000
 )
 
@@ -96,7 +104,14 @@ type Fact struct {
 	Kind     string
 	Ref      string
 	SkillHit bool
+	// At is where the character stood when the fact happened (zero when
+	// unknown): a step completed on it that names a bundle drops the
+	// bundle's equipment there (ISS-331).
+	At Spot
 }
+
+// Spot is a position on a map instance (asset/tx.Spot).
+type Spot = tx.Spot
 
 // Matches reports whether f completes the step.
 func (s Step) Matches(f Fact) bool {
@@ -125,6 +140,7 @@ type Rules struct {
 	timeLimit time.Duration
 	respawn   time.Duration
 	radiusMM  int64
+	dropClaim time.Duration
 }
 
 // BindRules reads the flows, steps and parameters: exactly one forced
@@ -160,7 +176,7 @@ func (r *Rules) bindParams(src Source) error {
 		return fmt.Errorf("tutorial: parameter set %s is not configured", ParamSet)
 	}
 	vals := map[string]int64{}
-	for _, k := range []string{keyTimeLimit, keyRespawn, keyRadius} {
+	for _, k := range []string{keyTimeLimit, keyRespawn, keyRadius, keyDropClaim} {
 		p, ok := ps.Params[k]
 		n := num(p.Value)
 		if !ok || n < 1 {
@@ -171,6 +187,7 @@ func (r *Rules) bindParams(src Source) error {
 	r.timeLimit = time.Duration(vals[keyTimeLimit]) * time.Millisecond
 	r.respawn = time.Duration(vals[keyRespawn]) * time.Millisecond
 	r.radiusMM = vals[keyRadius] * mmPerM
+	r.dropClaim = time.Duration(vals[keyDropClaim]) * time.Millisecond
 	return nil
 }
 
@@ -231,6 +248,10 @@ func (r Rules) TargetRespawn() time.Duration { return r.respawn }
 
 // EnterRadiusMM is the radius of an ENTER_RADIUS step, in millimetres.
 func (r Rules) EnterRadiusMM() int64 { return r.radiusMM }
+
+// DropClaim is how long the tutorial weapon lies on the ground before it
+// is claimed for its owner (ISS-331).
+func (r Rules) DropClaim() time.Duration { return r.dropClaim }
 
 func str(v any) string {
 	s, _ := v.(string)

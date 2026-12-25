@@ -97,6 +97,16 @@ func EnsureEntitlement(ctx context.Context, q Querier, e Entitlement, now time.T
 	return got, nil
 }
 
+// EntitlementByID reads one entitlement (the tutorial weapon drop's,
+// ISS-331).
+func EntitlementByID(ctx context.Context, q Querier, id int64) (Entitlement, error) {
+	e, err := scanEntitlement(q.QueryRow(ctx, selectEntitlement+` WHERE entitlement_id = $1`, id))
+	if err != nil {
+		return Entitlement{}, fmt.Errorf("rewarddb: entitlement %d: %w", id, err)
+	}
+	return e, nil
+}
+
 // Entitlements lists the character's entitlements of one source, by ID.
 func Entitlements(ctx context.Context, q Querier, character int64, sourceType, sourceID string) ([]Entitlement, error) {
 	rows, err := q.Query(ctx, selectEntitlement+` WHERE character_id = $1 AND source_type = $2 AND source_id = $3

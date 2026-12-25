@@ -4,6 +4,7 @@ import (
 	"slices"
 	"time"
 
+	"github.com/nlmayday/shanghaijing/server/internal/asset/lootplan"
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/tutorialdb"
 )
@@ -78,6 +79,10 @@ type State struct {
 	// Grant is the result of a tutorial delivery this call made (nil for
 	// none): the world shows its views to the player.
 	Grant *pb.AssetCommandResult
+	// Drop is the character's tutorial weapon lying on the ground (the
+	// delivery dropped it at the player's feet, ISS-331), nil for none: the
+	// world puts it on the loop of its map instance (idempotent).
+	Drop *lootplan.GroundDropRecord
 }
 
 // Watch is the active step's completion condition with its targets.

@@ -294,7 +294,9 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 | 00046 | `00046_tutorial_progress.sql` | `tutorial_progress`；两张请求结果表的 `operation` 加 `TUTORIAL_GRANT` | P2-B15 | 已落地（§8.10.16） |
 | 00047 | `00047_quest_pins.sql` | `quest_pins`（任务手动置顶顺序）；两张请求结果表的 `operation` 加 `QUEST_PIN_SET` | P2-B13c | 已落地（§8.10.19） |
 | 00048 | `00048_landmark_discoveries_waystone.sql` | `landmark_discoveries` 加列 `waystone`（界碑激活与普通地标发现分开） | P2-S07e | 已落地（§8.14） |
-| 00049 | `00049_character_skill_loadouts.sql` | `character_skill_loadouts` | B 线代 P2-A09 | 草案 §8.10.7 |
+| 00049 | `00049_gm_realm_node_sets.sql` | `gm_realm_node_sets`；两张请求结果表的 `operation` 加 `GM_SET_REALM_NODE` | P2-S06b | 已落地（§8.16） |
+| 00050 | `00050_ground_drops_tutorial.sql` | `ground_drops` 加 `source_kind`（`KILL`/`TUTORIAL`）、`entitlement_id`；`death_event_id`、`draw_seq` 改可空（教学武器没有）；约束 `ground_drops_source_shape`；守卫冻结新列 | B 线（ISS-331，总指挥 2026-12-25） | 已落地（§8.10.3 教学武器落地） |
+| 00051 | `00051_character_skill_loadouts.sql` | `character_skill_loadouts` | B 线代 P2-A09 | 草案 §8.10.7 |
 
 编号连续是检查脚本的硬要求（§1）。00014 起的号是按任务依赖排的建议顺序：B 线某个任务先于排在它前面的任务合入时，取当时下一个空号，并在本表把后面的号顺延，不留空号；表名与归属任务不变。
 
@@ -525,6 +527,8 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 `drop_id bigint PK`；`death_event_id text NOT NULL REFERENCES kill_settlements`；`draw_seq smallint NOT NULL`，唯一 `(death_event_id, draw_seq)`；`map_id text`、`pos_x_mm`、`pos_y_mm integer >= 0`；`state CHECK IN ('CREATED','PROTECTED','PUBLIC','PICKED','EXPIRED','CANCELLED')`（技术合同§5.1；`PLANNED` 只在内存，未提交不落库）；`owner_kind CHECK IN ('NONE','CHARACTER','PARTY')`、`owner_character_id`、`owner_party_id`（形状同 §8.9）；**`protected_until timestamptz NULL`**、**`expires_at timestamptz NOT NULL`**（绝对时刻，`GroundDrop.protected_until_unix_ms`、`expires_at_unix_ms`）；`high_value boolean NOT NULL`；`picked_by_character_id bigint NULL`、`picked_request_id text NULL`、`closed_at timestamptz NULL`；`state IN ('PICKED','EXPIRED')` 时 `closed_at` 必填，`PICKED` 时拾取者必填。实例落在 `items.location = 'GROUND'`、`location_ref_id = drop_id`。索引 `(map_id, state)`、`(expires_at) WHERE state IN ('PROTECTED','PUBLIC')`（到期扫描）。
 
 落地（P2-B06，00027）与草案的差别：`draw_seq` 用 `integer`（`lootplan` 的序号是 int32，兽魂与材料序号段超出 smallint）；加列 `map_instance text NOT NULL`（循环重启按地图实例恢复，`LiveDrops`）、`item_id UNIQUE REFERENCES items`、`roll_kind CHECK IN ('EQUIPMENT','MATERIAL')`、`monster_entity_id bigint NOT NULL >= 0`（`GroundDrop` 要显示）、`created_at`；`owner_character_id`、`picked_by_character_id` 外键到 `characters`；加 CHECK：`PROTECTED` 必有 `protected_until`，`protected_until <= expires_at`，有保护期必有归属者，`PICKED` 时拾取者与请求号都必填；索引改为 `(map_instance) WHERE` 未终结、`(expires_at) WHERE` 未终结（含 `CREATED`）、`(death_event_id)`；触发器：终结行（`PICKED`、`EXPIRED`、`CANCELLED`）任何 `UPDATE` 返回 23001，未终结行只许改状态与关闭列，不许删除。约束测试 `TestGroundDropsConstraints`。读写在 `persist/lootdb`。
+
+教学武器落地（ISS-331，总指挥 2026-12-25，00050）：加列 `source_kind text NOT NULL DEFAULT 'KILL' CHECK IN ('KILL','TUTORIAL')`、`entitlement_id bigint NULL REFERENCES reward_entitlements`；`death_event_id`、`draw_seq` 改可空。约束 `ground_drops_source_shape`：`KILL` 必有死亡事件与抽取序号、没有资格；`TUTORIAL` 没有死亡事件与序号，必有教学奖励资格，归属 `CHARACTER`，`protected_until = expires_at`（整个存续期只有本人能捡，从不转 `PUBLIC`）。`TUTORIAL` 行由 `TUTORIAL_GRANT`（带地图循环报来的玩家位置）在同一事务里与实例（`items.location = 'GROUND'`）一起写；到期不销毁，到期事务以本人名义提交一次 `PICKUP`（请求号 `tutorial-claim:<drop_id>`），进背包，背包满进奖励暂存（`GROUND → PENDING_CLAIM`，挂该资格），行照常写 `PICKED`。索引 `(owner_character_id) WHERE TUTORIAL 且未终结`（重连读本人的教学掉落）。守卫把两列列入不可改列。约束测试 `TestGroundDropsTutorialSource`。
 
 #### 8.10.4 `kill_loot_audit`（P2-B06）
 

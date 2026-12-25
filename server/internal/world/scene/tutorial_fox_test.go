@@ -52,7 +52,11 @@ func TestTutorialFoxKillIsLegalAndDropsNothing(t *testing.T) {
 		}
 	}
 	g.sc.KillSettled(zone.Tick{Seq: g.n + 1, At: g.at()}, p.DeathEvent, lootplan.SettleResult{DeathEvent: p.DeathEvent}, nil)
-	want := port.TutorialFact{Kind: port.TutorialKill, Ref: "m101_tut"}
+	// The fact carries where the killer stood (ISS-331: the tutorial weapon
+	// drops at the player's feet).
+	pos := g.pl.Move.Pos()
+	want := port.TutorialFact{Kind: port.TutorialKill, Ref: "m101_tut",
+		At: port.TutorialSpot{MapID: "w01", MapInstance: "w01", XMM: int32(pos.X), YMM: int32(pos.Y)}}
 	if len(l.facts) != 1 || l.facts[0] != want {
 		t.Fatalf("facts %v, want [%v]", l.facts, want)
 	}

@@ -25,11 +25,20 @@ const BusinessExpire = "LOOT_EXPIRE"
 // still ahead at the commit time answers its live state (PUBLIC once the
 // protection passed) and changes nothing; otherwise the instance goes to
 // DESTROYED and the drop to EXPIRED. An unknown drop is a *Refusal
-// LOOT_NOT_FOUND; any other error leaves the outcome unknown.
+// LOOT_NOT_FOUND; any other error leaves the outcome unknown. An
+// owner-only drop (the tutorial weapon) is claimed for its owner instead
+// (claim.go, ISS-331).
 func (s *Service) Expire(ctx context.Context, r lootplan.ExpireRequest) (lootplan.ExpireResult, error) {
+	d, found, err := lootdb.GetDrop(ctx, s.d.Pool, r.DropID)
+	if err != nil {
+		return lootplan.ExpireResult{}, err
+	}
+	if found && d.OwnerOnly() {
+		return s.claimOwnerOnly(ctx, d)
+	}
 	var res lootplan.ExpireResult
 	var op *instance.Op
-	err := s.inTx(ctx, func(ctx context.Context, q pgx.Tx) error {
+	err = s.inTx(ctx, func(ctx context.Context, q pgx.Tx) error {
 		var err error
 		res, op, err = s.expireIn(ctx, q, r.DropID)
 		return err

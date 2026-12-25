@@ -22,17 +22,18 @@ func bindTutorial(p *prepared) (tutorial.Rules, error) {
 }
 
 // registerTutorial adds TUTORIAL_SKIP and TUTORIAL_GRANT; they grant
-// through the reward settlement d builds.
-func registerTutorial(reg *tx.Registry, p *prepared, d reward.Deps) error {
+// through the reward settlement d builds. The granter is returned for the
+// pickup's overflow (ISS-331).
+func registerTutorial(reg *tx.Registry, p *prepared, d reward.Deps) (*reward.Granter, error) {
 	rules, err := bindTutorial(p)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	granter, err := reward.NewGranter(d)
 	if err != nil {
-		return err
+		return nil, err
 	}
-	return tutorial.Register(reg, tutorial.AssetDeps{Rules: func() tutorial.Rules { return rules }, Grants: granter})
+	return granter, tutorial.Register(reg, tutorial.AssetDeps{Rules: func() tutorial.Rules { return rules }, Grants: granter})
 }
 
 // tutorialService is tutorial.Service as the port uses it.
@@ -51,7 +52,7 @@ var _ port.Tutorials = tutorialPort{}
 
 func portState(st tutorial.State) port.TutorialState {
 	w := st.Watch
-	return port.TutorialState{Version: st.Version, Update: st.Update, Grant: st.Grant,
+	return port.TutorialState{Version: st.Version, Update: st.Update, Grant: st.Grant, Drop: st.Drop,
 		Watch: port.TutorialWatch{Step: w.Step, Completion: w.Completion, Targets: w.Targets, MapID: w.MapID,
 			Markers: w.Markers, RadiusMM: w.RadiusMM, NPC: w.NPC, Action: w.Action}}
 }
@@ -65,7 +66,8 @@ func (t tutorialPort) EnterTutorial(ctx context.Context, c port.CharacterID, a p
 // RecordTutorial implements port.Tutorials.
 func (t tutorialPort) RecordTutorial(ctx context.Context, c port.CharacterID, a port.AccountID,
 	f port.TutorialFact) (port.TutorialState, bool, error) {
-	st, changed, err := t.svc.Record(ctx, int64(c), int64(a), tutorial.Fact{Kind: f.Kind, Ref: f.Ref, SkillHit: f.SkillHit})
+	st, changed, err := t.svc.Record(ctx, int64(c), int64(a), tutorial.Fact{Kind: f.Kind, Ref: f.Ref, SkillHit: f.SkillHit,
+		At: tutorial.Spot{MapID: f.At.MapID, MapInstance: f.At.MapInstance, XMM: f.At.XMM, YMM: f.At.YMM}})
 	return portState(st), changed, err
 }
 

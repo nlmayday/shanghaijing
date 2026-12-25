@@ -34,6 +34,10 @@ func TestAllowedMoveOnlyRegisteredEdges(t *testing.T) {
 		{LocAccountWarehouse, LocBag}, {LocBag, LocNPCBuybackEscrow}, {LocNPCBuybackEscrow, LocBag},
 		{LocPendingClaim, LocBag}, {LocBag, LocConsumed}, {LocBag, LocDestroyed}, {LocGround, LocDestroyed},
 		{LocNPCBuybackEscrow, LocDestroyed},
+		// ISS-331: the tutorial weapon claimed at its ground expiry with a
+		// full bag goes to the reward stash (14 §7.2; natural drops never do,
+		// asset/loot only takes this edge for an owner-only drop).
+		{LocGround, LocPendingClaim},
 	}
 	for _, e := range allowed {
 		if err := AllowedMove(e[0], e[1]); err != nil {

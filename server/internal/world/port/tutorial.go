@@ -3,6 +3,7 @@ package port
 import (
 	"context"
 
+	"github.com/nlmayday/shanghaijing/server/internal/asset/lootplan"
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 )
 
@@ -40,6 +41,10 @@ type TutorialState struct {
 	// Grant is the result of a tutorial delivery the read made (nil for
 	// none): the world refreshes the player's asset views.
 	Grant *pb.AssetCommandResult
+	// Drop is the character's tutorial weapon on the ground (ISS-331), nil
+	// for none: the world puts it on the loop of its map instance (a drop
+	// already there is left as it is).
+	Drop *lootplan.GroundDropRecord
 }
 
 // TutorialWatch is the active step's completion condition with its
@@ -60,6 +65,16 @@ type TutorialFact struct {
 	Kind     string
 	Ref      string
 	SkillHit bool
+	// At is where the character stood (ISS-331: a delivery the fact
+	// triggers drops the tutorial weapon there).
+	At TutorialSpot
+}
+
+// TutorialSpot is a position on a map instance, in millimetres.
+type TutorialSpot struct {
+	MapID       string
+	MapInstance string
+	XMM, YMM    int32
 }
 
 // Tutorials is the B line's tutorial progress as the world uses it

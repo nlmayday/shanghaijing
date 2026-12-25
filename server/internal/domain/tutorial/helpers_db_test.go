@@ -8,8 +8,11 @@ import (
 	"testing"
 	"time"
 
+	"github.com/nlmayday/shanghaijing/server/internal/asset/loot"
+	"github.com/nlmayday/shanghaijing/server/internal/asset/lootplan"
 	"github.com/nlmayday/shanghaijing/server/internal/asset/tx"
 	"github.com/nlmayday/shanghaijing/server/internal/asset/wallet"
+	"github.com/nlmayday/shanghaijing/server/internal/domain/inventory"
 	"github.com/nlmayday/shanghaijing/server/internal/domain/realm"
 	"github.com/nlmayday/shanghaijing/server/internal/domain/reward"
 	"github.com/nlmayday/shanghaijing/server/internal/domain/tutorial"
@@ -18,6 +21,7 @@ import (
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/accountdb"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/assetinit"
+	"github.com/nlmayday/shanghaijing/server/internal/persist/itemdb"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/persisttest"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/questdb"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/requestdb"
@@ -31,7 +35,8 @@ import (
 
 // Integration tests of the tutorial (P2-B15) on a temporary schema with
 // the formal configuration, through the asset executor as the game server
-// wires it (reward and tutorial handlers on one registry).
+// wires it (reward, tutorial and pickup handlers on one registry, and the
+// ground drop service the tutorial weapon's drop expires through, ISS-331).
 
 const (
 	acct   = int64(1)
@@ -105,6 +110,7 @@ type env struct {
 	f      *persisttest.Fixture
 	e      *tx.Executor
 	svc    *tutorial.Service
+	loot   *loot.Service
 	rules  reward.Rules
 	events *recorder
 	clk    *clock.Fake
@@ -168,6 +174,9 @@ func (v *env) wire(t *testing.T, snap *gamedata.Snapshot, b bind.Bundle) {
 	if err := tutorial.Register(treg, tutorial.AssetDeps{Rules: func() tutorial.Rules { return tr }, Grants: granter}); err != nil {
 		t.Fatal(err)
 	}
+	if err := loot.Register(treg, inventory.BindTemplates(snap), granter); err != nil {
+		t.Fatal(err)
+	}
 	v.e, err = tx.NewExecutor(tx.Deps{Store: requestdb.New(v.f.Pool), Registry: treg, Clock: v.clk, IDs: ids,
 		ConfigHash: func() string { return cfg }, Log: slog.New(slog.DiscardHandler), Events: v.events,
 		Config: tx.Config{CommitTimeout: 10 * time.Second, ResultRetention: 24 * time.Hour}})
@@ -179,7 +188,18 @@ func (v *env) wire(t *testing.T, snap *gamedata.Snapshot, b bind.Bundle) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	v.loot, err = loot.New(loot.Deps{Pool: v.f.Pool, Exec: v.e, Accounts: itemdb.New(v.f.Pool), Ledger: ledger,
+		Tests: accountdb.New(v.f.Pool), Catalog: noKills{}, Clock: v.clk, IDs: ids, Events: v.events,
+		Log: slog.New(slog.DiscardHandler), CommitTimeout: 10 * time.Second})
+	if err != nil {
+		t.Fatal(err)
+	}
 }
+
+// noKills refuses every kill plan: these tests settle no kills.
+type noKills struct{}
+
+func (noKills) CheckPlan(lootplan.Plan) error { return loot.ErrNotAllowed }
 
 func (v *env) seed(t *testing.T, bagCap int) {
 	t.Helper()
@@ -273,8 +293,8 @@ func (v *env) command(t *testing.T, c, a int64, req string, kind pb.TutorialComm
 
 // forcedFacts are the facts that complete the five forced steps in order.
 var forcedFacts = []tutorial.Fact{
-	{Kind: tutorial.EnterRadius, Ref: "lm_qh_lieying"}, {Kind: tutorial.LegalKill, Ref: "m101"},
-	{Kind: tutorial.EquipSuccess}, {Kind: tutorial.LegalKill, Ref: "m102", SkillHit: true},
+	{Kind: tutorial.EnterRadius, Ref: "lm_qh_lieying"}, {Kind: tutorial.LegalKill, Ref: "m101_tut"},
+	{Kind: tutorial.EquipSuccess}, {Kind: tutorial.LegalKill, Ref: "m101_tut", SkillHit: true},
 	{Kind: tutorial.SubmitDialogue, Ref: "npc_qh_01"},
 }
 

@@ -173,9 +173,15 @@ func (s *Scene) RestoreDrops(t zone.Tick, recs []lootplan.GroundDropRecord) {
 		return
 	}
 	for _, r := range recs {
-		if err := s.gnd.table.Restore(s.gnd.fromRecord(r), int64(t.At)); err != nil {
-			s.lootLog(slog.LevelError, "ground drop not restored", slog.Int64("drop_id", r.DropID), slog.Any("error", err))
-		}
+		s.restoreDrop(t, r)
+	}
+}
+
+// restoreDrop puts back one committed live drop (a drop already on the
+// table is left as it is).
+func (s *Scene) restoreDrop(t zone.Tick, r lootplan.GroundDropRecord) {
+	if err := s.gnd.table.Restore(s.gnd.fromRecord(r), int64(t.At)); err != nil {
+		s.lootLog(slog.LevelError, "ground drop not restored", slog.Int64("drop_id", r.DropID), slog.Any("error", err))
 	}
 }
 
@@ -217,6 +223,11 @@ func (s *Scene) DropExpired(t zone.Tick, dropID int64, res lootplan.ExpireResult
 	switch {
 	case err == nil && (res.State == lootplan.StateExpired || res.State == lootplan.StatePicked):
 		_ = s.gnd.table.Close(dropID, res.State, now)
+		if res.ClaimedBy != 0 && s.cfg.Assets != nil {
+			// The tutorial weapon was claimed for its owner (ISS-331): show
+			// the bag or the reward stash it went to.
+			s.cfg.Assets.Refresh(port.CharacterID(res.ClaimedBy), tutorialViews)
+		}
 	case port.CodeOf(err) == pb.ErrorCode_ERROR_CODE_LOOT_NOT_FOUND:
 		_ = s.gnd.table.Close(dropID, lootplan.StateExpired, now)
 	default:
