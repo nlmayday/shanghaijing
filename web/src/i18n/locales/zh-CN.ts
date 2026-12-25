@@ -452,6 +452,13 @@ export const zhCN = {
   "loc.world.map.w02": "黑水泽",
   "loc.world.map.town01": "山海城",
   "loc.world.map.w03": "赤炎山",
+  // 区域传送路线名＝目的地地图名（data/config/npc/transport.yaml）。
+  "loc.npc.route.qh_city": "山海城",
+  "loc.npc.route.qh_bs": "黑水泽",
+  "loc.npc.route.bs_city": "山海城",
+  "loc.npc.route.bs_qh": "青丘外围",
+  "loc.npc.route.city_qh": "青丘外围",
+  "loc.npc.route.city_bs": "黑水泽",
   "loc.world.respawn.respawn_qh": "青丘驿",
   "loc.world.respawn.respawn_bs": "泽畔寨",
   "loc.world.respawn.respawn_sh": "归命阵",
