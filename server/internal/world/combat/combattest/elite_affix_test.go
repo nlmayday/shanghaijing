@@ -263,13 +263,14 @@ type detailView struct {
 		AppliedAt, Interval num.Millis
 	}
 	HP int64
+	At num.Millis // the tick it landed
 }
 
 func (f *fixture) areaHits(id string) []detailView {
 	var out []detailView
-	for _, d := range f.details {
+	for i, d := range f.details {
 		if d.Periodic && d.Dot.StatusID == id {
-			v := detailView{Target: d.Target, HP: d.Applied.HPDamage}
+			v := detailView{Target: d.Target, HP: d.Applied.HPDamage, At: f.hits[i].At}
 			v.Dot.Coefficient, v.Dot.AppliedAt, v.Dot.Interval = d.Dot.Coefficient, d.Dot.AppliedAt, d.Dot.Interval
 			out = append(out, v)
 		}

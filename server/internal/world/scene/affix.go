@@ -1,6 +1,7 @@
 package scene
 
 import (
+	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
 	"github.com/nlmayday/shanghaijing/server/internal/world/affix"
@@ -39,15 +40,28 @@ type affixDefKey struct {
 }
 
 // affixArea spawns the one-tick damage area of modifier m of e's affix
-// at at; the warning lasts m.Delay.
+// at at behind a ground warning of m.Delay (P2-S07d): the tick lands at
+// the warning's lands_at.
 func (s *Scene) affixArea(t zone.Tick, e *entity.Entity, m affix.Modifier, at geom.Pt) {
 	d := s.affixDef(e.Mob.Affix, m)
 	shape := combat.Shape{Kind: combat.ShapeCircle, Origin: at, Radius: int64(m.Radius)}
-	if _, err := s.startArea(t, e, d, nil, areaDamage, AreaSpec{Effect: d.ID, Shape: shape}, nil, 0); err != nil {
+	warn := &GroundWarning{Reason: warningReason(m.Kind), Lead: m.Delay, Cue: m.Telegraph}
+	if _, err := s.startArea(t, e, d, nil, areaDamage, AreaSpec{Effect: d.ID, Shape: shape, Warning: warn}, nil, 0); err != nil {
 		s.fight.errs++
 		return
 	}
 	s.fight.zones[len(s.fight.zones)-1].limit = max(m.MaxTargets, 0)
+}
+
+// warningReason is the ground warning reason of an area modifier kind.
+func warningReason(k affix.Kind) pb.GroundWarningReason {
+	switch k {
+	case affix.NthBasicHit:
+		return pb.GroundWarningReason_GROUND_WARNING_REASON_AFFIX_ECHO
+	case affix.OnDeathArea:
+		return pb.GroundWarningReason_GROUND_WARNING_REASON_AFFIX_RIFT
+	}
+	return pb.GroundWarningReason_GROUND_WARNING_REASON_MECHANIC
 }
 
 // affixDef is the synthesised damage row of modifier m of affix a, made

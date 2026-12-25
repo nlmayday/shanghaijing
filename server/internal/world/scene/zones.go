@@ -78,12 +78,14 @@ type groundZone struct {
 // AreaSpec is one ground area to spawn (Scene.SpawnArea): the area's
 // effects row (its kind, duration and interval), an optional row Apply
 // lands on each target inside at every tick, the skill whose max_targets
-// caps each tick (empty: no cap) and the placed shape.
+// caps each tick (empty: no cap), the placed shape and the ground warning
+// a damage area outside a cast needs (warning.go).
 type AreaSpec struct {
-	Effect string
-	Apply  string
-	Skill  api.SkillID
-	Shape  combat.Shape
+	Effect  string
+	Apply   string
+	Skill   api.SkillID
+	Shape   combat.Shape
+	Warning *GroundWarning
 }
 
 // areaKindOf is the kind of area effects row d spawns; false when d is no
@@ -152,9 +154,15 @@ func (s *Scene) spawnArea(t zone.Tick, e *entity.Entity, spec AreaSpec, fr *fram
 	return s.startArea(t, e, d, apply, k, spec, fr, seq)
 }
 
-// startArea locks the owner's panel and adds the area.
+// startArea locks the owner's panel and adds the area; every area goes
+// through here, so a damage area outside a cast without a ground warning
+// is refused here (areaStart) and a warned one warns here.
 func (s *Scene) startArea(t zone.Tick, e *entity.Entity, d, apply *cast.EffectDef, k areaKind, spec AreaSpec,
 	fr *frame, seq uint64) (uint64, error) {
+	from, err := s.areaStart(t, d, k, spec, fr)
+	if err != nil {
+		return 0, err
+	}
 	root, _, marked := s.rootOf(fr)
 	if seq == 0 {
 		seq = 1
@@ -162,7 +170,7 @@ func (s *Scene) startArea(t zone.Tick, e *entity.Entity, d, apply *cast.EffectDe
 	s.fight.zoneSeq++
 	z := groundZone{id: s.fight.zoneSeq, owner: e.ID, kind: e.Kind, skill: spec.Skill, effect: d, apply: apply, area: k,
 		shape: spec.Shape, root: root, seq: seq, marked: marked, limit: s.areaLimit(spec.Skill),
-		dot: combat.NewDot(strconv.FormatUint(uint64(e.ID), 10), d.ID, e.Stats, d.Coef, d.Flat, t.At, d.Duration, d.Interval)}
+		dot: combat.NewDot(strconv.FormatUint(uint64(e.ID), 10), d.ID, e.Stats, d.Coef, d.Flat, from, d.Duration, d.Interval)}
 	if k == areaHeal {
 		p, err := combat.AreaHealPotency(e.Stats, d.Coef, d.Flat)
 		if err != nil {
@@ -171,6 +179,9 @@ func (s *Scene) startArea(t zone.Tick, e *entity.Entity, d, apply *cast.EffectDe
 		z.potency = p
 	}
 	s.fight.zones = append(s.fight.zones, z)
+	if spec.Warning != nil {
+		s.warnGround(t, e, z.id, spec)
+	}
 	s.emitApplied(t, e, e, d.ID, "", d.Duration, 0, 1, marked)
 	return z.id, nil
 }

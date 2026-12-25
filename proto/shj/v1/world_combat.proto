@@ -124,6 +124,39 @@ message CastStarted {
   bool heavy = 14;
 }
 
+// 地面预警的来源（P2-S07d，ISS-332①）。按触发方式分，不按词缀 ID 或技能 ID 分。
+enum GroundWarningReason {
+  GROUND_WARNING_REASON_UNSPECIFIED = 0;
+  // 异种词缀“回响”一类：每第 n 次普攻追加的范围伤害（variant_affixes 修正 NTH_BASIC_EXTRA_HIT）。
+  GROUND_WARNING_REASON_AFFIX_ECHO = 1;
+  // 异种词缀“裂地”一类：死亡后延时的范围伤害（variant_affixes 修正 ON_DEATH_AREA）。
+  GROUND_WARNING_REASON_AFFIX_RIFT = 2;
+  // 首领机制等其他非技能来源（P2-A11 起使用）。
+  GROUND_WARNING_REASON_MECHANIC = 3;
+}
+
+// 服务端 → 客户端（WorldTickUpdate.events）：只读地面预警（P2-S07d，ISS-332①，总指挥 2026-12-25）。
+// 不是一次施法、没有 CastStarted 的伤害区域（异种词缀的追加一击与死亡地裂，以后的首领机制）
+// 生成的那个 tick，发给当时能看见该区域的玩家（玩家位置到 shape.origin 不超过可见范围的离开半径）。
+// 只下发不接收，客户端只画，不能据此提交任何结果。服务端保证：没发预警的非技能伤害区域不会生效，
+// 区域的第一跳伤害不早于 lands_at_unix_ms。
+// 晚进入视野的观察者不补发（这类预警约 1 秒，远小于走进可见范围再走进区域所需的时间）；快照不带。
+// 时刻是服务端 Unix 毫秒的绝对时间戳，客户端按握手的时钟偏差换算，不自己累加时长。表现资源键在 shape.cue_id。
+message GroundWarning {
+  // 预警 ID，本地图内唯一（即该区域的 ID）。
+  uint64 warning_id = 1;
+  // 区域形状，与生效时判定命中的形状完全相同；客户端照原样画。表现资源键在 shape.cue_id
+  // （词缀配置的 telegraph_asset），空则用默认表现。
+  WarningShape shape = 2;
+  // 来源实体（词缀怪；裂地时是已死亡的那只，可能已不在视野里）；没有来源为 0。
+  uint64 source_entity_id = 3;
+  GroundWarningReason reason = 4;
+  // 预警开始与伤害生效的时刻。lands_at_unix_ms − starts_at_unix_ms 等于配置的预警时长
+  // （回响 warning_ms，裂地 delay_ms）。
+  int64 starts_at_unix_ms = 5;
+  int64 lands_at_unix_ms = 6;
+}
+
 // 施法结束方式。
 enum CastOutcome {
   CAST_OUTCOME_UNSPECIFIED = 0;

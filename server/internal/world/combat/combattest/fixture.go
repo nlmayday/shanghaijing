@@ -61,9 +61,11 @@ type fixture struct {
 	details []resolve.Detail
 	events  []Event
 	replies map[port.ConnID]pb.ErrorCode
-	casts   map[api.EntityID]uint32
-	node    build.Node
-	after   []func()
+	// warnings are the ground warnings each connection received (P2-S07d).
+	warnings []warned
+	casts    map[api.EntityID]uint32
+	node     build.Node
+	after    []func()
 	// castKeys are the casters' skills cast so far, in first-cast order.
 	castKeys []castKey
 }
@@ -82,12 +84,25 @@ type straight struct{}
 
 func (straight) Path(_, b geom.Pt, dst []geom.Pt) ([]geom.Pt, error) { return append(dst[:0], b), nil }
 
-// sink keeps the error replies of the fixture's players.
+// sink keeps the error replies and the ground warnings of the fixture's
+// players.
 type sink struct{ f *fixture }
+
+// warned is a ground warning connection Conn received at At.
+type warned struct {
+	At   num.Millis
+	Conn port.ConnID
+	W    *pb.GroundWarning
+}
 
 func (s sink) Send(c port.ConnID, out port.Outbound) error {
 	if e := out.Envelope.GetError(); e != nil {
 		s.f.replies[c] = e.GetCode()
+	}
+	for _, ev := range out.Envelope.GetWorldTickUpdate().GetEvents() {
+		if w := ev.GetGroundWarning(); w != nil {
+			s.f.warnings = append(s.f.warnings, warned{At: s.f.at, Conn: c, W: w})
+		}
 	}
 	return nil
 }

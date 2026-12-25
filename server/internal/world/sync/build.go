@@ -80,6 +80,9 @@ func (st *entState) appearance(s *Syncer) *pb.EntityAppearance {
 			ArtId:              e.Profile.ArtID,
 			NpcId:              e.Profile.NPCID,
 		}
+		if a := e.Mob.Affix; a != nil {
+			st.app.AffixId, st.app.AffixNameKey = a.ID, a.NameKey // P2-S07d, ISS-332⑤
+		}
 		st.app.InSafeZone = s.inSafeZone(e)
 		st.app.Flags = FlagList(FlagBits(e, st.app.InSafeZone))
 		if e.Kind == entity.Player {

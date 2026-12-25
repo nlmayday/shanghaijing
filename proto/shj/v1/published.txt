@@ -369,6 +369,10 @@ E shj.v1.GroundDropRemoveReason 4 GROUND_DROP_REMOVE_REASON_OUT_OF_RANGE
 E shj.v1.GroundDropState 0 GROUND_DROP_STATE_UNSPECIFIED
 E shj.v1.GroundDropState 1 GROUND_DROP_STATE_PROTECTED
 E shj.v1.GroundDropState 2 GROUND_DROP_STATE_PUBLIC
+E shj.v1.GroundWarningReason 0 GROUND_WARNING_REASON_UNSPECIFIED
+E shj.v1.GroundWarningReason 1 GROUND_WARNING_REASON_AFFIX_ECHO
+E shj.v1.GroundWarningReason 2 GROUND_WARNING_REASON_AFFIX_RIFT
+E shj.v1.GroundWarningReason 3 GROUND_WARNING_REASON_MECHANIC
 E shj.v1.HealLimit 0 HEAL_LIMIT_UNSPECIFIED
 E shj.v1.HealLimit 1 HEAL_LIMIT_NONE
 E shj.v1.HealLimit 2 HEAL_LIMIT_MISSING_HP
@@ -1268,6 +1272,8 @@ F shj.v1.EntityAppearance 17 flags repeated shj.v1.EntityFlag -
 F shj.v1.EntityAppearance 18 art_id optional string -
 F shj.v1.EntityAppearance 19 npc_id optional string -
 F shj.v1.EntityAppearance 2 character_id optional string -
+F shj.v1.EntityAppearance 20 affix_id optional string -
+F shj.v1.EntityAppearance 21 affix_name_key optional string -
 F shj.v1.EntityAppearance 3 name optional string -
 F shj.v1.EntityAppearance 4 class_id optional string -
 F shj.v1.EntityAppearance 5 template_id optional string -
@@ -1490,6 +1496,12 @@ F shj.v1.GroundDropOwner 2 entity_id optional uint64 -
 F shj.v1.GroundDropOwner 3 party_id optional string -
 F shj.v1.GroundDropRemoved 1 drop_id optional string -
 F shj.v1.GroundDropRemoved 2 reason optional shj.v1.GroundDropRemoveReason -
+F shj.v1.GroundWarning 1 warning_id optional uint64 -
+F shj.v1.GroundWarning 2 shape optional shj.v1.WarningShape -
+F shj.v1.GroundWarning 3 source_entity_id optional uint64 -
+F shj.v1.GroundWarning 4 reason optional shj.v1.GroundWarningReason -
+F shj.v1.GroundWarning 5 starts_at_unix_ms optional int64 -
+F shj.v1.GroundWarning 6 lands_at_unix_ms optional int64 -
 F shj.v1.HandshakeRequest 1 protocol_version optional uint32 -
 F shj.v1.HandshakeRequest 2 client_build optional string -
 F shj.v1.HandshakeRequest 3 config_hash optional string -
@@ -2419,6 +2431,7 @@ F shj.v1.WorldEvent 25 quest_tracker_update optional shj.v1.QuestTrackerUpdate e
 F shj.v1.WorldEvent 26 tutorial_step_update optional shj.v1.TutorialStepUpdate event
 F shj.v1.WorldEvent 27 entity_flags_changed optional shj.v1.EntityFlagsChanged event
 F shj.v1.WorldEvent 28 skill_damage_sync optional shj.v1.SkillDamageSync event
+F shj.v1.WorldEvent 29 ground_warning optional shj.v1.GroundWarning event
 F shj.v1.WorldEvent 3 damage_dealt optional shj.v1.DamageDealt event
 F shj.v1.WorldEvent 4 effect_applied optional shj.v1.EffectApplied event
 F shj.v1.WorldEvent 5 effect_removed optional shj.v1.EffectRemoved event
@@ -2632,6 +2645,8 @@ T shj.v1.GroundDropOwnerKind world_loot.proto
 T shj.v1.GroundDropRemoveReason world_loot.proto
 T shj.v1.GroundDropRemoved world_loot.proto
 T shj.v1.GroundDropState world_loot.proto
+T shj.v1.GroundWarning world_combat.proto
+T shj.v1.GroundWarningReason world_combat.proto
 T shj.v1.HandshakeRequest common.proto
 T shj.v1.HandshakeResponse common.proto
 T shj.v1.HealDone world_combat.proto

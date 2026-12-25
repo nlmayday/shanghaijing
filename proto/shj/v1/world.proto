@@ -306,6 +306,11 @@ message EntityAppearance {
   // NPC：npc_definition.npc_id（名称与服务按它取配置），其他实体为空（P2-A17）。NPC 的 hp、hp_max 为 0，
   // 不显示血条，不可选为攻击目标。
   string npc_id = 19;
+  // 异种词缀（P2-S07d，ISS-332⑤）：稀有怪出生时抽到的词缀 ID（monster/variant_affixes 行 affix_id）
+  // 与名称文案键（该行 name_key）。没有词缀的怪物、玩家、木桩与 NPC 两项都为空。同屏视觉标签规则设计未写，
+  // 这里只给词缀名。只增字段。
+  string affix_id = 20;
+  string affix_name_key = 21;
 }
 
 // 可见实体的状态位。可同时有多个；客户端按它选表现，判定以服务端为准。
@@ -393,6 +398,8 @@ message WorldEvent {
     EntityFlagsChanged entity_flags_changed = 27;
     // 技能详情的预计伤害范围更新（只发给本人）。
     SkillDamageSync skill_damage_sync = 28;
+    // 非技能伤害区域的只读地面预警（P2-S07d）。
+    GroundWarning ground_warning = 29;
   }
 }
 
