@@ -13,6 +13,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata/schema"
 	"github.com/nlmayday/shanghaijing/server/internal/platform/clock"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/combat/matrix"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
 	"github.com/nlmayday/shanghaijing/server/internal/world/mapdata"
@@ -93,8 +94,9 @@ func TestW02SpawnPools(t *testing.T) {
 		{"heishui_b_normal", []string{"m201", "m203"}},
 		{"heishui_c_normal", []string{"m202", "m203"}},
 	}
-	if len(pools) != len(want) {
-		t.Fatalf("w02 pools %+v, want %d", pools, len(want))
+	// + the region boss m208 last (P2-A11, TestW02RegionBossPool).
+	if len(pools) != len(want)+1 || pools[len(want)].ID != "heishui_region_boss" {
+		t.Fatalf("w02 pools %+v, want %d and the region boss", pools, len(want))
 	}
 	for i, w := range want {
 		p := pools[i]
@@ -123,8 +125,8 @@ func TestW02PoolsFillWithMonstersInTheirBands(t *testing.T) {
 		t.Fatalf("%d placement or build errors", sp.Errors())
 	}
 	for _, p := range pools {
-		if st, _ := sp.Stats(p.ID); st.Alive != 12 {
-			t.Fatalf("pool %s: %d of 12 alive", p.ID, st.Alive)
+		if st, _ := sp.Stats(p.ID); st.Alive != p.AliveLimit { // 12 a band, 1 the region boss (P2-A11)
+			t.Fatalf("pool %s: %d of %d alive", p.ID, st.Alive, p.AliveLimit)
 		}
 	}
 	seen := map[string]bool{}
@@ -158,5 +160,36 @@ func TestW02PoolsFillWithMonstersInTheirBands(t *testing.T) {
 		if !seen[id] {
 			t.Fatalf("no %s spawned on w02", id)
 		}
+	}
+}
+
+// P2-A11 区域妖王 (03_content/10 §5.1): W02's m208 spawns on one of three r1
+// points inside the r14 arena boss_bs (the centre first), one alive, return
+// 14 + 35 m (ISS-337⑤), respawn.region_boss 35–60 min, cap.region_boss 2.
+func TestW02RegionBossPool(t *testing.T) {
+	m, pools, tpl, f := w02Spawn(t)
+	i := slices.IndexFunc(pools, func(p spawn.Pool) bool { return p.ID == "heishui_region_boss" })
+	if i < 0 {
+		t.Fatal("w02 has no heishui_region_boss pool")
+	}
+	p, centre := pools[i], geom.Pt{X: 184_000, Y: 44_000}
+	if !slices.Equal(p.Monsters, []string{"m208"}) || p.AliveLimit != 1 || p.ReturnRadius != 49_000 || p.Budget != 2 ||
+		p.Window.Lo != 2_100_000 || p.Window.Hi != 3_600_000 || len(p.Circles) != 3 || p.Circles[0].Center != centre {
+		t.Fatalf("pool %+v", p)
+	}
+	for _, c := range p.Circles {
+		if c.RadiusMM != 1000 || !geom.InCircle(centre, 13_000, c.Center) || !m.Standable(c.Center) {
+			t.Errorf("point %s %+v: want r1 inside the r14 arena and standable", c.ID, c)
+		}
+	}
+	sp, err := spawn.New(spawn.Config{Pools: []spawn.Pool{p}, Templates: tpl, Space: m, Builder: f,
+		Placement: spawn.Placement{Clearance: 1000, SafeMargin: 18_000, Attempts: 32}, Seed: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ents := entity.NewTable()
+	sp.Step(0, ents)
+	if w := sp.BossWindows(nil); len(w) != 1 || !w[0].Alive || w[0].Template != "m208" || sp.Errors() != 0 {
+		t.Fatalf("windows %+v errors %d", w, sp.Errors())
 	}
 }

@@ -11,6 +11,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/rules/econ"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/item"
 	rloot "github.com/nlmayday/shanghaijing/server/internal/rules/loot"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 )
 
 // ErrConfig: the loot configuration the planner needs is missing or invalid.
@@ -28,6 +29,8 @@ const (
 	// against the table at load.
 	spiritStoneCurrency = "spirit_stone"
 	ttlEquipment        = "EQUIPMENT_AND_SOUL"
+	contributionTable   = "monster/contribution_rules"
+	basisContribution   = "CONTRIBUTION"
 	ttlMaterial         = "MATERIAL"
 )
 
@@ -78,6 +81,16 @@ type Rules struct {
 	// Icons are the templates' icon_asset_id as configured (item and
 	// equipment tables); a template without one is absent.
 	Icons map[string]string
+	// Contributions maps a monster template whose contribution rule has
+	// basis CONTRIBUTION (monster/contribution_rules, 10 §7) to its
+	// weights and threshold; first-hit templates are absent (P2-A11).
+	Contributions map[string]rloot.ContributionParams
+}
+
+// ContributionOf is a monster template's boss contribution rule.
+func (r Rules) ContributionOf(template string) (rloot.ContributionParams, bool) {
+	p, ok := r.Contributions[template]
+	return p, ok
 }
 
 // ProfileOf returns the loot profile of a monster template.
@@ -117,6 +130,9 @@ func RulesFrom(src bind.Source) (Rules, error) {
 		return Rules{}, err
 	}
 	r.Names, r.Categories, r.Icons = templateFacts(src)
+	if r.Contributions, err = contributionsFrom(src, res); err != nil {
+		return Rules{}, err
+	}
 	return r, nil
 }
 
@@ -212,4 +228,49 @@ func currencyExists(src bind.Source, id string) error {
 		}
 	}
 	return fmt.Errorf("%w: currency %s not in %s", ErrConfig, id, currencyTable)
+}
+
+// contributionParts are the weights_bps_ref keys in Parts order.
+var contributionParts = [rloot.PartCount]string{rloot.PartDamage: "damage", rloot.PartHeal: "heal",
+	rloot.PartTank: "tank", rloot.PartMechanic: "mechanic"}
+
+// contributionsFrom binds every monster template whose contribution_rule_id
+// names a CONTRIBUTION row (10 §7 weights and threshold, P2-A11).
+func contributionsFrom(src bind.Source, res bind.Resolver) (map[string]rloot.ContributionParams, error) {
+	rules := map[string]rloot.ContributionParams{}
+	for _, row := range src.ActiveRows(contributionTable) {
+		id, _ := row["id"].(string)
+		if basis, _ := row["basis"].(string); basis != basisContribution {
+			continue
+		}
+		var p rloot.ContributionParams
+		refs, _ := row["weights_bps_ref"].(map[string]any)
+		for k, key := range contributionParts {
+			ref, _ := refs[key].(string)
+			v, err := res.Int(ref)
+			if err != nil {
+				return nil, fmt.Errorf("%w: contribution rule %s weight %s: %v", ErrConfig, id, key, err)
+			}
+			p.Weights[k] = num.BPS(v)
+		}
+		ref, _ := row["min_total_bps_ref"].(string)
+		v, err := res.Int(ref)
+		if err != nil {
+			return nil, fmt.Errorf("%w: contribution rule %s threshold: %v", ErrConfig, id, err)
+		}
+		p.MinTotal = num.BPS(v)
+		if err := p.Validate(); err != nil {
+			return nil, fmt.Errorf("%w: contribution rule %s: %v", ErrConfig, id, err)
+		}
+		rules[id] = p
+	}
+	out := map[string]rloot.ContributionParams{}
+	for _, row := range src.ActiveRows(monstersTable) {
+		id, _ := row["id"].(string)
+		rid, _ := row["contribution_rule_id"].(string)
+		if p, ok := rules[rid]; ok && id != "" {
+			out[id] = p
+		}
+	}
+	return out, nil
 }

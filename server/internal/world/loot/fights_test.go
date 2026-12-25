@@ -61,9 +61,9 @@ func TestOwnershipReleasedAfterWindow(t *testing.T) {
 func TestOwnerHealAndTankRefresh(t *testing.T) {
 	f := NewFights()
 	f.Damaged(7, 100, 0, 30, 0, release)
-	f.Healed(100, 10000)
+	f.Healed(100, 100, 5, 10000)
 	f.Tanked(7, 100, 15, 20000)
-	f.Healed(200, 31000) // not the owner
+	f.Healed(200, 100, 5, 31000) // not the owner
 	if got := f.Owner(7, 31999, release); got != owner(100) {
 		t.Fatalf("owner after heal and tank refresh: %+v", got)
 	}
@@ -71,7 +71,7 @@ func TestOwnerHealAndTankRefresh(t *testing.T) {
 		t.Fatalf("a non-owner's heal refreshed: %+v", got)
 	}
 	// A heal after the release does not bring the ownership back.
-	f.Healed(100, 33000)
+	f.Healed(100, 100, 5, 33000)
 	if got := f.Owner(7, 33000, release); got != noOwner {
 		t.Fatalf("heal after release restored ownership: %+v", got)
 	}

@@ -135,19 +135,25 @@ func validPhases(p [MaxPhaseThresholds]num.BPS) bool {
 
 // phase updates and returns the monster's boss phase: one plus the
 // thresholds its HP is at or below, never lower than before this fight.
-func (b *Brain) phase(e *entity.Entity) uint8 {
-	p := uint8(1)
-	if hpMax, _ := e.Stats.Get(attr.StatHPMax); hpMax > 0 {
-		for _, t := range b.rules.Phases {
-			if t == 0 {
-				break
-			}
-			if e.Combat.HP*bpsOne <= int64(t)*hpMax {
-				p++
-			}
+// Every phase entered is reported to the host once, in order (10 §5:
+// each threshold once, healing back up does not repeat it).
+func (b *Brain) phase(h Host, e *entity.Entity) uint8 {
+	p, count := uint8(1), uint8(1)
+	hpMax, _ := e.Stats.Get(attr.StatHPMax)
+	for _, t := range b.rules.Phases {
+		if t == 0 {
+			break
+		}
+		count++
+		if hpMax > 0 && e.Combat.HP*bpsOne <= int64(t)*hpMax {
+			p++
 		}
 	}
+	prev := max(e.Mob.Phase, 1)
 	e.Mob.Phase = max(e.Mob.Phase, p)
+	for q := prev + 1; q <= e.Mob.Phase; q++ {
+		h.PhaseEntered(e, q, count, b.rules.Phases[q-2])
+	}
 	return e.Mob.Phase
 }
 
@@ -164,7 +170,7 @@ func offCooldown(e *entity.Entity, id string, now num.Millis) bool {
 // skill without an area) say nothing about where to stand and are left
 // out; false when no skill of the phase has a reach (review M4).
 func (b *Brain) skillRange(h Host, e *entity.Entity, at geom.Pt, now num.Millis) (num.Millimetres, bool) {
-	phase := b.phase(e)
+	phase := b.phase(h, e)
 	var near, far SkillInfo
 	haveNear, haveFar, farReady := false, false, false
 	for _, id := range e.Mob.Skills {
@@ -212,7 +218,7 @@ func (b *Brain) castBest(h Host, e, tgt *entity.Entity, now num.Millis) bool {
 	if now < e.BasicReady || e.Action != entity.ActionFree {
 		return false
 	}
-	phase := b.phase(e)
+	phase := b.phase(h, e)
 	var tried uint64
 	for range min(len(e.Mob.Skills), maxPickSkills) {
 		i, ok := b.pickSkill(h, e, tgt.Move.Pos(), phase, tried, now)

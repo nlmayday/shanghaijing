@@ -303,6 +303,9 @@ type Scene struct {
 	// character's mark never changes, so entries are kept; they are only
 	// test characters that visited this instance.
 	leftTest map[port.CharacterID]struct{}
+	// boss is the region boss state: contribution hints, phantoms and the
+	// public spawn windows (P2-A11; boss.go).
+	boss bossState
 }
 
 var _ zone.Stepper = (*Scene)(nil)
@@ -327,6 +330,7 @@ func New(terrain move.Terrain, cfg Config) (*Scene, error) {
 		sc := cfg.Sync
 		sc.Downlink = cfg.Downlink
 		sc.SafeZone = s.InSafeZone
+		sc.RegionBossWindows = s.bossWindowSnapshot
 		if s.gnd != nil {
 			sc.GroundDrops, sc.PickupRangeMM = s.groundSnapshot, uint32(cfg.Ground.PickupRange)
 		}
@@ -583,9 +587,12 @@ func (s *Scene) Phase(t zone.Tick, p zone.Phase) {
 		s.mobs()
 	case zone.PhaseDeath:
 		s.deaths(t)
+		s.phantomsExpire(t)
 		if s.cfg.Spawner != nil {
 			s.cfg.Spawner.Step(t.At, s.ents)
+			s.bossWindows(t)
 		}
+		s.contributionHints(t)
 		s.groundTimers(t)
 	case zone.PhaseSync:
 		s.assetReplies(t)

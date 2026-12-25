@@ -1852,11 +1852,13 @@ rows:
   coefficient_fp: -1000
   change_id: CHG-P2-D04
 # W01 第二阶段：2 个无伤幻影，存续 4 秒（10§5；flat_value 为幻影个数）。不造成伤害（ISS-299②）。
-# 没有处理器：幻影的生成与表现待 A/F 线实现，通用行为跳过本效果。
+# 处理器 phantom_decoys 是内核原语（P2-A11，scene/phantom.go）：施放提交时在施法者自身预警圈边上放 flat_value 个
+# 幻影实体，外观同施法者，不可选中、不出手；duration_ms 到期或妖王死亡、脱战回巢时消失。摆位规则未设计（ISS-337）。
 - id: w01_phantoms
   display_name_key: loc.effect.w01_phantoms.name
   effect_id: w01_phantoms
   effect_kind: TAG
+  handler_id: phantom_decoys
   tick_count_rounding: FLOOR
   snapshot_on_commit: []
   can_crit: false

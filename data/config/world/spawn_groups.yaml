@@ -131,12 +131,16 @@ rows:
   budget_id: SPAWN-NORMAL
   budget: {cap_ref: 'param:WORLD-SPAWN-GROUPS-V1/cap.normal', unit: PER_HOUR_PER_LINE, on_exhausted: DEFER, scale_with_population: false}
 - id: qingqiu_region_boss
+  # P2-A11 区域妖王（03_content/10§5.1“区域妖王”行）：存活 1；三个固定点（含场地中心）每次刷在其中一点；
+  # 回巢“场地外 35 m”读作离出生点 场地半径 14 + 35 = 49 m（ISS-337⑤）。刷新窗 respawn.region_boss 35–60 分钟，
+  # 窗口对全图公开（RegionBossWindow），精确点位只在妖王出现后通过视野下发（09§6 第 5 条）。
   display_name_key: loc.world.spawn.qingqiu_region_boss
   pool_id: qingqiu_region_boss
-  map_id: null
+  map_id: w01
   monster_pool: [m108]
-  points: []
-  alive_limit: null
+  points: [sc_boss_qh_a, sc_boss_qh_b, sc_boss_qh_c]
+  alive_limit: 1
+  return_radius_m: 49
   respawn_window_ref: param:WORLD-SPAWN-GROUPS-V1/respawn.region_boss
   budget_id: SPAWN-REGION-BOSS
   budget: {cap_ref: 'param:WORLD-SPAWN-GROUPS-V1/cap.region_boss', unit: PER_HOUR_PER_LINE, on_exhausted: DEFER, scale_with_population: false}
@@ -201,12 +205,16 @@ rows:
   budget_id: SPAWN-RARE
   budget: {cap_ref: 'param:WORLD-SPAWN-GROUPS-V1/cap.rare', unit: PER_HOUR_PER_LINE, on_exhausted: DEFER, scale_with_population: false}
 - id: heishui_region_boss
+  # P2-A11 区域妖王（03_content/10§5.1“区域妖王”行）：存活 1；三个固定点（含场地中心）每次刷在其中一点；
+  # 回巢“场地外 35 m”读作离出生点 场地半径 14 + 35 = 49 m（ISS-337⑤）。刷新窗 respawn.region_boss 35–60 分钟，
+  # 窗口对全图公开（RegionBossWindow），精确点位只在妖王出现后通过视野下发（09§6 第 5 条）。
   display_name_key: loc.world.spawn.heishui_region_boss
   pool_id: heishui_region_boss
-  map_id: null
+  map_id: w02
   monster_pool: [m208]
-  points: []
-  alive_limit: null
+  points: [sc_boss_bs_a, sc_boss_bs_b, sc_boss_bs_c]
+  alive_limit: 1
+  return_radius_m: 49
   respawn_window_ref: param:WORLD-SPAWN-GROUPS-V1/respawn.region_boss
   budget_id: SPAWN-REGION-BOSS
   budget: {cap_ref: 'param:WORLD-SPAWN-GROUPS-V1/cap.region_boss', unit: PER_HOUR_PER_LINE, on_exhausted: DEFER, scale_with_population: false}

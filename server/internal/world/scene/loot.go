@@ -39,12 +39,19 @@ func (s *Scene) lootOnHit(t zone.Tick, atk, tgt *entity.Entity, hp int64) {
 	}
 }
 
-// lootOnHeal records a player's effective heal: it keeps the ownerships
-// the healer holds (10 §7).
-func (s *Scene) lootOnHeal(t zone.Tick, src *entity.Entity, effective int64) {
-	if s.cfg.Loot != nil && src != nil && src.Kind == entity.Player && effective > 0 {
-		s.cfg.Loot.Fights().Healed(int64(src.Character), int64(t.At))
+// lootOnHeal records a player's effective heal on tgt: it keeps the
+// ownerships the healer holds and counts as healing in every fight a
+// healed player takes part in (10 §7; P2-A11). Overhealing is not
+// effective and counts nothing.
+func (s *Scene) lootOnHeal(t zone.Tick, src, tgt *entity.Entity, effective int64) {
+	if s.cfg.Loot == nil || src == nil || src.Kind != entity.Player || effective <= 0 {
+		return
 	}
+	var target int64
+	if tgt != nil && tgt.Kind == entity.Player {
+		target = int64(tgt.Character)
+	}
+	s.cfg.Loot.Fights().Healed(int64(src.Character), target, effective, int64(t.At))
 }
 
 // GaveUp implements ai.Host: a monster that gives up its fight and walks
@@ -52,8 +59,10 @@ func (s *Scene) lootOnHeal(t zone.Tick, src *entity.Entity, effective int64) {
 // ownership is cleared (10 §7; P2-A10).
 func (s *Scene) GaveUp(e *entity.Entity) {
 	if s.cfg.Loot != nil && e.Kind == entity.Monster {
+		s.contributionReset(e) // P2-A11: the boss contribution is cleared too
 		s.cfg.Loot.Fights().Forget(uint64(e.ID))
 	}
+	s.phantomsGone(e)
 }
 
 // lootOnMechanic records a player's mechanic action on a monster (an
@@ -70,6 +79,7 @@ func (s *Scene) lootDied(t zone.Tick, e *entity.Entity) {
 	if s.cfg.Loot == nil || e.Kind != entity.Monster || s.cfg.TestRange {
 		return
 	}
+	s.contributionFinal(t, e)
 	p := e.Move.Pos()
 	s.cfg.Loot.Died(loot.Corpse{MonsterEntityID: uint64(e.ID), Template: e.Template, MapID: s.cfg.MapID,
 		MapInstance: s.mapInstance(), Region: s.cfg.Region, Node: int(e.Attrs.Anchors().Node),

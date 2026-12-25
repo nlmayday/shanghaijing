@@ -11,7 +11,7 @@ properties:
   status_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
   category:
     enum: [HARD_CC, ROOT, KNOCKBACK, BEHAVIOR_LIMIT, SLOW, ANTI_HEAL, DOT, MARK, SHIELD, SUPER_ARMOR, BUFF_STAT,
-      SCHOOL_RESOURCE, INSTANCE_MECHANIC]
+      SCHOOL_RESOURCE, INSTANCE_MECHANIC, STAT_DEBUFF]
   # 默认叠加规则；05§7.0.1“默认叠加”列没有给机器码，暂用大写机器码。
   stack_rule: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
   dispel_level: {enum: [NONE, NORMAL_CLEANSE, BUFF_DISPEL_ONLY]}

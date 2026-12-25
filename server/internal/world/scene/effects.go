@@ -66,7 +66,7 @@ func isZone(d *cast.EffectDef) bool {
 // timeline binding uses).
 func (s *Scene) onTarget(d *cast.EffectDef) bool {
 	switch {
-	case isZone(d) || d.Kind == kindShield:
+	case isZone(d) || d.Kind == kindShield || d.Handler == cast.HandlerPhantoms:
 		return false
 	case d.Kind == kindDamage:
 		return true
@@ -74,7 +74,8 @@ func (s *Scene) onTarget(d *cast.EffectDef) bool {
 		return d.Handler != ""
 	}
 	sd, _ := s.statusDef(d.Status)
-	return sd.Category == combat.CategoryMark || sd.Category == combat.CategoryDOT || isControl(sd.Category)
+	return sd.Category == combat.CategoryMark || sd.Category == combat.CategoryDOT || sd.Category == combat.CategoryStatDebuff ||
+		isControl(sd.Category)
 }
 
 // handlerOf is the registered handler of an effect, nil for the generic
@@ -93,6 +94,9 @@ func (s *Scene) handlerOf(d *cast.EffectDef) api.EffectHandler {
 // A handler declaring its rows read only (api.ReadOnlyRow) is the skill
 // module's to read: the generic behaviour does not apply its rows.
 func (s *Scene) generic(d *cast.EffectDef) bool {
+	if d.Handler == cast.HandlerPhantoms {
+		return true
+	}
 	if d.Handler != "" {
 		h := s.handlerOf(d)
 		if ro, ok := h.(api.ReadOnlyRow); ok && ro.ReadOnlyRow() {
@@ -176,6 +180,9 @@ func (s *Scene) applyEffect(t zone.Tick, src, tgt *entity.Entity, d *cast.Effect
 	}
 	if d.Handler == cast.HandlerNormalCleanse { // a kernel primitive (cleanse.go)
 		return s.cleanse(t, tgt, d)
+	}
+	if d.Handler == cast.HandlerPhantoms { // a kernel primitive (phantom.go)
+		return s.spawnPhantoms(t, src, d, fr)
 	}
 	if seq == 0 && fr != nil {
 		seq = fr.nextSeq()

@@ -59,7 +59,11 @@ func (b *Brain) decide(h Host, e *entity.Entity, now num.Millis) {
 // Hit implements threat from damage (10 §4: H gains the effective HP
 // damage); a returning monster gathers none.
 func (b *Brain) Hit(h Host, m, src *entity.Entity, hpDamage int64, now num.Millis) {
-	if !thinks(m) || m.Returning() || src.Kind != entity.Player {
+	if !thinks(m) || m.Returning() {
+		return
+	}
+	b.phase(h, m) // the hit may cross a boss phase threshold (10 §5)
+	if src.Kind != entity.Player {
 		return
 	}
 	i := b.enter(h, m, src)

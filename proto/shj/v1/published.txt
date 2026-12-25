@@ -196,6 +196,7 @@ E shj.v1.EntityKind 1 ENTITY_KIND_PLAYER
 E shj.v1.EntityKind 2 ENTITY_KIND_MONSTER
 E shj.v1.EntityKind 3 ENTITY_KIND_DUMMY
 E shj.v1.EntityKind 4 ENTITY_KIND_NPC
+E shj.v1.EntityKind 5 ENTITY_KIND_PHANTOM
 E shj.v1.ErrorCode 0 ERROR_CODE_UNSPECIFIED
 E shj.v1.ErrorCode 1 ERROR_CODE_INVALID_ARGUMENT
 E shj.v1.ErrorCode 10 ERROR_CODE_PROTOCOL_VIOLATION
@@ -567,6 +568,9 @@ E shj.v1.RefundReason 1 REFUND_REASON_DEATH
 E shj.v1.RefundReason 2 REFUND_REASON_LEFT_MAP
 E shj.v1.RefundReason 3 REFUND_REASON_CAMP_UNAVAILABLE
 E shj.v1.RefundReason 4 REFUND_REASON_RELOCATE_FAILED
+E shj.v1.RegionBossState 0 REGION_BOSS_STATE_UNSPECIFIED
+E shj.v1.RegionBossState 1 REGION_BOSS_STATE_ALIVE
+E shj.v1.RegionBossState 2 REGION_BOSS_STATE_RESPAWNING
 E shj.v1.RespawnChoice 0 RESPAWN_CHOICE_UNSPECIFIED
 E shj.v1.RespawnChoice 1 RESPAWN_CHOICE_NEAREST_POINT
 E shj.v1.RestoreBlockReason 0 RESTORE_BLOCK_REASON_UNSPECIFIED
@@ -805,6 +809,8 @@ F shj.v1.BossPhaseChanged 1 entity_id optional uint64 -
 F shj.v1.BossPhaseChanged 2 phase_index optional uint32 -
 F shj.v1.BossPhaseChanged 3 phase_id optional string -
 F shj.v1.BossPhaseChanged 4 name_key optional string -
+F shj.v1.BossPhaseChanged 5 phase_count optional uint32 -
+F shj.v1.BossPhaseChanged 6 hp_threshold_bps optional uint32 -
 F shj.v1.BotAccountResult 1 account_name optional string -
 F shj.v1.BotAccountResult 2 created optional bool -
 F shj.v1.BotAccountSpec 1 account_name optional string -
@@ -1279,6 +1285,7 @@ F shj.v1.EntityAppearance 19 npc_id optional string -
 F shj.v1.EntityAppearance 2 character_id optional string -
 F shj.v1.EntityAppearance 20 affix_id optional string -
 F shj.v1.EntityAppearance 21 affix_name_key optional string -
+F shj.v1.EntityAppearance 22 phantom_source_entity_id optional uint64 -
 F shj.v1.EntityAppearance 3 name optional string -
 F shj.v1.EntityAppearance 4 class_id optional string -
 F shj.v1.EntityAppearance 5 template_id optional string -
@@ -1890,6 +1897,12 @@ F shj.v1.RecoveryEventResult 3 requested optional int64 -
 F shj.v1.RecoveryEventResult 4 applied optional int64 -
 F shj.v1.RecoveryEventResult 5 window_used_after optional int64 -
 F shj.v1.RecoveryEventResult 6 window_remaining_after optional int64 -
+F shj.v1.RegionBossWindow 1 pool_id optional string -
+F shj.v1.RegionBossWindow 2 monster_template_id optional string -
+F shj.v1.RegionBossWindow 3 name_key optional string -
+F shj.v1.RegionBossWindow 4 state optional shj.v1.RegionBossState -
+F shj.v1.RegionBossWindow 5 opens_at_unix_ms optional int64 -
+F shj.v1.RegionBossWindow 6 closes_at_unix_ms optional int64 -
 F shj.v1.RegisterRequest 1 request_id optional string -
 F shj.v1.RegisterRequest 2 account_name optional string -
 F shj.v1.RegisterRequest 3 password optional string -
@@ -2460,6 +2473,7 @@ F shj.v1.WorldEvent 28 skill_damage_sync optional shj.v1.SkillDamageSync event
 F shj.v1.WorldEvent 29 ground_warning optional shj.v1.GroundWarning event
 F shj.v1.WorldEvent 3 damage_dealt optional shj.v1.DamageDealt event
 F shj.v1.WorldEvent 30 self_combat_state optional shj.v1.SelfCombatState event
+F shj.v1.WorldEvent 31 region_boss_window optional shj.v1.RegionBossWindow event
 F shj.v1.WorldEvent 4 effect_applied optional shj.v1.EffectApplied event
 F shj.v1.WorldEvent 5 effect_removed optional shj.v1.EffectRemoved event
 F shj.v1.WorldEvent 6 cooldown_sync optional shj.v1.CooldownSync event
@@ -2470,6 +2484,7 @@ F shj.v1.WorldSnapshot 1 reason optional shj.v1.SnapshotReason -
 F shj.v1.WorldSnapshot 10 pickup_range_mm optional uint32 -
 F shj.v1.WorldSnapshot 11 discovered_region_ids repeated string -
 F shj.v1.WorldSnapshot 12 discovered_map_ids repeated string -
+F shj.v1.WorldSnapshot 13 region_boss_windows repeated shj.v1.RegionBossWindow -
 F shj.v1.WorldSnapshot 2 map_id optional string -
 F shj.v1.WorldSnapshot 3 map_instance_id optional string -
 F shj.v1.WorldSnapshot 4 map_content_hash optional string -
@@ -2808,6 +2823,8 @@ T shj.v1.RecoveryEvent gm_calc_combat.proto
 T shj.v1.RecoveryEventResult gm_calc_combat.proto
 T shj.v1.RecoveryKind gm_calc_combat.proto
 T shj.v1.RefundReason asset_commands.proto
+T shj.v1.RegionBossState world_loot.proto
+T shj.v1.RegionBossWindow world_loot.proto
 T shj.v1.RegisterRequest account.proto
 T shj.v1.RegisterResponse account.proto
 T shj.v1.ReplayRangeRecordRequest world_range.proto

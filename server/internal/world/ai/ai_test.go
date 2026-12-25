@@ -8,6 +8,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 	"github.com/nlmayday/shanghaijing/server/internal/world/ai"
 	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
 	"github.com/nlmayday/shanghaijing/server/internal/world/move"
@@ -20,8 +21,24 @@ func (flat) Size() geom.Pt                    { return geom.Pt{X: 1 << 40, Y: 1 
 func (flat) Standable(geom.Pt) bool           { return true }
 func (flat) SegmentBlocked(_, _ geom.Pt) bool { return false }
 
-// host is a map of entities; casts always start nowhere.
-type host struct{ ents *entity.Table }
+// host is a map of entities; casts always start nowhere. entered, when
+// set, records the boss phases entered.
+type host struct {
+	ents    *entity.Table
+	entered *[]phaseEntry
+}
+
+// phaseEntry is one PhaseEntered call.
+type phaseEntry struct {
+	phase, count uint8
+	threshold    num.BPS
+}
+
+func (h host) PhaseEntered(_ *entity.Entity, phase, count uint8, threshold num.BPS) {
+	if h.entered != nil {
+		*h.entered = append(*h.entered, phaseEntry{phase, count, threshold})
+	}
+}
 
 func (h host) All() []*entity.Entity                      { return h.ents.All() }
 func (h host) Entity(id entity.ID) (*entity.Entity, bool) { return h.ents.Get(id) }

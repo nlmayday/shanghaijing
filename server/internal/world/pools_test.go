@@ -20,8 +20,9 @@ func TestW01PoolsSpawn(t *testing.T) {
 		monsters int
 		dummies  int
 	}{
-		// P2-A10: + the qingqiu rare; ISS-330: + the tutorial fox point (4 m101_tut) everywhere.
-		{"", 8, 46, 2}, {"dev", 8, 46, 2}, {"staging", 6, 42, 0}, {"production", 6, 42, 0},
+		// P2-A10: + the qingqiu rare; ISS-330: + the tutorial fox point (4 m101_tut) everywhere;
+		// P2-A11: + the region boss m108 everywhere.
+		{"", 9, 47, 2}, {"dev", 9, 47, 2}, {"staging", 7, 43, 0}, {"production", 7, 43, 0},
 	}
 	for _, c := range cases {
 		h := newHarness(t, newMemStore(), epoch)

@@ -27,6 +27,7 @@
     {"id": "SUPER_ARMOR", "category": "SUPER_ARMOR", "stack": "REFRESH_SAME_SOURCE", "dispel": "NONE", "end": ["EXPIRE"]},
     {"id": "BUFF_STAT", "category": "BUFF_STAT", "stack": "SAME_SOURCE_REFRESH_ELSE_HIGHEST", "dispel": "BUFF_DISPEL_ONLY", "end": ["EXPIRE", "DISPEL", "SOURCE_LOST"]},
     {"id": "SWORD_QI", "category": "SCHOOL_RESOURCE", "stack": "LAYERS", "max_stacks": 3, "dispel": "NONE", "end": ["EXPIRE", "CONSUMED", "OUT_OF_COMBAT"]},
-    {"id": "BOSS_MECHANIC", "category": "INSTANCE_MECHANIC", "stack": "SCRIPT", "dispel": "NONE", "end": ["MECHANIC_END"]}
+    {"id": "BOSS_MECHANIC", "category": "INSTANCE_MECHANIC", "stack": "SCRIPT", "dispel": "NONE", "end": ["MECHANIC_END"]},
+    {"id": "ATK_DOWN", "category": "STAT_DEBUFF", "stack": "REFRESH_SAME_SOURCE", "dispel": "NORMAL_CLEANSE", "end": ["EXPIRE", "CLEANSE"]}
   ]
 }

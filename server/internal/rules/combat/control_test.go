@@ -237,7 +237,8 @@ func TestUnregisteredStatusRejected(t *testing.T) {
 	}
 }
 
-// P0-A05 completion: each of the 13 categories has a stacking or ending case.
+// P0-A05 completion: each of the 13 categories has a stacking or ending case
+// (and STAT_DEBUFF, ISS-302).
 func TestStatusCategoryRules(t *testing.T) {
 	p := testParams(t)
 	stack := func(cur []ActiveStatus, in ActiveStatus) []ActiveStatus {
@@ -344,6 +345,16 @@ func TestStatusCategoryRules(t *testing.T) {
 	}
 	if out, _ := ClearOnMapChange(p, s); len(out) != 0 {
 		t.Error("status survived a map change")
+	}
+	// STAT_DEBUFF (ISS-302, P2-A11): the same source refreshes, a normal
+	// cleanse removes it.
+	s = stack(nil, ActiveStatus{StatusID: "ATK_DOWN", Source: "boss", ExpiresAt: 3000})
+	s = stack(s, ActiveStatus{StatusID: "ATK_DOWN", Source: "boss", ExpiresAt: 4000})
+	if len(s) != 1 || s[0].ExpiresAt != 4000 {
+		t.Errorf("STAT_DEBUFF refresh: %+v", s)
+	}
+	if out, gone, err := Cleanse(p, s); err != nil || gone.StatusID != "ATK_DOWN" || len(out) != 0 {
+		t.Errorf("STAT_DEBUFF cleanse: %+v %+v %v", out, gone, err)
 	}
 }
 

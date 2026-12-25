@@ -84,6 +84,8 @@ type pool struct {
 	used    int64          // spawns in that hour
 	events  uint64         // RNG_GEN events drawn
 	scale   num.RatioFP    // respawn window scale of a dev tuning; 0 = 1.0 (P1-S07)
+	boss    bool           // a region boss pool: publishes its window (boss.go)
+	diedAt  num.Millis     // when its last monster died (region boss pools)
 }
 
 // Spawner runs the pools of one map.
@@ -92,6 +94,7 @@ type Spawner struct {
 	pools   []*pool
 	started bool
 	errs    uint64
+	bossRev uint64 // moves when a region boss spawns or dies (boss.go)
 }
 
 // New returns a spawner; every pool's monsters must have templates.
@@ -115,7 +118,7 @@ func New(cfg Config) (*Spawner, error) {
 		if _, ok := cfg.Builder.(DummyBuilder); p.Dummies > 0 && !ok {
 			return nil, fmt.Errorf("%w: pool %s has training dummies but the builder cannot build them", ErrConfig, p.ID)
 		}
-		s.pools = append(s.pools, &pool{def: p, ord: uint64(i + 1)})
+		s.pools = append(s.pools, &pool{def: p, ord: uint64(i + 1), boss: isBossPool(p, cfg.Templates)})
 	}
 	return s, nil
 }
@@ -179,6 +182,10 @@ func (s *Spawner) reap(p *pool, now num.Millis, ents *entity.Table) {
 		dead++
 	}
 	p.alive, p.slot = kept, keptSlot
+	if dead > 0 && p.boss {
+		p.diedAt = now
+		s.bossRev++
+	}
 	// A replacement is owed per death while the pool is under its limit
 	// (always, unless a dev tuning lowered the limit, P1-S07).
 	for range min(dead, p.def.AliveLimit-len(p.alive)-len(p.pending)) {
@@ -190,15 +197,7 @@ func (s *Spawner) reap(p *pool, now num.Millis, ents *entity.Table) {
 // tuning's respawn scale (floored).
 func (s *Spawner) window(p *pool) num.Millis {
 	w := p.def.Window
-	d := w.Lo + num.Millis(s.stream(p).Uint64N(uint64(w.Hi-w.Lo)+1))
-	if p.scale <= 0 || p.scale == num.RatioOne {
-		return d
-	}
-	v, err := p.scale.Apply(int64(d), num.Floor)
-	if err != nil {
-		return d
-	}
-	return num.Millis(v)
+	return s.scaled(p, w.Lo+num.Millis(s.stream(p).Uint64N(uint64(w.Hi-w.Lo)+1)))
 }
 
 // stream is the next RNG_GEN stream of p: one generation event per draw
@@ -260,6 +259,9 @@ func (s *Spawner) spawnOne(p *pool, ents *entity.Table) bool {
 		return false
 	}
 	p.alive, p.slot = append(p.alive, added.ID), append(p.slot, point)
+	if p.boss {
+		s.bossRev++
+	}
 	return true
 }
 

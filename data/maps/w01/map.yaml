@@ -170,6 +170,11 @@ spawn_circles:
   - {id: sc_el_qh_1_a, x_m: 118, y_m: 76, radius_m: 1}
   - {id: sc_el_qh_1_b, x_m: 114.5, y_m: 70, radius_m: 1}
   - {id: sc_el_qh_1_c, x_m: 121.5, y_m: 70, radius_m: 1}
+  # P2-A11 区域妖王（03_content/10§5.1“区域妖王”行：存活 1、点位 3 含场地中心；09§6 第 5 条精确点位只在出现后显示）：
+  # 妖王场地 boss_qh（r14）内三个 r1 固定刷怪点，中心一点、中心偏北两侧各一点（离中心约 7 米），每次刷在其中一点。
+  - {id: sc_boss_qh_a, x_m: 184, y_m: 170, radius_m: 1}
+  - {id: sc_boss_qh_b, x_m: 178, y_m: 166, radius_m: 1}
+  - {id: sc_boss_qh_c, x_m: 190, y_m: 166, radius_m: 1}
   # 开发练功点（用户试玩：进图马上能找到怪）：营地北面，圈边离安全区边缘 19 米（≥18 米，ISS-304）、离主环路 14 米以上，
   # 离西崖阻挡约 6.7 米；只在 dev/test 加载（spawn_groups.qingqiu_train_dev）。原坐标 (56, 28)，2026-12-15 挪到 (28, 68)。
   - {id: sp_qh_train, x_m: 28, y_m: 68, radius_m: 3, dev_only: true}
@@ -213,6 +218,7 @@ markers:
   # 启用只表示“这个精英点在用”（README：enabled: false 是本阶段不启用），烘焙对 ELITE 标记不做占地检查。
   - {id: el_qh_1, marker_type: ELITE, x_m: 118, y_m: 72, radius_m: 8, enabled: true}
   - {id: el_qh_2, marker_type: ELITE, x_m: 144, y_m: 172, radius_m: 8, enabled: false}
+  # P2-A11：妖王刷怪点 sc_boss_qh_a/b/c 已开放，场地标记暂不启用：烘焙把 BOSS_ARENA 当占地建筑体，启用后与场地内的刷怪圆冲突（ISS-337⑥）。
   - {id: boss_qh, marker_type: BOSS_ARENA, x_m: 184, y_m: 170, radius_m: 14, enabled: false}
   - {id: cave_qh_moon, marker_type: CAVE_ENTRANCE, x_m: 52, y_m: 176, radius_m: 5, enabled: false}
   - {id: ex_qh_1, marker_type: EXTRACTION, x_m: 48, y_m: 72, radius_m: 5, enabled: false}

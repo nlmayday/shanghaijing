@@ -183,20 +183,21 @@
   - 依据：`02_requirements/10`§4 的 P01 一行、§5 的 W01 与 W02 两行、§7 末两段；`02_requirements/09`§3.3、§6 第 5 条；FR-BOSS-001、FR-BOSS-002
   - 附加（P2-D04 b882c089 交来，总指挥 2026-12-14）：怪物按 `skill_ids` 多技能冷却轮换（现只放第一个）、按 `ai_tags` 的 `boss_phase.N` 切阶段；W01 幻影 `w01_phantoms` 的生成与可见表现；新增属性减益状态分类（如 STAT_DEBUFF，可净化）并把 `atk_down` 从 MARK 迁过去，使 ATK -10% 真正算进属性（ISS-302）；精英与妖王普攻按主数值表另算层级乘区
   - 测试先行：
-    - [ ] 生命到 70% 与 35% 各进入一次新阶段；治疗回升后再次跌破不重复触发；阶段切换不锁血
-    - [ ] W01 三个阶段的技能、W02 三个阶段的技能各自等于配置；幻影不造成伤害
-    - [ ] 贡献：伤害、治疗、承伤、机制四个分项先除以全体合格玩家的分项总量再乘权重；某分项不存在时权重按比例分给其余分项
-    - [ ] 纯尾刀：只打最后一下的角色总贡献低于门槛，不进入稀有共享池
-    - [ ] 无效治疗、对自己召唤物的承伤不计贡献
-    - [ ] 首领不被首刀垄断：两名角色先后参战，贡献都达标时都有资格
-    - [ ] 全员离开追击范围：首领脱战回位并回满生命，贡献清零
-    - [ ] 妖王刷新窗口与候选出生点；精确点位只在出现后才对客户端可见
+    - [x] 生命到 70% 与 35% 各进入一次新阶段；治疗回升后再次跌破不重复触发；阶段切换不锁血
+    - [x] W01 三个阶段的技能、W02 三个阶段的技能各自等于配置；幻影不造成伤害
+    - [x] 贡献：伤害、治疗、承伤、机制四个分项先除以全体合格玩家的分项总量再乘权重；某分项不存在时权重按比例分给其余分项
+    - [x] 纯尾刀：只打最后一下的角色总贡献低于门槛，不进入稀有共享池
+    - [x] 无效治疗、对自己召唤物的承伤不计贡献
+    - [x] 首领不被首刀垄断：两名角色先后参战，贡献都达标时都有资格
+    - [x] 全员离开追击范围：首领脱战回位并回满生命，贡献清零
+    - [x] 妖王刷新窗口与候选出生点；精确点位只在出现后才对客户端可见
   - 实现：
-    - [ ] 阶段框架：按生命阈值切换技能组，数据驱动
-    - [ ] 贡献账：按战斗会话记录每个角色的四个分项
-    - [ ] 死亡时冻结贡献快照，交给 P2-A12
-    - [ ] 阶段切换与归属提示的下行消息
+    - [x] 阶段框架：按生命阈值切换技能组，数据驱动
+    - [x] 贡献账：按战斗会话记录每个角色的四个分项
+    - [x] 死亡时冻结贡献快照，交给 P2-A12
+    - [x] 阶段切换与归属提示的下行消息
   - 完成标准：测试通过；试玩清单“两人打九尾狐王”一步里补刀者看不到稀有共享池奖励
+  - 进度（P2-A11，2026-12-26）：上面各项已做，测试全绿；完成标准里的试玩一步要等 P2-A12b 接上 CONTRIBUTION 归属与稀有共享池再走，所以本任务暂不勾。阶段：AI 按 `boss_phase.enter_hp_bps` 只升不降，每进一阶段经 `ai.Host.PhaseEntered` 通知一次，场景对带阶段技能的怪下发 `BossPhaseChanged`（combattest TestRegionBossPhaseSkills、TestRegionBossPhaseThresholds；ai TestPhaseEnteredOncePerThreshold）。幻影：内核原语 `phantom_decoys`（`scene/phantom.go`），实体种类 PHANTOM（TestW01Phantoms）。STAT_DEBUFF 第 14 分类，`atk_down` 迁入（TestW02PounceAttackDown，ISS-302 结案）。妖王普攻 100% N01、阶层乘区在攻击（1.05 A）里（TestBossBasicAttackUsesRankAttack）。贡献：公式在 `rules/loot` Contributions（四分项各除以合格者总量乘权重，缺项权重按比例分给其余，floor），账本是 `world/loot` 的战斗会话记录，死亡时冻结进 `Engagement.Participants`（ContributionBPS、Qualified），A12b 通过 `Planner.WithAttributors` 注册 `loot.ContributionAttributor` 即可；基准 BenchmarkContributions（30 人）约 1.6 µs/0 分配，BenchmarkContributionLedger30 约 3.5 µs/0 分配。刷新：w01 `sc_boss_qh_a/b/c`、w02 `sc_boss_bs_a/b/c`，存活 1，回巢 49 m；窗口 `RegionBossWindow` 全图公开、不带坐标（TestRegionBossWindowPublic、TestRegionBossPools、TestW02RegionBossPool）。临时做法登记 ISS-337，前端字段见 `P2/C.md` 他方请求 2026-12-26
 
 - [ ] **P2-A12 击杀结算计划：资格、抽取与提交**（M；依赖 P2-A11、P2-S05；提交依赖 P2-B06）
   - 依据：`02_requirements/10`§8、§9、§10、§13.2；`02_requirements/11`§4；`02_requirements/06`§5、§7；`02_requirements/07`§15；`06_data/03`§5 的 `loot.roll.started`、`loot.roll.resolved`；FR-LOOT-001、FR-LOOT-002、FR-BOSS-002、FR-CBT-006

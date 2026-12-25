@@ -376,7 +376,7 @@ func TestD08ManualsAndUnlocks(t *testing.T) {
 	}
 }
 
-// TestD08StatusCapsScenes: 13 status categories; attribute caps cover every
+// TestD08StatusCapsScenes: 13 status categories plus STAT_DEBUFF (ISS-302, P2-A11); attribute caps cover every
 // stat of 02_requirements/05 §10; the four scene rows of §6.4 (and DUEL) have
 // their coefficients and recovery caps.
 func TestD08StatusCapsScenes(t *testing.T) {
@@ -384,8 +384,8 @@ func TestD08StatusCapsScenes(t *testing.T) {
 	for _, s := range table(t, "skill/status") {
 		cats[str(s["category"])] = true
 	}
-	if len(cats) != 13 {
-		t.Errorf("status categories %v, want 13", sortedSet(cats))
+	if len(cats) != 14 {
+		t.Errorf("status categories %v, want 14 (13 of 05 §7.0.1 and STAT_DEBUFF)", sortedSet(cats))
 	}
 	rules := table(t, "combat/combat_rules")[0]
 	capped := map[string]bool{}

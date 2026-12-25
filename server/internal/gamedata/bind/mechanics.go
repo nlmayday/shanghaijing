@@ -316,7 +316,7 @@ func applyNodeEffect(b *mechBuilder, x mechCtx, e effect) error {
 // its holder (05 §7.0.1 BUFF_STAT, ANTI_HEAL, SLOW; DEC-2026-089).
 func isBuffStatus(d combat.StatusDef) bool {
 	switch d.Category {
-	case combat.CategoryBuffStat, combat.CategoryAntiHeal, combat.CategorySlow:
+	case combat.CategoryBuffStat, combat.CategoryAntiHeal, combat.CategorySlow, combat.CategoryStatDebuff:
 		return true
 	}
 	return false
@@ -328,7 +328,7 @@ func isBuffStatus(d combat.StatusDef) bool {
 func statBuff(b *mechBuilder, owner build.SkillID, e effect) timeline.BuffDef {
 	cat := b.statuses[e.Status].Category
 	d := timeline.BuffDef{ID: e.ID, Skill: owner, Status: e.Status, Stat: attr.StatID(e.Stat), Value: e.Flat, Duration: e.Duration,
-		OnTarget: cat == combat.CategoryAntiHeal || cat == combat.CategorySlow, PVPSelfScale: e.PVPSelf}
+		OnTarget: cat == combat.CategoryAntiHeal || cat == combat.CategorySlow || cat == combat.CategoryStatDebuff, PVPSelfScale: e.PVPSelf}
 	return d
 }
 

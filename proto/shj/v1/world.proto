@@ -140,6 +140,9 @@ message WorldSnapshot {
   // discovered_region_ids 就是由它按 region_id 推出的；世界地图节点按地图画时用这个，按区域画时用上一个。
   // 下发时机与整体替换规则同 discovered_region_ids。
   repeated string discovered_map_ids = 12;
+  // 本地图区域妖王的刷新窗口（P2-A11，02_requirements/09 §6 第 5 条“妖王窗口公开，精确点位只在出现后显示”），
+  // 按 pool_id 字典序；本地图没有妖王池为空。之后的变化走 WorldEvent.region_boss_window。只增字段。
+  repeated RegionBossWindow region_boss_windows = 13;
 }
 
 // 客户端 → 服务端：收到 WorldSnapshot 并完成替换后发送（15 §4 重连顺序的“客户端确认”）。
@@ -315,6 +318,8 @@ message EntityAppearance {
   // 这里只给词缀名。只增字段。
   string affix_id = 20;
   string affix_name_key = 21;
+  // 幻影（EntityKind PHANTOM，P2-A11）的来源首领实体 ID；其他实体为 0。来源可能已不在视野里。只增字段。
+  uint64 phantom_source_entity_id = 22;
 }
 
 // 可见实体的状态位。可同时有多个；客户端按它选表现，判定以服务端为准。
@@ -406,6 +411,8 @@ message WorldEvent {
     GroundWarning ground_warning = 29;
     // 本人的战斗状态与脱战时刻（P2-S07f，只发给本人）。
     SelfCombatState self_combat_state = 30;
+    // 区域妖王刷新窗口变化（P2-A11，world_loot.proto RegionBossWindow），广播给本地图全部玩家。
+    RegionBossWindow region_boss_window = 31;
   }
 }
 

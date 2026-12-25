@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/nlmayday/shanghaijing/server/internal/asset/lootplan"
+	rloot "github.com/nlmayday/shanghaijing/server/internal/rules/loot"
 	"github.com/nlmayday/shanghaijing/server/internal/world/port"
 )
 
@@ -83,6 +84,12 @@ func (b *Book) ReleaseOf(template string) int64 {
 	return p.FirstHitReleaseMs
 }
 
+// ContributionOf is a monster template's boss contribution rule (P2-A11);
+// false for first-hit monsters.
+func (b *Book) ContributionOf(template string) (rloot.ContributionParams, bool) {
+	return b.planner.rules.ContributionOf(template)
+}
+
 // Open is the number of plans waiting for their settlement.
 func (b *Book) Open() int { return len(b.open) }
 
@@ -95,6 +102,9 @@ func (b *Book) Died(c Corpse) bool {
 	release := prof.FirstHitReleaseMs
 	own, parts := b.fights.Freeze(c.MonsterEntityID, c.KilledAtUnixMs, release)
 	b.fights.Forget(c.MonsterEntityID)
+	if cp, boss := b.planner.rules.ContributionOf(c.Template); boss {
+		parts = FreezeContribution(cp, parts) // the snapshot P2-A12b reads (contribution.go)
+	}
 	if !ok || b.booked[c.MonsterEntityID] {
 		return false
 	}

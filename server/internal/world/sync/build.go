@@ -79,6 +79,8 @@ func (st *entState) appearance(s *Syncer) *pb.EntityAppearance {
 			Rank:               rankOf(e.Profile.Rank),
 			ArtId:              e.Profile.ArtID,
 			NpcId:              e.Profile.NPCID,
+			// P2-A11: a phantom points at its source boss.
+			PhantomSourceEntityId: uint64(e.PhantomOf),
 		}
 		if a := e.Mob.Affix; a != nil {
 			st.app.AffixId, st.app.AffixNameKey = a.ID, a.NameKey // P2-S07d, ISS-332⑤
@@ -113,6 +115,9 @@ func (s *Syncer) Snapshot(t Tick, e *entity.Entity, reason pb.SnapshotReason) *p
 	snap.DiscoveredMapIds = slices.Clone(e.Skills.Maps)
 	if s.cfg.GroundDrops != nil {
 		snap.GroundDrops = s.cfg.GroundDrops(e)
+	}
+	if s.cfg.RegionBossWindows != nil {
+		snap.RegionBossWindows = s.cfg.RegionBossWindows()
 	}
 	if t.Views == nil {
 		return snap
@@ -186,6 +191,8 @@ func kindOf(k entity.Kind) pb.EntityKind {
 		return pb.EntityKind_ENTITY_KIND_DUMMY
 	case entity.NPC:
 		return pb.EntityKind_ENTITY_KIND_NPC
+	case entity.Phantom:
+		return pb.EntityKind_ENTITY_KIND_PHANTOM
 	}
 	return pb.EntityKind_ENTITY_KIND_UNSPECIFIED
 }

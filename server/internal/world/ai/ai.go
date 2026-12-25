@@ -134,6 +134,10 @@ type Host interface {
 	// GaveUp: e gave up its fight and walks home (10 §4 leash
 	// reset); the fight's first-hit ownership is cleared (10 §7).
 	GaveUp(e *entity.Entity)
+	// PhaseEntered: e's HP fell to a boss phase threshold this fight and
+	// it entered phase (2..count) by crossing threshold (10 §5); called
+	// once per phase, in order, never again before a leash reset.
+	PhaseEntered(e *entity.Entity, phase, count uint8, threshold num.BPS)
 }
 
 // Brain runs the monsters of one map.

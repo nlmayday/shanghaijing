@@ -6,6 +6,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/rules/attr"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/api"
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/cast"
 	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
@@ -125,6 +126,12 @@ func (s *Scene) leaveHazard(t zone.Tick, e *entity.Entity) {
 	e.Hazard = ""
 }
 
+// holderStat: the status categories whose generic STAT row is an
+// attribute source of the holder (SLOW, ANTI_HEAL, STAT_DEBUFF).
+func holderStat(c combat.StatusCategory) bool {
+	return c == combat.CategorySlow || c == combat.CategoryAntiHeal || c == combat.CategoryStatDebuff
+}
+
 // slowSource appends the attribute source of a generic slow instance (a
 // status of category SLOW applied by a STAT effect without a handler): its
 // effect's flat_value on its stat_id, combat layer (DEC-2026-092: a slow
@@ -135,13 +142,17 @@ func (s *Scene) slowSource(x *entity.Effect, dst []attr.Source) []attr.Source {
 		return dst
 	}
 	sd, ok := s.statusDef(x.Status)
-	if !ok || (sd.Category != combat.CategorySlow && sd.Category != combat.CategoryAntiHeal) {
+	if !ok || !holderStat(sd.Category) {
 		return dst
 	}
 	d, ok := s.cfg.Skills.Book().Effect(x.Effect)
 	if !ok || d.Kind != kindStat || d.StatID == "" {
 		return dst
 	}
-	return append(dst, attr.Source{ID: attr.SourceID(fmt.Sprintf("effect:%s@%d", d.ID, x.Source)), Group: attr.Group(x.Status),
-		Stat: attr.StatID(d.StatID), Kind: attr.KindFixed, Layer: attr.LayerCombat, Raw: d.Flat})
+	src := attr.Source{ID: attr.SourceID(fmt.Sprintf("effect:%s@%d", d.ID, x.Source)), Group: attr.Group(x.Status),
+		Stat: attr.StatID(d.StatID), Kind: attr.KindFixed, Layer: attr.LayerCombat, Raw: d.Flat}
+	if d.Coef != 0 { // coefficient_fp is a ratio of the stat (W02 atk_down -10%, ISS-302)
+		src.Kind, src.Raw = attr.KindRatio, int64(d.Coef)*num.BPSScale/num.RatioScale
+	}
+	return append(dst, src)
 }

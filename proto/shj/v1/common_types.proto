@@ -39,6 +39,11 @@ enum EntityKind {
   ENTITY_KIND_DUMMY = 3;
   // 服务 NPC：站立不动、不可攻击、不进仇恨与目标资格，点选打开服务菜单（P2-A17，world_npc.proto）。
   ENTITY_KIND_NPC = 4;
+  // 幻影（P2-A11，02_requirements/10 §5 W01 第二阶段“无伤幻影”）：首领放出的表现用分身，外观同来源首领
+  // （template_id、art_id、rank、hp、hp_max 照抄），EntityAppearance.phantom_source_entity_id 指向来源。
+  // 不造成伤害、不可攻击、不进仇恨与目标资格，存续到期（配置的 duration_ms）或来源死亡、脱战时离开视野
+  // （EntityLeft 原因 DESPAWNED）。客户端怎样区分真身由表现决定，判定以服务端为准。
+  ENTITY_KIND_PHANTOM = 5;
 }
 
 // 实体 ID 的写法：

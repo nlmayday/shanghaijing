@@ -21,9 +21,10 @@ const mdegPerDeg = 1000
 // and the two are enemies. Players attack monsters and dummies, monsters
 // attack players; player against player is never attackable in P1–P3 (the
 // hostility step stays, A 线共同约定), monsters do not attack monsters.
-// Service NPCs are nobody's enemy and attack nobody (P2-A17).
+// Service NPCs and boss phantoms are nobody's enemy and attack nobody
+// (P2-A17, P2-A11).
 func Hostile(a, b *entity.Entity) bool {
-	if a == b || a.ID == b.ID || !b.Alive || a.Kind == entity.NPC || b.Kind == entity.NPC {
+	if a == b || a.ID == b.ID || !b.Alive || inert(a) || inert(b) {
 		return false
 	}
 	switch {
@@ -34,6 +35,9 @@ func Hostile(a, b *entity.Entity) bool {
 	}
 	return false
 }
+
+// inert: an entity that never fights (service NPC, boss phantom).
+func inert(e *entity.Entity) bool { return e.Kind == entity.NPC || e.Kind == entity.Phantom }
 
 // Warning is the warning shape of a cast starting now (CastStarted.warning,
 // P1-A10): kind and sizes from the contract, origin and facing from the

@@ -283,6 +283,11 @@ spawn_circles:
   - {id: sp_bs_c_16, x_m: 147, y_m: 103.34, radius_m: 1}
   - {id: sp_bs_c_17, x_m: 167, y_m: 137.981, radius_m: 1}
   - {id: sp_bs_c_18, x_m: 177, y_m: 86.019, radius_m: 1}
+  # P2-A11 区域妖王（03_content/10§5.1“区域妖王”行：存活 1、点位 3 含场地中心；09§6 第 5 条精确点位只在出现后显示）：
+  # 妖王场地 boss_bs（r14）内三个 r1 固定刷怪点，中心一点、中心偏北两侧各一点（离中心约 7 米），每次刷在其中一点。
+  - {id: sc_boss_bs_a, x_m: 184, y_m: 44, radius_m: 1}
+  - {id: sc_boss_bs_b, x_m: 178, y_m: 40, radius_m: 1}
+  - {id: sc_boss_bs_c, x_m: 190, y_m: 40, radius_m: 1}
 # 路线：白盒控制点之间切角加中间点、轻微蜿蜒（离白盒折线 ≤4.5 米，§1 允许单点 ±5 米）；首尾交汇点不动。
 # 沉船捷径 path_bs_wreck 是捷径不是主环路（PATH）；泽潮水闸控制它的开闭（EV201，未接玩法）。
 routes:
@@ -310,6 +315,7 @@ markers:
   - {id: gate_bs_city, marker_type: GATE, x_m: 98, y_m: 204, radius_m: 5}
   - {id: el_bs_1, marker_type: ELITE, x_m: 76, y_m: 76, radius_m: 8, enabled: false}
   - {id: el_bs_2, marker_type: ELITE, x_m: 164, y_m: 158, radius_m: 8, enabled: false}
+  # P2-A11：妖王刷怪点 sc_boss_bs_a/b/c 已开放，场地标记暂不启用：烘焙把 BOSS_ARENA 当占地建筑体，启用后与场地内的刷怪圆冲突（ISS-337⑥）。
   - {id: boss_bs, marker_type: BOSS_ARENA, x_m: 184, y_m: 44, radius_m: 14, enabled: false}
   - {id: cave_bs_chenze, marker_type: CAVE_ENTRANCE, x_m: 28, y_m: 58, radius_m: 5, enabled: false}
   - {id: cave_bs_xuanshe, marker_type: CAVE_ENTRANCE, x_m: 202, y_m: 158, radius_m: 5, enabled: false}

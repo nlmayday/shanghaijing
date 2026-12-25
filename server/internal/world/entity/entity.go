@@ -34,6 +34,10 @@ const (
 	// NPC is a service NPC (P2-A17): it stands still, is never attacked,
 	// never fights and is no target; players open its services.
 	NPC
+	// Phantom is a boss's harmless decoy (P2-A11, 10 §5 W01): it looks
+	// like its source (PhantomOf), stands still, is never attacked, never
+	// fights and is no target, and leaves when it expires.
+	Phantom
 )
 
 // Action is the entity's action state as far as movement cares
@@ -238,6 +242,9 @@ type Entity struct {
 	// Invincible: GM SetInvincible (P1-D07); hits settle and are logged but
 	// take no HP. Memory only, gone when the entity leaves the map.
 	Invincible bool
+	// PhantomOf is a Phantom's source boss (EntityAppearance
+	// .phantom_source_entity_id); 0 for every other entity.
+	PhantomOf ID
 	// GMDebug is the GM session whose debug commands changed this entity
 	// (spawned it, set attributes, invincibility, unlocks): its settlements
 	// carry the test mark and EndGMSession clears the state

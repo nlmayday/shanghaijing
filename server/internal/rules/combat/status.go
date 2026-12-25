@@ -33,14 +33,22 @@ const (
 	CategoryBuffStat         StatusCategory = "BUFF_STAT"
 	CategorySchoolResource   StatusCategory = "SCHOOL_RESOURCE"
 	CategoryInstanceMechanic StatusCategory = "INSTANCE_MECHANIC"
+	// CategoryStatDebuff is a lowered attribute on the holder (P2-A11,
+	// ISS-302: W02's attack -10%). §7.0.1 has no stat debuff class
+	// (BUFF_STAT only holds buffs, dispelled only by authorisation); the
+	// controller ruled a 14th, cleansable one. Its STAT row is an attribute
+	// source of the holder, like SLOW and ANTI_HEAL.
+	CategoryStatDebuff StatusCategory = "STAT_DEBUFF"
 )
 
-// AllCategories lists the 13 categories in dictionary order.
+// AllCategories lists the 13 categories of §7.0.1 in dictionary order,
+// then STAT_DEBUFF (ISS-302).
 func AllCategories() []StatusCategory {
 	return []StatusCategory{
 		CategoryHardCC, CategoryRoot, CategoryKnockback, CategoryBehaviorLimit,
 		CategorySlow, CategoryAntiHeal, CategoryDOT, CategoryMark, CategoryShield,
 		CategorySuperArmor, CategoryBuffStat, CategorySchoolResource, CategoryInstanceMechanic,
+		CategoryStatDebuff,
 	}
 }
 

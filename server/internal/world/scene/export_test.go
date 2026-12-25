@@ -8,6 +8,12 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/world/zone"
 )
 
+// RecordHealForTest records an effective heal of amount from src on tgt in
+// the kill settlement ledger, as a settled heal does.
+func (s *Scene) RecordHealForTest(src, tgt *entity.Entity, amount int64) {
+	s.lootOnHeal(zone.Tick{}, src, tgt, amount)
+}
+
 // DamageForTest publishes a settled hit of amount HP from src on tgt, as
 // the damage pipeline does after a settlement.
 func (s *Scene) DamageForTest(t zone.Tick, src, tgt *entity.Entity, amount int64) {

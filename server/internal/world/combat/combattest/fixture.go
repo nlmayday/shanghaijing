@@ -14,6 +14,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/realm"
 	"github.com/nlmayday/shanghaijing/server/internal/world/ai"
+	"github.com/nlmayday/shanghaijing/server/internal/world/aoi"
 	"github.com/nlmayday/shanghaijing/server/internal/world/attrs"
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/api"
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/cast"
@@ -32,6 +33,10 @@ const (
 	gmSession = "combattest"
 	// arenaSize is the flat arena's side; every point is standable.
 	arenaSize = 1_000_000_000
+	// aoiGrid is the extent of the fixture's view grid: positions outside
+	// clamp into its edge cells, so it only bounds the grid's size (a grid
+	// over the whole arena would hold a billion cells).
+	aoiGrid = 1_000_000
 	// syncBudget is the downlink budget of the fixture's sink (no cut).
 	syncBudget = 1 << 20
 	// dummyTemplate is the monster template behind a dummy that moves or
@@ -63,9 +68,14 @@ type fixture struct {
 	replies map[port.ConnID]pb.ErrorCode
 	// warnings are the ground warnings each connection received (P2-S07d).
 	warnings []warned
-	casts    map[api.EntityID]uint32
-	node     build.Node
-	after    []func()
+	// phases, entered and left are the boss phase events, the entities
+	// entering view and leaving it that any connection received (P2-A11).
+	phases  []*pb.BossPhaseChanged
+	entered []*pb.EntityAppearance
+	left    []*pb.EntityLeft
+	casts   map[api.EntityID]uint32
+	node    build.Node
+	after   []func()
 	// castKeys are the casters' skills cast so far, in first-cast order.
 	castKeys []castKey
 }
@@ -99,11 +109,17 @@ func (s sink) Send(c port.ConnID, out port.Outbound) error {
 	if e := out.Envelope.GetError(); e != nil {
 		s.f.replies[c] = e.GetCode()
 	}
-	for _, ev := range out.Envelope.GetWorldTickUpdate().GetEvents() {
+	u := out.Envelope.GetWorldTickUpdate()
+	for _, ev := range u.GetEvents() {
 		if w := ev.GetGroundWarning(); w != nil {
 			s.f.warnings = append(s.f.warnings, warned{At: s.f.at, Conn: c, W: w})
 		}
+		if p := ev.GetBossPhaseChanged(); p != nil {
+			s.f.phases = append(s.f.phases, p)
+		}
 	}
+	s.f.entered = append(s.f.entered, u.GetEntered()...)
+	s.f.left = append(s.f.left, u.GetLeft()...)
 	return nil
 }
 func (sink) Disconnect(port.ConnID, pb.ErrorCode, string) {}
@@ -150,6 +166,9 @@ func (f *fixture) newScene(opts Options) (*scene.Scene, error) {
 	sess, attrP := e.session, e.bundle.Attr.Params
 	return scene.New(g, scene.Config{
 		MapID: gmSession, TestRange: true, Downlink: sink{f},
+		// Views as the runtime builds them: public events (BossPhaseChanged)
+		// and entering entities reach the players that see the subject.
+		AOI:  aoi.Config{Enter: int64(e.rt.AOIEnterRadius), Leave: int64(e.rt.AOILeaveRadius), Size: geom.Pt{X: aoiGrid, Y: aoiGrid}},
 		Sync: wsync.Config{MapID: gmSession, Instance: gmSession, TickHz: uint32(e.rt.TickHz), BudgetBytes: syncBudget},
 		Attr: &attrP, Skills: cast.New(f.book, cast.Config{DebugUnlock: true}), Resolver: res, Session: &sess,
 		CombatScene: combat.ScenePVE, AI: brain, Behaviors: opts.Registry,

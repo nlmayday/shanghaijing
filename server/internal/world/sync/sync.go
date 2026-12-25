@@ -48,6 +48,9 @@ type Config struct {
 	// pickup range the snapshot carries (LOOT-GROUND-V1; 0: not sent).
 	GroundDrops   func(*entity.Entity) []*pb.GroundDrop
 	PickupRangeMM uint32
+	// RegionBossWindows lists the map's region boss windows for a snapshot
+	// (P2-A11, 09 §6 item 5); nil: none.
+	RegionBossWindows func() []*pb.RegionBossWindow
 }
 
 // inSafeZone reports whether e stands in a safe zone.

@@ -462,7 +462,7 @@
   },
   {
    "ID": "atk_down",
-   "Category": "MARK",
+   "Category": "STAT_DEBUFF",
    "Stack": "REFRESH_SAME_SOURCE",
    "Dispel": "NORMAL_CLEANSE",
    "EndRules": [

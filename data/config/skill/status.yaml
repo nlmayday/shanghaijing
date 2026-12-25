@@ -279,12 +279,13 @@ rows:
   death_map_change: {on_death: REMOVE, on_map_change: REMOVE}
   super_armor_immune: false
 # 攻击降低（P2-D04，黑水妖王第二阶段扑袭“攻击-10%持续3秒”，10§5）：可驱散减益，同来源再命中刷新时间、不叠层：
-# 总指挥定，待设计复核（ISS-299⑥）。05§7.0.1 的 13 个分类里没有“属性减益”（BUFF_STAT 只收增益、仅授权驱散），
-# 暂归 MARK：它的叠加（同源刷新）、净化（普通净化）与落点（命中目标身上）与裁决一致。正式分类待设计复核（ISS-299）。
+# 总指挥定，待设计复核（ISS-299⑥）。05§7.0.1 的 13 个分类里没有“属性减益”（BUFF_STAT 只收增益、仅授权驱散）；
+# 总指挥 2026-12-14 裁定新增可净化的属性减益分类 STAT_DEBUFF（ISS-302），P2-A11 从 MARK 迁来：落在命中目标身上，
+# 效果行的 STAT 进持有者属性（ATK -10% 真正算进面板），普通净化可移除。
 - id: atk_down
   display_name_key: loc.status.atk_down.name
   status_id: atk_down
-  category: MARK
+  category: STAT_DEBUFF
   stack_rule: REFRESH_SAME_SOURCE
   dispel_level: NORMAL_CLEANSE
   end_rules: [EXPIRE, CLEANSE]

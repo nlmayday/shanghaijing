@@ -262,6 +262,40 @@ func TestRotationBossPhaseGate(t *testing.T) {
 	}
 }
 
+// 10 §5: the host hears each boss phase entered once and in order — one
+// hit from 100% to 30% enters phase 2 then phase 3; healed back up and
+// hurt again it hears nothing; after a leash reset (a new fight) the
+// phases are entered anew.
+func TestPhaseEnteredOncePerThreshold(t *testing.T) {
+	skills := map[build.SkillID]rotSkill{"basic": {info: ai.SkillInfo{Range: 2000, Weight: 1}}}
+	r := testRules
+	r.Phases = [ai.MaxPhaseThresholds]num.BPS{7000, 3500}
+	g := newRotRig(t, r, skills, []build.SkillID{"basic"}, 1500)
+	var got []phaseEntry
+	g.h.entered = &got
+	g.run(1000)
+	g.mob.Combat.HP = 30_000
+	g.br.Hit(g.h, g.mob, g.pl, 70_000, g.now)
+	want := []phaseEntry{{2, 3, 7000}, {3, 3, 3500}}
+	if !slices.Equal(got, want) {
+		t.Fatalf("phases entered %+v, want %+v", got, want)
+	}
+	g.mob.Combat.HP = 100_000
+	g.run(2000)
+	g.mob.Combat.HP = 20_000
+	g.br.Hit(g.h, g.mob, g.pl, 80_000, g.now)
+	g.run(3000)
+	if len(got) != 2 {
+		t.Fatalf("phases re-entered after healing: %+v", got[2:])
+	}
+	g.mob.Mob.Phase = 0 // what a leash reset does (goHome)
+	g.mob.Combat.HP = 69_000
+	g.br.Hit(g.h, g.mob, g.pl, 1, g.now)
+	if len(got) != 3 || got[2].phase != 2 {
+		t.Fatalf("phases after a leash reset %+v", got)
+	}
+}
+
 // Equal priorities are broken by ai_weight with a seeded draw: both skills
 // are cast, and the same run casts the same sequence.
 func TestRotationWeightedTieIsDeterministic(t *testing.T) {

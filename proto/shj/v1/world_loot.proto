@@ -124,17 +124,30 @@ message PickupRequest {
 }
 
 // 服务端 → 客户端（WorldTickUpdate.events）：首领进入新阶段的 tick 广播给可见者（10 §9）。
+//
+// P2-A11 起实际下发：妖王生命降到配置阈值（MONSTER-MONSTER-TEMPLATES-V1 boss_phase.enter_hp_bps，10 §5 的 70%、35%）
+// 及以下的那个 tick 发一次，每个阈值只发一次，治疗回升后再跌破不重发；一次伤害跨过两个阈值时按顺序各发一条。
+// 只有技能带 ai_tags boss_phase.N 的怪物才发。阶段切换不锁血、不停顿，演出由客户端按本事件播放（不超过 1 秒，
+// 10 §5），不影响判定。脱战回位后阶段重置为 1，不发事件（回位见 ENTITY_FLAG_RETURNING）。
 message BossPhaseChanged {
   uint64 entity_id = 1;
-  // 阶段序号（从 1 起）与阶段 ID（配置原值）。
+  // 阶段序号（从 1 起）与阶段 ID（配置原值，即技能 ai_tags 的 boss_phase.N）。
   uint32 phase_index = 2;
   string phase_id = 3;
-  // 阶段提示文案键；没有提示为空。
+  // 阶段提示文案键；没有提示为空（设计未给阶段名，P2-A11 起为空）。
   string name_key = 4;
+  // 阶段总数（阈值个数加 1）与本次跨过的生命阈值（万分比，取自配置）。P2-A11 起，只增字段。
+  uint32 phase_count = 5;
+  uint32 hp_threshold_bps = 6;
 }
 
 // 服务端 → 客户端（WorldTickUpdate.events）：只发给本人。对精英、稀有、首领的归属资格或贡献
 // 档位变化时发送（10 §7–§9 的贡献与归属；不下发别人的贡献）。
+// P2-A11 起只对首领（怪物模板的贡献规则为 CONTRIBUTION）发：首次参战发一次；资格翻转、或占比比上次下发
+// 变化不少于一个门槛（threshold_bps）时再发；首领脱战回位（贡献清零）发一条 eligible=false、占比 0；
+// 首领死亡时按死亡那一刻冻结的贡献再发一条（这就是交给结算的资格快照）。占比是伤害、治疗、承伤、机制
+// 四个分项各自除以全体参与者的分项总量后按权重相加（某分项没人有时权重按比例分给其余分项），
+// 低于门槛不进稀有共享池。owner 对首领恒为 false（首领不被首刀垄断）。
 message ContributionHint {
   uint64 monster_entity_id = 1;
   // 当前是否满足拿奖励的资格。
@@ -144,4 +157,30 @@ message ContributionHint {
   uint32 threshold_bps = 4;
   // 自己当前是否持有归属（首领尾刀、归属转移按 10 §9）。
   bool owner = 5;
+}
+
+// 服务端 → 客户端：区域妖王的刷新窗口（P2-A11；02_requirements/09 §6 第 5 条“妖王窗口公开，精确点位只在出现后
+// 显示”，10 §7 区域妖王 35–60 分钟）。进图快照 WorldSnapshot.region_boss_windows 带全部，之后状态变化
+// （出现、死亡后进入刷新等待）的那个 tick 以 WorldEvent.region_boss_window 广播给本地图全部玩家。
+// 不含任何坐标：妖王出现后才作为实体随可见范围进入视野，精确位置只从那里得到。
+// 时刻是服务端 Unix 毫秒的绝对时间戳，客户端按握手的时钟偏差换算。只下发不接收。
+message RegionBossWindow {
+  // 刷新池 ID（world/spawn_groups 行 id）与怪物模板 ID、名称文案键。
+  string pool_id = 1;
+  string monster_template_id = 2;
+  string name_key = 3;
+  RegionBossState state = 4;
+  // 刷新窗口：最早与最晚出现时刻（死亡时刻加 respawn_window_ref 的上下限）。ALIVE 时两项为 0。
+  // 预算耗尽推迟时 closes_at 随之推后。
+  int64 opens_at_unix_ms = 5;
+  int64 closes_at_unix_ms = 6;
+}
+
+// 区域妖王的刷新状态。
+enum RegionBossState {
+  REGION_BOSS_STATE_UNSPECIFIED = 0;
+  // 已出现（在地图上存活）。
+  REGION_BOSS_STATE_ALIVE = 1;
+  // 已死亡，等待刷新窗口。
+  REGION_BOSS_STATE_RESPAWNING = 2;
 }
