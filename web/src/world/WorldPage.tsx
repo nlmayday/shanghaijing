@@ -1,4 +1,4 @@
-import "../i18n/world-copy";
+import { lateCopyReady } from "../i18n/world-copy";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactElement } from "react";
 import { IDLE_LINK, type HudMapMark, type HudMapShape, type HudView } from "../app/panels/hud/hud-types";
 import { minimapMarksOf } from "../app/panels/map/bake-map-view";
@@ -312,6 +312,9 @@ export default function WorldPage(): ReactElement {
             click: (dropId) => worldLoot?.click(dropId) ?? false,
           },
         });
+        // 游戏内错误码、技能说明等后加载文案要在会话开始前就绪（世界分包预算，总指挥 2026-12-25）。
+        await lateCopyReady();
+        if (cancelled) return;
         const first = await createWorldSession(host, sessionDeps(bake));
         if (cancelled) return first.destroy();
         // 当前画着的会话：换图（watchMapSwitch）时整个换掉，下面的读取都经它，不留旧会话。

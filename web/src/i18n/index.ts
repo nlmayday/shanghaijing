@@ -1,11 +1,12 @@
 import { zhCN, type ZhCN } from "./locales/zh-CN";
 import type { ZhCNGallery } from "./locales/zh-CN-gallery";
 import type { ZhCNWorld } from "./locales/zh-CN-world";
+import type { ZhCNWorldLate } from "./locales/zh-CN-world-late";
 import { createTranslator, type ArgsFor, type CopyIssue, type Translator } from "./translate";
 
 // 首屏拆分（总指挥 2026-12-25）：主文案表只放首屏要用的（白名单见 first-screen.ts）。世界、样张文案表只在这里取类型，
 // 值随各自的分包加载后经 registerCopy 登记进来；登记前查这些键按缺失处理。
-type AllCopy = ZhCN & ZhCNWorld & ZhCNGallery;
+type AllCopy = ZhCN & ZhCNWorld & ZhCNWorldLate & ZhCNGallery;
 export type CopyKey = keyof AllCopy;
 export type { CopyIssue } from "./translate";
 
@@ -40,6 +41,8 @@ export function registerCopy(extra: Readonly<Record<string, string>>): void {
 }
 
 export function t<K extends CopyKey>(key: K, ...args: ArgsFor<AllCopy[K]>): string {
+  // 分包文案表还没登记时按动态键处理：退回键名并上报，不抛错。
+  if (!translator.has(key)) return translator.lookup(key);
   return (translator.t as (key: string, ...rest: readonly unknown[]) => string)(key, ...args);
 }
 

@@ -2,8 +2,9 @@ import { describe, expect, it } from "vitest";
 import { ErrorCode } from "../gen/shj/v1/errors_pb";
 import { zhCN as zhCNMain } from "./locales/zh-CN";
 import { zhCNWorld } from "./locales/zh-CN-world";
+import { zhCNWorldLate } from "./locales/zh-CN-world-late";
 
-const zhCN: Readonly<Record<string, string>> = { ...zhCNMain, ...zhCNWorld };
+const zhCN: Readonly<Record<string, string>> = { ...zhCNMain, ...zhCNWorld, ...zhCNWorldLate };
 import { errorCopyKey } from "./errors";
 
 const allCodes = Object.values(ErrorCode).filter((v): v is ErrorCode => typeof v === "number");

@@ -5,6 +5,7 @@ import { defineConfig } from "vitest/config";
 import { budgetManifest } from "./scripts/budget-plugin.ts";
 import { devPagesFor } from "./scripts/dev-pages.ts";
 import { bakedMaps } from "./scripts/maps-plugin.ts";
+import { stripJsonNotesPlugin } from "./scripts/strip-json-notes.ts";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
 
@@ -25,7 +26,7 @@ function packageVersion(): string {
 // 开发页开关见 scripts/dev-pages.ts：开发机部署构建带，正式发布构建不带。
 export default defineConfig(({ mode }) => ({
   root,
-  plugins: [react(), budgetManifest(root), bakedMaps(root)],
+  plugins: [stripJsonNotesPlugin(), react(), budgetManifest(root), bakedMaps(root)],
   base: "./",
   define: {
     __SHJ_DEV_PAGES__: JSON.stringify(devPagesFor(mode)),

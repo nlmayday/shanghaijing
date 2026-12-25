@@ -16,6 +16,12 @@
       "note": "P1-C15：每个门派的表现分包不超过 60 KB（gzip 后，工程初值，P1 首次实测后复核）；不计入世界模块预算，须排在 world 之前"
     },
     {
+      "id": "world-copy-late",
+      "match": ["src/i18n/world-copy-late.ts"],
+      "limitGzipBytes": 16384,
+      "note": "世界后加载文案表（游戏内错误码、技能说明等，总指挥 2026-12-25 世界分包预算）：进世界后、会话开始前异步加载，不计入世界模块；16 KB 为工程初值"
+    },
+    {
       "id": "world",
       "match": [
         "src/world/"

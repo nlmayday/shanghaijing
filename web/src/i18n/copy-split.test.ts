@@ -6,6 +6,8 @@ import { FIRST_SCREEN_PREFIXES, isFirstScreenKey } from "./locales/first-screen"
 import { zhCN } from "./locales/zh-CN";
 import { zhCNGallery } from "./locales/zh-CN-gallery";
 import { zhCNWorld } from "./locales/zh-CN-world";
+import { zhCNWorldLate } from "./locales/zh-CN-world-late";
+import { lateCopyReady } from "./world-copy";
 
 // 首屏文案表拆分（总指挥 2026-12-25）：首屏只留登录、选角、建角、通用错误码要用的文案；
 // 进游戏以后用的在世界文案表，样张页用的在样张文案表，各随自己的分包加载后登记进同一个 t()。
@@ -45,7 +47,34 @@ describe("世界与样张文案表", () => {
     registerCopy({ "loc.test.split.only": "拆分测试" });
     expect(hasCopy("loc.test.split.only")).toBe(true);
     expect(lookupCopy("loc.test.split.only")).toBe("拆分测试");
-    expect(t("loc.err.skill_on_cooldown")).toBe(zhCNWorld["loc.err.skill_on_cooldown"]);
+    expect(t("loc.err.skill_on_cooldown")).toBe(zhCNWorldLate["loc.err.skill_on_cooldown"]);
     expect(errorCopyKey(ErrorCode.SKILL_ON_COOLDOWN)).toBe("loc.err.skill_on_cooldown");
+  });
+});
+
+// 世界分包预算（总指挥 2026-12-25）：游戏内错误码、技能说明等长文案再拆一层，进世界后、会话开始前异步加载。
+describe("世界后加载文案表", () => {
+  it("不和其他表重复，也不含首屏白名单的键", () => {
+    const others = new Set([...Object.keys(zhCN), ...Object.keys(zhCNWorld), ...Object.keys(zhCNGallery)]);
+    expect(Object.keys(zhCNWorldLate).filter((k) => others.has(k))).toEqual([]);
+    expect(Object.keys(zhCNWorldLate).filter(isFirstScreenKey)).toEqual([]);
+  });
+
+  it("游戏内错误码与技能说明在后加载表里；进世界失败的提示留在世界表里（加载前就可能要显示）", () => {
+    expect(Object.prototype.hasOwnProperty.call(zhCNWorldLate, "loc.err.skill_on_cooldown")).toBe(true);
+    expect(Object.keys(zhCNWorldLate).some((k) => k.startsWith("loc.skill."))).toBe(true);
+    expect(Object.keys(zhCNWorld).some((k) => k.startsWith("loc.ui.world."))).toBe(true);
+    expect(Object.keys(zhCNWorldLate).some((k) => k.startsWith("loc.ui.world."))).toBe(false);
+  });
+
+  it("lateCopyReady 加载并登记后加载表；重复调用是同一个 Promise", async () => {
+    expect(lateCopyReady()).toBe(lateCopyReady());
+    await lateCopyReady();
+    expect(hasCopy("loc.err.skill_on_cooldown")).toBe(true);
+  });
+
+  it("还没登记的键：t 不抛错，退回键名（与 lookupCopy 一样上报）", () => {
+    const untyped = t as unknown as (key: string) => string;
+    expect(untyped("loc.test.never_registered")).toBe("loc.test.never_registered");
   });
 });

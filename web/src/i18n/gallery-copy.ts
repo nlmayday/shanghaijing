@@ -2,5 +2,6 @@
 import { registerCopy } from "./index";
 import { zhCNGallery } from "./locales/zh-CN-gallery";
 import "./world-copy";
+import "./world-copy-late";
 
 registerCopy(zhCNGallery);
