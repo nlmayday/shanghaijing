@@ -57,7 +57,7 @@
     - 配置原已齐全，本任务没有改表：`combat_rules.control_dr`（递减序列、`reset_ms` 8000）、`control_dr.min_effective_ms` 100、`cap.tenacity.*`、`status.knockback{default_distance_m 1.5, same_target_window_ms 2000}`、各状态的 `dr_group`、`interrupt_power`、`super_armor_immune`。
     - 公式：`rules/combat.ApplyControlTo`（原地更新调用方持有的递减状态，组已存在时零分配；`ApplyControl` 改为复制后调它）、`KnockbackGoal`（背离来源，来源与目标重合时按来源朝向）。
     - 递减状态在 `entity.Combat.CC.DR`（`entity.Control`，按组记次数与最后结束时刻、上次击退时刻），比控制实例活得久；`CC.Hard/Root/Silence/Disarm` 每次容器变化时由容器重新推导（`scene.controlLocks`）。
-    - 运行时：`scene/control.go` 的 `applyControl` 接管全部控制状态（技能目标效果、`Context.ApplyEffect`、试验场 `ApplyStatus`），取代原来的 `errControlLater`。打断判定与控制是否生效分开：`interrupt_power>0` 就走 `Scene.Interrupt` 和读条打断，霸体、递减免疫、击退窗口都不挡（ISS-324①）；`Scene.Interrupt` 去掉了 P1 的“霸体不打断”（05§7.0：霸体不自动免疫打断），`TestContextSuperArmor` 的断言随之改。
+    - 运行时：`scene/control.go` 的 `applyControl` 接管全部控制状态（技能目标效果、`Context.ApplyEffect`、试验场 `ApplyStatus`），取代原来的 `errControlLater`。打断判定与控制是否生效分开：`interrupt_power>0` 就走 `Scene.Interrupt` 和读条打断，霸体不挡；递减免疫、击退窗口挡掉的控制不打断（ISS-324① 总指挥 2026-12-25 裁定）；`Scene.Interrupt` 去掉了 P1 的“霸体不打断”（05§7.0：霸体不自动免疫打断），`TestContextSuperArmor` 的断言随之改。
     - 击退走 `combat.Land`（P1 位移校验，撞墙停在墙前最后可站立点），玩家收到 `DISPLACEMENT` 纠正；`Scene.knockback` 留给 P2-A06 的上下文能力调用。
     - 锁定：硬控、定身都让 `Lock()` 为 `Locked`、`MoveLocks` 带 `HARD_CONTROL`（proto 注释已含定身，未改协议）；硬控拒绝一切施放，沉默拒绝技能、缴械拒绝普攻（ISS-324②），定身可以施放。怪物 AI 走同一套 `Lock()` 与 `Submit`。
     - 基准：`BenchmarkApplyControlTo` 约 131 ns/op、0 分配；`BenchmarkControlLanding`（运行时整条，含遥测）约 3.2 µs/op、2 次分配（来自 `combat.effect.applied` 的遥测与事件流，原有路径）。

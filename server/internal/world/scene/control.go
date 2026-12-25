@@ -21,7 +21,8 @@ import (
 //     configured minimum; super armour blocks hard control and knockback;
 //     knockback once per window, outside the DR.
 //  2. The interrupt check runs whether or not the control landed (§7.0:
-//     打断与控制分别结算; super armour and DR immunity do not stop it): a
+//     打断与控制分别结算; super armour does not stop it, DR immunity and
+//     the knockback window do, ISS-324① 总指挥 2026-12-25): a
 //     status with interrupt_power > 0 breaks an interruptible windup
 //     (Scene.Interrupt) and, by its interrupts_channel, a channel.
 //  3. A landed duration control is a container instance with the computed

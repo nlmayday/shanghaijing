@@ -95,7 +95,8 @@ type ControlResult struct {
 // floored to whole ms and raised to MinControl. Hard controls, roots,
 // silences and disarms each use their DR group; the sequence resets DRReset
 // after the group's last control ends. Super armor blocks hard control and
-// knockback (but the interrupt power is still reported). Knockback lands at
+// knockback (but the interrupt power is still reported); DR immunity and
+// the knockback window report no interrupt power (ISS-324①). Knockback lands at
 // most once per KnockbackWindow and never enters DR. The input state is not
 // modified.
 func ApplyControl(p Params, in ControlInput, st ControlState) (ControlResult, ControlState, error) {
@@ -119,7 +120,8 @@ func ApplyControlTo(p Params, in ControlInput, st *ControlState) (ControlResult,
 	}
 	if def.Category == CategoryKnockback {
 		if st.HasKnockback && in.At < st.LastKnockback+def.KnockbackWindow {
-			r.Reason = ReasonKnockbackWindow
+			// ISS-324① (总指挥 2026-12-25): blocked by the window, no interrupt.
+			r.Reason, r.InterruptPower = ReasonKnockbackWindow, 0
 			return r, nil
 		}
 		st.LastKnockback, st.HasKnockback = in.At, true
@@ -136,7 +138,9 @@ func ApplyControlTo(p Params, in ControlInput, st *ControlState) (ControlResult,
 	}
 	r.Step = g.Count
 	if g.Count >= len(p.Control.DRSteps) || p.Control.DRSteps[g.Count] == 0 {
-		r.Immune, r.Reason = true, ReasonDRImmune
+		// ISS-324① (总指挥 2026-12-25): DR immunity stops the interrupt too,
+		// so chained controls cannot lock a target out of casting.
+		r.Immune, r.Reason, r.InterruptPower = true, ReasonDRImmune, 0
 		return r, nil
 	}
 	ten := min(max(int64(in.Tenacity), 0), num.BPSScale)

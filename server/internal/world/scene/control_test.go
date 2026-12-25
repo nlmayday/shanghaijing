@@ -339,3 +339,45 @@ func BenchmarkControlLanding(b *testing.B) {
 		r.apply(b, r.dummy, r.pl, "t_stun")
 	}
 }
+
+// ISS-324① (总指挥 2026-12-25): a control the diminishing returns made
+// immune, or a knockback inside the once-per-window, does not interrupt:
+// immunity exists so a target cannot be locked out by chained controls.
+// (Super armour still lets the interrupt through, §7.0.)
+func TestControlBlockedByDRDoesNotInterrupt(t *testing.T) {
+	r := ccRig(t, flat{})
+	for i := 0; i < 3; i++ {
+		r.apply(t, r.dummy, r.pl, "t_stun")
+		r.untilGone(t, r.pl, "stun")
+	}
+	r.tick(r.submit("qmj_s1", r.dummy.ID))
+	if !r.pl.Cast.Active {
+		t.Fatal("no cast")
+	}
+	r.apply(t, r.dummy, r.pl, "t_stun")
+	if ccOf(r.pl, "stun") != nil {
+		t.Fatal("fourth hard control landed, want immune")
+	}
+	if !r.pl.Cast.Active {
+		t.Fatal("a hard control the diminishing returns made immune interrupted the windup")
+	}
+}
+
+func TestControlKnockbackInWindowDoesNotInterrupt(t *testing.T) {
+	r := ccRig(t, flat{})
+	r.sc.Place(r.dummy, geom.Pt{X: start - 1000, Y: start})
+	r.apply(t, r.dummy, r.pl, "t_knock")
+	p := r.pl.Move.Pos()
+	r.sc.Place(r.dummy, geom.Pt{X: p.X - 1000, Y: p.Y}) // back in reach after the push
+	r.tick(r.submit("qmj_s1", r.dummy.ID))
+	if !r.pl.Cast.Active {
+		t.Fatal("no cast")
+	}
+	r.apply(t, r.dummy, r.pl, "t_knock")
+	if r.pl.Move.Pos() != p {
+		t.Fatal("second knockback within 2 s moved the target")
+	}
+	if !r.pl.Cast.Active {
+		t.Fatal("a knockback inside the 2 s window interrupted the windup")
+	}
+}
