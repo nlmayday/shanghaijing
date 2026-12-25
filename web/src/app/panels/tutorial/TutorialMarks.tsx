@@ -1,5 +1,6 @@
 // 教学高亮：HUD 元素的高亮框、PC 移动提示、世界目标光圈，各带一个箭头。只画，不拦指针（玩家照常点得到下面的 HUD 与世界）。
 import type { ReactElement, ReactNode } from "react";
+import type { HudElement } from "../hud/hud-elements";
 import { tt } from "../../../i18n/tutorial";
 import { cssNumbers } from "../../../ui/css-vars";
 import type { HudRect } from "../hud/hud-layout";
@@ -72,10 +73,15 @@ function Mark({ highlight, project }: { readonly highlight: TutorialHighlight; r
 
 const keyOf = (h: TutorialHighlight): string => (h.kind === "hud" ? `hud:${h.element}` : h.kind === "world" ? `world:${h.markerId}` : "move");
 
-export function TutorialMarks({ highlights, project }: { readonly highlights: readonly TutorialHighlight[]; readonly project: MarkerProjector | undefined }): ReactElement {
+/** HUD 元素当前是否空着（没选中目标、没有掉落）：空着的不画高亮框（总指挥 2026-12-26）。 */
+export type EmptyHud = (element: HudElement) => boolean;
+
+const NEVER_EMPTY: EmptyHud = () => false;
+
+export function TutorialMarks({ highlights, project, emptyHud = NEVER_EMPTY }: { readonly highlights: readonly TutorialHighlight[]; readonly project: MarkerProjector | undefined; readonly emptyHud?: EmptyHud }): ReactElement {
   return (
     <>
-      {highlights.map((h) => (
+      {highlights.filter((h) => h.kind !== "hud" || !emptyHud(h.element)).map((h) => (
         <Mark key={keyOf(h)} highlight={h} project={project} />
       ))}
     </>

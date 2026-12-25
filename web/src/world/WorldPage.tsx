@@ -49,6 +49,7 @@ import npcConfig from "./npc/npc-config.json";
 import { npcMenuOrigin } from "./npc/npc-menu-place";
 import { NO_ASSET_WINDOWS, worldSystemHandlers } from "./asset-windows";
 import { questLiveReader } from "./quest-live";
+import { emptyHudOf } from "./tutorial-empty";
 import { createInteractCommands, type InteractCommands } from "./interact/interact-commands";
 import { nearestInteract, pendingInteractIds } from "./interact/interact-model";
 import { WorldInteract, type InteractSource } from "./interact/WorldInteract";
@@ -195,6 +196,12 @@ export default function WorldPage(): ReactElement {
   const windows = useGameWindows(hud !== null, undefined, settings.keymap.get);
   // HUD 上的键位文字跟着改键走（UI-SET-002）。
   const bindings = useSyncExternalStore(settings.keymap.subscribe, settings.keymap.get);
+  // 教学高亮只框有内容的 HUD 元素（总指挥 2026-12-26）：每次重画时按 HUD 当前的目标与拾取列表判断。
+  const tutorialEmptyHud = useCallback(
+    (element: Parameters<ReturnType<typeof emptyHudOf>>[0]) =>
+      emptyHudOf({ hasTarget: hud?.read().target != null, loot: hud?.loot?.read() ?? null, nowMs: hud?.loot?.now?.() ?? Date.now() })(element),
+    [hud],
+  );
   // 任务交互按钮（P2-S07f）：身边 2 m 内在等交互的点（服务端按 2.5 m 判，留余量）。
   const interactBake = hud?.bake ?? null;
   const interactSource = useMemo<InteractSource | null>(() => {
@@ -556,7 +563,7 @@ export default function WorldPage(): ReactElement {
         </Suspense>
       ) : null}
       {hud && assets !== null && tutorial !== null ? (
-        <WorldTutorial view={tutorialView.view} project={hud.tutorial.project} session={assets.session} commands={tutorial} telemetry={telemetry} onNotice={showNoticeText} />
+        <WorldTutorial view={tutorialView.view} project={hud.tutorial.project} session={assets.session} commands={tutorial} telemetry={telemetry} onNotice={showNoticeText} emptyHud={tutorialEmptyHud} />
       ) : null}
       {hud && interact !== null && interactSource !== null ? <WorldInteract source={interactSource} commands={interact} keys={bindings.interact} onNotice={showNoticeText} /> : null}
       {hud ? <GameWindows state={windows} bake={hud.bake} shape={hud.map} readSelf={readSelf} readDiscovered={readDiscovered} device={settings.device} accountLocal={settings.accountLocal} keymap={settings.keymap} tutorial={tutorial} assets={assets} npc={npcFlow.windows} telemetry={telemetry} /> : null}

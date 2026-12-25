@@ -4,7 +4,7 @@
 import { useEffect, useMemo, useReducer, useRef, useSyncExternalStore, type ReactElement } from "react";
 import type { HudElement } from "../app/panels/hud/hud-elements";
 import { TutorialOverlay } from "../app/panels/tutorial/TutorialOverlay";
-import type { MarkerProjector } from "../app/panels/tutorial/TutorialMarks";
+import type { EmptyHud, MarkerProjector } from "../app/panels/tutorial/TutorialMarks";
 import { currentStep, useHudWhitelist, type TutorialView } from "../app/panels/tutorial/tutorial-model";
 import type { TutorialStepUpdate } from "../gen/shj/v1/world_progress_pb";
 import { lookupCopy } from "../i18n";
@@ -60,9 +60,14 @@ export interface WorldTutorialProps {
   readonly telemetry: UiTelemetry;
   /** 单项跳过被拒时的提示（世界页的短暂提示条）。 */
   readonly onNotice: (text: string) => void;
+  /** 哪些 HUD 元素当前空着：空着的不画高亮框（总指挥 2026-12-26）。 */
+  readonly emptyHud?: EmptyHud;
 }
 
-export function WorldTutorial({ view, project, session, commands, telemetry, onNotice }: WorldTutorialProps): ReactElement | null {
+/** 内容会出现又消失的元素：步骤里框着它们时每帧重看一次，内容一出现就框上。 */
+const MAY_BE_EMPTY: ReadonlySet<HudElement> = new Set<HudElement>(["target", "loot"]);
+
+export function WorldTutorial({ view, project, session, commands, telemetry, onNotice, emptyHud }: WorldTutorialProps): ReactElement | null {
   const step = currentStep(view);
   const spec = useMemo(() => tutorialSkipSpec(step?.flowId ?? ""), [step?.flowId]);
   const skip = useAssetCommand(session, spec);
@@ -73,12 +78,13 @@ export function WorldTutorial({ view, project, session, commands, telemetry, onN
     lastError.current = cmd.lastError;
   }, [cmd.lastError, onNotice]);
   useFlowTelemetry(view, telemetry);
-  useFrameWhile(step?.highlights.some((h) => h.kind === "world") ?? false);
+  useFrameWhile(step?.highlights.some((h) => h.kind === "world" || (emptyHud !== undefined && h.kind === "hud" && MAY_BE_EMPTY.has(h.element))) ?? false);
   if (step === null) return null;
   return (
     <TutorialOverlay
       view={view}
       projectMarker={project}
+      {...(emptyHud !== undefined ? { emptyHud } : {})}
       skipPending={skip.button.state === "pending"}
       {...(skip.button.state === "error" ? { skipError: skip.button.errorText } : {})}
       onFlowProgressed={() => undefined}

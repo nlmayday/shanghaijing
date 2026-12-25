@@ -34,6 +34,18 @@ describe("按服务端下发的步骤显示", () => {
     expect(screen.getAllByTestId("tutorial-arrow").length).toBe(2);
   });
 
+  // 总指挥 2026-12-26：高亮框只框当前有可见内容的元素。目标框没选中目标、拾取列表还没掉落时不画空框，
+  // 内容出现后再框上；没有框时指引靠世界标记和提示文字。
+  it("当前空着的 HUD 元素不画高亮框，内容出现后再框上", () => {
+    const view = ready(step("s2", { highlights: [{ kind: "hud", element: "target" }, { kind: "hud", element: "loot" }, { kind: "hud", element: "skill-basic" }] }));
+    const { rerender, props } = show(view, { emptyHud: (el) => el === "target" || el === "loot" });
+    expect(targets()).toEqual(["hud:skill-basic"]);
+    rerender(<TutorialOverlay {...props} emptyHud={(el) => el === "loot"} />);
+    expect(targets()).toEqual(["hud:target", "hud:skill-basic"]);
+    rerender(<TutorialOverlay {...props} emptyHud={() => false} />);
+    expect(targets()).toEqual(["hud:target", "hud:loot", "hud:skill-basic"]);
+  });
+
   it("第一步：PC 上的移动提示（W A S D、方向键、左键点地）代替手机摇杆，世界标记画出目标光圈", () => {
     show(ready(step("s1")));
     expect(targets()).toEqual(["move", "world:goal"]);

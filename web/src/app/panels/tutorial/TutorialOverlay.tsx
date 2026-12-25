@@ -8,7 +8,7 @@ import { Button } from "../../../ui";
 import { cssNumbers } from "../../../ui/css-vars";
 import { HINT_RECT } from "./tutorial-layout";
 import { TutorialHint } from "./TutorialHint";
-import { TutorialMarks, type MarkerProjector } from "./TutorialMarks";
+import { TutorialMarks, type EmptyHud, type MarkerProjector } from "./TutorialMarks";
 import { currentStep, type FlowEdge, type TutorialView } from "./tutorial-model";
 import "./tutorial.css";
 
@@ -18,6 +18,8 @@ export interface TutorialOverlayProps {
   readonly resolve?: (key: string) => string;
   /** 世界标记（目标光圈）投影到屏幕，由世界层提供；不给时不画光圈。 */
   readonly projectMarker?: MarkerProjector;
+  /** 哪些 HUD 元素当前空着（不画高亮框）；不给时都当有内容。 */
+  readonly emptyHud?: EmptyHud;
   /** 一键跳过已发出、等结果。 */
   readonly skipPending?: boolean;
   /** 一键跳过被服务端拒绝的原因。 */
@@ -55,7 +57,7 @@ function Note({ view, onRetry }: { readonly view: TutorialView; readonly onRetry
   );
 }
 
-export function TutorialOverlay({ view, resolve = tutorialText, projectMarker, skipPending = false, skipError, onFlowProgressed, onSkipForced, onSkipOptional, onRetry }: TutorialOverlayProps): ReactElement {
+export function TutorialOverlay({ view, resolve = tutorialText, projectMarker, emptyHud, skipPending = false, skipError, onFlowProgressed, onSkipForced, onSkipOptional, onRetry }: TutorialOverlayProps): ReactElement {
   const step = currentStep(view);
   useFlowProgress(step?.stepId ?? null, onFlowProgressed);
   const offer = view.phase === "ready" && step?.mode === "forced" ? view.skipOffer : null;
@@ -64,7 +66,7 @@ export function TutorialOverlay({ view, resolve = tutorialText, projectMarker, s
       <Note view={view} onRetry={onRetry} />
       {step !== null ? (
         <>
-          <TutorialMarks highlights={step.highlights} project={projectMarker} />
+          <TutorialMarks highlights={step.highlights} project={projectMarker} {...(emptyHud !== undefined ? { emptyHud } : {})} />
           <div className="hud__slot tutorial-slot" data-anchor={HINT_RECT.anchor} style={hintStyle}>
             <TutorialHint
               step={step}
