@@ -29,17 +29,24 @@ type lootRig struct {
 
 func newLootRig(t *testing.T) *lootRig {
 	t.Helper()
+	return newLootRigWith(t, map[string]string{"m101": "rare"}, loot.NewPlanner)
+}
+
+// newLootRigWith is the loot rig with monsters as the template → loot
+// profile map and planner building the book's planner.
+func newLootRigWith(t *testing.T, monsters map[string]string, planner func(loot.Rules) loot.Planner) *lootRig {
+	t.Helper()
 	bk, b, _ := combatKit(t)
 	rules, err := loot.RulesFrom(formalCombat.snap)
 	if err != nil {
 		t.Fatal(err)
 	}
-	rules.Monsters = map[string]string{"m101": "rare"}
+	rules.Monsters = monsters
 	res, err := resolve.New(resolve.Config{Combat: b.Combat.Params, Attr: b.Attr.Params})
 	if err != nil {
 		t.Fatal(err)
 	}
-	lr := &lootRig{book: loot.NewBook(loot.NewPlanner(rules), id.NewSequence(1000), 5000)}
+	lr := &lootRig{book: loot.NewBook(planner(rules), id.NewSequence(1000), 5000)}
 	rs := testSession
 	cfg := scene.Config{MapID: "w01", Region: "qingqiu", Resolver: res, Session: &rs, Respawn: &death.Rules{Restore: 5000},
 		Skills:        cast.New(bk, cast.Config{}),

@@ -18,9 +18,9 @@ import (
 // (FreezeContribution). The consumer port is the existing Attributor:
 // ContributionAttributor reads that frozen snapshot and returns the
 // CONTRIBUTION Attribution (Eligible = the qualified, ascending; owner
-// NONE). A12b registers it (Planner.WithAttributors) together with the
-// shared pool assembly; until then DefaultAttributors keeps CONTRIBUTION
-// unregistered and a boss death is not planned (ErrNoAttributor).
+// NONE). The game server registers it (Planner.WithAttributors,
+// world/lootbind.go); the shared pool is assembled in shared.go (P2-A12b).
+// DefaultAttributors alone still refuses a boss death (ErrNoAttributor).
 
 // Share is one participant's live contribution, as a hint tells it.
 type Share struct {

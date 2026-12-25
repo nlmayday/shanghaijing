@@ -31,7 +31,7 @@ func NewPlanner(r Rules) Planner {
 	return Planner{rules: r, attributors: DefaultAttributors(), streams: contract.PlatformStreams{}}
 }
 
-// WithAttributors returns a copy using a (A12b registers CONTRIBUTION).
+// WithAttributors returns a copy using a (the game server adds CONTRIBUTION).
 func (p Planner) WithAttributors(a Attributors) Planner {
 	p.attributors = a
 	return p

@@ -37,8 +37,8 @@ func qualifies(o lootplan.Owner, p lootplan.Participant) bool {
 	return false
 }
 
-// DefaultAttributors are the strategies the planner uses: A12a registers
-// FIRST_HIT only (A12b adds CONTRIBUTION).
+// DefaultAttributors are the planner's default strategies: FIRST_HIT only.
+// The game server adds CONTRIBUTION (P2-A12b, world/lootbind.go).
 func DefaultAttributors() Attributors {
 	return Attributors{lootplan.RuleFirstHit: FirstHit{}}
 }

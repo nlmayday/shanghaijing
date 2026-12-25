@@ -17,8 +17,8 @@ import (
 const microPerBPS = 100
 
 // equipmentDrop generates the next equipment request through rules/item
-// and wraps it as the drop of draw seq.
-func (a *assembler) equipmentDrop(seq uint64) (lootplan.Drop, error) {
+// and wraps it as the drop of draw seq, owned by own.
+func (a *assembler) equipmentDrop(seq uint64, own lootplan.Owner) (lootplan.Drop, error) {
 	req := a.res.Equipment[a.equip]
 	req.AptitudeScheme = bind.SchemeNatural // natural drops (07 §5)
 	gen, err := item.Generate(a.p.rules.Item, req, a.p.streams)
@@ -33,7 +33,7 @@ func (a *assembler) equipmentDrop(seq uint64) (lootplan.Drop, error) {
 	if err != nil {
 		return lootplan.Drop{}, err
 	}
-	d := a.drop(a.equip, lootplan.RollEquipment, seq, a.p.rules.GroundTTL.EquipmentMs)
+	d := a.drop(a.equip, lootplan.RollEquipment, seq, a.p.rules.GroundTTL.EquipmentMs, own)
 	tmpl := gen.Instance.TemplateID
 	if tmpl == "" {
 		tmpl = req.Template

@@ -166,10 +166,24 @@ func (b *Book) plan(e Engagement, env Env) error {
 	if err != nil {
 		return err
 	}
-	test := e.FirstHit.CharacterID != 0 && env.TestAccount(e.FirstHit.CharacterID)
-	b.open[p.DeathEvent] = &openPlan{plan: p, test: test}
+	b.open[p.DeathEvent] = &openPlan{plan: p, test: testMarked(p.Attribution, env)}
 	b.due = append(b.due, p.DeathEvent)
 	return nil
+}
+
+// testMarked: the settlement carries the test mark when the owner or any
+// eligible recipient is a test account (P2-B17; a boss shared pool has no
+// owner, its recipients are the eligible).
+func testMarked(a lootplan.Attribution, env Env) bool {
+	if a.Owner.CharacterID != 0 && env.TestAccount(a.Owner.CharacterID) {
+		return true
+	}
+	for _, c := range a.Eligible {
+		if env.TestAccount(c) {
+			return true
+		}
+	}
+	return false
 }
 
 // Settled takes a settlement outcome: err nil is committed, a *port.Error

@@ -8,7 +8,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/asset/lootplan"
 )
 
-// A12a registers FIRST_HIT only; CONTRIBUTION comes with A12b.
+// The defaults register FIRST_HIT only; the game server adds CONTRIBUTION.
 func TestDefaultAttributorsFirstHitOnly(t *testing.T) {
 	a := DefaultAttributors()
 	if at, err := a.For(lootplan.RuleFirstHit); err != nil || at.Rule() != lootplan.RuleFirstHit {
@@ -42,8 +42,8 @@ func TestFirstHitAttribution(t *testing.T) {
 }
 
 // The planner picks the strategy by the profile's ownership: a
-// CONTRIBUTION profile has no strategy until A12b and is refused, never
-// planned as first hit.
+// CONTRIBUTION profile has no default strategy (the game server registers
+// it, P2-A12b) and is refused, never planned as first hit.
 func TestPlannerPicksStrategyByOwnership(t *testing.T) {
 	_, r := repoConfig(t)
 	e := engagement(9, "region_boss", 1)

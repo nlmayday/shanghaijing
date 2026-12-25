@@ -55,5 +55,12 @@ func (r *Runtime) lootBook(ids loot.IDSource) *loot.Book {
 	if r.loot == nil || ids == nil {
 		return nil
 	}
-	return loot.NewBook(loot.NewPlanner(*r.loot), ids, int64(r.handoffWait))
+	return loot.NewBook(lootPlanner(*r.loot), ids, int64(r.handoffWait))
+}
+
+// lootPlanner is the game server's kill settlement planner: the default
+// strategies (FIRST_HIT) plus the boss CONTRIBUTION strategy (P2-A12b;
+// CONTRACT.md §6).
+func lootPlanner(rules loot.Rules) loot.Planner {
+	return loot.NewPlanner(rules).WithAttributors(loot.DefaultAttributors().With(loot.ContributionAttributor{}))
 }

@@ -8,6 +8,7 @@ package loot
 import (
 	"context"
 	"errors"
+	"maps"
 
 	"github.com/nlmayday/shanghaijing/server/internal/asset/lootplan"
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
@@ -56,6 +57,15 @@ func (a Attributors) For(rule lootplan.AttributionRule) (Attributor, error) {
 		return nil, ErrNoAttributor
 	}
 	return at, nil
+}
+
+// With returns a copy of a with at registered for its rule; a itself is
+// not changed (the game server adds CONTRIBUTION to DefaultAttributors).
+func (a Attributors) With(at Attributor) Attributors {
+	out := make(Attributors, len(a)+1)
+	maps.Copy(out, a)
+	out[at.Rule()] = at
+	return out
 }
 
 // Unavailable is the stub B-line implementation used until P2-B06 lands:

@@ -37,6 +37,8 @@
 | 灵石基础值 | 300 000 | 单次 | `SPIRIT_STONE` | 只入钱包，不落地 |
 | 洞天灵粹 | [400 000, 500 000) | 单次 | 无（审计表还没有这一类） | 不出现，`Validate` 拒 |
 
+首领共享池的归属抽取（P2-A12b，ISS-339 临时口径）不占新的审计行，只当随机种子，抽取步骤 `LOOT_RECIPIENT` 记进所属那次抽取的 `roll_path`：第 k 次装备抽取的获得者用 `1000 + k×100 + 8`（`rules/loot.SeqRecipientStep`，排在唯一件选择步骤 7 之后）；合并后的材料堆的获得者用 `200000 + 90000`（`rules/loot.SeqMaterialRecipient`，在材料区间内、远离各次材料抽取）。首攻归属不抽，不用这两个种子。
+
 `lootplan.KindOfSeq` 按上表把序号映射到类型；计划里每个掉落与审计行的序号必须落在自己类型的区间里。
 
 ## 3. 结算计划结构（`lootplan.Plan`）
@@ -77,7 +79,7 @@
 - 归属者种类 `lootplan.OwnerKind`：`NONE`、`CHARACTER`、`PARTY`（队伍 P4 开放，形状现在就有）。与 `kill_settlements`、`ground_drops` 的 `owner_kind` 及协议 `GroundDropOwnerKind` 一一对应（协议的 `ENTITY` 由世界把角色 ID 换成运行时实体 ID 下发）。
 - 归属规则 `lootplan.AttributionRule` 取掉落配置 `loot/loot_profiles.ownership` 的值：`FIRST_HIT`（普通、稀有、精英，10§7 有效首攻与 12 秒释放）、`CONTRIBUTION`（首领，10§7 贡献资格）。
 - 扩展点 `world/loot.Attributor`：输入 `Engagement`（死亡时冻结的首攻归属与参与者分项），输出 `Attribution`；不碰随机流，不影响抽取次数。`Attributors` 按规则查策略，计划生成不按层级或怪物编号写分支。
-- **A12a 只注册 `FIRST_HIT`**。A12b 注册 `CONTRIBUTION`：贡献分项已在 `Participant` 里，共享池在 `Attribution.Eligible` 之间分配（`Grants` 一人一行，`Drops` 的归属可以按人不同），装备抽取次数不随人数复制。新增策略不改 `Plan`、`port` 接口、P2-B06 的事务与 P2-A13 的状态机。
+- **`DefaultAttributors` 只有 `FIRST_HIT`**。游戏服装配（`world/lootbind.go` 的 `lootPlanner`）经 `Planner.WithAttributors(DefaultAttributors().With(ContributionAttributor{}))` 加上 `CONTRIBUTION`（P2-A12b）：读死亡时冻结的贡献快照，归属者 `NONE`，`Eligible` 为达标者（含关键机制标记）。共享池只在 `Eligible` 之间分配（ISS-339 临时口径）：灵石、修为各自等分取整，余数按贡献高低每人加 1（`Grants` 一人一行）；每件地面实例按贡献加权抽一名达标者（种子见 §2），`Drop.Owner` 与该次抽取的 `RecipientCharacterID` 为抽中者，保护期归他；装备、兽魂、材料的抽取次数不随人数复制；没有达标者只记死亡。结算的测试标记取归属者或任一达标者的账号标记。新增策略不改 `Plan`、`port` 接口、P2-B06 的事务与 P2-A13 的状态机。
 
 ## 7. 三条命令的 A/B 分工
 
