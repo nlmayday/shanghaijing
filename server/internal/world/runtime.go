@@ -136,6 +136,8 @@ type Runtime struct {
 	// waystones and the teleport landings by origin map and route (P2-A15).
 	recall    travel.Rules
 	waystones map[port.MapID][]scene.Waystone
+	// interacts are each map's interaction points (P2-S07e).
+	interacts map[port.MapID][]scene.Interact
 	teleports map[port.MapID]map[string]scene.Destination
 	// camps are each run map's recall landing (ISS-274①); recallBlocks
 	// the recall rules' blocked states resolved against the exit block
@@ -345,7 +347,7 @@ func (r *Runtime) newScene(id port.MapID, seed uint64, out sceneOutputs) (*scene
 	}
 	return r.buildScene(sceneSpec{mapID: id, instance: instanceID(id), terrain: mr.in.Map, pather: mr.finder(),
 		hash: mr.in.ContentHash, spawner: sp, npcs: mr.npcs, exits: r.exits[id], hazards: r.hazards,
-		waystones: r.waystones[id], teleports: r.teleports[id], recall: &r.recall, camp: r.camps[id],
+		waystones: r.waystones[id], interacts: r.interacts[id], teleports: r.teleports[id], recall: &r.recall, camp: r.camps[id],
 		recallBlocks: r.recallBlocks, sceneType: mr.in.Map.SceneType(), marker: mapMarker(mr)}, out)
 }
 
@@ -371,6 +373,7 @@ type sceneSpec struct {
 	// (P2-A15); a test range has none (recall refused).
 	recall    *travel.Rules
 	waystones []scene.Waystone
+	interacts []scene.Interact
 	teleports map[string]scene.Destination
 	camp      camp
 	// recallBlocks: the resolved recall blocked states (open maps).
@@ -443,13 +446,13 @@ func (r *Runtime) buildScene(sp sceneSpec, out sceneOutputs) (*scene.Scene, erro
 		SnapshotInterval: r.rt.SnapshotInterval, Snapshots: out.snapshots,
 		Behaviors: out.behaviors, Log: out.log, InputBuffer: r.inputBuffer, Assets: gate, NPCs: sp.npcs, Items: r.items,
 		Exits: slices.Clone(sp.exits), ExitTo: out.exitTo, Hazards: sp.hazards,
-		Recall: sp.recall, RecallBlocks: sp.recallBlocks, RecallTo: out.recallTo, Waystones: slices.Clone(sp.waystones), Discover: out.discover,
+		Recall: sp.recall, RecallBlocks: sp.recallBlocks, RecallTo: out.recallTo, Waystones: slices.Clone(sp.waystones), Discover: out.discover, Interacts: slices.Clone(sp.interacts),
 		Teleports: sp.teleports, ListTeleports: out.listTeleports, ViewShop: out.viewShop, PreviewSale: out.previewSale, RefundTalisman: out.refundTalisman, Camp: sp.camp.at, Town: sp.camp.town, RecallForbidden: sp.camp.forbidden,
 		Gear: &scene.GearConfig{Items: r.bundle.Item.Params, EquipInCombat: sp.testRange || r.equipInCombat[sp.sceneType],
 			Reload: out.reloadGear, Compare: out.compareItem},
 		Growth: &scene.GrowthConfig{Realm: r.bundle.Realm.Params, Base: r.base, Unlocks: r.unlocks,
 			Reload: out.reloadProgress},
-		Quests:    &scene.QuestConfig{Reload: out.reloadQuests},
+		Quests:    &scene.QuestConfig{Reload: out.reloadQuests, Interact: out.interact, Record: out.questFact},
 		Tutorials: tutorialConfig(sp, out),
 	})
 }

@@ -23,6 +23,9 @@ const (
 const (
 	TutorialActionCompare = "ITEM_COMPARE"
 	TutorialActionLock    = "ITEM_LOCK"
+	// TutorialActionHeavyDodge is the elite-warning step's action: a dodged
+	// heavy hit (P2-S07e, ISS-329; tutorial_steps tut_elite_warning_dodge).
+	TutorialActionHeavyDodge = "HEAVY_HIT_DODGED"
 )
 
 // TutorialState is a character's active tutorial as the world shows and

@@ -5,6 +5,7 @@ import (
 
 	"github.com/nlmayday/shanghaijing/server/internal/asset/lootplan"
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
 	"github.com/nlmayday/shanghaijing/server/internal/world/port"
 	wsync "github.com/nlmayday/shanghaijing/server/internal/world/sync"
@@ -25,6 +26,38 @@ type QuestConfig struct {
 	// Reload receives the character whose log needs reading, on the loop
 	// (it must not block); nil reads nothing.
 	Reload func(port.CharacterID)
+	// Interact receives the interactions that passed the loop's checks
+	// (interact.go, P2-S07e), on the loop (it must not block): the world
+	// records the fact outside the loop and answers with Interacted. nil
+	// answers NOT_IMPLEMENTED.
+	Interact func(InteractRequest)
+	// Record receives a world fact a character's objectives wait for that
+	// no command carries (the heavy-hit dodge, P2-S07e), on the loop (it
+	// must not block); nil records nothing.
+	Record func(QuestFact)
+}
+
+// QuestFact is a world fact for the quest objectives handed out of the
+// loop: kind and reference (port.Quest*), the map, the tick time and the
+// root of the cast or event it came from; the world builds the root event
+// ID from them outside the loop.
+type QuestFact struct {
+	Character port.CharacterID
+	Kind      string
+	Ref       string
+	Map       string
+	At        num.Millis
+	Root      uint64
+}
+
+// questFact hands fact f of e out when e's objectives wait for it.
+func (s *Scene) questFact(e *entity.Entity, f QuestFact) {
+	if s.cfg.Quests == nil || s.cfg.Quests.Record == nil || !e.Skills.QuestsLoaded ||
+		!e.Skills.Quests.Watching(f.Kind, f.Ref) {
+		return
+	}
+	f.Character = e.Character
+	s.cfg.Quests.Record(f)
 }
 
 // questOps are the asset commands whose commit changes the log.

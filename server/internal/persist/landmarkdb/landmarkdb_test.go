@@ -11,6 +11,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/persist/accountdb"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/landmarkdb"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/persisttest"
+	"github.com/nlmayday/shanghaijing/server/internal/persist/shopdb"
 	"github.com/nlmayday/shanghaijing/server/internal/platform/clock"
 	"github.com/nlmayday/shanghaijing/server/internal/world/port"
 )
@@ -201,5 +202,41 @@ func TestActivatedReads(t *testing.T) {
 	}
 	if none, err := landmarkdb.Activated(ctx, x.f.Pool, 999); err != nil || len(none) != 0 {
 		t.Errorf("unknown character: %v %v", none, err)
+	}
+}
+
+// P2-S07e (00048): an ordinary landmark's discovery is recorded in the
+// same table, marked waystone = false; it counts for the quest prefill
+// but not for the teleport reads or the pharmacy tier.
+func TestPlainDiscoveryIsNotAWaystone(t *testing.T) {
+	t.Parallel()
+	x := newFixture(t)
+	ctx := context.Background()
+	plain := port.WaystoneActivation{Character: 101, RequestID: "landmark:101:lm_qh_duanwei", LandmarkID: "lm_qh_duanwei",
+		Map: "w02", Plain: true}
+	if res, err := x.store.ActivateWaystone(ctx, plain); err != nil || !res.FirstActivation {
+		t.Fatalf("plain discovery %+v %v", res, err)
+	}
+	if res, err := x.store.ActivateWaystone(ctx, plain); err != nil || !res.FirstActivation || x.rows(t) != 1 {
+		t.Fatalf("resend %+v %v (%d rows)", res, err, x.rows(t))
+	}
+	var way bool
+	if err := x.f.Pool.QueryRow(ctx, `SELECT waystone FROM landmark_discoveries WHERE character_id = 101
+		AND landmark_id = 'lm_qh_duanwei'`).Scan(&way); err != nil || way {
+		t.Fatalf("waystone column %v %v", way, err)
+	}
+	if _, err := x.store.ActivateWaystone(ctx, act(101, "lm_qh_camp")); err != nil {
+		t.Fatal(err)
+	}
+	got, err := landmarkdb.Activated(ctx, x.f.Pool, 101)
+	if err != nil || len(got) != 1 || !got["lm_qh_camp"] {
+		t.Errorf("Activated = %v %v", got, err)
+	}
+	if ok, err := landmarkdb.IsActivated(ctx, x.f.Pool, 101, "lm_qh_duanwei"); err != nil || ok {
+		t.Errorf("IsActivated(plain) = %v %v", ok, err)
+	}
+	maps, err := shopdb.ActivatedMaps(ctx, x.f.Pool, 101)
+	if err != nil || len(maps) != 1 || maps[0] != "w01" {
+		t.Errorf("ActivatedMaps = %v %v", maps, err)
 	}
 }

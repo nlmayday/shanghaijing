@@ -57,12 +57,12 @@ func (m *Machine) commitHits(w World, e *entity.Entity) []entity.ID {
 	for _, p := range m.insideFor(w, e, warn, target, limit) {
 		c.Hits = append(c.Hits, p.ID)
 	}
-	if len(c.Watched) == 0 {
+	if c.NWatched == 0 {
 		return nil
 	}
 	in := m.insideFor(w, e, warn, target, 0)
 	var dodged []entity.ID
-	for _, id := range c.Watched {
+	for _, id := range c.WatchedIDs() {
 		if !slices.ContainsFunc(in, func(p hit.Cand) bool { return p.ID == id }) {
 			if t, ok := w.Entity(id); ok && t.Alive {
 				dodged = append(dodged, id)

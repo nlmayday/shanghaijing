@@ -202,6 +202,9 @@ message QuestObjective {
   Vec2 target_position = 7;
   // 对话选择目标（CHOICE）的对白（ISS-309 B1，P2-B13）：从目标的 dialogue_id 起由服务端展开；其余目标为空。
   DialogueView dialogue = 8;
+  // 目标的系统提示或旁白文案键（objectives.hint_key，P2-S07e，ISS-333⑤；03_content/09 的 S 行、系统 M 行与玩家 M 行），
+  // 没有为空。客户端在目标进行中显示（如 MQ105 的“离开红色预警区”）。
+  string hint_key = 9;
 }
 
 // 一段对白（ISS-309 B1，P2-B13；02_requirements/14 §13、§15 dialogue）：服务端从起始屏沿 next_dialogue_id

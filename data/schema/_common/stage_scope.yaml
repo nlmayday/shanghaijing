@@ -20,7 +20,8 @@ maps:
     # 2026-12-17 ISS-313（总指挥）：西北驿路口加山海城来的落点 qh_arr_sh（不是几何，navmesh_version 不变）；用户批准更新哈希（2026-12-18）。
     # 2026-12-25 P2-A10：稀有巡线 rare_qh_m106 启用（m106 沿它巡游；巡线不是阻挡几何，navmesh_version 不变）。后端按用户授权自行更新哈希。
     # 2026-12-25 P2-D07：主线第一章六个交互点 int_qh_mq102_1–3、int_qh_mq106_1–3（enabled: false，不是几何，navmesh_version 不变）。后端按用户授权自行更新哈希。
-    bake_content_hash: e05c7052654d55ba04c176b64c0a4bf7af6b2d9843c13bde7ae8bb0e3754adbc
+    # 2026-12-25 P2-S07e：六个交互点启用、五个按 ISS-333⑧ 移位，断尾石 lm_qh_duanwei 启用（只改标记，不是几何，navmesh_version 不变）。后端按用户授权自行更新哈希。
+    bake_content_hash: 76eb2e5dfaf146328991e882cf87709379052fb33cf85e4c4ad2d34e866a042b
   # DEC-173（总指挥 2026-12-16）：黑水泽 w02、山海城 town01 白盒；用户 2026-12-16 批准哈希。
   - id: w02
     navmesh_version: 2

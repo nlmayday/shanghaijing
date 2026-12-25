@@ -147,6 +147,12 @@ enum ErrorCode {
   ERROR_CODE_WORLD_IN_COMBAT = 1061;
   // 正在读条（回城、归营符、交互）时不能执行该命令。资产：不变。
   ERROR_CODE_WORLD_CHANNELING = 1062;
+  // 交互点（InteractRequest，P2-S07e）：角色不在交互点的半径内（地图标记 radius_m）。资产：不变。
+  ERROR_CODE_WORLD_INTERACT_OUT_OF_RANGE = 1063;
+  // 交互点本阶段未启用（地图标记 enabled: false）。资产：不变。
+  ERROR_CODE_WORLD_INTERACT_DISABLED = 1064;
+  // 交互条件不满足：角色没有正在进行、等待这个交互点的任务目标（或目标已完成）。资产：不变。
+  ERROR_CODE_WORLD_INTERACT_CONDITION_UNMET = 1065;
 
   // ── 账号与会话（B 线）──
   // 账号或密码不正确；不区分账号不存在还是密码错（P1-B03）。再次验证身份（ReverifyIdentity）密码错也回本码。
@@ -355,6 +361,9 @@ enum ErrorCode {
   // 置顶顺序不合法（P2-B13c）：条数超过 HUD 置顶上限、同一任务出现两次、任务不是本角色进行中的任务，
   // 或任务类型不占任务栏（世界事件）。置顶顺序不变。资产：不变。
   ERROR_CODE_QUEST_PIN_INVALID = 2207;
+  // 角色的境界节点低于任务所需节点（quests.required_node，P2-S07e，ISS-333⑥）；所需节点见
+  // NpcQuestEntry.required_node。资产：不变。
+  ERROR_CODE_QUEST_NODE_INSUFFICIENT = 2208;
   // 修为未达突破所需。资产：不变。
   ERROR_CODE_REALM_CULTIVATION_INSUFFICIENT = 2220;
   // 临时突破入口在当前环境关闭（P2-B09 开关）。资产：不变。

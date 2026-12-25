@@ -2,6 +2,7 @@ package world
 
 import (
 	"context"
+	"fmt"
 	"log/slog"
 
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
@@ -64,18 +65,59 @@ func (s *Service) loadQuests(ctx context.Context, c port.CharacterID) {
 	}
 }
 
+// interact records an accepted interaction (P2-S07e) as an INTERACT fact
+// and answers it on the loop: accepted once committed (also when the
+// point was already counted: the root is per character and point, so a
+// repeat counts nothing), UNAVAILABLE when the record failed (the client
+// may retry).
+func (s *Service) interact(in *instance, q scene.InteractRequest) {
+	ctx, cancel := context.WithTimeout(context.Background(), s.gearWait())
+	defer cancel()
+	ev := port.QuestEvent{Character: q.Character, Kind: port.QuestInteract, Ref: q.Marker, MapID: q.Map,
+		RootEventID: fmt.Sprintf("interact:%d:%s:%s", q.Character, q.Map, q.Marker)}
+	code := pb.ErrorCode_ERROR_CODE_UNSPECIFIED
+	if err := s.recordQuestErr(ctx, ev); err != nil {
+		code = pb.ErrorCode_ERROR_CODE_UNAVAILABLE
+	}
+	if err := in.z.Exec(func(t zone.Tick) { in.sc.Interacted(t, q, code) }); err != nil {
+		s.deps.Log.Warn(ctx, "interact receipt not queued", slog.Int64("character_id", int64(q.Character)),
+			slog.String("error", err.Error()))
+	}
+}
+
+// factEvent is the quest event of a loop fact: its root names the kind,
+// map, tick time, cast root and character (P2-S07e).
+func factEvent(f scene.QuestFact) port.QuestEvent {
+	return port.QuestEvent{Character: f.Character, Kind: f.Kind, Ref: f.Ref, MapID: f.Map,
+		RootEventID: fmt.Sprintf("%s:%s:%d:%d:%d", f.Kind, f.Map, int64(f.At), f.Root, f.Character)}
+}
+
+// recordFact records a loop fact (the heavy-hit dodge) for the quest
+// objectives, outside the loop.
+func (s *Service) recordFact(f scene.QuestFact) {
+	ctx, cancel := context.WithTimeout(context.Background(), s.gearWait())
+	defer cancel()
+	s.recordQuest(ctx, factEvent(f))
+}
+
 // recordQuest counts a world event for the quest objectives outside the
 // loop (called off the loop) and reads the log again when it moved one.
 // A failed record is logged: the event's root makes the next record of
 // the same fact count once.
 func (s *Service) recordQuest(ctx context.Context, ev port.QuestEvent) {
+	_ = s.recordQuestErr(ctx, ev)
+}
+
+// recordQuestErr is recordQuest returning the failure (already logged).
+func (s *Service) recordQuestErr(ctx context.Context, ev port.QuestEvent) error {
 	changed, err := s.quests().RecordQuestEvent(ctx, ev)
 	if err != nil {
 		s.deps.Log.Warn(ctx, "quest event not recorded", slog.Int64("character_id", int64(ev.Character)),
 			slog.String("kind", ev.Kind), slog.String("ref", ev.Ref), slog.String("error", err.Error()))
-		return
+		return err
 	}
 	if changed {
 		s.loadQuests(ctx, ev.Character)
 	}
+	return nil
 }

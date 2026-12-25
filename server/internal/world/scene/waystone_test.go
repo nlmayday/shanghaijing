@@ -83,3 +83,20 @@ func TestWaystoneRetryAfterFailure(t *testing.T) {
 		t.Fatalf("no retry after a failed activation: %+v", *got)
 	}
 }
+
+// P2-S07e (ISS-333②): an ordinary landmark (world/landmarks without
+// is_waystone, its map marker enabled) is discovered the same way: the
+// first walk-in asks once, marked Plain (no teleport activation).
+func TestPlainLandmarkFirstWalkInDiscovers(t *testing.T) {
+	var got []scene.DiscoverRequest
+	r := newRecallRig(t, func(c *scene.Config) {
+		c.Waystones = []scene.Waystone{{ID: "lm_fx_stone", Center: waystoneAt, RadiusMM: 3000, Plain: true}}
+		c.Discover = func(d scene.DiscoverRequest) { got = append(got, d) }
+	})
+	walk(r, 1, 0, 30)
+	walk(r, 2, 0, 40)
+	walk(r, 3, 180_000, 40)
+	if len(got) != 1 || got[0].Waystone != "lm_fx_stone" || !got[0].Plain || got[0].Character != 9 {
+		t.Fatalf("discoveries %+v", got)
+	}
+}

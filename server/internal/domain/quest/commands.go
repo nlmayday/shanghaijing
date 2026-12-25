@@ -9,6 +9,7 @@ import (
 
 	"github.com/nlmayday/shanghaijing/server/internal/asset/tx"
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
+	"github.com/nlmayday/shanghaijing/server/internal/persist/progressdb"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/questdb"
 	"github.com/nlmayday/shanghaijing/server/internal/telemetry"
 )
@@ -58,7 +59,7 @@ func Register(reg *tx.Registry, d Deps) error {
 		{Operation: pb.AssetOperation_ASSET_OPERATION_QUEST_ACCEPT, Run: h.accept,
 			Events: []string{EventAccepted, EventProgressed, EventCompleted},
 			Codes: []pb.ErrorCode{pb.ErrorCode_ERROR_CODE_QUEST_NOT_AVAILABLE,
-				pb.ErrorCode_ERROR_CODE_QUEST_SLOT_FULL}},
+				pb.ErrorCode_ERROR_CODE_QUEST_SLOT_FULL, pb.ErrorCode_ERROR_CODE_QUEST_NODE_INSUFFICIENT}},
 		{Operation: pb.AssetOperation_ASSET_OPERATION_QUEST_ABANDON, Run: h.abandon,
 			Events: []string{EventAbandoned},
 			Codes: []pb.ErrorCode{pb.ErrorCode_ERROR_CODE_QUEST_NOT_ACTIVE,
@@ -100,6 +101,11 @@ func (h handlers) accept(ctx context.Context, w *tx.Work) (tx.Outcome, error) {
 	if !CanMove(st, Active) {
 		return tx.Reject(pb.ErrorCode_ERROR_CODE_QUEST_NOT_AVAILABLE), nil
 	}
+	if below, err := belowNode(ctx, w, q); err != nil {
+		return tx.Outcome{}, err
+	} else if below {
+		return tx.Reject(pb.ErrorCode_ERROR_CODE_QUEST_NODE_INSUFFICIENT), nil
+	}
 	if limit, full, err := h.atCap(ctx, w, q); err != nil {
 		return tx.Outcome{}, err
 	} else if full {
@@ -123,6 +129,20 @@ func (h handlers) accept(ctx context.Context, w *tx.Work) (tx.Outcome, error) {
 		w.Emit(ev)
 	}
 	return tx.Success(nil), nil
+}
+
+// belowNode reports whether the character's realm node is below the
+// quest's required node (P2-S07e, ISS-333⑥; a character without a
+// progress row is at node 1).
+func belowNode(ctx context.Context, w *tx.Work, q Quest) (bool, error) {
+	if q.RequiredNode <= 1 {
+		return false, nil
+	}
+	row, _, err := progressdb.Read(ctx, w.Tx, w.Cmd.Actor)
+	if err != nil {
+		return false, err
+	}
+	return row.Node < q.RequiredNode, nil
 }
 
 // atCap reports whether the character already has as many quests of the

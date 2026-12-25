@@ -123,10 +123,13 @@ type Casting struct {
 	// shape (NONE) but a windup: shown in CastStarted.warning, never judged
 	// (nil with a Warning, and for every player and soul skill).
 	Marker *pb.WarningShape
-	// Watched are the targets inside the warning at the start; Hits the
-	// targets hit at the commit point, in selection order (P1-A10).
-	Watched []ID
-	Hits    []ID
+	// Watched are the targets inside the warning at the start (the first
+	// NWatched of the fixed buffer, filled without allocating on the loop,
+	// P2-S07e; targets past MaxWatched are not watched); Hits the targets
+	// hit at the commit point, in selection order (P1-A10).
+	Watched  [MaxWatched]ID
+	NWatched int
+	Hits     []ID
 	// Landing is where a displacement skill (movement_rule DASH,
 	// DASH_TO_TARGET) was predicted at the start to land; Warning is drawn
 	// there (DEC-2026-140②). Judged is the shape the commit judged with
@@ -139,6 +142,26 @@ type Casting struct {
 	// (DEC-2026-143).
 	DashStop ID
 }
+
+// MaxWatched is the most targets a cast watches for a dodge (the targets
+// inside its warning at the start; P1-A10, P2-S07e). An engine capacity,
+// not a game value: a crowd larger than this leaves the rest unwatched.
+const MaxWatched = 32
+
+// Watch adds target id to the watched targets; false when the buffer is
+// full.
+func (c *Casting) Watch(id ID) bool {
+	if c.NWatched >= MaxWatched {
+		return false
+	}
+	c.Watched[c.NWatched] = id
+	c.NWatched++
+	return true
+}
+
+// WatchedIDs are the watched targets (a view of the buffer: valid until
+// the cast changes).
+func (c *Casting) WatchedIDs() []ID { return c.Watched[:c.NWatched] }
 
 // CommitAt is the absolute commit time of the cast.
 func (c *Casting) CommitAt() num.Millis { return c.State.StartedAt + c.Contract.CommitAt }

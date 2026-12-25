@@ -18,6 +18,7 @@ import (
 const (
 	landmarksTable = "world/landmarks"
 	markerLandmark = "LANDMARK"
+	markerInteract = "INTERACT"
 )
 
 func (r *Runtime) bindTravel(src bind.Source, opt Options) error {
@@ -36,15 +37,19 @@ func (r *Runtime) bindTravel(src bind.Source, opt Options) error {
 	if err := r.bindWaystones(src); err != nil {
 		return err
 	}
+	r.bindInteracts()
 	return r.bindTeleports(src)
 }
 
+// bindWaystones reads each run map's landmarks: the waystones, and the
+// ordinary landmarks whose map marker is enabled (Plain, P2-S07e,
+// ISS-333②: walking in records a discovery for the exploration
+// objectives). An ordinary landmark with a disabled marker is not
+// discovered yet.
 func (r *Runtime) bindWaystones(src bind.Source) error {
 	r.waystones = map[port.MapID][]scene.Waystone{}
 	for _, row := range src.ActiveRows(landmarksTable) {
-		if w, _ := row["is_waystone"].(bool); !w {
-			continue
-		}
+		w, _ := row["is_waystone"].(bool)
 		id, _ := row["landmark_id"].(string)
 		m, _ := row["map_id"].(string)
 		mr, ok := r.maps[port.MapID(m)]
@@ -60,9 +65,27 @@ func (r *Runtime) bindWaystones(src bind.Source) error {
 		if !ok || radius <= 0 {
 			return fmt.Errorf("landmark %s: discover_radius_m %v is not a positive length", id, row["discover_radius_m"])
 		}
-		r.waystones[port.MapID(m)] = append(r.waystones[port.MapID(m)], scene.Waystone{ID: id, Center: mk.Center, RadiusMM: radius})
+		if !w && !mk.Enabled {
+			continue
+		}
+		r.waystones[port.MapID(m)] = append(r.waystones[port.MapID(m)],
+			scene.Waystone{ID: id, Center: mk.Center, RadiusMM: radius, Plain: !w})
 	}
 	return nil
+}
+
+// bindInteracts reads each run map's interaction points: its INTERACT
+// markers, enabled or not (P2-S07e; the loop refuses a disabled one).
+func (r *Runtime) bindInteracts() {
+	r.interacts = map[port.MapID][]scene.Interact{}
+	for id, mr := range r.maps {
+		for _, mk := range mr.in.Map.Markers() {
+			if mk.Type == markerInteract {
+				r.interacts[id] = append(r.interacts[id],
+					scene.Interact{ID: mk.ID, Center: mk.Center, RadiusMM: mk.RadiusMM, Enabled: mk.Enabled})
+			}
+		}
+	}
 }
 
 func (r *Runtime) bindTeleports(src bind.Source) error {

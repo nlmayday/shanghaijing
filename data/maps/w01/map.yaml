@@ -214,9 +214,10 @@ markers:
   - {id: ex_qh_3, marker_type: EXTRACTION, x_m: 194, y_m: 88, radius_m: 5, enabled: false}
   - {id: dj_qh, marker_type: TRIBULATION, x_m: 36, y_m: 136, radius_m: 20, enabled: false}
   # 地标发现半径 8 m（03_content/10§6）。art_id 是地标图的资源 ID（只影响画面）；有图的地标启用，客户端按它画。
-  # 断尾石、狐火林、黑水裂隙三处的图（BATCH 第 12 组，狐火林用 V002 松冠）按原位画；地标玩法（发现）未启用，仍是 enabled: false。
+  # 断尾石、狐火林、黑水裂隙三处的图（BATCH 第 12 组，狐火林用 V002 松冠）按原位画；狐火林、黑水裂隙的地标玩法（发现）未启用，仍是 enabled: false；
+  # 断尾石是 MQ104 的“发现地标”目标，P2-S07e 接入普通地标发现，启用（走进 8 m 半径记一次发现）。
   # 狐火林只是冠层，树干是 props 里的 qh_foxwood_*。
-  - {id: lm_qh_duanwei, marker_type: LANDMARK, x_m: 70, y_m: 91, radius_m: 8, enabled: false, art_id: ENV_LMQHDUANWEI_DEFAULT_LANDMARK_V001}
+  - {id: lm_qh_duanwei, marker_type: LANDMARK, x_m: 70, y_m: 91, radius_m: 8, enabled: true, art_id: ENV_LMQHDUANWEI_DEFAULT_LANDMARK_V001}
   - {id: lm_qh_guci, marker_type: LANDMARK, x_m: 184, y_m: 148, radius_m: 8, enabled: true, art_id: ENV_W01MOONSHRINE_DEFAULT_LANDMARK_V001}
   - {id: lm_qh_huohuolin, marker_type: LANDMARK, x_m: 84, y_m: 150, radius_m: 8, enabled: false, art_id: ENV_LMQHHUOHUOLIN_DEFAULT_LANDMARK_V002}
   - {id: lm_qh_liexi, marker_type: LANDMARK, x_m: 200, y_m: 54, radius_m: 8, enabled: false, art_id: ENV_LMQHLIEXI_DEFAULT_LANDMARK_V001}
@@ -252,14 +253,18 @@ markers:
   - {id: int_qh_djq101_2, marker_type: INTERACT, x_m: 45, y_m: 131, radius_m: 2.5, enabled: false}
   - {id: int_qh_djq101_3, marker_type: INTERACT, x_m: 27, y_m: 131, radius_m: 2.5, enabled: false}
   # 主线第一章交互点（P2-D07）：MQ102 三处狐火痕迹、MQ106 三处月祠残影（个人调查替代目标）。设计没给坐标（ISS-333）：
-  # 狐火痕迹取狐火迁徙三点（03_content/10§3.1 事件点）同位，月祠残影摆在月照古祠 (184,148) 外沿三处，都是占位。
-  # 世界还没有交互事件源（ISS-333），本阶段不接玩法，enabled: false；半径 2.5 米同劫痕交互点（03_content/10§6）。
-  - {id: int_qh_mq102_1, marker_type: INTERACT, x_m: 62, y_m: 120, radius_m: 2.5, enabled: false}
-  - {id: int_qh_mq102_2, marker_type: INTERACT, x_m: 105, y_m: 164, radius_m: 2.5, enabled: false}
-  - {id: int_qh_mq102_3, marker_type: INTERACT, x_m: 151, y_m: 132, radius_m: 2.5, enabled: false}
-  - {id: int_qh_mq106_1, marker_type: INTERACT, x_m: 172, y_m: 140, radius_m: 2.5, enabled: false}
-  - {id: int_qh_mq106_2, marker_type: INTERACT, x_m: 196, y_m: 140, radius_m: 2.5, enabled: false}
-  - {id: int_qh_mq106_3, marker_type: INTERACT, x_m: 184, y_m: 160, radius_m: 2.5, enabled: false}
+  # 狐火痕迹靠近狐火迁徙三点（03_content/10§3.1 事件点），月祠残影摆在月照古祠 (184,148) 外沿三处。半径 2.5 米同劫痕
+  # 交互点（03_content/10§6），服务端按这个半径判距离（含边界）。P2-S07e 接入交互事件源，全部启用；按 ISS-333⑧ 总指挥
+  # 裁定校正位置：离最近主环路 3–8 米、不压固定刷怪点、不在刷怪带中心、离剧情点 20 米内（mapbake w01_interact_test）。
+  # 移位：mq102_1 (62,120)→(57,120) 原在路上；mq102_2 (105,164)→(107,168) 原在路上；mq102_3 (151,132)→(135,126)
+  # 原离路 20.7 米且贴 sp_qh_c_09；mq106_1 (172,140)→(180,140) 原压 sp_qh_c_16；mq106_2 (196,140)→(191,140) 原离路 10 米。
+  # mq106_3 (184,160) 保留。
+  - {id: int_qh_mq102_1, marker_type: INTERACT, x_m: 57, y_m: 120, radius_m: 2.5, enabled: true}
+  - {id: int_qh_mq102_2, marker_type: INTERACT, x_m: 107, y_m: 168, radius_m: 2.5, enabled: true}
+  - {id: int_qh_mq102_3, marker_type: INTERACT, x_m: 135, y_m: 126, radius_m: 2.5, enabled: true}
+  - {id: int_qh_mq106_1, marker_type: INTERACT, x_m: 180, y_m: 140, radius_m: 2.5, enabled: true}
+  - {id: int_qh_mq106_2, marker_type: INTERACT, x_m: 191, y_m: 140, radius_m: 2.5, enabled: true}
+  - {id: int_qh_mq106_3, marker_type: INTERACT, x_m: 184, y_m: 160, radius_m: 2.5, enabled: true}
 # 摆件（data/maps/README.md §2.6；DEC-173 总指挥 2026-12-17）：只有画面、没有玩法意义；营地构件按 §2.7 占地表阻挡（P2-D18），其余不阻挡。
 # 占地按 art/map_landmarks/BATCH.md 的美术规格（东×北），mirror 时两轴互换；mapbake 的 w01_props_test 检查：
 # 不压道路（石面、土路）与刷怪圈；营地件离 NPC 站位、出生点、复活点、四个路口 ≥3 米；服务 NPC 面前与驿棚门前（南侧）6×6 米空地不放东西；

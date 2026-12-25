@@ -23,6 +23,10 @@ type Waystone struct {
 	ID       string // landmark_id
 	Center   geom.Pt
 	RadiusMM int64 // discover_radius_m
+	// Plain marks an ordinary landmark (is_waystone false, its marker
+	// enabled; P2-S07e, ISS-333②): the walk-in records a discovery only,
+	// no teleport activation.
+	Plain bool
 }
 
 // DiscoverRequest is a player's first walk-in to a waystone, handed to
@@ -31,21 +35,23 @@ type DiscoverRequest struct {
 	Character port.CharacterID
 	Waystone  string
 	Map       string
+	// Plain is Waystone.Plain of the landmark.
+	Plain bool
 	// Tick is the loop's tick (the activation's request ID is built from
 	// it).
 	Tick uint64
 }
 
 // waystoneAt is the waystone whose circle holds p (boundary included), ""
-// outside every one.
-func (s *Scene) waystoneAt(p geom.Pt) string {
+// outside every one, and whether it is a plain landmark.
+func (s *Scene) waystoneAt(p geom.Pt) (string, bool) {
 	for i := range s.cfg.Waystones {
 		w := &s.cfg.Waystones[i]
 		if geom.InCircle(w.Center, w.RadiusMM, p) {
-			return w.ID
+			return w.ID, w.Plain
 		}
 	}
-	return ""
+	return "", false
 }
 
 // waystones reports the waystones players walked into this tick.
@@ -57,7 +63,7 @@ func (s *Scene) waystones(t zone.Tick) {
 		if e.Kind != entity.Player {
 			continue
 		}
-		id := s.waystoneAt(e.Move.Pos())
+		id, plain := s.waystoneAt(e.Move.Pos())
 		if !e.LandmarkSeen {
 			e.Landmark, e.LandmarkSeen = id, true
 			continue
@@ -67,13 +73,13 @@ func (s *Scene) waystones(t zone.Tick) {
 		}
 		e.Landmark = id
 		if id != "" && e.Alive {
-			s.discover(t, e, id)
+			s.discover(t, e, id, plain)
 		}
 	}
 }
 
 // discover asks for e's activation of waystone id once.
-func (s *Scene) discover(t zone.Tick, e *entity.Entity, id string) {
+func (s *Scene) discover(t zone.Tick, e *entity.Entity, id string, plain bool) {
 	if s.cfg.Discover == nil || e.Waystones[id] {
 		return
 	}
@@ -81,7 +87,7 @@ func (s *Scene) discover(t zone.Tick, e *entity.Entity, id string) {
 		e.Waystones = map[string]bool{}
 	}
 	e.Waystones[id] = true
-	s.cfg.Discover(DiscoverRequest{Character: e.Character, Waystone: id, Map: s.cfg.MapID, Tick: t.Seq})
+	s.cfg.Discover(DiscoverRequest{Character: e.Character, Waystone: id, Map: s.cfg.MapID, Plain: plain, Tick: t.Seq})
 }
 
 // WaystoneFailed forgets character c's request for waystone id after its

@@ -17,6 +17,11 @@
 // row is written once; the losers read the winner's row again and return
 // its result. No domain event is emitted: 06_data/03 has no
 // waystone activation event (see README §8.14).
+//
+// An ordinary landmark's discovery (WaystoneActivation.Plain, P2-S07e)
+// is the same transaction writing waystone = false (00048): it counts for
+// the exploration objectives but opens no teleport; IsActivated and
+// Activated read only waystones.
 package landmarkdb
 
 import (
@@ -74,8 +79,9 @@ func (s *Store) activate(ctx context.Context, tx pgx.Tx, a port.WaystoneActivati
 		return port.WaystoneResult{FirstActivation: found}, err
 	}
 	tag, err := tx.Exec(ctx, `INSERT INTO landmark_discoveries (character_id, landmark_id, map_id, discovered_at,
-		request_id, root_event_id) VALUES ($1, $2, $3, $4, $5, $5) ON CONFLICT (character_id, landmark_id) DO NOTHING`,
-		int64(a.Character), a.LandmarkID, string(a.Map), s.clk.Now().UTC(), a.RequestID)
+		request_id, root_event_id, waystone) VALUES ($1, $2, $3, $4, $5, $5, $6)
+		ON CONFLICT (character_id, landmark_id) DO NOTHING`,
+		int64(a.Character), a.LandmarkID, string(a.Map), s.clk.Now().UTC(), a.RequestID, !a.Plain)
 	if err != nil {
 		return port.WaystoneResult{}, mapInsert(a, err)
 	}
@@ -139,7 +145,8 @@ type Querier interface {
 // IsActivated reports whether the character activated the waystone.
 func IsActivated(ctx context.Context, q Querier, character int64, landmark string) (bool, error) {
 	var ok bool
-	err := q.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM landmark_discoveries WHERE character_id = $1 AND landmark_id = $2)`,
+	err := q.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM landmark_discoveries WHERE character_id = $1 AND landmark_id = $2
+		AND waystone)`,
 		character, landmark).Scan(&ok)
 	if err != nil {
 		return false, fmt.Errorf("landmarkdb: waystone %q of character %d: %w", landmark, character, err)
@@ -149,7 +156,7 @@ func IsActivated(ctx context.Context, q Querier, character int64, landmark strin
 
 // Activated returns the set of waystones the character activated.
 func Activated(ctx context.Context, q Querier, character int64) (map[string]bool, error) {
-	rows, err := q.Query(ctx, `SELECT landmark_id FROM landmark_discoveries WHERE character_id = $1`, character)
+	rows, err := q.Query(ctx, `SELECT landmark_id FROM landmark_discoveries WHERE character_id = $1 AND waystone`, character)
 	if err != nil {
 		return nil, fmt.Errorf("landmarkdb: waystones of character %d: %w", character, err)
 	}

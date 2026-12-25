@@ -52,7 +52,7 @@ func (s *Scene) launch(e, tgt *entity.Entity, c *entity.Casting, seq uint64, spe
 		return
 	}
 	k := *c
-	k.Watched, k.Hits = nil, nil
+	k.NWatched, k.Hits = 0, nil
 	s.fight.shots = append(s.fight.shots, shot{seq: seq, attacker: e.ID, target: tgt.ID, from: from,
 		land: c.CommitAt() + num.Millis(flight), cast: k})
 }

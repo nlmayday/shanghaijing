@@ -25,6 +25,26 @@ message NpcServiceOpen {
   uint64 npc_entity_id = 1;
 }
 
+// 客户端 → 服务端：与地图上的一个交互点交互（P2-S07e，ISS-333①；14 §5“交互：完成服务端交互引导”）。
+// 交互点来自地图数据（markers 里 marker_type INTERACT 的点，坐标在地图源文件），客户端按 marker_id 提交，
+// 服务端判定距离（角色位置在该点 radius_m 内，含边界）与条件（角色有进行中的任务目标等待这个点）。
+// 信封 request_id 必填，回 InteractReceipt 时原样带回；同一交互点重复交互不重复计进度。
+message InteractRequest {
+  // 地图标记 ID（如 int_qh_mq102_1）。
+  string marker_id = 1;
+}
+
+// 服务端 → 客户端：InteractRequest 的回执，只发给交互者，信封 request_id 原样带回。
+// accepted 为 true：交互事实已提交给任务，进度变化另走 QuestTrackerUpdate，客户端以它为准。
+// accepted 为 false 时 error_code 为：WORLD_TARGET_NOT_FOUND（本地图没有这个交互点）、WORLD_INTERACT_DISABLED
+// （未启用）、WORLD_INTERACT_OUT_OF_RANGE（超距）、WORLD_INTERACT_CONDITION_UNMET（没有等待它的任务目标）、
+// WORLD_ENTITY_DEAD（死亡）、UNAVAILABLE（提交失败，可重试）。
+message InteractReceipt {
+  string marker_id = 1;
+  bool accepted = 2;
+  ErrorCode error_code = 3;
+}
+
 // 服务端 → 客户端：一个 NPC 的服务菜单，只发给打开者。顺序与配置 npc_definition.service_ids 相同。
 // 菜单是打开那一刻的判定；真正执行服务的命令仍由服务端逐条前置检查。
 message NpcServiceMenu {
@@ -46,8 +66,13 @@ message NpcQuestEntry {
   QuestKind kind = 3;
   // 任务名文案键（quests.display_name_key）。
   string title_key = 4;
-  // 接取前的对白（quests.accept_dialogue_id，可选）；只有 AVAILABLE 的任务有。
+  // AVAILABLE：接取前的对白（quests.accept_dialogue_id，可选）。
+  // COMPLETABLE：交付对白（quests.submit_dialogue_id，可选，P2-S07e，ISS-333⑤；03_content/09 的 C 行），
+  // 客户端先播放它，再发 QuestSubmit。
   DialogueView dialogue = 5;
+  // 任务所需的境界节点（quests.required_node，P2-S07e，ISS-333⑥）；没有门槛为 0。角色节点低于它时
+  // 接取回 QUEST_NODE_INSUFFICIENT，客户端可据此提示“需达到节点 N”。
+  uint32 required_node = 6;
 }
 
 // 菜单里的一项服务。

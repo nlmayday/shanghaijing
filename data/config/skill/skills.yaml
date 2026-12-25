@@ -2983,7 +2983,8 @@ rows:
 # 后摇 0.6 秒：总指挥定，待设计复核（ISS-295①，精英与首领技能未写后摇统一 0.6 秒）。施放距离取扇形半径 4 米。
 - id: e01_m104
   display_name_key: loc.skill.e01_m104.name
-  tags: []
+  # E01 扇形重击（10§4 技能表）是重击：受击重档，CastStarted.heavy，躲开它计“躲开重击”（P2-S07e，ISS-329、ISS-335）。
+  tags: [feel.hit_heavy]
   change_id: CHG-P2-D04
   skill_id: e01_m104
   class_owner: null
@@ -3047,7 +3048,8 @@ rows:
   combat_log_key: loc.combat_log.skill.e01_m104
 - id: e01_m204
   display_name_key: loc.skill.e01_m204.name
-  tags: []
+  # E01 扇形重击（10§4 技能表）是重击：受击重档，CastStarted.heavy，躲开它计“躲开重击”（P2-S07e，ISS-329、ISS-335）。
+  tags: [feel.hit_heavy]
   change_id: CHG-P2-D04
   skill_id: e01_m204
   class_owner: null

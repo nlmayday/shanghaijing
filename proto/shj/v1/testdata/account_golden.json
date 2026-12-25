@@ -203,6 +203,18 @@
         "number": 1062
       },
       {
+        "name": "ERROR_CODE_WORLD_INTERACT_OUT_OF_RANGE",
+        "number": 1063
+      },
+      {
+        "name": "ERROR_CODE_WORLD_INTERACT_DISABLED",
+        "number": 1064
+      },
+      {
+        "name": "ERROR_CODE_WORLD_INTERACT_CONDITION_UNMET",
+        "number": 1065
+      },
+      {
         "name": "ERROR_CODE_AUTH_INVALID_CREDENTIALS",
         "number": 2001
       },
@@ -573,6 +585,10 @@
       {
         "name": "ERROR_CODE_QUEST_PIN_INVALID",
         "number": 2207
+      },
+      {
+        "name": "ERROR_CODE_QUEST_NODE_INSUFFICIENT",
+        "number": 2208
       },
       {
         "name": "ERROR_CODE_REALM_CULTIVATION_INSUFFICIENT",
@@ -1651,6 +1667,27 @@
       }
     },
     {
+      "name": "ErrorReply/code/ERROR_CODE_WORLD_INTERACT_OUT_OF_RANGE",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_WORLD_INTERACT_OUT_OF_RANGE"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_WORLD_INTERACT_DISABLED",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_WORLD_INTERACT_DISABLED"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_WORLD_INTERACT_CONDITION_UNMET",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_WORLD_INTERACT_CONDITION_UNMET"
+      }
+    },
+    {
       "name": "ErrorReply/code/ERROR_CODE_AUTH_INVALID_CREDENTIALS",
       "type": "shj.v1.ErrorReply",
       "json": {
@@ -2299,6 +2336,13 @@
       "type": "shj.v1.ErrorReply",
       "json": {
         "code": "ERROR_CODE_QUEST_PIN_INVALID"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_QUEST_NODE_INSUFFICIENT",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_QUEST_NODE_INSUFFICIENT"
       }
     },
     {

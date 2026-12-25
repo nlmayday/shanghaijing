@@ -125,8 +125,10 @@ func TestAssembleBindsTravel(t *testing.T) {
 	if hk, ok := rt.recall.Of(travel.Hotkey); !ok || hk.Channel != 10_000 {
 		t.Fatalf("recall key %+v %v", hk, ok)
 	}
+	// P2-S07e: the plain landmark lm_marsh_view (marker enabled) is bound too, marked Plain.
 	ws := rt.waystones[marshMap]
-	if len(ws) != 1 || ws[0].ID != "lm_marsh_camp" || ws[0].Center != marshWaystone || ws[0].RadiusMM != 3000 {
+	if len(ws) != 2 || ws[0].ID != "lm_marsh_camp" || ws[0].Center != marshWaystone || ws[0].RadiusMM != 3000 || ws[0].Plain ||
+		ws[1].ID != "lm_marsh_view" || !ws[1].Plain {
 		t.Fatalf("marsh waystones %+v", ws)
 	}
 	tp := rt.teleports[cityMap]
@@ -191,8 +193,10 @@ func TestWaystoneActivatedThroughTheBLine(t *testing.T) {
 	}
 	walkTo(geom.Pt{X: 24_000, Y: 50_000}, 0, 20)
 	walkTo(geom.Pt{X: 45_000, Y: 50_000}, 0, 30) // the plain landmark at 50 m
-	if got := r.ways.list(); len(got) != 1 {
-		t.Fatalf("activated again or by a plain landmark: %+v", got)
+	// P2-S07e: the plain landmark is recorded as a discovery (Plain), never as a waystone activation.
+	got := r.ways.list()
+	if len(got) != 2 || got[0].Plain || got[1].LandmarkID != "lm_marsh_view" || !got[1].Plain {
+		t.Fatalf("activated again, or the plain landmark not discovered as plain: %+v", got)
 	}
 }
 

@@ -170,7 +170,7 @@ func (r Rules) track(in questdb.Instance, objs []questdb.Objective, p placement)
 	var ws []Watch
 	for _, o := range objs {
 		po := &pb.QuestObjective{ObjectiveId: o.ID, DescKey: o.DescKey, Current: o.Progress, Required: o.Target,
-			Done: o.Done()}
+			Done: o.Done(), HintKey: r.hints[o.ID]}
 		if o.EventType == TypeChoice {
 			var s Spec
 			if err := json.Unmarshal(o.Spec, &s); err != nil {
@@ -192,7 +192,9 @@ func (r Rules) track(in questdb.Instance, objs []questdb.Objective, p placement)
 }
 
 // offers are the NPC menu quests: AVAILABLE ones with an accept NPC (in
-// configuration order) and COMPLETABLE ones with a submit NPC.
+// configuration order, with the accept dialogue and the required node)
+// and COMPLETABLE ones with a submit NPC (with the submit dialogue,
+// P2-S07e).
 func (r Rules) offers(st map[string]State, live []questdb.Instance) []Offer {
 	var out []Offer
 	for _, id := range r.order {
@@ -202,7 +204,7 @@ func (r Rules) offers(st map[string]State, live []questdb.Instance) []Offer {
 		}
 		out = append(out, Offer{NPC: qu.AcceptNPC, Entry: &pb.NpcQuestEntry{QuestId: id,
 			State: pb.QuestState_QUEST_STATE_AVAILABLE, Kind: kindProto(qu.Type), TitleKey: qu.TitleKey,
-			Dialogue: r.Dialogue(qu.AcceptDialogue)}})
+			Dialogue: r.Dialogue(qu.AcceptDialogue), RequiredNode: uint32(qu.RequiredNode)}})
 	}
 	for _, in := range live {
 		qu, ok := r.quests[in.QuestID]
@@ -210,7 +212,8 @@ func (r Rules) offers(st map[string]State, live []questdb.Instance) []Offer {
 			continue
 		}
 		out = append(out, Offer{NPC: qu.SubmitNPC, Entry: &pb.NpcQuestEntry{QuestId: in.QuestID,
-			State: pb.QuestState_QUEST_STATE_COMPLETABLE, Kind: kindProto(in.QuestType), TitleKey: in.TitleKey}})
+			State: pb.QuestState_QUEST_STATE_COMPLETABLE, Kind: kindProto(in.QuestType), TitleKey: in.TitleKey,
+			Dialogue: r.Dialogue(qu.SubmitDialogue)}})
 	}
 	return out
 }

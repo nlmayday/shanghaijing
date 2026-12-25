@@ -2,7 +2,7 @@
 # 前置：按章节顺序成链（14§8.1 叙事按顺序显示）；修行主线同时只进行 1 条（QUEST-LIMITS-V1 cap.main）。
 # 接取与交付 NPC 取 03_content/09§2 接取行（A）与完成行（C）的说话者：陆沉舟 npc_qh_01、鹿青崖 npc_wl_02、阿绫 npc_qh_04、
 # 白砚 npc_qh_02（24§4 NPC-QH-02 写明 MQ104）、闻溪照 npc_qm_02。accept_sources 写 NPC_DIALOGUE（草案码，ISS-223）。
-# 节点门槛（MQ103 节点 2、MQ105 节点 3、MQ106 节点 4）没有对应字段，本阶段前置完成即可接（P2-B13 裁决②；ISS-333）。
+# required_node：接取所需境界节点，取 25§3 节点列（ISS-333⑥，P2-S07e 接取校验，不足回 QUEST_NODE_INSUFFICIENT）。
 # dialogue_keys：本任务的全部对白键（共 24 个，每任务 4 个，含接取、过程或系统、完成）。中文在客户端文案表，清单 docs/tasks/P2/d07-dialogue-keys.md。
 # world_state_effects：MQ106 的“黑水导航解锁”（25§3）写成 NAV_UNLOCK_HEISHUI，服务端暂无消费（ISS-333）。
 # party_share_rule PERSONAL：第一章目标默认个人（14§5“默认个人；明确标记才共享”）；migration_rule KEEP_PROGRESS（草案码）。
@@ -20,38 +20,38 @@ defaults:
   tags: []
   change_id: CHG-P2-D07
 rows:
-- {id: mq101, display_name_key: loc.quest.mq101.name, quest_id: mq101, version: 1, type: MAIN, repeat: NONE,
+- {id: mq101, display_name_key: loc.quest.mq101.name, quest_id: mq101, version: 1, type: MAIN, repeat: NONE, required_node: 1,
   prerequisites: [], accept_sources: [NPC_DIALOGUE], objective_ids: [obj_mq101_meet], choice_ids: [],
   completion: ALL_OBJECTIVES, failure: NONE, abandon: NOT_ALLOWED, retry: ALWAYS, reward_bundle_id: bundle_mq101,
   accept_npc_id: npc_qh_01, submit_npc_id: npc_qh_01, accept_dialogue_id: dlg_mq101_a01, submit_dialogue_id: null,
   dialogue_keys: [loc.dialogue.mq101.a01, loc.dialogue.mq101.m01, loc.dialogue.mq101.c01, loc.dialogue.mq101.c02],
   world_state_effects: [], party_share_rule: PERSONAL, migration_rule: KEEP_PROGRESS}
-- {id: mq102, display_name_key: loc.quest.mq102.name, quest_id: mq102, version: 1, type: MAIN, repeat: NONE,
+- {id: mq102, display_name_key: loc.quest.mq102.name, quest_id: mq102, version: 1, type: MAIN, repeat: NONE, required_node: 1,
   prerequisites: [mq101], accept_sources: [NPC_DIALOGUE],
   objective_ids: [obj_mq102_trace_1, obj_mq102_trace_2, obj_mq102_trace_3], choice_ids: [],
   completion: ALL_OBJECTIVES, failure: NONE, abandon: NOT_ALLOWED, retry: ALWAYS, reward_bundle_id: bundle_mq102,
   accept_npc_id: npc_qh_01, submit_npc_id: npc_wl_02, accept_dialogue_id: dlg_mq102_a01, submit_dialogue_id: dlg_mq102_m02,
   dialogue_keys: [loc.dialogue.mq102.a01, loc.dialogue.mq102.m01, loc.dialogue.mq102.m02, loc.dialogue.mq102.c01],
   world_state_effects: [], party_share_rule: PERSONAL, migration_rule: KEEP_PROGRESS}
-- {id: mq103, display_name_key: loc.quest.mq103.name, quest_id: mq103, version: 1, type: MAIN, repeat: NONE,
+- {id: mq103, display_name_key: loc.quest.mq103.name, quest_id: mq103, version: 1, type: MAIN, repeat: NONE, required_node: 2,
   prerequisites: [mq102], accept_sources: [NPC_DIALOGUE], objective_ids: [obj_mq103_find, obj_mq103_kill], choice_ids: [],
   completion: ALL_OBJECTIVES, failure: NONE, abandon: NOT_ALLOWED, retry: ALWAYS, reward_bundle_id: bundle_mq103,
   accept_npc_id: npc_qh_04, submit_npc_id: npc_qh_04, accept_dialogue_id: dlg_mq103_a01, submit_dialogue_id: dlg_mq103_c01,
   dialogue_keys: [loc.dialogue.mq103.a01, loc.dialogue.mq103.m01, loc.dialogue.mq103.m02, loc.dialogue.mq103.c01],
   world_state_effects: [], party_share_rule: PERSONAL, migration_rule: KEEP_PROGRESS}
-- {id: mq104, display_name_key: loc.quest.mq104.name, quest_id: mq104, version: 1, type: MAIN, repeat: NONE,
+- {id: mq104, display_name_key: loc.quest.mq104.name, quest_id: mq104, version: 1, type: MAIN, repeat: NONE, required_node: 2,
   prerequisites: [mq103], accept_sources: [NPC_DIALOGUE], objective_ids: [obj_mq104_trial], choice_ids: [],
   completion: ALL_OBJECTIVES, failure: NONE, abandon: NOT_ALLOWED, retry: ALWAYS, reward_bundle_id: bundle_mq104,
   accept_npc_id: npc_qh_02, submit_npc_id: npc_qh_02, accept_dialogue_id: dlg_mq104_a01, submit_dialogue_id: dlg_mq104_c01,
   dialogue_keys: [loc.dialogue.mq104.a01, loc.dialogue.mq104.m01, loc.dialogue.mq104.s01, loc.dialogue.mq104.c01],
   world_state_effects: [], party_share_rule: PERSONAL, migration_rule: KEEP_PROGRESS}
-- {id: mq105, display_name_key: loc.quest.mq105.name, quest_id: mq105, version: 1, type: MAIN, repeat: NONE,
+- {id: mq105, display_name_key: loc.quest.mq105.name, quest_id: mq105, version: 1, type: MAIN, repeat: NONE, required_node: 3,
   prerequisites: [mq104], accept_sources: [NPC_DIALOGUE], objective_ids: [obj_mq105_kill, obj_mq105_dodge], choice_ids: [],
   completion: ALL_OBJECTIVES, failure: NONE, abandon: NOT_ALLOWED, retry: ALWAYS, reward_bundle_id: bundle_mq105,
   accept_npc_id: npc_qm_02, submit_npc_id: npc_qm_02, accept_dialogue_id: dlg_mq105_a01, submit_dialogue_id: dlg_mq105_c01,
   dialogue_keys: [loc.dialogue.mq105.a01, loc.dialogue.mq105.s01, loc.dialogue.mq105.m01, loc.dialogue.mq105.c01],
   world_state_effects: [], party_share_rule: PERSONAL, migration_rule: KEEP_PROGRESS}
-- {id: mq106, display_name_key: loc.quest.mq106.name, quest_id: mq106, version: 1, type: MAIN, repeat: NONE,
+- {id: mq106, display_name_key: loc.quest.mq106.name, quest_id: mq106, version: 1, type: MAIN, repeat: NONE, required_node: 4,
   prerequisites: [mq105], accept_sources: [NPC_DIALOGUE],
   objective_ids: [obj_mq106_alt_1, obj_mq106_alt_2, obj_mq106_alt_3], choice_ids: [],
   completion: ALL_OBJECTIVES, failure: NONE, abandon: NOT_ALLOWED, retry: ALWAYS, reward_bundle_id: bundle_mq106,

@@ -14,6 +14,9 @@ type WaystoneActivation struct {
 	RequestID  string
 	LandmarkID string
 	Map        MapID
+	// Plain marks the discovery of an ordinary landmark (P2-S07e,
+	// ISS-333②): recorded the same way, but it activates no teleport.
+	Plain bool
 }
 
 // WaystoneResult is a committed activation; FirstActivation: the waystone

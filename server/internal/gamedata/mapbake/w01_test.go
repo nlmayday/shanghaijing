@@ -260,9 +260,13 @@ func TestW01HasTheWhiteBoxObjects(t *testing.T) {
 	// Only landmarks with delivered art (drawn) and NPC stand markers (an NPC
 	// whose stand marker is disabled is not spawned; controller ruling
 	// 2026-12-08, P2-A17), the region exits that lead to W02 and TOWN-01 and
-	// the M104 elite spot (DEC-173, controller 2026-12-16) are enabled;
-	// every other marker only records its position.
+	// the M104 elite spot (DEC-173, controller 2026-12-16) and the six
+	// chapter-1 interaction points (P2-S07e) are enabled; every other
+	// marker only records its position.
 	opened := map[string]bool{"gate_qh_city": true, "gate_qh_bs": true, "el_qh_1": true}
+	for id := range w01Interacts {
+		opened[id] = true
+	}
 	for _, m := range b.Markers {
 		landmarkWithArt := m.Type == "LANDMARK" && m.ArtID != ""
 		if m.Enabled && !landmarkWithArt && m.Type != "NPC" && !opened[m.ID] {
@@ -274,8 +278,9 @@ func TestW01HasTheWhiteBoxObjects(t *testing.T) {
 // Landmark art (world-projection.md §4): the Qingqiu landmarks with
 // delivered art name it in art_id. The moon shrine and the hunters' camp
 // are enabled; broken tail, foxfire wood and the Blackwater fissure got
-// their art on 2026-12-17 (DEC-173) but their discovery stays off; the
-// tribulation terrace has no art.
+// their art on 2026-12-17 (DEC-173); broken tail is discovered since
+// P2-S07e (MQ103's landmark), the other two stay off; the tribulation
+// terrace has no art.
 func TestW01LandmarkArt(t *testing.T) {
 	b := bakeW01(t)
 	type want struct {
@@ -285,7 +290,7 @@ func TestW01LandmarkArt(t *testing.T) {
 	wants := map[string]want{
 		"lm_qh_guci":      {"ENV_W01MOONSHRINE_DEFAULT_LANDMARK_V001", true},
 		"lm_qh_lieying":   {"ENV_W01HUNTERCAMP_DEFAULT_LANDMARK_V001", true},
-		"lm_qh_duanwei":   {"ENV_LMQHDUANWEI_DEFAULT_LANDMARK_V001", false},
+		"lm_qh_duanwei":   {"ENV_LMQHDUANWEI_DEFAULT_LANDMARK_V001", true},
 		"lm_qh_huohuolin": {"ENV_LMQHHUOHUOLIN_DEFAULT_LANDMARK_V002", false},
 		"lm_qh_liexi":     {"ENV_LMQHLIEXI_DEFAULT_LANDMARK_V001", false},
 		"lm_qh_dujietai":  {"", false},

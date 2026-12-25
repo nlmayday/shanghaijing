@@ -201,16 +201,17 @@
 - [ ] **P2-S07e 任务世界事件源：交互、普通地标发现、躲开重击、节点门槛、交付对白与目标提示**（M；依赖 P2-D07、P2-S07d；总指挥 2026-12-25 批准，ISS-333①–⑤、ISS-329；排在 P2-A11 之前）
   - 依据：`02_requirements/14`§7、§8.1、§15；`02_requirements/25`§3 MQ101–MQ106；`03_content/09`§1、§2；ISS-329、ISS-333
   - 测试先行：
-    - [ ] 交互：上行交互请求（只增协议，带 request_id）；世界交互点按地图数据启用，距离与条件由服务端判定；成功即向任务域报 INTERACT 事实；超距、未启用、条件不满足回错误码
-    - [ ] 普通地标：进入地标半径即记发现并报 VISIT 事实（不只路标石）；重复进入不重复计
-    - [ ] 躲开重击（ISS-329）：heavy 技能起手时目标站在预警范围内、结算时已离开，向该玩家报 `mech_heavy_hit_dodged` 机制事实；起手时不在范围内或结算时仍在范围内都不算
-    - [ ] 节点门槛：任务带所需节点时接取校验，不足回错误码，资产不变
-    - [ ] 交付对白与目标提示：任务的 `submit_dialogue_id`、目标的 `hint_key` 经现有任务视图下发（只增字段）
-    - [ ] 端到端：新角色从出生走完 MQ101–MQ106（服务端集成测试，用机器人或场景夹具）
+    - [x] 交互：上行交互请求（只增协议，带 request_id）；世界交互点按地图数据启用，距离与条件由服务端判定；成功即向任务域报 INTERACT 事实；超距、未启用、条件不满足回错误码
+    - [x] 普通地标：进入地标半径即记发现并报 VISIT 事实（不只路标石）；重复进入不重复计
+    - [x] 躲开重击（ISS-329）：heavy 技能起手时目标站在预警范围内、结算时已离开，向该玩家报 `mech_heavy_hit_dodged` 机制事实；起手时不在范围内或结算时仍在范围内都不算
+    - [x] 节点门槛：任务带所需节点时接取校验，不足回错误码，资产不变
+    - [x] 交付对白与目标提示：任务的 `submit_dialogue_id`、目标的 `hint_key` 经现有任务视图下发（只增字段）
+    - [x] 端到端：新角色从出生走完 MQ101–MQ106（服务端集成测试，用机器人或场景夹具）
   - 实现：
-    - [ ] w01 六个交互点启用（坐标按 ISS-333⑧ 总指挥裁定：剧情位置附近、离路线 3–8 m、不压刷怪带中心）
-    - [ ] MQ103 击杀数 6、MQ105 击杀数 1（ISS-333 临时口径）
+    - [x] w01 六个交互点启用（坐标按 ISS-333⑧ 总指挥裁定：剧情位置附近、离路线 3–8 m、不压刷怪带中心）
+    - [x] MQ103 击杀数 6、MQ105 击杀数 1（ISS-333 临时口径）
   - 完成标准：测试通过；后端用新号在开发机走完第一章冒烟，前端同时验 B15 客户端与对白，一起报总指挥
+  - 合入说明（2026-12-25，a/P2-S07e）：测试与实现已完成，开发机冒烟待部署后由后端走一遍，走完再勾任务。协议只增：上行 `Envelope.interact_request = 116`（`InteractRequest.marker_id`，WORLD_COMMAND）、下行 `interact_receipt = 209`（`InteractReceipt{marker_id, accepted, error_code}`）；错误码 `WORLD_INTERACT_OUT_OF_RANGE` 1063、`WORLD_INTERACT_DISABLED` 1064、`WORLD_INTERACT_CONDITION_UNMET` 1065、`QUEST_NODE_INSUFFICIENT` 2208；`QuestObjective.hint_key = 9`、`NpcQuestEntry.required_node = 6`，可交付条目的 `NpcQuestEntry.dialogue` 带交付对白。迁移 00048 `landmark_discoveries.waystone`（普通地标发现与界碑分开，见 `persist/README.md`§8.14）。w01 六个交互点启用、五个移位，断尾石启用，烘焙哈希 e05c7052…→76eb2e5d…，navmesh 不变。E01 加 `feel.hit_heavy`（ISS-335）。
 
 ## 阶段门禁
 

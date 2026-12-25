@@ -233,6 +233,9 @@ E shj.v1.ErrorCode 1054 ERROR_CODE_RECALL_ALREADY_IN_TOWN
 E shj.v1.ErrorCode 1060 ERROR_CODE_WORLD_NPC_OUT_OF_RANGE
 E shj.v1.ErrorCode 1061 ERROR_CODE_WORLD_IN_COMBAT
 E shj.v1.ErrorCode 1062 ERROR_CODE_WORLD_CHANNELING
+E shj.v1.ErrorCode 1063 ERROR_CODE_WORLD_INTERACT_OUT_OF_RANGE
+E shj.v1.ErrorCode 1064 ERROR_CODE_WORLD_INTERACT_DISABLED
+E shj.v1.ErrorCode 1065 ERROR_CODE_WORLD_INTERACT_CONDITION_UNMET
 E shj.v1.ErrorCode 11 ERROR_CODE_FRAME_TOO_LARGE
 E shj.v1.ErrorCode 12 ERROR_CODE_RATE_ABUSE_DISCONNECTED
 E shj.v1.ErrorCode 13 ERROR_CODE_REQUEST_ID_REUSED
@@ -331,6 +334,7 @@ E shj.v1.ErrorCode 2204 ERROR_CODE_QUEST_TUTORIAL_SKIP_NOT_ALLOWED
 E shj.v1.ErrorCode 2205 ERROR_CODE_QUEST_ABANDON_NOT_ALLOWED
 E shj.v1.ErrorCode 2206 ERROR_CODE_QUEST_SLOT_FULL
 E shj.v1.ErrorCode 2207 ERROR_CODE_QUEST_PIN_INVALID
+E shj.v1.ErrorCode 2208 ERROR_CODE_QUEST_NODE_INSUFFICIENT
 E shj.v1.ErrorCode 2220 ERROR_CODE_REALM_CULTIVATION_INSUFFICIENT
 E shj.v1.ErrorCode 2221 ERROR_CODE_REALM_BREAKTHROUGH_DISABLED
 E shj.v1.ErrorCode 2222 ERROR_CODE_REALM_MANUAL_LOCKED
@@ -1336,6 +1340,7 @@ F shj.v1.Envelope 112 tutorial_replay optional shj.v1.TutorialReplay payload
 F shj.v1.Envelope 113 tutorial_help_request optional shj.v1.TutorialHelpRequest payload
 F shj.v1.Envelope 114 attribute_detail_request optional shj.v1.AttributeDetailRequest payload
 F shj.v1.Envelope 115 npc_service_open optional shj.v1.NpcServiceOpen payload
+F shj.v1.Envelope 116 interact_request optional shj.v1.InteractRequest payload
 F shj.v1.Envelope 12 heartbeat optional shj.v1.Heartbeat payload
 F shj.v1.Envelope 13 heartbeat_ack optional shj.v1.HeartbeatAck payload
 F shj.v1.Envelope 14 error optional shj.v1.ErrorReply payload
@@ -1350,6 +1355,7 @@ F shj.v1.Envelope 205 tutorial_command_receipt optional shj.v1.TutorialCommandRe
 F shj.v1.Envelope 206 tutorial_help_list optional shj.v1.TutorialHelpList payload
 F shj.v1.Envelope 207 attribute_detail_view optional shj.v1.AttributeDetailView payload
 F shj.v1.Envelope 208 npc_service_menu optional shj.v1.NpcServiceMenu payload
+F shj.v1.Envelope 209 interact_receipt optional shj.v1.InteractReceipt payload
 F shj.v1.Envelope 3 ack optional uint64 -
 F shj.v1.Envelope 4 request_id optional string -
 F shj.v1.Envelope 5 server_tick optional uint64 -
@@ -1575,6 +1581,10 @@ F shj.v1.InheritOutcome 3 transferred_equivalent_amount optional int64 -
 F shj.v1.InheritOutcome 4 source_level_after optional int32 -
 F shj.v1.InheritOutcome 5 target_level_after optional int32 -
 F shj.v1.InheritOutcome 6 surplus_equivalent_amount optional int64 -
+F shj.v1.InteractReceipt 1 marker_id optional string -
+F shj.v1.InteractReceipt 2 accepted optional bool -
+F shj.v1.InteractReceipt 3 error_code optional shj.v1.ErrorCode -
+F shj.v1.InteractRequest 1 marker_id optional string -
 F shj.v1.ItemAffix 1 affix_id optional string -
 F shj.v1.ItemAffix 2 tier optional int32 -
 F shj.v1.ItemAffix 3 value optional int64 -
@@ -1747,6 +1757,7 @@ F shj.v1.NpcQuestEntry 2 state optional shj.v1.QuestState -
 F shj.v1.NpcQuestEntry 3 kind optional shj.v1.QuestKind -
 F shj.v1.NpcQuestEntry 4 title_key optional string -
 F shj.v1.NpcQuestEntry 5 dialogue optional shj.v1.DialogueView -
+F shj.v1.NpcQuestEntry 6 required_node optional uint32 -
 F shj.v1.NpcServiceEntry 1 service_id optional string -
 F shj.v1.NpcServiceEntry 2 type optional shj.v1.NpcServiceType -
 F shj.v1.NpcServiceEntry 3 open optional bool -
@@ -1834,6 +1845,7 @@ F shj.v1.QuestObjective 5 done optional bool -
 F shj.v1.QuestObjective 6 target_map_id optional string -
 F shj.v1.QuestObjective 7 target_position optional shj.v1.Vec2 -
 F shj.v1.QuestObjective 8 dialogue optional shj.v1.DialogueView -
+F shj.v1.QuestObjective 9 hint_key optional string -
 F shj.v1.QuestPinSet 1 quest_ids repeated string -
 F shj.v1.QuestSlotFull 1 kind optional shj.v1.QuestKind -
 F shj.v1.QuestSlotFull 2 cap optional uint32 -
@@ -2663,6 +2675,8 @@ T shj.v1.HourlyExpectation gm_calc_item.proto
 T shj.v1.ImpactReport gm_calc.proto
 T shj.v1.InheritInput gm_calc_item.proto
 T shj.v1.InheritOutcome gm_calc_item.proto
+T shj.v1.InteractReceipt world_npc.proto
+T shj.v1.InteractRequest world_npc.proto
 T shj.v1.ItemAffix asset.proto
 T shj.v1.ItemAmount asset_types.proto
 T shj.v1.ItemClass asset_types.proto

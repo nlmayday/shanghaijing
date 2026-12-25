@@ -147,6 +147,10 @@ func (m *Map) Route(id string) ([]Point, bool) {
 }
 
 // Marker finds a marker by ID.
+// Markers lists the markers in source order (a copy).
+func (m *Map) Markers() []Marker { return append([]Marker(nil), m.markers...) }
+
+// Marker returns the marker with id.
 func (m *Map) Marker(id string) (Marker, bool) {
 	return findByID(m.markers, id, func(mk Marker) string { return mk.ID })
 }

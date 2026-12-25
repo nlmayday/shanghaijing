@@ -1,0 +1,259 @@
+package main
+
+import (
+	"context"
+	"fmt"
+	"log/slog"
+	"testing"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/nlmayday/shanghaijing/server/internal/account"
+	"github.com/nlmayday/shanghaijing/server/internal/asset/loot"
+	"github.com/nlmayday/shanghaijing/server/internal/asset/tx"
+	"github.com/nlmayday/shanghaijing/server/internal/domain/quest"
+	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
+	"github.com/nlmayday/shanghaijing/server/internal/persist/accountdb"
+	"github.com/nlmayday/shanghaijing/server/internal/persist/persisttest"
+	"github.com/nlmayday/shanghaijing/server/internal/platform/clock"
+	"github.com/nlmayday/shanghaijing/server/internal/platform/id"
+	"github.com/nlmayday/shanghaijing/server/internal/telemetry"
+	"github.com/nlmayday/shanghaijing/server/internal/world/port"
+)
+
+// P2-S07e end to end: a new character plays chapter 1 (MQ101–MQ106) on
+// the dev stores with the formal configuration, through the process's own
+// asset kernel (accept, dialogue choice and submit at the NPCs, the node
+// gates) and the world's quest port (the facts the map loop hands out:
+// interactions, the landmark walk-in, the heavy-hit dodge, with the
+// request IDs the world builds) and the kill settlement's quest hook. The
+// realm node, which the realm breakthrough raises (P2-B09), is written
+// directly before MQ103, MQ105 and MQ106; each gate is first checked to
+// refuse one node below.
+type chapterRig struct {
+	t     *testing.T
+	f     *persisttest.Fixture
+	k     *assetKernel
+	qp    questPort
+	clk   *clock.Fake
+	char  int64
+	acct  int64
+	seq   int
+	death int64
+}
+
+func newChapterRig(t *testing.T) *chapterRig {
+	t.Helper()
+	f := persisttest.New(t)
+	s, err := loadSettings(getenvOf(devEnv(t)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	p, err := prepare(context.Background(), s, discardLog())
+	if err != nil {
+		t.Fatal(err)
+	}
+	clk := clock.NewFake(time.Now().UTC().Truncate(time.Millisecond))
+	k, err := newAssetKernel(p, f.Pool, clk, id.NewSequence(7_000_000), telemetry.Nop{}, discardLog())
+	if err != nil {
+		t.Fatal(err)
+	}
+	book, err := quest.NewBook(quest.BookDeps{Pool: f.Pool, Rules: k.quests, Clock: clk, Events: k.events,
+		Log: slog.New(slog.DiscardHandler)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := &chapterRig{t: t, f: f, k: k, clk: clk, char: 9101, acct: 91, death: 4_000_000,
+		qp: questPort{book: book, deliver: k.deliver, log: slog.New(slog.DiscardHandler)}}
+	r.newCharacter()
+	return r
+}
+
+func (r *chapterRig) newCharacter() {
+	ctx, at := context.Background(), r.clk.Now()
+	db := accountdb.New(r.f.Pool)
+	if err := db.CreateAccount(ctx, account.Account{ID: r.acct, AuthState: account.AuthAuthenticated, CreatedAt: at,
+		UpdatedAt: at}, account.Credential{ID: 9191, AccountID: r.acct, Method: account.MethodPwd, Identifier: "ch1",
+		SecretHash: "$argon2id$v=19$m=1,t=1,p=1$c2FsdA$aGFzaA", CreatedAt: at, UpdatedAt: at}); err != nil {
+		r.t.Fatal(err)
+	}
+	if err := db.CreateCharacter(ctx, account.Character{ID: r.char, AccountID: r.acct, ClassID: "qmj", DisplayName: "青丘行",
+		Appearance: map[string]string{"preset_id": "p1"}, CreateRequestID: "ch1", CreatedAt: at, UpdatedAt: at}, "青丘行"); err != nil {
+		r.t.Fatal(err)
+	}
+	if err := r.k.backfill.EnsureAssets(ctx, r.char, r.acct); err != nil {
+		r.t.Fatal(err)
+	}
+}
+
+// run executes an asset command of the character at NPC npc.
+func (r *chapterRig) run(npc string, op pb.AssetOperation, body *pb.AssetCommand) *pb.AssetCommandResult {
+	r.t.Helper()
+	r.seq++
+	body.RequestId, body.Operation = fmt.Sprintf("ch1-%d", r.seq), op
+	cmd, err := tx.FromProto(tx.ScopeCharacter, r.char, r.acct, body, r.clk.Now(), 1)
+	if err != nil {
+		r.t.Fatal(err)
+	}
+	cmd.NPC = npc
+	r.clk.Advance(time.Second)
+	return r.k.exec.Execute(context.Background(), cmd).Result
+}
+
+func (r *chapterRig) accept(npc, questID string) *pb.AssetCommandResult {
+	return r.run(npc, pb.AssetOperation_ASSET_OPERATION_QUEST_ACCEPT, &pb.AssetCommand{
+		Body: &pb.AssetCommand_QuestAccept{QuestAccept: &pb.QuestAccept{QuestId: questID, NpcEntityId: 7}}})
+}
+
+func (r *chapterRig) choose(npc, dialogue, option string) *pb.AssetCommandResult {
+	return r.run(npc, pb.AssetOperation_ASSET_OPERATION_DIALOGUE_CHOOSE, &pb.AssetCommand{
+		Body: &pb.AssetCommand_DialogueChoose{DialogueChoose: &pb.DialogueChoose{NpcEntityId: 7, DialogueId: dialogue,
+			OptionId: option}}})
+}
+
+func (r *chapterRig) submit(npc, questID string) *pb.AssetCommandResult {
+	return r.run(npc, pb.AssetOperation_ASSET_OPERATION_QUEST_SUBMIT, &pb.AssetCommand{
+		Body: &pb.AssetCommand_QuestSubmit{QuestSubmit: &pb.QuestSubmit{QuestId: questID, NpcEntityId: 7}}})
+}
+
+func (r *chapterRig) ok(what string, res *pb.AssetCommandResult) {
+	r.t.Helper()
+	if res.GetResult() != pb.AssetResult_ASSET_RESULT_SUCCESS {
+		r.t.Fatalf("%s: %s %s", what, res.GetResult(), res.GetErrorCode())
+	}
+}
+
+// fact records a world fact through the quest port as the world does.
+func (r *chapterRig) fact(kind, ref, root string) {
+	r.t.Helper()
+	if _, err := r.qp.RecordQuestEvent(context.Background(), port.QuestEvent{Character: port.CharacterID(r.char),
+		Kind: kind, Ref: ref, MapID: "w01", RootEventID: root}); err != nil {
+		r.t.Fatalf("%s %s: %v", kind, ref, err)
+	}
+}
+
+func (r *chapterRig) interact(marker string) {
+	r.fact(port.QuestInteract, marker, fmt.Sprintf("interact:%d:w01:%s", r.char, marker))
+}
+
+// kill settles one kill of monster with the character eligible, through
+// the kill settlement's quest hook in its own transaction.
+func (r *chapterRig) kill(monster string) {
+	r.t.Helper()
+	r.death++
+	err := pgx.BeginFunc(context.Background(), r.f.Pool, func(q pgx.Tx) error {
+		_, err := questKillHook{}.OnKill(context.Background(), q, loot.Settled{DeathEvent: fmt.Sprint(r.death),
+			MonsterID: monster, MapID: "w01", Eligible: []int64{r.char}, At: r.clk.Now()})
+		return err
+	})
+	if err != nil {
+		r.t.Fatalf("kill %s: %v", monster, err)
+	}
+}
+
+// node writes the character's realm node (what REALM_BREAKTHROUGH raises).
+func (r *chapterRig) node(n int) {
+	r.t.Helper()
+	if _, err := r.f.Pool.Exec(context.Background(), `INSERT INTO character_progress (character_id, realm_node, updated_at)
+		VALUES ($1, $2, $3) ON CONFLICT (character_id) DO UPDATE SET realm_node = EXCLUDED.realm_node,
+		updated_at = EXCLUDED.updated_at`, r.char, n, r.clk.Now()); err != nil {
+		r.t.Fatal(err)
+	}
+}
+
+// gate checks questID is refused one node below need, then raises the
+// node and accepts it.
+func (r *chapterRig) gate(npc, questID string, need int) {
+	r.t.Helper()
+	r.node(need - 1)
+	if res := r.accept(npc, questID); res.GetErrorCode() != pb.ErrorCode_ERROR_CODE_QUEST_NODE_INSUFFICIENT {
+		r.t.Fatalf("%s at node %d: %s %s", questID, need-1, res.GetResult(), res.GetErrorCode())
+	}
+	r.node(need)
+	r.ok("accept "+questID, r.accept(npc, questID))
+}
+
+// completable reads the log and wants questID completable at its NPC.
+func (r *chapterRig) completable(questID string) {
+	r.t.Helper()
+	l, err := r.qp.QuestLog(context.Background(), port.CharacterID(r.char))
+	if err != nil {
+		r.t.Fatal(err)
+	}
+	for _, o := range l.Offers {
+		if o.Entry.GetQuestId() == questID && o.Entry.GetState() == pb.QuestState_QUEST_STATE_COMPLETABLE {
+			return
+		}
+	}
+	r.t.Fatalf("%s not completable: tracks %v, offers %v", questID, l.Tracks, l.Offers)
+}
+
+func TestP2S07eChapterOneOnDevStores(t *testing.T) {
+	r := newChapterRig(t)
+	r.ok("accept mq101", r.accept("npc_qh_01", "mq101"))
+	r.ok("meet", r.choose("npc_qh_01", "dlg_mq101_c01", "mq101_reply"))
+	r.completable("mq101")
+	r.ok("submit mq101", r.submit("npc_qh_01", "mq101"))
+
+	r.ok("accept mq102", r.accept("npc_qh_01", "mq102"))
+	for _, m := range []string{"int_qh_mq102_1", "int_qh_mq102_2", "int_qh_mq102_3"} {
+		r.interact(m)
+	}
+	r.chapterTail()
+}
+
+// chapterTail plays MQ102's submit through MQ106.
+func (r *chapterRig) chapterTail() {
+	r.t.Helper()
+	r.completable("mq102")
+	r.ok("submit mq102", r.submit(submitNPC(r, "mq102"), "mq102"))
+
+	r.gate("npc_qh_04", "mq103", 2)
+	r.fact(port.QuestVisitLandmark, "lm_qh_duanwei", fmt.Sprintf("landmark:%d:lm_qh_duanwei", r.char))
+	for range 6 {
+		r.kill("m102")
+	}
+	r.completable("mq103")
+	r.ok("submit mq103", r.submit("npc_qh_04", "mq103"))
+
+	r.ok("accept mq104", r.accept("npc_qh_02", "mq104"))
+	r.ok("trial", r.choose("npc_qh_02", "dlg_mq104_m01", "mq104_ready"))
+	r.completable("mq104")
+	r.ok("submit mq104", r.submit("npc_qh_02", "mq104"))
+
+	r.gate("npc_qm_02", "mq105", 3)
+	r.kill("m104")
+	r.fact(port.QuestMechanic, port.MechanicHeavyHitDodged,
+		fmt.Sprintf("%s:w01:%d:%d:%d", port.QuestMechanic, 123_450, 77, r.char))
+	r.completable("mq105")
+	r.ok("submit mq105", r.submit("npc_qm_02", "mq105"))
+
+	r.gate(acceptNPC(r, "mq106"), "mq106", 4)
+	for _, m := range []string{"int_qh_mq106_1", "int_qh_mq106_2", "int_qh_mq106_3"} {
+		r.interact(m)
+	}
+	r.completable("mq106")
+	r.ok("submit mq106", r.submit(submitNPC(r, "mq106"), "mq106"))
+	var done int
+	if err := r.f.Pool.QueryRow(context.Background(), `SELECT count(*) FROM quest_instances WHERE character_id = $1
+		AND state = 'COMPLETED' AND quest_id LIKE 'mq10%'`, r.char).Scan(&done); err != nil || done != 6 {
+		r.t.Fatalf("%d chapter quests completed (%v), want 6", done, err)
+	}
+}
+
+func submitNPC(r *chapterRig, questID string) string {
+	q, ok := r.k.quests.Quest(questID)
+	if !ok {
+		r.t.Fatalf("quest %s not configured", questID)
+	}
+	return q.SubmitNPC
+}
+
+func acceptNPC(r *chapterRig, questID string) string {
+	q, ok := r.k.quests.Quest(questID)
+	if !ok {
+		r.t.Fatalf("quest %s not configured", questID)
+	}
+	return q.AcceptNPC
+}

@@ -176,11 +176,15 @@ type Config struct {
 	Camp            *geom.Pt
 	Town            bool
 	RecallForbidden bool
-	// Waystones are the map's waystones (world/landmarks with is_waystone);
+	// Waystones are the map's waystones (world/landmarks with is_waystone)
+	// and its ordinary landmarks with an enabled marker (Plain, P2-S07e);
 	// Discover receives the players who first walked into one, on the loop
 	// (it must not block). A nil Discover discovers nothing.
 	Waystones []Waystone
 	Discover  func(DiscoverRequest)
+	// Interacts are the map's interaction points (markers of type INTERACT,
+	// enabled or not; P2-S07e, interact.go).
+	Interacts []Interact
 	// Teleports are the landings of the teleport routes leaving this map,
 	// by route ID (npc/transport, P2-A15).
 	Teleports map[string]Destination
@@ -361,7 +365,8 @@ func (s *Scene) Place(e *entity.Entity, p geom.Pt) {
 	if s.cfg.Guard != nil && e.Guard.Ready() {
 		e.Guard.Placed(s.cfg.Guard, p, s.at)
 	}
-	e.Landmark, e.LandmarkSeen = s.waystoneAt(p), true // placed in a circle is not walking in (P2-A15)
+	e.Landmark, _ = s.waystoneAt(p)
+	e.LandmarkSeen = true // placed in a circle is not walking in (P2-A15)
 }
 
 // ViewChanges are the view enters and leaves of the latest sync phase, in
@@ -465,7 +470,8 @@ func (s *Scene) Command(t zone.Tick, cmd *port.Command) {
 	if s.skillCommand(t, cmd, e) || s.autoCommand(t, cmd, e) || s.lifeCommand(t, cmd, e) || s.pickupCommand(t, cmd, e) ||
 		s.assetCommand(t, cmd, e) ||
 		s.npcCommand(t, cmd, e) || s.recallCommand(t, cmd, e) || s.teleportListCommand(t, cmd, e) ||
-		s.shopViewCommand(t, cmd, e) || s.sellPreviewCommand(t, cmd, e) || s.compareCommand(t, cmd, e) || s.tutorialCommand(t, cmd, e) {
+		s.shopViewCommand(t, cmd, e) || s.sellPreviewCommand(t, cmd, e) || s.compareCommand(t, cmd, e) || s.tutorialCommand(t, cmd, e) ||
+		s.interactCommand(t, cmd, e) {
 		return
 	}
 	rep := MoveReport{Character: cmd.Character, Entity: e.ID}

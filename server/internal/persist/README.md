@@ -293,7 +293,8 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 | 00045 | `00045_map_discoveries_backfill.sql` | `map_discoveries` 第二次回填（默认已发现的出生图与主城；到达记录、位置事务、击杀结算能证明进过的地图） | B 线（总指挥 2026-12-25，ISS-321 补充裁决） | 已落地（§8.15） |
 | 00046 | `00046_tutorial_progress.sql` | `tutorial_progress`；两张请求结果表的 `operation` 加 `TUTORIAL_GRANT` | P2-B15 | 已落地（§8.10.16） |
 | 00047 | `00047_quest_pins.sql` | `quest_pins`（任务手动置顶顺序）；两张请求结果表的 `operation` 加 `QUEST_PIN_SET` | P2-B13c | 已落地（§8.10.19） |
-| 00048 | `00048_character_skill_loadouts.sql` | `character_skill_loadouts` | B 线代 P2-A09 | 草案 §8.10.7 |
+| 00048 | `00048_landmark_discoveries_waystone.sql` | `landmark_discoveries` 加列 `waystone`（界碑激活与普通地标发现分开） | P2-S07e | 已落地（§8.14） |
+| 00049 | `00049_character_skill_loadouts.sql` | `character_skill_loadouts` | B 线代 P2-A09 | 草案 §8.10.7 |
 
 编号连续是检查脚本的硬要求（§1）。00014 起的号是按任务依赖排的建议顺序：B 线某个任务先于排在它前面的任务合入时，取当时下一个空号，并在本表把后面的号顺延，不留空号；表名与归属任务不变。
 
@@ -338,6 +339,8 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 顺延记录（P2-B15）：`tutorial_progress` 先于 `character_skill_loadouts` 合入，落地为 00046（同一迁移放宽两张请求结果表的 `operation`，加 `TUTORIAL_GRANT`）；`character_skill_loadouts` 改排 00047。
 
 顺延记录（P2-B13c）：`quest_pins` 先于 `character_skill_loadouts` 合入，落地为 00047（同一迁移放宽两张请求结果表的 `operation`，加 `QUEST_PIN_SET`）；`character_skill_loadouts` 改排 00048。
+
+顺延记录（P2-S07e）：`landmark_discoveries.waystone` 先于 `character_skill_loadouts` 合入，落地为 00048；`character_skill_loadouts` 改排 00049。
 
 ### 8.3 `accounts.is_test`（00007）
 
@@ -711,6 +714,8 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 2. 插入 `(character_id, landmark_id)`，`ON CONFLICT DO NOTHING`：新插入即 `FirstActivation`；冲突时再读一次第 1 步（并发重放的胜者已提交，返回它的结果），仍没有本请求的行（界碑由别的请求激活过）则 `FirstActivation = false`、不写。角色不存在回 `CHARACTER_NOT_FOUND`。
 
 领域事件：`06_data/03` 没有界碑激活事件，`telemetry/events.yaml` 也未登记，本实现不发事件；口径定下后在提交之后发。传送扣费（P2-B12）读本表判定 `TELEPORT_NOT_DISCOVERED`（`landmarkdb.IsActivated`，在资产事务里读），目的地列表读角色的全部已激活界碑（`landmarkdb.Activated`）。
+
+普通地标发现（00048，P2-S07e，ISS-333②）：同一张表、同一个事务也记普通地标（`world/landmarks` 里 `is_waystone: false`、地图标记启用的地标）的发现。世界按 `landmark:<角色>:<landmark_id>` 构造请求 ID，`WaystoneActivation.Plain = true`，写 `waystone = false`。列 `waystone boolean NOT NULL DEFAULT true`：00048 之前的行都是界碑，默认值即回填。传送（`IsActivated`、`Activated`）与城中药铺档位（`shopdb.ActivatedMaps`）只读 `waystone = true`；任务接取预填（`questdb.Discovered`）两种都读。
 
 ### 8.15 地图发现（00044、00045，总指挥 2026-12-25，ISS-321）
 

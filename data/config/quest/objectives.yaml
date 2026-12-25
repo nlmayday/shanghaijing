@@ -1,9 +1,10 @@
 # quest/objectives：主线第一章目标（P2-D07；14§8.1 核心目标，14§5 目标类型；06_data/04§9.1 判别联合）。
 # 服务端（domain/quest，P2-B13）目标并行推进、全部完成即可交付；进度只由服务端事件推进。本阶段世界里有事件源的只有：
 # 击败（结算事务）、收集（拾取事务）、对话选择（DIALOGUE_CHOOSE）、发现界碑（只限 is_waystone 的地标）。
-# 交互（INTERACT）、非界碑地标的发现（VISIT）、机制（MECHANIC）目前没有世界事件源，配了也推进不了（ISS-333）。
-# 数量：设计写“3 处”的按 3 个各计 1 次的目标录（一个交互目标只有一个交互点）；“击败山魈”“击败青丘妖卫”设计没写数量，取 1（占位）。
-# hint_key：该目标的系统提示或旁白（03_content/09§2 的 S、系统 M 与玩家 M 行），服务端暂不下发（ISS-333）。
+# P2-S07e 起交互（INTERACT，上行 InteractRequest）、普通地标发现（VISIT）、机制 mech_heavy_hit_dodged（躲开重击）都有世界事件源。
+# 数量：设计写“3 处”的按 3 个各计 1 次的目标录（一个交互目标只有一个交互点）；“击败山魈”“击败青丘妖卫”设计没写数量：
+# ISS-333 临时口径（总指挥 2026-12-25）普通怪 6 只、精英 1 只（普通怪 1 只没有教学意义）。
+# hint_key：该目标的系统提示或旁白（03_content/09§2 的 S、系统 M 与玩家 M 行），经 QuestObjective.hint_key 下发（P2-S07e）。
 # 描述键 loc.quest.obj.<目标 id>，中文见 docs/tasks/P2/d07-dialogue-keys.md。
 table: objectives
 sources: [02_requirements/14§8.1, 02_requirements/14§5, 03_content/09§2, 06_data/04§9.1]
@@ -24,7 +25,7 @@ rows:
   order: 1, dialogue_id: dlg_mq101_c01,
   options: [{option_id: mq101_reply, text_key: loc.dialogue.mq101.c02, affects_outcome: false},
     {option_id: mq101_nod, text_key: loc.dialogue.ch1.nod, affects_outcome: false}]}
-# MQ102 狐火不语“调查 3 处狐火痕迹”：w01 交互点 int_qh_mq102_1–3（坐标占位，见地图源注释）。第二处带玩家旁白 M01。
+# MQ102 狐火不语“调查 3 处狐火痕迹”：w01 交互点 int_qh_mq102_1–3（坐标按 ISS-333⑧ 裁定，见地图源注释）。第二处带玩家旁白 M01。
 - {id: obj_mq102_trace_1, display_name_key: loc.quest.obj.obj_mq102_trace_1, event_type: INTERACT, count: 1, share_rule: PERSONAL,
   order: 1, map_id: w01, interact_marker_id: int_qh_mq102_1}
 - {id: obj_mq102_trace_2, display_name_key: loc.quest.obj.obj_mq102_trace_2, event_type: INTERACT, count: 1, share_rule: PERSONAL,
@@ -34,7 +35,7 @@ rows:
 # MQ103 断尾石“发现断尾石并击败山魈”：地标 lm_qh_duanwei（03_content/10§3.1 断尾石）；山魈 m102（w01 普通带）。
 - {id: obj_mq103_find, display_name_key: loc.quest.obj.obj_mq103_find, event_type: VISIT, count: 1, share_rule: PERSONAL,
   order: 1, landmark_id: lm_qh_duanwei, hint_key: loc.dialogue.mq103.m02}
-- {id: obj_mq103_kill, display_name_key: loc.quest.obj.obj_mq103_kill, event_type: KILL, count: 1, share_rule: PERSONAL,
+- {id: obj_mq103_kill, display_name_key: loc.quest.obj.obj_mq103_kill, event_type: KILL, count: 6, share_rule: PERSONAL,
   order: 2, monster_ids: [m102], requires_reward_eligibility: true, hint_key: loc.dialogue.mq103.m01}
 # MQ104 三魂试契：本阶段只有对话与状态推进（兽魂系统未上线）。白砚试用前一屏的确认选择；选择界面提示 S01 挂在这里。
 - {id: obj_mq104_trial, display_name_key: loc.quest.obj.obj_mq104_trial, event_type: CHOICE, count: 1, share_rule: PERSONAL,
@@ -42,13 +43,13 @@ rows:
   options: [{option_id: mq104_ready, text_key: loc.dialogue.ch1.opt_go, affects_outcome: false},
     {option_id: mq104_nod, text_key: loc.dialogue.ch1.nod, affects_outcome: false}]}
 # MQ105 妖卫之门“击败青丘妖卫并躲避 1 次重击”：m104（精英点 EL-QH-1）；躲避重击记机制事件 mech_heavy_hit_dodged
-# （与可跳过教学“精英预警”判定的是同一事实，世界暂无事件源，ISS-329、ISS-333）。
+# （与可跳过教学“精英预警”判定的是同一事实：heavy 技能起手时站在预警范围内、结算时已离开，P2-S07e，ISS-329）。
 - {id: obj_mq105_kill, display_name_key: loc.quest.obj.obj_mq105_kill, event_type: KILL, count: 1, share_rule: PERSONAL,
   order: 1, monster_ids: [m104], requires_reward_eligibility: true, hint_key: loc.dialogue.mq105.m01}
 - {id: obj_mq105_dodge, display_name_key: loc.quest.obj.obj_mq105_dodge, event_type: MECHANIC, count: 1, share_rule: PERSONAL,
   order: 2, mechanic_event_id: mech_heavy_hit_dodged, hint_key: loc.dialogue.mq105.s01}
 # MQ106 月祠真影：九尾狐王事件（EVT_QH_FOX_KING）本阶段没有，只录“个人调查替代目标”：调查 3 处月祠残影（03_content/09§2 M01），
-# 交互点 int_qh_mq106_1–3 在月照古祠周围（坐标占位）。替代路径不发妖王稀有池奖励（14§8.1），奖励包 rare_asset_count 0。
+# 交互点 int_qh_mq106_1–3 在月照古祠周围（坐标按 ISS-333⑧ 裁定）。替代路径不发妖王稀有池奖励（14§8.1），奖励包 rare_asset_count 0。
 - {id: obj_mq106_alt_1, display_name_key: loc.quest.obj.obj_mq106_alt_1, event_type: INTERACT, count: 1, share_rule: PERSONAL,
   order: 1, map_id: w01, interact_marker_id: int_qh_mq106_1, alternative_for: EVT_QH_FOX_KING, hint_key: loc.dialogue.mq106.m01}
 - {id: obj_mq106_alt_2, display_name_key: loc.quest.obj.obj_mq106_alt_2, event_type: INTERACT, count: 1, share_rule: PERSONAL,

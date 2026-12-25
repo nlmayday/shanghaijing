@@ -94,6 +94,10 @@ type Objective struct {
 	Order     int
 	Version   int64 // content_version
 	Spec      Spec
+	// HintKey is the objective's system hint or narration
+	// (objectives.hint_key, P2-S07e); shown from the configuration in
+	// force, not frozen.
+	HintKey string
 }
 
 // Quest is one configured quest with its objectives.
@@ -107,6 +111,12 @@ type Quest struct {
 	// quest (ISS-309 A2): "" accepts by accept_sources, submits on
 	// completion (P2-B14). AcceptDialogue is the dialogue before accepting.
 	AcceptNPC, SubmitNPC, AcceptDialogue string
+	// SubmitDialogue is the dialogue the submit NPC plays before the
+	// submit (quests.submit_dialogue_id, P2-S07e; "" for none).
+	SubmitDialogue string
+	// RequiredNode is the realm node accepting needs (quests.required_node,
+	// P2-S07e, ISS-333⑥); 0 for no gate.
+	RequiredNode int
 	// The three versions frozen on acceptance (14 §4).
 	QuestVersion, ObjectiveVersion, RewardVersion string
 	Objectives                                    []Objective
@@ -118,6 +128,8 @@ type Rules struct {
 	order     []string
 	dialogues map[string]dialogue
 	limits    limits
+	// hints are the objectives' hint keys by objective ID (P2-S07e).
+	hints map[string]string
 }
 
 // limits are the bound caps of 14 §3. A type without a cap (world events,
@@ -153,6 +165,12 @@ func BindRules(src Source) (Rules, error) {
 	objs, err := bindObjectives(src, r)
 	if err != nil {
 		return Rules{}, err
+	}
+	r.hints = make(map[string]string, len(objs))
+	for id, o := range objs {
+		if o.HintKey != "" {
+			r.hints[id] = o.HintKey
+		}
 	}
 	bundles := map[string]int64{}
 	for _, row := range src.ActiveRows(BundlesTable) {
@@ -320,7 +338,8 @@ func bindObjectives(src Source, r Rules) (map[string]Objective, error) {
 	out := map[string]Objective{}
 	for _, row := range src.ActiveRows(ObjectivesTable) {
 		o := Objective{ID: str(row["id"]), EventType: str(row["event_type"]), DescKey: str(row["display_name_key"]),
-			Count: num(row["count"]), Order: int(num(row["order"])), Version: num(row["content_version"])}
+			Count: num(row["count"]), Order: int(num(row["order"])), Version: num(row["content_version"]),
+			HintKey: str(row["hint_key"])}
 		if !slices.Contains(implemented, o.EventType) {
 			return nil, fmt.Errorf("quest: objective %s: event_type %s 本阶段未实现 (P2 implements %s)", o.ID, o.EventType,
 				strings.Join(implemented, ", "))
@@ -353,7 +372,7 @@ func (r Rules) bindQuest(row map[string]any, objs map[string]Objective, bundles 
 	q := Quest{ID: id, Type: str(row["type"]), TitleKey: str(row["display_name_key"]), Prereqs: strs(row["prerequisites"]),
 		RewardBundleID: str(row["reward_bundle_id"]), AcceptNPC: str(row["accept_npc_id"]),
 		SubmitNPC: str(row["submit_npc_id"]), AcceptDialogue: str(row["accept_dialogue_id"]),
-		QuestVersion: id + "@" + strconv.FormatInt(num(row["version"]), 10), RewardVersion: "none"}
+		SubmitDialogue: str(row["submit_dialogue_id"]), QuestVersion: id + "@" + strconv.FormatInt(num(row["version"]), 10), RewardVersion: "none"}
 	if id == "" || q.TitleKey == "" {
 		return Quest{}, fmt.Errorf("quest: row %v without quest_id or display_name_key", row["id"])
 	}
@@ -369,6 +388,16 @@ func (r Rules) bindQuest(row map[string]any, objs map[string]Objective, bundles 
 	}
 	if _, ok := r.dialogues[q.AcceptDialogue]; q.AcceptDialogue != "" && !ok {
 		return Quest{}, fmt.Errorf("quest: %s: accept dialogue %q is not configured", id, q.AcceptDialogue)
+	}
+	if _, ok := r.dialogues[q.SubmitDialogue]; q.SubmitDialogue != "" && !ok {
+		return Quest{}, fmt.Errorf("quest: %s: submit dialogue %q is not configured", id, q.SubmitDialogue)
+	}
+	if v, set := row["required_node"]; set && v != nil {
+		n, ok := wholeNumber(v)
+		if !ok || n < 1 {
+			return Quest{}, fmt.Errorf("quest: %s: required_node %v, want a whole number of at least 1", id, v)
+		}
+		q.RequiredNode = int(n)
 	}
 	var versions []string
 	for _, oid := range strs(row["objective_ids"]) {

@@ -43,7 +43,7 @@ func TestSimultaneousDashesIndependentOfEntityOrder(t *testing.T) {
 			t.Fatalf("submit: %v", code)
 		}
 		mob.Cast = c.Cast
-		mob.Cast.Root, mob.Cast.Facing, mob.Cast.Warning, mob.Cast.Watched = 99, 180_000, nil, nil
+		mob.Cast.Root, mob.Cast.Facing, mob.Cast.Warning, mob.Cast.NWatched = 99, 180_000, nil, 0
 		mob.Cast.Contract.Displacement = 3000
 		en, _ := book(t).Entry("qmj_a2")
 		now := t0 + en.Contract.CommitAt

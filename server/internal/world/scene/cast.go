@@ -363,6 +363,9 @@ func (s *Scene) resolved(t zone.Tick, e *entity.Entity, o cast.Outcome) {
 
 // dodges records each target that left the warning before the commit
 // point as a successful counter (combat.counter.performed, server part).
+// A player who dodged a heavy cast also dodged a heavy hit (P2-S07e,
+// ISS-329): the mechanic fact for its quest objectives and the panel
+// action for a tutorial step waiting for it.
 func (s *Scene) dodges(t zone.Tick, o *cast.Outcome) {
 	for _, id := range o.Dodged {
 		d, ok := s.ents.Get(id)
@@ -372,6 +375,11 @@ func (s *Scene) dodges(t zone.Tick, o *cast.Outcome) {
 		s.emitTelemetryMarked(t, d, o.Cast.TestMarked, eventCounter,
 			telemetry.Int("telegraph_root_id", int64(o.Cast.Root)), telemetry.String("counter_type", counterDodge),
 			telemetry.Bool("success", true), telemetry.Int("entity_id", int64(id)))
+		if o.Cast.Heavy && d.Kind == entity.Player {
+			s.questFact(d, QuestFact{Kind: port.QuestMechanic, Ref: port.MechanicHeavyHitDodged, Map: s.cfg.MapID,
+				At: t.At, Root: o.Cast.Root})
+			s.tutorialAction(d, port.TutorialActionHeavyDodge)
+		}
 	}
 }
 

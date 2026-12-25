@@ -283,6 +283,8 @@ func (s *Service) addInstance(id port.MapID, seed uint64) error {
 	out.reloadGear = s.reloadGear
 	out.reloadProgress = s.reloadProgress
 	out.reloadQuests = s.reloadQuests
+	out.interact = func(q scene.InteractRequest) { go s.interact(in, q) }
+	out.questFact = func(f scene.QuestFact) { go s.recordFact(f) }
 	out.tutorials = s.tutorialWiring(in)
 	out.compareItem = func(q scene.CompareRequest) { go s.compareItem(in, q) }
 	if s.deps.LootIDs != nil {
@@ -351,6 +353,10 @@ type sceneOutputs struct {
 	// reloadQuests reads a character's quest log after a committed change
 	// an objective waited for (P2-B13); it does not block.
 	reloadQuests func(port.CharacterID)
+	// interact records an accepted interaction and answers it; questFact
+	// records a quest fact of the loop (P2-S07e). Neither blocks.
+	interact  func(scene.InteractRequest)
+	questFact func(scene.QuestFact)
 	// tutorials is the tutorial wiring without the map's markers (P2-B15);
 	// nil without Deps.Tutorials. Its callbacks do not block.
 	tutorials *scene.TutorialConfig

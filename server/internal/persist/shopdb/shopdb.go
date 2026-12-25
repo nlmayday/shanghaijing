@@ -221,9 +221,10 @@ func Untouched(ctx context.Context, q Querier, itemID int64) (bool, error) {
 }
 
 // ActivatedMaps lists the maps of the waystones the character activated
-// (landmark_discoveries.map_id; the city pharmacy's tier, 24 §4).
+// (landmark_discoveries.map_id; the city pharmacy's tier, 24 §4); an
+// ordinary landmark's discovery (waystone false, P2-S07e) does not count.
 func ActivatedMaps(ctx context.Context, q Querier, character int64) ([]string, error) {
-	rows, err := q.Query(ctx, `SELECT DISTINCT map_id FROM landmark_discoveries WHERE character_id = $1`, character)
+	rows, err := q.Query(ctx, `SELECT DISTINCT map_id FROM landmark_discoveries WHERE character_id = $1 AND waystone`, character)
 	if err != nil {
 		return nil, fmt.Errorf("shopdb: waystone maps of %d: %w", character, err)
 	}

@@ -57,6 +57,8 @@ type aiOpts struct {
 	// movement check on (trial-play reproductions).
 	rules *ai.Rules
 	guard bool
+	// mut adjusts the scene configuration before the scene is built (P2-S07e).
+	mut func(*scene.Config)
 }
 
 func newAIRig(t *testing.T, o aiOpts) *aiRig {
@@ -95,11 +97,15 @@ func newAIRig(t *testing.T, o aiOpts) *aiRig {
 	if o.guard {
 		guard = guardRules(t)
 	}
-	r.sc = newScene(t, o.terr, scene.Config{MapID: "w01", Skills: cast.New(bk, cast.Config{}), Resolver: res, Session: &rules, Guard: guard,
+	cfg := scene.Config{MapID: "w01", Skills: cast.New(bk, cast.Config{}), Resolver: res, Session: &rules, Guard: guard,
 		AI: brain, Downlink: r.fr, Telemetry: &events{},
 		AOI:       aoi.Config{Enter: 40_000, Leave: 44_000, Size: geom.Pt{X: 1_000_000, Y: 1_000_000}},
 		Sync:      wsync.Config{MapID: "w01", TickHz: 20, BudgetBytes: 2048},
-		DamageLog: func(d *resolve.Detail) { r.log = append(r.log, d.Clone()) }})
+		DamageLog: func(d *resolve.Detail) { r.log = append(r.log, d.Clone()) }}
+	if o.mut != nil {
+		o.mut(&cfg)
+	}
+	r.sc = newScene(t, o.terr, cfg)
 	add := func(e entity.Entity) *entity.Entity {
 		e.Alive = true
 		p, err := r.sc.Entities().Add(e)

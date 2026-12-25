@@ -282,7 +282,7 @@ func (m *Machine) start(w World, e *entity.Entity, en *Entry, r Request, tgt ent
 	}
 	if warn != nil && k.CommitAt > 0 {
 		for _, c := range m.inside(w, e, warn, 0) {
-			e.Cast.Watched = append(e.Cast.Watched, c.ID)
+			e.Cast.Watch(c.ID)
 		}
 	}
 	if e.Kind == entity.Player && !r.Auto {

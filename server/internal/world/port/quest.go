@@ -18,6 +18,11 @@ const (
 	QuestChoice        = "CHOICE"
 )
 
+// MechanicHeavyHitDodged is the mechanic event of dodging a heavy hit: in
+// a heavy cast's warning at its windup start, outside it at the commit
+// (P2-S07e, ISS-329; objectives.mechanic_event_id of MQ105).
+const MechanicHeavyHitDodged = "mech_heavy_hit_dodged"
+
 // QuestLog is a character's quest log as the world shows it (P2-B13):
 // the in-progress quests (SelfState.quests, QuestTrackerUpdate), the
 // events their unfinished objectives wait for and the NPC menu quests.

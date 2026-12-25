@@ -254,6 +254,26 @@ func TestDeliverRefusalsAnswered(t *testing.T) {
 	}
 }
 
+// P2-S07e: the interaction request is a world command: forwarded to the
+// map loop as is (the loop answers the receipt); the receipt sent upstream
+// is a protocol violation.
+func TestInteractRequestForwarded(t *testing.T) {
+	f := newFixture(t)
+	c, _ := f.handshaken(t, "good")
+	c.sendEnvelope(&pb.Envelope{ProtocolVersion: 2, Seq: 2, RequestId: "int-1", Payload: &pb.Envelope_InteractRequest{
+		InteractRequest: &pb.InteractRequest{MarkerId: "int_qh_mq102_1"}}})
+	barrier(t, c, 3)
+	cmds := f.router.commands()
+	if len(cmds) != 1 || cmds[0].Envelope.GetInteractRequest().GetMarkerId() != "int_qh_mq102_1" ||
+		cmds[0].Envelope.GetRequestId() != "int-1" {
+		t.Fatalf("delivered %v", cmds)
+	}
+	c.sendEnvelope(&pb.Envelope{Seq: 4, Payload: &pb.Envelope_InteractReceipt{InteractReceipt: &pb.InteractReceipt{}}})
+	if n := c.readEnvelope().GetDisconnectNotice(); n.GetCode() != pb.ErrorCode_ERROR_CODE_PROTOCOL_VIOLATION {
+		t.Errorf("receipt upstream: notice %v", n)
+	}
+}
+
 // A downstream-only payload sent upstream is a protocol violation.
 func TestDownstreamPayloadUpstreamRefused(t *testing.T) {
 	f := newFixture(t)
