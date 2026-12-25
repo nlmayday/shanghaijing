@@ -14,6 +14,8 @@ export interface RecallControlDeps {
   readonly subscribeDownlink: (listener: (message: DownlinkMessage) => void) => () => void;
   /** 服务端以错误应答拒绝了自己发的回城开始或取消。 */
   readonly onError: (code: number) => void;
+  /** 当前回城键（改键 UI-SET-002），每次按键取一次；不给用配置的缺省键。 */
+  readonly recallKeys?: () => readonly string[];
 }
 
 export interface RecallControl {
@@ -29,7 +31,7 @@ const RECALL_KINDS: ReadonlySet<ChannelKind> = new Set([ChannelKind.RECALL, Chan
 /** 记着等应答的请求数上限：连按也只留最近几条，旧的应答不再报。 */
 const MAX_PENDING = 4;
 
-export function createRecallControl({ channel, send, subscribeDownlink, onError }: RecallControlDeps): RecallControl {
+export function createRecallControl({ channel, send, subscribeDownlink, onError, recallKeys }: RecallControlDeps): RecallControl {
   let pending: readonly string[] = [];
   const unsubscribe = subscribeDownlink((m) => {
     if (m.kind !== "response" || !pending.includes(m.requestId)) return;
@@ -48,7 +50,7 @@ export function createRecallControl({ channel, send, subscribeDownlink, onError 
   };
   return {
     key(code) {
-      const intent = recallKeyIntent(code, recalling());
+      const intent = recallKeys === undefined ? recallKeyIntent(code, recalling()) : recallKeyIntent(code, recalling(), recallKeys());
       if (intent === null) return false;
       dispatch(intent);
       return true;

@@ -16,14 +16,22 @@ export interface DomBindings {
   readonly holdRepathMs?: number;
 }
 
+/** 可改的战斗键位（UI-SET-002）：每次按键都取一次，改键立即生效。 */
+export interface CombatKeyset {
+  readonly attack: readonly string[];
+  /** 技能栏技能位的键位（按技能位顺序）。 */
+  readonly skills: readonly string[];
+  /** 切换目标（PC 缺省 Tab）。 */
+  readonly cycle: readonly string[];
+}
+
 export interface CombatBindings {
   /** 窗口坐标换成实体 ID；没点到实体返回 null。 */
   readonly pick: (clientX: number, clientY: number) => bigint | null;
-  readonly attackKeys: readonly string[];
+  /** 当前键位（普攻、技能、切换目标）。 */
+  readonly keys: () => CombatKeyset;
   readonly clickEntity: (id: bigint) => void;
   readonly attackKey: () => void;
-  /** 三个门派技能键的键位（按技能位顺序）。 */
-  readonly skillKeys: readonly string[];
   /** 技能快捷键按下一次调用一次；pointer 是鼠标最后的窗口位置，没动过鼠标为 null。 */
   readonly skillKey: (index: number, pointer: { readonly x: number; readonly y: number } | null) => void;
   readonly cancelTarget: () => void;
@@ -39,8 +47,6 @@ export interface CombatBindings {
   readonly hover: (id: bigint | null) => void;
   /** 设置“左键点地移动”：关掉后左键点地面不走，点怪照常（总指挥 2026-12-02）。 */
   readonly clickMove: () => boolean;
-  /** 切换目标的键位（PC：Tab）。 */
-  readonly cycleKeys: readonly string[];
   readonly cycleTarget: () => void;
   /** 回城键（P2-C10）：每次按下先问它，返回 true 表示收下（回城键、读条中的 Esc），不再按别的键处理。 */
   readonly recallKey?: (code: string) => boolean;
@@ -155,11 +161,12 @@ export function bindDom({ host, input, joystick, toWorld, onJoystick, combat, ho
       e.preventDefault();
       return;
     }
-    if (combat?.cycleKeys.includes(e.code)) {
+    const keys = combat?.keys();
+    if (keys?.cycle.includes(e.code)) {
       // Tab 也是界面的键盘导航：焦点在界面控件或窗口里时让给界面，只在世界画面上切换目标。
       if (isUiFocus(e.target)) return;
       e.preventDefault();
-      if (e.type === "keydown" && !e.repeat) combat.cycleTarget();
+      if (e.type === "keydown" && !e.repeat) combat?.cycleTarget();
       return;
     }
     if (combat?.cancelKeys.includes(e.code)) {
@@ -168,12 +175,12 @@ export function bindDom({ host, input, joystick, toWorld, onJoystick, combat, ho
       if (e.type === "keydown" && !e.repeat) combat.cancelTarget();
       return;
     }
-    if (combat?.attackKeys.includes(e.code)) {
+    if (keys?.attack.includes(e.code)) {
       e.preventDefault();
-      if (e.type === "keydown" && !e.repeat) combat.attackKey();
+      if (e.type === "keydown" && !e.repeat) combat?.attackKey();
       return;
     }
-    const skillIndex = combat?.skillKeys.indexOf(e.code) ?? -1;
+    const skillIndex = keys?.skills.indexOf(e.code) ?? -1;
     if (combat && skillIndex >= 0) {
       e.preventDefault();
       // 一次按下只发一次意图：按住产生的重复事件和松开都忽略。

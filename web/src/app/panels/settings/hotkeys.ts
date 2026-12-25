@@ -1,5 +1,6 @@
 // 设置页“操作”分类的快捷键只读列表（P2-C11，总指挥要求）。键位读现有配置：战斗输入（world/input/combat-config.json）、
-// 移动键（move-input.ts）、系统窗口（panels/panel-keys.json，占位）；HUD 技能栏与回城按钮显示同一份。改键 P2 不做。
+// 移动键（move-input.ts）、系统窗口（panels/panel-keys.json，占位）；HUD 技能栏与回城按钮显示同一份。
+// 这里是缺省键位与行的顺序；改键（UI-SET-002）后的当前键位在 app/keymap，设置页给了键位存储时按它显示。
 import combat from "../../../world/input/combat-config.json";
 import { MOVE_KEYS } from "../../../world/input/move-input";
 import assetWindows from "../../../world/asset-windows.json";
@@ -13,17 +14,7 @@ export interface ShortcutRow {
   readonly comingSoon?: boolean;
 }
 
-const ARROWS: Readonly<Record<string, string>> = { ArrowUp: "↑", ArrowDown: "↓", ArrowLeft: "←", ArrowRight: "→" };
-const NAMED: Readonly<Record<string, string>> = { Escape: "Esc", Space: "Space" };
-
-/** KeyboardEvent.code 换成键帽上的字。 */
-export function keyLabel(code: string): string {
-  const named = ARROWS[code] ?? NAMED[code];
-  if (named !== undefined) return named;
-  if (code.startsWith("Key")) return code.slice("Key".length);
-  if (code.startsWith("Digit")) return code.slice("Digit".length);
-  return code;
-}
+export { keyLabel } from "../../keymap/keymap";
 
 /** 背包、角色窗口在游戏页是否打开（world/asset-windows.json）；关着时快捷键不响应，列表标“即将开放”。 */
 export interface PanelFlags {

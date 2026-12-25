@@ -9,6 +9,7 @@ import { RosterScreen, type RosterLifecycle } from "../panels/roster/RosterScree
 import { character } from "../panels/roster/test-helpers";
 import { SETTING_DEFS, type SettingsTab } from "../panels/settings/settings-model";
 import { createDeviceSettingsStore } from "../panels/settings/settings-store";
+import { createKeymapStore } from "../keymap/keymap-store";
 import { SettingsWindow, type SettingsWindowProps } from "../panels/settings/SettingsWindow";
 import type { SampleState } from "./gallery-samples";
 import { HELP_ENTRIES } from "./gallery-tutorial-samples";
@@ -31,6 +32,7 @@ export const settingsSampleProps = (tab: SettingsTab): SettingsWindowProps => ({
   account: ACCOUNT_VALUES,
   accountPending: [],
   device: createDeviceSettingsStore(null),
+  keymap: createKeymapStore(null),
   help: { view: "ready", entries: HELP_ENTRIES, onReplay: noop },
   initialTab: tab,
   initial: { x: 0, y: 0 },

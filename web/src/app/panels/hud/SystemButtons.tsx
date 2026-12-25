@@ -1,7 +1,7 @@
 import type { ReactElement } from "react";
 import { t } from "../../../i18n";
 import { th } from "../../../i18n/hud";
-import config from "./hud-config.json";
+import { useHudKeys } from "./hud-keys";
 import { Tooltip } from "../../../ui/Tooltip";
 import { Slot } from "./HudSlot";
 import { SystemIcon, type SystemId } from "./hud-system-icons";
@@ -53,9 +53,10 @@ interface CellProps {
 }
 
 function SystemCell({ id, onPress, loading, icon }: CellProps): ReactElement {
+  const keys = useHudKeys();
   const name = COPY[id];
   // 没有快捷键的按钮（设置齿轮：Esc 归系统菜单，总指挥 2026-12-25）只写名字，不显示键位角标。
-  const key = config.systemKeys[id];
+  const key = keys.system[id];
   const label = key === "" ? th(`loc.ui.hud.system.name.${name}`) : th(`loc.ui.hud.system.${name}`, { key });
   const disabled = onPress === undefined || loading;
   const reason = loading

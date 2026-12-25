@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
-import { bindDom, type CombatBindings } from "./bind-dom";
+import { bindDom, type CombatBindings, type CombatKeyset } from "./bind-dom";
 import { createJoystick } from "./joystick";
 import { createMoveInput, type MoveIntent } from "./move-input";
 
@@ -10,12 +10,12 @@ function setup(pick: bigint | null, clickMove = true, recallKey?: (code: string)
   document.body.append(host);
   const intents: MoveIntent[] = [];
   const calls: string[] = [];
+  let keyset: CombatKeyset = { attack: ["Space"], skills: ["Digit1", "Digit2", "Digit3"], cycle: ["Tab"] };
   const combat: CombatBindings = {
     pick: () => pick,
-    attackKeys: ["Space"],
     clickEntity: (id) => calls.push(`click:${id}`),
     attackKey: () => calls.push("attack"),
-    skillKeys: ["Digit1", "Digit2", "Digit3"],
+    keys: () => keyset,
     skillKey: (index, pointer) => calls.push(`skill:${index}:${pointer === null ? "none" : `${pointer.x},${pointer.y}`}`),
     cancelTarget: () => calls.push("cancel"),
     cancelKeys: ["Escape"],
@@ -23,7 +23,6 @@ function setup(pick: bigint | null, clickMove = true, recallKey?: (code: string)
     rightCast: (pointer) => calls.push(`right:${pointer.x},${pointer.y}`),
     hover: (id) => calls.push(`hover:${id === null ? "none" : id}`),
     clickMove: () => clickMove,
-    cycleKeys: ["Tab"],
     cycleTarget: () => calls.push("cycle"),
     ...(recallKey === undefined ? {} : { recallKey }),
   };
@@ -39,7 +38,10 @@ function setup(pick: bigint | null, clickMove = true, recallKey?: (code: string)
   const mouse = (type: string, button: number): void => {
     host.dispatchEvent(Object.assign(new Event(type, { bubbles: true }), { pointerType: "mouse", button, pointerId: 1, clientX: 5, clientY: 5 }));
   };
-  return { host, intents, calls, unbind, mouse };
+  const setKeys = (k: CombatKeyset): void => {
+    keyset = k;
+  };
+  return { setKeys, host, intents, calls, unbind, mouse };
 }
 
 describe("DOM 输入接选怪", () => {
@@ -266,6 +268,19 @@ describe("DOM 输入接技能快捷键（一次输入一次意图）", () => {
     s.unbind();
     key("keydown", "Digit1");
     expect(s.calls).toEqual(["skill:0:none"]);
+  });
+});
+
+describe("改键（UI-SET-002）：每次按键读当前键位，改了立即生效", () => {
+  it("普攻改成 F、技能 1 改成 Z 之后：F 普攻、Z 放技能 1，原来的 Space 与 1 不再响应", () => {
+    const h = setup(null);
+    h.setKeys({ attack: ["KeyF"], skills: ["KeyZ", "Digit2", "Digit3"], cycle: ["Tab"] });
+    window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyF" }));
+    window.dispatchEvent(new KeyboardEvent("keydown", { code: "KeyZ" }));
+    window.dispatchEvent(new KeyboardEvent("keydown", { code: "Space" }));
+    window.dispatchEvent(new KeyboardEvent("keydown", { code: "Digit1" }));
+    expect(h.calls.filter((c) => c === "attack" || c.startsWith("skill:"))).toEqual(["attack", "skill:0:none"]);
+    h.unbind();
   });
 });
 

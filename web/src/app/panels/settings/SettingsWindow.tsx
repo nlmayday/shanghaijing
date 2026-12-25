@@ -2,6 +2,7 @@
 // 画面、音频、操作、镜头四个分类加“帮助”（教学重看列表，P2-C09 的 TutorialHelp）；社交、通知在后续阶段，不渲染。
 // 账号同步的项只读服务端视图、改动只报告意图（onAccountChange / onAccountReset）；仅本设备的项写本地存储（settings-store）。
 // 账号设置的视图与提交命令在合同落地后接入；之前游戏页用 local 模式（GameSettingsWindow），账号项暂存本地。
+import type { KeymapStore } from "../../keymap/keymap-store";
 import { AccessPreview } from "./AccessPreview";
 import { useState, useSyncExternalStore, type ReactElement } from "react";
 import { tset } from "../../../i18n/settings";
@@ -24,6 +25,8 @@ export interface SettingsWindowProps {
    * local 是账号设置合同落地前的过渡：调用方把账号项存本地、照常给 account 与回调，行上标“同步即将开放”。
    */
   readonly accountMode?: AccountMode;
+  /** 改键（UI-SET-002，本机存）；不给时操作页的快捷键列表只读。 */
+  readonly keymap?: KeymapStore;
   readonly phase: "loading" | "ready" | "error" | "disabled";
   /** 账号同步项的服务端值；还没取到为空（账号项禁用并说明，设备项照常可改）。 */
   readonly account: SettingValues | null;
@@ -107,7 +110,7 @@ function CategoryPage(props: CategoryProps): ReactElement {
       ) : null}
       <div className="settings__scroll">
         <ul className="settings__list">{defs.map(rowOf)}</ul>
-        {props.category === "controls" ? <HotkeyList /> : null}
+        {props.category === "controls" ? <HotkeyList {...(props.keymap === undefined ? {} : { keymap: props.keymap })} /> : null}
         {props.category === "access" ? <AccessPreview /> : null}
       </div>
       <div className="settings__foot">

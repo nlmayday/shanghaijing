@@ -33,6 +33,8 @@ import { lootWorldCopy } from "../app/panels/loot/loot-world-copy";
 import lootConfig from "../app/panels/loot/loot-config.json";
 import { createWorldSession, type SessionDeps, type SessionNotice, type WorldSession } from "./session";
 import { browserSettingsStorage, createDeviceSettingsStore, createLocalAccountSettingsStore } from "../app/panels/settings/settings-store";
+import { createKeymapStore } from "../app/keymap/keymap-store";
+import { HudKeysContext, hudKeysOf } from "../app/panels/hud/hud-keys";
 import { activeFrame, activePreset, subscribeFrame } from "./camera-frame";
 import { bindWorldDisplay, type WorldDisplayTarget } from "./display-settings";
 import { bindWorldControls } from "./world-controls";
@@ -176,9 +178,12 @@ export default function WorldPage(): ReactElement {
   // 设置（P2-C11 世界接线）：设备项与暂存本地的账号项；世界层订阅设备项，改了立即生效。
   const settings = useMemo(() => {
     const storage = browserSettingsStorage();
-    return { device: createDeviceSettingsStore(storage), accountLocal: createLocalAccountSettingsStore(storage) };
+    return { device: createDeviceSettingsStore(storage), accountLocal: createLocalAccountSettingsStore(storage), keymap: createKeymapStore(storage) };
   }, []);
-  const windows = useGameWindows(hud !== null);
+  const windows = useGameWindows(hud !== null, undefined, settings.keymap.get);
+  // HUD 上的键位文字跟着改键走（UI-SET-002）。
+  const bindings = useSyncExternalStore(settings.keymap.subscribe, settings.keymap.get);
+  const hudKeys = useMemo(() => hudKeysOf(bindings), [bindings]);
   const noSubscribe = useCallback(() => (): void => undefined, []);
   const quests = useSyncExternalStore(assets?.subscribeIdentity ?? noSubscribe, assets?.questLive ?? (() => NO_QUESTS));
   const questTracker = useMemo(() => ({ tracker: quests.tracker, onNavigate: NO_NAVIGATE }), [quests]);
@@ -293,6 +298,7 @@ export default function WorldPage(): ReactElement {
         const netNow = source.kind === "net" ? source.handoff.net : null;
         const groundLoot = groundLootReader(() => active.store.get(), itemName);
         const sessionDeps = (b: BakedMap): SessionDeps => ({
+          keymap: settings.keymap,
           bake: b,
           feed: active,
           palette: readDocumentPalette(),
@@ -446,6 +452,7 @@ export default function WorldPage(): ReactElement {
   }, []);
 
   return (
+    <HudKeysContext.Provider value={hudKeys}>
     <main className="world" {...cameraAttrs}>
       <div ref={hostRef} className="world__canvas" data-testid="world-canvas" />
       <div
@@ -511,7 +518,7 @@ export default function WorldPage(): ReactElement {
           />
         </Suspense>
       ) : null}
-      {hud ? <GameWindows state={windows} bake={hud.bake} shape={hud.map} readSelf={readSelf} readDiscovered={readDiscovered} device={settings.device} accountLocal={settings.accountLocal} assets={assets} npc={npcFlow.windows} telemetry={telemetry} /> : null}
+      {hud ? <GameWindows state={windows} bake={hud.bake} shape={hud.map} readSelf={readSelf} readDiscovered={readDiscovered} device={settings.device} accountLocal={settings.accountLocal} keymap={settings.keymap} assets={assets} npc={npcFlow.windows} telemetry={telemetry} /> : null}
       {hud && npcFlow.panelShown ? (
         <div data-viewport="hud-pc">
           <Suspense fallback={null}>
@@ -565,5 +572,6 @@ export default function WorldPage(): ReactElement {
         </p>
       ) : null}
     </main>
+    </HudKeysContext.Provider>
   );
 }

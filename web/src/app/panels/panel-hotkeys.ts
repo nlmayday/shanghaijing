@@ -24,7 +24,8 @@ export function isTypingTarget(target: EventTarget | null): boolean {
 }
 
 /** 这次按键要开关哪个窗口；enabled 是已经接上的窗口，其余的键不响应。 */
-export function panelForKey(e: PanelKeyEvent, enabled: readonly PanelId[]): PanelId | null {
+/** bindings：当前键位（改键 UI-SET-002，app/keymap 的 KeyBindings 结构相容）；不给用 panel-keys.json 的缺省键。 */
+export function panelForKey(e: PanelKeyEvent, enabled: readonly PanelId[], bindings: Readonly<Record<PanelId, readonly string[]>> = PANEL_KEYS): PanelId | null {
   if (e.repeat || e.ctrlKey || e.altKey || e.metaKey || isTypingTarget(e.target)) return null;
-  return enabled.find((id) => PANEL_KEYS[id].includes(e.code)) ?? null;
+  return enabled.find((id) => bindings[id].includes(e.code)) ?? null;
 }

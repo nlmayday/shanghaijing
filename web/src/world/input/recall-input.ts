@@ -4,7 +4,8 @@ import config from "./combat-config.json";
 
 export type RecallIntent = "start" | "cancel";
 
-export function recallKeyIntent(code: string, recalling: boolean): RecallIntent | null {
-  if (config.recallKeys.includes(code)) return recalling ? "cancel" : "start";
+/** recallKeys：当前回城键（改键 UI-SET-002）；不给用配置的缺省键。 */
+export function recallKeyIntent(code: string, recalling: boolean, recallKeys: readonly string[] = config.recallKeys): RecallIntent | null {
+  if (recallKeys.includes(code)) return recalling ? "cancel" : "start";
   return recalling && config.cancelKeys.includes(code) ? "cancel" : null;
 }

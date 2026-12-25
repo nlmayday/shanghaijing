@@ -1,6 +1,6 @@
 import type { ReactElement, ReactNode } from "react";
 import { th } from "../../../i18n/hud";
-import config from "./hud-config.json";
+import { useHudKeys } from "./hud-keys";
 import "./skill-tip.css";
 import type { HudSkill, SkillSlot } from "./skill-types";
 
@@ -55,6 +55,7 @@ function rowsOf(skill: HudSkill): readonly (readonly [TipRow, string])[] {
  * 数值都是服务端下发的显示数据（预计伤害由服务端按当前属性算出），客户端不算；缺的项显示“—”。
  */
 export function SkillTip({ skill, icon }: { readonly skill: HudSkill; readonly icon?: ReactNode }): ReactElement {
+  const keys = useHudKeys();
   const { damage, description, effect } = skill.tip;
   return (
     <div className="skill-tip">
@@ -66,7 +67,7 @@ export function SkillTip({ skill, icon }: { readonly skill: HudSkill; readonly i
         )}
         <span className="ui-tip__title skill-tip__name">{skill.name}</span>
         <kbd className="skill-tip__key" data-testid="skill-tip-key">
-          {config.keyLabels[skill.slot]}
+          {keys.slots[skill.slot]}
         </kbd>
       </div>
       <dl className="skill-tip__grid">
@@ -97,10 +98,11 @@ export function SkillTip({ skill, icon }: { readonly skill: HudSkill; readonly i
 
 /** 未开放技能位的提示。 */
 export function LockedSlotTip({ slot }: { readonly slot: SkillSlot }): ReactElement {
+  const keys = useHudKeys();
   return (
     <>
       <span className="ui-tip__title">{th("loc.ui.hud.skill.slot_locked")}</span>
-      <span className="ui-tip__line">{th("loc.ui.hud.skill.tip_key", { key: config.keyLabels[slot] })}</span>
+      <span className="ui-tip__line">{th("loc.ui.hud.skill.tip_key", { key: keys.slots[slot] })}</span>
       <span className="ui-tip__line">{th("loc.ui.hud.skill.slot_locked_reason")}</span>
     </>
   );

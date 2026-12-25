@@ -2,6 +2,7 @@
 import { describe, expect, it } from "vitest";
 import panelKeys from "./panel-keys.json";
 import { panelForKey, type PanelKeyEvent } from "./panel-hotkeys";
+import { DEFAULT_BINDINGS } from "../keymap/keymap";
 
 // P2-C10/C11 世界接线：系统窗口的快捷键读 panel-keys.json；焦点在输入框里时不生效。
 const ev = (code: string, over: Partial<PanelKeyEvent> = {}): PanelKeyEvent => ({ code, repeat: false, ctrlKey: false, altKey: false, metaKey: false, target: document.body, ...over });
@@ -35,4 +36,11 @@ describe("系统窗口快捷键", () => {
   it("其他键不响应", () => {
     expect(panelForKey(ev("KeyQ"), ["map"])).toBeNull();
   });
+
+  it("改键（UI-SET-002）：传入当前键位时按它判断，原来的 M 不再开地图", () => {
+    const bindings = { ...DEFAULT_BINDINGS, map: ["F2"] };
+    expect(panelForKey(ev("F2"), ["map"], bindings)).toBe("map");
+    expect(panelForKey(ev("KeyM"), ["map"], bindings)).toBeNull();
+  });
 });
+

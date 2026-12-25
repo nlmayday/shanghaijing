@@ -3,7 +3,8 @@
 // 窗口各自懒加载成面板分包；窗口层与 HUD 同一套单位缩放（data-viewport="hud-pc"），默认落点取 window-layout。
 import type { UiTelemetry } from "../telemetry/ui-events";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactElement } from "react";
-import { panelForKey } from "../app/panels/panel-hotkeys";
+import { panelForKey, type PanelId } from "../app/panels/panel-hotkeys";
+import type { KeymapStore } from "../app/keymap/keymap-store";
 import type { HudMapShape } from "../app/panels/hud/hud-types";
 import type { DeviceSettingsStore } from "../app/panels/settings/settings-store";
 import { windowOrigin, type WindowId } from "../app/panels/window-layout";
@@ -35,7 +36,10 @@ const toggled = (s: ReadonlySet<GameWindowId>, id: GameWindowId): ReadonlySet<Ga
   s.has(id) ? new Set([...s].filter((x) => x !== id)) : new Set([...s, id]);
 
 /** 打开、关闭窗口；系统窗口快捷键（panel-keys.json）开关对应窗口，焦点在输入框里时不生效。 */
-export function useGameWindows(enabled: boolean, flags: AssetWindowFlags = ASSET_WINDOW_FLAGS): GameWindowsState {
+/** keys：当前系统窗口键位（改键 UI-SET-002），每次按键取一次；不给用 panel-keys.json 的缺省键。 */
+export function useGameWindows(enabled: boolean, flags: AssetWindowFlags = ASSET_WINDOW_FLAGS, keys?: () => Readonly<Record<PanelId, readonly string[]>>): GameWindowsState {
+  const keysRef = useRef(keys);
+  keysRef.current = keys;
   const [open, setOpen] = useState<ReadonlySet<GameWindowId>>(() => new Set());
   const show = useCallback((id: GameWindowId) => {
     if (allowed(flags, id)) setOpen((s) => (s.has(id) ? s : new Set([...s, id])));
@@ -58,7 +62,7 @@ export function useGameWindows(enabled: boolean, flags: AssetWindowFlags = ASSET
     if (!enabled) return undefined;
     const keyed = keyedPanels(flags);
     const onKey = (e: KeyboardEvent): void => {
-      const id = panelForKey(e, keyed);
+      const id = panelForKey(e, keyed, keysRef.current?.());
       if (id === null) return;
       e.preventDefault();
       setOpen((s) => toggled(s, id));
@@ -78,6 +82,8 @@ export interface GameWindowsProps {
   readonly readDiscovered?: () => readonly string[];
   readonly device: DeviceSettingsStore;
   readonly accountLocal: DeviceSettingsStore;
+  /** 改键（UI-SET-002，本机存）；不给时设置页的快捷键列表只读。 */
+  readonly keymap?: KeymapStore;
   /** 资产会话（真实连接才有；模拟源没有，资产窗口不挂载）。 */
   readonly assets: WorldAssets | null;
   /** 从 NPC 打开的仓库与商店（P2-C14）。 */
@@ -88,14 +94,14 @@ export interface GameWindowsProps {
 
 const at = (id: WindowId): { x: number; y: number } => windowOrigin(id, { width: window.innerWidth, height: window.innerHeight });
 
-export function GameWindows({ state, bake, shape, readSelf, readDiscovered, device, accountLocal, assets, npc, telemetry }: GameWindowsProps): ReactElement | null {
+export function GameWindows({ state, bake, shape, readSelf, readDiscovered, device, accountLocal, keymap, assets, npc, telemetry }: GameWindowsProps): ReactElement | null {
   if (state.open.size === 0) return null;
   return (
     <div data-viewport="hud-pc" data-testid="game-windows">
       {/* 不包 WindowStack：它在共享 ui 模块里，世界分包直接引用会把窗口模块拉进首屏；窗口按全局计数置顶。 */}
       <Suspense fallback={null}>
         {state.open.has("map") ? <GameMapWindow bake={bake} shape={shape} readSelf={readSelf} {...(readDiscovered === undefined ? {} : { readDiscovered })} initial={at("map")} onClose={() => state.close("map")} /> : null}
-        {state.open.has("settings") ? <GameSettingsWindow device={device} accountLocal={accountLocal} initial={at("settings")} onClose={() => state.close("settings")} /> : null}
+        {state.open.has("settings") ? <GameSettingsWindow device={device} accountLocal={accountLocal} {...(keymap === undefined ? {} : { keymap })} initial={at("settings")} onClose={() => state.close("settings")} /> : null}
         {assets !== null ? <AssetWindows state={state} assets={assets} npc={npc} at={at} telemetry={telemetry} /> : null}
       </Suspense>
     </div>

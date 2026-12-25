@@ -21,4 +21,11 @@ describe("回城快捷键", () => {
     expect(recallKeyIntent("Escape", false)).toBeNull();
     expect(recallKeyIntent("KeyW", true)).toBeNull();
   });
+
+  it("改键（UI-SET-002）：传入当前回城键时按它判断，原来的 H 不再算回城；Esc 照常取消", () => {
+    expect(recallKeyIntent("KeyG", false, ["KeyG"])).toBe("start");
+    expect(recallKeyIntent("KeyH", false, ["KeyG"])).toBeNull();
+    expect(recallKeyIntent("Escape", true, ["KeyG"])).toBe("cancel");
+  });
 });
+

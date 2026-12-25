@@ -2,6 +2,7 @@ import { useState, type ReactElement, type ReactNode } from "react";
 import { hasCopy, lookupCopy } from "../../../i18n";
 import { th } from "../../../i18n/hud";
 import config from "./hud-config.json";
+import { useHudKeys } from "./hud-keys";
 import { RecallIcon } from "./hud-icons";
 import { SystemIcon } from "./hud-system-icons";
 import { HUD_ART, HudArt } from "./HudArt";
@@ -33,9 +34,10 @@ export function mapName(mapId: string): string {
 
 /** 给了打开地图的回调时，小地图整块是一个按钮（名字带地图快捷键）；没给时原样。 */
 function MapOpener({ onOpen, children }: { readonly onOpen: (() => void) | undefined; readonly children: ReactNode }): ReactElement {
+  const keys = useHudKeys();
   if (onOpen === undefined) return <>{children}</>;
   return (
-    <button type="button" className="hud-map-open" aria-label={th("loc.ui.hud.minimap.open", { key: config.keyLabels.map })} onClick={onOpen}>
+    <button type="button" className="hud-map-open" aria-label={th("loc.ui.hud.minimap.open", { key: keys.slots.map })} onClick={onOpen}>
       {children}
     </button>
   );
@@ -71,6 +73,7 @@ function MapInfo({ view }: { readonly view: HudView }): ReactElement {
 // 右上小地图（DEC-2026-167 方案 C）：鎏金圆框，上方地图名牌，右上延迟（信号格＋毫秒），下沿坐标与线路，
 // 圆框左侧一列圆形按钮（放大、缩小、世界地图、回城）；没有功能的位置先不放。
 export function MapCluster({ view, map, marks, onOpenMap, onRecall, show, icon }: MapClusterProps): ReactElement {
+  const keys = useHudKeys();
   const [level, setLevel] = useState(config.minimapDefaultLevel);
   const zoom = ZOOMS[Math.min(level, ZOOMS.length - 1)] ?? 1;
   return (
@@ -97,7 +100,7 @@ export function MapCluster({ view, map, marks, onOpenMap, onRecall, show, icon }
           <Slot id="map-world">
             <ReasonButton
               round
-              label={th("loc.ui.hud.map.world", { key: config.keyLabels.map })}
+              label={th("loc.ui.hud.map.world", { key: keys.slots.map })}
               icon={<SystemIcon id="world" />}
               onPress={() => onOpenMap?.()}
               {...(onOpenMap === undefined ? { disabledReason: th("loc.ui.hud.map.world_closed") } : {})}
@@ -107,7 +110,7 @@ export function MapCluster({ view, map, marks, onOpenMap, onRecall, show, icon }
       ) : null}
       {onRecall !== undefined && show.recall ? (
         <Slot id="recall">
-          <ReasonButton round label={th("loc.ui.hud.recall.button", { key: config.keyLabels.recall })} icon={<RecallIcon />} onPress={onRecall} />
+          <ReasonButton round label={th("loc.ui.hud.recall.button", { key: keys.slots.recall })} icon={<RecallIcon />} onPress={onRecall} />
         </Slot>
       ) : null}
       {show.net ? (

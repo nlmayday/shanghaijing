@@ -7,7 +7,7 @@ import type { DownlinkMessage } from "../net";
 import type { KnownPayload } from "../net/codec";
 import { createRecallControl } from "./recall-control";
 
-function setup(channel: ChannelStarted | null) {
+function setup(channel: ChannelStarted | null, recallKeys?: () => readonly string[]) {
   const sent: string[] = [];
   const errors: number[] = [];
   const listeners: ((m: DownlinkMessage) => void)[] = [];
@@ -23,6 +23,7 @@ function setup(channel: ChannelStarted | null) {
       return () => listeners.splice(listeners.indexOf(l), 1);
     },
     onError: (code) => errors.push(code),
+    ...(recallKeys === undefined ? {} : { recallKeys }),
   });
   const deliver = (m: DownlinkMessage): void => listeners.forEach((l) => l(m));
   return { control, sent, errors, deliver, listeners, set: (c: ChannelStarted | null) => (ch = c) };
@@ -77,3 +78,15 @@ describe("回城键与按钮（P2-C10）", () => {
     expect(s.listeners).toHaveLength(0);
   });
 });
+
+describe("改键（UI-SET-002）", () => {
+  it("每次按键取当前回城键：改成 G 后按 G 开始回城，按 H 不收", () => {
+    let keys: readonly string[] = ["KeyH"];
+    const h = setup(null, () => keys);
+    keys = ["KeyG"];
+    expect(h.control.key("KeyH")).toBe(false);
+    expect(h.control.key("KeyG")).toBe(true);
+    expect(h.sent).toEqual(["recallStart"]);
+  });
+});
+

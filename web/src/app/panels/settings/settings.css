@@ -367,3 +367,51 @@
   color: var(--c-text);
   font-size: var(--fs-body);
 }
+
+/* 改键（UI-SET-002）：键位按钮与键帽同样子，点了等按键时高亮。 */
+.settings-keys__bind {
+  min-width: calc(var(--sp-5) * 2);
+  padding: 0 var(--sp-2);
+  border: var(--border-hairline) solid var(--c-border-strong);
+  border-radius: var(--r-sm);
+  background: var(--c-surface-raised);
+  color: var(--c-gold-bright);
+  font-family: var(--font-number);
+  font-size: var(--fs-body);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color var(--dur-fast) ease;
+}
+
+.settings-keys__bind:hover,
+.settings-keys__bind:focus-visible {
+  border-color: var(--c-focus);
+}
+
+.settings-keys__bind[aria-pressed="true"] {
+  border-color: var(--c-focus);
+  background: var(--c-gold-faint);
+  color: var(--c-text);
+}
+
+.settings-keys__sync {
+  margin: 0 0 var(--sp-2);
+  padding: 0 var(--sp-3);
+  color: var(--c-text-dim);
+  font-size: var(--fs-body);
+}
+
+.settings-keys__foot {
+  display: flex;
+  gap: var(--sp-3);
+  align-items: center;
+  justify-content: flex-end;
+  margin-top: var(--sp-2);
+}
+
+.settings-keys__notice {
+  flex-basis: 100%;
+  color: var(--c-warn);
+  font-size: var(--fs-body);
+  text-align: right;
+}

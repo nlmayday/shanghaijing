@@ -60,6 +60,7 @@ import npcConfig from "./npc/npc-config.json";
 import type { NpcInteraction, NpcPhase } from "./npc/npc-interaction";
 import { createPerfSampler, gpuLabel, type PerfDisplay } from "../telemetry/perf";
 import telemetryConfig from "../telemetry/telemetry-config.json";
+import { DEFAULT_BINDINGS, SKILL_ACTIONS, type KeyBindings } from "../app/keymap/keymap";
 
 const BYTES_PER_MB = 1024 * 1024;
 
@@ -90,6 +91,8 @@ export interface SessionHooks {
 }
 
 export interface SessionDeps {
+  /** 当前键位（改键 UI-SET-002，本机存）；不给用配置的缺省键位。每次按键都取一次，改了立即生效。 */
+  readonly keymap?: { readonly get: () => KeyBindings };
   readonly bake: BakedMap;
   readonly feed: WorldFeed;
   readonly palette: Palette;
@@ -319,11 +322,13 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
     if (shouldAttackOnSelect(autoAttackOnSelect, hostile)) controller.combat.attackKey();
   };
 
+  const bindings = (): KeyBindings => deps.keymap?.get() ?? DEFAULT_BINDINGS;
   const recall = createRecallControl({
     channel: () => feed.store.get().self?.channel ?? null,
     send: (p) => feed.sendIntent(p),
     subscribeDownlink: (l) => feed.subscribeDownlink(l),
     onError: (code) => hooks.onRecallError?.(code),
+    recallKeys: () => bindings().recall,
   });
 
   const unbind = bindDom({
@@ -340,8 +345,10 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
         const l = scene.toLogical(cx, cy);
         return pickEntity(entities.pickCandidates(), l, combatConfig.pickBox);
       },
-      attackKeys: combatConfig.attackKeys,
-      skillKeys: combatConfig.skillKeys,
+      keys: () => {
+        const b = bindings();
+        return { attack: b.attack, skills: SKILL_ACTIONS.map((a) => b[a][0] ?? ""), cycle: b.cycle_target };
+      },
       skillKey: (index, pointer) => {
         if (castSkillAt(index, pointer)) armedIndex = index;
       },
@@ -357,7 +364,6 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
       },
       attackKey: () => controller.combat.attackKey(),
       clickMove: () => clickMove,
-      cycleKeys: combatConfig.cycleKeys,
       cycleTarget: () => cycleTarget(),
       recallKey: (code) => recall.key(code),
       cancelTarget: () => {
