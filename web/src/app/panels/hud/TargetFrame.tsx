@@ -1,5 +1,5 @@
 import type { ReactElement } from "react";
-import { th } from "../../../i18n/hud";
+import { hasHudCopy, lookupHudCopy, th } from "../../../i18n/hud";
 import { isResourceId, type ResourceId } from "../../../assets/manifest";
 import { ArtImage } from "../../../ui/ArtImage";
 import { sectArt } from "../roster/sect-art";
@@ -34,6 +34,16 @@ function targetArt(target: HudTarget): { readonly id: ResourceId; readonly wide:
   }
   if (target.kind !== "monster" || target.artId === "") return null;
   return isResourceId(target.artId) ? { id: target.artId, wide: true } : null;
+}
+
+/** 异种词缀识别标记（P2-C15）：名字前缀之外再给一枚菱形“异种”标记，悬停写词缀名。 */
+function VariantMark({ affixNameKey }: { readonly affixNameKey: string }): ReactElement | null {
+  if (affixNameKey === "") return null;
+  return (
+    <span className="hud-target__variant" data-testid="hud-target-variant" title={hasHudCopy(affixNameKey) ? lookupHudCopy(affixNameKey) : ""}>
+      {th("loc.ui.hud.target.variant")}
+    </span>
+  );
 }
 
 // UI-HUD-002 目标信息（DEC-2026-167：自身框的缩小版，紧挨自身框右侧）：小圆头像、名称、层级、生命、距离。层级取服务端在外观里下发的 rank（DEC-2026-124③），玩家与木桩留空。
@@ -84,6 +94,7 @@ export function TargetFrame({
           <span className="hud-target__name" data-testid="hud-target-name">
             {name}
           </span>
+          <VariantMark affixNameKey={target.affixNameKey ?? ""} />
           <span className="hud-target__rank" data-testid="hud-target-rank">
             {target.rank === null
               ? ""

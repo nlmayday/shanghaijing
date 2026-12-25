@@ -85,6 +85,26 @@
   background: var(--rel-monster);
 }
 
+/* 异种词缀标记（P2-C15）：精英色底的小签，前面一枚菱形，形状加颜色双重区分。 */
+.hud-target__variant {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: 0 var(--sp-1);
+  border: var(--border-hairline) solid var(--world-elite);
+  border-radius: var(--r-sm);
+  color: var(--world-elite);
+  font-size: var(--fs-body);
+}
+
+.hud-target__variant::before {
+  content: "";
+  width: var(--sp-1);
+  height: var(--sp-1);
+  background: var(--world-elite);
+  transform: rotate(45deg);
+}
+
 .hud-target__rank:not(:empty) {
   padding: 0 var(--sp-1);
   border: var(--border-hairline) solid var(--c-gold-faint);

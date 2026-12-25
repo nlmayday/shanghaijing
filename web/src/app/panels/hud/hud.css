@@ -1252,6 +1252,10 @@
   color: var(--c-danger);
 }
 
+.hud-boss__reason {
+  color: var(--c-text-dim);
+}
+
 .hud-boss__contribution[data-eligible="true"] .hud-boss__eligible {
   color: var(--risk-safe);
 }

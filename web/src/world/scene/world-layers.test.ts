@@ -12,6 +12,12 @@ describe("世界图层顺序", () => {
     expect(index(layers.damage)).toBeGreaterThan(index(layers.units));
   });
 
+  it("预警层也高于技能特效层（P2-C15：队友特效不能把预警完全盖住；地面预警 GroundWarning 同画在预警层）", () => {
+    const world = new Container();
+    const layers = makeLayers(world);
+    expect(world.children.indexOf(layers.telegraph)).toBeGreaterThan(world.children.indexOf(layers.fx));
+  });
+
   it("子节点顺序与声明的 LAYER_ORDER 一致", () => {
     const world = new Container();
     makeLayers(world);

@@ -12,6 +12,18 @@ export const PHASE_CUE_MS = 800;
 
 /** 万分比 → 一位小数百分比，向下取：差一点没到门槛时不会显示成门槛值。 */
 const percent = (bps: number): string => (Math.floor(bps / 10) / 10).toFixed(1);
+/** 差额用向上取：不会让人以为只差更少。 */
+const percentUp = (bps: number): string => (Math.ceil(bps / 10) / 10).toFixed(1);
+
+/** 没达标的原因：只在份额确实不到门槛时写还差多少；份额够了服务端仍判未达标时不猜。 */
+function Reason({ c }: { readonly c: NonNullable<HudBoss["contribution"]> }): ReactElement | null {
+  if (c.eligible || c.bps >= c.thresholdBps) return null;
+  return (
+    <span className="hud-boss__reason" data-testid="hud-boss-reason">
+      {th("loc.ui.hud.boss.reason_short", { gap: percentUp(c.thresholdBps - c.bps) })}
+    </span>
+  );
+}
 
 function usePhaseCue(phaseIndex: number | null): boolean {
   const [shift, setShift] = useState(false);
@@ -34,6 +46,7 @@ function Contribution({ c }: { readonly c: NonNullable<HudBoss["contribution"]> 
     <span className="hud-boss__contribution" data-testid="hud-boss-contribution" data-eligible={c.eligible ? "true" : "false"}>
       <span>{th("loc.ui.hud.boss.contribution", { share: percent(c.bps), threshold: percent(c.thresholdBps) })}</span>
       <span className="hud-boss__eligible">{th(c.eligible ? "loc.ui.hud.boss.eligible" : "loc.ui.hud.boss.not_eligible")}</span>
+      <Reason c={c} />
     </span>
   );
 }

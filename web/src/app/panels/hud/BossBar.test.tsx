@@ -54,3 +54,17 @@ describe("首领条", () => {
     expect(screen.getByTestId("hud-boss").getAttribute("data-shift")).toBe("false");
   });
 });
+
+describe("没达标的原因（P2-C15）", () => {
+  it("份额不到门槛：写还差多少（一位小数百分比，向上取，不会显示得比实际少）", () => {
+    render(show({ contribution: { bps: 125, thresholdBps: 300, eligible: false } }));
+    expect(screen.getByTestId("hud-boss-reason").textContent).toBe(th("loc.ui.hud.boss.reason_short", { gap: "1.8" }));
+  });
+
+  it("份额已到门槛但服务端判未达标：不猜原因；达标时也没有原因", () => {
+    const { rerender } = render(show({ contribution: { bps: 320, thresholdBps: 300, eligible: false } }));
+    expect(screen.queryByTestId("hud-boss-reason")).toBeNull();
+    rerender(show({ contribution: { bps: 450, thresholdBps: 300, eligible: true } }));
+    expect(screen.queryByTestId("hud-boss-reason")).toBeNull();
+  });
+});
