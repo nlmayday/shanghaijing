@@ -41,9 +41,10 @@ func TestContributionAbsentPartWeightProrated(t *testing.T) {
 		{500, 0, 0, 0},
 		{500, 0, 100, 0},
 	})
-	// a: 0.6×0.5 / 0.7 = 0.42857…; b: (0.6×0.5 + 0.1×1) / 0.7 = 0.57142…
-	if got[0] != 4285 || got[1] != 5714 {
-		t.Fatalf("contributions %v, want [4285 5714] (floor)", got)
+	// a: 0.6×0.5 / 0.7 = 0.42857…; b: 0.6×0.5 / 0.7 + 0.1×1 / 0.7, each
+	// floored on its own (ISS-337③): 4285 + 1428
+	if got[0] != 4285 || got[1] != 5713 {
+		t.Fatalf("contributions %v, want [4285 5713] (each sub-score floored)", got)
 	}
 	solo := contributions(t, boss, []Parts{{1, 0, 0, 0}})
 	if solo[0] != num.BPSScale {

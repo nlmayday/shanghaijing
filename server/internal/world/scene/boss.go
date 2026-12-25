@@ -16,8 +16,9 @@ import (
 // (world/loot); after the death phase the scene evaluates the fights that
 // changed this tick and sends each participant of a boss (a monster whose
 // template has a contribution rule) its own ContributionHint, private:
-// first when it joins, then when its eligibility flips or its share moved
-// by at least the threshold. A boss giving up its fight (everyone out of
+// first when it joins, at once when its eligibility flips, and on a
+// changed share at most once per the configured interval (ISS-337④,
+// loot.HintCadence). A boss giving up its fight (everyone out of
 // reach) clears the ledger and tells the participants zero; its death
 // tells every participant its frozen share.
 
@@ -61,7 +62,8 @@ func (s *Scene) contributionHints(t zone.Tick) {
 		if !boss {
 			continue
 		}
-		s.boss.shares = f.Hints(m, p, false, s.boss.shares[:0])
+		c := loot.HintCadence{Now: int64(t.At), Interval: s.cfg.Loot.ContributionHintInterval(e.Template)}
+		s.boss.shares = f.Hints(m, p, c, s.boss.shares[:0])
 		for _, sh := range s.boss.shares {
 			s.sendHint(t, e.ID, sh, p.MinTotal)
 		}
@@ -75,7 +77,7 @@ func (s *Scene) contributionFinal(t zone.Tick, e *entity.Entity) {
 	if !boss {
 		return
 	}
-	s.boss.shares = s.cfg.Loot.Fights().Hints(uint64(e.ID), p, true, s.boss.shares[:0])
+	s.boss.shares = s.cfg.Loot.Fights().Hints(uint64(e.ID), p, loot.HintCadence{Now: int64(t.At), Force: true}, s.boss.shares[:0])
 	for _, sh := range s.boss.shares {
 		s.sendHint(t, e.ID, sh, p.MinTotal)
 	}

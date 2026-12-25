@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// Footprint objects (landmarks, tribulation platforms, boss arenas) keep
+// Footprint objects (landmarks, tribulation platforms; not boss arenas, ISS-337⑥) keep
 // play space free (docs/architecture/world-projection.md §4): an enabled
 // footprint does not overlap a spawn circle, an extraction channel circle,
 // an NPC stand, a spawn or respawn point, nor another footprint. A failure
@@ -29,7 +29,7 @@ func TestFootprintOverlaps(t *testing.T) {
 	}{
 		{"landmark on a pool", "  - {id: lm_a, marker_type: LANDMARK, x_m: 46, y_m: 40, radius_m: 4}\n", "lm_a", "pool_a"},
 		{"tribulation on an extraction circle", "  - {id: dj_a, marker_type: TRIBULATION, x_m: 33, y_m: 55, radius_m: 2}\n", "dj_a", "extract_n"},
-		{"boss arena on the respawn point", "  - {id: boss_a, marker_type: BOSS_ARENA, x_m: 8, y_m: 7, radius_m: 2.5}\n", "boss_a", "respawn_camp"},
+		{"boss arena is no footprint (ISS-337⑥)", "  - {id: boss_a, marker_type: BOSS_ARENA, x_m: 8, y_m: 7, radius_m: 2.5}\n", "", ""},
 		{"landmark on the spawn point", "  - {id: lm_a, marker_type: LANDMARK, x_m: 6, y_m: 8, radius_m: 1.5}\n", "lm_a", "spawn_main"},
 		{"landmark on an NPC stand", "  - {id: npc_a, marker_type: NPC, x_m: 50, y_m: 20, radius_m: 1}\n  - {id: lm_a, marker_type: LANDMARK, x_m: 50, y_m: 22, radius_m: 1.5}\n", "lm_a", "npc_a"},
 		{"two landmarks", "  - {id: lm_a, marker_type: LANDMARK, x_m: 50, y_m: 20, radius_m: 3}\n  - {id: lm_b, marker_type: LANDMARK, x_m: 54, y_m: 20, radius_m: 3}\n", "lm_a", "lm_b"},

@@ -69,6 +69,7 @@ params:
   out_of_combat_ms.pve: {type: _ms, value: 5000}
   out_of_combat_ms.pvp: {type: _ms, value: 10000}
   # 占位，设计未给（ISS-336，P2-S07f）：脱战时刻比上次告知本人的推后不少于此值才重发 SelfCombatState。
+  # 妖王贡献提示的节流共用此值（monster/contribution_rules.hint_interval_ms_ref，ISS-337④）。
   out_of_combat_ms.resend_threshold: {type: _ms, value: 1000}
   attack_spread_bps: {type: _bps, value: 1000}
   pvp_self_effect_scale: {type: _bps, value: 5000}

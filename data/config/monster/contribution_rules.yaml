@@ -31,4 +31,7 @@ rows:
   absent_weight_rule: PRORATE
   min_total_bps_ref: param:MONSTER-MONSTER-TEMPLATES-V1/contribution.min_total_bps
   mechanic_mark_independent: true
+  # 贡献提示（ContributionHint）的节流：份额变动时同一人至多每这么久发一次；参战首次、资格翻转、击杀冻结立即发。
+  # 设计未写频率，总指挥 2026-12-26 定与 ISS-336 同一口径，共用其参数（ISS-337④，临时口径）。
+  hint_interval_ms_ref: param:COMBAT-COMBAT-RULES-V1/out_of_combat_ms.resend_threshold
   excluded: [INVALID_HEAL, OWN_SUMMON_DAMAGE_TAKEN, FRIENDLY_FIRE]

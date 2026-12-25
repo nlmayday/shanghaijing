@@ -43,6 +43,7 @@ type part struct {
 	told         bool
 	toldEligible bool
 	toldBPS      int64
+	toldAt       int64 // server ms of the last hint
 }
 
 // NewFights returns an empty recorder.
@@ -150,16 +151,29 @@ func (f *Fights) Healed(char, target, hp, now int64) {
 }
 
 // Acted records a mechanic action of char on monster (an interrupt of its
-// windup, P2-A10): it counts as one mechanic action of char (10 §7 机制),
-// and the owner's keeps the ownership (10 §7 机制行为). An action after the
-// release brings no ownership back.
-func (f *Fights) Acted(monster uint64, char, now int64) {
+// windup, P2-A10): the owner's keeps the ownership (10 §7 机制行为); an
+// action after the release brings no ownership back.
+//
+// key marks a key mechanic (10 §7 关键机制; ISS-337②, 总指挥 2026-12-26,
+// interim: interrupting a heavy-cast windup with a control): it sets
+// char's mechanic mark, which qualifies alone, and counts once in the
+// mechanic part; char joins the fight if it had not. Any other interrupt
+// only keeps the ownership and refreshes a participant's last action: it
+// neither counts nor joins.
+func (f *Fights) Acted(monster uint64, char, now int64, key bool) {
 	x, ok := f.m[monster]
 	if !ok || char == 0 {
 		return
 	}
-	x.part(char, 0, now).Mechanic++
-	f.touch(monster, x)
+	switch _, in := x.parts[char]; {
+	case key:
+		p := x.part(char, 0, now)
+		p.Mechanic++
+		p.MechanicMark = true
+		f.touch(monster, x)
+	case in:
+		x.part(char, 0, now)
+	}
 	if x.owner == char && x.held(now, x.release) {
 		x.lastAction = now
 	}

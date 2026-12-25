@@ -96,7 +96,7 @@ YAML 写法限制与配置文件相同（`data/README.md`§3：一个文档、�
 
 占地检查（`MAP-FOOTPRINT`，所有地图都做，只看 `enabled` 的对象）：依据 `docs/architecture/world-projection.md` §4“需要留出玩法空间的地方不要被建筑主体占住”。
 
-- 占地对象：`markers` 里 `marker_type` 为 `LANDMARK`（地标）、`TRIBULATION`（渡劫台）、`BOSS_ARENA`（妖王场地）的点位，占地范围取它的圆。
+- 占地对象：`markers` 里 `marker_type` 为 `LANDMARK`（地标）、`TRIBULATION`（渡劫台）的点位，占地范围取它的圆。`BOSS_ARENA`（妖王场地）是战斗区域标记、不是占地对象，场地内放妖王刷怪圆（ISS-337⑥，总指挥 2026-12-26）。
 - 玩法空间：刷新圆（`spawn_circles`）、撤离读条圈（`markers/EXTRACTION`）、NPC 站位（`markers/NPC`）、出生点与复活点（`spawn_points`、`respawn_points`，取各自的圆）。
 - 占地对象的圆不得与任何玩法空间的圆重叠，两个占地对象的圆之间也不得重叠；圆心距小于两半径之和算重叠，恰好相切不算。失败时报出两个对象 ID。
 

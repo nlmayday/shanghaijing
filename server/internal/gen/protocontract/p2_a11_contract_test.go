@@ -81,7 +81,8 @@ func TestP2A11Documented(t *testing.T) {
 	wantMentions(t, "BossPhaseChanged", commentOf(t, "world_loot.proto", "message BossPhaseChanged {"),
 		"boss_phase.enter_hp_bps", "只发一次", "不锁血")
 	wantMentions(t, "ContributionHint", commentOf(t, "world_loot.proto", "message ContributionHint {"),
-		"只发给本人", "冻结", "门槛", "脱战")
+		"只发给本人", "冻结", "门槛", "脱战",
+		"hint_interval_ms_ref", "资格翻转", "立即", "重击") // ISS-337②④ cadence and key mechanic
 	wantMentions(t, "RegionBossWindow", commentOf(t, "world_loot.proto", "message RegionBossWindow {"),
 		"服务端 → 客户端", "不含任何坐标", "绝对", "WorldSnapshot.region_boss_windows")
 	wantMentions(t, "EntityAppearance.phantom_source_entity_id",

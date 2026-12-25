@@ -9,8 +9,10 @@ import rgeom "github.com/nlmayday/shanghaijing/server/internal/rules/geom"
 // that merely touch do not overlap. The kinds are listed in
 // data/maps/README.md §2.5.
 
-// footprintMarkers are the marker types that occupy ground.
-var footprintMarkers = map[string]bool{"LANDMARK": true, "TRIBULATION": true, "BOSS_ARENA": true}
+// footprintMarkers are the marker types that occupy ground. A boss arena
+// (BOSS_ARENA) is a fight area, not a building body: it is an area marker
+// like an elite spot and holds the boss spawn circles (ISS-337⑥).
+var footprintMarkers = map[string]bool{"LANDMARK": true, "TRIBULATION": true}
 
 // playSpaceMarkers are the marker types whose circle is play space.
 var playSpaceMarkers = map[string]bool{ExtractionMarker: true, "NPC": true}

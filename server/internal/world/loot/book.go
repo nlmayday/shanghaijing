@@ -90,6 +90,12 @@ func (b *Book) ContributionOf(template string) (rloot.ContributionParams, bool) 
 	return b.planner.rules.ContributionOf(template)
 }
 
+// ContributionHintInterval is a boss template's contribution hint interval
+// in ms (ISS-337④).
+func (b *Book) ContributionHintInterval(template string) int64 {
+	return b.planner.rules.ContributionHintInterval(template)
+}
+
 // Open is the number of plans waiting for their settlement.
 func (b *Book) Open() int { return len(b.open) }
 

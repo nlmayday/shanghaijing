@@ -24,7 +24,8 @@ maps:
     # 2026-12-25 ISS-330（总指挥）：教学专用刷怪圆 sp_qh_tut_fox 与标记 lm_qh_tut_fox（刷怪圆与标记不是几何，navmesh_version 不变）。后端按授权自行更新哈希。
     # 2026-12-25 P2-B15 第 3 步（总指挥选 A）：青丘驿标记 lm_qh_yi_rest（教学第 3 步脱战引导；标记不是几何，navmesh_version 不变）。后端按授权自行更新哈希。
     # 2026-12-26 P2-A11：区域妖王三个刷怪圆（妖王场地内，刷怪圆不是几何，navmesh_version 不变）。后端按授权自行更新哈希。
-    bake_content_hash: e1c3c527bbe5c4c2f8039b7d0206718c2ff24f0ccef78afd21e58d9aaea5e4f5
+    # 2026-12-26 ISS-337⑥（总指挥）：妖王场地标记 boss_qh 启用（BOSS_ARENA 不占地；标记不是几何，navmesh_version 不变）。后端按授权自行更新哈希。
+    bake_content_hash: 74787b3d80a406ce28627d0f0475f903d982df6234445c1f90963f58b8b9e6e5
   # DEC-173（总指挥 2026-12-16）：黑水泽 w02、山海城 town01 白盒；用户 2026-12-16 批准哈希。
   - id: w02
     navmesh_version: 2
@@ -35,7 +36,8 @@ maps:
     # 2026-12-18 w02 深泽 bog 岛不规则轮廓（总指挥）：tools/maps/w02_bog_outline.py 细分加平滑噪声（固定种子），地表 bog 与减速区 dz_bs_1/2/3
     # 同一多边形，随后重跑 w02_deco.py（泽地装饰 255→251 件）。阻挡与网格不变，navmesh_version 不变。后端按用户授权自行更新哈希。
     # 2026-12-26 P2-A11：区域妖王三个刷怪圆（妖王场地内，刷怪圆不是几何，navmesh_version 不变）。后端按授权自行更新哈希。
-    bake_content_hash: 6455f864fd258d21af29caaad06889a17820536eb4fb93ecd9805aadc688fe8c
+    # 2026-12-26 ISS-337⑥（总指挥）：妖王场地标记 boss_bs 启用（BOSS_ARENA 不占地；标记不是几何，navmesh_version 不变）。后端按授权自行更新哈希。
+    bake_content_hash: 0035911ad64fb49eaac2ef2d5aa1e8959dbd137d4ed12d378f18f0b57f6ca90b
   - id: town01
     navmesh_version: 3
     # 2026-12-17 P2-D17（总指挥审定）：城墙与补墙阻挡（几何变了，navmesh_version 1→2）、城市铺地材质、四个功能点挪离环街、

@@ -15,9 +15,11 @@ import (
 // over the four parts k (damage, healing, tanking, mechanic): s_ik is the
 // character's part, S_k the eligible players' total of that part, w_k its
 // weight. A part nobody has (S_k = 0) drops out and its weight goes to the
-// others in proportion (the divisor). Every share is floored in basis
-// points (the design writes no rounding; flooring never lifts a character
-// over the threshold). A total below MinTotal does not qualify for the
+// others in proportion (the divisor). Each part's weighted share (the
+// sub-score) is an integer in basis points floored on its own, and the
+// total is their sum (ISS-337③, 总指挥 2026-12-26: no floats, no fraction
+// carried between parts; flooring never lifts a character over the
+// threshold, which compares the floored total). A total below MinTotal does not qualify for the
 // rare shared pool unless a key mechanic marked the character.
 
 // ErrContribution: invalid contribution parameters or inputs.
@@ -96,22 +98,34 @@ func Contributions(p ContributionParams, parts []Parts, out []num.BPS) error {
 		if present == 0 {
 			continue
 		}
-		var raw int64 // weighted shares, bps × bps
+		var total int64
 		for k, s := range totals {
 			if s == 0 {
 				continue
 			}
-			v, err := num.MulDiv(ps[k], int64(p.Weights[k])*num.BPSScale, s, num.Floor)
+			v, err := subScore(ps[k], s, int64(p.Weights[k]), present)
 			if err != nil {
-				return fmt.Errorf("%w: share: %w", ErrContribution, err)
+				return err
 			}
-			raw += v
+			total += v
 		}
-		q, err := num.DivFloor(raw, present)
-		if err != nil {
-			return fmt.Errorf("%w: total: %w", ErrContribution, err)
-		}
-		out[i] = num.BPS(q)
+		out[i] = num.BPS(total)
 	}
 	return nil
+}
+
+// subScore is one part's weighted share in whole basis points, floored on
+// its own (ISS-337③): floor(own × w × 10000 / (sum × present)). It floors
+// in two steps (floor(floor(x/a)/b) = floor(x/(a·b)) for positive
+// integers) so sum × present never has to fit in 64 bits.
+func subScore(own, sum, weight, present int64) (int64, error) {
+	v, err := num.MulDiv(own, weight*num.BPSScale, sum, num.Floor)
+	if err != nil {
+		return 0, fmt.Errorf("%w: share: %w", ErrContribution, err)
+	}
+	q, err := num.DivFloor(v, present)
+	if err != nil {
+		return 0, fmt.Errorf("%w: sub-score: %w", ErrContribution, err)
+	}
+	return q, nil
 }

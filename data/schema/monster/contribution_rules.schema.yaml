@@ -27,6 +27,8 @@ properties:
   min_total_bps_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
   # 完成指定关键机制可获得一次独立资格标记，不受门槛限制。
   mechanic_mark_independent: {type: boolean}
+  # 贡献提示的节流（毫秒）：份额变动时同一人至多每这么久发一次（ISS-337④）。
+  hint_interval_ms_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
   # 不计贡献的行为：反复无效治疗、对自有召唤物承伤、友方伤害。FIRST_HIT 行写空列表。
   excluded:
     type: array
@@ -40,5 +42,5 @@ allOf:
   - if:
       properties: {basis: {const: CONTRIBUTION}}
     then:
-      required: [weights_bps_ref, absent_weight_rule, min_total_bps_ref, mechanic_mark_independent]
+      required: [weights_bps_ref, absent_weight_rule, min_total_bps_ref, mechanic_mark_independent, hint_interval_ms_ref]
 unevaluatedProperties: false

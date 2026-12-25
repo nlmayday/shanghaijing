@@ -44,13 +44,14 @@ func TestContributionRulesBound(t *testing.T) {
 
 // The four parts are recorded per character: damage on the boss, healing
 // of a fight participant, damage taken from the boss and mechanic actions
-// (any character's interrupt, not only an owner's).
+// (any character's key mechanic, a heavy-cast interrupt, ISS-337②;
+// not only an owner's).
 func TestLedgerRecordsFourParts(t *testing.T) {
 	f := NewFights()
 	f.Damaged(bossID, 100, 0, 500, 1000, 0)
 	f.Tanked(bossID, 100, 80, 1100)
-	f.Healed(200, 100, 60, 1200) // 200 heals 100, who fights the boss
-	f.Acted(bossID, 300, 1300)   // 300 interrupts without having hit
+	f.Healed(200, 100, 60, 1200)     // 200 heals 100, who fights the boss
+	f.Acted(bossID, 300, 1300, true) // 300 interrupts a heavy cast without having hit (ISS-337②)
 	_, parts := f.Freeze(bossID, 2000, 0)
 	got := map[int64]lootplan.Participant{}
 	for _, p := range parts {
@@ -121,8 +122,9 @@ func TestLeashResetClearsContribution(t *testing.T) {
 }
 
 // Hints (ContributionHint): the first evaluation tells every participant;
-// later ones only those whose eligibility flipped or whose share moved by
-// at least the threshold; a dirty fight is listed once.
+// later ones those whose eligibility flipped at once, a changed share
+// at most once per interval (ISS-337④, contribution_iss337_test.go); a
+// dirty fight is listed once.
 func TestContributionHints(t *testing.T) {
 	p := bossParams(t)
 	f := NewFights()
@@ -130,20 +132,20 @@ func TestContributionHints(t *testing.T) {
 	if d := f.TakeDirty(nil); !slices.Equal(d, []uint64{bossID}) {
 		t.Fatalf("dirty %v", d)
 	}
-	hs := f.Hints(bossID, p, false, nil)
+	hs := f.Hints(bossID, p, HintCadence{Now: 1000, Interval: 1000}, nil)
 	if len(hs) != 1 || hs[0].Character != 100 || !hs[0].Eligible || hs[0].BPS != num.BPSScale {
 		t.Fatalf("first hints %+v", hs)
 	}
 	f.Damaged(bossID, 100, 0, 1, 1100, 0) // nothing moves
-	if hs := f.Hints(bossID, p, false, nil); len(hs) != 0 {
+	if hs := f.Hints(bossID, p, HintCadence{Now: 1000, Interval: 1000}, nil); len(hs) != 0 {
 		t.Fatalf("hints without change %+v", hs)
 	}
 	f.Damaged(bossID, 200, 0, 1, 1200, 0) // a newcomer below the threshold
-	hs = f.Hints(bossID, p, false, nil)
+	hs = f.Hints(bossID, p, HintCadence{Now: 1200, Interval: 1000}, nil)
 	if len(hs) != 1 || hs[0].Character != 200 || hs[0].Eligible {
 		t.Fatalf("newcomer hints %+v", hs)
 	}
-	if hs := f.Hints(bossID, p, true, nil); len(hs) != 2 {
+	if hs := f.Hints(bossID, p, HintCadence{Now: 1300, Interval: 1000, Force: true}, nil); len(hs) != 2 {
 		t.Fatalf("forced hints %+v, want both", hs)
 	}
 	if d := f.TakeDirty(nil); !slices.Equal(d, []uint64{bossID}) {
@@ -207,6 +209,6 @@ func BenchmarkContributionLedger30(b *testing.B) {
 			f.Tanked(bossID, c, 2, now)
 		}
 		dirty = f.TakeDirty(dirty[:0])
-		hs = f.Hints(bossID, p, false, hs[:0])
+		hs = f.Hints(bossID, p, HintCadence{Now: now, Interval: 1000}, hs[:0])
 	}
 }

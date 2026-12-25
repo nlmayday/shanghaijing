@@ -134,22 +134,24 @@ func (s *Scene) EndGMSession(t zone.Tick, session string) {
 // pipeline calls it, P2-A02). Super armour does not stop it (05 §7.0: 霸体
 // 不自动免疫打断; only the skill's interrupt_immune does, in combat.Interrupt).
 func (s *Scene) Interrupt(t zone.Tick, e *entity.Entity, power int) error {
-	_, err := s.interrupt(t, e, power)
+	_, _, err := s.interrupt(t, e, power)
 	return err
 }
 
-// interrupt is Interrupt reporting whether it ended e's cast.
-func (s *Scene) interrupt(t zone.Tick, e *entity.Entity, power int) (bool, error) {
+// interrupt is Interrupt reporting whether it ended e's cast and whether
+// that cast was heavy (CastStarted.heavy; ISS-337② key mechanic).
+func (s *Scene) interrupt(t zone.Tick, e *entity.Entity, power int) (ended, heavy bool, err error) {
 	if s.cfg.Skills == nil {
-		return false, nil
+		return false, false, nil
 	}
 	o, err := s.cfg.Skills.Interrupt(e, power, t.At)
 	if err != nil || !o.End {
-		return false, err
+		return false, false, err
 	}
+	heavy = o.Cast.Heavy
 	s.cooldownSync(t, e, o.Cast.Skill)
 	s.resolved(t, e, o)
-	return true, nil
+	return true, heavy, nil
 }
 
 // skillView is e's current skill bar view; nil without the machine.

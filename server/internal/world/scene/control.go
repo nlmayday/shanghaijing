@@ -39,12 +39,12 @@ func (s *Scene) applyControl(t zone.Tick, src, tgt *entity.Entity, sd combat.Sta
 		return fmt.Errorf("scene: control %s: %w", sd.ID, err)
 	}
 	if r.InterruptPower > 0 {
-		broke, err := s.interrupt(t, tgt, r.InterruptPower)
+		broke, heavy, err := s.interrupt(t, tgt, r.InterruptPower)
 		if err != nil {
 			return err
 		}
 		if broke {
-			s.lootOnMechanic(t, src, tgt)
+			s.lootOnMechanic(t, src, tgt, heavy)
 		}
 	}
 	s.channelOnStatus(t, tgt, sd.ID)

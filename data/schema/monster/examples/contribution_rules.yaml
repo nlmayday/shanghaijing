@@ -29,4 +29,5 @@ rows:
     absent_weight_rule: PRORATE
     min_total_bps_ref: param:EXAMPLE-SET-V1/min_total_bps
     mechanic_mark_independent: true
+    hint_interval_ms_ref: param:EXAMPLE-SET-V1/hint_interval_ms
     excluded: [INVALID_HEAL, OWN_SUMMON_DAMAGE_TAKEN, FRIENDLY_FIRE]

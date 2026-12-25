@@ -65,12 +65,16 @@ func (s *Scene) GaveUp(e *entity.Entity) {
 	s.phantomsGone(e)
 }
 
-// lootOnMechanic records a player's mechanic action on a monster (an
-// interrupt of its windup): it keeps the player's ownership of it (10 §7
-// 机制行为; P2-A10).
-func (s *Scene) lootOnMechanic(t zone.Tick, src, tgt *entity.Entity) {
+// lootOnMechanic records a player's mechanic action on a monster (a
+// control that interrupted its windup): it keeps the player's ownership of
+// it (10 §7 机制行为; P2-A10). Interrupting a heavy cast is the key
+// mechanic (ISS-337②, 总指挥 2026-12-26): it sets the player's mechanic
+// mark and counts in the mechanic part of any monster with a contribution
+// ledger. A control that failed to interrupt never gets here.
+func (s *Scene) lootOnMechanic(t zone.Tick, src, tgt *entity.Entity, heavy bool) {
 	if s.cfg.Loot != nil && src != nil && tgt != nil && src.Kind == entity.Player && tgt.Kind == entity.Monster {
-		s.cfg.Loot.Fights().Acted(uint64(tgt.ID), int64(src.Character), int64(t.At))
+		_, ledger := s.cfg.Loot.ContributionOf(tgt.Template)
+		s.cfg.Loot.Fights().Acted(uint64(tgt.ID), int64(src.Character), int64(t.At), heavy && ledger)
 	}
 }
 

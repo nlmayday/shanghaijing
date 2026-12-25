@@ -54,30 +54,48 @@ func partsOf(q lootplan.Participant) rloot.Parts {
 		rloot.PartMechanic: q.Mechanic}
 }
 
+// HintCadence is when contribution hints go out (ISS-337④, 总指挥
+// 2026-12-26: only on a change, at most once per Interval per
+// participant, the cadence of ISS-336).
+type HintCadence struct {
+	Now      int64 // server ms
+	Interval int64 // monster/contribution_rules.hint_interval_ms_ref
+	Force    bool  // the boss died: everyone, now
+}
+
 // Hints appends to dst the participants of monster's fight whose
 // contribution hint is due, ascending by character, and records them as
-// told: a participant never told, one whose eligibility flipped, or one
-// whose share moved by at least the threshold since the last hint (the
-// "档位" of ContributionHint is one threshold wide); force tells everyone
-// (the boss died). No allocation once the scratch has grown.
-func (f *Fights) Hints(monster uint64, p rloot.ContributionParams, force bool, dst []Share) []Share {
+// told. Due at once: a participant never told (it joined), one whose
+// eligibility flipped (the mechanic mark or the threshold crossed: the
+// flag decides the rare pool, so it is not delayed), everyone when forced
+// (the death freeze). Due once Interval has passed since its last hint: a
+// participant whose share changed. A change held back leaves the fight
+// listed as changed, so the latest share goes out when the interval is
+// over even if nothing else happens. No allocation once the scratch has
+// grown.
+func (f *Fights) Hints(monster uint64, p rloot.ContributionParams, c HintCadence, dst []Share) []Share {
 	x, ok := f.evaluate(monster, p)
 	if !ok {
 		return dst
 	}
-	for i, c := range f.ids {
-		q := x.parts[c]
+	pending := false
+	for i, ch := range f.ids {
+		q := x.parts[ch]
 		bps := f.shares[i]
 		el := p.Qualifies(bps, q.MechanicMark)
-		moved := int64(bps) - q.toldBPS
-		if moved < 0 {
-			moved = -moved
-		}
-		if !force && q.told && q.toldEligible == el && (p.MinTotal <= 0 || moved < int64(p.MinTotal)) {
+		switch {
+		case c.Force, !q.told, q.toldEligible != el:
+		case q.toldBPS == int64(bps):
+			continue
+		case c.Now-q.toldAt < c.Interval:
+			pending = true
 			continue
 		}
-		q.told, q.toldEligible, q.toldBPS = true, el, int64(bps)
-		dst = append(dst, Share{Character: c, BPS: bps, Eligible: el})
+		q.told, q.toldEligible, q.toldBPS, q.toldAt = true, el, int64(bps), c.Now
+		dst = append(dst, Share{Character: ch, BPS: bps, Eligible: el})
+	}
+	if pending {
+		f.touch(monster, x)
 	}
 	return dst
 }

@@ -266,7 +266,10 @@ func TestW01HasTheWhiteBoxObjects(t *testing.T) {
 	// chapter-1 interaction points (P2-S07e) and the tutorial fox point's
 	// highlight marker (ISS-330; the tutorial resolves only enabled markers)
 	// are enabled; every other marker only records its position.
-	opened := map[string]bool{"gate_qh_city": true, "gate_qh_bs": true, "el_qh_1": true, "lm_qh_tut_fox": true, "lm_qh_yi_rest": true}
+	// The region boss arena boss_qh is enabled since ISS-337⑥ (an area
+	// marker around the boss spawn circles, no footprint).
+	opened := map[string]bool{"gate_qh_city": true, "gate_qh_bs": true, "el_qh_1": true, "lm_qh_tut_fox": true, "lm_qh_yi_rest": true,
+		"boss_qh": true}
 	for id := range w01Interacts {
 		opened[id] = true
 	}

@@ -10,8 +10,8 @@ func TestOwnerMechanicActionRefresh(t *testing.T) {
 	f := NewFights()
 	f.Damaged(7, 100, 0, 30, 0, release)
 	f.Damaged(8, 100, 0, 30, 0, release)
-	f.Acted(7, 100, 10000)
-	f.Acted(7, 200, 20000) // not the owner
+	f.Acted(7, 100, 10000, false)
+	f.Acted(7, 200, 20000, false) // not the owner
 	if got := f.Owner(7, 21999, release); got != owner(100) {
 		t.Fatalf("owner after the mechanic action: %+v", got)
 	}
@@ -21,7 +21,7 @@ func TestOwnerMechanicActionRefresh(t *testing.T) {
 	if got := f.Owner(8, release, release); got != noOwner {
 		t.Fatalf("an action on monster 7 refreshed monster 8: %+v", got)
 	}
-	f.Acted(7, 100, 23000)
+	f.Acted(7, 100, 23000, false)
 	if got := f.Owner(7, 23000, release); got != noOwner {
 		t.Fatalf("an action after the release restored the ownership: %+v", got)
 	}
