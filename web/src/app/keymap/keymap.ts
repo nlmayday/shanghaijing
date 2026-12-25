@@ -9,7 +9,7 @@ import panelKeys from "../panels/panel-keys.json";
 
 export const SKILL_ACTIONS = ["skill_1", "skill_2", "skill_3", "skill_4", "skill_5", "skill_6", "skill_7", "skill_8"] as const;
 export const PANEL_ACTIONS = ["map", "bag", "character", "realm", "quest"] as const;
-export const KEY_ACTIONS = ["attack", ...SKILL_ACTIONS, "recall", "cycle_target", ...PANEL_ACTIONS] as const;
+export const KEY_ACTIONS = ["attack", ...SKILL_ACTIONS, "recall", "cycle_target", "interact", ...PANEL_ACTIONS] as const;
 
 export type KeyAction = (typeof KEY_ACTIONS)[number];
 export type PanelAction = (typeof PANEL_ACTIONS)[number];
@@ -32,6 +32,7 @@ export const DEFAULT_BINDINGS: KeyBindings = {
   ...skillDefaults,
   recall: combat.recallKeys,
   cycle_target: combat.cycleKeys,
+  interact: combat.interactKeys,
   map: panelKeys.map,
   bag: panelKeys.bag,
   character: panelKeys.character,

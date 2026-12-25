@@ -50,7 +50,7 @@ const intersects = (a: PlacedRect, b: { left: number; top: number; right: number
 const BACKDROPS = HUD_LAYOUT.filter((r) => r.backdrop === true).map((r) => r.id);
 
 describe("布局规格", () => {
-  it("包含 PC 布局的全部区块；网络横幅、回城读条、拾取列表、取消区是临时元素；技能底座与系统按钮面板是底框", () => {
+  it("包含 PC 布局的全部区块；网络横幅、回城读条、拾取列表、取消区、交互按钮是临时元素；技能底座与系统按钮面板是底框", () => {
     expect(HUD_LAYOUT.map((r) => r.id).sort()).toEqual(
       [
         "self",
@@ -75,11 +75,12 @@ describe("布局规格", () => {
         "net-banner",
         "recall-bar",
         "pickup-toasts",
+        "interact",
         "loot-list",
         "skill-cancel",
       ].sort(),
     );
-    expect(HUD_LAYOUT.filter((r) => r.transient === true).map((r) => r.id).sort()).toEqual(["loot-list", "net-banner", "pickup-toasts", "recall-bar", "skill-cancel"]);
+    expect(HUD_LAYOUT.filter((r) => r.transient === true).map((r) => r.id).sort()).toEqual(["interact", "loot-list", "net-banner", "pickup-toasts", "recall-bar", "skill-cancel"]);
     expect([...BACKDROPS].sort()).toEqual(["self", "skill-dock", "system-panel"]);
   });
 
@@ -348,7 +349,7 @@ describe("点按目标", () => {
   it("可点的元素都不小于 28×28（PC 鼠标点按，DEC-2026-167）", () => {
     const clickable = HUD_LAYOUT.filter((r) => r.interactive);
     expect(clickable.map((r) => r.id).sort()).toEqual(
-      ["chat", "loot-list", "net-banner", "quest-tracker", "skill-cancel", "skill-basic", ...GRID, ...SYSTEM, ...MAP_BUTTONS].sort(),
+      ["chat", "interact", "loot-list", "net-banner", "quest-tracker", "skill-cancel", "skill-basic", ...GRID, ...SYSTEM, ...MAP_BUTTONS].sort(),
     );
     for (const r of clickable) {
       expect(r.w, r.id).toBeGreaterThanOrEqual(TOUCH_MIN);

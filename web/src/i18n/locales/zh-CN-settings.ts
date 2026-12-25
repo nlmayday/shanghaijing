@@ -99,6 +99,7 @@ export const zhCNSettings = {
   "loc.ui.settings.hotkeys.action.realm": "境界与功法",
   "loc.ui.settings.hotkeys.action.quest": "任务",
   "loc.ui.settings.hotkeys.action.cycle_target": "切换目标",
+  "loc.ui.settings.hotkeys.action.interact": "交互",
   "loc.ui.settings.hotkeys.action.cancel_target": "取消目标",
   "loc.ui.settings.item.auto_pick": "自动拾取",
   "loc.ui.settings.item.auto_pick_equipment": "自动拾取：装备",

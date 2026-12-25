@@ -40,6 +40,7 @@ export function shortcutRows(flags: PanelFlags): readonly ShortcutRow[] {
     { id: "realm", keys: panelKeys.realm, comingSoon: !flags.realm },
     { id: "quest", keys: panelKeys.quest, comingSoon: !flags.quest },
     { id: "cycle_target", keys: combat.cycleKeys },
+    { id: "interact", keys: combat.interactKeys },
     { id: "cancel_target", keys: combat.cancelKeys },
   ];
 }

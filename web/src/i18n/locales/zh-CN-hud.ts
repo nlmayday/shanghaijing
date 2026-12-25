@@ -49,6 +49,7 @@ export const zhCNHud = {
   "loc.ui.hud.net.banner_reconnecting": "连接中断，正在重连（第 {attempt} 次）",
   "loc.ui.hud.net.banner_down": "网络已断开，自动重连已停止",
   "loc.ui.hud.combat": "战斗 {seconds}秒",
+  "loc.ui.hud.interact": "调查",
   "loc.ui.hud.combat_ending": "脱战中",
   "loc.ui.hud.net.new_build": "有新版本，刷新后生效",
   "loc.ui.hud.net.reload": "点击刷新",

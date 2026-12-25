@@ -147,6 +147,8 @@ export const HUD_LAYOUT: readonly HudRect[] = [
   { id: "recall-bar", anchor: "bottom-center", x: 0, y: DOCK_TOP + 2, w: 360, h: 20, interactive: false, transient: true, dockPush: true },
   // 拾取提示（总指挥 2026-12-14）：成功拾取“获得 X ×N”，在回城读条上方，三行高；不可点，几秒就淡出。
   { id: "pickup-toasts", anchor: "bottom-center", x: 0, y: DOCK_TOP + 24, w: 320, h: 96, interactive: false, transient: true, dockPush: true },
+  // 任务交互按钮（P2-S07f）：拾取提示上方，走到在等交互的点旁才出现。
+  { id: "interact", anchor: "bottom-center", x: 0, y: DOCK_TOP + 128, w: 200, h: 36, interactive: true, transient: true, dockPush: true },
   // 拾取列表（P2-C13，UI-HUD-004）：只在靠近掉落时出现，在右下、系统按钮面板上方、中央 60% 区域之外。
   { id: "loot-list", anchor: "bottom-right", x: 10, y: BOTTOM_LINE + SYS_PANEL_H + 8, w: 240, h: 300, interactive: true, transient: true },
   // 取消区：只在拖拽指向期间出现，在回城读条上方。

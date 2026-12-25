@@ -49,6 +49,9 @@ import npcConfig from "./npc/npc-config.json";
 import { npcMenuOrigin } from "./npc/npc-menu-place";
 import { NO_ASSET_WINDOWS, worldSystemHandlers } from "./asset-windows";
 import { questLiveReader } from "./quest-live";
+import { createInteractCommands, type InteractCommands } from "./interact/interact-commands";
+import { nearestInteract, pendingInteractIds } from "./interact/interact-model";
+import { WorldInteract, type InteractSource } from "./interact/WorldInteract";
 import { createWorldAssets, itemName, type WorldAssets } from "./world-assets";
 import { createWorldLoot, type WorldLoot } from "./loot-wiring";
 import type { LootSource } from "../app/panels/loot/ConnectedLootList";
@@ -96,6 +99,8 @@ const CLIENT_BUILD = __SHJ_ASSET_BUILD__ ?? "dev";
 /** 任务追踪（方案 C 左侧中部）：没有资产会话（模拟源）时给空列表，HUD 显示追踪组件自己的空状态；真实连接取 assets.questLive。 */
 const NO_QUESTS = questLiveReader(() => null)();
 const NO_NAVIGATE = (): void => undefined;
+/** 交互按钮出现的距离（米，界面参数；服务端按标记半径 2.5 m 判定）。 */
+const INTERACT_NEAR_M = 2;
 
 interface HudWiring {
   readonly read: () => HudView;
@@ -178,6 +183,7 @@ export default function WorldPage(): ReactElement {
   const [chatSizeStore, setChatSizeStore] = useState<ChatSizeStore | null>(null);
   const hotbar = useWorldHotbar(assets, hotbarStore);
   const [tutorial, setTutorial] = useState<TutorialCommands | null>(null);
+  const [interact, setInteract] = useState<InteractCommands | null>(null);
   const [reenterFailure, setReenterFailure] = useState<string | null>(null);
   const refreshers = useRef(new Set<() => void>());
   const telemetry = useMemo(() => createBufferedTelemetry(), []);
@@ -189,6 +195,19 @@ export default function WorldPage(): ReactElement {
   const windows = useGameWindows(hud !== null, undefined, settings.keymap.get);
   // HUD 上的键位文字跟着改键走（UI-SET-002）。
   const bindings = useSyncExternalStore(settings.keymap.subscribe, settings.keymap.get);
+  // 任务交互按钮（P2-S07f）：身边 2 m 内在等交互的点（服务端按 2.5 m 判，留余量）。
+  const interactBake = hud?.bake ?? null;
+  const interactSource = useMemo<InteractSource | null>(() => {
+    if (interactBake === null) return null;
+    return {
+      near: () => {
+        const self = feedRef.current?.store.get().self ?? null;
+        const pos = sessionRef.current?.position() ?? null;
+        if (self === null || pos === null) return null;
+        return nearestInteract(interactBake.markers, pendingInteractIds(self.quests), pos, INTERACT_NEAR_M);
+      },
+    };
+  }, [interactBake]);
   const hudKeys = useMemo(() => hudKeysOf(bindings), [bindings]);
   const tutorialView = useWorldTutorial(hud?.tutorial ?? null);
   const noSubscribe = useCallback(() => (): void => undefined, []);
@@ -282,6 +301,7 @@ export default function WorldPage(): ReactElement {
     let offAssetProbe: (() => void) | null = null;
     let worldLoot: WorldLoot | null = null;
     let tutorialCmds: TutorialCommands | null = null;
+    let interactCmds: InteractCommands | null = null;
     const joystickSizes = { baseDiameterPx: base.offsetWidth, knobDiameterPx: knob.offsetWidth };
     const hooks = {
       onNotice: showNotice,
@@ -370,6 +390,8 @@ export default function WorldPage(): ReactElement {
           const wa = worldAssets;
           tutorialCmds = createTutorialCommands({ sendIntent: (p) => net.sendIntent(p), subscribeDownlink: (l) => active.subscribeDownlink(l), subscribeIssues: (l) => net.subscribeIssues(l) });
           setTutorial(tutorialCmds);
+          interactCmds = createInteractCommands({ sendIntent: (p) => net.sendIntent(p), subscribeDownlink: (l) => active.subscribeDownlink(l), subscribeIssues: (l) => net.subscribeIssues(l) });
+          setInteract(interactCmds);
           worldLoot = createWorldLoot({
             sendIntent: (p, requestId) => net.sendIntent(p, requestId),
             subscribeDownlink: (l) => active.subscribeDownlink(l),
@@ -439,6 +461,8 @@ export default function WorldPage(): ReactElement {
       offAssetProbe?.();
       worldLoot?.dispose();
       tutorialCmds?.dispose();
+      interactCmds?.dispose();
+      setInteract(null);
       worldAssets?.dispose();
       setAssets(null);
       setHotbarStore(null);
@@ -534,6 +558,7 @@ export default function WorldPage(): ReactElement {
       {hud && assets !== null && tutorial !== null ? (
         <WorldTutorial view={tutorialView.view} project={hud.tutorial.project} session={assets.session} commands={tutorial} telemetry={telemetry} onNotice={showNoticeText} />
       ) : null}
+      {hud && interact !== null && interactSource !== null ? <WorldInteract source={interactSource} commands={interact} keys={bindings.interact} onNotice={showNoticeText} /> : null}
       {hud ? <GameWindows state={windows} bake={hud.bake} shape={hud.map} readSelf={readSelf} readDiscovered={readDiscovered} device={settings.device} accountLocal={settings.accountLocal} keymap={settings.keymap} tutorial={tutorial} assets={assets} npc={npcFlow.windows} telemetry={telemetry} /> : null}
       {hud && npcFlow.panelShown ? (
         <div data-viewport="hud-pc">

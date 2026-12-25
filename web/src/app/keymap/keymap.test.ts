@@ -32,10 +32,10 @@ describe("保留键：移动、Esc、Enter、物品快捷栏的键不能分配",
 
 describe("改一个键", () => {
   it("没人用的键：直接换上，这个动作只留新键", () => {
-    const r = rebind(DEFAULT_BINDINGS, "attack", "KeyF");
+    const r = rebind(DEFAULT_BINDINGS, "attack", "KeyV");
     expect(r).toMatchObject({ ok: true, swapped: null });
     if (!r.ok) return;
-    expect(r.bindings.attack).toEqual(["KeyF"]);
+    expect(r.bindings.attack).toEqual(["KeyV"]);
     expect(DEFAULT_BINDINGS.attack).toEqual(combat.attackKeys);
   });
 
@@ -61,7 +61,7 @@ describe("改一个键", () => {
 
 describe("读存下的键位", () => {
   it("只覆盖存了的动作，其余取默认", () => {
-    expect(bindingsFrom({ attack: ["KeyF"] })).toEqual({ ...DEFAULT_BINDINGS, attack: ["KeyF"] });
+    expect(bindingsFrom({ attack: ["KeyV"] })).toEqual({ ...DEFAULT_BINDINGS, attack: ["KeyV"] });
   });
 
   it("内容不合法（不是对象、键码不认识、占保留键、两个动作抢同一个键）时整体退回默认", () => {
