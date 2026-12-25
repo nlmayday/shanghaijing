@@ -1,6 +1,7 @@
 # 注册协议版本（P2-B18；08_operations/03 §7、CN-PRIV-003）。字段名为草案（ISS-341）。
 # 启用的行恰好一行＝当前版本；换版本时旧行改 deprecated、新增一行，agreement_version 只增。
-# 协议正文暂为占位文案键，法务定稿与托管方式未定（ISS-341）。
+# 版本 1 是开发期测试版占位协议（placeholder: true）：客户端文案表里 loc.agreement.v1.body 的正文须明确写
+# “测试版占位协议，正式上线前替换”。正式文本由用户或法务定稿、上线前经用户确认后换新版本（ISS-341③，上线前事项）。
 table: user_agreement
 sources: [08_operations/03§7]
 defaults:
@@ -19,3 +20,4 @@ rows:
     display_name_key: loc.agreement.v1.name
     agreement_version: 1
     document_key: loc.agreement.v1.body
+    placeholder: true
