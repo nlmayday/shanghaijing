@@ -1,14 +1,14 @@
 /* 技能悬停提示新版式（总指挥 2026-12-02）：只用 tokens。 */
-/* 技能提示比通用提示宽：两列属性加描述，通用的 260 放不下。 */
+/* 技能提示与物品提示同宽（WINDOW_SPEC 提示宽 --win-tip-w，界面盘点 2026-12-25）：两列属性加描述，通用的 260 放不下。 */
 .ui-tip:has(> .skill-tip) {
-  max-width: calc(340 * var(--u));
+  max-width: var(--win-tip-w);
 }
 
 .skill-tip {
   display: flex;
   flex-direction: column;
   gap: var(--sp-2);
-  width: calc(300 * var(--u));
+  width: calc(var(--win-tip-w) - 2 * var(--sp-3));
 }
 
 .skill-tip__head {
@@ -20,8 +20,26 @@
   border-bottom: var(--border-hairline) solid var(--c-gold-line);
 }
 
+.skill-tip__icon {
+  flex: none;
+  display: inline-flex;
+  width: calc(36 * var(--u));
+  height: calc(36 * var(--u));
+  overflow: hidden;
+  border: var(--border-hairline) solid var(--c-gold-line);
+  border-radius: var(--r-sm);
+  background: var(--c-well);
+}
+
+.skill-tip__icon > * {
+  width: 100%;
+  height: 100%;
+}
+
 .skill-tip__name {
+  flex: 1;
   color: var(--c-gold-bright);
+  font-size: var(--fs-title);
 }
 
 .skill-tip__key {

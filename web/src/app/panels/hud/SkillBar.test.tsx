@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { th } from "../../../i18n/hud";
 import config from "./hud-config.json";
@@ -312,6 +312,12 @@ describe("技能栏悬停提示（P1-C19）", () => {
     pointer(key, "pointerup", 10, 10);
     expect(screen.getByTestId("hud-reason").textContent).toBe(th("loc.ui.hud.skill.safe_zone"));
     expect(screen.queryByRole("tooltip")).toBeNull();
+  });
+
+  it("提示头部带技能图标（界面盘点 2026-12-25：原来只有一行小字名称）", () => {
+    show({ bar: { ...EMPTY_SKILL_BAR, skills: [base({ tip: FULL_TIP })] } });
+    hover(screen.getByTestId("skill-key-qmj_a1"));
+    expect(within(screen.getByTestId("skill-tip-icon")).getByRole("img", { name: "破军斩" })).toBeTruthy();
   });
 
   it("完整数据：各行按服务端下发值显示", () => {

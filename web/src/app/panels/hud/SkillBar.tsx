@@ -8,6 +8,7 @@ import { Tooltip } from "../../../ui/Tooltip";
 import { ROW1_KEYS, ROW2_KEYS, skillCellId } from "./hud-layout";
 import { KeyLabel } from "./KeyLabel";
 import { LockedSlotTip, SkillTip } from "./SkillTip";
+import { manualIconId } from "./hud-model";
 import { SkillKey } from "./SkillKey";
 import { useHotbarKeys } from "./hotbar-input";
 import type { HudHotbar } from "./hotbar-types";
@@ -177,7 +178,7 @@ export function SkillBar({ bar, phase, net, alive, inSafeZone = false, icon, onC
   const shown = (bar.skills as readonly HudSkill[]).filter((skill) => (skill.slot === "basic" ? visible.basic : visible.skills) && !items.free(SLOT_KEY[skill.slot]));
   const keys = shown.map((skill) => (
     <Slot key={skill.skillId} id={SLOT_ID[skill.slot]}>
-      <Tooltip block suppressed={reason?.skillId === skill.skillId} content={<SkillTip skill={skill} />}>
+      <Tooltip block suppressed={reason?.skillId === skill.skillId} content={<SkillTip skill={skill} icon={icon(manualIconId(skill.skillId), skill.name)} />}>
         <SkillKey skill={skill} state={skillKeyState(skill, ctx)} icon={icon} cancelRect={cancelRect} onCast={onCast} onAim={onAim} onPhase={setDrag} onBlocked={show} />
       </Tooltip>
       {reason?.skillId === skill.skillId ? (

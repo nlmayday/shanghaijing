@@ -201,6 +201,7 @@ export const zhCNHud = {
   "loc.ui.hud.quest.nav_stopped": "已停止寻路",
   "loc.ui.hud.quest.nav_failed": "寻路已停止：多次重算都找不到路线。请手动前往，或再点一次条目重试。",
   "loc.ui.hud.quest.empty": "没有追踪的任务：在任务日志里选择追踪。",
+  "loc.ui.hud.quest.open_log": "打开任务日志",
   "loc.ui.hud.quest.loading": "任务读取中",
   "loc.ui.hud.quest.error": "任务追踪暂时取不到：任务进度没有变化。打开任务日志可重新读取。",
   "loc.ui.hud.quest.gallery_title": "HUD 任务追踪",

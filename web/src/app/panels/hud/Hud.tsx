@@ -102,6 +102,12 @@ function Gate({ on, id, children, size }: { readonly on: boolean; readonly id: s
 type Shows = (el: HudElement) => boolean;
 
 /** 左上与左侧：自身框、安全区标识、目标框与切换按钮、任务追踪。 */
+/** 任务追踪空态的“打开任务日志”走系统按钮的任务入口；入口没开放时不放按钮。 */
+function withOpenLog(tracker: QuestTrackerProps | undefined, open: (() => void) | undefined): QuestTrackerProps | undefined {
+  if (tracker === undefined || open === undefined || tracker.onOpenLog !== undefined) return tracker;
+  return { ...tracker, onOpenLog: open };
+}
+
 function LeftColumn({ view, shows, icon, questTracker, onCycleTarget }: { readonly view: HudView; readonly shows: Shows; readonly icon: HudIconRenderer; readonly questTracker: QuestTrackerProps | undefined; readonly onCycleTarget: () => void }): ReactElement {
   const reason = cycleReason(view);
   return (
@@ -233,7 +239,7 @@ export default function Hud(props: HudProps): ReactElement {
   const shows: Shows = (el) => hudShows(visibleElements, el);
   return (
     <div className="hud" data-viewport="hud-pc" data-testid="hud" role="group" aria-label={th("loc.ui.hud.label")}>
-      <LeftColumn view={view} shows={shows} icon={renderIcon} questTracker={questTracker} onCycleTarget={props.onCycleTarget} />
+      <LeftColumn view={view} shows={shows} icon={renderIcon} questTracker={withOpenLog(questTracker, systemHandlers?.quest)} onCycleTarget={props.onCycleTarget} />
       <MapCluster view={view} map={map} {...(mapMarks !== undefined ? { marks: mapMarks } : {})} {...(onOpenMap !== undefined ? { onOpenMap } : {})} {...(onRecall !== undefined ? { onRecall } : {})} show={{ minimap: shows("minimap"), net: shows("net"), recall: shows("recall") }} icon={renderIcon} />
       <SkillDock view={view} shows={shows} props={props} />
       <ChatAndExp view={view} feed={props.chat ?? NO_FEED} shows={shows} sizeStore={props.chatSize} />

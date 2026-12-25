@@ -85,6 +85,18 @@ describe("HUD 任务追踪", () => {
     expect(screen.getByTestId("hud-quest-tracker").textContent).toContain(th("loc.ui.hud.quest.empty"));
   });
 
+  it("空：给了打开任务日志的回调时，放一个“打开任务日志”按钮直接去选（界面盘点 2026-12-25：空态只有一行小字）", () => {
+    const onOpenLog = vi.fn();
+    show(ready({ entries: [] }), { onOpenLog });
+    fireEvent.click(screen.getByRole("button", { name: th("loc.ui.hud.quest.open_log") }));
+    expect(onOpenLog).toHaveBeenCalledTimes(1);
+  });
+
+  it("空：没给回调时不放按钮", () => {
+    show(ready({ entries: [] }));
+    expect(screen.queryByRole("button", { name: th("loc.ui.hud.quest.open_log") })).toBeNull();
+  });
+
   it("加载与错误：不显示假条目", () => {
     show(ready({ phase: "loading" }));
     expect(entries()).toHaveLength(0);

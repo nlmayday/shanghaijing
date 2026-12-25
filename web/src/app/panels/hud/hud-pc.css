@@ -622,12 +622,18 @@
 /* 快捷键：格子右上角的小角标（方格 44×44 放不下第三行）。 */
 .hud-sys__key {
   position: absolute;
-  top: calc(1 * var(--u));
-  right: calc(3 * var(--u));
+  right: calc(1 * var(--u));
+  bottom: calc(1 * var(--u));
+  min-width: calc(12 * var(--u));
+  padding: calc(1 * var(--u)) calc(2 * var(--u));
+  border: var(--border-hairline) solid var(--c-gold-deep);
+  border-radius: var(--r-sm);
+  background: var(--c-scrim);
   color: var(--c-text-dim);
   font-family: var(--font-number);
   font-size: var(--fs-hud-key);
   line-height: 1;
+  text-align: center;
 }
 
 /* 已开放：亮金色。 */
@@ -645,6 +651,16 @@
 .hud-sys[aria-disabled="true"] {
   color: var(--c-text-dim);
   cursor: not-allowed;
+}
+
+/* 未开放的入口：图标去色压暗，和可用的一眼分开（界面盘点 2026-12-25：原来只改字色，图标看不出区别）。 */
+.hud-sys[aria-disabled="true"] .hud-sys__glyph {
+  filter: grayscale(1) brightness(0.55);
+}
+
+.hud-sys[aria-disabled="true"] .hud-sys__key {
+  border-color: transparent;
+  color: var(--c-text-disabled);
 }
 
 .hud-sys[aria-disabled="true"]:hover,

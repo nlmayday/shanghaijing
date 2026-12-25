@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import type { ReactElement, ReactNode } from "react";
 import { th } from "../../../i18n/hud";
 import config from "./hud-config.json";
 import "./skill-tip.css";
@@ -54,11 +54,16 @@ function rowsOf(skill: HudSkill): readonly (readonly [TipRow, string])[] {
  * 技能格悬停提示（总指挥 2026-12-02 新版式）：名称与快捷键、耗费 / 冷却 / 距离 / 施放 / 伤害类型、预计伤害、描述、附加效果。
  * 数值都是服务端下发的显示数据（预计伤害由服务端按当前属性算出），客户端不算；缺的项显示“—”。
  */
-export function SkillTip({ skill }: { readonly skill: HudSkill }): ReactElement {
+export function SkillTip({ skill, icon }: { readonly skill: HudSkill; readonly icon?: ReactNode }): ReactElement {
   const { damage, description, effect } = skill.tip;
   return (
     <div className="skill-tip">
       <div className="skill-tip__head">
+        {icon === undefined ? null : (
+          <span className="skill-tip__icon" data-testid="skill-tip-icon">
+            {icon}
+          </span>
+        )}
         <span className="ui-tip__title skill-tip__name">{skill.name}</span>
         <kbd className="skill-tip__key" data-testid="skill-tip-key">
           {config.keyLabels[skill.slot]}

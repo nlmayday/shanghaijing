@@ -111,14 +111,16 @@ const SYSTEM_RECTS: readonly HudRect[] = [
 const MAP = { size: 140, right: 10, top: 30 } as const;
 // 切换目标按钮也在这一列（不单独悬在世界画面上，总指挥 2026-12-08）。
 export const MAP_BUTTON_IDS = ["map-zoom-in", "map-zoom-out", "map-world", "target-cycle", "recall"] as const;
-const MAP_BUTTON = { size: 28, gap: 4, inset: 8 } as const;
+// 分两组（界面盘点 2026-12-25：5 个圆钮一溜排开挤在一起）：缩放与大地图一组，切换目标与回城一组，组间多留一段。
+const MAP_BUTTON = { size: 28, gap: 2, groupGap: 10, inset: 8, firstGroup: 3 } as const;
+const mapButtonY = (i: number): number => MAP.top + MAP_BUTTON.inset + i * (MAP_BUTTON.size + MAP_BUTTON.gap) + (i >= MAP_BUTTON.firstGroup ? MAP_BUTTON.groupGap - MAP_BUTTON.gap : 0);
 const MAP_RECTS: readonly HudRect[] = [
   { id: "map-name", anchor: "top-right", x: MAP.right + 74, y: 6, w: 96, h: 20, interactive: false },
   { id: "net", anchor: "top-right", x: MAP.right, y: 6, w: 70, h: 20, interactive: false },
   { id: "minimap", anchor: "top-right", x: MAP.right, y: MAP.top, w: MAP.size, h: MAP.size, interactive: false },
   { id: "map-info", anchor: "top-right", x: MAP.right, y: MAP.top + MAP.size + 4, w: MAP.size, h: 20, interactive: false },
   ...MAP_BUTTON_IDS.map(
-    (id, i): HudRect => ({ id, anchor: "top-right", x: MAP.right + MAP.size + 6, y: MAP.top + MAP_BUTTON.inset + i * (MAP_BUTTON.size + MAP_BUTTON.gap), w: MAP_BUTTON.size, h: MAP_BUTTON.size, interactive: true }),
+    (id, i): HudRect => ({ id, anchor: "top-right", x: MAP.right + MAP.size + 6, y: mapButtonY(i), w: MAP_BUTTON.size, h: MAP_BUTTON.size, interactive: true }),
   ),
 ];
 

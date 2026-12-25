@@ -15,17 +15,36 @@ export interface QuestTrackerProps {
   readonly visible?: number;
   readonly resolve?: (key: string) => string;
   readonly onNavigate: (questId: string) => void;
+  /** 打开任务日志（空态的按钮）；不给时空态只有说明。 */
+  readonly onOpenLog?: () => void;
 }
 
-export function QuestTracker({ tracker, visible = config.questTrackerVisible, resolve = lookupCopy, onNavigate }: QuestTrackerProps): ReactElement {
+export function QuestTracker({ tracker, visible = config.questTrackerVisible, resolve = lookupCopy, onNavigate, onOpenLog }: QuestTrackerProps): ReactElement {
   return (
     <div className="hud-quest" data-testid="hud-quest-tracker" data-state={tracker.phase} role="group" aria-label={th("loc.ui.hud.quest.label")}>
-      <TrackerBody tracker={tracker} visible={visible} resolve={resolve} onNavigate={onNavigate} />
+      {tracker.phase === "ready" && tracker.entries.length === 0 ? (
+        <EmptyBody onOpenLog={onOpenLog} />
+      ) : (
+        <TrackerBody tracker={tracker} visible={visible} resolve={resolve} onNavigate={onNavigate} />
+      )}
     </div>
   );
 }
 
-function TrackerBody({ tracker, visible, resolve, onNavigate }: Required<QuestTrackerProps>): ReactElement {
+function EmptyBody({ onOpenLog }: { readonly onOpenLog: (() => void) | undefined }): ReactElement {
+  return (
+    <>
+      <p className="hud-quest__note">{th("loc.ui.hud.quest.empty")}</p>
+      {onOpenLog === undefined ? null : (
+        <button type="button" className="hud-quest__more" onClick={onOpenLog}>
+          {th("loc.ui.hud.quest.open_log")}
+        </button>
+      )}
+    </>
+  );
+}
+
+function TrackerBody({ tracker, visible, resolve, onNavigate }: Required<Omit<QuestTrackerProps, "onOpenLog">>): ReactElement {
   const [expanded, setExpanded] = useState(false);
   if (tracker.phase === "loading") return <p className="hud-quest__note">{th("loc.ui.hud.quest.loading")}</p>;
   if (tracker.phase === "error") return <p className="hud-quest__note hud-quest__note--error">{th("loc.ui.hud.quest.error")}</p>;
