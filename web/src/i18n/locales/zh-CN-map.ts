@@ -93,6 +93,7 @@ export const zhCNMap = {
   "loc.npc.route.city_qh": "青丘外围",
   "loc.npc.route.city_bs": "黑水泽",
   "loc.npc.route.cy_city": "山海城",
+  "loc.npc.route.city_cy": "赤炎山",
 } as const;
 
 export type ZhCNMap = typeof zhCNMap;
