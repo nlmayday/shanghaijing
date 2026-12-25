@@ -247,7 +247,8 @@ export default function Hud(props: HudProps): ReactElement {
         </Slot>
       ) : null}
       {loot !== undefined && loot !== null && "read" in loot && loot.gains !== undefined ? (
-        <Slot id="pickup-toasts">
+        // 拾取提示只看不点：整格放行指针，不吞技能栏正上方的点地（2026-12-25 西南门走不过去）。
+        <Slot id="pickup-toasts" active={false}>
           <PickupToasts read={loot.gains} />
         </Slot>
       ) : null}

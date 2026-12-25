@@ -555,6 +555,12 @@ describe("布局与触控尺寸", () => {
     expect(screen.queryByTestId("hud-slot-loot-list")).toBeNull();
   });
 
+  it("拾取提示格不拦点地（2026-12-25 实机：技能栏正上方 320×96 的空提示格吞掉点击，往下方点地走不动，山海城西南门走不过去）", () => {
+    const source = { read: () => ({ phase: "ready" as const, drops: [], bagFull: false, pending: [], notices: [] }), gains: () => [], onPick: vi.fn(), onPickAll: vi.fn() };
+    show(READY, { loot: source });
+    expect(screen.getByTestId("hud-slot-pickup-toasts").getAttribute("data-active")).toBe("false");
+  });
+
   it("任务追踪始终带“任务”标题面板，空状态放在面板里", () => {
     const tracker = { phase: "ready" as const, entries: [], navigatingId: null, navigationFailed: false };
     show(READY, { questTracker: { tracker, onNavigate: vi.fn() } });
