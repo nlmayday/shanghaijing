@@ -78,7 +78,7 @@
 - **外框：** `--border-thick` 金边 `--c-gold`，圆角 `--r-panel`，阴影 `--sh-inset` 加 `--sh-panel`。
 - **内描边：** 金边内侧一圈 `--border-hairline` 的 `--c-panel-inner`（青玉线），窗口、对话框与 `.ui-frame` 统一。
 - **角饰：** 角花图（`PanelCorners`，四角）到位时四个角都有；图没到时 CSS 角线画左上与右下两角，尺寸 `--corner-size-win`（14），颜色 `--c-gold-bright`。对话框与系统菜单只用 CSS 角线。
-- **叠放强调：** 最上层的窗口边框加 `--sh-glow`；其余窗口边框降为 `--c-gold-deep`（`--c-win-border-idle`），一眼看出焦点在哪扇。
+- **叠放强调：** 最上层的窗口边框加 `--sh-win-focus`（亮金细线、外圈暗边隔开亮色地面、再加宽金辉；总指挥 2026-12-25 验收：城里亮地面上原 `--sh-glow` 太弱）；其余窗口边框降为 `--c-gold-deep`（`--c-win-border-idle`），一眼看出焦点在哪扇。
 - **底色：** `--grad-panel` 加 `--pattern-cloud`。窗口里需要“凹下去”的区域（列表、格子区、说明块、详情栏）统一用内凹底：`--c-well`（指向 `--c-jade-deep`，总指挥 2026-12-25 定，改完看截图再定是否调整）加 `--sh-input`，圆角 `--r-md`。不再用 `--c-surface`、`--c-surface-raised` 这类网页式平面色块做区块。
 - **分隔：** 区块之间用 `--win-gap` 留白，必要时一条 `--c-gold-faint` 细线，不用整块描边框套框。
 

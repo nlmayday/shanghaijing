@@ -291,6 +291,8 @@
   --sh-inset: inset 0 calc(1 * var(--u)) 0 var(--c-silk), inset 0 calc(-1 * var(--u)) 0 var(--c-press);
   --sh-input: inset 0 calc(2 * var(--u)) calc(4 * var(--u)) var(--c-shadow);
   --sh-glow: 0 0 calc(12 * var(--u)) var(--c-gold-glow);
+  /* 焦点窗口（WINDOW_SPEC 第 12 节）：金线外一圈暗边隔开亮色地面，再加一圈更宽的金辉（总指挥 2026-12-25：城里亮地面上辉光太弱）。 */
+  --sh-win-focus: 0 0 0 var(--border-hairline) var(--c-gold-bright), 0 0 0 calc(3 * var(--u)) rgb(0 0 0 / 55%), 0 0 calc(22 * var(--u)) calc(4 * var(--u)) var(--c-gold-glow);
   --sh-hud: 0 calc(2 * var(--u)) calc(10 * var(--u)) var(--c-shadow);
   --sh-text: 0 calc(1 * var(--u)) calc(2 * var(--u)) var(--c-ink);
   --corner-size: calc(10 * var(--u));

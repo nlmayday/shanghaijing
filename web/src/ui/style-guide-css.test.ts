@@ -121,7 +121,8 @@ describe("窗口与对话框同一套材质", () => {
     expect(rule(win, ".ui-window .ui-panel")).toMatch(/border-color:\s*var\(--c-win-border-idle\)/u);
     const focused = rule(win, '.ui-window[data-focused] .ui-panel');
     expect(focused).toMatch(/border-color:\s*var\(--c-gold\)/u);
-    expect(focused).toMatch(/var\(--sh-glow\)/u);
+    // 亮色地面上也要分得清（总指挥 2026-12-25 验收意见）：金线外圈加一圈暗边再加金辉。
+    expect(focused).toMatch(/var\(--sh-win-focus\)/u);
   });
 
   it("标题栏高 --win-title-h；开窗从 --win-open-scale 缩放淡入，时长 --dur-base", () => {

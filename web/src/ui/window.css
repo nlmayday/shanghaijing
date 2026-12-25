@@ -28,7 +28,7 @@
 
 .ui-window[data-focused] .ui-panel {
   border-color: var(--c-gold);
-  box-shadow: inset 0 0 0 var(--border-hairline) var(--c-panel-inner), var(--sh-inset), var(--sh-panel), var(--sh-glow);
+  box-shadow: inset 0 0 0 var(--border-hairline) var(--c-panel-inner), var(--sh-inset), var(--sh-panel), var(--sh-win-focus);
 }
 
 /* 定高窗口：高度固定（默认落点按它避开 HUD），正文区伸缩，内容超出由正文里的区域自己滚动。 */

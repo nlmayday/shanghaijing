@@ -232,6 +232,7 @@ exports[`tokens 清单 > 清单快照 1`] = `
   "--sh-raised",
   "--sh-text",
   "--sh-tip",
+  "--sh-win-focus",
   "--shape-circle",
   "--shape-cross",
   "--shape-diamond",
