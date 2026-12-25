@@ -120,6 +120,11 @@ export interface BuildResult {
   readonly warnings: string[];
 }
 
+/** Lets pending I/O callbacks and timers run before the next heavy step. */
+function yieldToEventLoop(): Promise<void> {
+  return new Promise((resolve) => setImmediate(resolve));
+}
+
 /** Strict only when ASSETS_STRICT=1. */
 export function strictFromEnv(env: Readonly<Record<string, string | undefined>>): boolean {
   return env.ASSETS_STRICT === "1";
@@ -172,6 +177,9 @@ export async function buildAssets(options: BuildOptions): Promise<BuildResult> {
   const entries: ManifestEntry[] = [];
   const aliasById = new Map((options.aliases ?? []).map((a) => [a.id, a]));
   for (const id of ids) {
+    // Packing is synchronous CPU work (PNG, WebP, atlas); give the event loop a
+    // turn per resource so a host (the vitest worker's RPC) is never starved.
+    await yieldToEventLoop();
     const parsed = parseResourceId(id);
     if (!parsed) {
       errors.push(`不是合法资源 ID：${id}`);
