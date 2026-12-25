@@ -199,6 +199,22 @@
   cursor: grab;
 }
 
+/* 多选里已选中（商店批量出售）：金色内框与对勾角标。 */
+.ui-slot[data-picked="true"] {
+  box-shadow: inset 0 0 0 var(--border-thick) var(--c-gold-bright);
+}
+
+.ui-slot[data-picked="true"]::after {
+  content: "✓";
+  position: absolute;
+  top: 0;
+  left: var(--sp-1);
+  z-index: 2;
+  color: var(--c-gold-bright);
+  font-size: var(--fs-body);
+  line-height: 1;
+}
+
 .ui-slot[data-drop-over="true"] {
   box-shadow: var(--sh-glow), inset 0 0 0 var(--border-thick) var(--c-gold-bright);
 }

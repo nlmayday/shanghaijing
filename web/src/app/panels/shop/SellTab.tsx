@@ -26,8 +26,8 @@ export function SellTab({ view, submit, inline, focus = null, onSell, onSelectio
   const [target, setTarget] = useConfirmTarget<readonly string[]>(submit);
   // 视图刷新后只保留仍在列表里且仍可出售的实例。
   const allowed = new Set(defaultSellSelection(view.items));
-  const focusBlock = useSellFocus(focus, view, allowed, setPicked, setTarget);
   const selected = picked.filter((id) => allowed.has(id));
+  const focusBlock = useSellFocus(focus, view, allowed, selected, setPicked, setTarget);
   const toggle = (id: string): void => {
     if (!allowed.has(id)) return;
     setPicked(selected.includes(id) ? selected.filter((x) => x !== id) : [...selected, id]);
@@ -90,7 +90,7 @@ export function SellTab({ view, submit, inline, focus = null, onSell, onSelectio
 }
 
 /** 处理停靠背包右键出售的那一件（每个 seq 只处理一次）；返回不能卖的原因，能卖时为 null。 */
-function useSellFocus(focus: SellFocus | null, view: ShopSellView, allowed: ReadonlySet<string>, setPicked: (ids: readonly string[]) => void, setTarget: (ids: readonly string[] | null) => void): SellBlock | null {
+function useSellFocus(focus: SellFocus | null, view: ShopSellView, allowed: ReadonlySet<string>, selected: readonly string[], setPicked: (ids: readonly string[]) => void, setTarget: (ids: readonly string[] | null) => void): SellBlock | null {
   const done = useRef(0);
   const [block, setBlock] = useState<SellBlock | null>(null);
   useEffect(() => {
@@ -98,6 +98,10 @@ function useSellFocus(focus: SellFocus | null, view: ShopSellView, allowed: Read
     done.current = focus.seq;
     if (allowed.has(focus.id)) {
       setBlock(null);
+      if (focus.mode === "pick") {
+        setPicked(focus.fresh === true ? [focus.id] : toggled(selected, focus.id));
+        return;
+      }
       setPicked([focus.id]);
       setTarget([focus.id]);
       return;
@@ -108,6 +112,8 @@ function useSellFocus(focus: SellFocus | null, view: ShopSellView, allowed: Read
   }, [focus?.seq]);
   return block;
 }
+
+const toggled = (ids: readonly string[], id: string): readonly string[] => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id]);
 
 interface ToolbarProps {
   readonly count: number;

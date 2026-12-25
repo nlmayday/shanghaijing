@@ -20,6 +20,9 @@ export interface DockedBagProps<T extends BagItem> {
   readonly disabledReason: string;
   readonly onMove: (instanceId: string) => void;
   readonly onReceive?: (instanceId: string) => void;
+  /** 左键点选的多选（商店批量出售）。 */
+  readonly picked?: ReadonlySet<string>;
+  readonly onPick?: (instanceId: string) => void;
   /** 格子区上方的说明（例如账号仓库页“灰色的物品不能存入”）。 */
   readonly note?: ReactNode;
 }
@@ -30,12 +33,13 @@ export function DockedBag<T extends BagItem>(props: DockedBagProps<T>): ReactEle
   if (!open) return null;
   const at = { x: props.beside.x + props.beside.w + DOCK_GAP, y: props.beside.y };
   const receive = props.onReceive === undefined ? {} : { onReceive: props.onReceive };
+  const pick = props.onPick === undefined ? {} : { onPick: props.onPick, picked: props.picked ?? new Set<string>() };
   return (
     <Window title={props.title} view="ready" initial={at} widthU={DOCK.bagW} heightU={DOCK.h} inline={props.inline} onClose={() => setOpen(false)}>
       <div className="dock__pane">
         <FilterToolbar capacity={<Capacity capacity={props.view.capacity} showExpand={false} />} filter={filter} onFilter={setFilter} searchable={false} />
         {props.note ?? null}
-        <DockGrid side="bag" testId={props.testId} label={props.gridLabel} view={props.view} filter={filter} cols={BAG_GRID.cols} rows={BAG_GRID.rows} movable={props.movable} disabledReason={props.disabledReason} onMove={props.onMove} {...receive} />
+        <DockGrid side="bag" testId={props.testId} label={props.gridLabel} view={props.view} filter={filter} cols={BAG_GRID.cols} rows={BAG_GRID.rows} movable={props.movable} disabledReason={props.disabledReason} onMove={props.onMove} {...receive} {...pick} />
       </div>
     </Window>
   );

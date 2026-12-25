@@ -68,10 +68,13 @@ export function ShopWindow(props: ShopWindowProps): ReactElement {
   return <ShopReady {...props} common={common} />;
 }
 
-/** 从停靠背包右键出售的那一件；seq 让同一件连着右键两次也各算一次。 */
+/** 从停靠背包交给出售页的一件；seq 让同一件连着操作两次也各算一次。
+ * sell：右键出售，只选它并弹确认框。pick：左键点选（UI-BAG-002 批量出售），fresh 为刚从别的页切来、只选它，否则加选或取消。 */
 export interface SellFocus {
   readonly id: string;
   readonly seq: number;
+  readonly mode?: "sell" | "pick";
+  readonly fresh?: boolean;
 }
 
 function ShopReady(props: ShopWindowProps & { readonly common: Omit<WindowProps, "view"> & { readonly title: string } }): ReactElement {
@@ -82,16 +85,25 @@ function ShopReady(props: ShopWindowProps & { readonly common: Omit<WindowProps,
     setTab(next);
     if (next !== tab) props.onTabChange?.(next);
   };
+  const [sellSelected, setSellSelected] = useState<readonly string[]>([]);
   const sellOne = (id: string): void => {
     change("sell");
     setFocus({ id, seq: (focus?.seq ?? 0) + 1 });
+  };
+  const pickOne = (id: string): void => {
+    change("sell");
+    setFocus({ id, seq: (focus?.seq ?? 0) + 1, mode: "pick", fresh: tab !== "sell" });
+  };
+  const onSelectionChange = (ids: readonly string[]): void => {
+    setSellSelected(ids);
+    props.onSelectionChange?.(ids);
   };
   const at = rememberedPosition(MEMORY_KEY) ?? props.initial;
   const bag = props.bag ?? null;
   return (
     <>
       <Window {...props.common} view="ready">
-        <ShopBody {...props} tab={tab} onTab={change} focus={focus} />
+        <ShopBody {...props} tab={tab} onTab={change} focus={focus} onSelectionChange={onSelectionChange} />
       </Window>
       {bag === null ? null : (
         <DockedBag
@@ -104,6 +116,13 @@ function ShopReady(props: ShopWindowProps & { readonly common: Omit<WindowProps,
           movable={() => true}
           disabledReason=""
           onMove={sellOne}
+          onPick={pickOne}
+          picked={new Set(tab === "sell" ? sellSelected : [])}
+          note={
+            <p className="shop__bag-hint" data-testid="shop-bag-hint">
+              {tsp("loc.ui.shop.bag_hint")}
+            </p>
+          }
         />
       )}
     </>

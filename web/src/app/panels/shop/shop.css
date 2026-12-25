@@ -244,3 +244,9 @@
 .shop-row__block[data-tone="muted"] {
   color: var(--c-text-dim);
 }
+
+/* 停靠背包上方的操作说明（UI-BAG-002 批量出售）。 */
+.shop__bag-hint {
+  margin: 0;
+  color: var(--c-text-dim);
+}

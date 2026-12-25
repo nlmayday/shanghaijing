@@ -35,6 +35,9 @@ export interface DockGridProps<T extends BagItem> {
   readonly onReceive?: (instanceId: string) => void;
   /** 筛选后一件都没有时显示“当前筛选”与清除按钮；不给则照常画空格子区。 */
   readonly onClear?: () => void;
+  /** 左键点选的多选（商店批量出售）：已选的实例与点选回调；不给就不能点选。 */
+  readonly picked?: ReadonlySet<string>;
+  readonly onPick?: (instanceId: string) => void;
 }
 
 function readDrag(e: DragEvent<HTMLElement>): { readonly side: GridSide; readonly id: string } | null {
@@ -79,7 +82,7 @@ export function DockGrid<T extends BagItem>(props: DockGridProps<T>): ReactEleme
     >
       <SlotGrid cols={props.cols} rows={props.rows} label={props.label}>
         {shown.map((item) => (
-          <GridSlot key={item.instanceId} item={item} movable={props.movable(item)} disabledReason={props.disabledReason} onMove={props.onMove} />
+          <GridSlot key={item.instanceId} item={item} movable={props.movable(item)} disabledReason={props.disabledReason} onMove={props.onMove} {...pickOf(props, item.instanceId)} />
         ))}
         {Array.from({ length: blanks }, (_, i) => (
           <ItemSlot key={`blank-${i}`} view="empty" />
@@ -94,9 +97,14 @@ interface GridSlotProps {
   readonly movable: boolean;
   readonly disabledReason: string;
   readonly onMove: (instanceId: string) => void;
+  /** 左键多选（商店批量出售）：给了才可点选，picked 为已选。 */
+  readonly pick?: { readonly picked: boolean; readonly onPick: () => void };
 }
 
-function GridSlot({ item, movable, disabledReason, onMove }: GridSlotProps): ReactElement {
+const pickOf = <T extends BagItem>(props: DockGridProps<T>, id: string): Pick<GridSlotProps, "pick"> =>
+  props.onPick === undefined ? {} : { pick: { picked: props.picked?.has(id) ?? false, onPick: () => props.onPick?.(id) } };
+
+function GridSlot({ item, movable, disabledReason, onMove, pick }: GridSlotProps): ReactElement {
   const look = { item: slotItem(item), ...iconProp(item), placeholder: { category: item.category, name: item.name } } as const;
   if (!movable) {
     return (
@@ -117,7 +125,7 @@ function GridSlot({ item, movable, disabledReason, onMove }: GridSlotProps): Rea
   return (
     <span className="dock__drag" draggable data-wh-item={item.instanceId}>
       <ItemHoverTip tip={item.tip}>
-        <ItemSlot view="ready" {...look} onContextMenu={move} onDoubleClick={move} />
+        <ItemSlot view="ready" {...look} onContextMenu={move} onDoubleClick={move} {...(pick === undefined ? {} : { picked: pick.picked, onPress: pick.onPick })} />
       </ItemHoverTip>
     </span>
   );

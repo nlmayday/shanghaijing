@@ -13,6 +13,7 @@ const BAG: DockBagView = {
   capacity: { used: 2, total: 70, sources: [{ kind: "base", slots: 70 }] },
   items: [
     { instanceId: "s1", name: "iron-sword", quality: "fan", category: "equipment", count: 1, bound: false, locked: false },
+    { instanceId: "s2", name: "bracer", quality: "ling", category: "equipment", count: 1, bound: false, locked: false },
     { instanceId: "s5", name: "hp-powder", quality: "fan", category: "consumable", count: 3, bound: false, locked: false },
   ],
 };
@@ -91,5 +92,36 @@ describe("商店与停靠的背包（窗口规格 7）", () => {
     fireEvent.contextMenu(shopWin().querySelector("[data-offer-id='full']") as HTMLElement);
     expect(screen.queryByRole("dialog", { name: tsp("loc.ui.shop.confirm.title") })).toBeNull();
     expect(shopWin().querySelector("[data-offer-id='full']")?.getAttribute("data-selected")).toBe("true");
+  });
+
+  it("批量出售（UI-BAG-002）：不在出售页时左键背包物品，切到出售页、只选这一件、不弹确认框；再左键别的加选，点已选的取消", () => {
+    const p = props();
+    render(<ShopWindow {...p} />);
+    fireEvent.click(bagSlot(/iron-sword/u));
+    expect(within(shopWin()).getByRole("tab", { name: tsp("loc.ui.shop.tab.sell") }).getAttribute("aria-selected")).toBe("true");
+    expect(p.onSelectionChange).toHaveBeenLastCalledWith(["s1"]);
+    expect(screen.queryByRole("dialog", { name: tsp("loc.ui.shop.sell.confirm.title") })).toBeNull();
+    expect(bagSlot(/iron-sword/u).getAttribute("aria-pressed")).toBe("true");
+    expect(bagSlot(/bracer/u).getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(bagSlot(/bracer/u));
+    expect(p.onSelectionChange).toHaveBeenLastCalledWith(["s1", "s2"]);
+    fireEvent.click(bagSlot(/iron-sword/u));
+    expect(p.onSelectionChange).toHaveBeenLastCalledWith(["s2"]);
+    expect(bagSlot(/iron-sword/u).getAttribute("aria-pressed")).toBe("false");
+  });
+
+  it("批量出售：左键 NPC 不收的物品就地说明原因，已选的不变", () => {
+    const p = props({ initialTab: "sell" });
+    render(<ShopWindow {...p} />);
+    fireEvent.click(bagSlot(/hp-powder/u));
+    expect(screen.getByTestId("shop-sell-block").textContent).toBe(tsp("loc.ui.shop.sell.block.not_accepted"));
+    expect(p.onSelectionChange).toHaveBeenLastCalledWith(["s1", "s2"]);
+  });
+
+  it("批量出售：在出售页时，背包里已勾选（将出售）的物品高亮", () => {
+    render(<ShopWindow {...props({ initialTab: "sell" })} />);
+    expect(bagSlot(/iron-sword/u).getAttribute("aria-pressed")).toBe("true");
+    expect(bagSlot(/bracer/u).getAttribute("aria-pressed")).toBe("true");
+    expect(bagSlot(/hp-powder/u).getAttribute("aria-pressed")).toBe("false");
   });
 });

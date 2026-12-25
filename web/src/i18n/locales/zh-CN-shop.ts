@@ -61,6 +61,7 @@ export const zhCNShop = {
   "loc.ui.shop.sell.list": "可出售物品",
   "loc.ui.shop.sell.price": "所得 {price}",
   "loc.ui.shop.bag_title": "背包",
+  "loc.ui.shop.bag_hint": "左键点选要出售的物品（可多选），右键直接出售一件",
   "loc.ui.shop.help": "右键商品直接买一件，选中商品可在右侧选数量购买；右键背包里的物品出售，出售页可以批量勾选。误购的物品在可撤销期内能原价退回，卖掉的物品可在回购页买回。",
   "loc.ui.shop.sell.block.locked": "已锁定，解锁后才能出售",
   "loc.ui.shop.sell.block.not_accepted": "NPC 不收购这类物品",

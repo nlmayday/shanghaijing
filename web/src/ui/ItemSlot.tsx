@@ -77,6 +77,8 @@ interface SlotBase {
   /** 物品图标资源 ID（服务端 icon_asset_id）：图就绪前与清单里没有时画占位字。给了 icon 时以 icon 为准。 */
   readonly iconId?: ResourceId;
   readonly onPress?: () => void;
+  /** 多选里已选中（例如商店停靠背包里将出售的物品）；给了才是可切换的选择格（aria-pressed）。 */
+  readonly picked?: boolean;
   /** 拖放用的格 ID（P1-C19）；和 onMoveItem 一起给时，这格可拖起（有物品且未锁定）、可放入。 */
   readonly slotId?: string;
   /** 把物品从一格拖到另一格：只报告意图，移动是否成立由服务端判定。 */
@@ -219,6 +221,8 @@ export function ItemSlot(props: ItemSlotProps): ReactElement {
       data-state={props.view}
       data-quality={item?.quality ?? undefined}
       data-pending={item?.pending ? true : undefined}
+      data-picked={props.picked === true ? true : undefined}
+      aria-pressed={props.picked}
       style={style}
       aria-label={label}
       aria-busy={props.view === "loading"}
