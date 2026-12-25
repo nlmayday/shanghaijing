@@ -126,6 +126,16 @@ message WorldSnapshot {
   // 拾取距离（毫米，P2-A13；ISS-215、ISS-287：服务端判定，取自配置 LOOT-GROUND-V1 ground.pickup_range_m）。
   // 客户端拾取列表与自动拾取的半径用这个值；为 0（旧服务端）时才用客户端兜底值。
   uint32 pickup_range_mm = 10;
+  // 本角色已发现的区域（世界地图的已发现/未知，02_requirements/09§7 地图迷雾按角色永久记录、15§11；
+  // ISS-321）。取值是 world/maps 行的 region_id（如 qingqiu、heishui、chiyan、hub），去重、按字典序排列，
+  // 一定含当前地图所在区域。规则：角色进入过某张地图，该地图的区域即为已发现；按地图记在服务端、按角色永久保存。
+  // 只有进图才会新发现区域，而每次进图（ENTER、RESUME、MAP_CHANGE）都会下发新快照，所以没有单独的增量消息：
+  // 客户端每收到一条快照就整体替换本地的已发现区域集合。不在列表里的区域画成未知（云雾）。
+  repeated string discovered_region_ids = 11;
+  // 本角色进入过的地图（world/maps 行的 map_id，如 w01、w02、w03、town01），去重、按字典序排列，一定含当前地图。
+  // discovered_region_ids 就是由它按 region_id 推出的；世界地图节点按地图画时用这个，按区域画时用上一个。
+  // 下发时机与整体替换规则同 discovered_region_ids。
+  repeated string discovered_map_ids = 12;
 }
 
 // 客户端 → 服务端：收到 WorldSnapshot 并完成替换后发送（15 §4 重连顺序的“客户端确认”）。

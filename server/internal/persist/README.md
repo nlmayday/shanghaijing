@@ -289,8 +289,9 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 | 00041 | `00041_quest_objective_progress.sql` | `quest_objective_progress`、`quest_progress_events` | P2-B13 | 已落地（§8.10.13） |
 | 00042 | `00042_cultivation_entries_offered.sql` | `cultivation_entries` 加 `offered_amount`（封顶前应得量）、`legacy`（00042 前的历史行）、约束 `cultivation_entries_offered`；入账分录可为 0（整笔被封顶截掉）；来源分类加 `ADJUST`（门槛重结算截断，`THRESHOLD_RESETTLE`） | B 线（P2-B09c，ISS-308 追加裁决） | 已落地（§8.10.6） |
 | 00043 | `00043_reward_entitlements_pending_claims.sql` | `reward_entitlements`、`pending_claims`；`quest_instances.reward_snapshot` | P2-B14 | 已落地（§8.10.14、§8.10.15） |
-| 00044 | `00044_character_skill_loadouts.sql` | `character_skill_loadouts` | B 线代 P2-A09 | 草案 §8.10.7 |
-| 00045 | `00045_tutorial_progress.sql` | `tutorial_progress` | P2-B15 | 草案 §8.10.16 |
+| 00044 | `00044_map_discoveries.sql` | `map_discoveries`（角色进过的地图，回填存档地图与已激活界碑所在地图） | B 线（总指挥 2026-12-25，ISS-321） | 已落地（§8.15） |
+| 00045 | `00045_character_skill_loadouts.sql` | `character_skill_loadouts` | B 线代 P2-A09 | 草案 §8.10.7 |
+| 00046 | `00046_tutorial_progress.sql` | `tutorial_progress` | P2-B15 | 草案 §8.10.16 |
 
 编号连续是检查脚本的硬要求（§1）。00014 起的号是按任务依赖排的建议顺序：B 线某个任务先于排在它前面的任务合入时，取当时下一个空号，并在本表把后面的号顺延，不留空号；表名与归属任务不变。
 
@@ -327,6 +328,8 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 顺延记录（P2-B09c，ISS-308 追加裁决）：`cultivation_entries.offered_amount` 落地为 00042（排在 P2-B13 的 00040、00041 之后）；原 00042–00045 的四个草案（`character_skill_loadouts`、`reward_entitlements`、`pending_claims`、`tutorial_progress`）各顺延一号为 00043–00046。§8.11 的编号列已同步。
 
 顺延记录（P2-B14）：`reward_entitlements`、`pending_claims`（原草案 00044、00045）合成一个迁移落地为 00043（排在 P2-B09c 的 00042 之后），同一迁移给 `quest_instances` 加 `reward_snapshot`；`character_skill_loadouts` 顺延为 00044，`tutorial_progress` 前移为 00045。§8.11 的编号列已同步。
+
+顺延记录（ISS-321）：`map_discoveries` 先于两个草案合入，落地为 00044；`character_skill_loadouts`、`tutorial_progress` 各顺延一号为 00045、00046。
 
 ### 8.3 `accounts.is_test`（00007）
 
@@ -687,3 +690,12 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 
 领域事件：`06_data/03` 没有界碑激活事件，`telemetry/events.yaml` 也未登记，本实现不发事件；口径定下后在提交之后发。传送扣费（P2-B12）读本表判定 `TELEPORT_NOT_DISCOVERED`（`landmarkdb.IsActivated`，在资产事务里读），目的地列表读角色的全部已激活界碑（`landmarkdb.Activated`）。
 
+### 8.15 地图发现（00044，总指挥 2026-12-25，ISS-321）
+
+实现 `world/port.MapDiscoveries`，代码 `persist/discoverydb`，在 `cmd/shj-gameserver` 装配进 `world.Deps.Discoveries`。依据 `02_requirements/09`§7（地图迷雾按角色永久记录）、`15`§11（世界地图显示已发现区域）；“进入过的地图即已发现”是 ISS-321 的临时口径。
+
+`map_discoveries`：主键 `(character_id, map_id)`；`discovered_at`（`platform/clock`，首次进入的时间）。只追加。区域不存表，世界按 `world/maps.region_id` 从地图推出（一个区域可有多张图，按图记下才不丢信息）。不是资产：不带请求 ID，不写账本，不发领域事件。
+
+- 写：`DiscoverMap` 一条 `INSERT ... ON CONFLICT DO NOTHING`，重复进入、重连、并发写都不改已有行。世界在进入世界成功后、每次换图到达后，在地图循环外另起 goroutine 带超时调用；失败只记日志，下次进图再写。没有 `region_id` 的图（试验场）不写。角色不存在回 `CHARACTER_NOT_FOUND`。
+- 读：`DiscoveredMaps` 按 `map_id` 排序，世界在进入世界前（循环外）读一次；读失败不拒绝进入，只带当前地图的区域并记日志。
+- 回填：迁移把 `character_world_state.map_id` 与 `landmark_discoveries.map_id` 写进本表（时间取已知最早时间）；之后已有角色第一次登录时当前地图再写一次（幂等）。

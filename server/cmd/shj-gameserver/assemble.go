@@ -20,6 +20,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/persist"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/accountdb"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/authredis"
+	"github.com/nlmayday/shanghaijing/server/internal/persist/discoverydb"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/landmarkdb"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/relocdb"
 	"github.com/nlmayday/shanghaijing/server/internal/platform/clock"
@@ -169,6 +170,8 @@ func (a *app) wire(st stores, ids id.Generator) error {
 		Relocator: relocdb.New(st.pool, a.clk),
 		// Waystone activation (P2-A15 他方请求, persist README §8.14).
 		Waystones: landmarkdb.New(st.pool, a.clk),
+		// Maps entered per character, the world map's discovered regions (ISS-321, persist README §8.15).
+		Discoveries: discoverydb.New(st.pool, a.clk),
 		// 归营符 refund when its position fails (ISS-275①).
 		Refunds: a.assets.refunds,
 		// Kill settlement (P2-A12a plans, P2-B06 commits).

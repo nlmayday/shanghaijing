@@ -75,6 +75,11 @@ type Deps struct {
 	// player's first walk-in to a camp waystone activates it through it.
 	// nil activates nothing.
 	Waystones port.WaystoneActivator
+	// Discoveries is the per-character record of the maps entered
+	// (ISS-321, discovery.go): read before a join, written on its own
+	// goroutine after every arrival. nil persists nothing (snapshots still
+	// carry the current map's region).
+	Discoveries port.MapDiscoveries
 	// Refunds is the B line's 归营符 refund (ISS-275①): a talisman whose
 	// use committed but whose position transaction failed is given back
 	// through it. nil refunds nothing and only logs the miss.

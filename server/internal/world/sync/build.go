@@ -106,6 +106,8 @@ func (s *Syncer) Snapshot(t Tick, e *entity.Entity, reason pb.SnapshotReason) *p
 	}
 	snap.Self.InSafeZone = s.inSafeZone(e)
 	snap.PickupRangeMm = s.cfg.PickupRangeMM
+	snap.DiscoveredRegionIds = slices.Clone(e.Skills.Regions)
+	snap.DiscoveredMapIds = slices.Clone(e.Skills.Maps)
 	if s.cfg.GroundDrops != nil {
 		snap.GroundDrops = s.cfg.GroundDrops(e)
 	}

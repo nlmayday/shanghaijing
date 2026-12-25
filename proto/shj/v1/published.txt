@@ -2415,6 +2415,8 @@ F shj.v1.WorldEvent 8 attributes_sync optional shj.v1.AttributesSync event
 F shj.v1.WorldEvent 9 entity_died optional shj.v1.EntityDied event
 F shj.v1.WorldSnapshot 1 reason optional shj.v1.SnapshotReason -
 F shj.v1.WorldSnapshot 10 pickup_range_mm optional uint32 -
+F shj.v1.WorldSnapshot 11 discovered_region_ids repeated string -
+F shj.v1.WorldSnapshot 12 discovered_map_ids repeated string -
 F shj.v1.WorldSnapshot 2 map_id optional string -
 F shj.v1.WorldSnapshot 3 map_instance_id optional string -
 F shj.v1.WorldSnapshot 4 map_content_hash optional string -

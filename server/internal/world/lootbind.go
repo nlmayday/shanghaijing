@@ -12,8 +12,8 @@ import (
 // lootProfilesTable is the table whose presence turns kill settlement on.
 const lootProfilesTable = "loot/loot_profiles"
 
-// bindLoot binds the kill settlement planner (P2-A12a) and each run map's
-// region (world/maps region_id). A configuration with loot profiles must
+// bindLoot binds the kill settlement planner (P2-A12a; the regions come
+// from bindRegions). A configuration with loot profiles must
 // bind completely: a missing value fails the assembly, never a number in
 // code. One without loot profiles runs no kill settlement.
 func (r *Runtime) bindLoot(src bind.Source, _ Options) error {
@@ -25,6 +25,13 @@ func (r *Runtime) bindLoot(src bind.Source, _ Options) error {
 		return fmt.Errorf("kill settlement: %w", err)
 	}
 	r.loot = &rules
+	return nil
+}
+
+// bindRegions reads every active world/maps row's region_id, with or
+// without loot profiles: kill settlement and discovery (discovery.go)
+// both read it.
+func (r *Runtime) bindRegions(src bind.Source, _ Options) error {
 	r.regions = map[port.MapID]string{}
 	for _, row := range src.ActiveRows(mapsTable) {
 		id, _ := row["map_id"].(string)

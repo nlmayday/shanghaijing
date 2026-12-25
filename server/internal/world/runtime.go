@@ -157,7 +157,7 @@ func Assemble(src bind.Source, opt Options) (*Runtime, error) {
 	if r.rangeIdle <= 0 {
 		r.rangeIdle = DefaultRangeIdle
 	}
-	steps := []func(bind.Source, Options) error{r.bindRules, r.bindCombat, r.bindCharacters, r.bindSpawns, r.bindExits, r.bindTravel, r.bindLoot,
+	steps := []func(bind.Source, Options) error{r.bindRules, r.bindCombat, r.bindCharacters, r.bindSpawns, r.bindExits, r.bindTravel, r.bindRegions, r.bindLoot,
 		r.bindGround}
 	for _, step := range steps {
 		if err := step(src, opt); err != nil {

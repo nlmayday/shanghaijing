@@ -210,6 +210,7 @@ type arrived struct {
 // arrive joins c to dst's loop with st and sends it the MAP_CHANGE
 // snapshot.
 func (s *Service) arrive(ctx context.Context, dst *instance, c port.CharacterID, cr carried, st port.CharacterState) (arrived, error) {
+	cr.loadout = s.deps.Runtime.withMap(cr.loadout, dst.mapID)
 	ji := joinInput{Profile: cr.profile, Loadout: cr.loadout, State: st, GM: cr.gm, Reason: pb.SnapshotReason_SNAPSHOT_REASON_MAP_CHANGE}
 	a, err := s.deps.Runtime.arrivalOf(c, cr.conn, &ji)
 	if err != nil {
@@ -233,6 +234,9 @@ func (s *Service) arrive(ctx context.Context, dst *instance, c port.CharacterID,
 	})
 	if err == nil {
 		err = r.err
+	}
+	if err == nil {
+		s.recordDiscovery(c, dst.mapID)
 	}
 	return r.a, err
 }

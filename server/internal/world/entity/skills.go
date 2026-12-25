@@ -40,6 +40,14 @@ type Loadout struct {
 	// QuestsLoaded is false until the first read arrived.
 	Quests       port.QuestLog
 	QuestsLoaded bool
+	// Regions are the discovered regions (world/maps region_id, sorted,
+	// deduplicated; ISS-321): read from the database before a join with
+	// the joined map's region added, and the destination's region added on
+	// every map change, outside the loop. WorldSnapshot carries them. The
+	// slice is replaced, never edited in place. Maps are the maps entered
+	// the regions come from (same rules).
+	Regions []string
+	Maps    []string
 }
 
 // DebugUnlock is a GM debug unlock (DEC-2026-106①): it lives only as long
