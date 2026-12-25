@@ -1,6 +1,6 @@
 # 异种词缀（P2-D04；02_requirements/10§6；表结构与禁用对象码按 ISS-296 总指挥裁决，字段说明见 Schema）。
-# 稀有怪（m106、m206）出生时从合法池抽 1 个；抽取与“同屏精英相同视觉词缀不连续超过 2 个”的校验在刷新时做，
-# 随稀有怪刷新池实现（等 P2-D05），现在只有表和码。词缀不增加独立掉落次数。
+# 稀有怪（m106、m206）出生时从合法池均匀抽 1 个（P2-A10，world/affix；设计未给权重）。“同屏精英相同视觉词缀不连续超过 2 个”：
+# 每张图只有一个稀有巡游池、存活 1，同屏不会出现第二个词缀怪，P2 不需运行时校验。词缀不增加独立掉落次数。
 # 回响的“小范围”半径设计未给，radius_m 留空待设计；回响、裂地的目标上限 8 按 ISS-295⑥“圆形范围最多 8”：总指挥定，待设计复核。
 table: variant_affixes
 sources: [02_requirements/10§6]
@@ -56,7 +56,7 @@ rows:
     telegraph_asset: fx_telegraph_circle
   banned_targets: [normal_ranged]
   extra_loot_rolls: 0
-# 吸灵：命中使目标治疗效果-10%持续 3 秒，不叠层；禁用新手节点 1。
+# 吸灵：命中使目标治疗效果-10%持续 3 秒，不叠层；禁用新手节点 1。治疗效果-10% 录为 ANTI_HEAL +10%（面板属性下限 0，HEAL_RECEIVED 不能为负；P2-A10）。
 - id: siphon
   display_name_key: loc.monster.affix.siphon.name
   affix_id: siphon
@@ -64,7 +64,7 @@ rows:
   desc_key: loc.monster.affix.siphon.desc
   visual_tag: VISUAL_SIPHON
   modifiers:
-  - {kind: ON_HIT_STATUS, stat_id: HEAL_RECEIVED, value_bps: -1000, duration_ms: 3000, stackable: false}
+  - {kind: ON_HIT_STATUS, stat_id: ANTI_HEAL, value_bps: 1000, duration_ms: 3000, stackable: false, effect_id: affix_siphon_heal_down} # 效果行见 skill/effects（P2-A10）
   banned_targets: [newbie_node_1]
   extra_loot_rolls: 0
 # 裂地：死亡后 1 秒产生 100% 地裂，半径 2 米；禁用洞天撤离点附近。

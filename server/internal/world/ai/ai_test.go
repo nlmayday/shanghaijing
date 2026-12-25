@@ -35,6 +35,7 @@ func (host) Cast(*entity.Entity, build.SkillID, entity.ID) pb.ErrorCode {
 func (host) Abort(*entity.Entity)              {}
 func (host) Engaged(_, _ *entity.Entity)       {}
 func (host) Place(e *entity.Entity, p geom.Pt) { e.Move.Place(p) }
+func (host) GaveUp(*entity.Entity)             {}
 
 // testRules are the AI parameters of the unit tests (the values
 // WORLD-RUNTIME-V1 carries today).

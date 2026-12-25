@@ -151,6 +151,11 @@ type Home struct {
 	Pool         string
 	Pos          geom.Pt
 	ReturnRadius num.Millimetres
+	// Route is a patrol monster's route (shared, read only): its legal
+	// zone is within ReturnRadius of the route (03_content/10 §5.1 稀有巡游
+	// 路线外 25 m), and Pos is where it left the route to fight, the point
+	// it walks back to.
+	Route []geom.Pt
 }
 
 // Profile is what other players see of an entity (EntityAppearance).

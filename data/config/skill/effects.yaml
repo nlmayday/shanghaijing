@@ -1817,6 +1817,23 @@ rows:
   stat_id: MOVE_SPEED_BONUS
   flat_value: -1500
   change_id: CHG-P2-D04
+# 异种词缀“吸灵”：命中使目标治疗效果 -10% 持续 3 秒，不叠层（10§6；P2-A10）。monster/variant_affixes 的 siphon 行经 effect_id 引用本行，
+# 数值与该行 value_bps、duration_ms 一致（测试核对）；治疗效果-10% 录为 ANTI_HEAL 1000（治疗乘 1-ANTI_HEAL，面板属性下限 0）。状态 anti_heal：分类 ANTI_HEAL、HIGHEST 不叠层、可普通净化。
+- id: affix_siphon_heal_down
+  display_name_key: loc.effect.affix_siphon_heal_down.name
+  effect_id: affix_siphon_heal_down
+  effect_kind: STAT
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  status_id: anti_heal
+  duration_ms: 3000
+  stat_id: ANTI_HEAL
+  flat_value: 1000
+  change_id: CHG-P2-A10
 # W02 第二阶段 P01 扑袭“使攻击-10%持续3秒”（10§5）：ATK_AVG 比例 -10%。
 # 走 A01 状态容器，状态 atk_down（可驱散减益，同来源再命中刷新时间不叠层）：总指挥定，待设计复核（ISS-299⑥）。
 - id: w02_pounce_weaken

@@ -134,16 +134,22 @@ func (s *Scene) EndGMSession(t zone.Tick, session string) {
 // pipeline calls it, P2-A02). Super armour does not stop it (05 §7.0: 霸体
 // 不自动免疫打断; only the skill's interrupt_immune does, in combat.Interrupt).
 func (s *Scene) Interrupt(t zone.Tick, e *entity.Entity, power int) error {
+	_, err := s.interrupt(t, e, power)
+	return err
+}
+
+// interrupt is Interrupt reporting whether it ended e's cast.
+func (s *Scene) interrupt(t zone.Tick, e *entity.Entity, power int) (bool, error) {
 	if s.cfg.Skills == nil {
-		return nil
+		return false, nil
 	}
 	o, err := s.cfg.Skills.Interrupt(e, power, t.At)
 	if err != nil || !o.End {
-		return err
+		return false, err
 	}
 	s.cooldownSync(t, e, o.Cast.Skill)
 	s.resolved(t, e, o)
-	return nil
+	return true, nil
 }
 
 // skillView is e's current skill bar view; nil without the machine.
@@ -323,6 +329,9 @@ func (s *Scene) stepCast(t zone.Tick, e *entity.Entity) {
 	}
 	if o.Commit && s.commitCast(t, e, &o.Cast) {
 		s.failCast(e, &o)
+	}
+	if o.Commit && e.Kind == entity.Monster {
+		s.affixOnCommit(t, e, &o.Cast)
 	}
 	s.dodges(t, &o)
 	if o.End {

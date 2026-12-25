@@ -18,6 +18,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/platform/rng"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
+	"github.com/nlmayday/shanghaijing/server/internal/world/affix"
 	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
 )
 
@@ -61,20 +62,28 @@ type Config struct {
 	Placement Placement
 	// Seed separates this map instance's RNG_GEN events from others'.
 	Seed uint64
+	// Affixes is the variant affix table rare monsters draw from at spawn
+	// (P2-A10, 10 §6); nil draws none.
+	Affixes *affix.Set
 }
+
+// rankRare is the monster rank that draws a variant affix at spawn (10 §6:
+// 稀有怪出生时从合法池抽1个词缀).
+const rankRare = "RARE"
 
 // pool is a pool's running state.
 type pool struct {
 	def     Pool
 	ord     uint64
 	alive   []entity.ID
-	slot    []int        // point (circle index) of each alive monster, parallel to alive
-	free    []int        // scratch: the points a spawn may draw from
-	pending []num.Millis // due times of the spawns owed (alive + pending = limit)
-	bucket  num.Millis   // start of the budget hour
-	used    int64        // spawns in that hour
-	events  uint64       // RNG_GEN events drawn
-	scale   num.RatioFP  // respawn window scale of a dev tuning; 0 = 1.0 (P1-S07)
+	slot    []int          // point (circle index) of each alive monster, parallel to alive
+	free    []int          // scratch: the points a spawn may draw from
+	legal   []*affix.Affix // scratch: the affix draw's legal pool
+	pending []num.Millis   // due times of the spawns owed (alive + pending = limit)
+	bucket  num.Millis     // start of the budget hour
+	used    int64          // spawns in that hour
+	events  uint64         // RNG_GEN events drawn
+	scale   num.RatioFP    // respawn window scale of a dev tuning; 0 = 1.0 (P1-S07)
 }
 
 // Spawner runs the pools of one map.
@@ -237,7 +246,14 @@ func (s *Spawner) spawnOne(p *pool, ents *entity.Table) bool {
 		s.errs++
 		return false
 	}
-	e.Home = entity.Home{Pool: p.def.ID, Pos: at, ReturnRadius: p.def.ReturnRadius}
+	e.Home = entity.Home{Pool: p.def.ID, Pos: at, ReturnRadius: p.def.ReturnRadius, Route: p.def.Route}
+	if len(p.def.Route) > 0 {
+		e.Mob.Patrol, e.Mob.PatrolNext = p.def.Route, point
+	}
+	if err := s.drawAffix(p, t, r, &e); err != nil {
+		s.errs++
+		return false
+	}
 	added, err := ents.Add(e)
 	if err != nil {
 		s.errs++

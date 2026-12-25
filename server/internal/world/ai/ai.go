@@ -131,6 +131,9 @@ type Host interface {
 	Engaged(monster, player *entity.Entity)
 	// Place puts e at p on the server's initiative.
 	Place(e *entity.Entity, p geom.Pt)
+	// GaveUp: e gave up its fight and walks home (10 §4 leash
+	// reset); the fight's first-hit ownership is cleared (10 §7).
+	GaveUp(e *entity.Entity)
 }
 
 // Brain runs the monsters of one map.

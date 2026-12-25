@@ -123,6 +123,11 @@ type Pool struct {
 	// DevOnly marks a dev_only pool (the dev training spot); it keeps the
 	// safe-zone margin like every pool (ISS-304).
 	DevOnly bool
+	// Route is a patrol pool's route (patrol_route_id, P2-A10; 03_content
+	// /10 §5.1 稀有巡游): its monsters spawn on a route vertex (Circles are
+	// the vertices, RoutePoints), patrol it and leash to ReturnRadius off
+	// it. Shared with the map, read only.
+	Route []geom.Pt
 }
 
 // DummyBuilder builds the training dummies of pools with Dummies.
@@ -130,9 +135,21 @@ type DummyBuilder interface {
 	TrainingDummy(at geom.Pt, hp int64) (entity.Entity, error)
 }
 
-// Circles answers a pool point ID with its map circle (mapdata.Map).
+// Circles answers a pool point ID with its map circle and a route ID with
+// its enabled polyline (mapdata.Map).
 type Circles interface {
 	SpawnCircle(id string) (mapdata.Circle, bool)
+	Route(id string) ([]geom.Pt, bool)
+}
+
+// RoutePoints are the spawn points of a patrol route: one zero-radius
+// circle per vertex, ID "<route>#<index>".
+func RoutePoints(routeID string, pts []geom.Pt) []mapdata.Circle {
+	out := make([]mapdata.Circle, len(pts))
+	for i, p := range pts {
+		out[i] = mapdata.Circle{ID: fmt.Sprintf("%s#%d", routeID, i), Center: p, Enabled: true}
+	}
+	return out
 }
 
 // PoolsFrom reads the spawn_groups rows of mapID with their circles that
@@ -169,6 +186,14 @@ func poolFrom(res bind.Resolver, r map[string]any, m Circles) (Pool, error) {
 			return Pool{}, fmt.Errorf("%w: pool %s point %s not on the map", ErrConfig, id, pt)
 		}
 		p.Circles = append(p.Circles, c)
+	}
+	if rid, _ := r["patrol_route_id"].(string); rid != "" {
+		pts, ok := m.Route(rid)
+		if !ok || len(pts) < 2 {
+			return Pool{}, fmt.Errorf("%w: pool %s patrol route %s not an enabled route of the map", ErrConfig, id, rid)
+		}
+		p.Route = pts
+		p.Circles = append(p.Circles, RoutePoints(rid, pts)...)
 	}
 	ref, _ := r["respawn_window_ref"].(string)
 	w, err := res.Ints(ref)

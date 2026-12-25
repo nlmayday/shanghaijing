@@ -135,7 +135,7 @@ func (s *Scene) slowSource(x *entity.Effect, dst []attr.Source) []attr.Source {
 		return dst
 	}
 	sd, ok := s.statusDef(x.Status)
-	if !ok || sd.Category != combat.CategorySlow {
+	if !ok || (sd.Category != combat.CategorySlow && sd.Category != combat.CategoryAntiHeal) {
 		return dst
 	}
 	d, ok := s.cfg.Skills.Book().Effect(x.Effect)

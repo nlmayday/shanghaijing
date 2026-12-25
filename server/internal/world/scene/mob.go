@@ -77,6 +77,7 @@ func (s *Scene) Engaged(monster, player *entity.Entity) { s.engage(s.now(), play
 
 // mobs is the AI phase.
 func (s *Scene) mobs() {
+	s.affixAuras()
 	if s.cfg.AI != nil {
 		s.cfg.AI.Step(s, s.at)
 	}

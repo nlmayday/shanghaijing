@@ -12,6 +12,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
+	"github.com/nlmayday/shanghaijing/server/internal/world/affix"
 	"github.com/nlmayday/shanghaijing/server/internal/world/ai"
 	"github.com/nlmayday/shanghaijing/server/internal/world/aoi"
 	"github.com/nlmayday/shanghaijing/server/internal/world/assets"
@@ -100,6 +101,8 @@ type Runtime struct {
 	respawn death.Rules
 	factory spawn.Factory
 	tpls    map[string]spawn.Template
+	// affixes is the variant affix table rares draw from at spawn (P2-A10).
+	affixes *affix.Set
 	place   spawn.Placement
 	budget  int
 	// inputBuffer is world_runtime.cast_input_buffer_ms (P1-S07).
@@ -294,6 +297,9 @@ func (r *Runtime) bindSpawns(src bind.Source, opt Options) error {
 	// Active rows only: the spawner reads no drafts (DEC-2026-135②).
 	var err error
 	r.factory.DummyNode = r.node
+	if r.affixes, err = affix.SetFrom(src.ActiveRows(affix.Table)); err != nil {
+		return fmt.Errorf("world: %w", err)
+	}
 	if r.tpls, err = spawn.TemplatesFrom(spawn.RowsInScope(src.ActiveRows(monsterTemplates), opt.environment())); err != nil {
 		return err
 	}
@@ -333,7 +339,7 @@ func instanceID(m port.MapID) port.MapInstanceID { return port.MapInstanceID(str
 func (r *Runtime) newScene(id port.MapID, seed uint64, out sceneOutputs) (*scene.Scene, error) {
 	mr := r.maps[id]
 	sp, err := spawn.New(spawn.Config{Pools: mr.pools, Templates: r.tpls, Space: mr.in.Map, Builder: r.factory,
-		Placement: r.place, Seed: seed})
+		Placement: r.place, Seed: seed, Affixes: r.affixes})
 	if err != nil {
 		return nil, err
 	}

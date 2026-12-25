@@ -20,7 +20,7 @@ func TestW01PoolsSpawn(t *testing.T) {
 		monsters int
 		dummies  int
 	}{
-		{"", 6, 41, 2}, {"dev", 6, 41, 2}, {"staging", 4, 37, 0}, {"production", 4, 37, 0},
+		{"", 7, 42, 2}, {"dev", 7, 42, 2}, {"staging", 5, 38, 0}, {"production", 5, 38, 0}, // P2-A10: + the qingqiu rare
 	}
 	for _, c := range cases {
 		h := newHarness(t, newMemStore(), epoch)

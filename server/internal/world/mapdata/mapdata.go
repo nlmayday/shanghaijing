@@ -95,6 +95,13 @@ type Map struct {
 	respawnPoints []Spot
 	spawnCircles  []Circle
 	markers       []Marker
+	routes        []route
+}
+
+// route is an enabled route polyline (P2-A10: patrol routes).
+type route struct {
+	id  string
+	pts []Point
 }
 
 // ID is the map ID.
@@ -130,6 +137,13 @@ func (m *Map) SpawnCircles() []Circle { return append([]Circle(nil), m.spawnCirc
 // SpawnCircle finds a spawn pool circle by ID.
 func (m *Map) SpawnCircle(id string) (Circle, bool) {
 	return findByID(m.spawnCircles, id, func(c Circle) string { return c.ID })
+}
+
+// Route finds an enabled route's polyline by ID (03_content/10 §5.1
+// 稀有巡线). The slice is the map's own, shared: read only.
+func (m *Map) Route(id string) ([]Point, bool) {
+	r, ok := findByID(m.routes, id, func(r route) string { return r.id })
+	return r.pts, ok
 }
 
 // Marker finds a marker by ID.

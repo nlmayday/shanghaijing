@@ -93,6 +93,17 @@ func (f *Fights) Healed(char, now int64) {
 	}
 }
 
+// Acted records a mechanic action of char on monster (an interrupt of its
+// windup, P2-A10): the owner's keeps the ownership (10 §7 机制行为). An
+// action after the release brings nothing back.
+func (f *Fights) Acted(monster uint64, char, now int64) {
+	x, ok := f.m[monster]
+	if ok && char != 0 && x.owner == char && x.held(now, x.release) {
+		x.part(char, 0, now)
+		x.lastAction = now
+	}
+}
+
 // Owner is the effective first-hit owner of monster at now.
 func (f *Fights) Owner(monster uint64, now, release int64) lootplan.Owner {
 	x, ok := f.m[monster]

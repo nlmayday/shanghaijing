@@ -24,6 +24,7 @@ type lootRig struct {
 	*castRig
 	plans   []lootplan.Plan
 	settled []loot.Settled
+	book    *loot.Book
 }
 
 func newLootRig(t *testing.T) *lootRig {
@@ -38,11 +39,11 @@ func newLootRig(t *testing.T) *lootRig {
 	if err != nil {
 		t.Fatal(err)
 	}
-	lr := &lootRig{}
+	lr := &lootRig{book: loot.NewBook(loot.NewPlanner(rules), id.NewSequence(1000), 5000)}
 	rs := testSession
 	cfg := scene.Config{MapID: "w01", Region: "qingqiu", Resolver: res, Session: &rs, Respawn: &death.Rules{Restore: 5000},
 		Skills:        cast.New(bk, cast.Config{}),
-		Loot:          loot.NewBook(loot.NewPlanner(rules), id.NewSequence(1000), 5000),
+		Loot:          lr.book,
 		SettleKill:    func(p lootplan.Plan) { lr.plans = append(lr.plans, p) },
 		OnKillSettled: func(_ zone.Tick, s loot.Settled) { lr.settled = append(lr.settled, s) }}
 	lr.castRig = newCastRigOn(t, respawnFlat{spots: []mapdata.Spot{nearSpot}}, cast.Config{}, cfg)

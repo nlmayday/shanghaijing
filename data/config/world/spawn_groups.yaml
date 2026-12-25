@@ -100,12 +100,16 @@ rows:
   budget_id: SPAWN-ELITE
   budget: {cap_ref: 'param:WORLD-SPAWN-GROUPS-V1/cap.elite', unit: PER_HOUR_PER_LINE, on_exhausted: DEFER, scale_with_population: false}
 - id: qingqiu_rare
+  # P2-A10：稀有怪青丘狐灵·异种 m106 沿 w01 巡线 rare_qh_m106 巡游（03_content/10§5.1“稀有巡游”行：存活 1、离巡线 25 m 回巢）；
+  # 在巡线顶点上刷出，出生时从合法词缀池抽 1 个（10§6）；刷新窗 respawn.rare、预算 cap.rare 不变。
   display_name_key: loc.world.spawn.qingqiu_rare
   pool_id: qingqiu_rare
-  map_id: null
+  map_id: w01
   monster_pool: [m106]
   points: []
-  alive_limit: null
+  patrol_route_id: rare_qh_m106
+  alive_limit: 1
+  return_radius_m: 25
   respawn_window_ref: param:WORLD-SPAWN-GROUPS-V1/respawn.rare
   budget_id: SPAWN-RARE
   budget: {cap_ref: 'param:WORLD-SPAWN-GROUPS-V1/cap.rare', unit: PER_HOUR_PER_LINE, on_exhausted: DEFER, scale_with_population: false}

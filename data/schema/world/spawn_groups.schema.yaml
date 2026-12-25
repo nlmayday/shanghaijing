@@ -23,6 +23,9 @@ properties:
       - {type: "null"}
       - {type: integer, minimum: 1}
     x-unit: count
+  # 巡游线（P2-A10，03_content/10§5.1“稀有巡游”）：指向 map_id 那张地图已启用的 routes。写了它的池在巡线顶点上刷怪，
+  # 怪沿巡线往返巡游，离开巡线超过 return_radius_m 才回巢，回到离线处后继续巡游；points 留空。
+  patrol_route_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-map-ref: routes}
   # 回巢半径（03_content/10§5.1，P1-D04）：怪物离开刷新点超过它就回巢；只有已启用的池写。
   return_radius_m: {$ref: ../_common/types.schema.yaml#/$defs/m}
   # 同池最小间距（ISS-305④ 密度方案 2，可选）：新刷的怪离本池活着的怪至少这么远；不约束别的池与玩家（玩家与他池仍按全局 spawn_clearance_m）。

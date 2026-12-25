@@ -46,6 +46,9 @@ func (b *Brain) decide(h Host, e *entity.Entity, now num.Millis) {
 	switch e.Mob.State {
 	case entity.MobIdle:
 		b.scan(h, e, now)
+		if e.Mob.State == entity.MobIdle && len(e.Mob.Patrol) > 0 {
+			b.patrol(e, now)
+		}
 	case entity.MobChase:
 		b.chase(h, e, now)
 	case entity.MobReturn:
@@ -98,6 +101,9 @@ func (b *Brain) enter(h Host, e, p *entity.Entity) int {
 
 func (b *Brain) engage(e *entity.Entity, now num.Millis) {
 	m := &e.Mob
+	if len(m.Patrol) > 0 && m.State == entity.MobIdle {
+		e.Home.Pos = e.Move.Pos() // leaves the route here, comes back here (03_content/10 §5.1)
+	}
 	m.State, m.DecayAt, m.Out = entity.MobChase, now+b.rules.Threat.DecayInterval, false
 	m.StuckPos, m.StuckSince, m.PathAt = e.Move.Pos(), now, now-b.rules.Repath
 	m.Slot, m.SlotWalk = 0, false
@@ -207,7 +213,7 @@ func (b *Brain) prune(h Host, e *entity.Entity) {
 // OutOfZone.
 func (b *Brain) outTooLong(e *entity.Entity, now num.Millis) bool {
 	m := &e.Mob
-	if e.Home.ReturnRadius <= 0 || within(e.Home.Pos, e.Move.Pos(), e.Home.ReturnRadius) {
+	if e.Home.ReturnRadius <= 0 || b.inZone(e) {
 		m.Out = false
 		return false
 	}
@@ -304,6 +310,7 @@ func (b *Brain) halt(e *entity.Entity) {
 // recovery), is put home at once.
 func (b *Brain) goHome(h Host, e *entity.Entity, now num.Millis, abnormal bool) {
 	h.Abort(e)
+	h.GaveUp(e)
 	m := &e.Mob
 	m.Threat, m.Target, m.FirstHit, m.Out = m.Threat[:0], 0, 0, false
 	m.State, m.Phase = entity.MobReturn, 0

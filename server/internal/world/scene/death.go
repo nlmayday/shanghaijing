@@ -73,6 +73,7 @@ func (s *Scene) deaths(t zone.Tick) {
 		s.announceDeath(t, e)
 		if e.Kind == entity.Monster {
 			s.lootDied(t, e)
+			s.affixOnDeath(t, e)
 			s.dead = append(s.dead, e.ID)
 		}
 	}

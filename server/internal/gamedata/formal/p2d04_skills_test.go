@@ -337,9 +337,9 @@ func TestP2D04AffixEffects(t *testing.T) {
 		ival(t, m["max_targets"]) != 8 {
 		t.Errorf("echo %v, want radius 2 m, 8 targets", m)
 	}
-	if m := modifier(t, rows["siphon"], "ON_HIT_STATUS"); str(m["stat_id"]) != "HEAL_RECEIVED" || ival(t, m["value_bps"]) != -1000 ||
+	if m := modifier(t, rows["siphon"], "ON_HIT_STATUS"); str(m["stat_id"]) != "ANTI_HEAL" || ival(t, m["value_bps"]) != 1000 ||
 		ival(t, m["duration_ms"]) != 3000 || m["stackable"] != false {
-		t.Errorf("siphon %v, want HEAL_RECEIVED -1000 bps for 3000 ms, not stacking", m)
+		t.Errorf("siphon %v, want ANTI_HEAL 1000 bps (healing −10%%, P2-A10) for 3000 ms, not stacking", m)
 	}
 	if m := modifier(t, rows["rift"], "ON_DEATH_AREA"); ival(t, m["delay_ms"]) != 1000 || ival(t, m["coefficient_fp"]) != 10000 ||
 		milli(t, m["radius_m"]) != 2000 {

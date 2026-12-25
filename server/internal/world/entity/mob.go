@@ -4,6 +4,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
+	"github.com/nlmayday/shanghaijing/server/internal/world/affix"
 )
 
 // MobState is a monster AI state (P1-A14): idle at home, chasing (and
@@ -65,6 +66,19 @@ type Mob struct {
 	SlotTarget ID
 	// SlotWalk: the current path leads to the slot, not to the target.
 	SlotWalk bool
+	// Patrol is a rare monster's patrol route (P2-A10, 03_content/10 §5.1;
+	// shared with its pool, read only): idle, it walks the vertices back and
+	// forth. PatrolNext is the vertex it walks to, PatrolBack the direction.
+	Patrol     []geom.Pt
+	PatrolNext int
+	PatrolBack bool
+	// Affix is a rare monster's variant affix drawn at spawn (P2-A10, 10
+	// §6; shared with the table, read only), nil without one. AffixBasics
+	// counts its committed basic attacks (NTH_BASIC_EXTRA_HIT) and
+	// AuraBonus is the SAME_AFFIX_AURA bonus its provider carries now.
+	Affix       *affix.Affix
+	AffixBasics int
+	AuraBonus   int64
 }
 
 // Returning reports a monster walking home: it takes no damage and

@@ -47,6 +47,24 @@ func (s *Scene) lootOnHeal(t zone.Tick, src *entity.Entity, effective int64) {
 	}
 }
 
+// GaveUp implements ai.Host: a monster that gives up its fight and walks
+// home (10 §4 leash reset) forgets its fight, so its effective first-hit
+// ownership is cleared (10 §7; P2-A10).
+func (s *Scene) GaveUp(e *entity.Entity) {
+	if s.cfg.Loot != nil && e.Kind == entity.Monster {
+		s.cfg.Loot.Fights().Forget(uint64(e.ID))
+	}
+}
+
+// lootOnMechanic records a player's mechanic action on a monster (an
+// interrupt of its windup): it keeps the player's ownership of it (10 §7
+// 机制行为; P2-A10).
+func (s *Scene) lootOnMechanic(t zone.Tick, src, tgt *entity.Entity) {
+	if s.cfg.Loot != nil && src != nil && tgt != nil && src.Kind == entity.Player && tgt.Kind == entity.Monster {
+		s.cfg.Loot.Fights().Acted(uint64(tgt.ID), int64(src.Character), int64(t.At))
+	}
+}
+
 // lootDied books a dead monster (death phase, before it leaves the map).
 func (s *Scene) lootDied(t zone.Tick, e *entity.Entity) {
 	if s.cfg.Loot == nil || e.Kind != entity.Monster || s.cfg.TestRange {

@@ -84,6 +84,12 @@ type bakeFile struct {
 		Enabled   bool   `json:"enabled"`
 		FacingDeg uint32 `json:"facing_deg"`
 	} `json:"markers"`
+	Routes []struct {
+		ID      string    `json:"id"`
+		Type    string    `json:"route_type"`
+		Enabled bool      `json:"enabled"`
+		Points  []mmPoint `json:"points_mm"`
+	} `json:"routes"`
 }
 
 type spotFile struct {
@@ -278,5 +284,15 @@ func (m *Map) buildPoints(f *bakeFile) {
 	for _, mk := range f.Markers {
 		m.markers = append(m.markers, Marker{ID: mk.ID, Type: mk.Type, Center: pt(mk.X, mk.Y), RadiusMM: mk.R, Enabled: mk.Enabled,
 			FacingMdeg: mk.FacingDeg % 360 * 1000})
+	}
+	for _, r := range f.Routes {
+		if !r.Enabled {
+			continue
+		}
+		rt := route{id: r.ID, pts: make([]Point, len(r.Points))}
+		for i, p := range r.Points {
+			rt.pts[i] = pt(p[0], p[1])
+		}
+		m.routes = append(m.routes, rt)
 	}
 }

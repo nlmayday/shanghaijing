@@ -8,7 +8,7 @@
 #   STAT_RATIO             属性按万分比增减（stat_id、value_bps；+15% 录 1500）
 #   ATTACK_INTERVAL_RATIO  普攻周期按万分比增减（value_bps；-10% 录 -1000）
 #   NTH_BASIC_EXTRA_HIT    每第 every_n 次普攻追加一次范围伤害（coefficient_fp 为攻击系数，radius_m、max_targets、warning_ms 预警时长、telegraph_asset）
-#   ON_HIT_STATUS          命中给目标加属性减益（stat_id、value_bps、duration_ms、stackable）
+#   ON_HIT_STATUS          命中给目标加属性减益（stat_id、value_bps、duration_ms、stackable；effect_id 为落地的效果行）
 #   ON_DEATH_AREA          死亡后 delay_ms 产生一次范围伤害（coefficient_fp、radius_m、max_targets、telegraph_asset）
 #   SAME_AFFIX_AURA        radius_m 内每个同词缀单位给 stat_id 加 per_unit_bps，合计不超过 cap_bps
 # 禁用对象码（banned_targets）：
@@ -61,10 +61,13 @@ properties:
             telegraph_asset: {type: string, pattern: "^fx_telegraph_[a-z0-9_]+$"}
         - type: object
           additionalProperties: false
-          required: [kind, stat_id, value_bps, duration_ms, stackable]
+          required: [kind, stat_id, value_bps, duration_ms, stackable, effect_id]
           properties:
             kind: {const: ON_HIT_STATUS}
-            stat_id: {enum: [HEAL_RECEIVED]}
+            # 落到目标身上的效果行（skill/effects，P2-A10）：状态、叠加与驱散按该行；数值须与本项 value_bps、duration_ms 一致。
+            effect_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: skill/effects}
+            # 治疗效果降低录在 ANTI_HEAL（正值，治疗乘 1-ANTI_HEAL）：面板属性除移速加成外下限为 0，HEAL_RECEIVED 不能为负（P2-A10）。
+            stat_id: {enum: [ANTI_HEAL]}
             value_bps: {$ref: ../_common/types.schema.yaml#/$defs/bps_signed}
             duration_ms: {$ref: ../_common/types.schema.yaml#/$defs/ms}
             stackable: {type: boolean}

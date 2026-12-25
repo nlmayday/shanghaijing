@@ -47,6 +47,9 @@ func (s *Scene) AreaTickForBench(t zone.Tick) int {
 	return len(s.fight.areaPicks)
 }
 
+// AffixAurasForBench runs the AI phase's same-affix aura refresh once.
+func (s *Scene) AffixAurasForBench() { s.affixAuras() }
+
 // AreaTargetsForBench selects the first ground area's targets only.
 func (s *Scene) AreaTargetsForBench() int {
 	z := &s.fight.zones[0]

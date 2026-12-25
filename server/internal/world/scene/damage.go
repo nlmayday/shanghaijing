@@ -6,6 +6,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
 	"github.com/nlmayday/shanghaijing/server/internal/telemetry"
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/api"
+	"github.com/nlmayday/shanghaijing/server/internal/world/combat/cast"
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/hit"
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/resolve"
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/session"
@@ -72,6 +73,9 @@ type fightState struct {
 	areaPicks []hit.Cand
 	// cleanseBuf holds the cleanse candidates (cleanse.go).
 	cleanseBuf []combat.ActiveStatus
+	// affixDefs are the synthesised area rows of variant affixes
+	// (affix.go), made once per affix and modifier kind.
+	affixDefs map[affixDefKey]*cast.EffectDef
 }
 
 // SettleErrors is the number of hits the formula library refused.

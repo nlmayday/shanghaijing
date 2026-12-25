@@ -18,7 +18,8 @@ maps:
     # 2026-12-17 DEC-173（总指挥）：摆件 props、三处路途地标 art_id、NPC 朝向改朝镜头一侧（不是几何，navmesh_version 不变）；用户 2026-12-17 批准更新哈希。
     # 2026-12-17 P2-D18（总指挥裁定）：营地木栅、帐篷、驿棚、补给、火塘按 data/maps/prop_footprints.yaml 变成实体阻挡，加 7 块营地补缝阻挡（几何变了，navmesh_version 2→3）。用户 2026-12-17 批准哈希与 navmesh_version 2→3。
     # 2026-12-17 ISS-313（总指挥）：西北驿路口加山海城来的落点 qh_arr_sh（不是几何，navmesh_version 不变）；用户批准更新哈希（2026-12-18）。
-    bake_content_hash: e97291012e7475ccafc9c7c569d958f9bae212d8b38930b025b5a1dfcd43a5ae
+    # 2026-12-25 P2-A10：稀有巡线 rare_qh_m106 启用（m106 沿它巡游；巡线不是阻挡几何，navmesh_version 不变）。后端按用户授权自行更新哈希。
+    bake_content_hash: 12557706053d05e461b599f067319cf0d83be247c67129706f66b884eec5db4f
   # DEC-173（总指挥 2026-12-16）：黑水泽 w02、山海城 town01 白盒；用户 2026-12-16 批准哈希。
   - id: w02
     navmesh_version: 2
@@ -47,7 +48,8 @@ maps:
 # 2026-12-16 总指挥：青丘妖卫 m104 进本阶段（精英点 EL-QH-1）。
 # 2026-12-17 总指挥：黑水泽普通怪 m201–m203 进本阶段（w02 三个普通带）。
 # 2026-12-25 总指挥：赤炎山普通怪 m301–m303 进本阶段（w03 三个普通带）。
-monsters: [m101, m102, m103, m104, m201, m202, m203, m301, m302, m303]
+# 2026-12-25 P2-A10：青丘狐灵·异种 m106 进本阶段（w01 稀有巡线 rare_qh_m106，qingqiu_rare 池启用）。
+monsters: [m101, m102, m103, m104, m106, m201, m202, m203, m301, m302, m303]
 skills:
   - qmj_a0
   - qmj_a1
@@ -66,6 +68,7 @@ skills:
   - n02_feather_m301
   - n01_punch_m302
   - n01_bite_m303
+  - n01_bite_m106
 # 预警形状不出图（DEC-2026-114），不在此登记；VFX_…_TELEGRAPH_… 旧写法待 P1-F03 改为 fx_telegraph_*。
 resources:
   - SKL_QMJA0_DEFAULT_ICON_V001
