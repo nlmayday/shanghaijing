@@ -36,7 +36,7 @@ export default function FxPlayground(): ReactElement {
     let feed: ScriptedFeed | null = null;
     loadBake(MAP_ID)
       .then(async (bake) => {
-        feed = createScriptedFeed(bake, { closeDummy: stackParam(window.location.hash), questPoints: questParam(window.location.hash) });
+        feed = createScriptedFeed(bake, { closeDummy: stackParam(window.location.hash), questPoints: questParam(window.location.hash), affixes: affixParam(window.location.hash) });
         const s = await createWorldSession(host, {
           bake,
           feed,
@@ -52,6 +52,7 @@ export default function FxPlayground(): ReactElement {
         if (cancelled) return s.destroy();
         session = s;
         feedRef.current = feed;
+        if (affixParam(window.location.hash)) startWarningLoop(feed);
         setSkills(feed.skills.map((k) => k.id));
         return undefined;
       })
@@ -63,6 +64,7 @@ export default function FxPlayground(): ReactElement {
       cancelled = true;
       setNameCopy(null);
       session?.destroy();
+      stopWarningLoop(feed);
       feed?.dispose();
       feedRef.current = null;
     };
@@ -115,6 +117,26 @@ const QUEST_POINTS = [
 
 function questParam(hash: string): readonly { dx: number; dy: number }[] {
   return new URLSearchParams(hash.split("?")[1] ?? "").get("quest") === "1" ? QUEST_POINTS : [];
+}
+
+/** #/dev/fx?affix=1：前两只怪带异种词缀（稀有·回响、精英·裂地），脚下循环出地面预警（P2-C23、C24 样式验收）。 */
+function affixParam(hash: string): boolean {
+  return new URLSearchParams(hash.split("?")[1] ?? "").get("affix") === "1";
+}
+
+/** 地面预警每 WARNING_LOOP_MS 出一轮，每轮 WARNING_LEAD_MS 后落地（表现样例，不是玩法数值）。 */
+const WARNING_LOOP_MS = 4000;
+const WARNING_LEAD_MS = 3000;
+const warningLoops = new WeakMap<ScriptedFeed, ReturnType<typeof setInterval>>();
+
+function startWarningLoop(feed: ScriptedFeed): void {
+  feed.groundWarnings(WARNING_LEAD_MS);
+  warningLoops.set(feed, setInterval(() => feed.groundWarnings(WARNING_LEAD_MS), WARNING_LOOP_MS));
+}
+
+function stopWarningLoop(feed: ScriptedFeed | null): void {
+  const h = feed === null ? undefined : warningLoops.get(feed);
+  if (h !== undefined) clearInterval(h);
 }
 
 function lootParam(hash: string): boolean {

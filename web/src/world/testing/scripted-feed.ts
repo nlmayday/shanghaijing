@@ -7,6 +7,8 @@ import {
   CastOutcome,
   CastStartedSchema,
   DamageDealtSchema,
+  GroundWarningReason,
+  GroundWarningSchema,
   LifeState,
   ShapeKind,
   SkillResolvedSchema,
@@ -14,6 +16,7 @@ import {
 import {
   EntityAppearanceSchema,
   EntityMoveSchema,
+  MonsterRank,
   MoveState,
   SelfStateSchema,
   SnapshotReason,
@@ -74,7 +77,15 @@ export interface ScriptedFeed extends WorldFeed {
   /** 放一个技能；返回前摇加最长持续的毫秒数，页面据此排队下一个。 */
   play(skillId: string): number;
   dummyIds(): readonly bigint[];
+  /** 试验页样例（P2-C23）：在前两只怪脚下各发一条地面预警（回响、裂地），从现在起 leadMs 后落地。 */
+  groundWarnings(leadMs: number): void;
 }
+
+/** 试验页的异种词缀样例（P2-C24）：前两只怪依次是稀有带回响、精英带裂地。 */
+const SAMPLE_AFFIXES = [
+  { rank: MonsterRank.RARE, affixId: "echo", affixNameKey: "loc.monster.affix.echo.name", reason: GroundWarningReason.AFFIX_ECHO, radiusM: 3 },
+  { rank: MonsterRank.ELITE, affixId: "rift", affixNameKey: "loc.monster.affix.rift.name", reason: GroundWarningReason.AFFIX_RIFT, radiusM: 4 },
+] as const;
 
 const toMm = (m: number): number => Math.round(m * MM_PER_M);
 
@@ -92,7 +103,7 @@ export interface ScriptedQuestPoint {
   readonly dy: number;
 }
 
-export function createScriptedFeed(bake: BakedMap, opts: { readonly closeDummy?: boolean; readonly questPoints?: readonly ScriptedQuestPoint[] } = {}): ScriptedFeed {
+export function createScriptedFeed(bake: BakedMap, opts: { readonly closeDummy?: boolean; readonly questPoints?: readonly ScriptedQuestPoint[]; readonly affixes?: boolean } = {}): ScriptedFeed {
   const store = createDefaultWorldStore();
   const listeners = new Set<(m: DownlinkMessage) => void>();
   const spawn = bake.spawnPoints[0] ?? { id: "", xMm: bake.widthMm / 2, yMm: bake.heightMm / 2 };
@@ -119,8 +130,13 @@ export function createScriptedFeed(bake: BakedMap, opts: { readonly closeDummy?:
     timers.add(h);
   };
 
-  const appearance = (d: Dummy) =>
+  const affixFields = (i: number) => {
+    const a = opts.affixes === true ? SAMPLE_AFFIXES[i] : undefined;
+    return a === undefined ? {} : { rank: a.rank, affixId: a.affixId, affixNameKey: a.affixNameKey };
+  };
+  const appearance = (d: Dummy, i: number) =>
     create(EntityAppearanceSchema, {
+      ...affixFields(i),
       ref: create(EntityRefSchema, { entityId: d.id, kind: EntityKind.MONSTER }),
       name: "m101",
       templateId: "m101",
@@ -237,6 +253,19 @@ export function createScriptedFeed(bake: BakedMap, opts: { readonly closeDummy?:
     correctionThresholdMm: () => null,
     pathMaxPoints: () => 0,
     netStatus: () => "simulated",
+    groundWarnings: (leadMs) => {
+      const now = BigInt(Math.round(store.serverUnixMs(performance.now())));
+      let n = 0;
+      const events = SAMPLE_AFFIXES.flatMap((a, idx) => {
+        const d = dummies[idx];
+        if (d === undefined) return [];
+        n += 1;
+        const shape = { kind: ShapeKind.CIRCLE, origin: { xMm: toMm(d.x), yMm: toMm(d.y) }, facing: { angleMdeg: 0 }, radiusMm: toMm(a.radiusM) };
+        const value = create(GroundWarningSchema, { warningId: BigInt(tick * 10 + n), shape, sourceEntityId: d.id, reason: a.reason, startsAtUnixMs: now, landsAtUnixMs: now + BigInt(leadMs) });
+        return [create(WorldEventSchema, { event: { case: "groundWarning", value } })];
+      });
+      emit(events);
+    },
     dispose: () => {
       for (const h of timers) clearTimeout(h);
       timers.clear();
