@@ -2,7 +2,7 @@ import { create } from "@bufbuild/protobuf";
 import { describe, expect, it } from "vitest";
 import { ShapeKind, WarningShapeSchema, type WarningShape } from "../../gen/shj/v1/world_combat_pb";
 import config from "../render-config.json";
-import { telegraphGeometry } from "./telegraph-geometry";
+import { countdownShape, telegraphGeometry } from "./telegraph-geometry";
 
 interface Init {
   readonly kind?: ShapeKind;
@@ -80,5 +80,29 @@ describe("预警几何：形状、朝向、尺寸原样取服务端值，不放�
 
   it("未指定的形状种类不画", () => {
     expect(telegraphGeometry(warn({ kind: ShapeKind.UNSPECIFIED }), null)).toBeNull();
+  });
+});
+
+// P2-C15 预警倒计时：同一个形状按前摇进度从起点长到满（半径与长度随进度，宽度与角度不变），画在轮廓里面。
+describe("countdownShape", () => {
+  const base = create(WarningShapeSchema, { kind: ShapeKind.RECT, origin: { xMm: 1000, yMm: 2000 }, radiusMm: 4000, lengthMm: 6000, widthMm: 2000, angleMdeg: 90_000 });
+
+  it("半径与长度按进度缩放（向下取整毫米），宽度、角度、原点不变", () => {
+    const s = countdownShape(base, 0.5)!;
+    expect(s.radiusMm).toBe(2000);
+    expect(s.lengthMm).toBe(3000);
+    expect(s.widthMm).toBe(2000);
+    expect(s.angleMdeg).toBe(90_000);
+    expect(s.origin).toEqual(base.origin);
+  });
+
+  it("进度夹在 0 到 1；进度为 0 时没有倒计时形状", () => {
+    expect(countdownShape(base, 1.7)!.lengthMm).toBe(6000);
+    expect(countdownShape(base, 0)).toBeNull();
+    expect(countdownShape(base, -1)).toBeNull();
+  });
+
+  it("单体预警没有范围，不画倒计时", () => {
+    expect(countdownShape({ ...base, kind: ShapeKind.SINGLE }, 0.5)).toBeNull();
   });
 });

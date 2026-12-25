@@ -4,6 +4,7 @@
 import { Graphics, type Container } from "pixi.js";
 import { worldToScreen } from "../projection";
 import config from "../render-config.json";
+import countdownConfig from "./telegraph-countdown-config.json";
 import type { AimGeometry } from "./aim-geometry";
 import { hatchSegments } from "./hatch";
 import type { Palette } from "./palette";
@@ -14,6 +15,16 @@ export interface TelegraphDraw {
   readonly hostile: boolean;
   /** 前摇进度 0 到 1。 */
   readonly progress: number;
+  /** 倒计时（P2-C15）：同一形状按进度长到满的那一块；没有为 null 或不给。 */
+  readonly countdown?: AimGeometry | null;
+}
+
+function fillCountdown(g: Graphics, geometry: AimGeometry | null | undefined, color: number): void {
+  if (geometry === null || geometry === undefined || !geometry.closed || geometry.points.length < 3) return;
+  const pts = geometry.points.map((p) => worldToScreen(p));
+  g.moveTo(pts[0]?.sx ?? 0, pts[0]?.sy ?? 0);
+  for (const p of pts.slice(1)) g.lineTo(p.sx, p.sy);
+  g.closePath().fill({ color, alpha: countdownConfig.fillAlpha });
 }
 
 export interface TelegraphLayer {
@@ -39,6 +50,7 @@ export function createTelegraphLayer(parent: Container, palette: Palette, initia
         g.moveTo(pts[0]?.sx ?? 0, pts[0]?.sy ?? 0);
         for (const p of pts.slice(1)) g.lineTo(p.sx, p.sy);
         if (d.geometry.closed) g.closePath().fill({ color, alpha: style.fillAlpha });
+        fillCountdown(g, d.countdown, color);
         if (style.hatch && d.geometry.closed) {
           for (const s of hatchSegments(pts, config.telegraph.hatchSpacingPx)) g.moveTo(s.a.sx, s.a.sy).lineTo(s.b.sx, s.b.sy);
           g.stroke({ width: config.telegraph.hatchWidthPx, color, alpha: config.telegraph.hatchAlpha });

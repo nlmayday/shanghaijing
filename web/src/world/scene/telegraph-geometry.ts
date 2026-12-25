@@ -26,3 +26,13 @@ export function telegraphGeometry(shape: WarningShape, target: Pt | null): AimGe
       return null;
   }
 }
+
+/**
+ * 预警倒计时形状（P2-C15，UI-HUD-005：地面轮廓加倒计时）：同一个形状按前摇进度从起点长到满。
+ * 半径与长度乘进度（向下取整毫米），宽度、角度、原点、朝向不变；进度不大于 0 或单体预警时为 null。
+ */
+export function countdownShape(shape: WarningShape, progress: number): WarningShape | null {
+  if (shape.kind === ShapeKind.SINGLE || progress <= 0) return null;
+  const p = Math.min(1, progress);
+  return { ...shape, radiusMm: Math.floor(shape.radiusMm * p), lengthMm: Math.floor(shape.lengthMm * p) };
+}
