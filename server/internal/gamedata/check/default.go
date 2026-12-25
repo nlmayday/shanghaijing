@@ -121,7 +121,7 @@ func firstBatch() []Check {
 // secondBatch is P0-D07.
 func secondBatch() []Check {
 	return []Check{
-		numbered("CFG-CHK-008", []string{"quest"}, checkQuests),
+		scoped(numbered("CFG-CHK-008", []string{"quest"}, checkQuests), noDataQuests, nil),
 		scoped(numbered("CFG-CHK-009", []string{"world"}, checkWorld,
 			"点位越界与重叠：坐标在地图源文件（DEC-2026-107③），只在 shj-cfg check 读入 data/maps 时检查；运行时加载器跳过"), noDataWorld, nil),
 		numbered("CFG-CHK-010", []string{"npc"}, checkNPCs),

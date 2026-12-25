@@ -251,6 +251,15 @@ markers:
   - {id: int_qh_djq101_1, marker_type: INTERACT, x_m: 36, y_m: 146, radius_m: 2.5, enabled: false}
   - {id: int_qh_djq101_2, marker_type: INTERACT, x_m: 45, y_m: 131, radius_m: 2.5, enabled: false}
   - {id: int_qh_djq101_3, marker_type: INTERACT, x_m: 27, y_m: 131, radius_m: 2.5, enabled: false}
+  # 主线第一章交互点（P2-D07）：MQ102 三处狐火痕迹、MQ106 三处月祠残影（个人调查替代目标）。设计没给坐标（ISS-333）：
+  # 狐火痕迹取狐火迁徙三点（03_content/10§3.1 事件点）同位，月祠残影摆在月照古祠 (184,148) 外沿三处，都是占位。
+  # 世界还没有交互事件源（ISS-333），本阶段不接玩法，enabled: false；半径 2.5 米同劫痕交互点（03_content/10§6）。
+  - {id: int_qh_mq102_1, marker_type: INTERACT, x_m: 62, y_m: 120, radius_m: 2.5, enabled: false}
+  - {id: int_qh_mq102_2, marker_type: INTERACT, x_m: 105, y_m: 164, radius_m: 2.5, enabled: false}
+  - {id: int_qh_mq102_3, marker_type: INTERACT, x_m: 151, y_m: 132, radius_m: 2.5, enabled: false}
+  - {id: int_qh_mq106_1, marker_type: INTERACT, x_m: 172, y_m: 140, radius_m: 2.5, enabled: false}
+  - {id: int_qh_mq106_2, marker_type: INTERACT, x_m: 196, y_m: 140, radius_m: 2.5, enabled: false}
+  - {id: int_qh_mq106_3, marker_type: INTERACT, x_m: 184, y_m: 160, radius_m: 2.5, enabled: false}
 # 摆件（data/maps/README.md §2.6；DEC-173 总指挥 2026-12-17）：只有画面、没有玩法意义；营地构件按 §2.7 占地表阻挡（P2-D18），其余不阻挡。
 # 占地按 art/map_landmarks/BATCH.md 的美术规格（东×北），mirror 时两轴互换；mapbake 的 w01_props_test 检查：
 # 不压道路（石面、土路）与刷怪圈；营地件离 NPC 站位、出生点、复活点、四个路口 ≥3 米；服务 NPC 面前与驿棚门前（南侧）6×6 米空地不放东西；

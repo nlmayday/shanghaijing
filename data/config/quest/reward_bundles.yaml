@@ -72,3 +72,174 @@ rows:
   expected_eligible_accounts: null
   expected_claim_rate: null
   budget_vector: {cultivation: 0, spirit_stone: 0, material: 0, equipment: 0}
+# ---- P2-D07 主线第一章奖励包（25§1、§1.1、§1.2、§2、§3 MQ101–MQ106 六行；06_data/04§9.2）----
+# package_id 与 node：修为、灵石按 rules/econ 的包公式算出（25§2 快照节点 1–4：QR-L 38/15、QR-S 50/20、QR-E 25/10、QR-F 63/25），
+# 绑定时 domain/reward 核对。材料：QR-L 0.75、QR-S 1、QR-F 1.25 份额度、QR-E 0，按章节顺序累计、整数到账（25§1）；
+# material_new 写本任务按章节累计实际到账的整数份（0、0、0、1、1、1，共 3 份；余 0.75 份章节结束舍去），材料为炼气炼器材料。
+# 预算（25§1.2）：BUD-QUEST/CULT-QUEST · QUEST-MAIN，source_id = <quest_id>.<包小写、连字符写下划线>（原文 quest_id:QR-x，冒号不合 id 写法，同 ISS-110），
+# period CHARACTER_LIFETIME，领取率 QR-L/QR-S 0.85、QR-E 0.80、QR-F 0.75。expected_eligible_accounts 是“发布批次目标账号整数”，
+# 是发布构建输入，设计没给值：开发服按 1000（占位，正式发布由运营按批次填）。
+# budget_vector 与 rules/econ.RewardVector 同口径：四个分量都以千分之一为单位（修为点、灵石、材料份、装备件），材料写本包的额度（未取整）。
+# 教学装（QR-E 门派武器、道袍）是零回收进度授权，不作价值折算（25§1.1），equipment 分量 0。
+# 本阶段没有对应系统的奖励（本命魂、图鉴、外观）写 entitlements，提交时记 AWAITING_SYSTEM 资格（P2-B14），系统上线后发放。
+# 第一章合计 修为 239、灵石 95、材料额度 3.75 份，章节预算 1.5R_i（14§6）内，逐包过 econ.CheckBundle（formal/p2d07_test.go）。
+# MQ101 山海初行（节点 1，QR-E）：门派武器（同 bundle_tutorial_weapon，first_only：教学已交付或已持有就不再发，P2-B15）；临时行路玉牌任务标记进任务容器。
+- id: bundle_mq101
+  display_name_key: loc.quest.reward.bundle_mq101
+  package_id: QR-E
+  node: 1
+  cultivation_new: 25
+  spirit_stone_new: 10
+  material_new: 0
+  equipment_expected_value: 0
+  rare_asset_count: 0
+  item_grants:
+  - {item_id: item_xinglu_jade, amount: 1, binding: CHARACTER, delivery: QUEST_CONTAINER}
+  equipment_grants:
+  - slot_id: weapon
+    class_rule: CLASS_WEAPON
+    binding: CHARACTER
+    first_only: true
+    tutorial_gen: {node: 1, quality_id: ling, aptitude_bps: 10000, affix_count: 1, affix_tier: 1}
+  entitlements: []
+  bound_policy: BOUND
+  choice_groups: []
+  source_class: QUEST
+  budget_id: BUD-QUEST/CULT-QUEST
+  quest_sub_budget_id: QUEST-MAIN
+  source_id: mq101.qr_e
+  period: CHARACTER_LIFETIME
+  expected_eligible_accounts: 1000
+  expected_claim_rate: 8000
+  budget_vector: {cultivation: 25000, spirit_stone: 10000, material: 0, equipment: 0}
+  change_id: CHG-P2-D07
+# MQ102 狐火不语（节点 1，QR-L）：归血散×2 绑定，节点所属大境界对应阶（炼气一阶，25§1）。
+- id: bundle_mq102
+  display_name_key: loc.quest.reward.bundle_mq102
+  package_id: QR-L
+  node: 1
+  cultivation_new: 38
+  spirit_stone_new: 15
+  material_new: 0
+  equipment_expected_value: 0
+  rare_asset_count: 0
+  item_grants:
+  - {item_id: item_hp_potion_t1, amount: 2, binding: CHARACTER, delivery: DIRECT}
+  equipment_grants: []
+  entitlements: []
+  bound_policy: BOUND
+  choice_groups: []
+  source_class: QUEST
+  budget_id: BUD-QUEST/CULT-QUEST
+  quest_sub_budget_id: QUEST-MAIN
+  source_id: mq102.qr_l
+  period: CHARACTER_LIFETIME
+  expected_eligible_accounts: 1000
+  expected_claim_rate: 8500
+  budget_vector: {cultivation: 38000, spirit_stone: 15000, material: 750, equipment: 0}
+  change_id: CHG-P2-D07
+# MQ103 断尾石（节点 2，QR-E）：道袍，G0 教学模板（25§1.1：其余部位通用、固定 T1 防御词条从合格家族抽）。
+- id: bundle_mq103
+  display_name_key: loc.quest.reward.bundle_mq103
+  package_id: QR-E
+  node: 2
+  cultivation_new: 25
+  spirit_stone_new: 10
+  material_new: 0
+  equipment_expected_value: 0
+  rare_asset_count: 0
+  item_grants: []
+  equipment_grants:
+  - slot_id: robe
+    class_rule: NONE
+    binding: CHARACTER
+    first_only: false
+    tutorial_gen: {node: 2, quality_id: ling, aptitude_bps: 10000, affix_count: 1, affix_tier: 1}
+  entitlements: []
+  bound_policy: BOUND
+  choice_groups: []
+  source_class: QUEST
+  budget_id: BUD-QUEST/CULT-QUEST
+  quest_sub_budget_id: QUEST-MAIN
+  source_id: mq103.qr_e
+  period: CHARACTER_LIFETIME
+  expected_eligible_accounts: 1000
+  expected_claim_rate: 8000
+  budget_vector: {cultivation: 25000, spirit_stone: 10000, material: 0, equipment: 0}
+  change_id: CHG-P2-D07
+# MQ104 三魂试契（节点 2，QR-L）：凡品本命魂（本命不计任务包经济价值，25§3），兽魂系统未上线，记待发资格。
+- id: bundle_mq104
+  display_name_key: loc.quest.reward.bundle_mq104
+  package_id: QR-L
+  node: 2
+  cultivation_new: 38
+  spirit_stone_new: 15
+  material_new: 1
+  equipment_expected_value: 0
+  rare_asset_count: 0
+  item_grants: []
+  equipment_grants: []
+  entitlements:
+  - {entitlement_kind: NATAL_SOUL, entitlement_ref: NATAL_SOUL_FAN_CHOICE}
+  bound_policy: BOUND
+  choice_groups: []
+  source_class: QUEST
+  budget_id: BUD-QUEST/CULT-QUEST
+  quest_sub_budget_id: QUEST-MAIN
+  source_id: mq104.qr_l
+  period: CHARACTER_LIFETIME
+  expected_eligible_accounts: 1000
+  expected_claim_rate: 8500
+  budget_vector: {cultivation: 38000, spirit_stone: 15000, material: 750, equipment: 0}
+  change_id: CHG-P2-D07
+# MQ105 妖卫之门（节点 3，QR-S）：青丘古祠图鉴（图鉴在 P7，记待发资格）。
+- id: bundle_mq105
+  display_name_key: loc.quest.reward.bundle_mq105
+  package_id: QR-S
+  node: 3
+  cultivation_new: 50
+  spirit_stone_new: 20
+  material_new: 1
+  equipment_expected_value: 0
+  rare_asset_count: 0
+  item_grants: []
+  equipment_grants: []
+  entitlements:
+  - {entitlement_kind: CODEX, entitlement_ref: CODEX_QH_GUCI}
+  bound_policy: BOUND
+  choice_groups: []
+  source_class: QUEST
+  budget_id: BUD-QUEST/CULT-QUEST
+  quest_sub_budget_id: QUEST-MAIN
+  source_id: mq105.qr_s
+  period: CHARACTER_LIFETIME
+  expected_eligible_accounts: 1000
+  expected_claim_rate: 8500
+  budget_vector: {cultivation: 50000, spirit_stone: 20000, material: 1000, equipment: 0}
+  change_id: CHG-P2-D07
+# MQ106 月祠真影（节点 4，QR-F）：外观“残月行囊纹”即 QR-F 的零战力纪念物（外观系统未上线，记待发资格）；
+# 黑水导航解锁写在任务的 world_state_effects。个人调查替代路径不发妖王稀有池奖励（14§8.1），rare_asset_count 0。
+- id: bundle_mq106
+  display_name_key: loc.quest.reward.bundle_mq106
+  package_id: QR-F
+  node: 4
+  cultivation_new: 63
+  spirit_stone_new: 25
+  material_new: 1
+  equipment_expected_value: 0
+  rare_asset_count: 0
+  item_grants: []
+  equipment_grants: []
+  entitlements:
+  - {entitlement_kind: COSMETIC, entitlement_ref: COSMETIC_CANYUE_XINGNANG}
+  bound_policy: BOUND
+  choice_groups: []
+  source_class: QUEST
+  budget_id: BUD-QUEST/CULT-QUEST
+  quest_sub_budget_id: QUEST-MAIN
+  source_id: mq106.qr_f
+  period: CHARACTER_LIFETIME
+  expected_eligible_accounts: 1000
+  expected_claim_rate: 7500
+  budget_vector: {cultivation: 63000, spirit_stone: 25000, material: 1250, equipment: 0}
+  change_id: CHG-P2-D07

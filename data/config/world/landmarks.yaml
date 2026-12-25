@@ -19,3 +19,6 @@ rows:
 - {id: lm_bs_waystone, display_name_key: loc.world.landmark.bs_waystone, landmark_id: lm_bs_waystone, map_id: w02, marker_id: lm_bs_waystone, is_waystone: true, discover_radius_m: 8, map_reveal: AREA, lore_key: null, reward_id: null}
 # 赤炎关界碑（总指挥 2026-12-25 审过 W03 摆位 v1）：营地安全区内，回城与归营符的落点；传送路线暂不接（营地 NPC 服务待 P3-D05）。
 - {id: lm_cy_waystone, display_name_key: loc.world.landmark.cy_waystone, landmark_id: lm_cy_waystone, map_id: w03, marker_id: lm_cy_waystone, is_waystone: true, discover_radius_m: 8, map_reveal: AREA, lore_key: null, reward_id: null}
+# 断尾石（P2-D07）：MQ103 “发现断尾石”的探索目标（14§8.1、§5；03_content/10§3.1 地标“断尾石(70,91)”）。不是界碑；地图标记仍 enabled: false。
+# 世界只在界碑激活时记一次“发现”，普通地标还没有发现事件源（ISS-333），本行先满足任务目标的引用。
+- {id: lm_qh_duanwei, display_name_key: loc.world.landmark.qh_duanwei, landmark_id: lm_qh_duanwei, map_id: w01, marker_id: lm_qh_duanwei, is_waystone: false, discover_radius_m: 8, map_reveal: AREA, lore_key: null, reward_id: null, change_id: CHG-P2-D07}

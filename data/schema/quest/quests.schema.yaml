@@ -49,6 +49,12 @@ properties:
       - {type: "null"}
       - {$ref: ../_common/types.schema.yaml#/$defs/object_id}
     x-target: quest/dialogue_refs
+  # P2-D07：交付时的对白起始屏（03_content/09§1 的 C 行，可选）。服务端暂不下发交付对白（ISS-333）。
+  submit_dialogue_id:
+    oneOf:
+      - {type: "null"}
+      - {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+    x-target: quest/dialogue_refs
   party_share_rule: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
   migration_rule: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
 if: {properties: {type: {const: WEEKLY_REGION}}, required: [type]}

@@ -92,14 +92,41 @@ func checkQuests(c *Context) []Finding {
 			}
 			owner[b] = rowID(r)
 		}
-		out = append(out, c.countTarget(chk008, "quest/quests", "main_quests", main)...)
-		out = append(out, c.countTarget(chk008, "quest/quests", "side_quests", side)...)
+		if c.questScope() {
+			out = append(out, c.scopedQuests()...)
+		} else {
+			out = append(out, c.countTarget(chk008, "quest/quests", "main_quests", main)...)
+			out = append(out, c.countTarget(chk008, "quest/quests", "side_quests", side)...)
+		}
 	}
 	if c.loaded("quest/bounty_template") {
 		out = append(out, c.countTarget(chk008, "quest/bounty_template", "bounty_quests", len(c.rows("quest/bounty_template")))...)
 	}
 	if c.loaded("quest/trial_definition") {
 		out = append(out, c.countTarget(chk008, "quest/trial_definition", "trials", len(c.rows("quest/trial_definition")))...)
+	}
+	return out
+}
+
+// questScope reports whether the stage scope list names quests (P2-D07).
+func (c *Context) questScope() bool { return c.Scope != nil && len(c.Scope.Quests) > 0 }
+
+// scopedQuests checks quest/quests against the stage scope list: every
+// listed quest is configured, every configured quest is listed.
+func (c *Context) scopedQuests() []Finding {
+	var out []Finding
+	have := map[string]bool{}
+	for _, r := range c.rows("quest/quests") {
+		id := str(r.Data, "quest_id")
+		have[id] = true
+		if !slices.Contains(c.Scope.Quests, id) {
+			out = append(out, fail(chk008, r, "/quest_id", "quest %s is not in the stage scope quests", id))
+		}
+	}
+	for _, id := range c.Scope.Quests {
+		if !have[id] {
+			out = append(out, failTable(chk008, "quest/quests", "stage scope quest %s is not configured", id))
+		}
 	}
 	return out
 }

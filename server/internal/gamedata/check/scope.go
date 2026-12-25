@@ -20,6 +20,10 @@ type Scope struct {
 	Monsters  []string   `json:"monsters"`
 	Skills    []string   `json:"skills"`
 	Resources []string   `json:"resources"`
+	// Quests are the quests the stage has entered (P2-D07). When listed,
+	// CFG-CHK-008 counts them instead of the 30/35 totals, which are
+	// reported as 尚无数据.
+	Quests []string `json:"quests"`
 }
 
 // ScopeMap is one enabled map with the navmesh version and the content hash
@@ -80,6 +84,8 @@ func (s *Scope) covers(table string, d map[string]any) (covered, in bool) {
 		return true, s.hasMap(str(d, "map_id"))
 	case "world/spawn_groups":
 		return true, s.hasMap(str(d, "map_id"))
+	case "quest/quests":
+		return len(s.Quests) > 0, slices.Contains(s.Quests, str(d, "quest_id"))
 	}
 	return false, false
 }
@@ -103,6 +109,7 @@ func checkStageScope(c *Context) []Finding {
 	out = append(out, c.scopeIDs("class/classes", "classes", s.Classes, "id")...)
 	out = append(out, c.scopeIDs("skill/skills", "skills", s.Skills, "id")...)
 	out = append(out, c.scopeIDs("monster/monster_templates", "monsters", s.Monsters, "id")...)
+	out = append(out, c.scopeIDs("quest/quests", "quests", s.Quests, "quest_id")...)
 	mapIDs := make([]string, len(s.Maps))
 	for i, m := range s.Maps {
 		mapIDs[i] = m.ID
@@ -262,3 +269,18 @@ func noDataText(c *Context) []string {
 // scopedNoDataRefs moves CFG-CHK-001's "target domain has no data" warnings
 // out of the findings and into the 尚无数据 lines (they are not failures).
 func scopedNoDataRefs(f Finding) bool { return strings.Contains(f.Message, "which has no data yet") }
+
+// noDataQuests is the 尚无数据 note of CFG-CHK-008: with a quest scope the
+// main and side totals of check_targets are not reached yet.
+func noDataQuests(c *Context) []string {
+	if len(c.Scope.Quests) == 0 {
+		return nil
+	}
+	var out []string
+	for _, name := range []string{"main_quests", "side_quests"} {
+		if want, ok := c.Targets.Count(name); ok {
+			out = append(out, fmt.Sprintf("%s：本阶段范围内 %d 条任务，目标 %d，其余尚无数据（quest/quests）", name, len(c.Scope.Quests), want))
+		}
+	}
+	return out
+}
