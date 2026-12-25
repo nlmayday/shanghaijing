@@ -65,7 +65,7 @@ export const zhCNTutorial = {
   "loc.tutorial.tut_forced_kill.hint": "选中教学狐灵（出生点南边，跟着光圈走），用普攻击败它。",
   "loc.tutorial.tut_forced_equip.name": "穿上门派武器",
   "loc.tutorial.tut_forced_equip.title": "门派武器",
-  "loc.tutorial.tut_forced_equip.hint": "门派武器已放进背包。先离开狐灵，回到青丘驿，脱离战斗后打开背包双击穿上。",
+  "loc.tutorial.tut_forced_equip.hint": "门派武器掉在你脚边，先把它捡起来。然后离开狐灵，回到青丘驿，脱离战斗后打开背包双击穿上。",
   "loc.tutorial.tut_forced_skill.name": "施展门派技能",
   "loc.tutorial.tut_forced_skill.title": "门派技能",
   "loc.tutorial.tut_forced_skill.hint": "再找一只教学狐灵，用门派技能击败它，留意技能的冷却与范围。",

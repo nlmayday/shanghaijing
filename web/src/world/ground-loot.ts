@@ -48,6 +48,8 @@ function ownerOf(d: GroundDrop): LootOwner {
 
 export function groundLootFrom(d: GroundDrop, name: (nameKey: string) => string): GroundLoot {
   const protectedUntil = Number(d.protectedUntilUnixMs);
+  const expiresAt = Number(d.expiresAtUnixMs);
+  const isProtected = d.state === GroundDropState.PROTECTED && protectedUntil > 0;
   return {
     dropId: d.dropId,
     name: name(d.nameKey),
@@ -56,8 +58,9 @@ export function groundLootFrom(d: GroundDrop, name: (nameKey: string) => string)
     count: Number(d.amount),
     bound: d.bound,
     owner: ownerOf(d),
-    protectUntilMs: d.state === GroundDropState.PROTECTED && protectedUntil > 0 ? protectedUntil : null,
-    expiresAtMs: Number(d.expiresAtUnixMs),
+    protectUntilMs: isProtected ? protectedUntil : null,
+    ...(isProtected && protectedUntil >= expiresAt ? { personal: true as const } : {}),
+    expiresAtMs: expiresAt,
     highValue: d.highValue,
     riskSoul: d.riskSoul,
     ...(d.expiryWarningLeadMs > 0 ? { warnLeadMs: d.expiryWarningLeadMs } : {}),
@@ -89,4 +92,16 @@ export function groundLootReader(get: () => Pick<WorldState, "groundDrops">, nam
     }
     return last;
   };
+}
+
+/** 脚边的专属掉落（自己的、保护到消失，如 ISS-331 教学武器）的位置；教学高亮指向它。没有为 null。 */
+export interface PersonalDrop {
+  readonly dropId: string;
+  readonly x: number;
+  readonly y: number;
+}
+
+export function personalDropOf(drops: readonly GroundLoot[]): PersonalDrop | null {
+  const d = drops.find((x) => x.owner === "self" && x.personal === true);
+  return d === undefined ? null : { dropId: d.dropId, x: d.xM, y: d.yM };
 }

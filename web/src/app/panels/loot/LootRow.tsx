@@ -17,7 +17,8 @@ export interface LootRowProps {
 }
 
 function blockText(block: PickBlock, drop: LootDrop, nowMs: number): string {
-  return block === "protected" ? tl("loc.ui.loot.block.protected", { seconds: protectLeftS(drop, nowMs) }) : tl("loc.ui.loot.block.bag_full");
+  if (block === "protected") return drop.personal === true ? tl("loc.ui.loot.block.personal") : tl("loc.ui.loot.block.protected", { seconds: protectLeftS(drop, nowMs) });
+  return tl("loc.ui.loot.block.bag_full");
 }
 
 function pickButton(block: PickBlock | null, why: string | null, pending: boolean, onPress: (requestId: string) => void): ReactElement {
@@ -37,7 +38,7 @@ function StatusLine({ drop, nowMs, block }: { readonly drop: LootDrop; readonly 
         {tl(`loc.ui.loot.owner.${drop.owner}`)}
       </span>
       {/* 背包满由列表顶部的横幅说明，行里不重复；被保护挡住时只写保护剩余，保护结束后再显示总剩余。 */}
-      {block === "protected" ? <span className="hud-loot__why">{tl("loc.ui.loot.protect", { seconds: protectLeftS(drop, nowMs) })}</span> : null}
+      {block === "protected" ? <span className="hud-loot__why">{drop.personal === true ? tl("loc.ui.loot.personal") : tl("loc.ui.loot.protect", { seconds: protectLeftS(drop, nowMs) })}</span> : null}
       {block === "protected" ? null : <span className="hud-loot__expire">{tl("loc.ui.loot.expire", { seconds: secondsLeft(drop.expiresAtMs, nowMs) })}</span>}
     </span>
   );

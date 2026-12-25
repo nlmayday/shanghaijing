@@ -142,3 +142,9 @@ describe("鼠标悬停在哪件掉落上", () => {
     expect(hoveredLoot([a, near], { sx: foot.sx, sy: foot.sy - 5 }, 1, NOW)).toBe("near");
   });
 });
+
+describe("专属掉落的世界标签", () => {
+  it("不写保护倒计时（不会转公开）", () => {
+    expect(lootLabelOf(drop("a", { personal: true, owner: "other" }), NOW, WARN).protectLeftS).toBeNull();
+  });
+});

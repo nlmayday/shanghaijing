@@ -105,6 +105,14 @@ describe("拾取列表（UI-HUD-004）", () => {
     expect(r.textContent).toContain(tl("loc.ui.loot.owner.other"));
   });
 
+  it("别人的专属掉落（ISS-331 教学武器）：禁用，写“仅归属者可拾取”，不写秒数", () => {
+    show(ready([drop("p", { owner: "other", personal: true })]));
+    const r = row("p");
+    expect(pickIn(r).getAttribute("aria-disabled")).toBe("true");
+    expect(r.textContent).toContain(tl("loc.ui.loot.personal"));
+    expect(r.title).toBe(tl("loc.ui.loot.block.personal"));
+  });
+
   it("背包满：单取与全取都禁用并说明；地面物品照常显示到期", () => {
     const { onPick, onPickAll } = show(ready([drop("a")], { bagFull: true }));
     expect(screen.getByTestId("loot-bag-full").textContent).toBe(tl("loc.ui.loot.bag_full_banner"));

@@ -40,7 +40,8 @@ export function beamHeightPx(quality: QualityId): number {
 }
 
 export function lootLabelOf(drop: LootDrop, nowMs: number, urgentWarnMs: number): LootLabel {
-  const protect = drop.protectUntilMs === null ? 0 : secondsLeft(drop.protectUntilMs, nowMs);
+  // 专属掉落保护到消失为止，不写倒计时（不会转公开）。
+  const protect = drop.protectUntilMs === null || drop.personal === true ? 0 : secondsLeft(drop.protectUntilMs, nowMs);
   const left = drop.expiresAtMs - nowMs;
   // 与 loot-model.isUrgent 同一口径：提前量按服务端逐件下发的值，没给时用配置。
   const lead = drop.warnLeadMs !== undefined && drop.warnLeadMs > 0 ? drop.warnLeadMs : urgentWarnMs;

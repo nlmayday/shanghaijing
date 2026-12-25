@@ -51,3 +51,10 @@ export function tutorialViewOf(update: TutorialStepUpdate | null): TutorialView 
   if (update?.step === undefined || update === null) return { phase: "ready", step: null, skipOffer: null };
   return { phase: "ready", step: stepOf(update.step), skipOffer: skipOfferOf(update) };
 }
+
+/** 地上有自己的专属掉落（ISS-331 教学武器掉在脚边）时，当前一步的高亮改为指向它；捡起后服务端的高亮（背包）恢复。 */
+export function withPersonalDrop(view: TutorialView, drop: { readonly dropId: string; readonly x: number; readonly y: number } | null): TutorialView {
+  if (drop === null || view.phase !== "ready" || view.step === null) return view;
+  const highlight: TutorialHighlight = { kind: "world", markerId: `drop:${drop.dropId}`, pos: { x: drop.x, y: drop.y } };
+  return { ...view, step: { ...view.step, highlights: [highlight] } };
+}

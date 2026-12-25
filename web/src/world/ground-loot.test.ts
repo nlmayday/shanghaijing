@@ -2,7 +2,7 @@
 import { create } from "@bufbuild/protobuf";
 import { describe, expect, it } from "vitest";
 import { DropKind, GroundDropOwnerKind, GroundDropSchema, GroundDropState } from "../gen/shj/v1/world_loot_pb";
-import { groundLootFrom } from "./ground-loot";
+import { groundLootFrom, personalDropOf } from "./ground-loot";
 
 const base = {
   dropId: "d1",
@@ -115,5 +115,27 @@ describe("兽魂掉落（总指挥 2026-12-09：DropKind 末尾追加 SOUL）", 
     expect(from(create(GroundDropSchema, { ...base, kind: 99 as DropKind }), name).category).toBe("material");
     expect(from(create(GroundDropSchema, { ...base, kind: 99 as DropKind }), name).category).toBe("material");
     expect(seen).toEqual([99]);
+  });
+});
+
+// ISS-331：教学武器掉在脚边，只有本人能捡，保护到期时刻等于消失时刻（不会转公开）。标为专属，界面不写“N 秒后转公开/可拾取”。
+describe("专属掉落（保护到消失）", () => {
+  it("保护到期不早于消失时刻：标 personal，保护时刻照旧（别人始终捡不了）", () => {
+    const d = of({ protectedUntilUnixMs: 1_120_000n, expiresAtUnixMs: 1_120_000n });
+    expect(d.personal).toBe(true);
+    expect(d.protectUntilMs).toBe(1_120_000);
+  });
+
+  it("普通保护期（早于消失）：不标 personal", () => {
+    expect(of().personal).toBeUndefined();
+  });
+});
+
+describe("personalDropOf", () => {
+  it("取自己的专属掉落的位置；别人的或普通保护的不算", () => {
+    const mine = of({ protectedUntilUnixMs: 1_120_000n });
+    const others = of({ dropId: "d2", protectedUntilUnixMs: 1_120_000n, ownedByYou: false });
+    expect(personalDropOf([of(), others, mine])).toEqual({ dropId: "d1", x: 12.5, y: -3 });
+    expect(personalDropOf([of(), others])).toBeNull();
   });
 });

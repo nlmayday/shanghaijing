@@ -15,13 +15,18 @@ import { tutorialSkipSpec } from "../state/asset/tutorial-skip";
 import type { UiTelemetry } from "../telemetry/ui-events";
 import type { TutorialCommands } from "./tutorial-commands";
 import { createFlowTracker } from "./tutorial-telemetry";
-import { tutorialViewOf } from "./tutorial-view";
+import { tutorialViewOf, withPersonalDrop } from "./tutorial-view";
+import type { PersonalDrop } from "./ground-loot";
 
 export interface TutorialSource {
   readonly read: () => TutorialStepUpdate | null;
   readonly subscribe: (listener: () => void) => () => void;
   readonly project: MarkerProjector;
+  /** 脚边自己的专属掉落（ISS-331 教学武器）；有时教学高亮指向它。 */
+  readonly personalDrop?: () => PersonalDrop | null;
 }
+
+const dropKeyOf = (d: PersonalDrop | null): string => (d === null ? "" : `${d.dropId}|${d.x}|${d.y}`);
 
 const NONE: TutorialSource = { read: () => null, subscribe: () => () => undefined, project: () => null };
 
@@ -29,7 +34,8 @@ const NONE: TutorialSource = { read: () => null, subscribe: () => () => undefine
 export function useWorldTutorial(source: TutorialSource | null): { readonly view: TutorialView; readonly visible: readonly HudElement[] | undefined } {
   const src = source ?? NONE;
   const update = useSyncExternalStore(src.subscribe, src.read);
-  const view = useMemo(() => tutorialViewOf(update), [update]);
+  const dropKey = useSyncExternalStore(src.subscribe, () => dropKeyOf(src.personalDrop?.() ?? null));
+  const view = useMemo(() => withPersonalDrop(tutorialViewOf(update), dropKey === "" ? null : (src.personalDrop?.() ?? null)), [update, dropKey, src]);
   return { view, visible: useHudWhitelist(view) };
 }
 

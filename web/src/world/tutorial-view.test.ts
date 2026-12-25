@@ -1,7 +1,7 @@
 import { create } from "@bufbuild/protobuf";
 import { describe, expect, it } from "vitest";
 import { TutorialMode, TutorialStepUpdateSchema } from "../gen/shj/v1/world_progress_pb";
-import { tutorialViewOf } from "./tutorial-view";
+import { tutorialViewOf, withPersonalDrop } from "./tutorial-view";
 
 // 教学接线（P2-B15）：服务端下发的当前一步换成引导面板的展示数据；客户端不自己记步骤、不判定完成。
 const update = (over: Record<string, unknown> = {}) =>
@@ -59,5 +59,25 @@ describe("教学的一步 → 引导面板展示数据", () => {
     if (v.phase !== "ready" || v.step === null) throw new Error("step");
     expect(v.step.mode).toBe("optional");
     expect(v.skipOffer).toEqual({ grants: [{ nameKey: "loc.item.qmj_w0.name", amount: 1, bound: true }] });
+  });
+});
+
+// ISS-331（总指挥 2026-12-26）：教学武器掉在脚边。地上有自己的专属掉落时，当前一步的高亮改为指向它；捡起后恢复服务端的高亮（背包）。
+describe("教学高亮指向脚边的专属掉落", () => {
+  const drop = { dropId: "d9", x: 30, y: 41 };
+
+  it("有专属掉落：高亮只指向它（世界标记）", () => {
+    const v = withPersonalDrop(tutorialViewOf(update()), drop);
+    expect(v.phase === "ready" ? v.step?.highlights : null).toEqual([{ kind: "world", markerId: "drop:d9", pos: { x: 30, y: 41 } }]);
+  });
+
+  it("没有专属掉落：服务端的高亮原样", () => {
+    const base = tutorialViewOf(update());
+    expect(withPersonalDrop(base, null)).toBe(base);
+  });
+
+  it("没有教学：不加高亮", () => {
+    const none = tutorialViewOf(null);
+    expect(withPersonalDrop(none, drop)).toBe(none);
   });
 });

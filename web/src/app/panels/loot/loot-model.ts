@@ -26,6 +26,8 @@ export interface LootDrop {
   readonly owner: LootOwner;
   /** 归属保护到期的绝对时刻（毫秒）；没有保护为 null。 */
   readonly protectUntilMs: number | null;
+  /** 专属掉落：保护到消失为止（不会转公开，如 ISS-331 教学武器），界面不写保护倒计时。 */
+  readonly personal?: true;
   /** 地面总存续到期的绝对时刻（毫秒）。 */
   readonly expiresAtMs: number;
   /** 服务端标的高价值物（到期前强提示）。 */
