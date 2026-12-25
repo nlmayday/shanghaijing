@@ -236,6 +236,9 @@ function Overlays({ view, props }: { readonly view: HudView; readonly props: Hud
 }
 
 // UI-HUD-001 世界 HUD 的布局骨架（DEC-2026-167 PC 布局，方案 C）。位置全部取自 hud-layout.ts。
+/** 只放出背包时显示的系统按钮。 */
+const BAG_ONLY = ["sys-bag"] as const;
+
 export default function Hud(props: HudProps): ReactElement {
   const { read, subscribe, map, renderIcon, telemetry, now, questTracker, visibleElements, mapMarks, onRecall, onOpenMap, loot, systemHandlers } = props;
   const view = useHudView(read, config.pollMs, subscribe);
@@ -247,7 +250,7 @@ export default function Hud(props: HudProps): ReactElement {
       <MapCluster view={view} map={map} {...(mapMarks !== undefined ? { marks: mapMarks } : {})} {...(onOpenMap !== undefined ? { onOpenMap } : {})} {...(onRecall !== undefined ? { onRecall } : {})} show={{ minimap: shows("minimap"), net: shows("net"), recall: shows("recall") }} icon={renderIcon} />
       <SkillDock view={view} shows={shows} props={props} />
       <ChatAndExp view={view} feed={props.chat ?? NO_FEED} shows={shows} sizeStore={props.chatSize} />
-      {shows("settings") ? <SystemButtons phase={view.phase} handlers={systemHandlers ?? {}} icon={renderIcon} /> : null}
+      {shows("settings") || shows("bag") ? <SystemButtons phase={view.phase} handlers={systemHandlers ?? {}} icon={renderIcon} {...(shows("settings") ? {} : { only: BAG_ONLY })} /> : null}
       {loot !== undefined && loot !== null && shows("loot") ? (
         // 格子本身放行指针（列表短时空出来的部分照常点地），列表贴底向上长，列表自身拦住指针。
         <Slot id="loot-list" active={false}>

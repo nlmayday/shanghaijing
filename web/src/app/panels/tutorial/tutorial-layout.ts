@@ -27,8 +27,8 @@ function skillsRect(): HudRect {
 }
 
 /** HUD 元素对应的高亮格：增益图标并进了自身框（DEC-2026-167），高亮自身框。 */
-/** HUD 元素 ID 与布局框 ID 不同名的几个（状态条算在自身框里；拾取列表的框叫 loot-list）。 */
-const RECT_ID: Readonly<Partial<Record<HudElement, string>>> = { "self-status": "self", loot: "loot-list" };
+/** HUD 元素 ID 与布局框 ID 不同名的几个（状态条算在自身框里；拾取列表的框叫 loot-list；背包是系统按钮 sys-bag）。 */
+const RECT_ID: Readonly<Partial<Record<HudElement, string>>> = { "self-status": "self", loot: "loot-list", bag: "sys-bag" };
 
 export function highlightRect(element: HudElement): HudRect {
   if (element === "skills") return skillsRect();

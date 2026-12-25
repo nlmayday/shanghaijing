@@ -965,6 +965,18 @@ describe("可见元素白名单（P2-C09 强制教学）", () => {
     expect(screen.getByTestId("hud-slot-exp")).toBeTruthy();
   });
 
+  // 强制教学第 3 步放出背包（后端 2026-12-25：HUD 元素 bag）：只显示背包按钮，其余系统按钮仍收起；settings 照旧显示整排。
+  it("bag 只放出背包按钮", () => {
+    show(SKILLED, { visibleElements: ["self", "bag"] });
+    expect(screen.getByTestId("hud-slot-sys-bag")).toBeTruthy();
+    expect(screen.queryByTestId("hud-slot-sys-character")).toBeNull();
+    expect(screen.queryByTestId("hud-slot-settings")).toBeNull();
+    cleanup();
+    show(SKILLED, { visibleElements: ["settings"] });
+    expect(screen.getByTestId("hud-slot-sys-bag")).toBeTruthy();
+    expect(screen.getByTestId("hud-slot-sys-character")).toBeTruthy();
+  });
+
   it("聊天框尺寸取角色存过的值（窗口规格 9）：格子按它定宽高、不再按 20% 封顶；窗口缩小时收回合法范围", () => {
     const saved = { w: 520, h: 400 };
     const store = { load: () => saved, save: vi.fn() };
