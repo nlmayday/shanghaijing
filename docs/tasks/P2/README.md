@@ -360,3 +360,5 @@
 
 | 2026-12-26 | 新增 P2-S07g 状态效果下发与状态分类 | 前端做 P2-C15 时发现：协议里的 EffectState、EffectApplied、EffectRemoved 与快照效果列表服务端从未填写，客户端看不到任何状态；另需状态分类区分增益减益（STAT_DEBUFF 等） | P2-S07g（后端）；前端 P2-C15 接状态条 |
 | 2026-12-26 | P2-S07f 补：QuestTrack 交付人字段（前端 C17 发现） | 前端 P2-C17 验收时发现：任务可提交后目标都已完成，追踪导航没有目标；QuestTrack 不带交付 NPC（如 MQ102 交给 w01 营地的 npc_wl_02，不是接取人）。加 `submit_npc_id = 9`、`submit_map_id = 10`、`submit_position = 11`（协议只增） | P2-S07f 补（后端）；前端 C17 追踪导航接交付人，在 C.md 登记 |
+| 2026-12-26 | 青丘支线 SQ101–SQ107 从 P7-D06 提前到 P2（ISS-343）：新增 P2-D17（SQ103、SQ104 现在录），事件源 P2-A18–A21、P2-B19、P2-B20（排在随机流核对之后），其余五条事件源落地后另起录入任务；范围一节“支线（P7）”对青丘这七条不再适用 | 总指挥 2026-12-26：三道门槛期要有事可做 | P2-D17、P2-A18–A21、P2-B19、P2-B20；P7-D06 去掉青丘七条 |
+| 2026-12-26 | 协议只增：`RewardGrant.capped = 6`（修为行被封顶截断；整笔被截时修为行 amount 为 0、capped 为 true） | 任务奖励修为被截断时服务端要推 capped 的 CultivationChanged，结果里没有现成字段（831cc506 后续） | 后端 fix(reward)；前端：capped 且 amount 为 0 的修为行不显示“×0” |

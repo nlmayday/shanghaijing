@@ -387,6 +387,50 @@
   - 服务端：方向行走在微米里推进，位置仍从行走段起点重算，滑动偏移另存不累积；一步完全走不动（垂直撞墙、内角）时运动结束。墙边取自 `mapdata.WallsNear`（步的包围盒外扩 3 毫米），没有边几何的测试地形保持撞墙即停。转向采纳与 DRIFT 用的近期路径记录滑动后的逐 tick 位置。
   - 测试：`rules/geom` `TestSlideAxisWallKeepsTangent`、`TestSlideApproachUsesRestOfStep`、`TestSlideHeadOnStops`、`TestSlideSlantedWalls`（30°、45°、60°，入射 −60°…60°）、`TestSlideInnerCornersStopWithoutJitter`、`TestSlideObtuseBendContinues`、`TestSlideRoundsConvexCorner`、`TestSlideMapBoundary`、`TestSlideVectors`（读向量文件逐帧精确断言；`-update` 重新生成）；`world/move` `TestDirectionSlidesAlongWall`、`TestDirectionStopsInInnerCorner`、`TestDirectionSlidesDownGentleSlope`、`TestSlideStepDoesNotAllocate`；`world/mapdata` `TestWallsNearW01WestCliff`；`world/scene` `TestWallSlideLongPushNoDrift`（客户端模型按新规则每帧调用同一个 `geom.Slide`，推墙 35 秒，含 20°/45°/80° 直墙、交替转向、外角、内角、30° 与 60° 斜墙、w01 西崖东面缓斜墙，没有任何纠正，两边相距不超过 0.4 米）。
 
+### 青丘支线事件源（ISS-343，总指挥 2026-12-26 裁定提前到 P2：三道门槛期要有事可做）
+
+> 排期：四条都排在随机流核对（另一路登记的 ISS-345 起的那项核对任务）之后，按 A18 → A21 顺序做。分类见 ISSUES.md ISS-343：SQ103、SQ104 只用现有目标来源，D 线先录（P2-D17）；下面四条是 SQ101、SQ102、SQ105、SQ106、SQ107 缺的世界侧来源。录数据的部分在 P2-D17 的后续里补。
+
+- [ ] **P2-A18 护送目标的世界事件源（ESCORT）**（M；依赖随机流核对、P2-A17、P2-B13；SQ101 用）
+  - 依据：`02_requirements/14`§5 护送行（NPC 到达检查点、在护送半径内计贡献时间、卡住自动回最近检查点）；`03_content/08`§2 SQ101；`data/schema/quest/objectives.schema.yaml` 的 ESCORT 分支（`npc_id`、`checkpoint_count`）
+  - 测试先行：
+    - [ ] `scene`：接了护送目标的角色在护送 NPC 旁触发后，NPC 沿配置路线逐点移动，每到一个检查点交出一条 ESCORT 世界事实（根事件为该次护送 ID + 检查点序号），同一检查点重复到达只交一次
+    - [ ] 护送者离开护送半径超过配置时长，NPC 停下等待；回到半径内继续；离线或离图则护送结束、NPC 回出发点，已到的检查点保留
+    - [ ] NPC 卡住（配置时长内位移不足）自动回最近已到检查点，不计失败
+    - [ ] 护送 NPC 不可被玩家攻击、不进仇恨；同一 NPC 同时只为一名角色护送，其他角色看到的是站位原处的 NPC
+  - 实现：
+    - [ ] 护送状态只在地图循环内，路线点取地图标记；数值（半径、等待、卡住判定时长）走配置
+    - [ ] B 线 `quest.Apply` 已有的根事件去重照用，世界只交事实
+  - 完成标准：测试通过；SQ101 第三段在开发机 w01 可从顾长林护送到旧祠外
+
+- [ ] **P2-A19 按顺序交互组与错序重置**（S；依赖随机流核对、P2-A18；SQ102 点灯、SQ107 转镜用）
+  - 依据：`03_content/08`§2 SQ102（按月牙由缺至圆点亮 4 盏灯）、SQ107（旋转 3 面铜镜，错序只重置镜面不刷怪）；`02_requirements/14`§5 交互行、机制行（必须记录机制事件 ID）
+  - 测试先行：
+    - [ ] `scene`：交互组按配置顺序全部完成时交出一条 MECHANIC 事实（机制事件 ID 取配置），中途的单步不交任务事实
+    - [ ] 错序交互：本组已完成的步骤全部重置并通知客户端（交互物外观回初始），不刷怪、不扣任何东西；重试按正确顺序仍可完成
+    - [ ] 组状态只属于该角色，两名角色同时做互不干扰；离图、断线后组状态清空
+  - 实现：
+    - [ ] 交互组配置（组 ID、有序交互标记列表、完成时的机制事件 ID）由 D 线录入，Schema 与跨表校验（标记存在、属于同一张图）本任务加
+  - 完成标准：测试通过；`make data-check` 对缺标记、跨图的组报错
+
+- [ ] **P2-A20 个人任务单位**（M；依赖随机流核对、P2-A12b；SQ105 狐灵异种残像、SQ106 弱化妖卫用）
+  - 依据：`03_content/08`§2 SQ105（任务生成的个人任务单位，无掉落，不占 M106 刷新）、SQ106（弱化妖卫战）；`02_requirements/14`§5 击败行（无奖励怪不计击败，但个人任务单位按任务目标计）；`02_requirements/10`§7（野外刷新池与预算）
+  - 测试先行：
+    - [ ] `scene`：任务目标进行中、角色进入配置的触发圈时为该角色生成个人单位，只有该角色可见、可选中、可攻击；其他角色看不到也打不到
+    - [ ] 个人单位不进刷新池与刷新预算，不掉落、不给修为与灵石、不产生击杀结算；按配置交出 KILL 或交互事实给任务
+    - [ ] 角色离开触发圈超过配置距离、离图或任务完成时单位消失；同一角色同时最多一个
+    - [ ] 弱化变体的属性按怪物模板与层级公式整体重算（不在代码里打折扣）
+  - 实现：
+    - [ ] 个人单位用独立的模板行（D 线录，标 `quest_personal`），不复用野外模板 ID
+  - 完成标准：测试通过；开发机 w01 断尾石旁接 SQ105 后只本人看到残像
+
+- [ ] **P2-A21 持续观察交互（坚持 N 秒）**（S；依赖 P2-A20；SQ105 用）
+  - 依据：`03_content/08`§2 SQ105（对残像或野外 M106 使用观察交互并坚持 15 秒）；`03_content/11`§2 SQ105 M01（坚持观察，别攻击）；`02_requirements/14`§5 交互行（中断后保留已提交步骤）
+  - 测试先行：
+    - [ ] `scene`：对配置的目标（个人单位或指定模板的野外怪）发起观察，持续时长取配置，期间移动出距离、施放技能或攻击、受控、死亡都中断，中断不计进度；坚持满时交出一条 MECHANIC 事实
+    - [ ] 野外 M106 也能作为观察目标：不影响它的归属、刷新与掉落
+  - 完成标准：测试通过；观察时长、距离走配置，代码不写数值
+
 ## 他方请求
 
 | 日期 | 请求方 | 内容 | 状态 |
@@ -399,7 +443,7 @@
 | 2026-12-14 | B 线（P2-B11） | **NPC 出售与回购已接通，世界侧请接出售预览**：SHOP_SELL、SHOP_BUYBACK 资产命令已注册（`domain/shop`，装配在 `cmd/shj-gameserver`），现有“出售、回购归 BUYBACK 服务 NPC”的前置检查照用，世界不需要改命令路径。`ShopSellPreviewRequest`（1004）→ `ShopSellPreview`（1104）现在没有处理：B 线已提供 `shop.Viewer.SellPreview(ctx, character, account int64, items []*pb.ItemAmount) (*pb.ShopSellPreview, error)`（读库，须在循环外调用；未知或不属于本角色的物品回 NOT_BUYABLE 行，不报错）。请仿照 `ShopViewRequest`：循环内查 NPC、距离与 BUYBACK 服务，循环外经 port 取预览，回 1104 带原 request_id。预览的 `evict_count` 是这次出售会挤掉的最旧回购条目数（DEC-2026-155），客户端据此先提示 | 已完成（2026-12-14，43c098fd）：世界判 NPC、距离与 BUYBACK 服务（`npc_entity_id = 0`、非本图 NPC、该 NPC 没有回购服务、距离外都回 1060；服务的 state_requirements 不拒预览，出售照常按它判），循环外经 `port.SellPreviewer`（cmd 适配 `shop.Viewer.SellPreview`，按角色查账号，与商店视图共用同一 Viewer；没接时 `port.UnavailableSellPreviews` 回 `UNAVAILABLE`）取预览；`*port.Error` 回其码，其他错误或空预览回 `UNAVAILABLE`；以 1104 带原 request_id 原样下发（含 `evict_count`）。预览不带 `npc_entity_id` 字段，客户端按自己的 request_id 对应 |
 | 2026-12-09 | B 线（ISS-275① 补充） | **归营符退还带原因**：B 线的退还已改签名为 `inventory.Refunder.RefundChannelledUse(ctx, character, account int64, useRequestID string, reason pb.RefundReason) (*pb.AssetCommandResult, error)`。`pb.RefundReason`（`asset_commands.proto`）：`REFUND_REASON_DEATH = 1`（消耗后、位置事务前死亡）、`REFUND_REASON_LEFT_MAP = 2`（离图，含断线；角色不在线照样退进背包）、`REFUND_REASON_CAMP_UNAVAILABLE = 3`（营地落点不可用）、`REFUND_REASON_RELOCATE_FAILED = 4`（位置事务失败）；`UNSPECIFIED` 是请求不合法（返回 `tx.ErrInvalid`，不提交）。原因写进退还的账本行（`item_events.reason`）与背包满时的 `asset.refund.failed`。幂等以派生 request_id 为准：同一次使用换原因重发，返回第一次的结果，账本保留第一次的原因。请 A 线：①`world/port.TalismanRefunder.RefundTalisman` 加 `reason pb.RefundReason` 参数；②`cmd/shj-gameserver/refund.go` 的 `talismanRefunds` 把它透传（B 线为编译暂时固定传 `RELOCATE_FAILED`，保持现行为）；③按 ISS-275① 补充把死亡、离图、营地落点不可用三处也接上退还 | 已完成（2026-12-10，b6caee36）：①②接口加 `reason`，cmd 原样透传，位置事务失败传 `RELOCATE_FAILED`；③循环出口 `scene.Config.RefundTalisman`：消耗提交时已死亡 `DEATH`、已离图或正在跨图交接 `LEFT_MAP`、营地落点不可用 `CAMP_UNAVAILABLE`（不交位置事务）；离图（含断线）时消耗仍在提交：离图前 `Gate.Watch` 登记，答复为 SUCCESS 或 UNKNOWN 时退 `LEFT_MAP`，被拒不退；读条中离图什么都没扣、不退。每次使用至多交出一次 |
 | 2026-12-15 | B 线（P2-B13） | **任务目标的世界事件来源**：交互、机制、进入区域三类目标目前没有世界侧事件来源。`world/port.Quests.RecordQuestEvent` 已备好（同一根事件对同一目标只计一次，根事件 ID 用触发它的世界事件或请求 ID）。请 A 线在交互物交互完成、机制达成、进入区域（区域判定）三处调用它；探索（地标发现）与击败已接。 | 待办 |
-| 2026-12-15 | B 线（P2-B14，总指挥裁决：排在 P2-B15 之前完成） | **服务端自动交付后推视图**：没有交付 NPC 的任务完成时，B 线的 `reward.Deliverer` 在服务端代发 QUEST_SUBMIT（request_id `quest-submit:<实例>`），奖励进背包、钱包或奖励暂存，但客户端要到下一次读取才看到。请 A 线在这类服务端发起的资产命令提交后，立刻向该角色推送背包、钱包、奖励暂存和任务追踪的视图（与玩家自己发起的命令回执同一套视图），否则主线第一章交付后玩家看不到奖励。 | 待办 |
+| 2026-12-15 | B 线（P2-B14，总指挥裁决：排在 P2-B15 之前完成） | **服务端自动交付后推视图**：没有交付 NPC 的任务完成时，B 线的 `reward.Deliverer` 在服务端代发 QUEST_SUBMIT（request_id `quest-submit:<实例>`），奖励进背包、钱包或奖励暂存，但客户端要到下一次读取才看到。请 A 线在这类服务端发起的资产命令提交后，立刻向该角色推送背包、钱包、奖励暂存和任务追踪的视图（与玩家自己发起的命令回执同一套视图），否则主线第一章交付后玩家看不到奖励。 | 已完成（2026-12-26，分支 a/ttk-cult-sq 的 fix(reward) 提交）：`reward.Deliverer.OnCommitted` 交出每次提交成功的自动交付结果，`world.Service.RewardDelivered` 投递到角色所在地图，`scene.RewardDelivered` 推 CultivationChanged、重载背包/钱包/奖励暂存视图、重读任务日志。不发 AssetCommandResult（客户端没有发过这个请求） |
 | 2026-12-25 | B 线（P2-B13c） | **任务手动置顶提交后重读任务日志**：新资产命令 `ASSET_OPERATION_QUEST_PIN_SET`（34，载荷 `QuestPinSet`）已注册（`domain/quest`，随 `quest.Register` 装配）。它提交后任务日志版本会上升（置顶行的 version 计入 `Log.Version`），但 `world/scene/quest.go` 的 `questOps` 里没有它，世界不会重读日志，HUD 要等下一次任务事件才更新。请在 `questOps` 加一行 `pb.AssetOperation_ASSET_OPERATION_QUEST_PIN_SET: true`（B 线因 P2-A10 正在改 `world/scene` 未动） | 已办（合入时一并加进 questOps，TestCommittedQuestCommandsReloadTheLog 覆盖） |
 
 - 待接（P2-B04 留，总指挥 2026-12-08：随对应任务做）：①`world/assets.Gate` 的 `Precheck` 接世界状态前置校验表（2026-12-08 P2-A17 接上“距离某类 NPC”一列；战斗、死亡、读条等列对资产命令尚未接，见③）；②有在途资产命令时离图、换图等待（`05_technology/02`§1.1-4），现在离图直接清空待处理标记。P2-A17 留（③–⑤已由总指挥 2026-12-08 裁决，见 A17 进展“裁决与后续”；⑥仍待回城与 P2-A14）：③资产命令的前置检查只做了 NPC 与距离；是否也按该服务的 `state_requirements` 拒绝（如战斗中存取仓库，15§7）没有写明，未做——若照搬，`NO_OPEN_ASSET_TRANSACTION` 会挡住同一 NPC 处连续的第二笔命令；④命令到服务类型的对应是 A 线暂定：出售 `ShopSell` 归 `BUYBACK`（24§4 出售与回购同一 NPC，Schema 没有 SELL 类型），`DialogueChoose`、`QuestAccept` 归 `QUEST`（“仅对话/帮助”的 NPC 没有服务类型可对应）；⑤“本阶段未开放”按服务类型在代码里定（市场、炼器、兽魂维修未开放，同 P2-D06 那一条），`npc_service` 没有开放开关字段，若要配置化需 D 线加列；⑥状态 `NOT_CHANNELING`、`NOT_MAP_TRANSFER` 已按配置读入（2026-12-08 P2-A15 已接上：读条看实体读条，迁移中看交接标记）；地图迁移中的拒绝码暂用 `WORLD_BUSY`。另：`data/config/npc/npcs.yaml` 空表使 CFG-CHK-010 出一条告警（0/35），P2-D06 录入后消失。
