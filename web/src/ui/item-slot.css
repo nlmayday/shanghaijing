@@ -19,9 +19,11 @@
   cursor: pointer;
 }
 
+/* 空格：凹槽（深一格的底、内阴影、淡金细边），不画虚线（界面盘点 2026-12-25：虚线框太像网页）。待处理仍用虚线区分。 */
 .ui-slot[data-state="empty"] {
-  border-style: dashed;
-  background: var(--c-surface);
+  border-color: var(--c-gold-faint);
+  background: var(--c-well);
+  box-shadow: var(--sh-input);
   cursor: default;
 }
 

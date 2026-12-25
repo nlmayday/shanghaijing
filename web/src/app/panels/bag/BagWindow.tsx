@@ -36,7 +36,11 @@ export interface BagWindowProps {
   readonly onItemSeen?: (instanceId: string) => void;
   /** 打开了某个品类页签（清除这个品类的“新获得”）。 */
   readonly onCategorySeen?: (category: BagCategory) => void;
+  /** 灵石余额（底部货币栏，服务端钱包视图）；不给不显示。 */
+  readonly lingshi?: bigint;
 }
+
+const AMOUNT = new Intl.NumberFormat("zh-CN");
 
 export function BagWindow(props: BagWindowProps): ReactElement {
   const common = {
@@ -65,6 +69,11 @@ export function BagWindow(props: BagWindowProps): ReactElement {
         onItemSeen={props.onItemSeen}
         onCategorySeen={props.onCategorySeen}
       />
+      {props.lingshi === undefined ? null : (
+        <p className="bag__wallet" data-testid="bag-wallet">
+          {tb("loc.ui.bag.wallet.lingshi", { amount: AMOUNT.format(props.lingshi) })}
+        </p>
+      )}
     </Window>
   );
 }

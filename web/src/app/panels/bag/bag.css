@@ -152,3 +152,14 @@
   outline: var(--border-thick) solid var(--c-gold-bright);
   outline-offset: calc(-1 * var(--border-thick));
 }
+/* 底部货币栏（界面盘点 2026-12-25）：凹槽底、金色数字，贴在窗口正文最下面。 */
+.bag__wallet {
+  margin: var(--sp-2) 0 0;
+  padding: var(--sp-1) var(--sp-2);
+  border: var(--border-hairline) solid var(--c-gold-faint);
+  border-radius: var(--r-sm);
+  background: var(--c-well);
+  color: var(--c-gold-bright);
+  font-family: var(--font-number);
+  text-align: right;
+}

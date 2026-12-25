@@ -1,6 +1,7 @@
 // 背包面板的文案表（P2 界面骨架，UI-BAG-001）。单独成表，随背包分包懒加载，不进首屏。键名规则同 zh-CN.ts。
 export const zhCNBag = {
   "loc.ui.bag.title": "背包",
+  "loc.ui.bag.wallet.lingshi": "灵石 {amount}",
   "loc.ui.bag.help": "鼠标停在物品上看详情，右键打开操作菜单（使用、穿戴、拆分、丢弃等），拖动可换格子。双击消耗品直接使用。容量来源与下次扩容见左上角数字的悬停提示。",
   "loc.ui.bag.staging.title": "奖励暂存",
   "loc.ui.bag.staging.count": "{count} 项",

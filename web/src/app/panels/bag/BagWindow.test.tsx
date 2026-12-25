@@ -174,3 +174,14 @@ describe("背包物品图标占位（总指挥 2026-12-14）", () => {
     expect(grid.querySelectorAll(".ui-icon")).toHaveLength(1);
   });
 });
+
+describe("背包货币栏（界面盘点 2026-12-25：成熟网游背包底部必有货币栏）", () => {
+  it("给了灵石余额时底部显示“灵石 1,234”", () => {
+    open({ lingshi: 1234n });
+    expect(screen.getByTestId("bag-wallet").textContent).toBe(tb("loc.ui.bag.wallet.lingshi", { amount: "1,234" }));
+  });
+  it("没给余额时不显示货币栏", () => {
+    open();
+    expect(screen.queryByTestId("bag-wallet")).toBeNull();
+  });
+});

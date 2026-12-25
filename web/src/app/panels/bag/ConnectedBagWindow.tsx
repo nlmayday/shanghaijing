@@ -20,6 +20,9 @@ export type ConnectedBagWindowProps = Omit<BagWindowProps, "phase" | "bag" | "st
   readonly cooldownOf?: (group: string) => ItemCooldown | undefined;
 };
 
+/** 背包货币栏显示的币种：灵石（currencies.yaml 的 spirit_stone，P2 只有这一种常用币）。 */
+const LINGSHI_ID = "spirit_stone";
+
 /** 冷却显示的刷新间隔：有物品在冷却时按快档重绘（剩余秒数与遮罩）；有带冷却组的物品但都不在冷却时按慢档检查
  * （冷却同步可能晚于物品视图到达）；都没有就不刷新。 */
 const COOLDOWN_TICK_MS = { cooling: 200, watching: 1000 } as const;
@@ -67,5 +70,6 @@ export function ConnectedBagWindow({ session, catalog, cooldownOf, ...rest }: Co
     tracker.seenAll((base?.items ?? []).filter((i) => i.category === category).map((i) => i.instanceId));
     refresh();
   };
-  return <BagWindow {...rest} phase={bag === null ? "loading" : "ready"} bag={bag} staging={staging} ops={ops} onItemSeen={onItemSeen} onCategorySeen={onCategorySeen} />;
+  const lingshi = snapshot.assets.wallets.get(LINGSHI_ID)?.balance;
+  return <BagWindow {...rest} {...(lingshi === undefined ? {} : { lingshi })} phase={bag === null ? "loading" : "ready"} bag={bag} staging={staging} ops={ops} onItemSeen={onItemSeen} onCategorySeen={onCategorySeen} />;
 }
