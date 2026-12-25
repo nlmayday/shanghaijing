@@ -23,7 +23,7 @@ var p1s02Sets = []struct {
 	{"account", "ACCOUNT-AUTH-RATE-V1", 11},
 	{"account", "ACCOUNT-SESSION-V1", 4}, // P2-B16 adds reverify.ttl_ms
 	{"account", "ACCOUNT-PASSWORD-V1", 9},
-	{"world", "NEW-CHARACTER-SPAWN-V1", 2},
+	{"world", "NEW-CHARACTER-SPAWN-V1", 3}, // ISS-321 adds hub_map_id (optional)
 }
 
 func paramExample(t *testing.T, domain, id string) (string, map[string]any) {

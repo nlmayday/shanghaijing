@@ -18,3 +18,5 @@ meta:
 params:
   new_character_spawn.map_id: {type: _id, value: w01}
   new_character_spawn.spawn_point_id: {type: _id, value: spawn_qh}
+  # 主城：与出生图一起对每个角色默认已发现（ISS-321 总指挥 2026-12-25 补充裁决：主城是各路线的枢纽，世界地图上不画成迷雾）。
+  new_character_spawn.hub_map_id: {type: _id, value: town01}

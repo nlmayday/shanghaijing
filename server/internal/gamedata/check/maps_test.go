@@ -292,3 +292,22 @@ func TestNewCharacterSpawnRejected(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) { mustFail(t, fs, ExtraMapRefs, c.want...) })
 	}
 }
+
+// ISS-321: the optional hub map (discovered by every character from the
+// start) must be a map with a source file, not a test sample.
+func TestNewCharacterHubMap(t *testing.T) {
+	hub := func(id string) *fixture {
+		f := mapFixture(t)
+		f.paramSet("world", "NEW-CHARACTER-SPAWN-V1", map[string]any{
+			"new_character_spawn.map_id":         p("_id", "fx_square"),
+			"new_character_spawn.spawn_point_id": p("_id", "spawn_main"),
+			"new_character_spawn.hub_map_id":     p("_id", id),
+		})
+		return f
+	}
+	if fs := runMaps(hub("fx_square"), mapSet(t, nil), ExtraMapRefs); len(fs) != 0 {
+		t.Fatalf("unexpected findings:\n%s", findingsText(fs))
+	}
+	mustFail(t, runMaps(hub("fx_missing"), mapSet(t, nil), ExtraMapRefs), ExtraMapRefs, "fx_missing", "hub_map_id")
+	mustFail(t, runMaps(hub("test_s05_square"), mapSet(t, nil), ExtraMapRefs), ExtraMapRefs, "test_s05_square", "test_")
+}

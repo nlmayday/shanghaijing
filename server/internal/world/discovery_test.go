@@ -114,7 +114,8 @@ func TestJoinSnapshotCarriesDiscoveredRegions(t *testing.T) {
 }
 
 // A character with no rows (existing before discovery was recorded) gets
-// the current map's region at once and its current map backfilled.
+// the current map's region and the default maps' (start map w01 and main
+// city town01, ISS-321 总指挥 2026-12-25) at once, all of them backfilled.
 func TestJoinWithoutRowsBackfillsCurrentMap(t *testing.T) {
 	d := newMemDiscoveries()
 	h := discoveryHarness(t, d)
@@ -122,17 +123,17 @@ func TestJoinWithoutRowsBackfillsCurrentMap(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := res.Snapshot.GetDiscoveredRegionIds(); !slices.Equal(got, []string{"qingqiu"}) {
-		t.Fatalf("discovered regions %v, want [qingqiu]", got)
+	if got := res.Snapshot.GetDiscoveredRegionIds(); !slices.Equal(got, []string{"hub", "qingqiu"}) {
+		t.Fatalf("discovered regions %v, want [hub qingqiu]", got)
 	}
-	if got := res.Snapshot.GetDiscoveredMapIds(); !slices.Equal(got, []string{"w01"}) {
-		t.Fatalf("discovered maps %v, want [w01]", got)
+	if got := res.Snapshot.GetDiscoveredMapIds(); !slices.Equal(got, []string{"town01", "w01"}) {
+		t.Fatalf("discovered maps %v, want [town01 w01]", got)
 	}
-	waitFor(t, "w01 backfilled", func() bool { return slices.Equal(d.mapsOf(1), []port.MapID{"w01"}) })
+	waitFor(t, "w01 and town01 backfilled", func() bool { return sortedEqual(d.mapsOf(1), "town01", "w01") })
 }
 
 // Fog is not worth refusing a login: a failed read still joins, with the
-// current region only.
+// current region and the default maps' only.
 func TestJoinDiscoveryReadFailureStillJoins(t *testing.T) {
 	d := newMemDiscoveries()
 	d.readErr = errors.New("db down")
@@ -141,8 +142,8 @@ func TestJoinDiscoveryReadFailureStillJoins(t *testing.T) {
 	if err != nil {
 		t.Fatalf("join refused: %v", err)
 	}
-	if got := res.Snapshot.GetDiscoveredRegionIds(); !slices.Equal(got, []string{"qingqiu"}) {
-		t.Fatalf("discovered regions %v, want [qingqiu]", got)
+	if got := res.Snapshot.GetDiscoveredRegionIds(); !slices.Equal(got, []string{"hub", "qingqiu"}) {
+		t.Fatalf("discovered regions %v, want [hub qingqiu]", got)
 	}
 }
 
@@ -187,15 +188,15 @@ func TestMapChangeDiscoversRegion(t *testing.T) {
 	if snap == nil {
 		t.Fatal("no MAP_CHANGE snapshot")
 	}
-	if got, want := snap.GetDiscoveredRegionIds(), []string{"t_city", "t_marsh"}; !slices.Equal(got, want) {
+	if got, want := snap.GetDiscoveredRegionIds(), []string{"hub", "qingqiu", "t_city", "t_marsh"}; !slices.Equal(got, want) {
 		t.Fatalf("discovered regions %v, want %v", got, want)
 	}
-	if got, want := snap.GetDiscoveredMapIds(), []string{string(cityMap), string(marshMap)}; !slices.Equal(got, want) {
+	if got, want := snap.GetDiscoveredMapIds(), []string{string(cityMap), string(marshMap), "town01", "w01"}; !slices.Equal(got, want) {
 		t.Fatalf("discovered maps %v, want %v", got, want)
 	}
 	waitFor(t, "marsh recorded", func() bool { return slices.Contains(d.mapsOf(9), marshMap) })
-	if got := d.mapsOf(9); len(got) != 2 {
-		t.Fatalf("rows %v, want city and marsh once each", got)
+	if got := d.mapsOf(9); len(got) != 4 {
+		t.Fatalf("rows %v, want city, marsh and the two default maps once each", got)
 	}
 }
 
@@ -208,7 +209,7 @@ func TestDiscoveredRegionsSurviveReconnect(t *testing.T) {
 	if !r.waitMap(9, marshMap, 400) {
 		t.Fatalf("still on %s", r.mapOf(9))
 	}
-	waitFor(t, "both maps recorded", func() bool { return len(d.mapsOf(9)) == 2 })
+	waitFor(t, "marsh recorded", func() bool { return slices.Contains(d.mapsOf(9), marshMap) })
 	if _, err := r.leave(9, "c-9", port.LeaveDisconnect); err != nil {
 		t.Fatal(err)
 	}
@@ -219,7 +220,7 @@ func TestDiscoveredRegionsSurviveReconnect(t *testing.T) {
 	if res.Snapshot.GetMapId() != string(marshMap) {
 		t.Fatalf("rejoined on %s", res.Snapshot.GetMapId())
 	}
-	if got, want := res.Snapshot.GetDiscoveredRegionIds(), []string{"t_city", "t_marsh"}; !slices.Equal(got, want) {
+	if got, want := res.Snapshot.GetDiscoveredRegionIds(), []string{"hub", "qingqiu", "t_city", "t_marsh"}; !slices.Equal(got, want) {
 		t.Fatalf("discovered regions after reconnect %v, want %v", got, want)
 	}
 	if d.writeCount() < 3 {

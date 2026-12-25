@@ -107,6 +107,11 @@ type Runtime struct {
 	aiRules     ai.Rules
 	spawnMap    port.MapID
 	spawnPt     string
+	// defaultMaps are discovered by every character from the start: the
+	// start map and NEW-CHARACTER-SPAWN-V1's hub_map_id (ISS-321), sorted;
+	// only maps with a region.
+	defaultMaps []port.MapID
+	hubMap      port.MapID
 	maps        map[port.MapID]*mapRuntime
 	order       []port.MapID
 	// items are the consumable use rules (P2-A16).
@@ -244,6 +249,11 @@ func (r *Runtime) bindCharacters(src bind.Source, _ Options) error {
 	ms, _ := m.(string)
 	ps, _ := p.(string)
 	r.spawnMap, r.spawnPt = port.MapID(ms), ps
+	// Optional: the main city every character knows from the start (ISS-321).
+	if h, err := res.Value("param:" + newCharacterSpawnSet + "/new_character_spawn.hub_map_id"); err == nil {
+		hs, _ := h.(string)
+		r.hubMap = port.MapID(hs)
+	}
 	for _, row := range src.ActiveRows(realmNodesTable) {
 		n, ok := intOf(row["node_id"])
 		if ok && (r.node == 0 || build.Node(n) < r.node) {

@@ -13,3 +13,5 @@ properties:
     properties:
       new_character_spawn.map_id: {$ref: ../../_common/param_entry.schema.yaml#/$defs/id}
       new_character_spawn.spawn_point_id: {$ref: ../../_common/param_entry.schema.yaml#/$defs/id}
+      # 选填：主城 map_id（world/maps 的地图，不是 test_ 样例）。它与出生图一起对每个角色默认已发现（ISS-321）。
+      new_character_spawn.hub_map_id: {$ref: ../../_common/param_entry.schema.yaml#/$defs/id}

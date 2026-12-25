@@ -120,6 +120,15 @@ func (c *Context) newCharacterSpawn() []Finding {
 			Message: fmt.Sprintf(format, args...), Blocking: true}}
 	}
 	value := func(key string) string { s, _ := ps.Params[key].Value.(string); return s }
+	// The optional hub map, discovered by every character from the start (ISS-321).
+	if hub := value("new_character_spawn.hub_map_id"); hub != "" {
+		if strings.HasPrefix(hub, mapsrc.TestPrefix) {
+			return bad("/params/new_character_spawn.hub_map_id", "map %s is a test sample (%s prefix); configuration may not use it", hub, mapsrc.TestPrefix)
+		}
+		if _, ok := c.Maps.Map(hub); !ok {
+			return bad("/params/new_character_spawn.hub_map_id", "map %s has no source file data/maps/%s/%s", hub, hub, mapsrc.SourceFile)
+		}
+	}
 	mapID, point := value("new_character_spawn.map_id"), value("new_character_spawn.spawn_point_id")
 	if strings.HasPrefix(mapID, mapsrc.TestPrefix) {
 		return bad("/params/new_character_spawn.map_id", "map %s is a test sample (%s prefix); configuration may not use it", mapID, mapsrc.TestPrefix)

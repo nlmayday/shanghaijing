@@ -21,15 +21,9 @@ func TestMapDiscoveriesBackfill(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	at := -1
-	for i, m := range migs {
-		if strings.HasSuffix(m.Name, mapDiscoveriesMigration) {
-			at = i
-		}
-	}
-	if at < 0 {
-		t.Fatalf("no migration *%s", mapDiscoveriesMigration)
-	}
+	at := migrationIndex(t, migs, mapDiscoveriesMigration)
+	// Up to 00044 only: the second backfill (00045) adds the default maps.
+	migs = migs[:at+1]
 	f := persisttest.NewWithMigrations(t, migs[:at])
 	seedOwners(t, f)
 	mustExec(t, f, `INSERT INTO character_world_state (character_id, map_id, pos_x_mm, pos_y_mm, hp, mp, snapshot_at, updated_at)

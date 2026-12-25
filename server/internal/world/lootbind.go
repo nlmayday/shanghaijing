@@ -30,7 +30,8 @@ func (r *Runtime) bindLoot(src bind.Source, _ Options) error {
 
 // bindRegions reads every active world/maps row's region_id, with or
 // without loot profiles: kill settlement and discovery (discovery.go)
-// both read it.
+// both read it. It then settles the default discovered maps (the start
+// map and the hub map, each only with a region; ISS-321).
 func (r *Runtime) bindRegions(src bind.Source, _ Options) error {
 	r.regions = map[port.MapID]string{}
 	for _, row := range src.ActiveRows(mapsTable) {
@@ -38,6 +39,13 @@ func (r *Runtime) bindRegions(src bind.Source, _ Options) error {
 		region, _ := row["region_id"].(string)
 		r.regions[port.MapID(id)] = region
 	}
+	r.defaultMaps = nil
+	for _, m := range []port.MapID{r.spawnMap, r.hubMap} {
+		if r.regions[m] != "" && !slices.Contains(r.defaultMaps, m) {
+			r.defaultMaps = append(r.defaultMaps, m)
+		}
+	}
+	slices.Sort(r.defaultMaps)
 	return nil
 }
 

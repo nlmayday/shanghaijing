@@ -11,7 +11,10 @@ import "testing"
 // map, by ID only (DEC-2026-107); data-check resolves them (CFG-X-MAP-REFS).
 func TestISS154NewCharacterSpawnFormal(t *testing.T) {
 	got := paramSetOf(t, "NEW-CHARACTER-SPAWN-V1")
-	want := map[string]string{"new_character_spawn.map_id": "w01", "new_character_spawn.spawn_point_id": "spawn_qh"}
+	// ISS-321 (总指挥 2026-12-25): hub_map_id, the main city every character
+	// has discovered from the start.
+	want := map[string]string{"new_character_spawn.map_id": "w01", "new_character_spawn.spawn_point_id": "spawn_qh",
+		"new_character_spawn.hub_map_id": "town01"}
 	if len(got) != len(want) {
 		t.Errorf("%d keys, want %d: %v", len(got), len(want), got)
 	}
