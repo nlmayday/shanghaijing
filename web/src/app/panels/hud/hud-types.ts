@@ -158,6 +158,8 @@ export interface HudView {
   readonly exp: HudExp | null;
   /** 回城条（P2-C10）；没有读条与冷却时为空。没给时按空处理。 */
   readonly recall?: HudRecall | null;
+  /** 关键提示（UI-HUD-005）：站在敌方预警里或被锁定；没有为空。没给时按空处理。 */
+  readonly danger?: HudDanger | null;
 }
 
 /** 小地图的静态形状（米）：地图尺寸与安全区轮廓。 */
@@ -209,3 +211,9 @@ export const EMPTY_HUD_VIEW: HudView = {
   mapId: "",
   exp: null,
 };
+
+/** 屏幕中央的关键提示（UI-HUD-005）。area：站在敌方范围预警里；targeted：被敌方单体技能锁定。 */
+export interface HudDanger {
+  readonly kind: "area" | "targeted";
+  readonly remainingMs: number;
+}

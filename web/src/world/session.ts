@@ -44,6 +44,7 @@ import type { RenderQuality } from "./scene/telegraph-style";
 import { telegraphGeometry } from "./scene/telegraph-geometry";
 import { createTelegraphTracker, type CastSource } from "./scene/telegraph-tracker";
 import { telegraphVisibleEvent } from "./telegraph-report";
+import { dangerPromptOf, type DangerPrompt, type DangerSource } from "./danger-prompt";
 import type { UiTelemetry } from "../telemetry/ui-events";
 import { createCueBuilder } from "./fx/cues";
 import { createWorldFxPlayer } from "./fx/world-fx";
@@ -137,6 +138,8 @@ export interface WorldSession {
   previewAim(preview: AimPreview | null): void;
   /** 技能的等待与被拒状态（HUD 技能区显示用）。 */
   skillUi(): SkillUi;
+  /** 屏幕中央的关键提示（UI-HUD-005）：站在敌方预警里或被锁定时给，没有为 null。每帧随预警一起更新。 */
+  danger(): DangerPrompt | null;
   /** HUD 回城按钮（P2-C10）：没在读条时开始回城，读条中取消。 */
   toggleRecall(): void;
   /** 当前显示的实体个数（含自己）。 */
@@ -234,6 +237,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
   const telegraphLayer = createTelegraphLayer(scene.layers.telegraph, palette, deps.renderQuality ?? "high");
   const damageLayer = createDamageLayer(scene.layers.damage, deps.damagePalette, Math.random, palette.bg);
   const telegraphs = createTelegraphTracker();
+  let danger: DangerPrompt | null = null;
   const lootLayer = createSessionLoot(scene, deps.loot, palette.bg);
   let damageOn = true;
   /** 当前帧率上限（设置项推来），性能采样带上。 */
@@ -440,12 +444,15 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
     if (state.self !== null) sources.push({ entityId: state.self.entityId, casting: state.self.casting });
     const update = telegraphs.update(sources, state.self?.entityId ?? null, t, deps.latencyMs());
     const draws: TelegraphDraw[] = [];
+    const dangers: DangerSource[] = [];
     for (const v of update.views) {
       const target = v.shape.targetEntityId === 0n ? null : positionOf(v.shape.targetEntityId, t);
       const geometry = telegraphGeometry(v.shape, target);
       if (geometry !== null) draws.push({ geometry, hostile: v.hostile, progress: v.progress });
+      dangers.push({ hostile: v.hostile, geometry, targetId: v.shape.targetEntityId, remainingMs: v.remainingMs });
     }
     telegraphLayer.show(draws);
+    danger = dangerPromptOf(dangers, state.self?.entityId ?? null, position);
     for (const end of update.ended) deps.telemetry.emit(telegraphVisibleEvent(end, scene.app.ticker.FPS));
     for (const fact of pendingDamage.splice(0)) {
       if (!damageOn) continue;
@@ -523,6 +530,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
       aimLayer.show(previewGeometry(skillDisplayOf(feed.store.get().self, preview.skillId), position, toWorldAim({ kind: "drag", ...preview })));
     },
     skillUi: () => controller.skills.ui(),
+    danger: () => danger,
     toggleRecall: () => recall.toggle(),
     unitCount: () => entities.visibleCount(),
     setHovered: (id) => entities.setHovered(id),

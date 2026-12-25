@@ -504,3 +504,16 @@ describe("死亡画面的复活点名称（总指挥 2026-12-25：每张图的�
     expect(readHudView(state, null, { x: 0, y: 0 }, "ok", at()).death?.pointNameKey).toBe("");
   });
 });
+
+describe("预警与关键提示（UI-HUD-005）", () => {
+  const base = { link: IDLE_LINK, respawn: { pending: false, failure: null }, serverUnixMs: 0 };
+  it("会话给的危险提示原样进 HUD；不给为 null", () => {
+    const state = world([]);
+    expect(readHudView(state, null, { x: 0, y: 0 }, "ok", { ...base, danger: { kind: "area", remainingMs: 700 } }).danger).toEqual({ kind: "area", remainingMs: 700 });
+    expect(readHudView(state, null, { x: 0, y: 0 }, "ok", base).danger).toBeNull();
+  });
+  it("死亡时不提示", () => {
+    const state = world([], { life: LifeState.RESPAWNABLE });
+    expect(readHudView(state, null, { x: 0, y: 0 }, "ok", { ...base, danger: { kind: "area", remainingMs: 700 } }).danger).toBeNull();
+  });
+});

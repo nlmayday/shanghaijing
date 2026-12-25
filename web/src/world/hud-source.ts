@@ -15,6 +15,7 @@ import {
   type HudTarget,
   type HudTargetKind,
   type HudView,
+  type HudDanger,
   type HudSpawnArea,
   type HudZone,
   type HudGround,
@@ -84,6 +85,8 @@ export interface HudExtras {
   readonly localNowMs?: number;
   /** 当前地图的复活点（烘焙地图）；服务端没下发复活点名称时，死亡画面取离自己最近的有名字的那个。 */
   readonly respawnPoints?: readonly RespawnPointRef[];
+  /** 会话算好的关键提示（world/danger-prompt.ts）；不给按没有。 */
+  readonly danger?: HudDanger | null;
 }
 
 export interface RespawnPointRef {
@@ -236,6 +239,7 @@ export function readHudView(state: WorldState, selected: bigint | null, self: Me
   const picked = selected === null ? undefined : state.entities.get(selected);
   const me = selfOf(state.self);
   // 朝向按整度取整：小地图箭头够用，也免得每帧细微变化都让 HUD 重绘。
+  const death = deathOf(state.self, ext);
   const selfFacingMdeg = Math.round((self.facingMdeg ?? state.self.facingMdeg) / MDEG_PER_DEG) * MDEG_PER_DEG;
   return {
     phase: "ready",
@@ -247,7 +251,8 @@ export function readHudView(state: WorldState, selected: bigint | null, self: Me
     dots: dotsOf(state.entities),
     canCycle: me.alive && cycleCandidates(state).length > 0,
     link: ext.link,
-    death: deathOf(state.self, ext),
+    death,
+    danger: death === null ? (ext.danger ?? null) : null,
     skillBar: readSkillBar(state, { selected, self, serverUnixMs: ext.serverUnixMs, ui: ext.skills ?? NO_SKILL_UI }),
     mapId: state.mapId,
     exp: expOf(state.self),

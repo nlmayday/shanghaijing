@@ -983,3 +983,61 @@
   font-family: var(--font-title);
   pointer-events: none;
 }
+
+/* 关键提示（UI-HUD-005）：屏幕中央偏上，人物头顶上方，不挡人物脚下的预警；不接鼠标，点地照常穿透。 */
+.hud-danger {
+  position: absolute;
+  top: 30%;
+  left: 50%;
+  z-index: var(--z-toast);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-1) var(--sp-3);
+  border: var(--border-hairline) solid var(--c-danger);
+  border-radius: var(--r-sm);
+  background: var(--c-scrim);
+  color: var(--c-text);
+  font-family: var(--font-title);
+  font-size: var(--fs-title);
+  text-shadow: var(--sh-text);
+  transform: translateX(-50%);
+  pointer-events: none;
+  animation: hud-danger-pulse var(--dur-slow) ease-in-out infinite alternate;
+}
+
+/* 样张页里就地显示。 */
+.hud-danger--inline {
+  position: relative;
+  top: auto;
+  left: auto;
+  width: max-content;
+  transform: none;
+}
+
+.hud-danger__icon {
+  width: calc(22 * var(--u));
+  height: calc(22 * var(--u));
+  fill: var(--c-danger);
+}
+
+.hud-danger__time {
+  color: var(--c-danger);
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes hud-danger-pulse {
+  from {
+    box-shadow: 0 0 0 var(--border-hairline) var(--c-danger);
+  }
+
+  to {
+    box-shadow: 0 0 calc(14 * var(--u)) var(--border-hairline) var(--c-danger);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hud-danger {
+    animation: none;
+  }
+}

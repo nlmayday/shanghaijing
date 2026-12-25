@@ -19,6 +19,8 @@ export interface TelegraphView {
   readonly hostile: boolean;
   /** 已显示的比例，0 到 1。 */
   readonly progress: number;
+  /** 还剩多少毫秒撤下（= 显示时长 − 已显示）；关键提示的倒计时用。 */
+  readonly remainingMs: number;
 }
 
 export interface TelegraphEnd {
@@ -78,6 +80,7 @@ export function createTelegraphTracker(): TelegraphTracker {
           cueId: shape.cueId,
           hostile: selfId === null || casting.casterEntityId !== selfId,
           progress: elapsed / entry.durationMs,
+          remainingMs: entry.durationMs - elapsed,
         });
       }
       for (const [key, entry] of tracked) {

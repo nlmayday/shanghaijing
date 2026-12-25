@@ -380,6 +380,7 @@ export default function WorldPage(): ReactElement {
             localNowMs,
             skills: s.skillUi(),
             respawnPoints: currentBake.respawnPoints,
+            danger: s.danger(),
           };
         };
         const readLevel = (): HudView["net"] => (net === null ? "ok" : readNet(net.getState(), netConfig.weakRttMs).level);

@@ -83,3 +83,12 @@ describe("预警跟踪", () => {
     expect(t.update([], SELF, 100, 80).ended).toHaveLength(0);
   });
 });
+
+describe("预警剩余时间（UI-HUD-005 关键提示的倒计时用）", () => {
+  it("每帧给出还剩多少毫秒（显示时长 − 已显示）", () => {
+    const t = createTelegraphTracker();
+    const c = cast(11n, 7n, 2000);
+    t.update([src(7n, c)], SELF, 1000, 0);
+    expect(t.update([src(7n, c)], SELF, 1500, 0).views[0]?.remainingMs).toBe(1500);
+  });
+});

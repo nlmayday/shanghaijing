@@ -16,6 +16,7 @@ import { hudShows, type HudElement } from "./hud-elements";
 import { ExpBar } from "./ExpBar";
 import { MapCluster } from "./MapCluster";
 import { QuestTracker, type QuestTrackerProps } from "./QuestTracker";
+import { DangerPrompt } from "./DangerPrompt";
 import { DeathPanel } from "./DeathPanel";
 import { LostDialog, NetBanner, UpdateBanner } from "./NetStatus";
 import { ReasonButton } from "./ReasonButton";
@@ -226,6 +227,7 @@ function Overlays({ view, props }: { readonly view: HudView; readonly props: Hud
           <UpdateBanner onReload={props.onReload ?? reloadPage} />
         </Slot>
       ) : null}
+      {view.danger != null ? <DangerPrompt danger={view.danger} /> : null}
       {view.death !== null ? <DeathPanel death={view.death} net={view.net} icon={props.renderIcon} onRespawn={props.onRespawn} /> : null}
     </>
   );

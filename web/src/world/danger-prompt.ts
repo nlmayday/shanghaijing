@@ -1,0 +1,49 @@
+// 预警与关键提示（UI-HUD-005）：自己站在敌方范围预警里，或被敌方单体技能锁定时，在屏幕中央提示“躲开”与倒计时。
+// 只是提示：判定在服务端，范围与时长都取预警跟踪已经算好的那一份（telegraph-tracker、telegraph-geometry），不另算一套。
+import type { AimGeometry, Pt } from "./scene/aim-geometry";
+
+export interface DangerSource {
+  readonly hostile: boolean;
+  /** 预警在世界里的折线（米）；单体预警目标不在视野时为 null。 */
+  readonly geometry: AimGeometry | null;
+  /** 单体技能的目标；范围技能为 0。 */
+  readonly targetId: bigint;
+  readonly remainingMs: number;
+}
+
+export interface DangerPrompt {
+  /** area：站在敌方范围预警里；targeted：被敌方单体技能锁定。 */
+  readonly kind: "area" | "targeted";
+  readonly remainingMs: number;
+}
+
+/** 射线法判断点在封闭折线内。 */
+function inside(g: AimGeometry, p: Pt): boolean {
+  if (!g.closed || g.points.length < 3) return false;
+  let hit = false;
+  const pts = g.points;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const a = pts[i];
+    const b = pts[j];
+    if (a === undefined || b === undefined) continue;
+    if (a.y > p.y !== b.y > p.y && p.x < ((b.x - a.x) * (p.y - a.y)) / (b.y - a.y) + a.x) hit = !hit;
+  }
+  return hit;
+}
+
+function kindOf(s: DangerSource, selfId: bigint, self: Pt): DangerPrompt["kind"] | null {
+  if (!s.hostile) return null;
+  if (s.targetId !== 0n) return s.targetId === selfId ? "targeted" : null;
+  return s.geometry !== null && inside(s.geometry, self) ? "area" : null;
+}
+
+/** 当前该提示的危险：取最快落下的一个；没有返回 null。 */
+export function dangerPromptOf(sources: readonly DangerSource[], selfId: bigint | null, self: Pt): DangerPrompt | null {
+  if (selfId === null) return null;
+  let best: DangerPrompt | null = null;
+  for (const s of sources) {
+    const kind = kindOf(s, selfId, self);
+    if (kind !== null && (best === null || s.remainingMs < best.remainingMs)) best = { kind, remainingMs: s.remainingMs };
+  }
+  return best;
+}
