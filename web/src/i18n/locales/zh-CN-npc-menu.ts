@@ -23,6 +23,7 @@ export const zhCNNpcMenu = {
   // P2-C08 NPC 处接取与交付任务。
   "loc.ui.npc.quest.tag.accept": "可接",
   "loc.ui.npc.quest.tag.submit": "可交付",
+  "loc.ui.npc.quest.tag.choose": "对话",
   "loc.ui.npc.quest.locked.tag": "需达到第 {node} 节点",
   "loc.ui.npc.quest.locked.text": "境界达到第 {node} 节点后才能接取。",
   "loc.ui.npc.quest.accept": "接受任务",

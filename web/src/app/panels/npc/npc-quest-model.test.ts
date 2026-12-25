@@ -2,7 +2,7 @@ import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import { describe, expect, it } from "vitest";
 import { QuestKind, QuestState } from "../../../gen/shj/v1/world_progress_pb";
 import { NpcQuestEntrySchema, NpcServiceMenuSchema } from "../../../gen/shj/v1/world_npc_pb";
-import { questRows, talkLines } from "./npc-quest-model";
+import { questRows, talkChoice, talkLines } from "./npc-quest-model";
 
 const entry = (questId: string, over: MessageInitShape<typeof NpcQuestEntrySchema> = {}) =>
   create(NpcQuestEntrySchema, { questId, state: QuestState.AVAILABLE, kind: QuestKind.SIDE, titleKey: `loc.quest.${questId}.name`, ...over });
@@ -11,7 +11,7 @@ const line = (dialogueId: string, next = "", options: { optionId: string; textKe
 
 describe("NPC 任务行（P2-C08）", () => {
   it("只列可接与可交付；可交付在前，主线在支线前；其余状态不显示", () => {
-    const rows = questRows(menu(entry("s1"), entry("m1", { kind: QuestKind.MAIN }), entry("c1", { state: QuestState.COMPLETABLE }), entry("x", { state: QuestState.ACTIVE })), 1);
+    const rows = questRows(menu(entry("s1"), entry("m1", { kind: QuestKind.MAIN }), entry("c1", { state: QuestState.COMPLETABLE }), entry("x", { state: QuestState.COMPLETED })), 1);
     expect(rows.map((r) => [r.questId, r.action])).toEqual([["c1", "submit"], ["m1", "accept"], ["s1", "accept"]]);
   });
 
@@ -39,5 +39,26 @@ describe("任务对白展开", () => {
 
   it("带选项的屏是最后一屏（选项不在这里处理）", () => {
     expect(talkLines({ dialogueId: "a", lines: [line("a", "b", [{ optionId: "o", textKey: "k" }]), line("b")] })).toHaveLength(1);
+  });
+});
+
+// P2-S07f：进行中、在等本 NPC 对白选择的任务（state ACTIVE），对白最后一屏带选项，选了发 DialogueChoose。
+describe("等对白选择的任务", () => {
+  it("ACTIVE 条目出行，动作为 choose，排在可交付之后、可接之前", () => {
+    const rows = questRows(menu(entry("a1"), entry("c1", { state: QuestState.ACTIVE }), entry("s1", { state: QuestState.COMPLETABLE })), 1);
+    expect(rows.map((r) => [r.questId, r.action])).toEqual([["s1", "submit"], ["c1", "choose"], ["a1", "accept"]]);
+  });
+
+  it("选项取对白里第一屏带选项的那屏：对白 ID 与选项", () => {
+    const view = { dialogueId: "d1", lines: [line("d1", "d2"), line("d2", "", [{ optionId: "o1", textKey: "k1" }, { optionId: "o2", textKey: "k2" }])] };
+    expect(talkChoice(view)).toEqual({ dialogueId: "d2", options: [{ optionId: "o1", textKey: "k1" }, { optionId: "o2", textKey: "k2" }] });
+    expect(talkChoice({ dialogueId: "d1", lines: [line("d1")] })).toBeNull();
+    expect(talkChoice(undefined)).toBeNull();
+  });
+
+  it("choose 行带上选项", () => {
+    const dialogue = { dialogueId: "d1", lines: [line("d1", "", [{ optionId: "o1", textKey: "k1" }])] };
+    const [row] = questRows(menu(entry("c1", { state: QuestState.ACTIVE, dialogue })), 1);
+    expect(row!.choice?.options.map((o) => o.optionId)).toEqual(["o1"]);
   });
 });

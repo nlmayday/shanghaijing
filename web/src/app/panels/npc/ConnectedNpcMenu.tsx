@@ -4,8 +4,9 @@ import { useEffect, useState, type ReactElement } from "react";
 import type { NpcServiceMenu, NpcServiceType } from "../../../gen/shj/v1/world_npc_pb";
 import { lookupCopy } from "../../../i18n";
 import { npcGreeting, npcName } from "../../../i18n/npc";
-import { questAcceptSpec, questSubmitSpec } from "../../../state/asset/quest-commands";
+import { dialogueChooseSpec, questAcceptSpec, questSubmitSpec } from "../../../state/asset/quest-commands";
 import { useAssetCommand } from "../../../state/asset/react";
+import type { AssetCommandSpec } from "../../../state/asset/command";
 import type { AssetSession } from "../../../state/asset/session";
 import { tn } from "../../../i18n/npc-menu";
 import { npcMenuShown, type NpcPhase } from "../../../world/npc/npc-interaction";
@@ -32,9 +33,16 @@ export interface ConnectedNpcMenuProps {
   readonly selfNode?: number | null;
 }
 
-/** 接取或交付的对白与命令：命令成功就关窗（任务日志由服务端同步，下次打开菜单是新的）。 */
+const specOf = (row: NpcQuestRow, npcEntityId: bigint): AssetCommandSpec => {
+  if (row.action === "submit") return questSubmitSpec(row.questId, npcEntityId);
+  if (row.action === "choose") return dialogueChooseSpec(npcEntityId, row.choice?.dialogueId ?? "", "");
+  return questAcceptSpec(row.questId, npcEntityId);
+};
+
+/** 接取、交付或对白选择：命令成功后接取与交付关窗，对白选择重开菜单（这一条变成可交付）；任务日志由服务端同步。 */
 function QuestTalk({ session, row, npcEntityId, onBack, onDone }: { readonly session: AssetSession; readonly row: NpcQuestRow; readonly npcEntityId: bigint; readonly onBack: () => void; readonly onDone: () => void }): ReactElement {
-  const [spec] = useState(() => (row.action === "submit" ? questSubmitSpec(row.questId, npcEntityId) : questAcceptSpec(row.questId, npcEntityId)));
+  // 对白选择的按钮状态按命令键（对白 ID）取，选项只在提交时带上。
+  const [spec] = useState(() => specOf(row, npcEntityId));
   const command = useAssetCommand(session, spec);
   const { dismiss } = command;
   const succeeded = command.control.kind === "success";
@@ -48,7 +56,12 @@ function QuestTalk({ session, row, npcEntityId, onBack, onDone }: { readonly ses
     dismiss();
     onBack();
   };
-  return <NpcQuestTalk lines={lines} action={row.action} button={command.button} onConfirm={command.submit} onBack={back} />;
+  const options = (row.choice?.options ?? []).map((o) => ({ optionId: o.optionId, label: lookupCopy(o.textKey) }));
+  const choose = (optionId: string): void => {
+    dismiss();
+    void session.submit(dialogueChooseSpec(npcEntityId, row.choice?.dialogueId ?? "", optionId));
+  };
+  return <NpcQuestTalk lines={lines} action={row.action} button={command.button} onConfirm={command.submit} onBack={back} options={options} onChoose={choose} />;
 }
 
 /** 招呼语：配置里有台词用台词，没有用通用一句。 */
@@ -69,7 +82,7 @@ export default function ConnectedNpcMenu({ phase, npcId, supports, onChoose, onR
   const views = rowViews(rows, { block: blockCopy, soon: NPC_SOON() });
   const quests = assets === null ? [] : questRows(menu, selfNode);
   const row = quests.find((q) => q.questId === picked);
-  const talk = assets === null || row === undefined ? undefined : <QuestTalk session={assets} row={row} npcEntityId={menu.npcEntityId} onBack={() => setPicked(null)} onDone={onClose} />;
+  const talk = assets === null || row === undefined ? undefined : <QuestTalk key={`${row.questId}:${row.action}`} session={assets} row={row} npcEntityId={menu.npcEntityId} onBack={() => setPicked(null)} onDone={row.action === "choose" ? () => { setPicked(null); onRetry(); } : onClose} />;
   return (
     <NpcMenuWindow
       {...common}

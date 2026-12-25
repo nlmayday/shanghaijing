@@ -77,3 +77,13 @@ describe("任务对白", () => {
     expect(screen.getByText("任务栏已满")).toBeTruthy();
   });
 });
+
+describe("任务对白：对白选择（P2-S07f）", () => {
+  it("最后一屏出选项按钮，点了回调选项 ID，不出确认按钮", () => {
+    const onChoose = vi.fn();
+    talk({ lines: [{ speaker: "陆沉舟", text: "可愿同行？" }], action: "choose", options: [{ optionId: "o1", label: "愿意" }, { optionId: "o2", label: "点头" }], onChoose });
+    expect(screen.queryByRole("button", { name: tn("loc.ui.npc.quest.accept") })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "点头" }));
+    expect(onChoose).toHaveBeenCalledWith("o2");
+  });
+});

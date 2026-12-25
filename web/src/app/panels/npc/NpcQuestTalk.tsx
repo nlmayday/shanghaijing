@@ -13,9 +13,12 @@ export interface NpcQuestTalkProps {
   readonly button: ButtonStateProps;
   readonly onConfirm: () => void;
   readonly onBack: () => void;
+  /** choose：最后一屏的选项（已取好文案）与选择回调。 */
+  readonly options?: readonly { readonly optionId: string; readonly label: string }[];
+  readonly onChoose?: (optionId: string) => void;
 }
 
-export function NpcQuestTalk({ lines, action, button, onConfirm, onBack }: NpcQuestTalkProps): ReactElement {
+export function NpcQuestTalk({ lines, action, button, onConfirm, onBack, options = [], onChoose }: NpcQuestTalkProps): ReactElement {
   const [index, setIndex] = useState(0);
   const line = lines[index];
   const last = index >= lines.length - 1;
@@ -29,7 +32,9 @@ export function NpcQuestTalk({ lines, action, button, onConfirm, onBack }: NpcQu
       )}
       <div className="npc-talk__actions">
         <Button label={tn("loc.ui.npc.quest.back")} state="idle" variant="secondary" size="small" onPress={onBack} />
-        {last ? (
+        {last && action === "choose" ? (
+          options.map((o) => <Button key={`opt-${o.optionId}`} label={o.label} size="small" {...button} onPress={() => onChoose?.(o.optionId)} />)
+        ) : last ? (
           <Button key="confirm" label={tn(action === "submit" ? "loc.ui.npc.quest.submit" : "loc.ui.npc.quest.accept")} size="small" {...button} onPress={onConfirm} />
         ) : (
           <Button key={`next-${index}`} label={tn("loc.ui.npc.quest.next")} state="idle" size="small" onPress={() => setIndex(index + 1)} />

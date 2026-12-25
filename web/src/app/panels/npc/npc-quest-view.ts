@@ -13,10 +13,12 @@ export interface NpcQuestRowView {
   readonly reason: string;
 }
 
+const TAG = { accept: "loc.ui.npc.quest.tag.accept", submit: "loc.ui.npc.quest.tag.submit", choose: "loc.ui.npc.quest.tag.choose" } as const;
+
 export function questRowViews(rows: readonly NpcQuestRow[], resolve: (key: string) => string): readonly NpcQuestRowView[] {
   return rows.map((r) => {
     const node = { node: r.requiredNode };
-    const tag = r.locked ? tn("loc.ui.npc.quest.locked.tag", node) : tn(r.action === "submit" ? "loc.ui.npc.quest.tag.submit" : "loc.ui.npc.quest.tag.accept");
+    const tag = r.locked ? tn("loc.ui.npc.quest.locked.tag", node) : tn(TAG[r.action]);
     return { questId: r.questId, label: resolve(r.titleKey), action: r.action, tag, locked: r.locked, reason: r.locked ? tn("loc.ui.npc.quest.locked.text", node) : "" };
   });
 }

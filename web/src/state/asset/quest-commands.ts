@@ -1,6 +1,6 @@
 // 任务命令（B13）：放弃只带任务 ID；能不能放弃（主线 QUEST_ABANDON_NOT_ALLOWED、任务不在进行中 QUEST_NOT_ACTIVE）由服务端判定，客户端不预判。
 import { create } from "@bufbuild/protobuf";
-import { QuestAbandonSchema, QuestAcceptSchema, QuestPinSetSchema, QuestSubmitSchema } from "../../gen/shj/v1/asset_commands_pb";
+import { DialogueChooseSchema, QuestAbandonSchema, QuestAcceptSchema, QuestPinSetSchema, QuestSubmitSchema } from "../../gen/shj/v1/asset_commands_pb";
 import { AssetOperation } from "../../gen/shj/v1/asset_types_pb";
 import { assetCommandSpec, type AssetCommandSpec } from "./command";
 
@@ -42,4 +42,10 @@ export function movePin(current: readonly string[], questId: string, dir: -1 | 1
   next[i] = current[j] as string;
   next[j] = questId;
   return next;
+}
+
+/** 对白选择（P2-S07f）：选了之后任务怎样推进由服务端判定，客户端不自己改任务状态。 */
+export function dialogueChooseSpec(npcEntityId: bigint, dialogueId: string, optionId: string): AssetCommandSpec {
+  const body = { case: "dialogueChoose", value: create(DialogueChooseSchema, { npcEntityId, dialogueId, optionId }) } as const;
+  return assetCommandSpec(`dialogue-choose:${dialogueId}`, AssetOperation.DIALOGUE_CHOOSE, [], body, []);
 }

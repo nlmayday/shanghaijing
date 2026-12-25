@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { AssetOperation } from "../../gen/shj/v1/asset_types_pb";
-import { movePin, nextPins, questAbandonSpec, questAcceptSpec, questPinSetSpec, questSubmitSpec } from "./quest-commands";
+import { dialogueChooseSpec, movePin, nextPins, questAbandonSpec, questAcceptSpec, questPinSetSpec, questSubmitSpec } from "./quest-commands";
 
 const ctx = { requestId: "r-1", configHash: "cfg-1", clientBuild: "test" };
 
@@ -73,5 +73,16 @@ describe("置顶上移下移（P2-C22）", () => {
     expect(movePin(["a", "b"], "a", -1)).toEqual(["a", "b"]);
     expect(movePin(["a", "b"], "b", 1)).toEqual(["a", "b"]);
     expect(movePin(["a"], "x", 1)).toEqual(["a"]);
+  });
+});
+
+describe("对白选择命令（P2-S07f）", () => {
+  it("NPC 实体、对白 ID、选项 ID，操作 DIALOGUE_CHOOSE", () => {
+    const p = dialogueChooseSpec(7n, "dlg_mq101_c01", "mq101_nod").build(ctx);
+    if (p.case !== "assetCommand") throw new Error("not an asset command");
+    const c = p.value as unknown as { operation: AssetOperation; body: { case?: string; value?: Record<string, unknown> } };
+    expect(c.operation).toBe(AssetOperation.DIALOGUE_CHOOSE);
+    expect(c.body.case).toBe("dialogueChoose");
+    expect(c.body.value).toMatchObject({ npcEntityId: 7n, dialogueId: "dlg_mq101_c01", optionId: "mq101_nod" });
   });
 });
