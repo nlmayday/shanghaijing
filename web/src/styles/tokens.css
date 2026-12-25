@@ -506,7 +506,8 @@
   --c-glass-light: rgb(8 26 25 / 90%);
 }
 
-/* 红色弱、绿色弱：绿换天蓝，红换橙，警示换黄，敌对换紫红（Okabe–Ito 色盲友好配色在深底上提亮）。 */
+/* 红色弱、绿色弱：绿换天蓝，红换橙，警示换黄，敌对换紫红（Okabe–Ito 色盲友好配色在深底上提亮）。
+ * 队友用蓝绿，不用天蓝：自己是浅蓝，两者挨着时要分得开（总指挥 2026-12-25）。 */
 :root[data-cvd="protan"],
 :root[data-cvd="protan"] [data-viewport],
 :root[data-cvd="deutan"],
@@ -514,7 +515,7 @@
   --c-success: #56b4e9;
   --c-danger: #f59a3c;
   --c-warn: #f0e442;
-  --rel-party: #56b4e9;
+  --rel-party: #2fc6a0;
   --rel-guild: #a58cf0;
   --rel-red: #f59a3c;
   --rel-enemy: #e07bb8;

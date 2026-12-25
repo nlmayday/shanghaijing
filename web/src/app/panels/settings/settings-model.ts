@@ -88,14 +88,14 @@ export const SETTING_DEFS: readonly SettingDef[] = [
   ...LOOT_CATEGORIES.map((c): SettingDef => ({ id: `auto_pick_${c}`, category: "controls", scope: "account", kind: "toggle", defaultValue: bool(`auto_pick_${c}`) })),
   { id: "auto_pick_min_quality", category: "controls", scope: "account", kind: "choice", options: QUALITY_ORDER, defaultValue: str("auto_pick_min_quality") },
   { id: "camera_preset", category: "camera", scope: "device", kind: "choice", options: Object.keys(CAMERA_PRESETS), defaultValue: str("camera_preset"), trial: true, optionMeters: cameraMeters },
-  // 可访问性（UI-SET-003；04_ux/02 §10）：字号三档、高对比、三套色觉方案；闪光、镜头抖动、动态模糊可降低。
+  // 可访问性（UI-SET-003；04_ux/02 §10）：字号三档、高对比、三套色觉方案；闪光、镜头抖动可降低。
+  // 动态模糊：渲染还没有这个效果，先不放出来，等渲染有了再加（总指挥 2026-12-25）。
   // 选项表与 app/device-prefs.ts 的 PREF_OPTIONS 一致（首屏用那份，不导入本清单）。危险判定范围不受任何一项影响。
   { id: "font_scale", category: "access", scope: "device", kind: "choice", options: PREF_OPTIONS.font_scale, defaultValue: str("font_scale") },
   { id: "contrast", category: "access", scope: "device", kind: "choice", options: PREF_OPTIONS.contrast, defaultValue: str("contrast") },
   { id: "color_vision", category: "access", scope: "device", kind: "choice", options: PREF_OPTIONS.color_vision, defaultValue: str("color_vision") },
   { id: "flash", category: "access", scope: "device", kind: "range", min: 0, max: 100, step: 10, defaultValue: num("flash") },
   { id: "camera_shake", category: "access", scope: "device", kind: "toggle", defaultValue: bool("camera_shake") },
-  { id: "motion_blur", category: "access", scope: "device", kind: "toggle", defaultValue: bool("motion_blur") },
 ];
 
 export function settingDef(id: string): SettingDef {

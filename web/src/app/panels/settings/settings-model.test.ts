@@ -111,9 +111,11 @@ describe("自动拾取规则（P2-C13；02_requirements/15 §6.4、§12.1）", (
 });
 
 describe("可访问性（UI-SET-003；04_ux/02 §10）", () => {
-  it("可访问性页：字号三档、高对比、三套色觉方案，闪光、镜头抖动、动态模糊也在这一页；都是仅本设备", () => {
+  it("可访问性页：字号三档、高对比、三套色觉方案，闪光、镜头抖动也在这一页；都是仅本设备", () => {
     const ids = SETTING_DEFS.filter((d) => d.category === "access").map((d) => d.id);
-    expect(ids).toEqual(["font_scale", "contrast", "color_vision", "flash", "camera_shake", "motion_blur"]);
+    expect(ids).toEqual(["font_scale", "contrast", "color_vision", "flash", "camera_shake"]);
+    // 动态模糊：渲染还没有这个效果，先不放出来（总指挥 2026-12-25）。
+    expect(SETTING_DEFS.some((d) => d.id === "motion_blur")).toBe(false);
     for (const id of ids) expect(settingDef(id).scope, id).toBe("device");
     const opts = (id: string) => { const d = settingDef(id); return d.kind === "choice" ? d.options : []; };
     expect(opts("font_scale")).toEqual(["100", "115", "130"]);

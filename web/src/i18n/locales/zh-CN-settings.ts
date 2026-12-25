@@ -42,7 +42,6 @@ export const zhCNSettings = {
   "loc.ui.settings.item.confirm_hostile": "敌对模式首次攻击确认",
   "loc.ui.settings.item.confirm_heavy_red": "进入重度红名确认",
   "loc.ui.settings.item.camera_shake": "镜头抖动",
-  "loc.ui.settings.item.motion_blur": "动态模糊",
   "loc.ui.settings.item.flash": "闪光强度",
   "loc.ui.settings.item.font_scale": "字号",
   "loc.ui.settings.item.contrast": "对比度",

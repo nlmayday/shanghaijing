@@ -28,7 +28,6 @@
     "contrast": "standard",
     "color_vision": "off",
     "camera_shake": true,
-    "motion_blur": false,
     "flash": 100
   }
 }
