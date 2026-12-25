@@ -12,6 +12,7 @@ import {
   type HudRank,
   type HudSelf,
   type HudStatus,
+  type HudBoss,
   type HudTarget,
   type HudTargetKind,
   type HudView,
@@ -186,7 +187,24 @@ function rankOf(e: WorldEntity): HudRank | null {
   return e.kind === EntityKind.MONSTER ? (RANKS[e.rank] ?? null) : null;
 }
 
-function targetOf(e: WorldEntity, self: Metres): HudTarget | null {
+const BOSS_RANKS: ReadonlySet<MonsterRank> = new Set([MonsterRank.CAVE_BOSS, MonsterRank.REGION_BOSS, MonsterRank.TEAM_BOSS]);
+
+/** 首领条数据：阶段取 BossPhaseChanged（没收到过为空），贡献只取本人对这只首领的。 */
+function bossOf(e: WorldEntity, state: WorldState): { boss?: HudBoss } {
+  if (e.kind !== EntityKind.MONSTER || !BOSS_RANKS.has(e.rank)) return {};
+  const phase = state.bossPhases.get(e.id);
+  const c = state.contribution;
+  return {
+    boss: {
+      phaseIndex: phase?.phaseIndex ?? null,
+      phaseCount: phase?.phaseCount ?? null,
+      castingSkillId: e.casting?.skillId ?? null,
+      contribution: c !== null && c.monsterEntityId === e.id ? { bps: c.contributionBps, thresholdBps: c.thresholdBps, eligible: c.eligible } : null,
+    },
+  };
+}
+
+function targetOf(e: WorldEntity, self: Metres, state: WorldState): HudTarget | null {
   const kind = kindOf(e.kind);
   if (kind === null || e.lifeState !== LifeState.ALIVE) return null;
   return {
@@ -204,6 +222,7 @@ function targetOf(e: WorldEntity, self: Metres): HudTarget | null {
     rank: rankOf(e),
     affixNameKey: e.affixNameKey,
     returning: e.returning,
+    ...bossOf(e, state),
   };
 }
 
@@ -254,7 +273,7 @@ export function readHudView(state: WorldState, selected: bigint | null, self: Me
   return {
     phase: "ready",
     self: me,
-    target: picked ? targetOf(picked, self) : null,
+    target: picked ? targetOf(picked, self, state) : null,
     net,
     selfPos,
     selfFacingMdeg,

@@ -8,7 +8,7 @@ import type { HudChatFeed, HudChatMessage } from "./chat-types";
 import { useChatSize } from "./useChatSize";
 import { CycleIcon } from "./hud-icons";
 import { Slot } from "./HudSlot";
-import { HUD_ICONS } from "./hud-model";
+import { HUD_ICONS, targetDisplayName } from "./hud-model";
 import { PanelCorners } from "../../../ui/PanelCorners";
 import { HUD_ART, HudArt } from "./HudArt";
 import type { HudIconRenderer, HudMapMark, HudMapShape, HudRecall, HudView } from "./hud-types";
@@ -34,6 +34,7 @@ import { SelfFrame } from "./SelfFrame";
 import { StatusIcons } from "./StatusIcons";
 import { SystemButtons, type SystemHandlers } from "./SystemButtons";
 import { TargetFrame } from "./TargetFrame";
+import { BossBar } from "./BossBar";
 import { useHudTelemetry } from "./use-hud-telemetry";
 import { useHudView } from "./use-hud-view";
 import "./hud.css";
@@ -145,6 +146,9 @@ function LeftColumn({ view, shows, icon, questTracker, onCycleTarget }: { readon
       </Gate>
       <Gate on={shows("target") && view.target !== null} id="target">
         <TargetFrame target={view.target} icon={icon} />
+      </Gate>
+      <Gate on={shows("target") && view.target?.boss !== undefined} id="boss-bar">
+        {view.target?.boss !== undefined ? <BossBar name={targetDisplayName(view.target)} hp={view.target.hp} hpMax={view.target.hpMax} boss={view.target.boss} /> : null}
       </Gate>
       <Gate on={shows("target-cycle")} id="target-cycle">
         <ReasonButton round label={th("loc.ui.hud.target.cycle")} icon={<CycleIcon />} onPress={onCycleTarget} {...(reason !== undefined ? { disabledReason: reason } : {})} />

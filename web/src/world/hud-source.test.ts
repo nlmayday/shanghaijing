@@ -1,10 +1,10 @@
 import { create } from "@bufbuild/protobuf";
 import { describe, expect, it } from "vitest";
 import { EntityKind } from "../gen/shj/v1/common_types_pb";
-import { EffectStateSchema, LifeState } from "../gen/shj/v1/world_combat_pb";
+import { CastStartedSchema, EffectStateSchema, LifeState } from "../gen/shj/v1/world_combat_pb";
 import { EntityAppearanceSchema, EntityFlag, MonsterRank, MoveState, SelfStateSchema, SnapshotReason, type EntityAppearance } from "../gen/shj/v1/world_pb";
 import { createWorldStore } from "../state/world";
-import { snapshotEnvelope, TEST_PARAMS } from "../state/world/testing/fixtures";
+import { appearance, snapshotEnvelope, TEST_PARAMS } from "../state/world/testing/fixtures";
 import { ErrorCode } from "../gen/shj/v1/errors_pb";
 import type { ConnectionStatus } from "../net/connection";
 import { IDLE_LINK, type NetLevel } from "../app/panels/hud/hud-types";
@@ -545,5 +545,33 @@ describe("readHudView：战斗状态", () => {
   });
   it("不在战斗中：没有 combat", () => {
     expect(readHudView(world([]), null, AT, "ok", extras(4_200)).self?.combat).toBeUndefined();
+  });
+});
+
+// P2-C15 首领条（A11）：目标是首领时给阶段（收到过 BossPhaseChanged 才有）、正在施放的技能、本人对它的贡献与资格。
+describe("readHudView：首领目标", () => {
+  const extras = { link: { state: "ok" }, respawn: { phase: "idle" }, serverUnixMs: 0 } as unknown as Parameters<typeof readHudView>[4];
+  const bossState = () => {
+    const a = create(EntityAppearanceSchema, { ...appearance(77n, 6000, 6000), rank: MonsterRank.REGION_BOSS, casting: create(CastStartedSchema, { casterEntityId: 77n, skillId: "fox_king_slam" }) });
+    return world([a]);
+  };
+
+  it("首领：没收到阶段时阶段为空；收到后给第几阶段与总数；给正在施放的技能", () => {
+    const base = bossState();
+    expect(readHudView(base, 77n, AT, "ok", extras).target?.boss).toEqual({ phaseIndex: null, phaseCount: null, castingSkillId: "fox_king_slam", contribution: null });
+    const phased = { ...base, bossPhases: new Map([[77n, { phaseIndex: 2, phaseId: "boss_phase.2", phaseCount: 3, hpThresholdBps: 7000 }]]) };
+    expect(readHudView(phased, 77n, AT, "ok", extras).target?.boss).toMatchObject({ phaseIndex: 2, phaseCount: 3 });
+  });
+
+  it("贡献：只给当前目标这只首领的；别的怪的贡献不显示在这里", () => {
+    const base = bossState();
+    const mine = { ...base, contribution: { monsterEntityId: 77n, eligible: false, contributionBps: 120, thresholdBps: 300 } };
+    expect(readHudView(mine, 77n, AT, "ok", extras).target?.boss?.contribution).toEqual({ bps: 120, thresholdBps: 300, eligible: false });
+    const other = { ...base, contribution: { monsterEntityId: 99n, eligible: true, contributionBps: 500, thresholdBps: 300 } };
+    expect(readHudView(other, 77n, AT, "ok", extras).target?.boss?.contribution).toBeNull();
+  });
+
+  it("不是首领：没有 boss", () => {
+    expect(readHudView(world([appearance(78n, 6000, 6000)]), 78n, AT, "ok", extras).target?.boss).toBeUndefined();
   });
 });

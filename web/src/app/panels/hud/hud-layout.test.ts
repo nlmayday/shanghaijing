@@ -50,7 +50,7 @@ const intersects = (a: PlacedRect, b: { left: number; top: number; right: number
 const BACKDROPS = HUD_LAYOUT.filter((r) => r.backdrop === true).map((r) => r.id);
 
 describe("布局规格", () => {
-  it("包含 PC 布局的全部区块；网络横幅、回城读条、拾取列表、取消区、交互按钮是临时元素；技能底座与系统按钮面板是底框", () => {
+  it("包含 PC 布局的全部区块；网络横幅、回城读条、拾取列表、取消区、交互按钮、首领条是临时元素；技能底座与系统按钮面板是底框", () => {
     expect(HUD_LAYOUT.map((r) => r.id).sort()).toEqual(
       [
         "self",
@@ -73,6 +73,7 @@ describe("布局规格", () => {
         "system-panel",
         ...SYSTEM,
         "net-banner",
+        "boss-bar",
         "recall-bar",
         "pickup-toasts",
         "interact",
@@ -80,7 +81,7 @@ describe("布局规格", () => {
         "skill-cancel",
       ].sort(),
     );
-    expect(HUD_LAYOUT.filter((r) => r.transient === true).map((r) => r.id).sort()).toEqual(["interact", "loot-list", "net-banner", "pickup-toasts", "recall-bar", "skill-cancel"]);
+    expect(HUD_LAYOUT.filter((r) => r.transient === true).map((r) => r.id).sort()).toEqual(["boss-bar", "interact", "loot-list", "net-banner", "pickup-toasts", "recall-bar", "skill-cancel"]);
     expect([...BACKDROPS].sort()).toEqual(["self", "skill-dock", "system-panel"]);
   });
 

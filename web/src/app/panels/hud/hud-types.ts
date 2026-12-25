@@ -69,6 +69,16 @@ export type HudTargetKind = "monster" | "player" | "dummy";
 /** 目标框显示的怪物层级（DEC-2026-124③）；三种普通（近战、远程、重甲）都显示为普通。 */
 export type HudRank = "normal" | "rare" | "elite" | "cave_boss" | "region_boss" | "team_boss";
 
+export interface HudBoss {
+  /** 当前阶段（从 1 开始）与阶段总数；还没收到过阶段信息时为 null。 */
+  readonly phaseIndex: number | null;
+  readonly phaseCount: number | null;
+  /** 正在施放的技能；没在施放为 null。 */
+  readonly castingSkillId: string | null;
+  /** 本人对这只首领的贡献（万分比）与门槛、是否达标；没参战为 null。 */
+  readonly contribution: { readonly bps: number; readonly thresholdBps: number; readonly eligible: boolean } | null;
+}
+
 export interface HudTarget {
   readonly id: string;
   readonly kind: HudTargetKind;
@@ -91,6 +101,8 @@ export interface HudTarget {
   readonly affixNameKey?: string;
   /** 怪物脱战回位中（服务端状态位）：回位期间免伤。 */
   readonly returning: boolean;
+  /** 首领（洞府、区域、团队首领）才有：首领条要的阶段、施放与本人贡献（P2-C15）。 */
+  readonly boss?: HudBoss;
 }
 
 export interface HudDot {

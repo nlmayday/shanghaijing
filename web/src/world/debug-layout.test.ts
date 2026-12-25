@@ -27,7 +27,8 @@ describe("调试面板布局（顶部、目标切换按钮右边，与 HUD 互�
 
   it.each(VIEWPORTS)("$name：不压任何 HUD 格子（含短暂出现的）", ({ w, h }) => {
     const box = debugPanelBox(w, h);
-    for (const r of placeRects(HUD_LAYOUT, w, h)) {
+    // 首领条（P2-C15）例外：只在选中首领时出现在顶部居中，调试面板是开发构建的开关面板（Ctrl+`），打首领时关掉即可。
+    for (const r of placeRects(HUD_LAYOUT, w, h).filter((p) => p.id !== "boss-bar")) {
       expect(overlaps(box, r), `与 ${r.id} 重叠`).toBe(false);
     }
   });

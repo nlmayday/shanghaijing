@@ -1,0 +1,72 @@
+// P2-C15 首领条（UI-HUD-005 首领部分；02_requirements/10§5：阶段演出不超过 1 秒、不全屏白闪）。
+// 妖王战时上方居中的宽血条：名字、生命、第几阶段、正在施放的技能、本人贡献对门槛与是否达标。
+// 全部取服务端：阶段来自 BossPhaseChanged，贡献来自 ContributionHint，客户端不自己算贡献或判定资格。
+import { useEffect, useRef, useState, type ReactElement } from "react";
+import { hasCopy, lookupCopy } from "../../../i18n";
+import { th } from "../../../i18n/hud";
+import { HudBar } from "./HudBar";
+import type { HudBoss } from "./hud-types";
+
+/** 阶段切换提示的时长（毫秒，表现参数，10§5 要求不超过 1 秒）。 */
+export const PHASE_CUE_MS = 800;
+
+/** 万分比 → 一位小数百分比，向下取：差一点没到门槛时不会显示成门槛值。 */
+const percent = (bps: number): string => (Math.floor(bps / 10) / 10).toFixed(1);
+
+function usePhaseCue(phaseIndex: number | null): boolean {
+  const [shift, setShift] = useState(false);
+  const last = useRef(phaseIndex);
+  useEffect(() => {
+    if (phaseIndex === null || last.current === null || phaseIndex === last.current) {
+      last.current = phaseIndex;
+      return undefined;
+    }
+    last.current = phaseIndex;
+    setShift(true);
+    const id = window.setTimeout(() => setShift(false), PHASE_CUE_MS);
+    return () => window.clearTimeout(id);
+  }, [phaseIndex]);
+  return shift;
+}
+
+function Contribution({ c }: { readonly c: NonNullable<HudBoss["contribution"]> }): ReactElement {
+  return (
+    <span className="hud-boss__contribution" data-testid="hud-boss-contribution" data-eligible={c.eligible ? "true" : "false"}>
+      <span>{th("loc.ui.hud.boss.contribution", { share: percent(c.bps), threshold: percent(c.thresholdBps) })}</span>
+      <span className="hud-boss__eligible">{th(c.eligible ? "loc.ui.hud.boss.eligible" : "loc.ui.hud.boss.not_eligible")}</span>
+    </span>
+  );
+}
+
+export interface BossBarProps {
+  readonly name: string;
+  readonly hp: number;
+  readonly hpMax: number;
+  readonly boss: HudBoss;
+}
+
+export function BossBar({ name, hp, hpMax, boss }: BossBarProps): ReactElement {
+  const shift = usePhaseCue(boss.phaseIndex);
+  const castKey = boss.castingSkillId === null ? "" : `loc.skill.${boss.castingSkillId}.name`;
+  return (
+    <div className="hud-boss" data-testid="hud-boss" data-shift={shift ? "true" : "false"} aria-label={th("loc.ui.hud.boss.label")}>
+      <div className="hud-boss__head">
+        <span className="hud-boss__name">{name}</span>
+        {boss.phaseIndex !== null && boss.phaseCount !== null ? (
+          <span className="hud-boss__phase" data-testid="hud-boss-phase">
+            {th("loc.ui.hud.boss.phase", { index: boss.phaseIndex, count: boss.phaseCount })}
+          </span>
+        ) : null}
+      </div>
+      <HudBar kind="hp" label={th("loc.ui.hud.target.hp")} value={hp} max={hpMax} />
+      <div className="hud-boss__foot">
+        {castKey !== "" && hasCopy(castKey) ? (
+          <span className="hud-boss__cast" data-testid="hud-boss-cast">
+            {th("loc.ui.hud.boss.casting", { skill: lookupCopy(castKey) })}
+          </span>
+        ) : null}
+        {boss.contribution !== null ? <Contribution c={boss.contribution} /> : null}
+      </div>
+    </div>
+  );
+}

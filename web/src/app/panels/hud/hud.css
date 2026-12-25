@@ -1152,3 +1152,65 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+
+/* P2-C15 首领条：上方居中的宽血条，暗底金边；阶段切换时边框短暂提亮（不全屏白闪，10§5）。 */
+.hud-boss {
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+  width: 100%;
+  height: 100%;
+  padding: var(--sp-1) var(--sp-3);
+  border: var(--border-hairline) solid var(--c-gold-line);
+  border-radius: var(--r-md);
+  background: var(--c-scrim);
+  box-shadow: var(--sh-hud);
+  transition: border-color var(--dur-fast) var(--ease-out), box-shadow var(--dur-fast) var(--ease-out);
+}
+
+.hud-boss[data-shift="true"] {
+  border-color: var(--c-danger);
+  box-shadow: var(--sh-hud), 0 0 calc(10 * var(--u)) var(--c-danger);
+}
+
+.hud-boss__head,
+.hud-boss__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  font-size: var(--fs-body);
+  white-space: nowrap;
+}
+
+.hud-boss__name {
+  color: var(--c-gold-bright);
+  font-size: var(--fs-title);
+}
+
+.hud-boss__phase,
+.hud-boss__cast {
+  color: var(--c-text);
+}
+
+.hud-boss__contribution {
+  display: inline-flex;
+  gap: var(--sp-1);
+  margin-left: auto;
+  color: var(--c-text);
+}
+
+.hud-boss__eligible {
+  color: var(--c-danger);
+}
+
+.hud-boss__contribution[data-eligible="true"] .hud-boss__eligible {
+  color: var(--risk-safe);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hud-boss {
+    transition: none;
+  }
+}

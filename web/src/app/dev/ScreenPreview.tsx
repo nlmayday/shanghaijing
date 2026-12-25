@@ -277,6 +277,23 @@ const P1_BAR: HudSkillBar = {
 };
 const HUD_VIEW: HudView = { ...SAMPLE_READY_VIEW, skillBar: P1_BAR };
 
+/** boss=1：目标换成区域首领（P2-C15 首领条验收图）：第 2/3 阶段、正在施放、本人贡献未达门槛；boss=eligible 时已达标。 */
+function bossParam(hash: string, view: HudView): HudView {
+  const mode = new URLSearchParams(hash.split("?")[1] ?? "").get("boss");
+  if (mode === null || view.target === null) return view;
+  const eligible = mode === "eligible";
+  return {
+    ...view,
+    target: {
+      ...view.target,
+      rank: "region_boss",
+      hp: 6200,
+      hpMax: 10000,
+      boss: { phaseIndex: 2, phaseCount: 3, castingSkillId: "qmj_a1", contribution: { bps: eligible ? 460 : 180, thresholdBps: 300, eligible } },
+    },
+  };
+}
+
 function Screen({ id }: { readonly id: ScreenId }): ReactElement {
   const store = useMemo(previewStore, []);
   switch (id) {
@@ -308,7 +325,7 @@ function cultivationParam(hash: string, view: HudView): HudView {
 function HudScreen(): ReactElement {
   const tutorial = tutorialParam(window.location.hash);
   const visible = tutorial !== null ? hudWhitelist(tutorial) : undefined;
-  const view = cultivationParam(window.location.hash, visible !== undefined ? newRoleHudView(HUD_VIEW) : HUD_VIEW);
+  const view = bossParam(window.location.hash, cultivationParam(window.location.hash, visible !== undefined ? newRoleHudView(HUD_VIEW) : HUD_VIEW));
   return (
     <div className="preview-world">
       <Hud read={() => view} map={SAMPLE_MAP} renderIcon={(i, label) => <Icon id={i} label={label} />} onCycleTarget={noop} onCast={noop} onAimPreview={noop} onRespawn={noop} onRetryNet={noop} onBackToLogin={noop} telemetry={telemetry} now={() => SAMPLE_RECALL_NOW} questTracker={SAMPLE_TRACKER_PROPS} mapMarks={SAMPLE_MAP_MARKS} recall={recallParam(window.location.hash)} loot={lootParam(window.location.hash)} onRecall={noop} {...(visible !== undefined ? { visibleElements: visible } : {})} />
