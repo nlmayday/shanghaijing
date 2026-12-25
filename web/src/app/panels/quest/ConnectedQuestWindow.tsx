@@ -4,13 +4,15 @@
 import { useState, type ReactElement } from "react";
 import { useAssetSnapshot, type AssetSession } from "../../../state/asset";
 import { buttonStateOf, commandControl } from "../../../state/asset/control";
-import { questAbandonSpec } from "../../../state/asset/quest-commands";
+import { nextPins, questAbandonSpec, questPinSetSpec } from "../../../state/asset/quest-commands";
 import type { QuestLogView } from "./quest-model";
 import { QuestWindow, type QuestWindowProps } from "./QuestWindow";
 
 export interface ConnectedQuestWindowProps {
   readonly session: AssetSession;
   readonly log: QuestLogView;
+  /** 当前手动置顶顺序（P2-C22）；不给不出置顶按钮。 */
+  readonly pins?: readonly string[];
   readonly initial: QuestWindowProps["initial"];
   readonly inline?: boolean;
   readonly onClose: () => void;
@@ -18,7 +20,7 @@ export interface ConnectedQuestWindowProps {
 
 const noop = (): void => undefined;
 
-export function ConnectedQuestWindow({ session, log, initial, inline, onClose }: ConnectedQuestWindowProps): ReactElement {
+export function ConnectedQuestWindow({ session, log, pins, initial, inline, onClose }: ConnectedQuestWindowProps): ReactElement {
   const snapshot = useAssetSnapshot(session);
   const [abandoned, setAbandoned] = useState<string | null>(null);
   const button = abandoned === null ? null : buttonStateOf(commandControl(snapshot, questAbandonSpec(abandoned)));
@@ -27,8 +29,15 @@ export function ConnectedQuestWindow({ session, log, initial, inline, onClose }:
     setAbandoned(questId);
     void session.submit(questAbandonSpec(questId));
   };
+  const pinButton = buttonStateOf(commandControl(snapshot, questPinSetSpec([])));
+  const pin = (questId: string, on: boolean): void => {
+    session.dismiss(questPinSetSpec([]).key);
+    void session.submit(questPinSetSpec(nextPins(pins ?? [], questId, on)));
+  };
+  const pinProps = pins === undefined ? {} : { onPin: pin, pinPending: pinButton.state === "pending" || pinButton.state === "disabled", ...(pinButton.state === "error" ? { pinError: pinButton.errorText } : {}) };
   return (
     <QuestWindow
+      {...pinProps}
       phase="ready"
       log={log}
       submit={{ state: "idle" }}

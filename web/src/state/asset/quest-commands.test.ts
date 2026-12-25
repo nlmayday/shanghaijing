@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { AssetOperation } from "../../gen/shj/v1/asset_types_pb";
-import { questAbandonSpec, questAcceptSpec, questSubmitSpec } from "./quest-commands";
+import { nextPins, questAbandonSpec, questAcceptSpec, questPinSetSpec, questSubmitSpec } from "./quest-commands";
 
 const ctx = { requestId: "r-1", configHash: "cfg-1", clientBuild: "test" };
 
@@ -44,5 +44,24 @@ describe("接取与交付命令（P2-C08）", () => {
 
   it("按钮键按动作和任务区分", () => {
     expect(new Set([questAcceptSpec("a", 1n).key, questSubmitSpec("a", 1n).key, questAcceptSpec("b", 1n).key]).size).toBe(3);
+  });
+});
+
+// P2-C22：手动置顶整份替换（quest_pin_set.quest_ids 按玩家顺序，最多 8，空表清空）。
+describe("任务置顶命令（P2-C22）", () => {
+  it("命令体是完整的置顶顺序，操作 QUEST_PIN_SET", () => {
+    const p = questPinSetSpec(["mq102", "sq1"]).build(ctx);
+    if (p.case !== "assetCommand") throw new Error("not an asset command");
+    const c = p.value as unknown as { operation: AssetOperation; body: { case?: string; value?: { questIds?: string[] } } };
+    expect(c.operation).toBe(AssetOperation.QUEST_PIN_SET);
+    expect(c.body.case).toBe("questPinSet");
+    expect(c.body.value?.questIds).toEqual(["mq102", "sq1"]);
+  });
+
+  it("置顶加在最后，取消置顶去掉它，其余顺序不变；重复置顶不重复", () => {
+    expect(nextPins(["a", "b"], "c", true)).toEqual(["a", "b", "c"]);
+    expect(nextPins(["a", "b", "c"], "b", false)).toEqual(["a", "c"]);
+    expect(nextPins(["a"], "a", true)).toEqual(["a"]);
+    expect(nextPins([], "x", false)).toEqual([]);
   });
 });

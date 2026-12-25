@@ -1,6 +1,6 @@
 // 任务命令（B13）：放弃只带任务 ID；能不能放弃（主线 QUEST_ABANDON_NOT_ALLOWED、任务不在进行中 QUEST_NOT_ACTIVE）由服务端判定，客户端不预判。
 import { create } from "@bufbuild/protobuf";
-import { QuestAbandonSchema, QuestAcceptSchema, QuestSubmitSchema } from "../../gen/shj/v1/asset_commands_pb";
+import { QuestAbandonSchema, QuestAcceptSchema, QuestPinSetSchema, QuestSubmitSchema } from "../../gen/shj/v1/asset_commands_pb";
 import { AssetOperation } from "../../gen/shj/v1/asset_types_pb";
 import { assetCommandSpec, type AssetCommandSpec } from "./command";
 
@@ -19,4 +19,16 @@ export function questAcceptSpec(questId: string, npcEntityId: bigint): AssetComm
 export function questSubmitSpec(questId: string, npcEntityId: bigint): AssetCommandSpec {
   const body = { case: "questSubmit", value: create(QuestSubmitSchema, { questId, npcEntityId }) } as const;
   return assetCommandSpec(`quest-submit:${questId}`, AssetOperation.QUEST_SUBMIT, [], body, []);
+}
+
+/** 手动置顶（P2-C22）：整份替换，按玩家要的顺序；空表清空。上限与非法 ID 由服务端判（QUEST_PIN_INVALID）。 */
+export function questPinSetSpec(questIds: readonly string[]): AssetCommandSpec {
+  const body = { case: "questPinSet", value: create(QuestPinSetSchema, { questIds: [...questIds] }) } as const;
+  return assetCommandSpec("quest-pin", AssetOperation.QUEST_PIN_SET, [], body, []);
+}
+
+/** 置顶加在最后、取消置顶去掉，其余顺序不变。 */
+export function nextPins(current: readonly string[], questId: string, pin: boolean): readonly string[] {
+  const rest = current.filter((id) => id !== questId);
+  return pin ? [...rest, questId] : rest;
 }

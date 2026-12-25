@@ -219,3 +219,40 @@ describe("任务详情：目标提示", () => {
     expect([...detail().querySelectorAll("[data-testid='quest-objective-hint']")].map((h) => h.textContent)).toEqual(["文:loc.x.now"]);
   });
 });
+
+// P2-C22：手动置顶。给了 onPin 才出按钮；置顶的显示“取消置顶”；已有 8 条置顶时未置顶的禁用并写原因；出错显示原因。
+describe("任务详情：手动置顶", () => {
+  const pinnedEight = Array.from({ length: 8 }, (_, i) => quest(`p${i}`, { type: "main", pinned: true }));
+
+  it("没给 onPin 不出置顶按钮", () => {
+    open();
+    pick("main", "m1");
+    expect(within(detail()).queryByRole("button", { name: tq("loc.ui.quest.pin") })).toBeNull();
+  });
+
+  it("点置顶回调 (任务, true)；置顶的点取消回调 (任务, false)", () => {
+    const onPin = vi.fn();
+    open({ onPin, log: { ...LOG, entries: [quest("m1", { type: "main" }), quest("m2", { type: "main", pinned: true })] } });
+    pick("main", "m1");
+    fireEvent.click(within(detail()).getByRole("button", { name: tq("loc.ui.quest.pin") }));
+    expect(onPin).toHaveBeenLastCalledWith("m1", true);
+    pick("main", "m2");
+    fireEvent.click(within(detail()).getByRole("button", { name: tq("loc.ui.quest.unpin") }));
+    expect(onPin).toHaveBeenLastCalledWith("m2", false);
+  });
+
+  it("置顶已满：未置顶的禁用，写明上限", () => {
+    const onPin = vi.fn();
+    open({ onPin, log: { ...LOG, entries: [...pinnedEight, quest("m1", { type: "main" })] } });
+    pick("main", "m1");
+    fireEvent.click(within(detail()).getByRole("button", { name: tq("loc.ui.quest.pin") }));
+    expect(onPin).not.toHaveBeenCalled();
+    expect(detail().textContent).toContain(tq("loc.ui.quest.pin_full", { limit: 8 }));
+  });
+
+  it("置顶出错：显示原因", () => {
+    open({ onPin: vi.fn(), pinError: "置顶失败了" });
+    pick("main", "m1");
+    expect(detail().textContent).toContain("置顶失败了");
+  });
+});

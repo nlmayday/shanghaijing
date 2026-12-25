@@ -42,6 +42,12 @@ export interface QuestWindowProps {
   readonly trackEditable?: boolean;
   /** 最近一次放弃被拒的原因文案。 */
   readonly abandonError?: string;
+  /** 手动置顶（P2-C22）：给了才出置顶按钮；pin 为 true 置顶、false 取消。 */
+  readonly onPin?: (questId: string, pin: boolean) => void;
+  /** 置顶命令进行中。 */
+  readonly pinPending?: boolean;
+  /** 最近一次置顶被拒的原因文案。 */
+  readonly pinError?: string;
   /** 红点已看记录（客户端本地，按角色；世界接线时传 createQuestSeenStore(browserSeenStorage(), 角色 ID)）。不给时只记在本窗口内存里。 */
   readonly seenStore?: QuestSeenStore;
 }
@@ -114,6 +120,7 @@ function QuestBody(props: QuestWindowProps): ReactElement {
               onAbandon={props.onAbandon}
               trackEditable={props.trackEditable ?? true}
               abandonError={props.abandonError}
+              {...(props.onPin === undefined ? {} : { pin: { onPin: props.onPin, full: props.log.entries.filter((e) => e.pinned === true).length >= props.log.trackLimit, pending: props.pinPending ?? false, error: props.pinError ?? "" } })}
             />
           </div>
         </div>

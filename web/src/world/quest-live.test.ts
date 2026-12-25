@@ -1,7 +1,7 @@
 import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import { describe, expect, it } from "vitest";
 import { QuestKind, QuestObjectiveSchema, QuestState, QuestTrackSchema, type QuestTrack } from "../gen/shj/v1/world_progress_pb";
-import { hudTrackerOf, questLiveReader, questLogOf } from "./quest-live";
+import { hudTrackerOf, pinnedIds, questLiveReader, questLogOf } from "./quest-live";
 
 const obj = (id: string, current: number, required: number) => create(QuestObjectiveSchema, { objectiveId: id, descKey: `loc.quest.obj.${id}`, current: BigInt(current), required: BigInt(required), done: current >= required });
 const track = (questId: string, over: MessageInitShape<typeof QuestTrackSchema> = {}): QuestTrack =>
@@ -98,5 +98,14 @@ describe("目标提示 hint_key", () => {
   it("追踪取当前未完成目标的提示；任务可交付时不显示提示", () => {
     expect(hudTrackerOf([track("a", { objectives: [hinted("a1", 1, 1, "loc.x.done"), hinted("a2", 0, 1, "loc.x.now")] })]).entries[0]!.hintKey).toBe("loc.x.now");
     expect(hudTrackerOf([track("c", { state: QuestState.COMPLETABLE, objectives: [hinted("c1", 1, 1, "loc.x.done")] })]).entries[0]!.hintKey).toBe("");
+  });
+});
+
+// P2-C22：手动置顶取服务端的 pinned；当前置顶顺序按 track_order（置顶的排在最前、按玩家顺序）。
+describe("手动置顶", () => {
+  it("任务日志条目带 pinned；置顶列表按 track_order 排", () => {
+    const quests = [track("a", { pinned: true, trackOrder: 2 }), track("b", { trackOrder: 3 }), track("c", { pinned: true, trackOrder: 1 })];
+    expect(questLogOf(quests).entries.map((e) => [e.questId, e.pinned])).toEqual([["a", true], ["b", false], ["c", true]]);
+    expect(pinnedIds(quests)).toEqual(["c", "a"]);
   });
 });

@@ -49,6 +49,8 @@ export interface QuestEntry {
   readonly tracked: boolean;
   /** 服务端同步的红点（04_ux/02 §8：可提交任务）。 */
   readonly redDot: boolean;
+  /** 玩家手动置顶（P2-C22，服务端 pinned）；缺省为否。 */
+  readonly pinned?: boolean;
 }
 
 export interface QuestLogView {

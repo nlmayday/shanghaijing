@@ -127,5 +127,5 @@ function LiveRealmWindow({ assets, initial, onClose }: { readonly assets: WorldA
 /** 任务窗口跟着自己状态刷新：任务列表随世界推送更新。 */
 function LiveQuestWindow({ assets, initial, onClose }: { readonly assets: WorldAssets; readonly initial: ReturnType<AssetWindowsProps["at"]>; readonly onClose: () => void }): ReactElement {
   const live = useSyncExternalStore(assets.subscribeIdentity, assets.questLive);
-  return <ConnectedQuestWindow session={assets.session} log={live.log} initial={initial} onClose={onClose} />;
+  return <ConnectedQuestWindow session={assets.session} log={live.log} pins={live.pins} initial={initial} onClose={onClose} />;
 }

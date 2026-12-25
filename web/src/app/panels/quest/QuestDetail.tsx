@@ -21,6 +21,8 @@ export interface QuestDetailProps {
   readonly trackEditable?: boolean;
   /** 最近一次放弃被拒的原因文案（调用方按服务端结果给出）；没有为空。 */
   readonly abandonError?: string | undefined;
+  /** 手动置顶（P2-C22）；不给不出按钮。full：置顶已达上限（trackLimit）。 */
+  readonly pin?: { readonly onPin: (questId: string, pin: boolean) => void; readonly full: boolean; readonly pending: boolean; readonly error: string };
 }
 
 export function QuestDetail(props: QuestDetailProps): ReactElement {
@@ -114,6 +116,16 @@ function TrackButton(props: QuestDetailProps & { readonly entry: QuestEntry }): 
   return <Button key="track" label={tq("loc.ui.quest.track")} state="idle" variant="secondary" onPress={() => props.onTrack(entry.questId)} />;
 }
 
+function PinButton({ entry, pin, limit }: { readonly entry: QuestEntry; readonly pin: NonNullable<QuestDetailProps["pin"]>; readonly limit: number }): ReactElement {
+  const pinned = entry.pinned === true;
+  const label = tq(pinned ? "loc.ui.quest.unpin" : "loc.ui.quest.pin");
+  const press = (): void => pin.onPin(entry.questId, !pinned);
+  if (pin.pending) return <Button key="pin" label={label} state="pending" variant="secondary" onPress={press} />;
+  if (!pinned && pin.full) return <Button key="pin-full" label={label} state="disabled" variant="secondary" disabledReason={tq("loc.ui.quest.pin_full", { limit })} onPress={press} />;
+  if (pin.error !== "") return <Button key="pin-error" label={label} state="error" errorText={pin.error} variant="secondary" onPress={press} />;
+  return <Button key={pinned ? "unpin" : "pin"} label={label} state="idle" variant="secondary" onPress={press} />;
+}
+
 function Actions(props: QuestDetailProps & { readonly entry: QuestEntry }): ReactElement {
   const { entry } = props;
   const [abandoning, setAbandoning] = useState(false);
@@ -126,6 +138,7 @@ function Actions(props: QuestDetailProps & { readonly entry: QuestEntry }): Reac
   return (
     <div className="quest__actions">
       {props.trackEditable === false ? null : <TrackButton {...props} />}
+      {props.pin === undefined ? null : <PinButton entry={entry} pin={props.pin} limit={props.trackLimit} />}
       {canAbandon(entry) ? <Button key={`abandon-${attempt}`} label={tq("loc.ui.quest.abandon")} state="idle" variant="danger" onPress={() => setAbandoning(true)} /> : null}
       {entry.state === "submittable" ? <Button label={tq("loc.ui.quest.submit")} {...submitButton(props.submit)} onPress={(requestId) => props.onSubmit(entry.questId, requestId)} /> : null}
       {abandoning ? (
