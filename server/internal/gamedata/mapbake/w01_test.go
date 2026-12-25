@@ -8,6 +8,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"testing"
 
@@ -178,12 +179,9 @@ func TestW01RespawnPointNameKey(t *testing.T) {
 	if key == "" {
 		t.Fatal("respawn_qh has no name_key in the bake")
 	}
-	text, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "web", "src", "i18n", "locales", "zh-CN.ts"))
-	if err != nil {
-		t.Fatal(err)
-	}
+	text := clientCopy(t)
 	if !bytes.Contains(text, []byte(`"`+key+`":`)) {
-		t.Errorf("zh-CN.ts has no text for %s", key)
+		t.Errorf("client copy tables have no text for %s", key)
 	}
 }
 
@@ -489,4 +487,26 @@ func (g *walkGrid) distances(x, y int64) []int64 {
 		}
 	}
 	return d
+}
+
+// clientCopy is the client copy table: zh-CN.ts and the per-scene tables
+// split off it (c4e116cb), without the sample page's table.
+func clientCopy(t *testing.T) []byte {
+	t.Helper()
+	files, err := filepath.Glob(filepath.Join("..", "..", "..", "..", "web", "src", "i18n", "locales", "zh-CN*.ts"))
+	if err != nil || len(files) == 0 {
+		t.Fatalf("client copy tables: %v (%d files)", err, len(files))
+	}
+	var all []byte
+	for _, f := range files {
+		if strings.HasSuffix(f, "zh-CN-gallery.ts") {
+			continue
+		}
+		raw, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		all = append(all, raw...)
+	}
+	return all
 }

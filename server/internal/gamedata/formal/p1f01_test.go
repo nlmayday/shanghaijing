@@ -349,10 +349,7 @@ func TestP1F01Icons(t *testing.T) {
 // Name and description keys of the sword skills, statuses, manuals and
 // classes exist in the client copy table.
 func TestP1F01CopyKeys(t *testing.T) {
-	raw, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "web", "src", "i18n", "locales", "zh-CN.ts"))
-	if err != nil {
-		t.Fatal(err)
-	}
+	raw := clientCopy(t)
 	have := map[string]bool{}
 	for _, m := range regexp.MustCompile(`"(loc\.[a-z0-9_.]+)":`).FindAllStringSubmatch(string(raw), -1) {
 		have[m[1]] = true
@@ -380,7 +377,29 @@ func TestP1F01CopyKeys(t *testing.T) {
 	}
 	for _, k := range keys {
 		if k == "" || !have[k] {
-			t.Errorf("copy key %q is not in web/src/i18n/locales/zh-CN.ts", k)
+			t.Errorf("copy key %q is not in the client copy tables (web/src/i18n/locales/zh-CN*.ts)", k)
 		}
 	}
+}
+
+// clientCopy is the client copy table: zh-CN.ts and the per-scene tables
+// split off it (c4e116cb), without the sample page's table.
+func clientCopy(t *testing.T) []byte {
+	t.Helper()
+	files, err := filepath.Glob(filepath.Join("..", "..", "..", "..", "web", "src", "i18n", "locales", "zh-CN*.ts"))
+	if err != nil || len(files) == 0 {
+		t.Fatalf("client copy tables: %v (%d files)", err, len(files))
+	}
+	var all []byte
+	for _, f := range files {
+		if strings.HasSuffix(f, "zh-CN-gallery.ts") {
+			continue
+		}
+		raw, err := os.ReadFile(f)
+		if err != nil {
+			t.Fatal(err)
+		}
+		all = append(all, raw...)
+	}
+	return all
 }
