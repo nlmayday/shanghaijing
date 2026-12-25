@@ -2,7 +2,8 @@
 // block_code 显示，客户端不判距离与状态（菜单是打开那一刻的判定，真正执行时服务端再逐条检查）。
 // 本阶段未开放（NOT_OPEN）的不显示入口；客户端还接不上的服务（市场、炼器等，或开关关着的窗口）显示“即将开放”。
 import { ErrorCode } from "../../../gen/shj/v1/errors_pb";
-import { NpcServiceClosedReason, type NpcServiceMenu, type NpcServiceType } from "../../../gen/shj/v1/world_npc_pb";
+import { NpcServiceClosedReason, NpcServiceType, type NpcServiceMenu } from "../../../gen/shj/v1/world_npc_pb";
+import { QuestState } from "../../../gen/shj/v1/world_progress_pb";
 import { serviceName } from "../../../i18n/npc";
 
 export type NpcRowState = "open" | "blocked" | "soon";
@@ -34,15 +35,22 @@ export interface RowCopy {
 /** 服务端菜单 → 显示行；supported 说明客户端现在能不能打开这类服务。 */
 export function menuRows(menu: NpcServiceMenu, supported: (type: NpcServiceType) => boolean): readonly NpcMenuRow[] {
   return menu.services
-    .filter((s) => s.closedReason !== NpcServiceClosedReason.NOT_OPEN)
+    // 任务类服务不出行：任务在菜单里逐条列出（P2-C08）。
+    .filter((s) => s.closedReason !== NpcServiceClosedReason.NOT_OPEN && s.type !== NpcServiceType.QUEST)
     .map((s) => {
       const state: NpcRowState = !supported(s.type) ? "soon" : s.open ? "open" : "blocked";
       return { serviceId: s.serviceId, type: s.type, nameKey: s.nameKey, state, blockCode: state === "blocked" ? s.blockCode : ErrorCode.UNSPECIFIED };
     });
 }
 
-/** 只有一项可用服务且没有被挡的：跳过菜单直接打开它；否则 null。 */
-export function autoOpenRow(rows: readonly NpcMenuRow[]): NpcMenuRow | null {
+/** 菜单里有可接或可交付的任务（P2-C08）。 */
+export function hasQuestRows(menu: Pick<NpcServiceMenu, "quests">): boolean {
+  return menu.quests.some((q) => q.state === QuestState.AVAILABLE || q.state === QuestState.COMPLETABLE);
+}
+
+/** 只有一项可用服务、没有被挡的、也没有任务可接可交：跳过菜单直接打开它；否则 null。 */
+export function autoOpenRow(rows: readonly NpcMenuRow[], menu?: Pick<NpcServiceMenu, "quests">): NpcMenuRow | null {
+  if (menu !== undefined && hasQuestRows(menu)) return null;
   const open = rows.filter((r) => r.state === "open");
   const blocked = rows.some((r) => r.state === "blocked");
   return open.length === 1 && !blocked ? (open[0] ?? null) : null;

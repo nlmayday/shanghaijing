@@ -1,10 +1,22 @@
 // 任务命令（B13）：放弃只带任务 ID；能不能放弃（主线 QUEST_ABANDON_NOT_ALLOWED、任务不在进行中 QUEST_NOT_ACTIVE）由服务端判定，客户端不预判。
 import { create } from "@bufbuild/protobuf";
-import { QuestAbandonSchema } from "../../gen/shj/v1/asset_commands_pb";
+import { QuestAbandonSchema, QuestAcceptSchema, QuestSubmitSchema } from "../../gen/shj/v1/asset_commands_pb";
 import { AssetOperation } from "../../gen/shj/v1/asset_types_pb";
 import { assetCommandSpec, type AssetCommandSpec } from "./command";
 
 export function questAbandonSpec(questId: string): AssetCommandSpec {
   const body = { case: "questAbandon", value: create(QuestAbandonSchema, { questId }) } as const;
   return assetCommandSpec(`quest-abandon:${questId}`, AssetOperation.QUEST_ABANDON, [], body, []);
+}
+
+/** 在 NPC 处接取（P2-C08）：能不能接（节点门槛、任务栏上限等）由服务端判定，客户端不预判。 */
+export function questAcceptSpec(questId: string, npcEntityId: bigint): AssetCommandSpec {
+  const body = { case: "questAccept", value: create(QuestAcceptSchema, { questId, npcEntityId }) } as const;
+  return assetCommandSpec(`quest-accept:${questId}`, AssetOperation.QUEST_ACCEPT, [], body, []);
+}
+
+/** 在 NPC 处交付（P2-C08）：本阶段没有可选奖励，reward_option_id 留空。 */
+export function questSubmitSpec(questId: string, npcEntityId: bigint): AssetCommandSpec {
+  const body = { case: "questSubmit", value: create(QuestSubmitSchema, { questId, npcEntityId }) } as const;
+  return assetCommandSpec(`quest-submit:${questId}`, AssetOperation.QUEST_SUBMIT, [], body, []);
 }

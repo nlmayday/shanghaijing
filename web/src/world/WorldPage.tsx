@@ -546,6 +546,8 @@ export default function WorldPage(): ReactElement {
               onRetry={npcFlow.retry}
               onClose={npcFlow.close}
               initial={npcMenuAt(npcFlow.phase, sessionRef.current)}
+              assets={assets?.session ?? null}
+              selfNode={feedRef.current?.store.get().self?.realmNode ?? null}
             />
           </Suspense>
         </div>

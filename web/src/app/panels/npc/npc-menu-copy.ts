@@ -23,7 +23,10 @@ const BY_CODE: ReadonlyMap<ErrorCode, BlockName> = new Map([
   [ErrorCode.UNSPECIFIED, "timeout"],
 ]);
 
-const pair = (tag: NpcMenuCopyKey, text: NpcMenuCopyKey): BlockCopy => ({ tag: tn(tag), text: tn(text) });
+/** 挡住原因的键（都不带参数；任务门槛那几个带节点数的键不在这里）。 */
+type BlockKey = Extract<NpcMenuCopyKey, `loc.ui.npc.block.${string}`>;
+
+const pair = (tag: BlockKey, text: BlockKey): BlockCopy => ({ tag: tn(tag), text: tn(text) });
 
 /** 错误码 → 短标签与完整原因；没列到的码用“暂不可用”。 */
 export function blockCopy(code: ErrorCode): BlockCopy {

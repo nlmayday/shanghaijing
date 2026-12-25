@@ -1,0 +1,40 @@
+// NPC 任务对白（P2-C08）：在 NPC 窗口里逐屏显示接取或交付对白，最后一屏给“接受任务 / 交付任务”按钮。
+// 只报意图（onConfirm），命令由调用方发；按钮状态（处理中、错误原因）由调用方按命令表给出。
+import { useState, type ReactElement } from "react";
+import { tn } from "../../../i18n/npc-menu";
+import { Button } from "../../../ui";
+import type { ButtonStateProps } from "../../../state/asset/control";
+import type { NpcQuestAction } from "./npc-quest-model";
+
+export interface NpcQuestTalkProps {
+  /** 已取好文案的各屏（说话人名与正文）。 */
+  readonly lines: readonly { readonly speaker: string; readonly text: string }[];
+  readonly action: NpcQuestAction;
+  readonly button: ButtonStateProps;
+  readonly onConfirm: () => void;
+  readonly onBack: () => void;
+}
+
+export function NpcQuestTalk({ lines, action, button, onConfirm, onBack }: NpcQuestTalkProps): ReactElement {
+  const [index, setIndex] = useState(0);
+  const line = lines[index];
+  const last = index >= lines.length - 1;
+  return (
+    <div className="npc-talk" data-testid="npc-quest-talk">
+      {line === undefined ? null : (
+        <>
+          <p className="npc-talk__speaker">{line.speaker}</p>
+          <p className="npc-talk__text">{line.text}</p>
+        </>
+      )}
+      <div className="npc-talk__actions">
+        <Button label={tn("loc.ui.npc.quest.back")} state="idle" variant="secondary" size="small" onPress={onBack} />
+        {last ? (
+          <Button key="confirm" label={tn(action === "submit" ? "loc.ui.npc.quest.submit" : "loc.ui.npc.quest.accept")} size="small" {...button} onPress={onConfirm} />
+        ) : (
+          <Button key={`next-${index}`} label={tn("loc.ui.npc.quest.next")} state="idle" size="small" onPress={() => setIndex(index + 1)} />
+        )}
+      </div>
+    </div>
+  );
+}

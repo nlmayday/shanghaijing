@@ -20,6 +20,15 @@ export const zhCNNpcMenu = {
   "loc.ui.npc.block.timeout.text": "没有收到回应，请重试。",
   "loc.ui.npc.block.other.tag": "暂不可用",
   "loc.ui.npc.block.other.text": "现在不能办理，稍后再试。",
+  // P2-C08 NPC 处接取与交付任务。
+  "loc.ui.npc.quest.tag.accept": "可接",
+  "loc.ui.npc.quest.tag.submit": "可交付",
+  "loc.ui.npc.quest.locked.tag": "需达到第 {node} 节点",
+  "loc.ui.npc.quest.locked.text": "境界达到第 {node} 节点后才能接取。",
+  "loc.ui.npc.quest.accept": "接受任务",
+  "loc.ui.npc.quest.submit": "交付任务",
+  "loc.ui.npc.quest.next": "继续",
+  "loc.ui.npc.quest.back": "返回",
   "loc.ui.npc.gallery_title": "NPC 服务菜单",
   "loc.ui.npc.sample.name": "青丘驿掌柜",
 } as const;

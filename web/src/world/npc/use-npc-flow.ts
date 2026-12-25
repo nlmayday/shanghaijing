@@ -44,7 +44,7 @@ export function useNpcFlow(gameWindows: GameWindowsState, interaction: () => Npc
   // 只有一项可用服务且没有被挡的：跳过菜单直接打开。
   useEffect(() => {
     if (phase.kind !== "menu") return;
-    const row = autoOpenRow(menuRows(phase.menu, supports));
+    const row = autoOpenRow(menuRows(phase.menu, supports), phase.menu);
     if (row !== null) choose(row, phase.menu);
   }, [phase, supports, choose]);
 
@@ -53,7 +53,7 @@ export function useNpcFlow(gameWindows: GameWindowsState, interaction: () => Npc
     return store.subscribe(() => prune(store.get()));
   }, [store, prune]);
 
-  const autoOpens = phase.kind === "menu" && autoOpenRow(menuRows(phase.menu, supports)) !== null;
+  const autoOpens = phase.kind === "menu" && autoOpenRow(menuRows(phase.menu, supports), phase.menu) !== null;
   const npcId = phase.kind === "idle" ? "" : phase.kind === "menu" ? phase.menu.npcId : (store?.get().entities.get(phase.npcId)?.npcId ?? "");
   return {
     phase,

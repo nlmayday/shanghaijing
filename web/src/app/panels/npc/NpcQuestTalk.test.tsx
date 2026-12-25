@@ -1,0 +1,79 @@
+// @vitest-environment jsdom
+// NPC 任务行与任务对白（P2-C08）：任务列在服务上方；点任务先逐屏看对白，最后一屏是“接受任务 / 交付任务”。
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { tn } from "../../../i18n/npc-menu";
+import type { NpcQuestRowView } from "./npc-quest-view";
+import { NpcMenuWindow, type NpcMenuWindowProps } from "./NpcMenuWindow";
+import { NpcQuestTalk, type NpcQuestTalkProps } from "./NpcQuestTalk";
+
+afterEach(cleanup);
+
+const QUESTS: readonly NpcQuestRowView[] = [
+  { questId: "mq101", label: "初到青丘", action: "submit", tag: "可交付", locked: false, reason: "" },
+  { questId: "mq103", label: "山下来客", action: "accept", tag: "需达到第 2 节点", locked: true, reason: "境界达到第 2 节点后才能接取。" },
+];
+
+const win = (over: Partial<NpcMenuWindowProps> = {}) => {
+  const onQuest = vi.fn();
+  const props: NpcMenuWindowProps = { title: "陆沉舟", greeting: "来了？", bust: null, phase: "ready", rows: [], quests: QUESTS, onQuest, inline: true, initial: { x: 0, y: 0 }, onClose: vi.fn(), onChoose: vi.fn(), ...over };
+  render(<NpcMenuWindow {...props} />);
+  return { onQuest };
+};
+
+describe("NPC 窗口里的任务行", () => {
+  it("任务列在服务上方，行尾写状态；点可用的回调任务 ID，锁住的不回调并写原因", () => {
+    const { onQuest } = win();
+    const items = screen.getAllByRole("menuitem");
+    expect(items.map((i) => i.textContent)).toEqual(["初到青丘可交付", "山下来客需达到第 2 节点"]);
+    fireEvent.click(items[0]!);
+    expect(onQuest).toHaveBeenCalledWith("mq101");
+    fireEvent.click(items[1]!);
+    expect(onQuest).toHaveBeenCalledTimes(1);
+    expect(items[1]!.getAttribute("aria-disabled")).toBe("true");
+  });
+
+  it("没有服务、只有任务的 NPC 也显示任务行", () => {
+    win({ rows: [] });
+    expect(screen.getByTestId("npc-quests")).toBeTruthy();
+  });
+
+  it("给了 talk 时用它替换招呼和菜单", () => {
+    win({ talk: <p>对白中</p> });
+    expect(screen.queryByText("来了？")).toBeNull();
+    expect(screen.queryAllByRole("menuitem")).toHaveLength(0);
+    expect(screen.getByText("对白中")).toBeTruthy();
+  });
+});
+
+const talk = (over: Partial<NpcQuestTalkProps> = {}) => {
+  const onConfirm = vi.fn();
+  const onBack = vi.fn();
+  const props: NpcQuestTalkProps = { lines: [{ speaker: "陆沉舟", text: "第一屏" }, { speaker: "陆沉舟", text: "第二屏" }], action: "submit", button: { state: "idle" }, onConfirm, onBack, ...over };
+  render(<NpcQuestTalk {...props} />);
+  return { onConfirm, onBack };
+};
+
+describe("任务对白", () => {
+  it("逐屏显示，最后一屏才有交付按钮；点了回调", () => {
+    const { onConfirm } = talk();
+    expect(screen.getByText("第一屏")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: tn("loc.ui.npc.quest.submit") })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: tn("loc.ui.npc.quest.next") }));
+    expect(screen.getByText("第二屏")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: tn("loc.ui.npc.quest.submit") }));
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+  });
+
+  it("没有对白直接给按钮；接取用“接受任务”；可以返回菜单", () => {
+    const { onBack } = talk({ lines: [], action: "accept" });
+    expect(screen.getByRole("button", { name: tn("loc.ui.npc.quest.accept") })).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: tn("loc.ui.npc.quest.back") }));
+    expect(onBack).toHaveBeenCalledTimes(1);
+  });
+
+  it("命令出错时按钮显示原因", () => {
+    talk({ lines: [], button: { state: "error", errorText: "任务栏已满" } });
+    expect(screen.getByText("任务栏已满")).toBeTruthy();
+  });
+});

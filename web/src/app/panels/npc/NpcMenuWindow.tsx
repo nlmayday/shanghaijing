@@ -1,11 +1,12 @@
 // NPC 服务菜单窗口（P2-C14）：点 NPC 后列出它的服务。可用的是按钮，被挡的与客户端还接不上的禁用并写原因。
 // 只显示传进来的服务端菜单整理结果（npc-menu-model.ts），不判距离与状态。状态：加载、正常、错误、禁用；没有服务的 NPC 只显示问候（w01 v3）。
 // 左边半身立绘（有图才留位）；全部不可用（禁用）时照常显示招呼语和灰掉的选项，下面一行总原因（总指挥 2026-12-17）。
-import type { ReactElement } from "react";
+import type { ReactElement, ReactNode } from "react";
 import type { ResourceId } from "../../../assets/manifest";
 import { ArtImage, Tooltip, Window, type WindowProps } from "../../../ui";
 import { WINDOW_SIZE } from "../window-layout";
 import type { NpcRowView } from "./npc-menu-model";
+import type { NpcQuestRowView } from "./npc-quest-view";
 import "./npc.css";
 
 const SIZE = WINDOW_SIZE.npc;
@@ -24,6 +25,11 @@ export interface NpcMenuWindowProps {
   readonly errorText?: string;
   readonly onRetry?: () => void;
   readonly onChoose: (serviceId: string) => void;
+  /** 这位 NPC 处可接、可交付的任务（P2-C08），列在服务上方；不给或为空不显示。 */
+  readonly quests?: readonly NpcQuestRowView[];
+  readonly onQuest?: (questId: string) => void;
+  /** 正在进行的任务对白；给了就替换招呼语与菜单。 */
+  readonly talk?: ReactNode;
   readonly initial: WindowProps["initial"];
   readonly inline?: boolean;
   readonly onClose: () => void;
@@ -55,6 +61,39 @@ function OptionRow({ row, onChoose }: { readonly row: NpcRowView; readonly onCho
   );
 }
 
+// 一行一个任务：行尾写状态（可接、可交付、需达到第 N 节点）；锁住的禁用，原因在悬停提示里。
+function QuestRow({ row, onQuest }: { readonly row: NpcQuestRowView; readonly onQuest: (questId: string) => void }): ReactElement {
+  const item = (
+    <button type="button" role="menuitem" className="npc-option npc-option--quest" data-quest-action={row.action} aria-disabled={row.locked ? "true" : undefined} onClick={row.locked ? undefined : () => onQuest(row.questId)}>
+      <span className="npc-option__mark" aria-hidden="true" />
+      <span className="npc-option__label">{row.label}</span>
+      <span className="npc-option__tag">{row.tag}</span>
+    </button>
+  );
+  return (
+    <li className="npc-options__row">
+      {row.locked ? (
+        <Tooltip content={row.reason} block besideClosest=".ui-window">
+          {item}
+        </Tooltip>
+      ) : (
+        item
+      )}
+    </li>
+  );
+}
+
+function QuestList({ quests, onQuest, label }: { readonly quests: readonly NpcQuestRowView[]; readonly onQuest: (questId: string) => void; readonly label: string }): ReactElement | null {
+  if (quests.length === 0) return null;
+  return (
+    <ul className="npc-options npc-options--quests" role="menu" aria-label={label} data-testid="npc-quests">
+      {quests.map((q) => (
+        <QuestRow key={q.questId} row={q} onQuest={onQuest} />
+      ))}
+    </ul>
+  );
+}
+
 export function NpcMenuWindow(props: NpcMenuWindowProps): ReactElement {
   const common = { title: props.title, initial: props.initial, widthU: SIZE.w, minHeightU: MIN_HEIGHT_U, maxHeightU: SIZE.h, inline: props.inline ?? false, onClose: props.onClose } as const;
   const retry = props.onRetry === undefined ? {} : { onRetry: props.onRetry };
@@ -74,7 +113,19 @@ export function NpcMenuWindow(props: NpcMenuWindowProps): ReactElement {
           </div>
         )}
         <div className="npc-dialog__main">
+          {props.talk ?? <MenuBody {...props} allClosed={allClosed} />}
+        </div>
+      </div>
+    </Window>
+  );
+}
+
+function MenuBody(props: NpcMenuWindowProps & { readonly allClosed: boolean }): ReactElement {
+  const { allClosed } = props;
+  return (
+    <>
           <p className="npc-dialog__greet">{props.greeting}</p>
+          <QuestList quests={props.quests ?? []} onQuest={props.onQuest ?? (() => undefined)} label={props.title} />
           {/* 没有服务的 NPC（w01 v3 的任务 NPC）只显示问候，不出空菜单。 */}
           {props.rows.length === 0 ? null : (
             <ul className="npc-options" role="menu" aria-label={props.title}>
@@ -84,8 +135,6 @@ export function NpcMenuWindow(props: NpcMenuWindowProps): ReactElement {
             </ul>
           )}
           {allClosed ? <p className="npc-dialog__note">{disabledReasonOf(props.rows)}</p> : null}
-        </div>
-      </div>
-    </Window>
+    </>
   );
 }

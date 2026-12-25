@@ -3,7 +3,9 @@
 import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import { describe, expect, it } from "vitest";
 import { ErrorCode } from "../../../gen/shj/v1/errors_pb";
+import { QuestState } from "../../../gen/shj/v1/world_progress_pb";
 import { NpcServiceClosedReason, NpcServiceEntrySchema, NpcServiceMenuSchema, NpcServiceType } from "../../../gen/shj/v1/world_npc_pb";
+import { serviceName } from "../../../i18n/npc";
 import { autoOpenRow, menuRows, menuView, rowViews, type NpcMenuRow } from "./npc-menu-model";
 
 const entry = (init: MessageInitShape<typeof NpcServiceEntrySchema>) => create(NpcServiceEntrySchema, init);
@@ -33,9 +35,14 @@ describe("菜单行", () => {
     ]);
   });
 
-  it("客户端还接不上的服务（如任务、或开关关着的商店）显示“即将开放”", () => {
-    const rows = menuRows(menuOf(WH, SHOP, QUEST_OPEN), supportsWarehouseOnly);
-    expect(rows.map((r) => r.state)).toEqual(["open", "soon", "soon"]);
+  it("客户端还接不上的服务（如开关关着的商店）显示“即将开放”", () => {
+    const rows = menuRows(menuOf(WH, SHOP), supportsWarehouseOnly);
+    expect(rows.map((r) => r.state)).toEqual(["open", "soon"]);
+  });
+
+  // P2-C08：任务改在菜单里逐条列出（可接、可交付），“任务”这一项服务不再单独显示。
+  it("任务类服务不出服务行", () => {
+    expect(menuRows(menuOf(WH, QUEST_OPEN), ALL_SUPPORTED).map((r) => r.serviceId)).toEqual(["svc_wh"]);
   });
 });
 
@@ -71,14 +78,24 @@ describe("面板状态", () => {
 
 describe("显示文字", () => {
   it("服务名取文案表（没有就按类型的通用名）；不可用的给短标签与完整原因（被挡按错误码，即将开放固定）", () => {
-    const views = rowViews(menuRows(menuOf(WH, BUYBACK_BLOCKED, QUEST_OPEN), noQuest), {
+    const views = rowViews(menuRows(menuOf(WH, BUYBACK_BLOCKED, SHOP), (t) => t !== NpcServiceType.SHOP), {
       block: (code) => ({ tag: `t${code}`, text: `x${code}` }),
       soon: { tag: "即将开放", text: "这项服务即将开放。" },
     });
     expect(views).toEqual([
       { serviceId: "svc_wh", label: "仓库", state: "open", tag: "", reason: "" },
       { serviceId: "svc_bb", label: "出售与回购", state: "blocked", tag: `t${ErrorCode.WORLD_IN_COMBAT}`, reason: `x${ErrorCode.WORLD_IN_COMBAT}` },
-      { serviceId: "svc_q", label: "任务", state: "soon", tag: "即将开放", reason: "这项服务即将开放。" },
+      { serviceId: "svc_shop", label: serviceName("", NpcServiceType.SHOP), state: "soon", tag: "即将开放", reason: "这项服务即将开放。" },
     ]);
+  });
+});
+
+// P2-C08：有可接或可交付的任务时不跳过菜单（不然看不到任务）。
+describe("有任务时不跳过菜单", () => {
+  it("菜单里有可接或可交付的任务：不直接打开唯一的服务", () => {
+    const withQuest = create(NpcServiceMenuSchema, { npcEntityId: 42n, npcId: "npc_qh_05", services: [WH], quests: [{ questId: "mq1", state: QuestState.AVAILABLE }] });
+    const onlyActive = create(NpcServiceMenuSchema, { npcEntityId: 42n, npcId: "npc_qh_05", services: [WH], quests: [{ questId: "mq1", state: QuestState.ACTIVE }] });
+    expect(autoOpenRow(menuRows(withQuest, ALL_SUPPORTED), withQuest)).toBeNull();
+    expect(autoOpenRow(menuRows(onlyActive, ALL_SUPPORTED), onlyActive)?.serviceId).toBe("svc_wh");
   });
 });
