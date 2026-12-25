@@ -327,6 +327,8 @@ enum ShieldChangeReason {
 }
 
 // 服务端 → 客户端（WorldTickUpdate.events）：护盾总量变化的 tick 广播给宿主及其可见者（P2-S01）。
+// 保留未发（P2-S07g 临时口径，总指挥 2026-12-26，ISS-340）：护盾量现由 ResourceSync.shield_total 与
+// EffectState.shield_remaining 下发。
 message ShieldChanged {
   uint64 entity_id = 1;
   // 变化的护盾效果实例（EffectState.instance_id）。

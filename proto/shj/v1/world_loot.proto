@@ -128,7 +128,8 @@ message PickupRequest {
 // P2-A11 起实际下发：妖王生命降到配置阈值（MONSTER-MONSTER-TEMPLATES-V1 boss_phase.enter_hp_bps，10 §5 的 70%、35%）
 // 及以下的那个 tick 发一次，每个阈值只发一次，治疗回升后再跌破不重发；一次伤害跨过两个阈值时按顺序各发一条。
 // 只有技能带 ai_tags boss_phase.N 的怪物才发。阶段切换不锁血、不停顿，演出由客户端按本事件播放（不超过 1 秒，
-// 10 §5），不影响判定。脱战回位后阶段重置为 1，不发事件（回位见 ENTITY_FLAG_RETURNING）。
+// 10 §5），不影响判定。脱战回位后阶段重置为 1（回位见 ENTITY_FLAG_RETURNING）：若回位前已在阶段 2 及以上，
+// 再发一次 phase_index 1、hp_threshold_bps 0（P2-S07g）。
 message BossPhaseChanged {
   uint64 entity_id = 1;
   // 阶段序号（从 1 起）与阶段 ID（配置原值，即技能 ai_tags 的 boss_phase.N）。
