@@ -21,12 +21,12 @@ type qmjFx struct {
 }
 
 var qmjFxExpect = []qmjFx{
-	{"qmj_a0", "", "fx_qmj_cast_slash", "fx_qmj_hit_light", ""},
+	{"qmj_a0", "fx_telegraph_circle", "fx_qmj_cast_slash", "fx_qmj_hit_light", ""},
 	{"qmj_a1", "fx_telegraph_sector", "fx_qmj_cast_slash", "fx_qmj_hit_light", ""},
-	{"qmj_a2", "", "fx_qmj_cast_dash", "fx_qmj_hit_light", ""},
+	{"qmj_a2", "fx_telegraph_circle", "fx_qmj_cast_dash", "fx_qmj_hit_light", ""},
 	{"qmj_a3", "fx_telegraph_sector", "fx_qmj_cast_slash", "fx_qmj_hit_light", ""},
 	{"qmj_s1", "fx_telegraph_circle", "fx_qmj_s1_cast", "fx_qmj_hit_heavy", ""},
-	{"qmj_s2", "", "fx_qmj_cast_dash", "fx_qmj_hit_heavy", ""},
+	{"qmj_s2", "fx_telegraph_circle", "fx_qmj_cast_dash", "fx_qmj_hit_heavy", ""},
 	{"qmj_q1", "fx_telegraph_circle", "fx_qmj_q1_cast", "fx_qmj_hit_light", ""},
 	{"qmj_q2", "fx_telegraph_circle", "fx_qmj_q2_cast", "fx_qmj_q2_tick", "fx_qmj_q2_zone"},
 }
@@ -37,7 +37,6 @@ var qmjFxExpect = []qmjFx{
 // the target, ISS-160); the others go without. The old VFX_… spelling is gone.
 func TestP1F03TelegraphMatchesShape(t *testing.T) {
 	rows := qmjRows(t)
-	min := telegraphMinWindup(t)
 	drawn := map[string]string{"CIRCLE": "fx_telegraph_circle", "SINGLE": "fx_telegraph_circle", "SECTOR": "fx_telegraph_sector"}
 	for _, w := range qmjFxExpect {
 		r := rows[w.id]
@@ -48,12 +47,12 @@ func TestP1F03TelegraphMatchesShape(t *testing.T) {
 		if got != w.telegraph {
 			t.Errorf("%s: telegraph_asset %q, want %q", w.id, got, w.telegraph)
 		}
-		needs := ival(t, r["windup_ms"]) >= min || str(r["hit_timing"]) == "PER_TICK"
+		needs := ival(t, r["windup_ms"]) > 0 || str(r["hit_timing"]) == "PER_TICK"
 		if needs && got == "" {
 			t.Errorf("%s: heavy or area skill has no telegraph_asset", w.id)
 		}
 		if !needs && got != "" {
-			t.Errorf("%s: short single-target skill should have no telegraph_asset, has %q", w.id, got)
+			t.Errorf("%s: short skill with no windup should have no telegraph_asset, has %q", w.id, got)
 		}
 		if got != "" && got != drawn[str(r["shape"])] {
 			t.Errorf("%s: shape %s is drawn by %q, config says %q", w.id, str(r["shape"]), drawn[str(r["shape"])], got)
@@ -74,7 +73,7 @@ func telegraphMinWindup(t *testing.T) int64 {
 	return ival(t, p.Value)
 }
 
-// The threshold takes in a1, a3, s1, q1, q2 and leaves out a0, a2, s2.
+// Controller ruling 2026-12-25: any windup > 0 needs a warning, so the short ones (a0, a2, s2) are below the old threshold yet still have one.
 func TestP1F03TelegraphThresholdSeparatesSkills(t *testing.T) {
 	rows := qmjRows(t)
 	min := telegraphMinWindup(t)
@@ -84,8 +83,8 @@ func TestP1F03TelegraphThresholdSeparatesSkills(t *testing.T) {
 		}
 	}
 	for _, id := range []string{"qmj_a0", "qmj_a2", "qmj_s2"} {
-		if w := ival(t, rows[id]["windup_ms"]); w >= min {
-			t.Errorf("%s: windup %d reaches threshold %d", id, w, min)
+		if w := ival(t, rows[id]["windup_ms"]); w >= min || w <= 0 {
+			t.Errorf("%s: windup %d should be in (0, %d)", id, w, min)
 		}
 	}
 }

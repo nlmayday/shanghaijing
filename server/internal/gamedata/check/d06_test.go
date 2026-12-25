@@ -35,8 +35,6 @@ func TestSkillTelegraphMatchesGeometry(t *testing.T) {
 		// ISS-160: a single-target warning is the marker ring under the target,
 		// drawn at a fixed client radius, so it needs no radius field.
 		"single marker ring": telegraphFixture(t, "SINGLE", nil, nil, nil, nil, "fx_telegraph_circle"),
-		"no cue":             telegraphFixture(t, "SINGLE", nil, nil, nil, nil, nil),
-		"no cue2":            telegraphFixture(t, "CIRCLE", m(2.5), nil, nil, nil, nil),
 	} {
 		t.Run(name, func(t *testing.T) { mustPass(t, f.run(ExtraSkillTelegraph)) })
 	}
@@ -66,21 +64,20 @@ func TestSkillTelegraphRejected(t *testing.T) {
 	}
 }
 
-// DEC-2026-145: a skill whose windup reaches the threshold (read from the
-// skill parameter set, not the code) or that leaves a lasting area must name
-// a warning; a short single-target skill may go without.
+// DEC-2026-145, replaced 2026-12-25: any windup > 0 needs a warning (the old
+// threshold telegraph.windup_min_ms gates nothing; heavy tags and NONE-shape
+// player skills: skill_telegraph_split_test.go).
 func windupFixture(t *testing.T, thresholdMs, windupMs int64, hitTiming string, asset any) *fixture {
 	f := telegraphFixture(t, "CIRCLE", 2.5, nil, nil, nil, asset)
 	f.paramSet("skill", "SKILL-SKILLS-V1", map[string]any{
 		"telegraph.windup_min_ms": p("_ms", thresholdMs),
 	})
 	r := f.row("skill/skills", 0)
-	r["windup_ms"], r["hit_timing"] = windupMs, hitTiming
+	r["windup_ms"], r["hit_timing"], r["tags"] = windupMs, hitTiming, []any{}
 	return f
 }
 
 func TestSkillTelegraphOptionalWhenShort(t *testing.T) {
-	mustPass(t, windupFixture(t, 250, 200, "ON_COMMIT", nil).run(ExtraSkillTelegraph))
 	mustPass(t, windupFixture(t, 250, 0, "ON_COMMIT", nil).run(ExtraSkillTelegraph))
 	mustPass(t, windupFixture(t, 250, 650, "ON_COMMIT", "fx_telegraph_circle").run(ExtraSkillTelegraph))
 }
@@ -90,7 +87,6 @@ func TestSkillTelegraphRequiredWhenHeavyOrArea(t *testing.T) {
 		"windup at threshold":    windupFixture(t, 250, 250, "ON_COMMIT", nil),
 		"windup above threshold": windupFixture(t, 250, 650, "ON_COMMIT", nil),
 		"threshold from config":  windupFixture(t, 100, 150, "ON_COMMIT", nil),
-		"lasting area":           windupFixture(t, 250, 0, "PER_TICK", nil),
 	}
 	for name, f := range cases {
 		t.Run(name, func(t *testing.T) {

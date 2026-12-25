@@ -16,11 +16,15 @@ func CastStarted(e *entity.Entity, at num.Millis, self bool) *pb.CastStarted {
 		return nil
 	}
 	k := c.Contract
+	warning := c.Warning
+	if warning == nil {
+		warning = c.Marker // drawn only, never judged
+	}
 	msg := &pb.CastStarted{
 		RootEventId: c.Root, CasterEntityId: uint64(e.ID), SkillId: string(c.Skill), TargetEntityId: uint64(c.Target),
 		WindupMs: uint32(k.Windup), CommitAtMs: uint32(k.CommitAt), RecoveryMs: uint32(k.Recovery),
 		WindupRemainingMs: uint32(max(c.State.StartedAt+k.Windup-at, 0)), Interruptible: c.Interruptible,
-		Warning:        c.Warning,
+		Warning:        warning,
 		CommitAtUnixMs: int64(c.CommitAt()), RecoveryEndUnixMs: int64(c.EndAt()),
 	}
 	if self {

@@ -35,6 +35,7 @@ type Params struct {
 	BasicIntervalFloor    num.Millis      // basic attack interval floor
 	MaxDisplacement       num.Millimetres // single displacement
 	FinisherDisplacement  num.Millimetres // authorised finisher displacement
+	TelegraphSelfRadius   num.Millimetres // ring around a monster caster with no hit shape (telegraph.self_radius_m)
 	MaxResource           int64           // highest reachable resource (MP combat cap)
 	CDRExemptGroups       []string        // cooldown groups that ignore reduction
 	SlotUnlockNodes       []build.Node    // node unlocking each class active slot, ascending

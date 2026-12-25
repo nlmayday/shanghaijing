@@ -9,6 +9,7 @@ import (
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/skill"
 	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
 )
@@ -64,6 +65,19 @@ func Warning(k skill.Contract, cue string, caster geom.Pt, facing uint32, target
 		w.LengthMm, w.WidthMm = uint32(k.Length), uint32(k.Width)
 	}
 	return w
+}
+
+// Marker is the ring a monster's skill without a hit shape (NONE) shows
+// while it winds up: a circle of radius mm centred on the caster, cue from
+// telegraph_asset. It is drawn only; the commit never judges with it. Nil
+// when the skill has a hit shape (Warning covers it), no windup, no cue or
+// no radius (radius is 0 for every player and soul skill).
+func Marker(k skill.Contract, cue string, radius num.Millimetres, caster geom.Pt, facing uint32) *pb.WarningShape {
+	if k.Shape != "NONE" || k.Windup <= 0 || cue == "" || radius <= 0 {
+		return nil
+	}
+	return &pb.WarningShape{Kind: pb.ShapeKind_SHAPE_KIND_CIRCLE, Origin: vec(caster),
+		Facing: &pb.Direction{AngleMdeg: facing}, RadiusMm: uint32(radius), CueId: cue}
 }
 
 func vec(p geom.Pt) *pb.Vec2 { return &pb.Vec2{XMm: int32(p.X), YMm: int32(p.Y)} }

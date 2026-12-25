@@ -47,7 +47,7 @@ var p2d04Skills = []p2d04Skill{
 	{"w01_fan_m108", "m108", 16000, 4000, 900, 600, 9000, "SECTOR", 4000, 120, -1, -1, 5, "fx_telegraph_sector", "ON_COMMIT"},
 	// W01 phase 2: 2 harmless phantoms, 4 s, CD 18 s (10 §5); windup 0.6 s, no damage (ISS-299②); recovery 0.6 s
 	// (10 §4 boss default). No hit area, so no shape, targets or warning.
-	{"w01_phantom_m108", "m108", 0, 0, 600, 600, 18000, "NONE", -1, -1, -1, -1, -1, "", "ON_COMMIT"},
+	{"w01_phantom_m108", "m108", 0, 0, 600, 600, 18000, "NONE", -1, -1, -1, -1, -1, "fx_telegraph_circle", "ON_COMMIT"},
 	// W01 phase 3: 40%/s × 4 spirit field, CD 14 s (10 §5); radius 3 m, windup 0.9 s, circle warning (ISS-299②);
 	// 8 per tick (ISS-295⑥); recovery 0.6 s; centred on the boss (no cast range given).
 	{"w01_field_m108", "m108", 0, 0, 900, 600, 14000, "CIRCLE", 3000, -1, -1, -1, 8, "fx_telegraph_circle", "PER_TICK"},

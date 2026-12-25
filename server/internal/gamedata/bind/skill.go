@@ -30,6 +30,7 @@ const (
 	keyMaxDisplacement = "displacement.max_single"
 	keyFinisherDisp    = "displacement.max_finisher"
 	keyCDRExempt       = "cooldown.cdr_exempt_groups"
+	keySelfRadius      = "telegraph.self_radius_m"
 )
 
 // ErrMissingParam: a parameter the binding cannot do without is not in the
@@ -58,6 +59,7 @@ func bindSkill(c *bctx) (skill.Params, error) {
 	opt := optParams{res: res, set: skillSet, c: c}
 	p.MaxDisplacement = num.Millimetres(opt.metres(keyMaxDisplacement, "budget.displacement_max", "§10.3 单次位移上限（暂按 04§4.2 常规位移上限）"))
 	p.FinisherDisplacement = num.Millimetres(opt.metres(keyFinisherDisp, "budget.displacement_max", "§10.3 终式长位移上限（暂与单次位移上限相同）"))
+	p.TelegraphSelfRadius = num.Millimetres(opt.metresOrZero(keySelfRadius, "怪物无命中形状技能的自身预警圈半径；缺省不画圈"))
 	p.CDRExemptGroups = opt.strings(keyCDRExempt, "§10.4 不吃冷却缩减的冷却组（技能表也没有冷却组字段）")
 	if err := bindBar(c, &p); err != nil {
 		return p, err

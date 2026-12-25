@@ -51,6 +51,20 @@ func (o *optParams) metres(key, fallback, why string) int64 {
 	return mm
 }
 
+// metresOrZero is metres for a key that has no fallback: absent is 0 and a gap.
+func (o *optParams) metresOrZero(key, why string) int64 {
+	v, ok := o.lookup(key)
+	if !ok {
+		o.c.gap("param:%s/%s 未录入（%s）", o.set, key, why)
+		return 0
+	}
+	mm, err := metresToMillimetres(v)
+	if err != nil {
+		o.fail(err)
+	}
+	return mm
+}
+
 func (o *optParams) strings(key, why string) []string {
 	v, ok := o.lookup(key)
 	if !ok {

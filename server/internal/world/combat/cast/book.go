@@ -53,6 +53,10 @@ type Entry struct {
 	Cancel   CancelRule
 	// Telegraph is the warning cue key (telegraph_asset, DEC-2026-114).
 	Telegraph string
+	// SelfRadius is the radius of the ring a monster caster shows around itself
+	// when the skill has no hit shape (NONE) and a windup; 0 for every other skill,
+	// player and soul skills included (telegraph.self_radius_m).
+	SelfRadius num.Millimetres
 	// Display is the skill's SkillDisplay (shared, read only).
 	Display *pb.SkillDisplay
 	// ProjectileSpeed is projectile_speed_mm_per_s of a PROJECTILE skill:
@@ -196,6 +200,9 @@ func NewBook(src bind.Source, b bind.Bundle, kit bind.TimelineKit) (*Book, error
 		e, err := entryOf(c, row)
 		if err != nil {
 			return nil, fmt.Errorf("cast: book: %s: %w", id, err)
+		}
+		if str(row["monster_owner"]) != "" {
+			e.SelfRadius = bk.skill.TelegraphSelfRadius
 		}
 		e.Basic = c.Route == skill.RouteBasic
 		if e.Basic {

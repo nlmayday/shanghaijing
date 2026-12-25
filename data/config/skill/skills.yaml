@@ -73,7 +73,7 @@ rows:
   stack_rule: null
   dispel_tags: []
   DR_group: null
-  telegraph_asset: null # 瞬发单体不配预警（DEC-2026-145）
+  telegraph_asset: fx_telegraph_circle # 有前摇必须有可见预警（总指挥 2026-12-25）：目标脚下或落点圈
   cast_cue: fx_qmj_cast_slash
   impact_cue: fx_qmj_hit_light
   vfx_cue: null
@@ -200,7 +200,7 @@ rows:
   stack_rule: null
   dispel_tags: []
   DR_group: null
-  telegraph_asset: null # 前摇短的单体不配预警（DEC-2026-145）
+  telegraph_asset: fx_telegraph_circle # 有前摇必须有可见预警（总指挥 2026-12-25）：目标脚下或落点圈
   cast_cue: fx_qmj_cast_dash
   impact_cue: fx_qmj_hit_light
   vfx_cue: null
@@ -392,7 +392,7 @@ rows:
   stack_rule: null
   dispel_tags: []
   DR_group: null
-  telegraph_asset: null # 前摇短的单体不配预警（DEC-2026-145）
+  telegraph_asset: fx_telegraph_circle # 有前摇必须有可见预警（总指挥 2026-12-25）：目标脚下或落点圈
   cast_cue: fx_qmj_cast_dash
   impact_cue: fx_qmj_hit_heavy
   vfx_cue: null
@@ -644,7 +644,7 @@ rows:
   stack_rule: null
   dispel_tags: []
   DR_group: null
-  telegraph_asset: null
+  telegraph_asset: fx_telegraph_circle # 有前摇必须有可见预警（总指挥 2026-12-25）：目标脚下或落点圈
   cast_cue: null
   impact_cue: null
   vfx_cue: null
@@ -769,7 +769,7 @@ rows:
   stack_rule: null
   dispel_tags: []
   DR_group: null
-  telegraph_asset: null
+  telegraph_asset: fx_telegraph_circle # 有前摇必须有可见预警（总指挥 2026-12-25）：目标脚下或落点圈
   cast_cue: null
   impact_cue: null
   vfx_cue: null
@@ -831,7 +831,7 @@ rows:
   stack_rule: null
   dispel_tags: []
   DR_group: null
-  telegraph_asset: null
+  telegraph_asset: fx_telegraph_circle # 有前摇必须有可见预警（总指挥 2026-12-25）：目标脚下或落点圈
   cast_cue: null
   impact_cue: null
   vfx_cue: null
@@ -893,7 +893,7 @@ rows:
   stack_rule: null
   dispel_tags: []
   DR_group: null
-  telegraph_asset: null
+  telegraph_asset: fx_telegraph_circle # 有前摇必须有可见预警（总指挥 2026-12-25）：目标脚下或落点圈
   cast_cue: null
   impact_cue: null
   vfx_cue: null
@@ -993,7 +993,7 @@ rows:
   charge_count: 1
   budget_coefficient_fp: 19000
   shape: CIRCLE
-  radius: null
+  radius: 2 # 暂定 2 米：04§ZYW-X2 只写“周身”、击退 1.5 米，半径设计未给，来源待定（ISS-174，总指挥 2026-12-25）
   length: null
   width: null
   angle: null
@@ -1017,7 +1017,7 @@ rows:
   stack_rule: null
   dispel_tags: []
   DR_group: null
-  telegraph_asset: null
+  telegraph_asset: fx_telegraph_circle # 前摇 300 ms 的自身范围技能：以施法者为心的范围圈（总指挥 2026-12-25）
   cast_cue: null
   impact_cue: null
   vfx_cue: null
@@ -1141,7 +1141,7 @@ rows:
   stack_rule: null
   dispel_tags: []
   DR_group: null
-  telegraph_asset: null
+  telegraph_asset: fx_telegraph_circle # 有前摇必须有可见预警（总指挥 2026-12-25）：目标脚下或落点圈
   cast_cue: null
   impact_cue: null
   vfx_cue: null
@@ -1203,7 +1203,7 @@ rows:
   stack_rule: null
   dispel_tags: []
   DR_group: null
-  telegraph_asset: null
+  telegraph_asset: fx_telegraph_circle # 有前摇必须有可见预警（总指挥 2026-12-25）：目标脚下或落点圈
   cast_cue: null
   impact_cue: null
   vfx_cue: null
@@ -1265,7 +1265,7 @@ rows:
   stack_rule: null
   dispel_tags: []
   DR_group: null
-  telegraph_asset: null
+  telegraph_asset: fx_telegraph_circle # 有前摇必须有可见预警（总指挥 2026-12-25）：目标脚下或落点圈
   cast_cue: null
   impact_cue: null
   vfx_cue: null
@@ -1327,7 +1327,7 @@ rows:
   stack_rule: null
   dispel_tags: []
   DR_group: null
-  telegraph_asset: null
+  telegraph_asset: fx_telegraph_circle # 有前摇必须有可见预警（总指挥 2026-12-25）：目标脚下或落点圈
   cast_cue: null
   impact_cue: null
   vfx_cue: null
@@ -1389,7 +1389,7 @@ rows:
   stack_rule: null
   dispel_tags: []
   DR_group: null
-  telegraph_asset: null
+  telegraph_asset: fx_telegraph_circle # 有前摇必须有可见预警（总指挥 2026-12-25）：目标脚下或落点圈
   cast_cue: null
   impact_cue: null
   vfx_cue: null
@@ -1451,7 +1451,7 @@ rows:
   stack_rule: null
   dispel_tags: []
   DR_group: null
-  telegraph_asset: null
+  telegraph_asset: fx_telegraph_circle # 有前摇必须有可见预警（总指挥 2026-12-25）：目标脚下或落点圈
   cast_cue: null
   impact_cue: null
   vfx_cue: null
@@ -1513,7 +1513,7 @@ rows:
   stack_rule: null
   dispel_tags: []
   DR_group: null
-  telegraph_asset: null
+  telegraph_asset: fx_telegraph_circle # 有前摇必须有可见预警（总指挥 2026-12-25）：目标脚下或落点圈
   cast_cue: null
   impact_cue: null
   vfx_cue: null
@@ -1637,7 +1637,7 @@ rows:
   stack_rule: null
   dispel_tags: []
   DR_group: null
-  telegraph_asset: null
+  telegraph_asset: fx_telegraph_circle # 有前摇必须有可见预警（总指挥 2026-12-25）：目标脚下或落点圈
   cast_cue: null
   impact_cue: null
   vfx_cue: null
@@ -1699,7 +1699,7 @@ rows:
   stack_rule: null
   dispel_tags: []
   DR_group: null
-  telegraph_asset: null
+  telegraph_asset: fx_telegraph_circle # 有前摇必须有可见预警（总指挥 2026-12-25）：目标脚下或落点圈
   cast_cue: null
   impact_cue: null
   vfx_cue: null
@@ -1824,7 +1824,7 @@ rows:
   stack_rule: null
   dispel_tags: []
   DR_group: null
-  telegraph_asset: null
+  telegraph_asset: fx_telegraph_circle # 有前摇必须有可见预警（总指挥 2026-12-25）：目标脚下或落点圈
   cast_cue: null
   impact_cue: null
   vfx_cue: null
@@ -1886,7 +1886,7 @@ rows:
   stack_rule: null
   dispel_tags: []
   DR_group: null
-  telegraph_asset: null
+  telegraph_asset: fx_telegraph_circle # 有前摇必须有可见预警（总指挥 2026-12-25）：目标脚下或落点圈
   cast_cue: null
   impact_cue: null
   vfx_cue: null
@@ -1948,7 +1948,7 @@ rows:
   stack_rule: null
   dispel_tags: []
   DR_group: null
-  telegraph_asset: null
+  telegraph_asset: fx_telegraph_circle # 有前摇必须有可见预警（总指挥 2026-12-25）：目标脚下或落点圈
   cast_cue: null
   impact_cue: null
   vfx_cue: null
@@ -2074,7 +2074,7 @@ rows:
   stack_rule: null
   dispel_tags: []
   DR_group: null
-  telegraph_asset: null
+  telegraph_asset: fx_telegraph_circle # 有前摇必须有可见预警（总指挥 2026-12-25）：目标脚下或落点圈
   cast_cue: null
   impact_cue: null
   vfx_cue: null
@@ -2263,7 +2263,7 @@ rows:
   stack_rule: null
   dispel_tags: []
   DR_group: null
-  telegraph_asset: null
+  telegraph_asset: fx_telegraph_circle # 有前摇必须有可见预警（总指挥 2026-12-25）：目标脚下或落点圈
   cast_cue: null
   impact_cue: null
   vfx_cue: null
@@ -3363,7 +3363,7 @@ rows:
   stack_rule: null
   dispel_tags: []
   DR_group: null
-  telegraph_asset: null
+  telegraph_asset: fx_telegraph_circle # 怪物自身技能无命中形状：以施法者为心画 telegraph.self_radius_m 的圈（总指挥 2026-12-25）
   cast_cue: null
   impact_cue: null
   vfx_cue: null

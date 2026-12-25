@@ -54,8 +54,10 @@ params:
   displacement.max_finisher: {type: _m, value: 8}
   # 默认不吃冷却缩减的冷却组：公共组、保命组、触发 ICD、消耗品（05§10.4；机器码按现有组名转大写下划线，DEC-2026-085）。
   cooldown.cdr_exempt_groups: {type: _ids, value: [PUBLIC, SAVE, TRIGGER, CONSUMABLE]}
-  # 预警前摇阈值（DEC-2026-145）：前摇不低于它，或带持续区域的技能必须有 telegraph_asset；取能纳入剑修 a1、a3、s1、q1、q2 且排除 a0、a2、s2 的最小值。
+  # 预警前摇阈值（DEC-2026-145）：2026-12-25 起不再决定谁要预警（凡前摇 > 0 的怪物技能、有命中形状的玩家与兽魂技能、heavy 技能都要，见 CFG-X-SKILL-TELEGRAPH），键保留不用。
   telegraph.windup_min_ms: {type: _ms, value: 250}
+  # 怪物自身技能（shape NONE）有前摇时，以施法者为心画的预警圈半径（总指挥 2026-12-25）；玩家与兽魂的 NONE 技能不画地面圈。
+  telegraph.self_radius_m: {type: _m, value: 1.5}
   budget.exceptions:
     type: _ids
     value: [bcd_a2, zyw_a1, wly_a2, wly_q1, bcd_d1, qmj_a2, qmj_s2, wly_f2]

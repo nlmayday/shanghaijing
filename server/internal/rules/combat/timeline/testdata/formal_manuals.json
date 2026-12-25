@@ -2840,7 +2840,7 @@
      "SelfShield": 0,
      "ControlDuration": 0,
      "Shape": "CIRCLE",
-     "Radius": 0,
+     "Radius": 2000,
      "Length": 0,
      "Width": 0,
      "AngleDeg": 0,

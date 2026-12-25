@@ -266,6 +266,9 @@ func (m *Machine) start(w World, e *entity.Entity, en *Entry, r Request, tgt ent
 	}
 	warn := hit.Warning(k, en.Telegraph, origin, facing, target, r.Point, aimKinds[k.TargetRule])
 	e.Cast.Warning = warn
+	if warn == nil {
+		e.Cast.Marker = hit.Marker(k, en.Telegraph, en.SelfRadius, origin, facing)
+	}
 	if warn != nil && k.CommitAt > 0 {
 		for _, c := range m.inside(w, e, warn, 0) {
 			e.Cast.Watched = append(e.Cast.Watched, c.ID)
