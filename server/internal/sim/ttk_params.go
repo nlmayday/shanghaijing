@@ -20,6 +20,8 @@ type ttkParams struct {
 	// Tiers are the normal monster tiers with a target, in name order.
 	Tiers   []string
 	Targets map[string][2]num.Millis
+	// Monsters are the active field monsters with a target tier.
+	Monsters []ttkMonster
 }
 
 type ttkClass struct {
@@ -70,6 +72,7 @@ func bindTTK(src bind.Source, p item.Params) (ttkParams, error) {
 		out.Targets[up] = [2]num.Millis{num.Millis(lo), num.Millis(hi)}
 	}
 	slices.Sort(out.Tiers)
+	out.Monsters = bindTTKMonsters(src, out.Targets)
 	if len(out.Classes) == 0 || len(out.Tiers) == 0 {
 		return out, fmt.Errorf("sim: kill-time regression has %d classes and %d tiers", len(out.Classes), len(out.Tiers))
 	}

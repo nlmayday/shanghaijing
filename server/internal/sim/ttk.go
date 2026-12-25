@@ -26,10 +26,12 @@ var ttkLoadouts = []string{loadNaked, loadStarter, loadG1}
 
 // ttkCell is one node × tier × loadout × class.
 type ttkCell struct {
-	Node    build.Node
-	Tier    string
-	Loadout string
-	Class   ttkClass
+	Node build.Node
+	// MonsterNode is the monster's strength node; 0 = the player's node.
+	MonsterNode build.Node
+	Tier        string
+	Loadout     string
+	Class       ttkClass
 }
 
 // TTK is shj-sim ttk (ISS-305①): the kill time of one normal monster at the
@@ -45,7 +47,7 @@ func TTK(e *CombatEnv, o CombatOptions) (Report, error) {
 	start := e.ttk.start()
 	var cells []ttkCell
 	for _, n := range starterNodes(e.Bundle.Item.Params, start) {
-		for _, tier := range e.ttk.Tiers {
+		for _, tier := range e.ttk.normalTiers() {
 			for _, c := range e.ttk.Classes {
 				for _, l := range ttkLoadouts {
 					cells = append(cells, ttkCell{Node: n, Tier: tier, Loadout: l, Class: c})
@@ -59,7 +61,8 @@ func TTK(e *CombatEnv, o CombatOptions) (Report, error) {
 	}
 	r := Report{Command: "ttk", Notes: []string{coverage(fmt.Sprintf("起始节点 %d 所在境界各节点 × 普通怪三层级 × 裸装、出生武器、G1 标尺 × 四门派首功法，每格 %d 个种子", start, max(o.Seeds, 1)),
 		"单怪、同节点（10§2.1）；技能栏只放该节点已解锁的技能，槽数按节点解锁；G1 标尺不装兽魂与套装（04§9.1 口径）",
-		"判定只看出生武器在起始节点的 P50，目标区间取 COMBAT-MATRIX-V1 ttk.*（10§2.1）")}}
+		"判定只看出生武器在起始节点的 P50，目标区间取 COMBAT-MATRIX-V1 ttk.*（10§2.1）",
+		"实际怪物一节：启用的野外怪（普通、稀有、精英，教学与开发怪除外）按世界出生节点 node_lo 生成，对所在区域 node_lo–node_hi 各节点的 G1 标尺，只报告不阻塞（总指挥 2026-12-26）")}}
 	s := Section{Title: "普通怪击杀时长（10§2.1，ISS-305①）", Columns: []string{"node", "tier", "class", "manual", "loadout",
 		"ttk_p50_s", "ttk_p90_s", "timeouts", "target_s", "verdict"}}
 	for i, c := range cells {
@@ -76,7 +79,12 @@ func TTK(e *CombatEnv, o CombatOptions) (Report, error) {
 		s.Rows = append(s.Rows, []string{strconv.Itoa(int(c.Node)), c.Tier, string(c.Class.Class), string(c.Class.Manual),
 			c.Loadout, s2(st[0]), s2(st[1]), strconv.Itoa(int(st[2])), s2(t[0]) + "–" + s2(t[1]), verdict})
 	}
-	r.Sections = []Section{s}
+	ms, review, err := e.ttkMonsterSection(o)
+	if err != nil {
+		return Report{}, err
+	}
+	r.Review = append(r.Review, review...)
+	r.Sections = []Section{s, ms}
 	return r, nil
 }
 
@@ -97,6 +105,9 @@ func (p ttkParams) start() build.Node {
 func (e *CombatEnv) ttkCell(c ttkCell, o CombatOptions) ([4]num.Millis, error) {
 	var out [4]num.Millis
 	key := fmt.Sprintf("%d/%s/%s/%s", c.Node, c.Tier, c.Class.Class, c.Loadout)
+	if c.MonsterNode != 0 {
+		key += fmt.Sprintf("/m%d", c.MonsterNode)
+	}
 	var ds []num.Millis
 	for i := range max(o.Seeds, 1) {
 		cs, err := e.ttkCombatants(c)
@@ -152,7 +163,11 @@ func (e *CombatEnv) ttkCombatants(c ttkCell) ([]timeline.Combatant, error) {
 	if err != nil {
 		return nil, err
 	}
-	anchors, err := kit.Anchors(c.Node)
+	mnode := c.Node
+	if c.MonsterNode != 0 {
+		mnode = c.MonsterNode
+	}
+	anchors, err := kit.Anchors(mnode)
 	if err != nil {
 		return nil, err
 	}

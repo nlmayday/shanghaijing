@@ -78,6 +78,12 @@ params:
   ttk.normal_ranged.max_ms: {type: _ms, value: 6000}
   ttk.normal_heavy.min_ms: {type: _ms, value: 2000}
   ttk.normal_heavy.max_ms: {type: _ms, value: 7000}
+  # 稀有、精英的击杀时长目标（10§2.1 表“目标”列：稀有 10–25 秒、精英 20–45 秒），只用于 shj-sim ttk 的
+  # “实际怪物 × 同区域节点 G1 标尺”一节，只报告不判定（总指挥 2026-12-26 TTK 排查）。出生武器一节只看普通三层级。
+  ttk.rare.min_ms: {type: _ms, value: 10000}
+  ttk.rare.max_ms: {type: _ms, value: 25000}
+  ttk.elite.min_ms: {type: _ms, value: 20000}
+  ttk.elite.max_ms: {type: _ms, value: 45000}
   # 静态标准玩家（10§2.1：K/A≈5/6、每秒 1 次、暴击期望 1.025）。
   static_player.k_over_a_fp: {type: _fp, value: 8333}
   static_player.hits_per_second_fp: {type: _fp, value: 10000}
