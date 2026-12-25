@@ -245,6 +245,8 @@
     - [ ] 效果挂上、叠层、刷新时长时，向目标及其可见者发 `EffectApplied`（change 区分新获得、刷新、叠层）；移除（到期、净化、驱散、死亡）发 `EffectRemoved`
     - [ ] 本人快照 `SelfState.effects`、可见实体 `EntityAppearance.effects` 带当前效果；进入视野时带上
     - [ ] 绝对到期时间戳、总时长、护盾剩余量正确；无时限为 0
+    - [ ] 下发节流（总指挥 2026-12-26）：只在挂上、叠层变化、刷新到期时间、移除时发；DOT 每跳不单独发
+    - [ ] 首领阶段（前端 P2-C15 请求）：`EntityAppearance` 只增 `phase_thresholds_bps`（repeated，取 `boss_phase.enter_hp_bps`）与 `phase_index`（当前阶段，从 1 起），进视野即带；无阶段的怪物为空与 0
     - [ ] 世界循环热路径不为每 tick 分配（基准）
   - 完成标准：`make gen` 两端编译通过；字段一览登记到 `docs/tasks/P2/C.md` 他方请求
 
