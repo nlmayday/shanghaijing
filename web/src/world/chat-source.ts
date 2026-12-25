@@ -6,6 +6,7 @@ import { AssetOperation, ItemLocation } from "../gen/shj/v1/asset_types_pb";
 import { instanceNameKey } from "../app/panels/bag/bag-assets";
 import type { RewardGrant } from "../gen/shj/v1/common_types_pb";
 import { grantName, itemName } from "./world-assets";
+import { SourceClass } from "../gen/shj/v1/asset_types_pb";
 import { EntityKind } from "../gen/shj/v1/common_types_pb";
 import type { DamageDealt, EntityDied } from "../gen/shj/v1/world_combat_pb";
 import type { WorldEvent } from "../gen/shj/v1/world_pb";
@@ -83,7 +84,8 @@ function fullNoticeDue(last: FullNotice | null, node: number, nowMs: number, int
  */
 function cultivationEntries(c: CultivationChanged, last: FullNotice | null, nowMs: number, intervalMs: number): { readonly entries: readonly Entry[]; readonly last: FullNotice | null } {
   const amount = Number(c.delta);
-  const entries: Entry[] = amount > 0 ? [["system", { kind: "cultivation", amount }]] : [];
+  // 任务奖励的修为已在交任务结果的奖励行里写过，这里不重复（source_class QUEST，后端 2026-12-26）。
+  const entries: Entry[] = amount > 0 && c.sourceClass !== SourceClass.QUEST ? [["system", { kind: "cultivation", amount }]] : [];
   const node = c.state?.realmNode ?? 0;
   if (!c.capped || !fullNoticeDue(last, node, nowMs, intervalMs)) return { entries, last };
   return { entries: [...entries, ["system", { kind: "cultivation_full" }]], last: { node, atMs: nowMs } };

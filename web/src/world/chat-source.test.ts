@@ -1,6 +1,7 @@
 import { create } from "@bufbuild/protobuf";
 import { describe, expect, it } from "vitest";
 import { AssetCommandResultSchema, AssetResult, AssetViewSyncSchema } from "../gen/shj/v1/asset_pb";
+import { SourceClass } from "../gen/shj/v1/asset_types_pb";
 import { EnvelopeSchema, type Envelope } from "../gen/shj/v1/common_pb";
 import { ErrorCode } from "../gen/shj/v1/errors_pb";
 import { DamageDealtSchema, EntityDiedSchema, LifeState } from "../gen/shj/v1/world_combat_pb";
@@ -73,6 +74,15 @@ describe("聊天框本地消息（DEC-2026-167）：只取服务端事件，不�
     const { feed, push } = setup();
     push(events({ event: { case: "realmNodeChanged", value: create(RealmNodeChangedSchema, { fromNode: 2, toNode: 2 }) } }));
     expect(feed.get()).toEqual([]);
+  });
+
+  // 任务奖励的修为已在交任务结果的奖励行里写过（“获得 修为 ×N”）；后端 2026-12-26 起另推 CultivationChanged（source_class QUEST），不再重复写“修为增加”。
+  it("任务来源的修为变化不再写“修为增加”，封顶提示照常", () => {
+    const { feed, push } = setup();
+    push(events({ event: { case: "cultivationChanged", value: create(CultivationChangedSchema, { delta: 25n, sourceClass: SourceClass.QUEST }) } }));
+    expect(feed.get()).toEqual([]);
+    push(events({ event: { case: "cultivationChanged", value: create(CultivationChangedSchema, { delta: 5n, sourceClass: SourceClass.QUEST, capped: true, state: { realmNode: 1, cultivationFull: true } }) } }));
+    expect(feed.get().map((m) => m.body)).toEqual([{ kind: "cultivation_full" }]);
   });
 
   it("修为变化、资产结果、钱包变动进系统类", () => {
