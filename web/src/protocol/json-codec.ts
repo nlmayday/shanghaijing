@@ -3,7 +3,7 @@
 // 规则（与 protojson 一致）：
 // - 编码：字段名用小驼峰；零值（空串、false、0、未知以外的 0 号枚举、空数组、未设置的子消息）省略；
 //   int64 写成十进制字符串；枚举写值名，表里没有的编号写数字；设置了的空子消息写 {}。
-// - 解码：小驼峰与原字段名都接受；null 当作未设置；int64 与 uint32 接受数字或十进制字符串；
+// - 解码：小驼峰与原字段名都接受；null 当作未设置；int64、uint32 与 int32 接受数字或十进制字符串；
 //   枚举接受值名或编号；未知字段、类型不符、越界都拒绝。
 
 export type JsonValue = string | number | boolean | null | JsonValue[] | { [key: string]: JsonValue };
@@ -15,7 +15,7 @@ export interface EnumKind {
   readonly values: Readonly<Record<string, number>>;
 }
 
-export type FieldKind = "string" | "bool" | "uint32" | "int64" | EnumKind | MessageSpec<unknown>;
+export type FieldKind = "string" | "bool" | "uint32" | "int32" | "int64" | EnumKind | MessageSpec<unknown>;
 
 /** [proto 字段名, 种类, 是否 repeated]。JSON 名是字段名的小驼峰写法，解码时两种写法都接受。 */
 export type FieldSpec = readonly [protoName: string, kind: FieldKind, repeated?: boolean];
@@ -78,7 +78,7 @@ function encodeEnum(kind: EnumKind, n: number): JsonValue {
 
 function encodeValue(kind: FieldKind, v: unknown): JsonValue {
   if (kind === "int64") return String(v);
-  if (kind === "string" || kind === "bool" || kind === "uint32") return v as JsonValue;
+  if (kind === "string" || kind === "bool" || kind === "uint32" || kind === "int32") return v as JsonValue;
   if (isSpec(kind)) return encodeMessage(kind, v);
   return encodeEnum(kind, v as number);
 }
@@ -152,6 +152,8 @@ function decodeValue(path: string, kind: FieldKind, v: unknown): unknown {
       return decodeInt64(path, v);
     case "uint32":
       return decodeRanged(path, v, 0, UINT32_MAX);
+    case "int32":
+      return decodeRanged(path, v, INT32_MIN, INT32_MAX);
     default:
       return isSpec(kind) ? decodeAt(path, kind, v) : decodeEnum(path, kind, v);
   }

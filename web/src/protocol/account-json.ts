@@ -2,6 +2,13 @@
 // 只用 import type 引生成类型，不把 protobuf 运行时带进登录前的分包。
 // 字段表与 proto/shj/v1/account.proto、errors.proto 的对照由 account-json.test.ts 读金样例检查。
 import type {
+  Announcement,
+  ListAnnouncementsRequest,
+  ListAnnouncementsResponse,
+  ListServersRequest,
+  ListServersResponse,
+  ServerSummary,
+  ServerStatus as PbServerStatus,
   GetRegistrationAgreementRequest,
   GetRegistrationAgreementResponse,
   CharacterAppearance,
@@ -46,6 +53,52 @@ export const RegisterRequestSpec: MessageSpec<RegisterRequest> = {
 export const RegisterResponseSpec: MessageSpec<RegisterResponse> = {
   typeName: `${T}RegisterResponse`,
   fields: [["account_id", "string"]],
+};
+
+/** P2-B18 区服状态（自己维护的枚举表，同 lifecycle-json 的做法，不进 enums.ts）。 */
+export const ServerStatus: {
+  readonly UNSPECIFIED: PbServerStatus.UNSPECIFIED;
+  readonly NORMAL: PbServerStatus.NORMAL;
+  readonly BUSY: PbServerStatus.BUSY;
+  readonly MAINTENANCE: PbServerStatus.MAINTENANCE;
+  readonly NEW: PbServerStatus.NEW;
+} = { UNSPECIFIED: 0, NORMAL: 1, BUSY: 2, MAINTENANCE: 3, NEW: 4 };
+
+const SERVER_STATUS: EnumKind = { prefix: "SERVER_STATUS_", values: ServerStatus };
+
+/** P2-B18：区服列表（登录前可调；带有效会话时当前区服带角色数）。内嵌消息，经外层样例覆盖。 */
+export const ServerSummarySpec: MessageSpec<ServerSummary> = {
+  typeName: `${T}ServerSummary`,
+  fields: [["server_id", "string"], ["name_key", "string"], ["status", SERVER_STATUS], ["recommended", "bool"], ["character_count", "uint32"]],
+};
+
+export const ListServersRequestSpec: MessageSpec<ListServersRequest> = { typeName: `${T}ListServersRequest`, fields: [] };
+
+export const ListServersResponseSpec: MessageSpec<ListServersResponse> = {
+  typeName: `${T}ListServersResponse`,
+  fields: [["servers", ServerSummarySpec, true], ["character_counts_included", "bool"]],
+};
+
+/** P2-B18：公告（配置公告用文案键，GM 公告是纯文本）。内嵌消息，经外层样例覆盖。 */
+export const AnnouncementSpec: MessageSpec<Announcement> = {
+  typeName: `${T}Announcement`,
+  fields: [
+    ["announcement_id", "string"],
+    ["title_key", "string"],
+    ["title", "string"],
+    ["body_key", "string"],
+    ["body", "string"],
+    ["published_at_unix_ms", "int64"],
+    ["priority", "int32"],
+    ["expires_at_unix_ms", "int64"],
+  ],
+};
+
+export const ListAnnouncementsRequestSpec: MessageSpec<ListAnnouncementsRequest> = { typeName: `${T}ListAnnouncementsRequest`, fields: [] };
+
+export const ListAnnouncementsResponseSpec: MessageSpec<ListAnnouncementsResponse> = {
+  typeName: `${T}ListAnnouncementsResponse`,
+  fields: [["announcements", AnnouncementSpec, true]],
 };
 
 /** P2-B18：注册页打开时取当前协议版本与正文文案键（登录前可调）。 */
@@ -146,6 +199,10 @@ export const ACCOUNT_SPECS: readonly MessageSpec<unknown>[] = [
   RegisterResponseSpec,
   GetRegistrationAgreementRequestSpec,
   GetRegistrationAgreementResponseSpec,
+  ListServersRequestSpec,
+  ListServersResponseSpec,
+  ListAnnouncementsRequestSpec,
+  ListAnnouncementsResponseSpec,
   LoginRequestSpec,
   LoginResponseSpec,
   LogoutRequestSpec,
