@@ -2,6 +2,8 @@
 // 只用 import type 引生成类型，不把 protobuf 运行时带进登录前的分包。
 // 字段表与 proto/shj/v1/account.proto、errors.proto 的对照由 account-json.test.ts 读金样例检查。
 import type {
+  GetRegistrationAgreementRequest,
+  GetRegistrationAgreementResponse,
   CharacterAppearance,
   CharacterSummary,
   ConfirmTakeoverRequest,
@@ -44,6 +46,17 @@ export const RegisterRequestSpec: MessageSpec<RegisterRequest> = {
 export const RegisterResponseSpec: MessageSpec<RegisterResponse> = {
   typeName: `${T}RegisterResponse`,
   fields: [["account_id", "string"]],
+};
+
+/** P2-B18：注册页打开时取当前协议版本与正文文案键（登录前可调）。 */
+export const GetRegistrationAgreementRequestSpec: MessageSpec<GetRegistrationAgreementRequest> = {
+  typeName: `${T}GetRegistrationAgreementRequest`,
+  fields: [],
+};
+
+export const GetRegistrationAgreementResponseSpec: MessageSpec<GetRegistrationAgreementResponse> = {
+  typeName: `${T}GetRegistrationAgreementResponse`,
+  fields: [["agreement_version", "uint32"], ["document_key", "string"]],
 };
 
 export const LoginRequestSpec: MessageSpec<LoginRequest> = {
@@ -131,6 +144,8 @@ export const ErrorReplySpec: MessageSpec<ErrorReply> = {
 export const ACCOUNT_SPECS: readonly MessageSpec<unknown>[] = [
   RegisterRequestSpec,
   RegisterResponseSpec,
+  GetRegistrationAgreementRequestSpec,
+  GetRegistrationAgreementResponseSpec,
   LoginRequestSpec,
   LoginResponseSpec,
   LogoutRequestSpec,

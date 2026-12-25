@@ -232,7 +232,9 @@ function screenOf(hash: string): ScreenId {
 }
 
 function previewStore() {
-  const client = { register: never, login: never } as unknown as AccountClient;
+  // 注册预览要显示协议行：给一份与开发服同形的占位协议（版本 1，正文键 loc.agreement.v1.body）。
+  const registrationAgreement = async () => ({ ok: true, value: { agreementVersion: 1, documentKey: "loc.agreement.v1.body" } });
+  const client = { register: never, login: never, registrationAgreement } as unknown as AccountClient;
   const memory = new Map<string, string>();
   const storage = { getItem: (k: string) => memory.get(k) ?? null, setItem: (k: string, v: string) => void memory.set(k, v), removeItem: (k: string) => void memory.delete(k) };
   return createAccountStore({ client, now: () => 0, storage, newRequestId: () => "preview" });

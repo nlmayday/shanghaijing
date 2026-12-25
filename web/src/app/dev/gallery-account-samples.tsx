@@ -99,7 +99,7 @@ export function checkboxSample(state: SampleState): ReactNode {
     case "empty":
       return <Checkbox label={label} checked={false} onChange={noop} />;
     case "error":
-      return <Checkbox label={t("loc.ui.login.agree", { version: "1.0" })} checked={false} onChange={noop} errorText={t("loc.ui.login.need_agree")} />;
+      return <Checkbox label={t("loc.ui.login.agree")} checked={false} onChange={noop} errorText={t("loc.ui.login.need_agree")} />;
     case "disabled":
       return <Checkbox label={label} checked onChange={noop} disabledReason={t("loc.ui.login.blocked")} />;
     default:

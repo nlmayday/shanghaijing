@@ -4,6 +4,7 @@ import type {
   CreateCharacterResponse,
   DeleteCharacterResponse,
   GetCharacterDeleteViewResponse,
+  GetRegistrationAgreementResponse,
   ListCharacterLifecyclesResponse,
   ListCharactersResponse,
   LoginResponse,
@@ -20,6 +21,8 @@ import {
   CreateCharacterRequestSpec,
   CreateCharacterResponseSpec,
   ErrorReplySpec,
+  GetRegistrationAgreementRequestSpec,
+  GetRegistrationAgreementResponseSpec,
   ListCharactersRequestSpec,
   ListCharactersResponseSpec,
   LoginRequestSpec,
@@ -64,7 +67,9 @@ export interface DeleteCharacterInput {
 }
 
 export interface AccountClient {
-  register(accountName: string, password: string): Promise<Result<RegisterResponse>>;
+  register(accountName: string, password: string, agreementVersion: number): Promise<Result<RegisterResponse>>;
+  /** P2-B18：当前注册协议（版本与正文文案键）；登录前可调。 */
+  registrationAgreement(): Promise<Result<GetRegistrationAgreementResponse>>;
   login(accountName: string, password: string): Promise<Result<LoginResponse>>;
   logout(): Promise<Result<LogoutResponse>>;
   listCharacters(): Promise<Result<ListCharactersResponse>>;
@@ -134,14 +139,16 @@ export function createAccountClient(deps: AccountClientDeps): AccountClient {
   const lc = <T,>(requestId: string, f: (m: LifecycleMethods) => Promise<T>): Promise<T> =>
     lifecycle().then((m) => f(m.lifecycleCalls(call, deps, requestId)));
   return {
-    register: (accountName, password) =>
+    register: (accountName, password, agreementVersion) =>
       call("Register", RegisterRequestSpec, RegisterResponseSpec, {
         requestId: deps.requestIds(),
         accountName,
         password,
         deviceId: deps.deviceId(),
         clientBuild: deps.clientBuild,
+        agreementVersion,
       }, false),
+    registrationAgreement: () => call("GetRegistrationAgreement", GetRegistrationAgreementRequestSpec, GetRegistrationAgreementResponseSpec, {}, false),
     login: (accountName, password) =>
       call("Login", LoginRequestSpec, LoginResponseSpec, {
         accountName,

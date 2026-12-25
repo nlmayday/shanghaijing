@@ -2,8 +2,8 @@
 import { ta } from "../../i18n/account";
 import { create } from "@bufbuild/protobuf";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
-import { LoginOutcome, LoginResponseSchema, RegisterResponseSchema } from "../../gen/shj/v1/account_pb";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { GetRegistrationAgreementResponseSchema, LoginOutcome, LoginResponseSchema, RegisterResponseSchema } from "../../gen/shj/v1/account_pb";
 import { ErrorCode } from "../../gen/shj/v1/errors_pb";
 import { t } from "../../i18n";
 import {
@@ -13,7 +13,7 @@ import {
   type Result,
 } from "../../state/account";
 import { createBufferedTelemetry } from "../../telemetry/ui-events";
-import { FAKE_AGREEMENT_VERSION, type ServerListView } from "./login-data";
+import { type ServerListView } from "./login-data";
 import { LoginScreen } from "./LoginScreen";
 
 afterEach(cleanup);
@@ -30,10 +30,18 @@ const okLogin: Result<ReturnType<typeof create<typeof LoginResponseSchema>>> = {
   }),
 };
 
+/** 注册页打开时异步取协议：等它到了再勾选。 */
+async function agree(): Promise<void> {
+  const box = await screen.findByRole("checkbox", { name: t("loc.ui.login.agree") });
+  await waitFor(() => expect(screen.queryByText(t("loc.ui.login.agreement_loading"))).toBeNull());
+  fireEvent.click(box);
+}
+
 function setup(over: Partial<AccountClient>, prefetch?: () => void) {
   const client = {
     register: async () => ({ ok: true, value: create(RegisterResponseSchema, { accountId: "a1" }) }),
     login: async () => okLogin,
+    registrationAgreement: async () => ({ ok: true, value: create(GetRegistrationAgreementResponseSchema, { agreementVersion: 1, documentKey: "loc.agreement.v1.body" }) }),
     ...over,
   } as unknown as AccountClient;
   let n = 0;
@@ -117,7 +125,7 @@ describe("注册成功后自动登录失败", () => {
     fireEvent.click(screen.getByRole("button", { name: t("loc.ui.login.to_register") }));
     fill("alice", PW);
     fireEvent.change(screen.getByLabelText(t("loc.ui.login.confirm_password")), { target: { value: PW } });
-    fireEvent.click(screen.getByRole("checkbox", { name: t("loc.ui.login.agree", { version: FAKE_AGREEMENT_VERSION }) }));
+    await agree();
     act(() => {
       fireEvent.click(screen.getByRole("button", { name: t("loc.ui.login.submit_register") }));
     });
@@ -223,12 +231,42 @@ describe("登录页提交与埋点", () => {
     fireEvent.click(screen.getByRole("button", { name: t("loc.ui.login.to_register") }));
     fill("alice", PW);
     fireEvent.change(screen.getByLabelText(t("loc.ui.login.confirm_password")), { target: { value: PW } });
-    fireEvent.click(screen.getByRole("checkbox", { name: t("loc.ui.login.agree", { version: FAKE_AGREEMENT_VERSION }) }));
+    await agree();
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: t("loc.ui.login.submit_register") }));
     });
     await waitFor(() => expect(store.get().session.status).toBe("authenticated"));
     expect(order).toEqual(["register", "login"]);
+  });
+
+  // P2-B18：注册页打开时取协议版本，注册时原样带上。
+  it("注册带上协议接口给的版本号", async () => {
+    const register = vi.fn(async () => ({ ok: true, value: create(RegisterResponseSchema, { accountId: "a1" }) }));
+    const registrationAgreement = vi.fn(async () => ({ ok: true, value: create(GetRegistrationAgreementResponseSchema, { agreementVersion: 4, documentKey: "loc.agreement.v1.body" }) }));
+    setup({ register, registrationAgreement } as never);
+    fireEvent.click(screen.getByRole("button", { name: t("loc.ui.login.to_register") }));
+    fill("alice", PW);
+    fireEvent.change(screen.getByLabelText(t("loc.ui.login.confirm_password")), { target: { value: PW } });
+    await agree();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: t("loc.ui.login.submit_register") }));
+    });
+    expect(register).toHaveBeenCalledWith("alice", PW, 4);
+    expect(registrationAgreement).toHaveBeenCalledTimes(1);
+  });
+
+  it("注册被拒“需要同意协议”（协议已换版）：重取协议，显示对应文案", async () => {
+    const registrationAgreement = vi.fn(async () => ({ ok: true, value: create(GetRegistrationAgreementResponseSchema, { agreementVersion: 1, documentKey: "loc.agreement.v1.body" }) }));
+    setup({ register: async () => fail(ErrorCode.ACCOUNT_AGREEMENT_REQUIRED), registrationAgreement } as never);
+    fireEvent.click(screen.getByRole("button", { name: t("loc.ui.login.to_register") }));
+    fill("alice", PW);
+    fireEvent.change(screen.getByLabelText(t("loc.ui.login.confirm_password")), { target: { value: PW } });
+    await agree();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: t("loc.ui.login.submit_register") }));
+    });
+    await waitFor(() => expect(registrationAgreement).toHaveBeenCalledTimes(2));
+    expect(screen.getByRole("alert").textContent).toContain(t("loc.err.account_agreement_required"));
   });
 
   it("注册失败（账号名已占用）显示对应文案且不登录", async () => {
@@ -243,7 +281,7 @@ describe("登录页提交与埋点", () => {
     fireEvent.click(screen.getByRole("button", { name: t("loc.ui.login.to_register") }));
     fill("alice", PW);
     fireEvent.change(screen.getByLabelText(t("loc.ui.login.confirm_password")), { target: { value: PW } });
-    fireEvent.click(screen.getByRole("checkbox", { name: t("loc.ui.login.agree", { version: FAKE_AGREEMENT_VERSION }) }));
+    await agree();
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: t("loc.ui.login.submit_register") }));
     });

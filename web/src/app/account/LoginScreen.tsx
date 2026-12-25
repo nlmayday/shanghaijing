@@ -9,7 +9,6 @@ import { AnnouncementBoard } from "./AnnouncementBoard";
 import { KeyArtBackdrop } from "./KeyArtBackdrop";
 import {
   defaultServerId,
-  FAKE_AGREEMENT_VERSION,
   fakeAnnouncements,
   fakeServers,
   type AnnouncementListView,
@@ -17,7 +16,8 @@ import {
 } from "./login-data";
 import { browserStorage, clearRememberedAccount, readRememberedAccount, writeRememberedAccount, type KeyValueStorage } from "./remembered-account";
 import { ServerPicker } from "./ServerPicker";
-import { LoginForm, type AuthMode, type LoginSubmit } from "./LoginForm";
+import { LoginForm, type AgreementView, type AuthMode, type LoginSubmit } from "./LoginForm";
+import { ErrorCode } from "../../protocol/enums";
 import { useFitScale } from "./useFitScale";
 import { LogoSweep } from "./Ambience";
 import { motionAttrs, useMotionState } from "./useMotionState";
@@ -36,7 +36,6 @@ interface LoginScreenProps {
   /** 区服列表与公告：协议（P2-B18）到位前由调用方注入，不给就用假数据。 */
   readonly servers?: ServerListView;
   readonly announcements?: AnnouncementListView;
-  readonly agreementVersion?: string;
   /** 客户端版本号，显示在左下角。 */
   readonly version?: string;
   /** 记住账号用的存储；null 表示不可用。默认浏览器本地存储。 */
@@ -58,13 +57,32 @@ interface AuthOutcome {
 
 async function authenticate(store: AccountStore, s: LoginSubmit): Promise<AuthOutcome> {
   const registered = s.mode === "register";
-  if (registered && !(await store.register(s.accountName, s.password))) return { ok: false, registered: false };
+  if (registered && !(await store.register(s.accountName, s.password, s.agreementVersion ?? 0))) return { ok: false, registered: false };
   return { ok: await store.login(s.accountName, s.password), registered };
+}
+
+/** 注册页的协议（P2-B18）：第一次进注册页时向服务端取；reload 用于重试与“协议已更新”后重取。 */
+function useAgreement(store: AccountStore, active: boolean): { readonly view: AgreementView | undefined; readonly reload: () => void } {
+  const [view, setView] = useState<AgreementView | undefined>(undefined);
+  const [round, setRound] = useState(0);
+  const wanted = active || round > 0;
+  useEffect(() => {
+    if (!wanted) return undefined;
+    let live = true;
+    setView({ phase: "loading" });
+    void store.registrationAgreement().then((a) => {
+      if (live) setView(a === null ? { phase: "error" } : { phase: "ready", version: a.version, documentKey: a.documentKey });
+    });
+    return () => {
+      live = false;
+    };
+  }, [store, wanted, round]);
+  return { view, reload: useCallback(() => setRound((n) => n + 1), []) };
 }
 
 // UI-ACC-002：把登录表单接到账号状态层，并发界面埋点。
 export function LoginScreen(props: LoginScreenProps): ReactElement {
-  const { store, telemetry, now, initialMode = "login", agreementVersion = FAKE_AGREEMENT_VERSION, version = "dev", prefetch } = props;
+  const { store, telemetry, now, initialMode = "login", version = "dev", prefetch } = props;
   const storage = props.storage === undefined ? browserStorage() : props.storage;
   const [servers] = useState<ServerListView>(() => props.servers ?? fakeServers());
   const [announcements] = useState<AnnouncementListView>(() => props.announcements ?? fakeAnnouncements());
@@ -74,6 +92,8 @@ export function LoginScreen(props: LoginScreenProps): ReactElement {
   const [mode, setMode] = useState<AuthMode>(initialMode);
   const [dismissed, setDismissed] = useState<AccountError | null>(null);
   const [registeredNotice, setRegisteredNotice] = useState(false);
+  const agreement = useAgreement(store, mode === "register");
+  const reloadAgreement = agreement.reload;
   const opened = useRef(now());
   const groupRef = useRef<HTMLDivElement>(null);
   const motion = useMotionState();
@@ -121,9 +141,11 @@ export function LoginScreen(props: LoginScreenProps): ReactElement {
         if (after.status === "failed") setDismissed(after.error);
       }
       const code = !ok && after.status === "failed" ? after.error.code : 0;
+      // 协议版本已过期（服务端换了新版本）：重取协议，玩家重新勾选后再注册。
+      if (code === ErrorCode.ACCOUNT_AGREEMENT_REQUIRED) reloadAgreement();
       telemetry.emit({ name: "ui.action.resulted", action_id, request_id: s.requestId, result: ok ? "ok" : "error", error_code: code });
     },
-    [store, telemetry, storage, prefetch],
+    [store, telemetry, storage, prefetch, reloadAgreement],
   );
 
   const changeMode = (next: AuthMode): void => {
@@ -154,7 +176,8 @@ export function LoginScreen(props: LoginScreenProps): ReactElement {
             error={error}
             notice={registeredNotice ? t("loc.ui.login.registered_please_login") : null}
             blockedReason={blockedReason}
-            agreementVersion={agreementVersion}
+            {...(agreement.view ? { agreement: agreement.view } : {})}
+            onAgreementRetry={agreement.reload}
             after={
               mode === "login" ? (
                 <>

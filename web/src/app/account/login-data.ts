@@ -68,5 +68,3 @@ export function fakeAnnouncements(): AnnouncementListView {
   };
 }
 
-/** 假的协议版本号；协议到位后由服务端给。 */
-export const FAKE_AGREEMENT_VERSION = "1.0";

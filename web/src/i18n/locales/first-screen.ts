@@ -8,6 +8,8 @@ export const FIRST_SCREEN_PREFIXES: readonly string[] = [
   "loc.ui.panel_demo.",
   "loc.ui.credits.",
   "loc.ui.login.",
+  // 注册协议正文（P2-B18：键由服务端 GetRegistrationAgreement 给出，注册页要显示）
+  "loc.agreement.",
   "loc.ui.startup.",
   "loc.ui.assets.",
   "loc.ui.asset.",

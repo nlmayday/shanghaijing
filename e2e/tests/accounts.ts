@@ -54,7 +54,11 @@ export async function account(request: APIRequestContext, role: string): Promise
   const known = load()[role];
   if (known !== undefined) return known;
   const fresh = { accountName: `e2e_${randomBytes(5).toString("hex")}`, password: randomBytes(12).toString("base64url") };
-  const reg = await call(request, "Register", { requestId: `e2e-reg-${fresh.accountName}`, ...fresh, ...DEVICE });
+  // P2-B18：注册要带当前协议版本，先向服务端取（e2e 账号同样走同意协议的流程）。
+  const agreement = await call(request, "GetRegistrationAgreement", {});
+  const agreementVersion = Number(agreement.json["agreementVersion"] ?? 0);
+  expect(agreementVersion, `取注册协议失败：${agreement.status} ${JSON.stringify(agreement.json)}`).toBeGreaterThan(0);
+  const reg = await call(request, "Register", { requestId: `e2e-reg-${fresh.accountName}`, ...fresh, ...DEVICE, agreementVersion });
   expect(reg.status, `注册 ${role} 账号失败：${JSON.stringify(reg.json)}`).toBe(200);
   save({ ...load(), [role]: fresh });
   return fresh;

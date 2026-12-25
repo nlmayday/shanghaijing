@@ -19,6 +19,7 @@ const base: LoginFormProps = {
   error: null,
   blockedReason: null,
   onSubmit: () => undefined,
+  agreement: { phase: "ready", version: 1, documentKey: "loc.agreement.v1.body" },
 };
 
 const show = (props: Partial<LoginFormProps>) =>
@@ -138,24 +139,59 @@ describe("登录页新增内容", () => {
 
 describe("注册页协议与逐项校验", () => {
   const registerButton = (): HTMLElement => screen.getByRole("button", { name: t("loc.ui.login.submit_register") });
-  const agreeBox = (): HTMLElement => screen.getByRole("checkbox", { name: t("loc.ui.login.agree", { version: "2.3" }) });
+  const agreeBox = (): HTMLElement => screen.getByRole("checkbox", { name: t("loc.ui.login.agree") });
   const filled = { accountName: "alice", password: PW };
+  const ready3 = { phase: "ready", version: 3, documentKey: "loc.agreement.v1.body" } as const;
+  const confirm = (): void => void fireEvent.change(screen.getByLabelText(t("loc.ui.login.confirm_password")), { target: { value: PW } });
 
-  it("协议文案带版本号；未勾选时创建账号禁用并说明", () => {
-    show({ mode: "register", agreementVersion: "2.3", initial: filled });
-    fireEvent.change(screen.getByLabelText(t("loc.ui.login.confirm_password")), { target: { value: PW } });
+  it("未勾选时创建账号禁用并说明；显示服务端给的协议版本", () => {
+    show({ mode: "register", agreement: ready3, initial: filled });
+    confirm();
     expect(agreeBox().getAttribute("aria-checked")).toBe("false");
     expect(registerButton().getAttribute("aria-disabled")).toBe("true");
     expect(screen.getByText(t("loc.ui.login.need_agree"))).toBeTruthy();
+    expect(screen.getByText(t("loc.ui.login.agreement_version", { version: "3" }))).toBeTruthy();
   });
 
-  it("勾选后可提交，并带上已接受的协议版本号", () => {
+  it("勾选后可提交，并带上服务端给的协议版本号（数字）", () => {
     const onSubmit = vi.fn();
-    show({ mode: "register", agreementVersion: "2.3", initial: filled, onSubmit });
-    fireEvent.change(screen.getByLabelText(t("loc.ui.login.confirm_password")), { target: { value: PW } });
+    show({ mode: "register", agreement: ready3, initial: filled, onSubmit });
+    confirm();
     fireEvent.click(agreeBox());
     fireEvent.click(registerButton());
-    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ mode: "register", agreementVersion: "2.3" }));
+    expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ mode: "register", agreementVersion: 3 }));
+  });
+
+  // 总指挥 2026-12-26：协议名可以点开看正文；正文取协议接口给的文案键。
+  it("点《用户协议》展开正文，再点收起；勾选状态不变", () => {
+    show({ mode: "register", agreement: ready3, initial: filled });
+    const link = screen.getByRole("button", { name: t("loc.ui.login.agreement_link") });
+    expect(link.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(link);
+    expect(link.getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByTestId("acct-agreement-body").textContent).toBe(t("loc.agreement.v1.body"));
+    expect(agreeBox().getAttribute("aria-checked")).toBe("false");
+    fireEvent.click(link);
+    expect(screen.queryByTestId("acct-agreement-body")).toBeNull();
+  });
+
+  it("协议还在取：创建账号禁用并说明", () => {
+    show({ mode: "register", agreement: { phase: "loading" }, initial: filled });
+    confirm();
+    fireEvent.click(agreeBox());
+    expect(registerButton().getAttribute("aria-disabled")).toBe("true");
+    expect(screen.getByText(t("loc.ui.login.agreement_loading"))).toBeTruthy();
+  });
+
+  it("协议取不到：创建账号禁用，给重试", () => {
+    const onAgreementRetry = vi.fn();
+    show({ mode: "register", agreement: { phase: "error" }, initial: filled, onAgreementRetry });
+    confirm();
+    fireEvent.click(agreeBox());
+    expect(registerButton().getAttribute("aria-disabled")).toBe("true");
+    expect(screen.getByText(t("loc.ui.login.agreement_error"))).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: t("loc.ui.login.agreement_retry") }));
+    expect(onAgreementRetry).toHaveBeenCalledTimes(1);
   });
 
   it("必填类：离开输入框时为空不提示；点过提交后才在字段下提示，填写后消失", () => {

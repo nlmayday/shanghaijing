@@ -2,7 +2,6 @@ import { useState, type KeyboardEvent, type MouseEvent, type ReactElement, type 
 import { lookupCopy, t } from "../../i18n";
 import type { AccountError } from "../../state/account";
 import { Button, Checkbox, StateView, TextField } from "../../ui";
-import { FAKE_AGREEMENT_VERSION } from "./login-data";
 import "./account.css";
 
 export type AuthMode = "login" | "register";
@@ -14,9 +13,15 @@ export interface LoginSubmit {
   readonly requestId: string;
   /** 登录页的“记住账号”勾选。 */
   readonly remember?: boolean;
-  /** 注册时玩家已接受的协议版本号（协议字段到位后随注册请求发出）。 */
-  readonly agreementVersion?: string;
+  /** 注册时玩家已接受的协议版本号（服务端 GetRegistrationAgreement 给的，随注册请求发出，P2-B18）。 */
+  readonly agreementVersion?: number;
 }
+
+/** 注册协议（注册页打开时向服务端取）：取中、取到（版本与正文文案键）、取不到。 */
+export type AgreementView =
+  | { readonly phase: "loading" }
+  | { readonly phase: "ready"; readonly version: number; readonly documentKey: string }
+  | { readonly phase: "error" };
 
 export interface LoginFormProps {
   readonly view: "loading" | "form";
@@ -29,7 +34,9 @@ export interface LoginFormProps {
   readonly notice?: string | null;
   /** 有原因即整体不能提交（服务维护、版本不兼容、所选区服维护）。 */
   readonly blockedReason: string | null;
-  readonly agreementVersion?: string;
+  /** 注册页的协议；登录页不用。没给按取中处理（注册不能提交）。 */
+  readonly agreement?: AgreementView;
+  readonly onAgreementRetry?: () => void;
   /** 主按钮下方的内容（登录页放区服与公告）。 */
   readonly after?: ReactNode;
   readonly onSubmit: (submit: LoginSubmit) => void;
@@ -55,10 +62,18 @@ interface Draft {
 }
 
 /** 提交不了的原因，以及这条原因是否已在字段下就地显示（不再在按钮下重复）。 */
-function invalidReason(mode: AuthMode, d: Draft, mismatchShown: boolean): { readonly text: string | null; readonly inline: boolean } {
+function agreementReason(a: AgreementView): string | null {
+  if (a.phase === "loading") return t("loc.ui.login.agreement_loading");
+  if (a.phase === "error") return t("loc.ui.login.agreement_error");
+  return null;
+}
+
+function invalidReason(mode: AuthMode, d: Draft, mismatchShown: boolean, agreement: AgreementView): { readonly text: string | null; readonly inline: boolean } {
   if (d.accountName.length === 0 || d.password.length === 0) return { text: t("loc.ui.login.need_fields"), inline: false };
   if (mode === "register" && d.confirm !== d.password) return { text: t("loc.ui.login.password_mismatch"), inline: mismatchShown };
   if (mode === "register" && !d.agreed) return { text: t("loc.ui.login.need_agree"), inline: false };
+  const blocked = mode === "register" ? agreementReason(agreement) : null;
+  if (blocked !== null) return { text: blocked, inline: agreement.phase === "error" };
   return { text: null, inline: false };
 }
 
@@ -150,6 +165,45 @@ function Messages({ notice, error }: { readonly notice: string | null | undefine
   );
 }
 
+interface AgreementLineProps {
+  readonly agreement: AgreementView;
+  readonly agreed: boolean;
+  readonly onAgree: (agreed: boolean) => void;
+  readonly onRetry?: () => void;
+}
+
+/** 注册协议行（P2-B18）：勾选“我已阅读并同意”，点《用户协议》就地展开正文；协议取不到时给重试。 */
+function AgreementLine({ agreement, agreed, onAgree, onRetry }: AgreementLineProps): ReactElement {
+  const [open, setOpen] = useState(false);
+  const ready = agreement.phase === "ready" ? agreement : null;
+  return (
+    <div className="acct-agreement">
+      <div className="acct-agreement__line">
+        <Checkbox label={t("loc.ui.login.agree")} checked={agreed} onChange={onAgree} />
+        <button type="button" className="acct-link" aria-expanded={open} disabled={ready === null} onClick={() => setOpen((v) => !v)}>
+          {t("loc.ui.login.agreement_link")}
+        </button>
+        {ready !== null ? <span className="acct-agreement__version">{t("loc.ui.login.agreement_version", { version: String(ready.version) })}</span> : null}
+      </div>
+      {agreement.phase === "error" ? (
+        <p className="acct-agreement__error" role="alert">
+          {t("loc.ui.login.agreement_error")}
+          {onRetry ? (
+            <button type="button" className="acct-link" onClick={onRetry}>
+              {t("loc.ui.login.agreement_retry")}
+            </button>
+          ) : null}
+        </p>
+      ) : null}
+      {open && ready !== null ? (
+        <div className="acct-agreement__body" data-testid="acct-agreement-body" tabIndex={0}>
+          {lookupCopy(ready.documentKey)}
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 // UI-ACC-002 登录与注册表单。输入检查只做“填了没有、两次一致、勾选协议”，格式与可用性以服务端返回为准。
 export function LoginForm(props: LoginFormProps): ReactElement {
   const { mode, pending } = props;
@@ -157,7 +211,7 @@ export function LoginForm(props: LoginFormProps): ReactElement {
   const [remember, setRemember] = useState(props.initial?.remember ?? false);
   const [touched, setTouched] = useState<ReadonlySet<string>>(new Set());
   const [attempted, setAttempted] = useState(false);
-  const agreementVersion = props.agreementVersion ?? FAKE_AGREEMENT_VERSION;
+  const agreement: AgreementView = props.agreement ?? { phase: "loading" };
   const patch = (p: Partial<Draft>): void => setDraft((d) => ({ ...d, ...p }));
   // 点过“进入游戏”（即使还填不全、按钮是待填写态）之后，所有必填的空字段都显示提示。
   const markAttempt = (e: MouseEvent<HTMLElement>): void => {
@@ -167,10 +221,10 @@ export function LoginForm(props: LoginFormProps): ReactElement {
   if (props.view === "loading") return <StateView state={{ view: "loading" }} />;
 
   const mismatchShown = mode === "register" && touched.has("confirm") && draft.confirm !== "";
-  const reason = invalidReason(mode, draft, mismatchShown);
+  const reason = invalidReason(mode, draft, mismatchShown, agreement);
   const submit = submitState(props, reason.text);
   const label = mode === "login" ? t("loc.ui.login.submit_login") : t("loc.ui.login.submit_register");
-  const extra = mode === "login" ? { remember } : { agreementVersion };
+  const extra = mode === "login" ? { remember } : agreement.phase === "ready" ? { agreementVersion: agreement.version } : {};
   return (
     <div className="acct-form" onKeyDown={pressPrimaryOnEnter} onClickCapture={markAttempt}>
       <AuthFields mode={mode} pending={pending} draft={draft} touched={touched} attempted={attempted} onTouch={(n) => setTouched((s) => new Set(s).add(n))} onPatch={patch} />
@@ -178,7 +232,7 @@ export function LoginForm(props: LoginFormProps): ReactElement {
         {mode === "login" ? (
           <Checkbox label={t("loc.ui.login.remember")} checked={remember} onChange={setRemember} />
         ) : (
-          <Checkbox label={t("loc.ui.login.agree", { version: agreementVersion })} checked={draft.agreed} onChange={(v) => patch({ agreed: v })} />
+          <AgreementLine agreement={agreement} agreed={draft.agreed} onAgree={(v) => patch({ agreed: v })} {...(props.onAgreementRetry ? { onRetry: props.onAgreementRetry } : {})} />
         )}
         {mode === "login" ? (
           <button type="button" className="acct-link" disabled={pending} onClick={() => props.onModeChange("register")}>

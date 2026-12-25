@@ -9,6 +9,7 @@ export {
   type DeleteCharacterInput,
   type OperationState,
   type PendingTicket,
+  type RegistrationAgreement,
   type RosterState,
   type SessionState,
   type SessionStorageLike,

@@ -14,6 +14,7 @@ import {
   LoginResponseSchema,
   LogoutResponseSchema,
   RegisterResponseSchema,
+  GetRegistrationAgreementResponseSchema,
   RestoreCharacterResponseSchema,
   ReverifyIdentityResponseSchema,
   SelectCharacterResponseSchema,
@@ -42,6 +43,7 @@ function memoryStorage(): SessionStorageLike & { readonly data: Map<string, stri
 function fakeClient(over: Partial<AccountClient> = {}): AccountClient {
   return {
     register: async () => ok(create(RegisterResponseSchema, { accountId: "a1" })),
+    registrationAgreement: async () => ok(create(GetRegistrationAgreementResponseSchema, { agreementVersion: 1, documentKey: "loc.agreement.v1.body" })),
     login: async () =>
       ok(
         create(LoginResponseSchema, {
@@ -100,9 +102,23 @@ afterEach(() => {
 describe("账号状态层：登录与注册", () => {
   it("注册成功不建立会话", async () => {
     const s = mk();
-    expect(await s.register("a", "b")).toBe(true);
+    expect(await s.register("a", "b", 1)).toBe(true);
     expect(s.get().session.status).toBe("anonymous");
     expect(s.get().operation).toEqual({ status: "done", action: "register" });
+  });
+
+  // P2-B18：注册带上玩家同意的协议版本；协议在注册页打开时取。
+  it("注册把协议版本传给接口", async () => {
+    const register = vi.fn(async () => ok(create(RegisterResponseSchema, { accountId: "a1" })));
+    const s = mk({ register });
+    await s.register("a", "b", 7);
+    expect(register).toHaveBeenCalledWith("a", "b", 7);
+  });
+
+  it("取注册协议：成功给版本与正文键，失败给 null", async () => {
+    expect(await mk().registrationAgreement()).toEqual({ version: 1, documentKey: "loc.agreement.v1.body" });
+    const failing = mk({ registrationAgreement: async () => fail(ErrorCode.UNAVAILABLE) });
+    expect(await failing.registrationAgreement()).toBeNull();
   });
 
   it("登录成功建立会话，过期时间转为数字毫秒", async () => {

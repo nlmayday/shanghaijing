@@ -50,7 +50,7 @@ const errorBody = (code: ErrorCode, fieldPaths: string[] = []): unknown =>
 describe("账号接口客户端：请求", () => {
   it("注册：POST 到 AccountService 路由，带 request_id、设备与构建，不带 Authorization", async () => {
     const { client, calls } = setup(() => json(toJson(RegisterResponseSchema, create(RegisterResponseSchema, { accountId: "a1" }))));
-    const res = await client.register("alice", "pw-secret");
+    const res = await client.register("alice", "pw-secret", 1);
     expect(res.ok && res.value.accountId).toBe("a1");
     expect(calls[0]?.url).toBe("http://srv/shj.v1.AccountService/Register");
     expect(calls[0]?.body).toMatchObject({
@@ -59,7 +59,17 @@ describe("账号接口客户端：请求", () => {
       password: PW,
       deviceId: "dev-1",
       clientBuild: "b-1",
+      agreementVersion: 1,
     });
+    expect(calls[0]?.headers["Authorization"]).toBeUndefined();
+  });
+
+  // P2-B18：注册页打开时取当前协议版本与正文文案键，登录前可调，不带令牌。
+  it("取注册协议：POST 到 GetRegistrationAgreement，解析版本与正文键", async () => {
+    const { client, calls } = setup(() => json({ agreementVersion: 3, documentKey: "loc.agreement.v3.body" }), "tok");
+    const res = await client.registrationAgreement();
+    expect(res.ok && res.value).toEqual(expect.objectContaining({ agreementVersion: 3, documentKey: "loc.agreement.v3.body" }));
+    expect(calls[0]?.url).toBe("http://srv/shj.v1.AccountService/GetRegistrationAgreement");
     expect(calls[0]?.headers["Authorization"]).toBeUndefined();
   });
 
@@ -140,7 +150,7 @@ describe("账号接口客户端：错误", () => {
 
   it("字段级错误带出字段路径", async () => {
     const { client } = setup(() => json(errorBody(ErrorCode.ACCOUNT_NAME_LENGTH, ["account_name"]), 400));
-    const res = await client.register("a", "b");
+    const res = await client.register("a", "b", 1);
     expect(!res.ok && res.error.fieldPaths).toEqual(["account_name"]);
   });
 
