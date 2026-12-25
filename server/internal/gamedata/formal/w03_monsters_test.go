@@ -177,6 +177,30 @@ func TestW03TransportToCity(t *testing.T) {
 	}
 }
 
+// 山海城驿丞 NPC-SH-11 carries a route to 赤炎关, mirroring the city route to
+// 黑水泽 (24 §6.1: a camp destination needs its waystone walked first, priced
+// by the destination region's realm, landing on the camp spawn; 总指挥 2026-12-25).
+func TestTownTransportToW03(t *testing.T) {
+	svc := byKey(t, table(t, "npc/shops"), "id")["svc_sh_11_transport"]
+	routes := byKey(t, table(t, "npc/transport"), "id")
+	if !slices.Contains(strs(svc["route_ids"]), "route_city_cy") {
+		t.Fatalf("svc_sh_11_transport routes %v, want route_city_cy", svc["route_ids"])
+	}
+	r, ref := routes["route_city_cy"], routes["route_city_bs"]
+	if str(r["origin"]) != "town01" || str(r["destination"]) != "w03" || str(r["spawn_id"]) != "spawn_cy" ||
+		r["discovery_required"] != true || str(r["requires_landmark_id"]) != "lm_cy_waystone" {
+		t.Errorf("route_city_cy %v", r)
+	}
+	for _, k := range []string{"cost", "r_source", "currency_id", "risk_id"} {
+		if str(r[k]) != str(ref[k]) {
+			t.Errorf("route_city_cy %s %v, want %v as route_city_bs", k, r[k], ref[k])
+		}
+	}
+	if !slices.Equal(strs(r["blocked_states"]), strs(ref["blocked_states"])) || !slices.Equal(strs(r["fee_waived_for"]), strs(ref["fee_waived_for"])) {
+		t.Errorf("route_city_cy states %v / %v differ from route_city_bs", r["blocked_states"], r["fee_waived_for"])
+	}
+}
+
 func readYAML(t *testing.T, path string) any {
 	t.Helper()
 	b, err := os.ReadFile(path)
