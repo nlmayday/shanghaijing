@@ -1,10 +1,34 @@
 {
-  "gate_qh_city": "town01",
-  "gate_qh_bs": "w02",
-  "gate_bs_qh": "w01",
-  "gate_bs_city": "town01",
-  "gate_sh_qh": "w01",
-  "gate_sh_bs": "w02",
-  "gate_cy_city": "town01",
-  "gate_sh_cy": "w03"
+  "gate_qh_city": {
+    "from": "w01",
+    "to": "town01"
+  },
+  "gate_qh_bs": {
+    "from": "w01",
+    "to": "w02"
+  },
+  "gate_bs_qh": {
+    "from": "w02",
+    "to": "w01"
+  },
+  "gate_bs_city": {
+    "from": "w02",
+    "to": "town01"
+  },
+  "gate_sh_qh": {
+    "from": "town01",
+    "to": "w01"
+  },
+  "gate_sh_bs": {
+    "from": "town01",
+    "to": "w02"
+  },
+  "gate_cy_city": {
+    "from": "w03",
+    "to": "town01"
+  },
+  "gate_sh_cy": {
+    "from": "town01",
+    "to": "w03"
+  }
 }

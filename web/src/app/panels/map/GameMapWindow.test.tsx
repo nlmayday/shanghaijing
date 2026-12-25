@@ -45,10 +45,11 @@ const open = (self: () => { x: number; y: number; facingMdeg?: number } = () => 
 const tab = (id: "world" | "region"): HTMLElement => screen.getByRole("tab", { name: new RegExp(tm(`loc.ui.map.tab.${id}`), "u") });
 
 describe("游戏页的地图窗口", () => {
-  it("世界地图：当前区域已知，出口那边是未知区域；没有传送按钮", () => {
+  it("世界地图：当前区域已知（右栏卡片）；未知区域画在示意图的云雾里，不再出“未知区域”卡片；没有传送按钮", () => {
     open();
     expect(document.querySelector(`[data-region-id='${bake.mapId}'][data-known='true']`)).not.toBeNull();
-    expect(document.querySelectorAll("[data-known='false']")).toHaveLength(1);
+    expect(document.querySelectorAll(".map-region[data-known='false']")).toHaveLength(0);
+    expect(screen.getByTestId("world-chart").querySelectorAll("[data-chart-node][data-known='false']").length).toBeGreaterThan(0);
     expect(screen.queryByRole("button", { name: tm("loc.ui.map.teleport.open") })).toBeNull();
   });
 

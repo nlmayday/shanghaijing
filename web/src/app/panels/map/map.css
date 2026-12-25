@@ -377,3 +377,105 @@
 .map-tp__note--blocked {
   color: var(--c-danger);
 }
+
+/* 世界地图：左边水墨示意图、右边已发现区域的卡片（界面改造第五步，总指挥选方案 3）。 */
+.map-world--chart {
+  display: flex;
+  gap: var(--sp-3);
+  overflow: hidden;
+}
+
+.map-world__side {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: var(--sp-2);
+  width: calc(260 * var(--u));
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.map-chart {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  padding: var(--sp-2);
+  border: var(--border-hairline) solid var(--c-gold-line);
+  border-radius: var(--r-md);
+  background: var(--grad-vignette), var(--c-well);
+  box-shadow: inset 0 0 0 var(--border-hairline) var(--c-panel-inner), var(--sh-input);
+}
+
+.map-chart__svg {
+  width: 100%;
+  height: 100%;
+}
+
+/* 底层：留给世界总览底图（E 线美术缺口），现在是淡淡的青墨晕。 */
+.map-chart__ground {
+  fill: var(--c-jade-deep);
+  opacity: 0.6;
+}
+
+/* 驿路：淡金虚线、圆头，像地图上的墨点路。 */
+.map-chart__road {
+  fill: none;
+  stroke: var(--c-gold-line);
+  stroke-width: 0.6;
+  stroke-dasharray: 1.4 1.2;
+  stroke-linecap: round;
+}
+
+.map-chart__seal {
+  fill: var(--c-jade-deep);
+  stroke: var(--c-gold);
+  stroke-width: 0.6;
+}
+
+.map-chart__node[data-current="true"] .map-chart__seal {
+  fill: var(--c-panel-inner);
+  stroke: var(--c-gold-bright);
+}
+
+.map-chart__halo {
+  fill: none;
+  stroke: var(--c-gold-bright);
+  stroke-width: 0.4;
+  opacity: 0.7;
+  animation: ui-pulse calc(var(--dur-slow) * 4) ease-in-out infinite alternate;
+}
+
+/* 未发现：灰白云雾。 */
+.map-chart__cloud ellipse {
+  fill: var(--c-text-dim);
+  opacity: 0.35;
+}
+
+.map-chart__name {
+  fill: var(--c-text);
+  stroke: var(--c-ink);
+  stroke-width: 0.18em;
+  paint-order: stroke;
+  font-family: var(--font-title);
+  letter-spacing: 0.1em;
+}
+
+.map-chart__node[data-known="false"] .map-chart__name {
+  fill: var(--c-text-dim);
+}
+
+.map-chart__node[data-current="true"] .map-chart__name {
+  fill: var(--c-gold-bright);
+}
+
+.map-chart__compass path {
+  fill: var(--c-gold);
+}
+
+.map-chart__compass text {
+  fill: var(--c-gold);
+  font-family: var(--font-title);
+}

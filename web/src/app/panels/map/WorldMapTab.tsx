@@ -4,6 +4,7 @@
 import type { ReactElement } from "react";
 import { mapText, tm } from "../../../i18n/map";
 import { Button } from "../../../ui";
+import { WorldChartView } from "./WorldChart";
 import { MAP_SCREEN, offerOf, shownRegions, type CampView, type RegionView, type TeleportOffer, type WorldMapView } from "./map-model";
 
 export interface WorldMapTabProps {
@@ -12,6 +13,17 @@ export interface WorldMapTabProps {
 }
 
 export function WorldMapTab({ world, onPickTeleport }: WorldMapTabProps): ReactElement {
+  // 有示意图时：左边示意图，右边只列已发现区域的卡片（未发现的已画在图上的云雾里）。
+  if (world.chart !== undefined) {
+    return (
+      <div className="map-world map-world--chart" data-screen={MAP_SCREEN.world}>
+        <WorldChartView chart={world.chart} />
+        <ul className="map-world__side">
+          {shownRegions(world).map((r) => (r.known ? <RegionCard key={r.region.regionId} region={r.region} onPickTeleport={onPickTeleport} /> : null))}
+        </ul>
+      </div>
+    );
+  }
   return (
     <div className="map-world" data-screen={MAP_SCREEN.world}>
       <ul className="map-world__grid">

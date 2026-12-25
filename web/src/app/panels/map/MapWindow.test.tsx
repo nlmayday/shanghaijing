@@ -5,6 +5,7 @@ import { lookupCopy } from "../../../i18n";
 import { tm } from "../../../i18n/map";
 import { MapWindow, type MapWindowProps } from "./MapWindow";
 import { REGION, WORLD } from "./test-helpers";
+import { worldChartOf } from "./world-chart";
 
 afterEach(cleanup);
 
@@ -129,5 +130,28 @@ describe("五种状态", () => {
     cleanup();
     open({ phase: "disabled", disabledReason: "D1" });
     expect(win().textContent).toContain("D1");
+  });
+});
+
+describe("世界地图水墨示意图（界面改造第五步，总指挥选方案 3）", () => {
+  const chartOpen = () => open({ world: { ...WORLD, chart: worldChartOf("w02") } });
+  it("每张图一个节点、每条传送门一条路；当前所在写地图名并标出", () => {
+    chartOpen();
+    const chart = screen.getByTestId("world-chart");
+    expect(chart.querySelectorAll("[data-chart-node]")).toHaveLength(4);
+    expect(chart.querySelectorAll("[data-chart-edge]")).toHaveLength(4);
+    const cur = chart.querySelector("[data-chart-node='w02']");
+    expect(cur?.getAttribute("data-current")).toBe("true");
+    expect(cur?.textContent).toContain("黑水泽");
+  });
+  it("未发现的图只写“未知区域”，不露名字", () => {
+    chartOpen();
+    const city = screen.getByTestId("world-chart").querySelector("[data-chart-node='town01']");
+    expect(city?.getAttribute("data-known")).toBe("false");
+    expect(city?.textContent).toBe(tm("loc.ui.map.world.unknown"));
+  });
+  it("示意图旁边仍列出当前区域的卡片（风险、营地）", () => {
+    chartOpen();
+    expect(card("qq")).not.toBeNull();
   });
 });

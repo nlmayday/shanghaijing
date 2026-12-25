@@ -6,14 +6,14 @@ import { mapText } from "../../../i18n/map";
 import gates from "./gate-destinations.json";
 
 const yaml = readFileSync(fileURLToPath(new URL("../../../../../data/config/world/portals.yaml", import.meta.url)), "utf8");
-const portals = Object.fromEntries([...yaml.matchAll(/gate_marker_id:\s*(\w+),\s*destination_map_id:\s*(\w+)/gu)].map((m) => [m[1] ?? "", m[2] ?? ""]));
+const portals = Object.fromEntries([...yaml.matchAll(/map_id:\s*(\w+),\s*gate_marker_id:\s*(\w+),\s*destination_map_id:\s*(\w+)/gu)].map((m) => [m[2] ?? "", { from: m[1] ?? "", to: m[3] ?? "" }]));
 
 describe("区域出口目的地表", () => {
-  it("与 portals.yaml 的出口与目的地一一对应", () => {
+  it("与 portals.yaml 的出口、所在地图与目的地一一对应", () => {
     expect(Object.keys(portals).length).toBeGreaterThanOrEqual(8);
     expect(gates).toEqual(portals);
   });
   it("每个目的地都有地图名文案", () => {
-    for (const dest of Object.values(gates)) expect(mapText(`loc.world.map.${dest}`), dest).not.toBe(`loc.world.map.${dest}`);
+    for (const { to } of Object.values(gates)) expect(mapText(`loc.world.map.${to}`), to).not.toBe(`loc.world.map.${to}`);
   });
 });

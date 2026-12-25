@@ -2,6 +2,7 @@
 // 全是服务端下发的视图：发现状态、风险、容量、传送费用与禁止状态都由服务端给，界面只过滤与显示，不算费用、不判发现。
 // 地图视图合同落地后由它映射到这里。
 import { mapText, tm } from "../../../i18n/map";
+import type { WorldChart } from "./world-chart";
 import type { HudMapMark, HudMapShape } from "../hud/hud-types";
 
 export const MAP_SCREEN = { world: "UI-MAP-001", region: "UI-MAP-002", teleport: "UI-MAP-003" } as const;
@@ -45,6 +46,8 @@ export interface RegionView {
 
 export interface WorldMapView {
   readonly regions: readonly RegionView[];
+  /** 水墨示意图（节点与驿路）；不给时只列区域卡片。 */
+  readonly chart?: WorldChart;
 }
 
 /** 世界地图上实际显示的区域：未发现的只剩“未知”，不带名字与营地。 */
