@@ -2,7 +2,7 @@
 // 穿戴从背包发起（EquipButton），不在本窗口里。属性行与身份由调用方给（服务端属性面板）。
 import type { ReactElement } from "react";
 import { lookupCopy } from "../../../i18n";
-import { errorCopyKey } from "../../../i18n/errors";
+import { assetErrorCopyKey } from "../../../i18n/errors";
 import { useAssetSnapshot, type AssetSession } from "../../../state/asset";
 import { unequipSpec } from "../../../state/asset/inventory-commands";
 import { targetBusy, type AssetSnapshot, type CommandEntry } from "../../../state/asset/table";
@@ -47,7 +47,7 @@ export function ConnectedCharacterWindow({ session, identity, catalog, detail = 
         if (failure !== undefined) session.dismiss(failure.key);
         session.submit(unequipSpec(slot, item.instanceId, version));
       }}
-      notice={failure === undefined ? undefined : lookupCopy(errorCopyKey(failure.errorCode))}
+      notice={failure === undefined ? undefined : lookupCopy(assetErrorCopyKey(failure.errorCode, failure.operation))}
       onDismissNotice={() => {
         if (failure !== undefined) session.dismiss(failure.key);
       }}

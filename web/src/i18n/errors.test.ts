@@ -5,7 +5,8 @@ import { zhCNWorld } from "./locales/zh-CN-world";
 import { zhCNWorldLate } from "./locales/zh-CN-world-late";
 
 const zhCN: Readonly<Record<string, string>> = { ...zhCNMain, ...zhCNWorld, ...zhCNWorldLate };
-import { errorCopyKey } from "./errors";
+import { assetErrorCopyKey, errorCopyKey } from "./errors";
+import { AssetOperation } from "../gen/shj/v1/asset_types_pb";
 
 const allCodes = Object.values(ErrorCode).filter((v): v is ErrorCode => typeof v === "number");
 
@@ -47,5 +48,19 @@ describe("错误码到文案键", () => {
 
   it("未知的错误码（服务端更新而客户端未更新）落到通用文案", () => {
     expect(errorCopyKey(99999 as ErrorCode)).toBe("loc.err.unknown");
+  });
+});
+
+// 总指挥 2026-12-25：换装被拒时写清楚“战斗中不能更换装备”（教学第 3 步实测卡在这里）。同一错误码按操作给更具体的文案，没有就用通用的。
+describe("按操作细化的错误文案", () => {
+  it("穿戴、卸下装备在战斗中被拒：专门的文案", () => {
+    expect(assetErrorCopyKey(ErrorCode.WORLD_IN_COMBAT, AssetOperation.ITEM_EQUIP)).toBe("loc.err.world_in_combat.equip");
+    expect(assetErrorCopyKey(ErrorCode.WORLD_IN_COMBAT, AssetOperation.ITEM_UNEQUIP)).toBe("loc.err.world_in_combat.equip");
+    expect(zhCN["loc.err.world_in_combat.equip"]).toBe("战斗中不能更换装备，脱离战斗后再试。装备没有变化。");
+  });
+
+  it("别的操作或别的错误码用通用文案", () => {
+    expect(assetErrorCopyKey(ErrorCode.WORLD_IN_COMBAT, AssetOperation.ITEM_USE)).toBe(errorCopyKey(ErrorCode.WORLD_IN_COMBAT));
+    expect(assetErrorCopyKey(ErrorCode.ASSET_STALE_VERSION, AssetOperation.ITEM_EQUIP)).toBe(errorCopyKey(ErrorCode.ASSET_STALE_VERSION));
   });
 });

@@ -1,3 +1,4 @@
+import type { AssetOperation } from "../gen/shj/v1/asset_types_pb";
 import { ErrorCode } from "../protocol/enums";
 import { hasCopy, type CopyKey } from "./index";
 
@@ -16,4 +17,18 @@ export function errorCopyKey(code: ErrorCode): CopyKey {
   const name = NAME_BY_CODE.get(code);
   const key = name === undefined ? "" : `loc.err.${name.toLowerCase()}`;
   return isCopyKey(key) ? key : "loc.err.unknown";
+}
+
+/** 同一错误码按操作给更具体的文案（总指挥 2026-12-25：换装在战斗中被拒要写清楚）；没有专门文案时用通用的。 */
+// 操作码写数值（ASSET_OPERATION_ITEM_EQUIP = 10、ITEM_UNEQUIP = 11），这个文件在首屏包里，不引入生成的枚举模块。
+const OP_EQUIP = 10;
+const OP_UNEQUIP = 11;
+const BY_OPERATION: ReadonlyMap<string, string> = new Map([
+  [`${ErrorCode.WORLD_IN_COMBAT}:${OP_EQUIP}`, "loc.err.world_in_combat.equip"],
+  [`${ErrorCode.WORLD_IN_COMBAT}:${OP_UNEQUIP}`, "loc.err.world_in_combat.equip"],
+]);
+
+export function assetErrorCopyKey(code: ErrorCode, operation: AssetOperation): CopyKey {
+  const key = BY_OPERATION.get(`${code}:${operation}`);
+  return key !== undefined && hasCopy(key) ? (key as CopyKey) : errorCopyKey(code);
 }

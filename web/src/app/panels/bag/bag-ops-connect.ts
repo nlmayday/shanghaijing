@@ -5,7 +5,7 @@ import { AssetViewKind } from "../../../gen/shj/v1/asset_pb";
 import { ContainerKind } from "../../../gen/shj/v1/asset_types_pb";
 import { ErrorCode } from "../../../gen/shj/v1/errors_pb";
 import { lookupCopy } from "../../../i18n";
-import { errorCopyKey } from "../../../i18n/errors";
+import { assetErrorCopyKey } from "../../../i18n/errors";
 import { buttonStateOf, commandControl, dialogStateOf, useAssetSnapshot, type AssetCommandSpec, type AssetSession, type DialogStateProps } from "../../../state/asset";
 import { equipSpec } from "../../../state/asset/inventory-commands";
 import { discardSpec, lockSpec, splitSpec, unlockSpec, useSpec as consumeSpec, type BagItemRef } from "../../../state/asset/bag-commands";
@@ -80,7 +80,7 @@ export function useBagOps(session: AssetSession): BagOps {
   return {
     state: (op, id): DialogStateProps => dialogStateOf(commandControl(snapshot, probeSpec(op, id))),
     sortState: buttonStateOf(commandControl(snapshot, sort)),
-    notice: first === undefined ? null : lookupCopy(errorCopyKey(first.errorCode)),
+    notice: first === undefined ? null : lookupCopy(assetErrorCopyKey(first.errorCode, first.operation)),
     onMove: (fromId, target) => {
       const spec = dropSpec(session.get().assets, fromId, target);
       if (spec === null) return;
