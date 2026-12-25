@@ -176,6 +176,7 @@
     - 词缀：`world/affix`（表、合法池、均匀抽取、属性来源 `affix.Provider`），`spawn.Affixed` 在出生时挂上；触发按修正种类接在场景（`scene/affix.go`）：命中挂效果行（吸灵）、每第 n 次普攻追加一跳范围伤害（回响）、死亡后延时范围伤害（裂地）、AI 阶段刷新同词缀光环（共生）。公式 `rules/combat.ScaledInterval`、`AuraBonus`，`rules/geom.NearPolyline`。吸灵录为 ANTI_HEAL +10%（ISS-332③）。
     - 首攻归属：`loot.Fights.Acted`（归属方打断怪物前摇算机制行为）、`Scene.GaveUp`（AI 放弃战斗回位时清空归属）。
     - 基准（M4 Pro）：`BenchmarkPatrol60`（60 只巡游怪）约 10 µs/步，报的 1 次分配在基准自身的移动循环里（pprof：ai 包内无分配）；`BenchmarkAffixAuraTick200` 约 10 µs、0 分配。
+    - 待补：完成标准里“试验场用标准构筑打精英 10 次取中位数”未跑，总指挥 2026-12-25 定为下次有空的检查位补跑，结果写进任务框。
     - 临时口径登记 ISS-332（词缀预警客户端看不到、普攻的认法、吸灵的属性、禁用码、同屏视觉标签）。
 
 - [ ] **P2-A11 区域妖王：阶段、贡献与归属**（M；依赖 P2-A10）
