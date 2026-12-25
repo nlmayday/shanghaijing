@@ -111,6 +111,8 @@ spawn_points:
   # 区域出口落点（§2.1“落点在安全区内”）：落在城门圈外、沿街进城 10 米，面朝城内。坐标是占位。
   - {id: town_arr_qh, x_m: 142.5, y_m: 26.5, radius_m: 2, rotation_deg: 135}
   - {id: town_arr_bs, x_m: 144, y_m: 83.5, radius_m: 2, rotation_deg: 180}
+  # 赤炎山过来的落点（总指挥 2026-12-25）：西南门圈外、沿街进城约 9 米，面朝城内（东北）。
+  - {id: town_arr_cy, x_m: 16.5, y_m: 27, radius_m: 2, rotation_deg: 45}
 respawn_points:
   # 归命阵 (80,62)（§3.6）：山海城不是野外死亡复活点（09§7、12§10），城里禁止战斗；只为城内意外死亡兜底，占位。
   # 落在归命阵南面 5 米（归命地印是功能点标记，复活圈不压它）。
@@ -126,10 +128,10 @@ routes:
   - {id: st_sh_ring, route_type: PATH, points: [[80, 40], [120, 80], [80, 120], [40, 80], [80, 40]]}
   - {id: st_sh_tianque, route_type: PATH, points: [[120, 80], [130, 130]]}
 markers:
-  # 城门（§2.1）：东南门通青丘外围、东门通黑水泽（world/portals）；西南门通赤炎山，W03 未建，只录位置。
+  # 城门（§2.1）：东南门通青丘外围、东门通黑水泽、西南门通赤炎山（world/portals；西南门总指挥 2026-12-25 随 W03 白盒启用）。
   - {id: gate_sh_qh, marker_type: GATE, x_m: 150, y_m: 20, radius_m: 5}
   - {id: gate_sh_bs, marker_type: GATE, x_m: 154, y_m: 84, radius_m: 5}
-  - {id: gate_sh_cy, marker_type: GATE, x_m: 10, y_m: 20, radius_m: 5, enabled: false}
+  - {id: gate_sh_cy, marker_type: GATE, x_m: 10, y_m: 20, radius_m: 5}
   # 功能点（§3.6）与昆仑主门（封闭，只作地标）：LANDMARK，art_id 取 BATCH.md 世界锚点同坐标的图。
   # 山海碑主碑
   - {id: lm_sh_shanhaibei, marker_type: LANDMARK, x_m: 80, y_m: 104, radius_m: 1.5, enabled: true, art_id: ENV_TOWN01_HISTORYSTELE_LANDMARK_V001}

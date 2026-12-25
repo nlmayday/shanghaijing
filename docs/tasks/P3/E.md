@@ -94,3 +94,9 @@
 
 | 日期 | 请求方 | 内容 | 状态 |
 |---|---|---|---|
+| 2026-12-25 | D 线（W03 赤炎山白盒，总指挥审过 v1） | **[白盒·高] 地表图集 `ENV_W03_VOLCANO_ATLAS_V001`**：5×4 格用 16 格。基础 7 格 ash、cinder、basalt、crust、magma、rift、slab（地表枚举已进 `data/maps/README.md` §3.1）；过渡 9 格 ash>cinder、ash>basalt、ash>crust、cinder>slab、cinder>crust、cinder>basalt、crust>rift、crust>magma、basalt>crust。rift 格可直接用已有 `ENV_W03RIFT_DEFAULT_GROUND_V001`。图到之前客户端按格调色借 W02 图集顶上（cell_tints，前端配） | 待排 |
+| 2026-12-25 | D 线（W03 白盒） | **[白盒·高] 赤炎关营地件 5 个**（都成实体，占地按借用件画）：`ENV_W03CAMP_FORGESHED_LANDMARK_V001` 铸棚 6×4（现借 W01CAMP_SERVICESHED）、`ENV_W03CAMP_STALL_LANDMARK_V001` 录事摊 4×3（借 W02CAMP_STALL）、`ENV_W03CAMP_ORECRATES_LANDMARK_V001` 矿料货箱 2.8×2（借 W01CAMP_SUPPLIES）、`ENV_W03CAMP_TENT_LANDMARK_V001` 调查帐 6×4（借 W01CAMP_TENTA）、`ENV_W03CAMP_BRAZIER_LANDMARK_V001` 铜火盆 1.4×1.4（借 W02CAMP_BRAZIER，可一直借，优先级最低） | 待排 |
+| 2026-12-25 | D 线（W03 白盒） | **[白盒·中] 赤炎关北侧驿路口门 `ENV_GATECYCITY_DEFAULT_LANDMARK_V001`**（现借 GATEQHCITY，摆在 gate_cy_city (34,198)） | 待排 |
+| 2026-12-25 | D 线（W03 白盒） | **[打磨·中] 野外装饰 7 件**（都不挡路）：`ENV_W03SET_BASALTA` / `BASALTB`（现借 W02SET_MUDROCK、W01SET_ROCKB）、`ASHSHRUB` 焦灌（借 W01SET_SCRUB）、`CHARREDTREE` 焦树、`CRYSTALSMALL` 赤晶簇、`VENT` 喷气孔、`SLAGHEAP` 渣堆（均 `_LANDMARK_V001`）。到图后换 `tools/maps/w03_deco.py` 的 ART/PICK 表重跑 | 待排 |
+| 2026-12-25 | D 线（W03 白盒） | **[打磨·中] 玄武岩崖面 `ENV_W03_CLIFFSIDE_GROUND_V001`**（blk_cy_1/2/3 画成崖时用，现可借 ENV_QINGQIU_CLIFFSIDE_GROUND_V002 调暗）；**关门 `ENV_W03CAMP_PASSGATE_LANDMARK_V001`** 约 8×3、不挡路，摆营地东南出口 (44,176) 一带 | 待排 |
+| 2026-12-25 | D 线（W03 白盒） | **[打磨·低] 叙事点 `ENV_NPCY1_DEFAULT_LANDMARK_V001` 废弃称重台、`ENV_NPCY2_DEFAULT_LANDMARK_V001` 塌陷工棚**；**[W04 开放时] 雷隙下行口 `ENV_GATECYSJ_DEFAULT_LANDMARK_V001`**（gate_cy_sj 现不启用、不摆门图）；**[事件/任务接入时] `ENV_W03SET_CROWNESTSMALL` 小巢、`ENV_W03SET_FURNACEVALVE` 炉阀**；赤炎关两名任务 NPC（迟星野 NPC-KL-02、赤遥关 NPC-CX-01）与 NPC-CY-05 叶芜的头像/立绘（P3-E11 只做了四名服务 NPC） | 待排 |

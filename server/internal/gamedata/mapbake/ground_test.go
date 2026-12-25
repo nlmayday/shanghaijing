@@ -166,3 +166,26 @@ func TestGroundMarshMaterials(t *testing.T) {
 		}
 	}
 }
+
+// The w03 volcanic materials (赤炎山, 总指挥 2026-12-25 审过 W03 v1) are
+// client-only too: they parse and carry into the product.
+func TestGroundVolcanoMaterials(t *testing.T) {
+	volcano := []string{"ash", "cinder", "basalt", "crust", "magma", "rift", "slab"}
+	for _, m := range volcano {
+		src := withGround(t, "ground:\n  default: "+m+"\n  areas:\n    - {material: "+m+", polygon: [[1, 1], [1, 5], [5, 5], [5, 1]]}\n"+
+			"  paths:\n    - {material: "+m+", width_m: 2, points: [[14, 14], [20, 14]]}\n")
+		p, _ := bakeGround(t, src)
+		if p.Ground == nil || p.Ground.Default != m || p.Ground.Areas[0].Material != m || p.Ground.Paths[0].Material != m {
+			t.Errorf("%s: not carried into the product: %+v", m, p.Ground)
+		}
+	}
+	_, err := Parse([]byte(withGround(t, "ground:\n  default: lava\n")))
+	if err == nil {
+		t.Fatal("unknown material parsed")
+	}
+	for _, m := range volcano {
+		if !strings.Contains(err.Error(), m) {
+			t.Errorf("error does not name %q: %v", m, err)
+		}
+	}
+}

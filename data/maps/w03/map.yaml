@@ -1,0 +1,506 @@
+# W03 赤炎山白盒地图（03_content/10§3.3，总指挥 2026-12-25 审过摆位 v1）。坐标与几何只在本文件；配置只引用点位 ID（DEC-2026-107）。格式见 data/maps/README.md。
+# 取值出处：03_content/10§3.3 白盒坐标表（ID 转小写下划线）、§2.1 世界连接、§5.1 刷新点位、§6 间距、02_requirements/09§4.3。
+# 本阶段启用：赤炎关安全区、出生/复活点、城门出口 gate_cy_city、三个普通带与 54 个固定刷怪点、三条主环路、四块熔岩阻挡、
+# 有图的地标（夔骨台按 prop_footprints 成 8×6 实体阻挡）、赤炎关界碑与营地 NPC 站位。其余对象只录位置（enabled: false）。
+# 几何由摆位脚本按固定种子 20261225 生成（阻挡自然轮廓、路线圆角、刷怪点挑点），改动后按同一规则重算并重跑 make maps。
+# 野外装饰：props 末尾 BEGIN/END 之间的 cy_deco_* 由 tools/maps/w03_deco.py 按固定种子 20261225 撒点生成（白盒借用岩、灌丛件，都不挡路），
+# 勿手改；改地表、路线或点位后重跑脚本。
+map_id: w03
+format_version: 1
+navmesh_version: 1
+sources: [03_content/10§3.3, 03_content/10§2.1, 03_content/10§5.1, 03_content/10§6, 02_requirements/09§4.3]
+size_m: {x_m: 220, y_m: 220}
+camera_zoom: 1
+# 地表材质层（DEC-2026-149）：只供客户端铺贴，服务端判定不读。客户端按地图选赤炎山图集（暂定 ENV_W03_VOLCANO_ATLAS_V001，待画）。
+# 先铺默认 ash（灰烬土），再按顺序往上盖：熔隙一带冷凝熔壳 crust、玄武岩面 basalt、关前石板 slab、赤渣路 cinder。
+# 熔隙：服务端伤害区（DAMAGE_ZONE，P3-A16）接上前只铺 crust，不铺 rift（总指挥 2026-12-25 Q1，ISSUES 登记）；看着像熔岩的地面必须真伤人。
+ground:
+  default: ash
+  areas:
+    - {material: crust, polygon: [[105.2, 113.4], [118, 110.6], [124.5, 109.9], [126.4, 110.5], [127.2, 112.3], [126.6, 113.9], [125.2, 114.8], [118.2, 116],
+          [104, 119.6], [89.3, 122.6], [87.6, 122.1], [86.6, 120.8], [86.7, 118.7], [88.1, 117.4], [99.7, 115.6]]}
+    - {material: crust, polygon: [[132.5, 105.8], [156.9, 93.4], [159, 93.5], [160.4, 95], [160.5, 96.6], [159.6, 97.9], [151, 102.8], [136.3, 108.9],
+          [131.5, 111.6], [124.1, 114.2], [121.9, 113.2], [121.6, 111.2], [122.8, 109.7], [127.2, 107.2]]}
+    - {material: crust, polygon: [[192.5, 167.2], [195.7, 172], [200.3, 176.4], [200.5, 178.1], [199.3, 179.6], [197.8, 179.9], [196.2, 179.3], [190.8, 172.9],
+          [183.7, 158.9], [183.6, 157.3], [184.5, 156.1], [186.3, 155.7], [187.8, 156.6], [190.8, 162.2]]}
+    - {material: crust, polygon: [[137.4, 108.9], [135.4, 121.1], [133.6, 124.1], [130.6, 125.8], [127.2, 126], [118.2, 124.1], [115.5, 122.7], [113.3, 120.5],
+          [110.1, 115.2], [109, 112], [109.1, 108.6], [110.8, 105.6], [121, 98.7], [124, 97.4], [127.3, 97.5], [130.3, 98.9],
+          [135.2, 103.1], [136.8, 105.8]]}
+    - {material: crust, polygon: [[167.4, 88.5], [169.8, 101.7], [168.3, 104.2], [165.9, 105.9], [158, 107.5], [155.4, 107.4], [150.8, 105.1], [146.6, 101.5],
+          [145.1, 98.9], [145.1, 96], [146.4, 93.3], [152.7, 85], [155.2, 83.7], [160.7, 84], [165.7, 86.3]]}
+    - {material: basalt, polygon: [[116.7, 187.6], [115.9, 188.9], [115.7, 191.4], [116.4, 201.4], [116.1, 209], [115, 213.8], [117, 217.2], [121, 218.6],
+          [124.7, 218.9], [136.1, 216.7], [145.4, 218.8], [157.1, 217.2], [162.1, 217.3], [165.1, 215], [165.6, 210.4], [165.2, 205.7],
+          [162.8, 196.9], [162.5, 188.5], [160.4, 186], [149.5, 186], [134.7, 184.3], [119.4, 185.6]]}
+    - {material: basalt, polygon: [[4.1, 92], [1.8, 95.1], [1.7, 98.2], [4.1, 109.9], [2.1, 116.6], [1.4, 121.6], [2.2, 137.8], [1.7, 146.5], [2.2, 148.1],
+          [5.3, 150.3], [10.6, 149.9], [20.6, 146.5], [28.1, 145.4], [33, 143], [35, 139.6], [34.1, 128], [35.7, 116.4], [33, 98.7],
+          [30.9, 96.4], [20.7, 93.8], [14.1, 93.3], [5.8, 91.6]]}
+    - {material: basalt, polygon: [[138.6, 1.7], [135.8, 5.1], [135.7, 8], [137.1, 14.8], [138.1, 24.8], [140.6, 27.9], [146.1, 28.1], [151.5, 26.5], [163.5, 26.9],
+          [168.5, 25.3], [170, 23.9], [171, 21.8], [171, 17.9], [173, 11.8], [172.7, 7.8], [170.7, 5.8], [166.9, 5.4], [158.8, 3],
+          [143.6, 1.3]]}
+    - {material: crust, polygon: [[193.1, 174.8], [192.5, 176.8], [193.2, 184], [192.2, 193.8], [189.9, 203], [190.8, 209.4], [190.4, 213.6], [190.8, 215.2],
+          [192.6, 217.3], [195.7, 218.2], [203.7, 216.6], [210.3, 217.6], [214.8, 217], [217.1, 214.3], [217.1, 210.7], [218.4, 204.8],
+          [218.1, 201.3], [216.9, 197.2], [218.6, 192.7], [219.1, 188.9], [217.9, 182.9], [217.9, 177.2], [217.2, 173.1], [216, 171.8],
+          [213.5, 170.8], [208.3, 171.9], [201.4, 171.4], [195.3, 172.5]]}
+    - {material: magma, polygon: [[195.7, 176.5], [196.3, 184.1], [195.3, 194.2], [193, 203], [194, 210.4], [193.5, 213.7], [194.3, 214.8], [196.1, 215.1],
+          [203.3, 213.5], [210.4, 214.5], [213.4, 214.3], [214.2, 213.3], [214, 210.4], [215.3, 204.7], [213.9, 196.2], [215.6, 192],
+          [216, 189], [214.8, 183.3], [214.5, 174.6], [213.3, 173.9], [208.3, 175], [201.7, 174.5], [196.5, 175.4]]}
+    - {material: crust, polygon: [[206.8, 42], [204.9, 48.2], [203.1, 50.9], [200.6, 52.8], [195.1, 55.5], [192, 56.8], [188.5, 57.5], [185, 56.5], [182.6, 53.8],
+          [177.8, 42], [177.7, 38.7], [178.8, 35.6], [182.6, 30.2], [185.3, 28], [188.6, 27.2], [192, 27.8], [203.8, 32.6], [206.2, 35.2],
+          [207.1, 38.6]]}
+    - {material: basalt, polygon: [[210.5, 42], [209.2, 33.7], [207.5, 29.6], [204.4, 26.5], [200.1, 25.1], [192, 25.6], [183.9, 25.2], [179.6, 26.5],
+          [176.5, 29.6], [174.7, 33.7], [173.9, 37.9], [173.5, 42], [174.1, 46.1], [175.9, 49.7], [184.1, 58.5], [187.6, 61.3],
+          [192, 62.6], [196.4, 61.4], [200, 58.5], [208.1, 49.7], [209.9, 46.1]]}
+    - {material: basalt, polygon: [[99.3, 182], [96.2, 189.8], [94.6, 191.5], [92.3, 192.1], [86.2, 190], [82.7, 187.8], [80.8, 184.1], [80.1, 179.7],
+          [80.7, 177.5], [82.3, 175.8], [92.2, 172.3], [94.4, 172.9], [97.6, 176], [99.4, 179.9]]}
+    - {material: crust, polygon: [[134, 112], [133.2, 115.8], [131.1, 119.1], [127.8, 121.2], [124, 122], [120.2, 121.2], [116.9, 119.1], [114.8, 115.8],
+          [114, 112], [114.8, 108.2], [116.9, 104.9], [120.2, 102.8], [124, 102], [127.8, 102.8], [131.1, 104.9], [133.2, 108.2]]}
+    - {material: crust, polygon: [[166, 96], [165.4, 99.1], [163.7, 101.7], [161.1, 103.4], [158, 104], [154.9, 103.4], [152.3, 101.7], [150.6, 99.1], [150, 96],
+          [150.6, 92.9], [152.3, 90.3], [154.9, 88.6], [158, 88], [161.1, 88.6], [163.7, 90.3], [165.4, 92.9]]}
+    - {material: cinder, polygon: [[60, 164], [58.8, 159], [57, 157.1], [54.4, 156.5], [47.1, 157.2], [45, 158.9], [44.2, 161.5], [44.5, 166.4], [49.5, 171.7],
+          [52, 172.9], [54.6, 172.1], [59.4, 166.4]]}
+    - {material: cinder, polygon: [[119.7, 43.5], [116.9, 39.3], [114.6, 37.9], [112, 38], [105.3, 41.1], [103.7, 43.3], [103.7, 46], [105.6, 50.6], [107.5, 52.2],
+          [112, 54], [114.7, 54.4], [117.1, 53], [118.2, 50.5], [119.7, 46]]}
+    - {material: cinder, polygon: [[197.2, 129.7], [196.6, 127.2], [194.8, 125.4], [190, 123.6], [187.5, 124.3], [182.2, 129.5], [181.2, 132], [182, 134.6],
+          [185.4, 138.3], [187.6, 139.4], [192.4, 139.5], [195.1, 139], [197.1, 137.1]]}
+    - {material: cinder, polygon: [[56, 44], [52.8, 37.4], [50.6, 36.1], [45.4, 36.1], [43.2, 37.4], [41.9, 39.6], [40, 44], [39.6, 46.7], [41.1, 49], [43.4, 50.3],
+          [48, 51.8], [50.4, 51.3], [54.9, 49], [56.4, 46.7]]}
+    - {material: cinder, polygon: [[209.8, 147.5], [204.5, 142.3], [202, 141.6], [199.4, 142.1], [197.2, 143.4], [195.4, 145.2], [194.7, 147.6], [194.9, 155.1],
+          [196.9, 157], [199.6, 157.5], [204.4, 157.4], [206.6, 156.3], [210, 152.6], [210.8, 150]]}
+    - {material: cinder, polygon: [[30.3, 67.3], [28.7, 65.1], [22, 62], [19.4, 61.9], [17.1, 63.2], [14.3, 67.5], [14.2, 70], [16.9, 77], [19.3, 78.4], [22, 78],
+          [26.5, 76.2], [28.4, 74.6], [29.5, 72.4]]}
+    - {material: cinder, polygon: [[74, 56.7], [73.2, 54.5], [71.5, 52.8], [69.4, 51.6], [67, 51.1], [64.7, 52], [59.5, 56.6], [58.8, 59], [59.7, 61.4],
+          [62.7, 64.9], [64.8, 65.8], [69.4, 66.3], [71.9, 65.7], [73.5, 63.7]]}
+    - {material: cinder, polygon: [[8.4, 189.5], [10.3, 194], [11.5, 195.4], [12, 199.8], [15, 202.7], [17.9, 203.2], [20.6, 202.3], [22.7, 204], [25.3, 204.7],
+          [29.4, 203.3], [37.9, 203.5], [40.1, 202], [40.5, 198.7], [44.1, 194.1], [44.5, 188.9], [46.3, 186.4], [46.6, 183.2],
+          [44.9, 179.8], [41.7, 178.1], [40.9, 175.8], [38.5, 172.2], [35.2, 170], [27.5, 168], [23, 168.2], [18.9, 170], [13.9, 174],
+          [13, 176.1], [12.9, 178.4], [8.8, 185]]}
+    - {material: slab, polygon: [[11.4, 189.6], [13, 192.7], [14.6, 194.4], [14.4, 197.9], [16.2, 199.9], [18.2, 200.1], [21.2, 198.7], [23.7, 201.1],
+          [25.5, 201.7], [29, 199.8], [30.5, 200.5], [37.5, 200.5], [37.7, 197.2], [39.4, 195.9], [41.3, 192.9], [41.4, 187.9],
+          [43.3, 185.7], [43.6, 183.6], [42.3, 181.6], [39.4, 180.6], [38.2, 177], [36.4, 174.3], [33.5, 172.5], [27, 171], [23.6, 171.2],
+          [20.5, 172.6], [16.3, 175.8], [15.8, 179.3], [11.6, 186]]}
+  paths:
+    - {material: cinder, width_m: 4, points: [[44, 176], [46.7, 173.1], [49.5, 170.2], [52.2, 167.3], [55.2, 164.6], [58.3, 162.1], [61.5, 159.7], [64.7, 157.2],
+          [67.7, 154.6], [70.5, 151.8], [73.3, 148.9], [76, 146], [74.9, 142.1], [73.8, 138.2], [72.5, 134.4], [71.1, 130.6],
+          [69.8, 126.8], [68.6, 122.9], [67.6, 119], [66.8, 115], [66.1, 111], [66, 107.1], [67.2, 103.6], [69.8, 100.9], [72.9, 98.3],
+          [75.9, 95.7], [78.9, 93], [81.9, 90.2], [85, 87.6], [88.1, 85.1], [91.4, 82.7], [94.7, 80.3], [98, 78]]}
+    - {material: cinder, width_m: 3.5, points: [[98, 78], [101.5, 76.1], [105.1, 74.3], [108.7, 72.6], [112.3, 70.9], [115.9, 69.1], [119.4, 67.3], [122.9, 65.4], [126.4, 63.3],
+          [129.8, 61.2], [133.2, 59], [136.9, 57.2], [141, 56.5], [145.2, 57.1], [149, 58.6], [152.6, 60.3], [156.2, 62.1], [159.8, 63.8],
+          [163.5, 65.5], [167.2, 66.9], [171, 68.2], [174.8, 69.3], [178.6, 70.5], [181.9, 72.6], [183.6, 76.4], [183.6, 80.4],
+          [183.2, 84.4], [182.6, 88.4], [181.9, 92.3], [181.1, 96.2], [180.4, 100.2], [179.8, 104.1], [179.3, 108.1], [178.8, 112.1],
+          [178.4, 116], [178, 120], [174, 120.5], [169.9, 120.9], [165.9, 121.5], [161.9, 122.3], [157.9, 123.3], [154, 124.5],
+          [150.1, 125.6], [146.1, 126.5], [142.1, 127.1], [138, 127.5], [134, 128]]}
+    - {material: cinder, width_m: 3.5, points: [[76, 146], [79.3, 148.3], [82.7, 150.6], [86, 152.9], [89.3, 155.2], [92.5, 157.7], [95.7, 160.2], [98.9, 162.8], [102, 165.3],
+          [105.3, 167.8], [108.6, 170.1], [112, 172.3], [115.8, 174], [119.8, 174.5], [123.7, 174], [127.5, 172.8], [131.5, 171.8],
+          [135.4, 170.9], [139.4, 170.2], [143.5, 169.7], [147.5, 169.2], [151.5, 168.6], [155.5, 167.9], [159.5, 167], [163.5, 165.7],
+          [166.9, 163.1], [169, 159.5], [169.7, 155.5], [170.4, 151.5], [171.2, 147.6], [172.1, 143.6], [173.1, 139.7], [174.2, 135.8],
+          [175.3, 131.8], [176.2, 127.9], [177.2, 124], [178, 120]]}
+    - {material: slab, width_m: 3.5, points: [[30, 184], [37, 180.5], [44, 176]]}
+    - {material: slab, width_m: 3.5, points: [[30, 189], [33, 193], [34, 198], [34, 203.5]]}
+    - {material: cinder, width_m: 3, points: [[66.7, 104.9], [52, 96], [41, 87], [32, 78], [26, 73], [22, 70], [17.5, 68.5]]}
+    - {material: cinder, width_m: 3, points: [[98, 78], [86, 71], [74, 63], [67, 59], [58, 52], [52, 47.5]]}
+    - {material: cinder, width_m: 3, points: [[114, 70], [113, 60], [112, 51]]}
+    - {material: cinder, width_m: 3, points: [[177.8, 120], [186, 129], [190, 132], [196, 140], [200, 145.5]]}
+    - {material: cinder, width_m: 3, points: [[179.3, 107.9], [186, 108.5], [190.5, 109]]}
+    - {material: cinder, width_m: 3, points: [[159.7, 63.7], [170, 57], [180, 51]]}
+    - {material: cinder, width_m: 3, points: [[182, 72.9], [188, 64], [190, 56.5]]}
+    - {material: cinder, width_m: 3, points: [[53.8, 165.8], [52, 164]]}
+# 四块熔岩阻挡：不规则自然轮廓（白盒框细分 3 米、平滑噪声外扩 −1.2…+2.0 米、Chaikin 平滑，离白盒框 ≤2.3 米，种子 20261225+序号）。
+blockers:
+  - {id: blk_cy_1, polygon: [[119.9, 188.6], [123.5, 188], [134.9, 187.3], [140.7, 187.7], [149.3, 189], [156.5, 188.8], [159, 188.6], [159.6, 189.1],
+        [159.6, 194.6], [159.8, 197.5], [161.6, 203.1], [162.2, 206], [162.6, 210.3], [162.5, 213.5], [161.6, 214.3], [156.9, 214.2],
+        [149.5, 215.4], [145.1, 215.8], [142.2, 215.4], [139.3, 214.4], [136.3, 213.7], [134.9, 213.8], [129, 215.3], [124.6, 215.9],
+        [121.7, 215.7], [118.5, 214.6], [118, 213.6], [119.1, 209.4], [119.4, 201.4], [119.3, 197.3], [118.7, 191.6], [118.8, 189.7]]}
+  - {id: blk_cy_2, polygon: [[5.7, 94.6], [9.6, 95.1], [13.5, 96.3], [20.2, 96.8], [24.3, 97.5], [26.9, 98.1], [29.8, 99.2], [30.5, 100.3], [30.6, 105],
+        [32.1, 112.1], [32.7, 116.3], [32.6, 119.2], [31.4, 125], [31.1, 127.9], [31.2, 133.6], [32, 139.4], [31.4, 140.5],
+        [27.3, 142.5], [25.8, 142.9], [19.9, 143.6], [10, 147], [5.9, 147.4], [4.7, 146.4], [4.6, 142.3], [5.2, 137.9], [4.3, 126.1],
+        [4.4, 121.7], [5, 117.3], [6.9, 111.4], [7.1, 110], [6.8, 107], [4.9, 99.7], [4.7, 97.9], [4.7, 95.7]]}
+  - {id: blk_cy_3, polygon: [[139.7, 4.5], [143.5, 4.3], [158.5, 6], [161.2, 6.6], [166.5, 8.4], [169.1, 8.3], [169.9, 8.8], [170, 11.6], [169.3, 14.3],
+        [168.1, 17], [167.8, 18.4], [168, 21.4], [167.4, 22.5], [164.5, 23.7], [163.1, 23.9], [158.7, 24.1], [151.4, 23.5], [150, 23.7],
+        [145.7, 25.1], [142.1, 25.3], [141, 24.3], [140.1, 14.4], [138.7, 7.7], [138.7, 5.7]]}
+  - {id: blk_cy_4, polygon: [[196.6, 175.8], [201.7, 174.9], [204.3, 174.9], [208.3, 175.4], [210.9, 175.1], [213.3, 174.3], [214.1, 174.8], [214.4, 177.6],
+        [214.4, 183.3], [215.6, 189], [215.2, 191.9], [213.5, 196.1], [213.4, 197.6], [214.7, 201.9], [214.9, 204.7], [213.6, 210.4],
+        [213.8, 213.2], [213.2, 213.9], [210.4, 214.1], [206.1, 213.2], [203.3, 213.1], [197.6, 214.6], [196.1, 214.7], [194.5, 214.4],
+        [193.9, 213.5], [194.4, 210.4], [194.3, 208.9], [193.4, 204.4], [193.4, 203], [193.6, 201.5], [195.1, 197.2], [195.7, 194.3],
+        [196.7, 184.1], [196.6, 181.2], [196, 176.7]]}
+# 熔隙伤害区（白盒 HZ-CY-1 (124,112) r10、HZ-CY-2 (158,96) r8，hazard_id hz_cy_fissure）：hazard_zones 只有 SLOW_ZONE，
+# 伤害区类型 DAMAGE_ZONE 由 P3-A16 接入后再录，见 ISSUES。现在不录任何字段，地表也不铺 rift。
+safe_zones:
+  - {id: safe_cy, circle: {x_m: 26, y_m: 184, radius_m: 18}, projectile_rule: VOID_ON_ENTER, summon_rule: VOID_ON_ENTER, enter_exit_notice_key: loc.world.safe_zone.cy_camp}
+# cy_arr_city：山海城西南门过来的落点（营地内、出口圈外）。去守山界（W04）的出口 gate_cy_sj 未启用，落点 cy_arr_sj 等 W04 时再录。
+spawn_points:
+  - {id: spawn_cy, x_m: 24, y_m: 188, radius_m: 2, rotation_deg: 315}
+  - {id: cy_arr_city, x_m: 30, y_m: 192, radius_m: 2, rotation_deg: 270}
+respawn_points:
+  - {id: respawn_cy, name_key: loc.world.respawn.respawn_cy, x_m: 34, y_m: 180, radius_m: 2, rotation_deg: 0}
+# 三个普通带（§3.3 SP-CY-A/B/C）与各 18 个固定刷怪点（§5.1，六角网格按带内可走、离阻挡与路线约束挑点）。
+spawn_circles:
+  - {id: sp_cy_a, x_m: 72, y_m: 126, radius_m: 16}
+  - {id: sp_cy_b, x_m: 130, y_m: 74, radius_m: 18}
+  - {id: sp_cy_c, x_m: 158, y_m: 142, radius_m: 18}
+  - {id: sp_cy_a_01, x_m: 67, y_m: 134.66, radius_m: 1}
+  - {id: sp_cy_a_02, x_m: 77, y_m: 117.34, radius_m: 1}
+  - {id: sp_cy_a_03, x_m: 77, y_m: 134.66, radius_m: 1}
+  - {id: sp_cy_a_04, x_m: 62, y_m: 126, radius_m: 1}
+  - {id: sp_cy_a_05, x_m: 82, y_m: 126, radius_m: 1}
+  - {id: sp_cy_a_06, x_m: 72, y_m: 108.68, radius_m: 1}
+  - {id: sp_cy_a_07, x_m: 72, y_m: 143.32, radius_m: 1}
+  - {id: sp_cy_a_08, x_m: 57, y_m: 117.34, radius_m: 1}
+  - {id: sp_cy_a_09, x_m: 57, y_m: 134.66, radius_m: 1}
+  - {id: sp_cy_a_10, x_m: 87, y_m: 134.66, radius_m: 1}
+  - {id: sp_cy_a_11, x_m: 62, y_m: 108.68, radius_m: 1}
+  - {id: sp_cy_a_12, x_m: 62, y_m: 143.32, radius_m: 1}
+  - {id: sp_cy_a_13, x_m: 82, y_m: 108.68, radius_m: 1}
+  - {id: sp_cy_a_14, x_m: 82, y_m: 143.32, radius_m: 1}
+  - {id: sp_cy_a_15, x_m: 52, y_m: 126, radius_m: 1}
+  - {id: sp_cy_a_16, x_m: 77, y_m: 151.98, radius_m: 1}
+  - {id: sp_cy_a_17, x_m: 77, y_m: 100.02, radius_m: 1}
+  - {id: sp_cy_a_18, x_m: 52, y_m: 108.68, radius_m: 1}
+  - {id: sp_cy_b_01, x_m: 125, y_m: 82.66, radius_m: 1}
+  - {id: sp_cy_b_02, x_m: 135, y_m: 65.34, radius_m: 1}
+  - {id: sp_cy_b_03, x_m: 135, y_m: 82.66, radius_m: 1}
+  - {id: sp_cy_b_04, x_m: 120, y_m: 74, radius_m: 1}
+  - {id: sp_cy_b_05, x_m: 140, y_m: 74, radius_m: 1}
+  - {id: sp_cy_b_06, x_m: 130, y_m: 91.32, radius_m: 1}
+  - {id: sp_cy_b_07, x_m: 130, y_m: 56.68, radius_m: 1}
+  - {id: sp_cy_b_08, x_m: 115, y_m: 82.66, radius_m: 1}
+  - {id: sp_cy_b_09, x_m: 145, y_m: 65.34, radius_m: 1}
+  - {id: sp_cy_b_10, x_m: 145, y_m: 82.66, radius_m: 1}
+  - {id: sp_cy_b_11, x_m: 120, y_m: 91.32, radius_m: 1}
+  - {id: sp_cy_b_12, x_m: 140, y_m: 91.32, radius_m: 1}
+  - {id: sp_cy_b_13, x_m: 120, y_m: 56.68, radius_m: 1}
+  - {id: sp_cy_b_14, x_m: 150, y_m: 74, radius_m: 1}
+  - {id: sp_cy_b_15, x_m: 125, y_m: 48.02, radius_m: 1}
+  - {id: sp_cy_b_16, x_m: 135, y_m: 48.02, radius_m: 1}
+  - {id: sp_cy_b_17, x_m: 135, y_m: 99.98, radius_m: 1}
+  - {id: sp_cy_b_18, x_m: 105, y_m: 65.34, radius_m: 1}
+  - {id: sp_cy_c_01, x_m: 158, y_m: 142, radius_m: 1}
+  - {id: sp_cy_c_02, x_m: 153, y_m: 133.34, radius_m: 1}
+  - {id: sp_cy_c_03, x_m: 153, y_m: 150.66, radius_m: 1}
+  - {id: sp_cy_c_04, x_m: 163, y_m: 133.34, radius_m: 1}
+  - {id: sp_cy_c_05, x_m: 163, y_m: 150.66, radius_m: 1}
+  - {id: sp_cy_c_06, x_m: 148, y_m: 142, radius_m: 1}
+  - {id: sp_cy_c_07, x_m: 168, y_m: 142, radius_m: 1}
+  - {id: sp_cy_c_08, x_m: 158, y_m: 159.32, radius_m: 1}
+  - {id: sp_cy_c_09, x_m: 143, y_m: 133.34, radius_m: 1}
+  - {id: sp_cy_c_10, x_m: 143, y_m: 150.66, radius_m: 1}
+  - {id: sp_cy_c_11, x_m: 148, y_m: 159.32, radius_m: 1}
+  - {id: sp_cy_c_12, x_m: 168, y_m: 124.68, radius_m: 1}
+  - {id: sp_cy_c_13, x_m: 138, y_m: 142, radius_m: 1}
+  - {id: sp_cy_c_14, x_m: 178, y_m: 142, radius_m: 1}
+  - {id: sp_cy_c_15, x_m: 163, y_m: 116.02, radius_m: 1}
+  - {id: sp_cy_c_16, x_m: 138, y_m: 159.32, radius_m: 1}
+  - {id: sp_cy_c_17, x_m: 133, y_m: 133.34, radius_m: 1}
+  - {id: sp_cy_c_18, x_m: 133, y_m: 150.66, radius_m: 1}
+# 路线：白盒折线拐角圆角（c=7 米）加 ±1 米蜿蜒，交点固定；离白盒折线 ≤2.9 米。
+routes:
+  - {id: loop_cy_pass, route_type: MAIN_LOOP, points: [[44, 176], [46.7, 173.1], [49.5, 170.2], [52.2, 167.3], [55.2, 164.6], [58.3, 162.1], [61.5, 159.7], [64.7, 157.2],
+        [67.7, 154.6], [70.5, 151.8], [73.3, 148.9], [76, 146], [74.9, 142.1], [73.8, 138.2], [72.5, 134.4], [71.1, 130.6],
+        [69.8, 126.8], [68.6, 122.9], [67.6, 119], [66.8, 115], [66.1, 111], [66, 107.1], [67.2, 103.6], [69.8, 100.9], [72.9, 98.3],
+        [75.9, 95.7], [78.9, 93], [81.9, 90.2], [85, 87.6], [88.1, 85.1], [91.4, 82.7], [94.7, 80.3], [98, 78]]}
+  - {id: loop_cy_mine, route_type: MAIN_LOOP, points: [[98, 78], [101.5, 76.1], [105.1, 74.3], [108.7, 72.6], [112.3, 70.9], [115.9, 69.1], [119.4, 67.3], [122.9, 65.4], [126.4, 63.3],
+        [129.8, 61.2], [133.2, 59], [136.9, 57.2], [141, 56.5], [145.2, 57.1], [149, 58.6], [152.6, 60.3], [156.2, 62.1], [159.8, 63.8],
+        [163.5, 65.5], [167.2, 66.9], [171, 68.2], [174.8, 69.3], [178.6, 70.5], [181.9, 72.6], [183.6, 76.4], [183.6, 80.4],
+        [183.2, 84.4], [182.6, 88.4], [181.9, 92.3], [181.1, 96.2], [180.4, 100.2], [179.8, 104.1], [179.3, 108.1], [178.8, 112.1],
+        [178.4, 116], [178, 120], [174, 120.5], [169.9, 120.9], [165.9, 121.5], [161.9, 122.3], [157.9, 123.3], [154, 124.5],
+        [150.1, 125.6], [146.1, 126.5], [142.1, 127.1], [138, 127.5], [134, 128]]}
+  - {id: loop_cy_furnace, route_type: MAIN_LOOP, points: [[76, 146], [79.3, 148.3], [82.7, 150.6], [86, 152.9], [89.3, 155.2], [92.5, 157.7], [95.7, 160.2], [98.9, 162.8], [102, 165.3],
+        [105.3, 167.8], [108.6, 170.1], [112, 172.3], [115.8, 174], [119.8, 174.5], [123.7, 174], [127.5, 172.8], [131.5, 171.8],
+        [135.4, 170.9], [139.4, 170.2], [143.5, 169.7], [147.5, 169.2], [151.5, 168.6], [155.5, 167.9], [159.5, 167], [163.5, 165.7],
+        [166.9, 163.1], [169, 159.5], [169.7, 155.5], [170.4, 151.5], [171.2, 147.6], [172.1, 143.6], [173.1, 139.7], [174.2, 135.8],
+        [175.3, 131.8], [176.2, 127.9], [177.2, 124], [178, 120]]}
+  - {id: rare_cy_m306, route_type: PATROL, enabled: false, points: [[58, 154], [92, 122], [122, 86], [166, 80], [174, 132], [130, 164]]}
+# 标记。赤晶矿脉 lm_cy_chijing 压在 SP-CY-B 带心，地标不启用，矿脉图作摆件 cy_crystalvein（ISSUES）；熔岩桥、旧铸炉按 v1 挪出普通带圈。
+# 营地 NPC 一律朝 225，站在关前石板上（离石板边 ≥1 米，总指挥 2026-12-25）。迟星野在赤炎山的站位启用；MQ304 四人站位只录不启用。
+markers:
+  - {id: gate_cy_city, marker_type: GATE, x_m: 34, y_m: 198, radius_m: 5, enabled: true}
+  - {id: gate_cy_sj, marker_type: GATE, x_m: 22, y_m: 70, radius_m: 5, enabled: false}
+  - {id: el_cy_1, marker_type: ELITE, x_m: 106, y_m: 106, radius_m: 8, enabled: false}
+  - {id: el_cy_2, marker_type: ELITE, x_m: 174, y_m: 94, radius_m: 8, enabled: false}
+  - {id: boss_cy, marker_type: BOSS_ARENA, x_m: 192, y_m: 42, radius_m: 14, enabled: false}
+  - {id: cave_cy_rift, marker_type: CAVE_ENTRANCE, x_m: 48, y_m: 44, radius_m: 5, enabled: false}
+  - {id: cave_cy_kuilei, marker_type: CAVE_ENTRANCE, x_m: 202, y_m: 150, radius_m: 5, enabled: false}
+  - {id: ex_cy_1, marker_type: EXTRACTION, x_m: 52, y_m: 164, radius_m: 5, enabled: false}
+  - {id: ex_cy_2, marker_type: EXTRACTION, x_m: 112, y_m: 46, radius_m: 5, enabled: false}
+  - {id: ex_cy_3, marker_type: EXTRACTION, x_m: 190, y_m: 132, radius_m: 5, enabled: false}
+  - {id: dj_cy, marker_type: TRIBULATION, x_m: 90, y_m: 182, radius_m: 20, enabled: false}
+  - {id: lm_cy_kuigutai, marker_type: LANDMARK, x_m: 196, y_m: 108, radius_m: 8, enabled: true, art_id: ENV_W03KUIBONEPLATFORM_DEFAULT_LANDMARK_V001}
+  - {id: lm_cy_chijing, marker_type: LANDMARK, x_m: 130, y_m: 74, radius_m: 8, enabled: false}
+  - {id: lm_cy_huoyachao, marker_type: LANDMARK, x_m: 112, y_m: 156, radius_m: 8, enabled: true, art_id: ENV_W03FIRECROWNEST_DEFAULT_LANDMARK_V001}
+  - {id: lm_cy_rongyanqiao, marker_type: LANDMARK, x_m: 95, y_m: 118.5, radius_m: 8, enabled: true}
+  - {id: lm_cy_jiuzhulu, marker_type: LANDMARK, x_m: 170, y_m: 166, radius_m: 8, enabled: true, art_id: ENV_W03OLDFOUNDRY_DEFAULT_LANDMARK_V001}
+  - {id: lm_cy_dujietai, marker_type: LANDMARK, x_m: 90, y_m: 182, radius_m: 8, enabled: true, art_id: ENV_W03DJCY_DEFAULT_LANDMARK_V001}
+  - {id: lm_cy_waystone, marker_type: LANDMARK, x_m: 27, y_m: 196, radius_m: 1.5, enabled: true, art_id: ENV_FIELD_CAMPTRANSIT_LANDMARK_V001}
+  - {id: vp_cy, marker_type: VIEWPOINT, x_m: 58, y_m: 196, radius_m: 12, enabled: false}
+  - {id: np_cy_1, marker_type: NARRATIVE, x_m: 150, y_m: 112, radius_m: 2.5, enabled: false}
+  - {id: np_cy_2, marker_type: NARRATIVE, x_m: 40, y_m: 120, radius_m: 2.5, enabled: false}
+  - {id: evn_cy_1, marker_type: EVENT, x_m: 112, y_m: 156, radius_m: 2.5, enabled: false}
+  - {id: evn_cy_2, marker_type: EVENT, x_m: 140, y_m: 170, radius_m: 2.5, enabled: false}
+  - {id: evn_cy_3, marker_type: EVENT, x_m: 182, y_m: 158, radius_m: 2.5, enabled: false}
+  - {id: int_cy_mq302_1, marker_type: INTERACT, x_m: 172, y_m: 172, radius_m: 2.5, enabled: false}
+  - {id: int_cy_mq302_2, marker_type: INTERACT, x_m: 178, y_m: 166, radius_m: 2.5, enabled: false}
+  - {id: int_cy_mq302_3, marker_type: INTERACT, x_m: 170, y_m: 178, radius_m: 2.5, enabled: false}
+  - {id: int_cy_djq301_1, marker_type: INTERACT, x_m: 90, y_m: 192, radius_m: 2.5, enabled: false}
+  - {id: int_cy_djq301_2, marker_type: INTERACT, x_m: 99, y_m: 177, radius_m: 2.5, enabled: false}
+  - {id: int_cy_djq301_3, marker_type: INTERACT, x_m: 81, y_m: 177, radius_m: 2.5, enabled: false}
+  - {id: npc_cy_01_stand, marker_type: NPC, x_m: 30, y_m: 176, radius_m: 1, enabled: true, facing_deg: 225}
+  - {id: npc_cy_02_stand, marker_type: NPC, x_m: 20, y_m: 190, radius_m: 1, enabled: true, facing_deg: 225}
+  - {id: npc_cy_06_stand, marker_type: NPC, x_m: 40.5, y_m: 184.2, radius_m: 1, enabled: true, facing_deg: 225}
+  - {id: npc_cy_07_stand, marker_type: NPC, x_m: 25.5, y_m: 198.5, radius_m: 1, enabled: true, facing_deg: 225}
+  - {id: npc_cy_05_stand, marker_type: NPC, x_m: 19, y_m: 177.5, radius_m: 1, enabled: true, facing_deg: 225}
+  - {id: npc_kl_02_cy_stand, marker_type: NPC, x_m: 37, y_m: 189.5, radius_m: 1, enabled: true, facing_deg: 225}
+  - {id: npc_cx_01_stand, marker_type: NPC, x_m: 17.5, y_m: 197, radius_m: 1, enabled: true, facing_deg: 225}
+  - {id: npc_qm_02_cy_stand, marker_type: NPC, x_m: 64, y_m: 56, radius_m: 1, enabled: false, facing_deg: 225}
+  - {id: npc_zy_02_cy_stand, marker_type: NPC, x_m: 70, y_m: 56, radius_m: 1, enabled: false, facing_deg: 225}
+  - {id: npc_bs_01_cy_stand, marker_type: NPC, x_m: 64, y_m: 62, radius_m: 1, enabled: false, facing_deg: 225}
+  - {id: npc_wl_02_cy_stand, marker_type: NPC, x_m: 70, y_m: 62, radius_m: 1, enabled: false, facing_deg: 225}
+# 摆件：营地铸棚、摊棚、货箱、帐篷、火盆借 W01/W02 营地件（W03 营地件待画，E 线），按 prop_footprints.yaml 成实体阻挡；
+# 熔岩桥、赤晶矿脉、两个洞天入口、城门、复活地印不挡路。
+props:
+  - {id: cy_brazier_1, art_id: ENV_W02CAMP_BRAZIER_LANDMARK_V001, x_m: 21.5, y_m: 183}
+  - {id: cy_brazier_2, art_id: ENV_W02CAMP_BRAZIER_LANDMARK_V001, x_m: 40, y_m: 193}
+  - {id: cy_cave_kuilei, art_id: ENV_C05_ENTRANCE_LANDMARK_V001, x_m: 202, y_m: 150}
+  - {id: cy_cave_rift, art_id: ENV_C04_ENTRANCE_LANDMARK_V001, x_m: 48, y_m: 44}
+  - {id: cy_crystalvein, art_id: ENV_W03CRYSTALVEIN_DEFAULT_LANDMARK_V001, x_m: 130, y_m: 74}
+  - {id: cy_gate_city, art_id: ENV_GATEQHCITY_DEFAULT_LANDMARK_V001, x_m: 34, y_m: 198}
+  - {id: cy_lavabridge, art_id: ENV_W03LAVABRIDGE_DEFAULT_LANDMARK_V001, x_m: 95, y_m: 118.5, mirror: true}
+  - {id: cy_respawn_seal, art_id: ENV_FIELD_CAMPRESPAWN_LANDMARK_V001, x_m: 34, y_m: 180}
+  - {id: cy_shed_forge, art_id: ENV_W01CAMP_SERVICESHED_LANDMARK_V001, x_m: 35.5, y_m: 173.5}
+  - {id: cy_stall_han, art_id: ENV_W02CAMP_STALL_LANDMARK_V001, x_m: 16, y_m: 192.5}
+  - {id: cy_supplies_chi, art_id: ENV_W01CAMP_SUPPLIES_LANDMARK_V001, x_m: 44, y_m: 186.5}
+  - {id: cy_tent_ye, art_id: ENV_W01CAMP_TENTA_LANDMARK_V001, x_m: 14, y_m: 173.5}
+  # BEGIN tools/maps/w03_deco.py（脚本生成，勿手改；改了重跑脚本）
+  # 种子 20261225，233 件；白盒借用岩、灌丛件，均不在 prop_footprints.yaml，不挡路。
+  - {id: cy_deco_rocka_001, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 108, y_m: 4.5}
+  - {id: cy_deco_rocka_002, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 5.5, y_m: 5.5, mirror: true}
+  - {id: cy_deco_rocka_003, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 21.5, y_m: 5.6}
+  - {id: cy_deco_rocka_004, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 173.8, y_m: 8.8}
+  - {id: cy_deco_rocka_005, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 188.2, y_m: 11.3, mirror: true}
+  - {id: cy_deco_rocka_006, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 195.2, y_m: 22.5}
+  - {id: cy_deco_rocka_007, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 126.9, y_m: 24.6}
+  - {id: cy_deco_rocka_008, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 33.9, y_m: 28.3}
+  - {id: cy_deco_rocka_009, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 159.7, y_m: 30.8}
+  - {id: cy_deco_rocka_010, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 57.7, y_m: 34.9}
+  - {id: cy_deco_rocka_011, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 96.9, y_m: 45.2}
+  - {id: cy_deco_rocka_012, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 11.1, y_m: 45.5}
+  - {id: cy_deco_rocka_013, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 177.1, y_m: 49.4, mirror: true}
+  - {id: cy_deco_rocka_014, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 37.5, y_m: 50.7}
+  - {id: cy_deco_rocka_015, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 3.2, y_m: 53.5, mirror: true}
+  - {id: cy_deco_rocka_016, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 27, y_m: 59.3}
+  - {id: cy_deco_rocka_017, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 54.8, y_m: 60, mirror: true}
+  - {id: cy_deco_rocka_018, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 87.8, y_m: 60.1}
+  - {id: cy_deco_rocka_019, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 106.7, y_m: 61}
+  - {id: cy_deco_rocka_020, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 42.3, y_m: 61.2, mirror: true}
+  - {id: cy_deco_rocka_021, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 167.6, y_m: 62.6, mirror: true}
+  - {id: cy_deco_rocka_022, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 206.8, y_m: 69.2, mirror: true}
+  - {id: cy_deco_rocka_023, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 158.1, y_m: 71.1}
+  - {id: cy_deco_rocka_024, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 46.7, y_m: 71.8, mirror: true}
+  - {id: cy_deco_rocka_025, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 186.3, y_m: 73.2}
+  - {id: cy_deco_rocka_026, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 87.1, y_m: 75.2}
+  - {id: cy_deco_rocka_027, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 72.6, y_m: 76.8, mirror: true}
+  - {id: cy_deco_rocka_028, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 20.5, y_m: 78.9, mirror: true}
+  - {id: cy_deco_rocka_029, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 101.7, y_m: 79.8}
+  - {id: cy_deco_rocka_030, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 157, y_m: 84.2, mirror: true}
+  - {id: cy_deco_rocka_031, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 85.1, y_m: 91.8, mirror: true}
+  - {id: cy_deco_rocka_032, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 13.5, y_m: 92.1, mirror: true}
+  - {id: cy_deco_rocka_033, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 33.4, y_m: 92.1, mirror: true}
+  - {id: cy_deco_rocka_034, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 46.9, y_m: 101.3}
+  - {id: cy_deco_rocka_035, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 80.9, y_m: 103.1, mirror: true}
+  - {id: cy_deco_rocka_036, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 172.9, y_m: 103.1}
+  - {id: cy_deco_rocka_037, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 3.3, y_m: 104.6, mirror: true}
+  - {id: cy_deco_rocka_038, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 33.6, y_m: 106.4}
+  - {id: cy_deco_rocka_039, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 136.2, y_m: 111.7}
+  - {id: cy_deco_rocka_040, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 86.7, y_m: 113.3}
+  - {id: cy_deco_rocka_041, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 57, y_m: 113.8, mirror: true}
+  - {id: cy_deco_rocka_042, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 105, y_m: 118, mirror: true}
+  - {id: cy_deco_rocka_043, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 142.7, y_m: 122.9, mirror: true}
+  - {id: cy_deco_rocka_044, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 80, y_m: 123.5}
+  - {id: cy_deco_rocka_045, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 119.3, y_m: 123.7, mirror: true}
+  - {id: cy_deco_rocka_046, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 187.1, y_m: 124.2, mirror: true}
+  - {id: cy_deco_rocka_047, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 164.3, y_m: 125.6}
+  - {id: cy_deco_rocka_048, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 34.5, y_m: 129.6, mirror: true}
+  - {id: cy_deco_rocka_049, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 106.3, y_m: 130.6}
+  - {id: cy_deco_rocka_050, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 95.3, y_m: 139.7}
+  - {id: cy_deco_rocka_051, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 106, y_m: 146.4, mirror: true}
+  - {id: cy_deco_rocka_052, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 56.2, y_m: 148.1, mirror: true}
+  - {id: cy_deco_rocka_053, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 166.4, y_m: 148.2}
+  - {id: cy_deco_rocka_054, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 50.3, y_m: 154.2}
+  - {id: cy_deco_rocka_055, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 147.5, y_m: 155}
+  - {id: cy_deco_rocka_056, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 19.4, y_m: 158.4, mirror: true}
+  - {id: cy_deco_rocka_057, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 196.4, y_m: 159, mirror: true}
+  - {id: cy_deco_rocka_058, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 180.8, y_m: 161.4, mirror: true}
+  - {id: cy_deco_rocka_059, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 115.9, y_m: 166, mirror: true}
+  - {id: cy_deco_rocka_060, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 215.1, y_m: 168.9, mirror: true}
+  - {id: cy_deco_rocka_061, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 193.1, y_m: 169.7, mirror: true}
+  - {id: cy_deco_rocka_062, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 39.3, y_m: 171.4}
+  - {id: cy_deco_rocka_063, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 146.6, y_m: 172.8}
+  - {id: cy_deco_rocka_064, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 68.3, y_m: 173, mirror: true}
+  - {id: cy_deco_rocka_065, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 203.8, y_m: 173.1}
+  - {id: cy_deco_rocka_066, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 8.2, y_m: 173.3}
+  - {id: cy_deco_rocka_067, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 160.4, y_m: 176.9}
+  - {id: cy_deco_rocka_068, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 64.1, y_m: 177.2, mirror: true}
+  - {id: cy_deco_rocka_069, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 216.1, y_m: 182}
+  - {id: cy_deco_rocka_070, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 147.2, y_m: 184.2, mirror: true}
+  - {id: cy_deco_rocka_071, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 195.4, y_m: 184.5, mirror: true}
+  - {id: cy_deco_rocka_072, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 191.7, y_m: 186, mirror: true}
+  - {id: cy_deco_rocka_073, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 3.4, y_m: 186.8}
+  - {id: cy_deco_rocka_074, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 166.3, y_m: 190.5, mirror: true}
+  - {id: cy_deco_rocka_075, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 109.4, y_m: 198}
+  - {id: cy_deco_rocka_076, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 11.2, y_m: 204, mirror: true}
+  - {id: cy_deco_rocka_077, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 59, y_m: 209.2, mirror: true}
+  - {id: cy_deco_rocka_078, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 89.3, y_m: 210.9, mirror: true}
+  - {id: cy_deco_rocka_079, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 78.8, y_m: 214.7, mirror: true}
+  - {id: cy_deco_rocka_080, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 204, y_m: 216, mirror: true}
+  - {id: cy_deco_rocka_081, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 192.6, y_m: 216.6, mirror: true}
+  - {id: cy_deco_rocka_082, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 128.2, y_m: 217.6, mirror: true}
+  - {id: cy_deco_rocka_083, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 50.9, y_m: 217.9}
+  - {id: cy_deco_rockb_001, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 159.7, y_m: 2.7, mirror: true}
+  - {id: cy_deco_rockb_002, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 147.6, y_m: 3.6}
+  - {id: cy_deco_rockb_003, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 216.4, y_m: 4.2, mirror: true}
+  - {id: cy_deco_rockb_004, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 39.4, y_m: 6.8}
+  - {id: cy_deco_rockb_005, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 79.1, y_m: 10.7}
+  - {id: cy_deco_rockb_006, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 27.9, y_m: 14.5, mirror: true}
+  - {id: cy_deco_rockb_007, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 11.7, y_m: 16.8}
+  - {id: cy_deco_rockb_008, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 136.9, y_m: 16.8, mirror: true}
+  - {id: cy_deco_rockb_009, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 42.9, y_m: 17.3, mirror: true}
+  - {id: cy_deco_rockb_010, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 94.4, y_m: 18.8, mirror: true}
+  - {id: cy_deco_rockb_011, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 66.4, y_m: 21.7, mirror: true}
+  - {id: cy_deco_rockb_012, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 53.9, y_m: 23, mirror: true}
+  - {id: cy_deco_rockb_013, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 218, y_m: 23.6, mirror: true}
+  - {id: cy_deco_rockb_014, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 149.3, y_m: 25}
+  - {id: cy_deco_rockb_015, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 178.4, y_m: 26}
+  - {id: cy_deco_rockb_016, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 103.4, y_m: 28.3}
+  - {id: cy_deco_rockb_017, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 205.1, y_m: 29.3}
+  - {id: cy_deco_rockb_018, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 69.1, y_m: 32.6, mirror: true}
+  - {id: cy_deco_rockb_019, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 131.6, y_m: 35.7}
+  - {id: cy_deco_rockb_020, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 169.7, y_m: 40.7}
+  - {id: cy_deco_rockb_021, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 208.4, y_m: 40.7, mirror: true}
+  - {id: cy_deco_rockb_022, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 134.2, y_m: 42.8}
+  - {id: cy_deco_rockb_023, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 127.8, y_m: 45.7, mirror: true}
+  - {id: cy_deco_rockb_024, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 84.6, y_m: 47.5, mirror: true}
+  - {id: cy_deco_rockb_025, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 69, y_m: 48.3, mirror: true}
+  - {id: cy_deco_rockb_026, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 140.4, y_m: 48.4, mirror: true}
+  - {id: cy_deco_rockb_027, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 165, y_m: 51.4}
+  - {id: cy_deco_rockb_028, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 208.4, y_m: 52.1, mirror: true}
+  - {id: cy_deco_rockb_029, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 197.5, y_m: 58.7, mirror: true}
+  - {id: cy_deco_rockb_030, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 182.3, y_m: 61.8}
+  - {id: cy_deco_rockb_031, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 97.2, y_m: 68.6}
+  - {id: cy_deco_rockb_032, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 105.7, y_m: 70.1, mirror: true}
+  - {id: cy_deco_rockb_033, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 61.5, y_m: 71.8, mirror: true}
+  - {id: cy_deco_rockb_034, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 5.3, y_m: 72, mirror: true}
+  - {id: cy_deco_rockb_035, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 138.4, y_m: 85.9}
+  - {id: cy_deco_rockb_036, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 73.3, y_m: 90.1}
+  - {id: cy_deco_rockb_037, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 110.9, y_m: 91}
+  - {id: cy_deco_rockb_038, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 186.7, y_m: 91.2}
+  - {id: cy_deco_rockb_039, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 99.3, y_m: 91.4}
+  - {id: cy_deco_rockb_040, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 202.6, y_m: 95.2, mirror: true}
+  - {id: cy_deco_rockb_041, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 131.5, y_m: 98.9, mirror: true}
+  - {id: cy_deco_rockb_042, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 93.1, y_m: 103.7, mirror: true}
+  - {id: cy_deco_rockb_043, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 163.8, y_m: 111.6}
+  - {id: cy_deco_rockb_044, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 211.6, y_m: 112.6}
+  - {id: cy_deco_rockb_045, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 184.3, y_m: 114.2}
+  - {id: cy_deco_rockb_046, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 175.1, y_m: 117.5}
+  - {id: cy_deco_rockb_047, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 216.4, y_m: 123.3, mirror: true}
+  - {id: cy_deco_rockb_048, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 65.3, y_m: 124.8, mirror: true}
+  - {id: cy_deco_rockb_049, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 45.7, y_m: 133.1}
+  - {id: cy_deco_rockb_050, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 181.1, y_m: 133.1, mirror: true}
+  - {id: cy_deco_rockb_051, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 115.5, y_m: 137.7}
+  - {id: cy_deco_rockb_052, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 130.1, y_m: 138.8, mirror: true}
+  - {id: cy_deco_rockb_053, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 151.2, y_m: 139.6}
+  - {id: cy_deco_rockb_054, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 188.8, y_m: 141.9, mirror: true}
+  - {id: cy_deco_rockb_055, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 52.9, y_m: 142.9, mirror: true}
+  - {id: cy_deco_rockb_056, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 39.8, y_m: 143.5}
+  - {id: cy_deco_rockb_057, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 23.2, y_m: 146.6, mirror: true}
+  - {id: cy_deco_rockb_058, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 123.1, y_m: 150.2}
+  - {id: cy_deco_rockb_059, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 177.8, y_m: 150.7}
+  - {id: cy_deco_rockb_060, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 135.6, y_m: 153.3}
+  - {id: cy_deco_rockb_061, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 64, y_m: 153.4}
+  - {id: cy_deco_rockb_062, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 89, y_m: 158.6}
+  - {id: cy_deco_rockb_063, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 101, y_m: 160.8, mirror: true}
+  - {id: cy_deco_rockb_064, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 72.9, y_m: 161.2, mirror: true}
+  - {id: cy_deco_rockb_065, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 161.2, y_m: 162.6}
+  - {id: cy_deco_rockb_066, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 183.8, y_m: 178.6, mirror: true}
+  - {id: cy_deco_rockb_067, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 58.6, y_m: 189.2}
+  - {id: cy_deco_rockb_068, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 185.8, y_m: 192.1, mirror: true}
+  - {id: cy_deco_rockb_069, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 69.5, y_m: 200.5, mirror: true}
+  - {id: cy_deco_rockb_070, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 172.4, y_m: 201, mirror: true}
+  - {id: cy_deco_rockb_071, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 183.8, y_m: 203}
+  - {id: cy_deco_rockb_072, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 101.1, y_m: 210.4, mirror: true}
+  - {id: cy_deco_rockb_073, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 167.5, y_m: 211.6}
+  - {id: cy_deco_rockb_074, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 180.7, y_m: 215.8}
+  - {id: cy_deco_rockb_075, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 34.7, y_m: 216.1, mirror: true}
+  - {id: cy_deco_rockb_076, art_id: ENV_W01SET_ROCKB_LANDMARK_V001, x_m: 147.8, y_m: 217.6, mirror: true}
+  - {id: cy_deco_scrub_001, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 89.5, y_m: 3.8, mirror: true}
+  - {id: cy_deco_scrub_002, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 132.9, y_m: 6, mirror: true}
+  - {id: cy_deco_scrub_003, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 67.5, y_m: 8.2}
+  - {id: cy_deco_scrub_004, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 119.2, y_m: 8.2, mirror: true}
+  - {id: cy_deco_scrub_005, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 53.9, y_m: 11, mirror: true}
+  - {id: cy_deco_scrub_006, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 203.6, y_m: 11.1, mirror: true}
+  - {id: cy_deco_scrub_007, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 177.9, y_m: 12.8}
+  - {id: cy_deco_scrub_008, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 114, y_m: 21.8}
+  - {id: cy_deco_scrub_009, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 2.2, y_m: 23.6}
+  - {id: cy_deco_scrub_010, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 80.3, y_m: 28.1}
+  - {id: cy_deco_scrub_011, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 16, y_m: 29.3}
+  - {id: cy_deco_scrub_012, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 167.2, y_m: 29.7}
+  - {id: cy_deco_scrub_013, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 44.8, y_m: 32.1, mirror: true}
+  - {id: cy_deco_scrub_014, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 92.7, y_m: 34.5, mirror: true}
+  - {id: cy_deco_scrub_015, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 3.9, y_m: 35.7, mirror: true}
+  - {id: cy_deco_scrub_016, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 109.8, y_m: 37.9, mirror: true}
+  - {id: cy_deco_scrub_017, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 150, y_m: 39.7, mirror: true}
+  - {id: cy_deco_scrub_018, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 160.5, y_m: 39.7}
+  - {id: cy_deco_scrub_019, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 32.3, y_m: 40.2, mirror: true}
+  - {id: cy_deco_scrub_020, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 120.8, y_m: 44}
+  - {id: cy_deco_scrub_021, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 56.4, y_m: 47.4, mirror: true}
+  - {id: cy_deco_scrub_022, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 22.8, y_m: 47.5}
+  - {id: cy_deco_scrub_023, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 152.9, y_m: 51.6, mirror: true}
+  - {id: cy_deco_scrub_024, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 125.5, y_m: 54.2}
+  - {id: cy_deco_scrub_025, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 76.8, y_m: 60.1}
+  - {id: cy_deco_scrub_026, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 16, y_m: 60.6, mirror: true}
+  - {id: cy_deco_scrub_027, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 215.4, y_m: 61.4}
+  - {id: cy_deco_scrub_028, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 142.4, y_m: 68.4}
+  - {id: cy_deco_scrub_029, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 32.7, y_m: 70.3}
+  - {id: cy_deco_scrub_030, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 113.6, y_m: 77.7, mirror: true}
+  - {id: cy_deco_scrub_031, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 146.8, y_m: 78.5, mirror: true}
+  - {id: cy_deco_scrub_032, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 168.1, y_m: 80.1}
+  - {id: cy_deco_scrub_033, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 41.7, y_m: 82.7}
+  - {id: cy_deco_scrub_034, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 217.3, y_m: 82.7}
+  - {id: cy_deco_scrub_035, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 3, y_m: 83.9}
+  - {id: cy_deco_scrub_036, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 198.8, y_m: 84.5}
+  - {id: cy_deco_scrub_037, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 52.4, y_m: 87.8}
+  - {id: cy_deco_scrub_038, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 126.4, y_m: 88}
+  - {id: cy_deco_scrub_039, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 62.8, y_m: 93.6, mirror: true}
+  - {id: cy_deco_scrub_040, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 215.4, y_m: 94.3}
+  - {id: cy_deco_scrub_041, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 142.7, y_m: 99.3}
+  - {id: cy_deco_scrub_042, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 115.5, y_m: 102}
+  - {id: cy_deco_scrub_043, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 152.9, y_m: 106.3}
+  - {id: cy_deco_scrub_044, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 74.7, y_m: 113, mirror: true}
+  - {id: cy_deco_scrub_045, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 45, y_m: 120.3}
+  - {id: cy_deco_scrub_046, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 199.3, y_m: 124.9, mirror: true}
+  - {id: cy_deco_scrub_047, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 92.5, y_m: 128.1, mirror: true}
+  - {id: cy_deco_scrub_048, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 152.6, y_m: 128.4, mirror: true}
+  - {id: cy_deco_scrub_049, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 123.8, y_m: 129.2, mirror: true}
+  - {id: cy_deco_scrub_050, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 214.9, y_m: 135.7, mirror: true}
+  - {id: cy_deco_scrub_051, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 81.2, y_m: 136.8}
+  - {id: cy_deco_scrub_052, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 202.1, y_m: 136.8, mirror: true}
+  - {id: cy_deco_scrub_053, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 170.3, y_m: 137.5, mirror: true}
+  - {id: cy_deco_scrub_054, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 68, y_m: 138.6, mirror: true}
+  - {id: cy_deco_scrub_055, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 87.2, y_m: 147.2}
+  - {id: cy_deco_scrub_056, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 216.8, y_m: 152.8, mirror: true}
+  - {id: cy_deco_scrub_057, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 8.4, y_m: 156.3}
+  - {id: cy_deco_scrub_058, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 30.3, y_m: 162.3, mirror: true}
+  - {id: cy_deco_scrub_059, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 130.5, y_m: 166.9, mirror: true}
+  - {id: cy_deco_scrub_060, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 56.7, y_m: 170.7}
+  - {id: cy_deco_scrub_061, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 111.3, y_m: 176.8, mirror: true}
+  - {id: cy_deco_scrub_062, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 46.4, y_m: 179.4}
+  - {id: cy_deco_scrub_063, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 116.9, y_m: 179.9}
+  - {id: cy_deco_scrub_064, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 172.7, y_m: 180.6}
+  - {id: cy_deco_scrub_065, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 136, y_m: 181.1, mirror: true}
+  - {id: cy_deco_scrub_066, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 124.6, y_m: 183.3}
+  - {id: cy_deco_scrub_067, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 53, y_m: 198.7}
+  - {id: cy_deco_scrub_068, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 41.9, y_m: 206.8}
+  - {id: cy_deco_scrub_069, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 27.1, y_m: 208, mirror: true}
+  - {id: cy_deco_scrub_070, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 113.2, y_m: 209.8, mirror: true}
+  - {id: cy_deco_scrub_071, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 3, y_m: 214.7}
+  - {id: cy_deco_scrub_072, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 19.4, y_m: 216.5}
+  - {id: cy_deco_scrub_073, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 99.5, y_m: 216.8}
+  - {id: cy_deco_scrub_074, art_id: ENV_W01SET_SCRUB_LANDMARK_V001, x_m: 67.5, y_m: 217.7, mirror: true}
+  # END tools/maps/w03_deco.py

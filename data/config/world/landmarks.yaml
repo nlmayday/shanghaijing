@@ -17,3 +17,5 @@ defaults:
   change_id: CHG-DEC-173
 rows:
 - {id: lm_bs_waystone, display_name_key: loc.world.landmark.bs_waystone, landmark_id: lm_bs_waystone, map_id: w02, marker_id: lm_bs_waystone, is_waystone: true, discover_radius_m: 8, map_reveal: AREA, lore_key: null, reward_id: null}
+# 赤炎关界碑（总指挥 2026-12-25 审过 W03 摆位 v1）：营地安全区内，回城与归营符的落点；传送路线暂不接（营地 NPC 服务待 P3-D05）。
+- {id: lm_cy_waystone, display_name_key: loc.world.landmark.cy_waystone, landmark_id: lm_cy_waystone, map_id: w03, marker_id: lm_cy_waystone, is_waystone: true, discover_radius_m: 8, map_reveal: AREA, lore_key: null, reward_id: null}

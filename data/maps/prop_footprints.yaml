@@ -45,3 +45,7 @@ footprints:
   - {art_id: ENV_W02CAMP_BRAZIER_LANDMARK_V001, shape: rect, size_m: [1.4, 1.4]}
   # 玄蛇碑（启用的地标 lm_bs_xuanshebei 的 art_id，自动成实体）。
   - {art_id: ENV_W02SERPENTSTELE_DEFAULT_LANDMARK_V001, shape: rect, size_m: [3.5, 3.2]}
+  # ---- W03 赤炎山（总指挥 2026-12-25 审过 w03 摆位 v1）----
+  # 夔骨台（启用的地标 lm_cy_kuigutai 的 art_id，自动成实体）。熔岩桥、赤晶矿脉、火鸦巢、旧铸炉、渡劫台、洞天入口不列入（可走或贴阻挡摆）。
+  # 赤炎关营地件暂借 W01/W02 营地件，占地沿用上面的行。
+  - {art_id: ENV_W03KUIBONEPLATFORM_DEFAULT_LANDMARK_V001, shape: rect, size_m: [8, 6]}

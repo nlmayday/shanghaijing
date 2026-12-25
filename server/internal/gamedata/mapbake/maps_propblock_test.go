@@ -211,7 +211,7 @@ func nearBox(a, b box) bool {
 // Every footprint row is used by some map (no dead rows).
 func TestFootprintRowsUsed(t *testing.T) {
 	used := map[string]bool{}
-	for _, id := range []string{"w01", "w02", "town01"} {
+	for _, id := range []string{"w01", "w02", "w03", "town01"} {
 		m := mustParse(t, string(readFile(t, filepath.Join(mapsRoot, id, "map.yaml"))))
 		for _, p := range m.Props {
 			used[p.ArtID] = true

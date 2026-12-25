@@ -309,8 +309,9 @@ func TestD10SpawnWindows(t *testing.T) {
 			t.Errorf("%s has an empty monster pool", id)
 		}
 	}
-	// 03_content/10§5.1 "每个普通带": Qingqiu (P1-D04) and Heishui (w02, controller 2026-12-17) have three normal bands each, the other three areas one.
-	wantPools := map[string]int{"normal": 9, "elite": 5, "rare": 5, "region_boss": 5}
+	// 03_content/10§5.1 "每个普通带": Qingqiu (P1-D04), Heishui (w02, controller 2026-12-17) and Chiyan (w03, controller 2026-12-25)
+	// have three normal bands each, the other two areas one.
+	wantPools := map[string]int{"normal": 11, "elite": 5, "rare": 5, "region_boss": 5}
 	for k := range budget {
 		if kinds[k] != wantPools[k] {
 			t.Errorf("%d %s pools, want %d", kinds[k], k, wantPools[k])

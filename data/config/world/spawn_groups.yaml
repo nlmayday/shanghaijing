@@ -189,13 +189,47 @@ rows:
   respawn_window_ref: param:WORLD-SPAWN-GROUPS-V1/respawn.region_boss
   budget_id: SPAWN-REGION-BOSS
   budget: {cap_ref: 'param:WORLD-SPAWN-GROUPS-V1/cap.region_boss', unit: PER_HOUR_PER_LINE, on_exhausted: DEFER, scale_with_population: false}
-- id: chiyan_shan_normal
-  display_name_key: loc.world.spawn.chiyan_shan_normal
-  pool_id: chiyan_shan_normal
-  map_id: null
-  monster_pool: [m301, m302, m303]
-  points: []
-  alive_limit: null
+- id: chiyan_a_normal
+  display_name_key: loc.world.spawn.chiyan_a_normal
+  status: disabled
+  pool_id: chiyan_a_normal
+  map_id: w03
+  monster_pool: [m301, m302]
+  # 总指挥 2026-12-25（W03 白盒 v1 Q11）：赤炎山三个普通带（SP-CY-A/B/C，03_content/10§3.3）做法同青丘、黑水泽：18 个固定刷怪点（w03 map.yaml），
+  # 一点一只，存活 12 只。m301–m303 还是 draft（没有技能、占位精灵未入阶段范围），三个池先 disabled，P3-D05 补怪后转 active。
+  points: [sp_cy_a_01, sp_cy_a_02, sp_cy_a_03, sp_cy_a_04, sp_cy_a_05, sp_cy_a_06, sp_cy_a_07, sp_cy_a_08, sp_cy_a_09,
+    sp_cy_a_10, sp_cy_a_11, sp_cy_a_12, sp_cy_a_13, sp_cy_a_14, sp_cy_a_15, sp_cy_a_16, sp_cy_a_17, sp_cy_a_18]
+  one_per_point: true
+  alive_limit: 12
+  return_radius_m: 20
+  respawn_window_ref: param:WORLD-SPAWN-GROUPS-V1/respawn.normal
+  budget_id: SPAWN-NORMAL
+  budget: {cap_ref: 'param:WORLD-SPAWN-GROUPS-V1/cap.normal', unit: PER_HOUR_PER_LINE, on_exhausted: DEFER, scale_with_population: false}
+- id: chiyan_b_normal
+  display_name_key: loc.world.spawn.chiyan_b_normal
+  status: disabled
+  pool_id: chiyan_b_normal
+  map_id: w03
+  monster_pool: [m302, m303]
+  points: [sp_cy_b_01, sp_cy_b_02, sp_cy_b_03, sp_cy_b_04, sp_cy_b_05, sp_cy_b_06, sp_cy_b_07, sp_cy_b_08, sp_cy_b_09,
+    sp_cy_b_10, sp_cy_b_11, sp_cy_b_12, sp_cy_b_13, sp_cy_b_14, sp_cy_b_15, sp_cy_b_16, sp_cy_b_17, sp_cy_b_18]
+  one_per_point: true
+  alive_limit: 12
+  return_radius_m: 20
+  respawn_window_ref: param:WORLD-SPAWN-GROUPS-V1/respawn.normal
+  budget_id: SPAWN-NORMAL
+  budget: {cap_ref: 'param:WORLD-SPAWN-GROUPS-V1/cap.normal', unit: PER_HOUR_PER_LINE, on_exhausted: DEFER, scale_with_population: false}
+- id: chiyan_c_normal
+  display_name_key: loc.world.spawn.chiyan_c_normal
+  status: disabled
+  pool_id: chiyan_c_normal
+  map_id: w03
+  monster_pool: [m301, m303]
+  points: [sp_cy_c_01, sp_cy_c_02, sp_cy_c_03, sp_cy_c_04, sp_cy_c_05, sp_cy_c_06, sp_cy_c_07, sp_cy_c_08, sp_cy_c_09,
+    sp_cy_c_10, sp_cy_c_11, sp_cy_c_12, sp_cy_c_13, sp_cy_c_14, sp_cy_c_15, sp_cy_c_16, sp_cy_c_17, sp_cy_c_18]
+  one_per_point: true
+  alive_limit: 12
+  return_radius_m: 20
   respawn_window_ref: param:WORLD-SPAWN-GROUPS-V1/respawn.normal
   budget_id: SPAWN-NORMAL
   budget: {cap_ref: 'param:WORLD-SPAWN-GROUPS-V1/cap.normal', unit: PER_HOUR_PER_LINE, on_exhausted: DEFER, scale_with_population: false}

@@ -4,6 +4,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"sync"
 	"testing"
@@ -22,14 +23,14 @@ var regionMaps struct {
 	err  error
 }
 
-// formalRegionMaps bakes w02 and town01 from the repository sources (w01
+// formalRegionMaps bakes w02, w03 and town01 from the repository sources (w01
 // comes from formalWorld).
 func formalRegionMaps(tb testing.TB) map[string]*mapdata.Map {
 	tb.Helper()
 	snap, w01 := formalWorld(tb)
 	regionMaps.once.Do(func() {
 		regionMaps.maps = map[string]*mapdata.Map{"w01": w01}
-		for _, id := range []string{"w02", "town01"} {
+		for _, id := range []string{"w02", "w03", "town01"} {
 			src, err := os.ReadFile(filepath.Join("..", "..", "..", "data", "maps", id, "map.yaml"))
 			if err != nil {
 				regionMaps.err = err
@@ -62,7 +63,7 @@ func regionRuntime(tb testing.TB) (*Runtime, map[string]*mapdata.Map) {
 	snap, _ := formalWorld(tb)
 	maps := formalRegionMaps(tb)
 	var in []MapInput
-	for _, id := range []string{"w01", "w02", "town01"} {
+	for _, id := range []string{"w01", "w02", "w03", "town01"} {
 		in = append(in, MapInput{Map: maps[id], ContentHash: id + "-hash"})
 	}
 	r, err := Assemble(snap, Options{Maps: in})
@@ -98,7 +99,7 @@ func TestTown01PointsInsideTheSafeZone(t *testing.T) {
 // 落点在安全区内的三对（山海城一侧、泽畔寨一侧、青丘驿一侧）落在安全区里。
 func TestRegionExitsConnectThePairs(t *testing.T) {
 	r, maps := regionRuntime(t)
-	want := map[port.MapID][]port.MapID{"w01": {"town01", "w02"}, "w02": {"town01", "w01"}, "town01": {"w01", "w02"}}
+	want := map[port.MapID][]port.MapID{"w01": {"town01", "w02"}, "w02": {"town01", "w01"}, "w03": {"town01"}, "town01": {"w01", "w02", "w03"}}
 	for from, dests := range want {
 		var got []port.MapID
 		for _, x := range r.exits[from] {
@@ -119,7 +120,7 @@ func TestRegionExitsConnectThePairs(t *testing.T) {
 		}
 		sort.Slice(got, func(i, j int) bool { return got[i] < got[j] })
 		sort.Slice(dests, func(i, j int) bool { return dests[i] < dests[j] })
-		if len(got) != len(dests) || (len(got) == 2 && (got[0] != dests[0] || got[1] != dests[1])) {
+		if !slices.Equal(got, dests) {
 			t.Errorf("exits of %s lead to %v, want %v", from, got, dests)
 		}
 	}

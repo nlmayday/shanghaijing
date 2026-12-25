@@ -35,6 +35,15 @@ rows:
 - {id: npc_bs_05, display_name_key: loc.npc.bs_05.name, npc_id: npc_bs_05, region: heishui, map_id: w02, stand_marker_id: npc_bs_05_stand, faction: NEUTRAL, service_ids: [svc_bs_05_forge], risk_state: SAFE, visual_id: CHR_NPC_BS05_BUST_V001}
 - {id: npc_zy_02, display_name_key: loc.npc.zy_02.name, npc_id: npc_zy_02, region: heishui, map_id: w02, stand_marker_id: npc_zy_02_stand, faction: NEUTRAL, service_ids: [], risk_state: SAFE, visual_id: CHR_NPC_ZY02_BUST_V001}
 - {id: npc_xs_01, display_name_key: loc.npc.xs_01.name, npc_id: npc_xs_01, region: heishui, map_id: w02, stand_marker_id: npc_xs_01_stand, faction: NEUTRAL, service_ids: [], risk_state: SAFE, visual_id: CHR_NPC_XS01_BUST_V001}
+# 总指挥 2026-12-25（W03 白盒 v1）：赤炎关营地五名服务 NPC（24§4 NPC-CY-01/02/05/06/07）与两名任务 NPC（03_content/10§3.3：迟星野 NPC-KL-02、
+# 赤遥关 NPC-CX-01）。服务（传送、锻造、商店等）随 P3-D05 补，先不配（service_ids 空）；visual_id 按命名规则占位，立绘待画（E 线）。站位见 w03 地图源。
+- {id: npc_cy_01, display_name_key: loc.npc.cy_01.name, npc_id: npc_cy_01, region: chiyan, map_id: w03, stand_marker_id: npc_cy_01_stand, faction: NEUTRAL, service_ids: [], risk_state: SAFE, visual_id: CHR_NPC_CY01_BUST_V001}
+- {id: npc_cy_02, display_name_key: loc.npc.cy_02.name, npc_id: npc_cy_02, region: chiyan, map_id: w03, stand_marker_id: npc_cy_02_stand, faction: NEUTRAL, service_ids: [], risk_state: SAFE, visual_id: CHR_NPC_CY02_BUST_V001}
+- {id: npc_cy_05, display_name_key: loc.npc.cy_05.name, npc_id: npc_cy_05, region: chiyan, map_id: w03, stand_marker_id: npc_cy_05_stand, faction: NEUTRAL, service_ids: [], risk_state: SAFE, visual_id: CHR_NPC_CY05_BUST_V001}
+- {id: npc_cy_06, display_name_key: loc.npc.cy_06.name, npc_id: npc_cy_06, region: chiyan, map_id: w03, stand_marker_id: npc_cy_06_stand, faction: NEUTRAL, service_ids: [], risk_state: SAFE, visual_id: CHR_NPC_CY06_BUST_V001}
+- {id: npc_cy_07, display_name_key: loc.npc.cy_07.name, npc_id: npc_cy_07, region: chiyan, map_id: w03, stand_marker_id: npc_cy_07_stand, faction: NEUTRAL, service_ids: [], risk_state: SAFE, visual_id: CHR_NPC_CY07_BUST_V001}
+- {id: npc_kl_02, display_name_key: loc.npc.kl_02.name, npc_id: npc_kl_02, region: chiyan, map_id: w03, stand_marker_id: npc_kl_02_cy_stand, faction: NEUTRAL, service_ids: [], risk_state: SAFE, visual_id: CHR_NPC_KL02_BUST_V001}
+- {id: npc_cx_01, display_name_key: loc.npc.cx_01.name, npc_id: npc_cx_01, region: chiyan, map_id: w03, stand_marker_id: npc_cx_01_stand, faction: NEUTRAL, service_ids: [], risk_state: SAFE, visual_id: CHR_NPC_CX01_BUST_V001}
 # DEC-173：山海城 12 名服务 NPC（24§4 NPC-SH-01…12；region 填中立区域 hub，ISS-300③）。站位见 town01 地图源 markers。
 - {id: npc_sh_01, display_name_key: loc.npc.sh_01.name, npc_id: npc_sh_01, region: hub, map_id: town01, stand_marker_id: npc_sh_01_stand, faction: NEUTRAL, service_ids: [], risk_state: SAFE, visual_id: CHR_NPC_SH01_BUST_V001}
 - {id: npc_sh_02, display_name_key: loc.npc.sh_02.name, npc_id: npc_sh_02, region: hub, map_id: town01, stand_marker_id: npc_sh_02_stand, faction: NEUTRAL, service_ids: [], risk_state: SAFE, visual_id: CHR_NPC_SH02_BUST_V001}

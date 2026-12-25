@@ -107,7 +107,10 @@ var groundMaterials = map[string]bool{"grass": true, "dirt": true, "stone": true
 	// City paving (P2-D17, ENV_TOWN01_CITY_ATLAS_V001): client-only like the rest.
 	"street": true, "plaza": true, "courtyard": true, "verge": true,
 	// Marsh ground (w02, ENV_W02_MARSH_ATLAS_V001): client-only too.
-	"dry": true, "mud": true, "bank": true, "bog": true, "deep": true}
+	"dry": true, "mud": true, "bank": true, "bog": true, "deep": true,
+	// Volcanic ground (w03 赤炎山, 总指挥 2026-12-25): client-only too; rift is
+	// the paint of a damage zone, magma only ever inside a blocker.
+	"ash": true, "cinder": true, "basalt": true, "crust": true, "magma": true, "rift": true, "slab": true}
 
 // groundMaterialList is the allowed set, sorted, for error messages.
 func groundMaterialList() string {

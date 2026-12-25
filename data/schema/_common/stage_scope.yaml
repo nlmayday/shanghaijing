@@ -34,7 +34,15 @@ maps:
     # 2026-12-17 P2-D17（总指挥审定）：城墙与补墙阻挡（几何变了，navmesh_version 1→2）、城市铺地材质、四个功能点挪离环街、
     # NPC 站位与朝向、摆件改为顶层 props（原 deco_* 标记删除）。用户 2026-12-17 批准哈希与 navmesh_version 1→2。
     # 2026-12-17 P2-D18（总指挥裁定）：屋舍、摊位、巷口门与十处功能建筑按 data/maps/prop_footprints.yaml 变成实体阻挡，加 4 块摆件补缝阻挡（几何变了，navmesh_version 2→3）。用户 2026-12-17 批准哈希与 navmesh_version 2→3。
-    bake_content_hash: 724f439c13b81888f7531eca8e3a25f2cc5de374d7b4aa3b4253f5a39d36387d
+    # 2026-12-25 W03 白盒（总指挥审过 v1）：西南门 gate_sh_cy 启用、加赤炎山来的落点 town_arr_cy（不是几何，navmesh_version 不变）。
+    # 后端按用户授权自行更新哈希（2026-12-18 起地图哈希与 navmesh 由后端判断）。
+    bake_content_hash: a22cafd63066141bf98d7f9bfe585b204207b128b9a08dcbbfda87d749586741
+  # 2026-12-25 W03 赤炎山白盒（03_content/10§3.3，总指挥审过摆位 v1）：首次烘焙，navmesh_version 1；含 tools/maps/w03_deco.py 撒的 233 件
+  # 不挡路装饰（固定种子 20261225）。后端按用户授权自行更新哈希。
+  # 普通怪 m301–m303 未进本阶段（还是 draft，三个池 disabled），P3-D05 补技能与精灵后再加进 monsters。
+  - id: w03
+    navmesh_version: 1
+    bake_content_hash: 81e8faf55896e51e7c03346c32c29b365a4d2463fe6a74cf3c3a14b2ab215a0e
 # 2026-12-16 总指挥：青丘妖卫 m104 进本阶段（精英点 EL-QH-1）。
 # 2026-12-17 总指挥：黑水泽普通怪 m201–m203 进本阶段（w02 三个普通带）。
 monsters: [m101, m102, m103, m104, m201, m202, m203]
@@ -170,6 +178,17 @@ resources:
   - ENV_TOWN01WALL_STRAIGHT_LANDMARK_V001
   - ENV_TOWN01WALL_CORNER_LANDMARK_V001
   - ENV_TOWN01WALL_END_LANDMARK_V001
+  # 2026-12-25 W03 赤炎山白盒（总指挥审过 v1）：图集（world/maps.art_bundle_id，未画）与地图源文件 markers[]/props[].art_id 里本阶段新用到的图
+  # （营地件借 W01/W02、关门借 GATEQHCITY，已在上面）。
+  - ENV_W03_VOLCANO_ATLAS_V001
+  - ENV_W03KUIBONEPLATFORM_DEFAULT_LANDMARK_V001
+  - ENV_W03FIRECROWNEST_DEFAULT_LANDMARK_V001
+  - ENV_W03OLDFOUNDRY_DEFAULT_LANDMARK_V001
+  - ENV_W03DJCY_DEFAULT_LANDMARK_V001
+  - ENV_W03LAVABRIDGE_DEFAULT_LANDMARK_V001
+  - ENV_W03CRYSTALVEIN_DEFAULT_LANDMARK_V001
+  - ENV_C04_ENTRANCE_LANDMARK_V001
+  - ENV_C05_ENTRANCE_LANDMARK_V001
   - UI_SAFEZONE_DEFAULT_ICON_V001
   - UI_DEATH_DEFAULT_ICON_V001
   - UI_RESPAWN_DEFAULT_ICON_V001

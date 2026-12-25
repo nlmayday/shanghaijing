@@ -30,6 +30,8 @@ var formalGates = []gateCase{
 	{"portal_bs_qh", "gate_bs_qh", "qh_arr_bs", "w02", "w01"},
 	{"portal_bs_city", "gate_bs_city", "town_arr_bs", "w02", "town01"},
 	{"portal_sh_bs", "gate_sh_bs", "bs_arr_city", "town01", "w02"},
+	{"portal_cy_city", "gate_cy_city", "town_arr_cy", "w03", "town01"},
+	{"portal_sh_cy", "gate_sh_cy", "cy_arr_city", "town01", "w03"},
 }
 
 // regionHarness runs w01, w02 and town01 from the repository with
