@@ -20,6 +20,12 @@ var telegraphShapes = map[string]struct {
 	// The line warning draws the rectangle hit shape: RECT is the protocol's
 	// ShapeKind and rules/combat's ShapeRect (P2-D04, W02 tide, P01 charge).
 	"line": {"RECT", []string{"length", "width"}},
+	// Zone warnings (前端 P2-C15, keys registered under DEC-153): a circle
+	// from the hit radius drawn with the zone type's edge style. Unlike the
+	// plain circle they are no single-target marker ring.
+	"zone_poison": {"CIRCLE", []string{"radius"}},
+	"zone_fire":   {"CIRCLE", []string{"radius"}},
+	"zone_heal":   {"CIRCLE", []string{"radius"}},
 }
 
 // heavyTags are the skill row tags of a heavy ability, shared with the
@@ -100,7 +106,7 @@ func checkTelegraphAsset(r gamedata.Row, id, asset string) []Finding {
 	want, known := telegraphShapes[kind]
 	if !ok || !known {
 		return []Finding{fail(ExtraSkillTelegraph, r, "/telegraph_asset",
-			"skill %s: telegraph_asset %s is not fx_telegraph_circle, fx_telegraph_sector or fx_telegraph_line", id, asset)}
+			"skill %s: telegraph_asset %s is not fx_telegraph_circle, _sector, _line or _zone_poison, _zone_fire, _zone_heal", id, asset)}
 	}
 	shape := str(r.Data, "shape")
 	if kind == "circle" && (shape == "SINGLE" || (shape == "NONE" && isMonsterSkill(r))) {

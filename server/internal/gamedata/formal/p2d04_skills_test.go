@@ -41,8 +41,8 @@ var p2d04Skills = []p2d04Skill{
 	{"e01_m104", "m104", 22000, 4000, 900, 600, 8000, "SECTOR", 4000, 120, -1, -1, 5, "fx_telegraph_sector", "ON_COMMIT"},
 	{"e01_m204", "m204", 22000, 4000, 900, 600, 8000, "SECTOR", 4000, 120, -1, -1, 5, "fx_telegraph_sector", "ON_COMMIT"},
 	// E02 35%/s × 5 (in the effect), CD 12 s, radius 3 m, 8 per tick; warning 0.6 s (ISS-295③); cast range 6 m (ISS-299①).
-	{"e02_m105", "m105", 0, 6000, 600, 600, 12000, "CIRCLE", 3000, -1, -1, -1, 8, "fx_telegraph_circle", "PER_TICK"},
-	{"e02_m205", "m205", 0, 6000, 600, 600, 12000, "CIRCLE", 3000, -1, -1, -1, 8, "fx_telegraph_circle", "PER_TICK"},
+	{"e02_m105", "m105", 0, 6000, 600, 600, 12000, "CIRCLE", 3000, -1, -1, -1, 8, "fx_telegraph_zone_poison", "PER_TICK"},
+	{"e02_m205", "m205", 0, 6000, 600, 600, 12000, "CIRCLE", 3000, -1, -1, -1, 8, "fx_telegraph_zone_poison", "PER_TICK"},
 	// W01 phase 1: 160% fan, CD 9 s (10 §5), geometry and windup per ISS-295④.
 	{"w01_fan_m108", "m108", 16000, 4000, 900, 600, 9000, "SECTOR", 4000, 120, -1, -1, 5, "fx_telegraph_sector", "ON_COMMIT"},
 	// W01 phase 2: 2 harmless phantoms, 4 s, CD 18 s (10 §5); windup 0.6 s, no damage (ISS-299②); recovery 0.6 s
@@ -53,7 +53,7 @@ var p2d04Skills = []p2d04Skill{
 	{"w01_field_m108", "m108", 0, 0, 900, 600, 14000, "CIRCLE", 3000, -1, -1, -1, 8, "fx_telegraph_circle", "PER_TICK"},
 	// W02 phase 1: E02; phase 2: P01 (130%, CD 14 s, 6 m × 1.5 m, 5 targets; windup 0.9 s ISS-295②);
 	// phase 3: 180% tide, CD 12 s (10 §5), 8 m × 2 m, 8 targets, windup 1.1 s (ISS-295⑤).
-	{"w02_miasma_m208", "m208", 0, 6000, 600, 600, 12000, "CIRCLE", 3000, -1, -1, -1, 8, "fx_telegraph_circle", "PER_TICK"},
+	{"w02_miasma_m208", "m208", 0, 6000, 600, 600, 12000, "CIRCLE", 3000, -1, -1, -1, 8, "fx_telegraph_zone_poison", "PER_TICK"},
 	{"w02_pounce_m208", "m208", 13000, 6000, 900, 600, 14000, "RECT", -1, -1, 6000, 1500, 5, "fx_telegraph_line", "ON_COMMIT"},
 	{"w02_tide_m208", "m208", 18000, 8000, 1100, 600, 12000, "RECT", -1, -1, 8000, 2000, 8, "fx_telegraph_line", "ON_COMMIT"},
 	// Elite and region boss basic attacks (ISS-299⑤): melee N01, ranged N02; the tier damage multiplier is not in the skill.
@@ -130,6 +130,13 @@ func TestP2D04MonsterSkillGeometryAndTimeline(t *testing.T) {
 // the warning entry draws the hit shape (DEC-2026-114; RECT is the line).
 // A skill without a hit area (shape NONE: W01's harmless phantoms, ISS-299②)
 // has nothing to warn of; it must then deal no damage and apply no damage.
+// zoneTelegraphs are the circle skills drawn with a zone edge (前端 P2-C15):
+// the E02 poison zone and W02's miasma, which is E02 (10 §5).
+var zoneTelegraphs = map[string]string{
+	"e02_m105": "fx_telegraph_zone_poison", "e02_m205": "fx_telegraph_zone_poison",
+	"w02_miasma_m208": "fx_telegraph_zone_poison",
+}
+
 func TestP2D04MonsterSkillWarnings(t *testing.T) {
 	skills := qmjRows(t)
 	effects := byKey(t, table(t, "skill/effects"), "id")
@@ -151,7 +158,11 @@ func TestP2D04MonsterSkillWarnings(t *testing.T) {
 			}
 			continue
 		}
-		if got, want := str(s["telegraph_asset"]), draws[str(s["shape"])]; got == "" || got != want {
+		want := draws[str(s["shape"])]
+		if z, ok := zoneTelegraphs[w.id]; ok {
+			want = z
+		}
+		if got := str(s["telegraph_asset"]); got == "" || got != want {
 			t.Errorf("%s: windup %v ms, telegraph %q, want %q", w.id, s["windup_ms"], got, want)
 		}
 	}

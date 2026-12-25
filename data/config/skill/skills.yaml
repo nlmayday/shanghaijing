@@ -3232,7 +3232,7 @@ rows:
   stack_rule: null
   dispel_tags: []
   DR_group: null
-  telegraph_asset: fx_telegraph_circle # 总指挥定，待设计复核（ISS-295）
+  telegraph_asset: fx_telegraph_zone_poison # 毒域边缘（10§4 E02，前端 P2-C15；键名后端登记 DEC-153）
   cast_cue: null
   impact_cue: null
   vfx_cue: null
@@ -3296,7 +3296,7 @@ rows:
   stack_rule: null
   dispel_tags: []
   DR_group: null
-  telegraph_asset: fx_telegraph_circle # 总指挥定，待设计复核（ISS-295）
+  telegraph_asset: fx_telegraph_zone_poison # 毒域边缘（10§4 E02，前端 P2-C15；键名后端登记 DEC-153）
   cast_cue: null
   impact_cue: null
   vfx_cue: null
@@ -3563,7 +3563,7 @@ rows:
   stack_rule: null
   dispel_tags: []
   DR_group: null
-  telegraph_asset: fx_telegraph_circle # 总指挥定，待设计复核（ISS-295）
+  telegraph_asset: fx_telegraph_zone_poison # 毒域边缘（10§4 E02，前端 P2-C15；键名后端登记 DEC-153）
   cast_cue: null
   impact_cue: null
   vfx_cue: null
