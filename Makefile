@@ -73,7 +73,7 @@ STEP := tools/checks/step.sh $(CHECK_LOG_DIR)
 	check-imports check-forbid check-ts check-size check-bench check-selftest check-data \
 	test test-persist test-offline gen gen-ensure build bench bench-baseline \
 	data-check design-check design-link maps assets asset-catalog assets-report \
-	sim-combat sim-extreme sim-loot sim-growth sim-graduation sim-economy sim-ledger sim-repair-cap \
+	sim-combat sim-extreme sim-loot loot-check sim-growth sim-graduation sim-economy sim-ledger sim-repair-cap \
 	deploy deploy-dry-run status logs down e2e hooks check-guard check-scripts ci workbench \
 	telemetry-tail run bot bot-provision load-p1
 
@@ -403,6 +403,12 @@ SHJ_SIM = go -C $(GO_DIR) run ./cmd/shj-sim
 sim-loot: ## 掉落蒙特卡洛、尾部池、生成合法性、来源可达性与碎片供需报告（P0-D12），写到 reports/sim-loot.md、.json
 	@mkdir -p $(REPORTS)
 	$(SHJ_SIM) loot -config $(CURDIR)/data/config -out $(CURDIR)/$(REPORTS)/sim-loot.md -json $(CURDIR)/$(REPORTS)/sim-loot.json
+
+LOOT_CHECK ?= offline
+
+loot-check: ## 掉落抽样核对（P2-D10）：默认离线 100 万次固定种子（含区域妖王归属），LOOT_CHECK=db 读 $$SHJ_DATABASE_URL 的掉落审计；报告写到 reports/loot-check.md
+	@mkdir -p $(REPORTS)
+	go -C $(GO_DIR) run ./cmd/shj-lootcheck $(LOOT_CHECK) -config $(CURDIR)/data/config -out $(CURDIR)/$(REPORTS)/loot-check.md
 
 sim-growth: ## 成长时间报告（P0-D12），写到 reports/sim-growth.md、.json
 	@mkdir -p $(REPORTS)

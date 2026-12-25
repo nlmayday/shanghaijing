@@ -141,18 +141,19 @@
     - [ ] 测试角色改名面板（总指挥 2026-12-08 并入）：调 `GmDebugService/RenameTestCharacters`，先显示演练清单（账号、角色、旧名、新名、在线、状态与计数），操作人确认后带清单哈希执行，显示执行结果；清单变化（409）时提示重新演练。开发机上现存的乱码测试角色名届时用它一并处理
   - 完成标准：测试通过；试玩清单里用到 GM 的步骤都能在页面上完成
 
-- [ ] **P2-D10 掉落抽样核对工具**（M；依赖 P2-A12、P2-B06）
+- [x] **P2-D10 掉落抽样核对工具**（M；依赖 P2-A12、P2-B06）
   - 依据：`07_qa/02`§6；`02_requirements/10`§13.2；`02_requirements/07`§16.1；`02_requirements/05`§3.3；FR-LOOT-002、FR-CBT-006；`docs/architecture/test-range.md` 的 TR-28
   - 测试先行：
-    - [ ] `tools/lootcheck`：读线上掉落审计表，按怪物、层级、品阶、部位、资质档统计，与 P0 蒙特卡洛基线逐格比较，给出 99% 置信区间内是否一致
-    - [ ] 人为把某一格概率改偏的夹具数据能被判为“不一致”
-    - [ ] 样本不足的格标为“样本不足”，不标为通过
-    - [ ] 同一死亡事件出现两份结算时报错
-    - [ ] 自然掉落只统计来源分类 `NATURAL`，测试与任务来源被排除
+    - [x] `tools/lootcheck`：读线上掉落审计表，按怪物、层级、品阶、部位、资质档统计，与 P0 蒙特卡洛基线逐格比较，给出 99% 置信区间内是否一致
+    - [x] 人为把某一格概率改偏的夹具数据能被判为“不一致”
+    - [x] 样本不足的格标为“样本不足”，不标为通过
+    - [x] 同一死亡事件出现两份结算时报错
+    - [x] 自然掉落只统计来源分类 `NATURAL`，测试与任务来源被排除
   - 实现：
-    - [ ] 命令行工具与 Markdown 报告；`make loot-check`
-    - [ ] 离线模式：直接驱动 A 线的结算计划生成函数跑 100 万次固定种子，不经过数据库
+    - [x] 命令行工具与 Markdown 报告；`make loot-check`
+    - [x] 离线模式：直接驱动 A 线的结算计划生成函数跑 100 万次固定种子，不经过数据库
   - 完成标准：测试通过；P2-G04 的掉落核对用本工具出报告
+  - 完成（2026-12-26）：工具放在 `server/cmd/shj-lootcheck`（仓库的 Go 工具都在 `server/cmd/shj-*`，`tools/` 只有 Python、Shell 和 TS，且 Go 工具要在 `server` 模块里才能导入 `world/loot`、`internal/sim`；任务里写的 `tools/lootcheck` 即指它）。两种模式：`db` 读 `kill_settlements`、`kill_loot_audit` 及其引用的 `items`、`equipment_instances`、钱包与修为分录（默认只算当前配置哈希的结算，`-since`、可重复的 `-url`）；`offline` 经 `loot.Freeze` 驱动游戏服同一装配的 planner（`gameServerPlanner` 与 `world/lootbind.go` 的 `lootPlanner` 逐字相同，TestPlannerMatchesGameServer 守着），普通、稀有、精英、区域妖王各 100 万次固定种子死亡，尾部格不足期望 1000 命中时在本层继续扩样（上限每层 2000 万次）。按怪物×节点×地图分层，逐格对照 P0 `shj-sim loot` 所用的同一组基线值（层级成功率、`GradePool`、部位权重、自然资质档、`ExpectedYield`），统计格用 Bonferroni 同时 99% 区间（z = Φ⁻¹(1 − 0.01/(2M))，与 `shj-sim loot` 同口径），期望命中或未命中不足 1000 的格标“样本不足”不判定；精确格：每次死亡各类抽取次数、修为总额、无达标者不抽取、获得者必须达标、首领共享池不随人数复制。首领另有“共享池获得者”格：每件实例归贡献最高达标者的频率对照 max(贡献,1)/Σ。只统计来源分类恰为 `NATURAL` 的结算，其余单列排除；同一死亡事件两份结算报错。`make loot-check`（`LOOT_CHECK=db` 读数据库），报告 `reports/loot-check.md`。测试：TestCleanFixtureConsistent、TestSkewedCellInconsistent、TestUnderSampledCellNotPassed、TestTwoSettlementsOneDeathIsError、TestOnlyNaturalCounts、TestIneligibleRecipientInconsistent、TestReadDB（开发机临时 schema）、TestOfflineStrataCoverFourTiers、TestOfflineBossEngagement、TestOfflineSmallRunConsistent、TestOfflineDeterministic、TestPlannerMatchesGameServer、TestUsage、TestOfflineCommand。离线 100 万次（种子 1）：**与基线一致**，105 格中一致 102、不一致 0、样本不足 3（普通、稀有、精英的资质档 natural_limit，万分之一，2000 万次内达不到期望 1000 命中），统计格 73 项 z = 3.8135；妖王扩到 500 万次：装备 2×100%、兽魂 0.300011、品阶 灵 0.0999641 / 宝 0.849985 / 仙 0.0500514、灵石均值 159.984（基线 160）、贡献最高者（74.7475%）得 0.747307 的实例、不达标的补刀者 0 件、共享池与单人总额逐次相同。P2-G04 跑 `make loot-check` 出离线报告，开发机数据用 `LOOT_CHECK=db`
 
 - [ ] **P2-D11 机器人第二版：刷怪、拾取、买卖、存取**（M；依赖 P1-D09、P2-A13、P2-B11）
   - 依据：`07_qa/02`§5、§12；`05_technology/02`§18 的 TX-001；NFR-PERF-001、NFR-LAT-001、NFR-REL-006
@@ -248,7 +249,7 @@
 | 2026-12-02 | B 线（P2-B03） | 请把资产事务的两个工程参数录入配置并给 B 线一个绑定（与其他 `asset_tx.*` 同一参数集，ISS-039 的做法）：`asset_tx.commit_timeout_ms` = 5000（`05_technology/01`§4.1 有值）；结果保留期 `asset_tx.result_retain_ms`（设计无值，ISS-245 待裁决，建议 7 天 = 604800000）。执行器 `asset/tx.NewExecutor` 把两者作为必填 `tx.Config`，代码不写值；装配（P2-B04）从绑定读。另：GM 给正式账号补发灵石只能走 `COMPENSATION` 来源并带工单号与审计记录引用（`wallet.Posting.TicketID`、`AuditRef`，缺任一被拒，DEC-2026-166），`GM` 来源只能给测试账号；GM 发放接口请按此传参 | 待处理 |
 | 2026-12-09 | B 线（P2-B12） | 正式区域传送数据：①录 `npc/transport` 正式行（24§6.1：营地间与山海城驿站的路线；回山海城 `r_source: FIXED_ONE`、`discovery_required: false`，山海城默认可达；去营地 `DESTINATION_REGION`、`requires_landmark_id` 填该营地界碑）。P2-B12 新增必填 `currency_id`（`spirit_stone`）与 `risk_id`（指向新表 `world/risk_levels`，六档 `safe`、`field`、`huang`、`xuan`、`di`、`tian`，已录）；`risk_id` 取目的地图的场景风险（ISS-280②）：去营地的路线填 `field`（营地所在图是普通野外），回山海城填 `safe`；`cost` 引用参数集（如 `param:NPC-TRANSPORT-V1/base_cost`，`_amount` 50，24§6.1）。②`world/regions` 新增字段 `region_realm`（指向 `realm/realms`），ISS-280① 起**每个区域必填**（Schema 必填，服务启动绑定时也查）；B 线已按 24§6.1 的价目填入 `data/config/world/regions.yaml`：青丘 `lianqi`、黑水 `zhuji`、赤炎 `jindan`、赤炎深境 `yuanying`、昆仑 `huashen`，请 D06 复核。③`spawn_id` 是目的地图的出生点，落点即它的坐标。④`npc/shops` 的 TRANSPORT 服务行新增 `route_ids`（ISS-280⑤）：TRANSPORT 必填且非空、其他类型不得有，列表只列这些路线、按其顺序，不回退成全部路线；D06 录正式 TRANSPORT 服务行时请填（青丘驿的 `route_ids` 由总指挥补）；营地的界碑实体若作传送入口，同样录成 TRANSPORT 服务行（ISS-281），传回山海城的固定费用是单独一行路线（`FIXED_ONE`，见 `npc/transport` 样例）。现有正式 `npc/shops` 没有 TRANSPORT 行，不受影响 | 待处理（随 P2 传送数据录入） |
 | 2026-12-16 | 后端（w01 布局 v3，总指挥裁定） | **程鹤 `npc_qh_05` 区域传送挪进 W02/TOWN-01 白盒任务**：按 NPC 服务专项 §4 给程鹤加 TRANSPORT 服务，目标只开山海城 TOWN-01 与黑水泽 W02；需要两张图的 `world/maps` 行与地图源、`npc/transport` 路线、NPC-TRANSPORT-V1 参数，以及“另一端未建好”时的“未开放”状态与拒绝原因码（现在没有）。w01 v3 不带，哈希不受影响（传送是 NPC 配置，不进烘焙） | 待做（随 W02/TOWN-01 白盒） |
-| 2026-12-26 | A 线（P2-A12b） | P2-D10 `tools/lootcheck` 的离线模式请覆盖区域妖王（及以后的洞天、团队首领）：用游戏服同一组归属策略（`world/lootbind.go` 的 `lootPlanner`，含 CONTRIBUTION）驱动 `world/loot.Planner`，跑 100 万次固定种子死亡；除装备、兽魂、材料成功率与品阶池外，加一格“共享池获得者”：给定冻结贡献（如两名达标者 75%/25%），每件实例归各达标者的频率应等于贡献权重 max(贡献,1)/Σ（ISS-339 临时口径），灵石修为总额等于单人时的总额（不随人数复制）。A12b 的完成标准等本工具出“与基线一致”；在工具做好前 A 线用 `shj-sim loot` 和临时脚本核对过（见 `A.md` P2-A12 进度） | 待处理（随 P2-D10） |
+| 2026-12-26 | A 线（P2-A12b） | P2-D10 `tools/lootcheck` 的离线模式请覆盖区域妖王（及以后的洞天、团队首领）：用游戏服同一组归属策略（`world/lootbind.go` 的 `lootPlanner`，含 CONTRIBUTION）驱动 `world/loot.Planner`，跑 100 万次固定种子死亡；除装备、兽魂、材料成功率与品阶池外，加一格“共享池获得者”：给定冻结贡献（如两名达标者 75%/25%），每件实例归各达标者的频率应等于贡献权重 max(贡献,1)/Σ（ISS-339 临时口径），灵石修为总额等于单人时的总额（不随人数复制）。A12b 的完成标准等本工具出“与基线一致”；在工具做好前 A 线用 `shj-sim loot` 和临时脚本核对过（见 `A.md` P2-A12 进度） | 已完成（2026-12-26，P2-D10：离线模式含区域妖王、共享池获得者格与单人总额比对，100 万次给出“与基线一致”） |
 
 ## 待补出口阻挡状态（ISS-276）
 
