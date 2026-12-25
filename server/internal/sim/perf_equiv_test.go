@@ -10,6 +10,7 @@ import (
 // judged after every improvement) give byte-identical reports at the same
 // configuration and seed. equivChars is 20 000 without -race.
 func TestGraduationReportEquivalent(t *testing.T) {
+	skipLongInShort(t)
 	in := gradInput(t, equivChars)
 	in.Seed = 1
 	ref := in
@@ -19,6 +20,7 @@ func TestGraduationReportEquivalent(t *testing.T) {
 
 // The condition analysis judges every mask; pruning keeps it identical.
 func TestGraduationCondsEquivalent(t *testing.T) {
+	skipLongInShort(t)
 	in := gradInput(t, equivCondChars)
 	ref := in
 	ref.refJudge = true

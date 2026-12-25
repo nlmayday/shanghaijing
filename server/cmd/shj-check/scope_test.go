@@ -118,7 +118,7 @@ func TestScopeDataChangeRunsDataCheck(t *testing.T) {
 func TestScopePrintsAssignments(t *testing.T) {
 	var out strings.Builder
 	printScope(&out, scopeResult{GoPkgs: []string{"./a", "./b"}, Web: true})
-	want := "GO_ALL=0\nGO_PKGS=./a ./b\nGO_NORACE=\nWEB=1\nFULL=0\nDATA_CHECK=0\n"
+	want := "GO_ALL=0\nGO_PKGS=./a ./b\nGO_NORACE=\nWEB=1\nFULL=0\nDATA_CHECK=0\nSIM_FULL=0\n"
 	if out.String() != want {
 		t.Fatalf("printScope = %q, want %q", out.String(), want)
 	}
@@ -132,5 +132,45 @@ func TestScopeWebOnlyBranchOverIncomingProto(t *testing.T) {
 	r := scopeOf("web/src/a.ts", "proto/shj/v1/a.proto server/internal/world/a.go server/internal/rules/attr/a.go")
 	if r.Full || r.GoAll || len(r.GoPkgs) != 0 || !r.Web {
 		t.Errorf("web-only branch over incoming proto/Go: %+v, want web only", r)
+	}
+}
+
+// 总指挥 2026-12-25: check-quick runs Go tests with -short, which skips the
+// long simulation cases of internal/sim. The full sim (no -short) runs in
+// check-main and in check-quick when the branch's own change touches the sim
+// package, rules, or the combat, loot and economy config the simulations read.
+func TestScopeSimFullTriggers(t *testing.T) {
+	for _, f := range []string{
+		"server/internal/sim/ruler.go", "server/internal/sim/scenarios/a.yaml", "server/internal/rules/attr/a.go",
+		"data/config/combat/combat_rules.yaml", "data/config/combat/builds/build_band.yaml", "data/config/skill/skills.yaml",
+		"data/config/class/base_stats.yaml", "data/config/monster/monster_templates.yaml", "data/config/loot/loot_profiles.yaml",
+		"data/config/item/equipment_templates.yaml", "data/config/affix/affixes.yaml", "data/config/set/sets.yaml",
+		"data/config/soul/soul_species.yaml", "data/config/realm/realms.yaml", "data/config/eco/currencies.yaml",
+		"data/config/prod/enhance_levels.yaml", "data/config/commerce/monthly_pass.yaml",
+		"data/config/npc/shops.yaml", "data/config/npc/offers.yaml", "data/config/loot/params/p.yaml",
+	} {
+		if r := scopeOf(f, ""); !r.SimFull {
+			t.Errorf("own change to %s should run the full sim", f)
+		}
+		if r := scopeOf("", f); r.SimFull {
+			t.Errorf("incoming-only %s must not run the full sim: %+v", f, r)
+		}
+	}
+	for _, f := range []string{
+		"server/internal/world/a.go", "server/internal/simx/a.go", "web/src/a.ts", "docs/tasks/README.md",
+		"data/config/npc/npcs.yaml", "data/config/npc/transport.yaml", "data/config/ux/hotbar.yaml",
+		"data/config/quest/reward_bundles.yaml", "data/maps/w01/map.yaml", "data/schema/_common/fx_keys.yaml",
+	} {
+		if r := scopeOf(f, ""); r.SimFull {
+			t.Errorf("change %s should keep -short for the sim: %+v", f, r)
+		}
+	}
+}
+
+func TestScopePrintsSimFull(t *testing.T) {
+	var out strings.Builder
+	printScope(&out, scopeResult{SimFull: true})
+	if !strings.Contains(out.String(), "\nSIM_FULL=1\n") {
+		t.Fatalf("printScope = %q, want a SIM_FULL=1 line", out.String())
 	}
 }

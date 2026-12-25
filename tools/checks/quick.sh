@@ -7,6 +7,8 @@
 #   本分支只改 web、新进来的提交动了 proto 时，前端照常全量跑 ts、size（gen-ensure 先重新生成过期的代码），不跑 Go。
 # 总跑的秒级检查：gofmt、导入方向、禁用调用、公开仓库检查。
 # data/ 下有改动时另跑 data-check（check-data 步骤，DEC-2026-153③）。
+# Go 测试带 -short，跳过 sim 包的长仿真用例；本分支自己的改动动了 sim、rules 或战斗、掉落、经济配置时
+# 不带 -short 跑完整仿真（SIM_FULL，路径见 server/cmd/shj-check/scope.go 的 simFullPaths；总指挥 2026-12-25）。
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
@@ -48,6 +50,7 @@ GO_NORACE="$(sed -n 's/^GO_NORACE=//p' <<<"${scope}")"
 WEB="$(sed -n 's/^WEB=//p' <<<"${scope}")"
 FULL="$(sed -n 's/^FULL=//p' <<<"${scope}")"
 DATA_CHECK="$(sed -n 's/^DATA_CHECK=//p' <<<"${scope}")"
+SIM_FULL="$(sed -n 's/^SIM_FULL=//p' <<<"${scope}")"
 
 if [ "${FULL}" = 1 ]; then
 	echo "check-quick: 本分支的改动动了 proto/、platform、rules、go.mod、Makefile 或 budget 配置，改跑完整 make check"
@@ -60,7 +63,8 @@ n_pkgs="$(wc -w <<<"${GO_PKGS}" | tr -d ' ')"
 if [ "${GO_ALL}" = 1 ]; then go_desc="全部包"; else go_desc="${n_pkgs} 个包"; fi
 if [ "${WEB}" = 1 ]; then web_desc="跑"; else web_desc="跳过"; fi
 if [ "${DATA_CHECK}" = 1 ]; then data_desc="跑"; else data_desc="跳过"; fi
-echo "check-quick: 合并基 ${merge_base:0:10}，本分支 ${n_changed} 个改动文件（新进来的提交改了 ${n_incoming} 个文件，不加检查）；Go ${go_desc}，前端${web_desc}，data-check ${data_desc}"
+if [ "${SIM_FULL}" = 1 ]; then short_desc="完整仿真（不带 -short）"; else short_desc="-short（长仿真用例留给 check-main）"; fi
+echo "check-quick: 合并基 ${merge_base:0:10}，本分支 ${n_changed} 个改动文件（新进来的提交改了 ${n_incoming} 个文件，不加检查）；Go ${go_desc}、${short_desc}，前端${web_desc}，data-check ${data_desc}"
 
 targets=(check-quick-fast)
 if [ "${GO_ALL}" = 1 ] || [ -n "${GO_PKGS}" ]; then targets+=(check-quick-go); fi
@@ -69,7 +73,7 @@ if [ "${WEB}" = 1 ]; then targets+=(check-quick-web); fi
 if [ "${DATA_CHECK}" = 1 ]; then targets+=(check-data); fi
 
 rc=0
-make -s -k -j3 "${targets[@]}" GO_ALL="${GO_ALL}" GO_PKGS="${GO_PKGS}" GO_NORACE="${GO_NORACE}" || rc=1
+make -s -k -j3 "${targets[@]}" GO_ALL="${GO_ALL}" GO_PKGS="${GO_PKGS}" GO_NORACE="${GO_NORACE}" SIM_FULL="${SIM_FULL}" || rc=1
 tools/checks/summary.sh "${log_dir}" || rc=1
 if [ "${rc}" -ne 0 ]; then
 	echo "make check-quick: 失败"

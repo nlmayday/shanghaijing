@@ -2,29 +2,19 @@ package sim
 
 import (
 	"bytes"
-	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
-	"time"
 
-	"github.com/nlmayday/shanghaijing/server/internal/gamedata"
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata/bind"
-	"github.com/nlmayday/shanghaijing/server/internal/gamedata/schema"
-	"github.com/nlmayday/shanghaijing/server/internal/platform/clock"
 )
 
+// formalCombat builds a fresh combat env over the formal config. The
+// snapshot is the read-only one formalSnapshot loads once per test binary
+// (总指挥 2026-12-25: reloading it per test cost about 0.85 s under -race).
 func formalCombat(t *testing.T) *CombatEnv {
 	t.Helper()
-	data := filepath.Join("..", "..", "..", "data")
-	reg, err := schema.Load(filepath.Join(data, "schema"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	s, err := (&gamedata.Loader{Schemas: reg, Clock: clock.NewFake(time.Date(2026, 11, 28, 0, 0, 0, 0, time.UTC))}).Load(filepath.Join(data, "config"))
-	if err != nil {
-		t.Fatal(err)
-	}
+	s := formalSnapshot(t)
 	e, err := NewCombatEnv(s, bind.Bind(s))
 	if err != nil {
 		t.Fatal(err)
@@ -188,6 +178,7 @@ func TestMatrixRecordsRequired(t *testing.T) {
 // percentiles (04 §3.1 A→B and B→A), resource and the DEC-2026-012 verdict
 // on the one-way A→B time (DEC-2026-098).
 func TestDuelFromFormalConfig(t *testing.T) {
+	skipLongInShort(t)
 	e := formalCombat(t)
 	r, err := Duel(e, CombatOptions{Seed: 1, Seeds: 2})
 	if err != nil {

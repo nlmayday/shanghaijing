@@ -14,6 +14,7 @@ import (
 // reproducible at a fixed seed (shj-sim writes the config hash and seed
 // into every report header, cmd/shj-sim main).
 func TestD20GraduationReproducible(t *testing.T) {
+	skipLongInShort(t)
 	in := gradInput(t, unifyChars)
 	targets, err := in.Targets()
 	if err != nil {

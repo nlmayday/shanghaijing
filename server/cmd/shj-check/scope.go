@@ -30,6 +30,10 @@ type scopeResult struct {
 	// DataCheck: the change set touches data/ (config, schema, maps), so
 	// make data-check runs (DEC-2026-153).
 	DataCheck bool
+	// SimFull: the branch's own change reaches the simulations (internal/sim,
+	// rules, combat/loot/economy config), so Go tests run without -short and
+	// the long sim cases run too (总指挥 2026-12-25).
+	SimFull bool
 }
 
 const serverPrefix = "server/"
@@ -51,6 +55,19 @@ var dataCheckPaths = []string{"data/"}
 // checked them, and make check-main covers main.
 var fullTriggerPaths = []string{"proto/", "server/internal/platform/", "server/internal/rules/",
 	"server/go.mod", "Makefile", "web/budget.config.json"}
+
+// simFullPaths: when the branch's own change touches one of these, check-quick
+// runs Go tests without -short, so the long cases of internal/sim run too
+// (总指挥 2026-12-25). They are the sim package, rules, and the combat, drop
+// and economy config the simulations read: combat rules and builds, skills,
+// class stats, monsters, loot, items, affixes, sets, souls, realm growth,
+// currencies and tax, production costs, the monthly pass and the NPC shop
+// prices. make check-main always runs the full sim.
+var simFullPaths = []string{"server/internal/sim/", "server/internal/rules/",
+	"data/config/combat/", "data/config/skill/", "data/config/class/", "data/config/monster/",
+	"data/config/loot/", "data/config/item/", "data/config/affix/", "data/config/set/",
+	"data/config/soul/", "data/config/realm/", "data/config/eco/", "data/config/prod/",
+	"data/config/commerce/", "data/config/npc/shops.yaml", "data/config/npc/offers.yaml"}
 
 func hasPathPrefix(file string, prefixes []string) bool {
 	for _, p := range prefixes {
@@ -95,6 +112,7 @@ func computeScope(changed, incoming []string, pkgs []pkgInfo, noRace []string) s
 		Full:  anyPath(changed, fullTriggerPaths),
 
 		DataCheck: anyPath(changed, dataCheckPaths),
+		SimFull:   anyPath(changed, simFullPaths),
 	}
 	dirs := map[string]bool{}
 	dependents := map[string][]string{}
@@ -148,8 +166,9 @@ func boolInt(b bool) int {
 
 // printScope writes the result as shell/make assignments.
 func printScope(out io.Writer, r scopeResult) {
-	fmt.Fprintf(out, "GO_ALL=%d\nGO_PKGS=%s\nGO_NORACE=%s\nWEB=%d\nFULL=%d\nDATA_CHECK=%d\n",
-		boolInt(r.GoAll), strings.Join(r.GoPkgs, " "), strings.Join(r.NoRace, " "), boolInt(r.Web), boolInt(r.Full), boolInt(r.DataCheck))
+	fmt.Fprintf(out, "GO_ALL=%d\nGO_PKGS=%s\nGO_NORACE=%s\nWEB=%d\nFULL=%d\nDATA_CHECK=%d\nSIM_FULL=%d\n",
+		boolInt(r.GoAll), strings.Join(r.GoPkgs, " "), strings.Join(r.NoRace, " "), boolInt(r.Web), boolInt(r.Full), boolInt(r.DataCheck),
+		boolInt(r.SimFull))
 }
 
 // listPackages reads the server module's package graph with go list.

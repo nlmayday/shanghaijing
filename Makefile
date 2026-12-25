@@ -118,10 +118,10 @@ check-data:
 # SINCE：上一次完整检查通过时的提交（变基后填变基前的 origin/main），范围＝自己的改动＋新进来的改动；
 # 自己的改动或新进来的提交动了 proto/、server/internal/platform/、server/internal/rules/、server/go.mod、Makefile、
 # web/budget.config.json 时，check-quick 自动改跑完整 make check。
-check-quick: gen-ensure ## 日常检查：相对 origin/main 改动的 Go 包及依赖它们的包，web/proto 有改动才跑前端，data/ 有改动才跑 data-check，导入方向、禁用调用、gofmt、guard 总跑；SINCE=<提交> 指定起点
+check-quick: gen-ensure ## 日常检查：相对 origin/main 改动的 Go 包及依赖它们的包，web/proto 有改动才跑前端，data/ 有改动才跑 data-check，导入方向、禁用调用、gofmt、guard 总跑；Go 测试带 -short（sim 长仿真用例跳过），改 sim、rules 或战斗、掉落、经济配置时跑完整仿真；SINCE=<提交> 指定起点
 	@tools/checks/quick.sh
 
-check-main: gen-ensure ## 兜底：在 main 上跑全量检查（主持人约每合入 5 个提交跑一次，失败立即停合入先修）
+check-main: gen-ensure ## 兜底：在 main 上跑全量检查，不带 -short，含 sim 长仿真用例（主持人约每合入 5 个提交跑一次，失败立即停合入先修）
 	@branch="$$(git rev-parse --abbrev-ref HEAD)"; \
 	if [ "$$branch" != "main" ] && [ -z "$${CHECK_MAIN_ANY_BRANCH:-}" ]; then \
 		echo "check-main 只在 main 上跑，当前分支是 $$branch（确要在别处跑：CHECK_MAIN_ANY_BRANCH=1）"; exit 1; fi
@@ -132,6 +132,12 @@ GO_TARGET = $(if $(filter 1,$(GO_ALL)),./...,$(GO_PKGS))
 # check-quick 不加锁，与别的工作叠在一起时把机器负载顶到 150 上下（总指挥 2026-12-15）：
 # 它的 go test 限制同时测试的包数，默认 2，可用 QUICK_GO_P=<n> 覆盖。完整检查不受影响。
 QUICK_GO_P ?= 2
+# 总指挥 2026-12-25：check-quick 的 Go 测试带 -short，sim 包的长仿真用例（testing.Short() 跳过）留给
+# check-main（完整 make check 不带 -short）。本分支自己的改动动了 server/internal/sim、rules 或战斗、掉落、
+# 经济配置（data/config 下 combat skill class monster loot item affix set soul realm eco prod commerce，
+# 及 npc/shops.yaml、npc/offers.yaml；清单在 server/cmd/shj-check/scope.go 的 simFullPaths）时，
+# quick.sh 传 SIM_FULL=1，去掉 -short 跑完整仿真。
+QUICK_SHORT = $(if $(filter 1,$(SIM_FULL)),,-short)
 
 check-quick-fast:
 	@rc=0; for t in fmt imports forbid guard; do $(STEP) check-$$t $(MAKE) -s check-$$t || rc=1; done; exit $$rc
@@ -140,9 +146,9 @@ check-quick-go:
 	@rc=0; \
 	$(STEP) check-vet go -C $(GO_DIR) vet $(GO_TARGET) || rc=1; \
 	$(STEP) check-staticcheck $(STATICCHECK) $(GO_TARGET) || rc=1; \
-	$(STEP) check-go-test $(OFFLINE_ENV) go -C $(GO_DIR) test -race -p $(QUICK_GO_P) $(STAMP_LDFLAGS) $(GO_TARGET) || rc=1; \
+	$(STEP) check-go-test $(OFFLINE_ENV) go -C $(GO_DIR) test -race $(QUICK_SHORT) -p $(QUICK_GO_P) $(STAMP_LDFLAGS) $(GO_TARGET) || rc=1; \
 	norace="$(if $(filter 1,$(GO_ALL)),$(NORACE_PKGS),$(GO_NORACE))"; \
-	if [ -n "$$norace" ]; then $(STEP) check-go-norace $(OFFLINE_ENV) go -C $(GO_DIR) test -p $(QUICK_GO_P) $(STAMP_LDFLAGS) $$norace || rc=1; fi; exit $$rc
+	if [ -n "$$norace" ]; then $(STEP) check-go-norace $(OFFLINE_ENV) go -C $(GO_DIR) test $(QUICK_SHORT) -p $(QUICK_GO_P) $(STAMP_LDFLAGS) $$norace || rc=1; fi; exit $$rc
 
 check-quick-web:
 	@rc=0; for t in ts size; do $(STEP) check-$$t $(MAKE) -s check-$$t || rc=1; done; exit $$rc

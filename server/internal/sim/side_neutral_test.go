@@ -48,6 +48,7 @@ func TestXueMirrorReplayCounterSymmetric(t *testing.T) {
 // within statistical error (McNemar sign test on the discordant seeds,
 // |b − c| ≤ z·√(b+c), z for a family-wise 99% over the cells; DEC-2026-098).
 func TestRulerMirrorsIndependentOfSide(t *testing.T) {
+	skipLongInShort(t)
 	e := formalCombat(t)
 	bands, ends := e.Matrix.Duels.Bands, e.Matrix.Duels.Ends
 	cells := len(e.Matrix.Manuals) * len(bands) * len(ends)
@@ -76,6 +77,7 @@ func TestRulerMirrorsIndependentOfSide(t *testing.T) {
 // commit their displacement skills in the same step all the time, so this
 // also covers simultaneous dashes (ISS-177, fixed by DEC-2026-154①).
 func TestRulerMirrorsIndependentOfSidePositional(t *testing.T) {
+	skipLongInShort(t)
 	e := formalCombat(t)
 	scenarios := map[string]DuelVariant{
 		"far":      {Opening: OpeningFar, Terrain: TerrainOpen, Strategy: StrategyHigh},

@@ -34,6 +34,7 @@ func extremeFixture(t *testing.T) (*CombatEnv, []extremeBuild) {
 // unique slots, budget recheck), every soul the rules/soul checks, and
 // every build the G3 structure of build_band.
 func TestExtremeBuildsAreLegal(t *testing.T) {
+	skipLongInShort(t)
 	e, bs := extremeFixture(t)
 	want := len(testManuals(e)) * len(extremeCeilings) * len(extremeKinds)
 	if len(bs) != want || want == 0 {
@@ -62,6 +63,7 @@ func TestExtremeBuildsAreLegal(t *testing.T) {
 // The checks reject every kind of illegal piece, soul and build: one
 // tampered field at a time on a generated build.
 func TestExtremeChecksRejectIllegal(t *testing.T) {
+	skipLongInShort(t)
 	e, bs := extremeFixture(t)
 	if len(bs) == 0 || len(bs[0].Loadout.Equipment) == 0 || len(bs[0].Loadout.Souls) == 0 {
 		t.Fatal("no generated build to tamper with")
@@ -117,6 +119,7 @@ func TestExtremeChecksRejectIllegal(t *testing.T) {
 
 // The G3 structure check rejects a build missing any G3 condition.
 func TestExtremeG3CheckRejectsIllegal(t *testing.T) {
+	skipLongInShort(t)
 	e, bs := extremeFixture(t)
 	if len(bs) == 0 {
 		t.Fatal("no generated build to tamper with")
@@ -165,6 +168,7 @@ func withoutAffixes(eq []build.EquipmentInstance) []build.EquipmentInstance {
 // Every manual has the four extremes on every ceiling, and the same seed
 // gives the same builds (replayable).
 func TestExtremeKindsAndDeterminism(t *testing.T) {
+	skipLongInShort(t)
 	e, bs := extremeFixture(t)
 	kinds := map[build.ManualID]map[extremeKind]bool{}
 	for _, b := range bs {
