@@ -14,10 +14,11 @@ export function markerOffset(client: { readonly x: number; readonly y: number },
   return { x: (client.x - viewport.width / 2) / unitPx, y: (client.y - viewport.height / 2) / unitPx };
 }
 
-/** 当前页面的 --u（根元素上的计算值）。 */
-export function documentUnitPx(): number {
-  return unitPxOf(getComputedStyle(document.documentElement).getPropertyValue("--u"));
-}
+/**
+ * 引导层（TutorialOverlay，data-viewport="hud-pc"）的 --u：固定 1px，不随窗口缩放（tokens.css）。
+ * 不能用根元素的 --u（1920 宽时 1.333px），否则偏移整体缩小，屏幕外的箭头停在屏幕中间（2026-12-26 走查）。
+ */
+export const TUTORIAL_LAYER_UNIT_PX = 1;
 
 export interface EdgePointer {
   readonly x: number;

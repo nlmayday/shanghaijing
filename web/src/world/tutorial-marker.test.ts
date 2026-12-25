@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { markerOffset, unitPxOf, edgePointer, EDGE_MARGIN_U, projectMarker } from "./tutorial-marker";
+import { readFileSync } from "node:fs";
+import { markerOffset, unitPxOf, edgePointer, EDGE_MARGIN_U, projectMarker, TUTORIAL_LAYER_UNIT_PX } from "./tutorial-marker";
 
 // 教学世界标记（P2-B15）：引导层按“相对屏幕中心、以 --u 为单位”的偏移画光圈，世界层给的是窗口像素，这里换算。
 describe("世界标记的屏幕偏移", () => {
@@ -38,5 +39,20 @@ describe("投影加边缘指示", () => {
     const vp = { width: 1920, height: 1080 };
     expect(projectMarker({ x: 1000, y: 500 }, vp, 1).edge).toBeNull();
     expect(projectMarker({ x: 5000, y: 540 }, vp, 1).edge).toEqual({ x: 960 - EDGE_MARGIN_U, y: 0, angleDeg: 0 });
+  });
+});
+
+// 2026-12-26 走查：引导层是 data-viewport="hud-pc"（--u 固定 1px），世界页却按根元素的 --u（1920 宽时 1.333px）换算，
+// 偏移整体缩小，屏幕外的箭头停在屏幕中间偏下，不在边缘。换算必须用引导层自己的单位。
+describe("引导层单位", () => {
+  it("与 tokens.css 里 hud-pc 的 --u 一致", () => {
+    const css = readFileSync(new URL("../styles/tokens.css", import.meta.url), "utf8");
+    const m = /\[data-viewport="hud-pc"\]\s*\{\s*--u:\s*([\d.]+)px;/u.exec(css);
+    expect(Number(m?.[1])).toBe(TUTORIAL_LAYER_UNIT_PX);
+  });
+
+  it("1920×1080 下正南很远的标记：箭头停在离底边 EDGE_MARGIN_U 的位置", () => {
+    const p = projectMarker({ x: 960, y: 5000 }, { width: 1920, height: 1080 }, TUTORIAL_LAYER_UNIT_PX);
+    expect(p.edge).toMatchObject({ x: 0, y: 540 - EDGE_MARGIN_U, angleDeg: 90 });
   });
 });
