@@ -66,6 +66,13 @@ describe("协议任务 b 字段进状态层", () => {
     expect(store.get().entities.get(7n)?.rank).toBe(MonsterRank.ELITE);
   });
 
+  it("异种词缀（P2-C24）：词缀 ID 与名称文案键随外观进实体表；没有词缀为空串", () => {
+    const rare = { ...appearance(7n), affixId: "rift", affixNameKey: "loc.monster.affix.rift.name" };
+    const store = withSelf({}, [rare, appearance(8n)]);
+    expect(store.get().entities.get(7n)).toMatchObject({ affixId: "rift", affixNameKey: "loc.monster.affix.rift.name" });
+    expect(store.get().entities.get(8n)).toMatchObject({ affixId: "", affixNameKey: "" });
+  });
+
   it("移动锁定：快照给初值，MoveLockSync 整体替换，空表示解除", () => {
     const store = withSelf({ moveLocks: [MoveLockReason.HARD_CONTROL] });
     expect(store.get().self?.moveLocks).toEqual([MoveLockReason.HARD_CONTROL]);

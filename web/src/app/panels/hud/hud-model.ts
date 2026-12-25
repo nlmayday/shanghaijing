@@ -28,7 +28,14 @@ export { realmNodeLabel } from "../../../i18n/realm";
 const reportedMonsters = new Set<string>();
 
 /** 怪物名取文案表 `loc.monster.<模板 ID>.name`；没有文案时显示模板 ID，并只上报一次。 */
-export function targetDisplayName(target: Pick<HudTarget, "kind" | "name" | "templateId">): string {
+/** 目标名：怪物带异种词缀时为“词缀名·怪物名”（P2-C24）；词缀名没有文案时只显示怪物名。 */
+export function targetDisplayName(target: Pick<HudTarget, "kind" | "name" | "templateId" | "affixNameKey">): string {
+  const base = baseTargetName(target);
+  const affix = target.affixNameKey ?? "";
+  return affix !== "" && hasHudCopy(affix) ? `${lookupHudCopy(affix)}·${base}` : base;
+}
+
+function baseTargetName(target: Pick<HudTarget, "kind" | "name" | "templateId">): string {
   if (target.kind === "player") return target.name;
   const key = target.kind === "dummy" ? "loc.monster.dummy.name" : `loc.monster.${target.templateId}.name`;
   if (hasHudCopy(key)) return lookupHudCopy(key);

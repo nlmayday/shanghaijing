@@ -129,7 +129,7 @@ const KIND: Readonly<Partial<Record<EntityKind, "player" | "dummy" | "npc">>> = 
 const kindOf = (k: EntityKind): "player" | "monster" | "dummy" | "npc" => KIND[k] ?? "monster";
 
 const nameOf = (e: WorldEntity): string =>
-  resolveEntityName({ name: e.name, templateId: e.templateId, kind: kindOf(e.kind), npcId: e.npcId });
+  resolveEntityName({ name: e.name, templateId: e.templateId, kind: kindOf(e.kind), npcId: e.npcId, affixNameKey: e.affixNameKey });
 
 const place = (node: Container, x: number, y: number): ScreenPt => {
   const p = worldToScreen({ x, y });

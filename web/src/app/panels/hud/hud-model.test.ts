@@ -46,6 +46,11 @@ describe("目标名称", () => {
     expect(targetDisplayName({ kind: "dummy", name: "", templateId: "" })).toBe(th("loc.monster.dummy.name"));
   });
 
+  it("异种词缀（P2-C24）：词缀名·怪物名；词缀名没有文案时只显示怪物名", () => {
+    expect(targetDisplayName({ kind: "monster", name: "", templateId: "m106", affixNameKey: "loc.monster.affix.rift.name" })).toBe(`${th("loc.monster.affix.rift.name")}·${th("loc.monster.m106.name")}`);
+    expect(targetDisplayName({ kind: "monster", name: "", templateId: "m101", affixNameKey: "" })).toBe("青丘狐灵");
+  });
+
   it("怪物没有文案时回退显示模板 ID，并且只上报一次", () => {
     const report = vi.fn();
     setCopyReporter(report);

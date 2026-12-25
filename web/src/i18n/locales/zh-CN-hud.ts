@@ -159,6 +159,13 @@ export const zhCNHud = {
   "loc.ui.hud.recall.gallery_title": "回城读条（UI-HUD-007 回城部分）",
   "loc.ui.hud.recall.gallery_idle": "没有回城读条时不显示。",
   "loc.monster.m101.name": "青丘狐灵",
+  // 异种词缀名（P2-C24，S07d 的 affix_name_key）：铭牌与目标面板显示为“词缀名·怪物名”。
+  "loc.monster.affix.swift.name": "迅捷",
+  "loc.monster.affix.hard_shell.name": "坚壳",
+  "loc.monster.affix.echo.name": "回响",
+  "loc.monster.affix.siphon.name": "吸灵",
+  "loc.monster.affix.rift.name": "裂地",
+  "loc.monster.affix.symbiosis.name": "共生",
   "loc.monster.m102.name": "山魈",
   "loc.monster.m103.name": "黑水幼蛇",
   "loc.monster.m_dev_brute.name": "试炼凶傀（测试用）",

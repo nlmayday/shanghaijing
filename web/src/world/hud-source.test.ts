@@ -260,6 +260,7 @@ describe("readHudView：目标框", () => {
       distanceM: 5,
       statuses: [{ statusId: "flaw", stacks: 2 }],
       rank: null,
+      affixNameKey: "",
       returning: false,
     });
   });

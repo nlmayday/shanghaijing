@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { resolveEntityName } from "./overhead-label";
 
-const table: Readonly<Record<string, string>> = { "loc.monster.m101.name": "青丘狐灵", "loc.monster.dummy.name": "木桩" };
+const table: Readonly<Record<string, string>> = { "loc.monster.m101.name": "青丘狐灵", "loc.monster.dummy.name": "木桩", "loc.monster.affix.echo.name": "回响" };
 const copy = {
   has: (k: string): boolean => k in table,
   lookup: (k: string): string => table[k] ?? k,
 };
-const monster = (over: Partial<{ name: string; templateId: string; kind: "player" | "monster" | "dummy" }> = {}) => ({
+const monster = (over: Partial<{ name: string; templateId: string; kind: "player" | "monster" | "dummy"; affixNameKey: string }> = {}) => ({
   name: "m101",
   templateId: "m101",
   kind: "monster" as "player" | "monster" | "dummy",
@@ -40,5 +40,19 @@ describe("头顶名字：怪物显示名字而不是模板 ID", () => {
 describe("NPC 名字（P2-C14）", () => {
   it("按 npc_id 查 NPC 文案表；没有文案显示通用名“NPC”，不显示 npc_id", () => {
     expect(resolveEntityName({ name: "", templateId: "", kind: "npc", npcId: "npc_no_such" }, copy)).toBe("NPC");
+  });
+});
+
+describe("异种词缀（P2-C24）：精英与稀有怪的名字前加词缀名", () => {
+  it("带词缀：词缀名·怪物名", () => {
+    expect(resolveEntityName(monster({ affixNameKey: "loc.monster.affix.echo.name" }), copy)).toBe("回响·青丘狐灵");
+  });
+
+  it("词缀名没有文案时只显示怪物名，不显示键名", () => {
+    expect(resolveEntityName(monster({ affixNameKey: "loc.monster.affix.nope.name" }), copy)).toBe("青丘狐灵");
+  });
+
+  it("没有词缀（空串）照旧", () => {
+    expect(resolveEntityName(monster({ affixNameKey: "" }), copy)).toBe("青丘狐灵");
   });
 });

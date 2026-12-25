@@ -9,6 +9,8 @@ export interface NameSource {
   readonly kind: "player" | "monster" | "dummy" | "npc";
   /** NPC 的 npc_id（EntityAppearance.npc_id）；名字按它查 NPC 文案表（P2-C14）。 */
   readonly npcId?: string;
+  /** 异种词缀名称文案键（P2-C24）；有文案时名字前加“词缀名·”。 */
+  readonly affixNameKey?: string;
 }
 
 export interface CopyLookup {
@@ -28,6 +30,12 @@ export function setNameCopy(copy: CopyLookup | null): void {
 }
 
 export function resolveEntityName(source: NameSource, copy: CopyLookup = installed ?? NO_COPY): string {
+  const base = baseName(source, copy);
+  const affix = source.affixNameKey ?? "";
+  return affix !== "" && copy.has(affix) ? `${copy.lookup(affix)}·${base}` : base;
+}
+
+function baseName(source: NameSource, copy: CopyLookup): string {
   if (source.kind === "player") return source.name;
   if (source.kind === "npc") return npcName(source.npcId ?? "");
   if (source.kind === "dummy" && copy.has(monsterNameKey("dummy"))) return copy.lookup(monsterNameKey("dummy"));

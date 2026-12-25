@@ -40,6 +40,9 @@ export interface WorldEntity {
   readonly returning: boolean;
   /** 怪物层级（DEC-2026-124③）；玩家与木桩为 UNSPECIFIED。 */
   readonly rank: MonsterRank;
+  /** 异种词缀 ID 与名称文案键（P2-C24，S07d）；没有词缀为空串。 */
+  readonly affixId: string;
+  readonly affixNameKey: string;
 }
 
 export interface CooldownState {

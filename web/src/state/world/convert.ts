@@ -40,6 +40,8 @@ export function entityFromAppearance(a: EntityAppearance): WorldEntity | null {
     inSafeZone: a.inSafeZone || a.flags.includes(EntityFlag.IN_SAFE_ZONE),
     returning: a.flags.includes(EntityFlag.RETURNING),
     rank: a.rank,
+    affixId: a.affixId,
+    affixNameKey: a.affixNameKey,
   };
 }
 
