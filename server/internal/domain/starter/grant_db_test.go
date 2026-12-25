@@ -92,7 +92,7 @@ func newEnv(t *testing.T, test bool, bagCap int) *env {
 	if !b.Item.OK() {
 		t.Fatal(b.Item.Err)
 	}
-	kits, err := bind.BindStarter(cfgSnap, b.Item.Params)
+	kits, err := bind.BindStarter(starterPointed{cfgSnap}, b.Item.Params)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -320,4 +320,27 @@ func TestStarterGrantTestAccount(t *testing.T) {
 	if r := eligibility.Transfer(eligibility.EntryMarketList, in); r != eligibility.ReasonTestAccount {
 		t.Errorf("test account starter weapon transfer: %v", r)
 	}
+}
+
+// starterPointed points every class back at the interim starter bundle
+// (ISS-305①): the formal data withdrew it once the forced tutorial went
+// live (1398d64a, 2026-12-25), and the grant these tests cover still needs
+// a kit to grant (same wrapper as inventory/displaystats_test.go).
+type starterPointed struct{ bind.Source }
+
+func (s starterPointed) ActiveRows(table string) []map[string]any {
+	rows := s.Source.ActiveRows(table)
+	if table != "class/classes" {
+		return rows
+	}
+	out := make([]map[string]any, len(rows))
+	for i, r := range rows {
+		c := make(map[string]any, len(r))
+		for k, v := range r {
+			c[k] = v
+		}
+		c["starting_bundle_id"] = "bundle_starter_qr_e"
+		out[i] = c
+	}
+	return out
 }
