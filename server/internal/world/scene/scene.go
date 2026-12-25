@@ -561,6 +561,7 @@ func (s *Scene) Phase(t zone.Tick, p zone.Phase) {
 		s.movement(t)
 		s.exits(t)
 		s.hazards(t)
+		s.areaAuras(t)
 		s.waystones(t)
 	case zone.PhaseTimeline:
 		s.timeline(t)

@@ -90,21 +90,27 @@
       - ISS-272①：补 `TestAllyHealSceneByTarget`（治疗者在玩家战斗、队友不在→PVE 行；反之→PVP 行），实现原本一致，未改。
       - ISS-272③：技能表 schema 加 `lifesteal_authorized`（布尔，默认 false），绑定进 `skill.Contract.LifestealAuthorized`（JSON 为 false 时省略，金样不变），接进 `ResolveLifesteal` 的 `Authorised`；怪物发起的命中（怪物技能、怪物普攻）一律不吸。测试 `TestContractLifestealAuthorizedBinds`、`TestSkillLifestealNeedsAuthorization`、`TestMonsterNoLifesteal`。逐技能数据由 F 线填写（需在 F.md 他方请求登记，A 线未填数据）。
 
-- [ ] **P2-A04 持续伤害、区域效果与净化**（M；依赖 P2-A01、P2-A03）
+- [x] **P2-A04 持续伤害、区域效果与净化**（M；依赖 P2-A01、P2-A03）
   - 依据：`02_requirements/05`§7.0.1 末段、§8；`02_requirements/04`§7.2 的回春术与§7.3 毒经炼气一行；FR-CBT-004
   - 测试先行：
-    - [ ] 持续伤害在提交时锁定攻击与输出增幅；目标防御、易伤、场景在每跳读取当时的值
-    - [ ] 5 秒、每秒一跳的区域，目标 2.5 秒离开：命中 2 跳（TC-DOT-001）
-    - [ ] 首跳在一个完整间隔之后；同源刷新持续时间但不补发跳数
-    - [ ] 持续伤害不暴击、不吸血、不触发派生
-    - [ ] 区域类减速：离开区域立即移除；多个减速取最高不相乘
-    - [ ] 区域类治疗：同一技能多个施放者同阵取最高
-    - [ ] 普通净化每次只移除 1 个可净化状态，选择顺序固定：先过滤不可净化的，再取剩余时间最长的，再取创建事件 ID 最小的
-    - [ ] 净化不能移除硬控、定身、霸体、门派资源态
+    - [x] 持续伤害在提交时锁定攻击与输出增幅；目标防御、易伤、场景在每跳读取当时的值
+    - [x] 5 秒、每秒一跳的区域，目标 2.5 秒离开：命中 2 跳（TC-DOT-001）
+    - [x] 首跳在一个完整间隔之后；同源刷新持续时间但不补发跳数
+    - [x] 持续伤害不暴击、不吸血、不触发派生
+    - [x] 区域类减速：离开区域立即移除；多个减速取最高不相乘
+    - [x] 区域类治疗：同一技能多个施放者同阵取最高
+    - [x] 普通净化每次只移除 1 个可净化状态，选择顺序固定：先过滤不可净化的，再取剩余时间最长的，再取创建事件 ID 最小的
+    - [x] 净化不能移除硬控、定身、霸体、门派资源态
   - 实现：
-    - [ ] 把 P1 的地面持续区域通用化：伤害、治疗、减速、挂状态四种区域效果，目标上限按每跳计
-    - [ ] 净化效果原语
+    - [x] 把 P1 的地面持续区域通用化：伤害、治疗、减速、挂状态四种区域效果，目标上限按每跳计
+    - [x] 净化效果原语
   - 完成标准：测试通过；TC-DOT-001 对伤害区域和治疗区域都成立
+  - 进展（2026-12-25）：
+    - 区域原语 `world/scene/zones.go`、`area.go`：`Scene.SpawnArea(t, owner, AreaSpec{Effect, Apply, Skill, Shape})`，施放的通用提交与 `Context.SpawnZone`（`api.ZoneSpec` 只增 `Apply` 字段）都走它。区域种类由效果行定：带跳、无状态的 DAMAGE 行打伤害，HEAL 行（非按最大值比例）治疗友方，带跳无状态的 TAG 行只跳、由 `Apply` 行每跳挂状态，状态结束规则含 LEAVE_AREA 的行（减速、`in_poison_field`）是区域减速：每个循环步移动后按区域内目标持有、离开当步移除。目标上限取技能 `max_targets`，每跳按距离再按实体 ID 选；敌对类跳过安全区与归位怪。施放带伤害或治疗区域时，同技能里结束规则含 LEAVE_AREA 的行改为同形区域，不再挂到施法者身上（`wly_f1_slow`、`e02_slow` 原来挂给自己）。同技能治疗区域按 `rules/combat.AreaHealPotency` 只取最高。怪物技能（E02）走同一条施放提交路径，P2-A10 直接用。
+    - 净化 `world/scene/cleanse.go`：`handler_id: normal_cleanse` 是内核原语（`cast.HandlerNormalCleanse`，注册检查不要求内容模块提供），每次移除 `flat_value` 个，选择用 `rules/combat.Cleanse`，结束原因新 `api.EndCleanse`。与 HEAL 行一样，通用行为不从施放里施加，由模块选友方后 `Context.ApplyEffect`。
+    - 配置：未新增。毒经炼气的 `TARGET_IN_POISON_FIELD` 要毒雾里的敌人带 `in_poison_field`（LEAVE_AREA），内核已支持（一行 status_id 为 `in_poison_field` 的效果行与 `bcd_a1_field` 同技能即成区域标记，`TestAreaPoisonFieldMark`），但正式配置里还没有这一行；加这一行会改变 `gamedata/bind` 的丹修时间轴金样（仿真口径），归 P2-F03 连同仿真复核一起加（待在 F.md 他方请求登记）。
+    - 基准：`BenchmarkAreaTick`（8/32/128 目标约 87 µs / 368 µs / 1.9 ms，含测试桩的伤害明细复制），`BenchmarkAreaTargets` 选目标 0 分配（M4 Pro）。
+    - 临时口径登记 ISS-328。
 
 - [ ] **P2-A05 派生触发上限、稳定事件序与随机流分流**（M；依赖 P2-A01）
   - 依据：`02_requirements/05`§3.3、§4.4、§8.1；`05_technology/01`§4 第 5 条；FR-CBT-005、FR-CBT-006

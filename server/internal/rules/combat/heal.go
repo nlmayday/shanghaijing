@@ -110,6 +110,37 @@ func SpendRecovery(p Params, in RecoveryInput, w RecoveryWindow) (granted, clipp
 	return granted, in.Amount - granted, RecoveryWindow{Entries: kept}, nil
 }
 
+// AreaHealPotency is the caster-side heal of one tick of a heal area,
+// locked when the area is spawned and before any target term (§6.1's
+// first factors): floor((average attack × coefficient + base) × (1 + heal
+// bonus)), in integers, floored once. Same-skill heal areas covering one
+// target are ranked by it: only the highest heals (02_requirements/04 §7.2
+// BCD-H1 “多丹修同阵取最高效果”).
+func AreaHealPotency(caster attr.Snapshot, coef num.RatioFP, base int64) (int64, error) {
+	if coef < 0 || base < 0 {
+		return 0, fmt.Errorf("%w: area heal coefficient %d, base %d", ErrInvalidInput, coef, base)
+	}
+	sum := get(&caster, attr.StatAtkMin) + get(&caster, attr.StatAtkMax)
+	scaled, err := num.SafeMul(sum, int64(coef))
+	if err != nil {
+		return 0, fmt.Errorf("%w: area heal: %w", ErrInvalidInput, err)
+	}
+	flat, err := num.SafeMul(base, 2*num.RatioScale)
+	if err != nil {
+		return 0, fmt.Errorf("%w: area heal: %w", ErrInvalidInput, err)
+	}
+	pre, err := num.SafeAdd(scaled, flat) // ×2×RatioScale
+	if err != nil {
+		return 0, fmt.Errorf("%w: area heal: %w", ErrInvalidInput, err)
+	}
+	bonus := max(num.BPSScale+get(&caster, attr.StatHealBonus), 0)
+	out, err := num.MulDiv(pre, bonus, 2*num.RatioScale*num.BPSScale, num.Floor)
+	if err != nil {
+		return 0, fmt.Errorf("%w: area heal: %w", ErrInvalidInput, err)
+	}
+	return max(out, 0), nil
+}
+
 // averageAttack returns (ATK_MIN + ATK_MAX) / 2 as a float.
 func averageAttack(s *attr.Snapshot) float64 {
 	return float64(get(s, attr.StatAtkMin)+get(s, attr.StatAtkMax)) / 2

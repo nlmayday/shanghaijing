@@ -62,6 +62,15 @@ func CheckRegistryCreatable(src bind.Source, reg *api.Registry) error {
 	return check(src, reg, skills, effects)
 }
 
+// HandlerNormalCleanse is the handler key of the normal cleanse (05
+// §7.0.1 普通净化, P2-A04): a kernel primitive, not a content module. Its
+// row's flat_value is how many statuses one application removes.
+const HandlerNormalCleanse = "normal_cleanse"
+
+// KernelHandler reports a handler key the kernel implements itself: the
+// content registry need not (and does not) provide it.
+func KernelHandler(k string) bool { return k == HandlerNormalCleanse }
+
 // check reports the unregistered keys of the skills and effects rows in
 // scope (nil: every row).
 func check(src bind.Source, reg *api.Registry, skills, effects map[string]bool) error {
@@ -88,7 +97,7 @@ func check(src bind.Source, reg *api.Registry, skills, effects map[string]bool) 
 		}
 	}
 	for _, r := range src.ActiveRows("skill/effects") {
-		if k := str(r["handler_id"]); k != "" && (effects == nil || effects[str(r["id"])]) {
+		if k := str(r["handler_id"]); k != "" && !KernelHandler(k) && (effects == nil || effects[str(r["id"])]) {
 			if _, ok := reg.Effect(api.HandlerID(k)); !ok {
 				errs = append(errs, fmt.Errorf("effects %s: handler_id %q is not registered", str(r["id"]), k))
 			}

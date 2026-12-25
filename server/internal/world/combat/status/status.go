@@ -63,6 +63,10 @@ type Instance struct {
 	// Counts are the instance's hit counts per target: they end with the
 	// instance.
 	Counts []HitCount
+	// Area is the ground area holding the instance while its holder stands
+	// inside (a slow area, P2-A04): leaving the area ends it (LEAVE_AREA).
+	// 0 for every other instance.
+	Area uint64
 }
 
 // Regen is a timed heal by share of HP or MP max (24 §3.1, ISS-266): the

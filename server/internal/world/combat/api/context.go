@@ -171,10 +171,18 @@ type DisplaceResult struct {
 	Distance num.Millimetres
 }
 
-// ZoneSpec spawns a ground zone of Shape ticking Effect.
+// ZoneSpec spawns a ground area of Shape (P2-A04). Effect's row fixes its
+// kind: a timed DAMAGE or HEAL row without a status ticks damage on the
+// hostile or heals on the friendly targets inside; a row whose status ends
+// by LEAVE_AREA (a slow) is held by the hostile targets standing inside; a
+// timed TAG row without a status only ticks and needs Apply. Apply, when
+// set, is a row landed on each target inside at every tick (its own
+// duration and stacking). The per-tick target cap is the casting skill's
+// max_targets.
 type ZoneSpec struct {
 	Shape  Shape
 	Effect EffectID
+	Apply  EffectID
 }
 
 // DamageReport is the full detail of one hit (copies; rule D2).

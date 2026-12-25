@@ -36,3 +36,19 @@ func (s *Scene) HealForTest(t zone.Tick, src, tgt *entity.Entity, effect string,
 	d, _ := s.cfg.Skills.Book().Effect(effect)
 	return s.heal(t, nil, src, tgt, d, area)
 }
+
+// AreaTickForBench lands one tick of the first ground area (its first
+// tick again each call) and reports the targets it selected.
+func (s *Scene) AreaTickForBench(t zone.Tick) int {
+	s.begin(t)
+	z := s.fight.zones[0]
+	z.ticked = 1
+	s.zoneTick(t, &z)
+	return len(s.fight.areaPicks)
+}
+
+// AreaTargetsForBench selects the first ground area's targets only.
+func (s *Scene) AreaTargetsForBench() int {
+	z := &s.fight.zones[0]
+	return len(s.areaTargets(z, s.ownerOf(z)))
+}

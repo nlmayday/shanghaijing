@@ -52,9 +52,12 @@ func isControl(c combat.StatusCategory) bool {
 	return false
 }
 
-// isZone: a damage-over-time effect without a status is a ground zone at
-// the cast's area (qmj_q2_field).
-func isZone(d *cast.EffectDef) bool { return d.Kind == kindDamage && d.Interval > 0 && d.Status == "" }
+// isZone: a timed damage or heal effect without a status is a ground area
+// at the cast's area (qmj_q2_field, bcd_h1_field; zones.go); a timed heal
+// by share of a maximum is a potion's regen instead.
+func isZone(d *cast.EffectDef) bool {
+	return d.Interval > 0 && d.Status == "" && (d.Kind == kindDamage || d.Kind == kindHeal && !isRegen(d))
+}
 
 // onTarget says where the generic behaviour puts an applied effect: on
 // each hit target (damage over time with a status, marks, controls,
@@ -97,27 +100,47 @@ func (s *Scene) generic(d *cast.EffectDef) bool {
 		}
 		return h != nil
 	}
-	return d.Kind == kindShield || d.Kind == kindDamage || d.Status != ""
+	return d.Kind == kindShield || d.Kind == kindDamage || d.Status != "" || isZone(d)
 }
 
 // commitEffects applies a cast's caster-side effects and spawns its ground
-// zones at the commit point (generic behaviour; P1-A17).
+// areas at the commit point (generic behaviour; P1-A17, P2-A04): a damage
+// or heal area row spawns its area on the cast's warning shape; when the
+// cast spawns one, its rows whose status ends by LEAVE_AREA (wly_f1_slow,
+// e02_slow) become slow areas on the same shape instead of landing on the
+// caster.
 func (s *Scene) commitEffects(t zone.Tick, e *entity.Entity, fr *frame) {
 	if fr.entry == nil {
 		return
 	}
+	area := s.spawnsArea(fr)
 	for _, id := range fr.entry.Effects {
 		d, _ := s.cfg.Skills.Book().Effect(id)
 		switch {
-		case !s.generic(d) || s.onTarget(d):
-		case isZone(d) && d.Handler == "":
-			if fr.cast.Warning != nil {
-				s.spawnZone(t, e, d, shapeOfWarning(fr.cast.Warning), fr, fr.nextSeq())
+		case !s.generic(d):
+		case area && (isZone(d) || s.isAura(d)) && d.Handler == "":
+			if _, err := s.spawnZone(t, e, d, "", shapeOfWarning(fr.cast.Warning), fr, fr.nextSeq()); err != nil {
+				s.fight.errs++
 			}
+		case s.onTarget(d) || isZone(d):
 		default:
 			s.tryApply(t, e, e, d, fr, 0)
 		}
 	}
+}
+
+// spawnsArea reports a cast with a warning shape whose rows spawn a damage
+// or heal area.
+func (s *Scene) spawnsArea(fr *frame) bool {
+	if fr.cast.Warning == nil {
+		return false
+	}
+	for _, id := range fr.entry.Effects {
+		if d, ok := s.cfg.Skills.Book().Effect(id); ok && isZone(d) && d.Handler == "" {
+			return true
+		}
+	}
+	return false
 }
 
 // targetEffects applies a cast's target-side effects to tgt after its hit
@@ -150,6 +173,9 @@ func (s *Scene) applyEffect(t zone.Tick, src, tgt *entity.Entity, d *cast.Effect
 	}
 	if tgt.Returning() && src != tgt { // nothing from outside lands on a monster walking home (10 §4)
 		return nil
+	}
+	if d.Handler == cast.HandlerNormalCleanse { // a kernel primitive (cleanse.go)
+		return s.cleanse(t, tgt, d)
 	}
 	if seq == 0 && fr != nil {
 		seq = fr.nextSeq()

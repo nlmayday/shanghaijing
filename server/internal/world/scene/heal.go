@@ -22,8 +22,9 @@ import (
 
 const eventHeal = "combat.heal.applied"
 
-// errTimedHeal: a heal over time without a share of a maximum (an area
-// heal field) is not a kernel kind yet.
+// errTimedHeal: a heal over time without a share of a maximum is a heal
+// area row (bcd_h1_field): it is spawned as an area (SpawnArea), never
+// applied to one target.
 var errTimedHeal = fmt.Errorf("scene: heal over time by coefficient: %w", errors.ErrUnsupported)
 
 func stat(e *entity.Entity, id attr.StatID) int64 {
@@ -75,6 +76,14 @@ func (s *Scene) areaSeq(p *combat.Params, src, tgt *entity.Entity, at num.Millis
 // missing HP and the five-second budget. Heals never crit; overhealing is
 // lost (no shield, no credit).
 func (s *Scene) heal(t zone.Tick, fr *frame, src, tgt *entity.Entity, d *cast.EffectDef, area bool) (combat.HealResult, error) {
+	_, _, marked := s.rootOf(fr)
+	return s.healAs(t, src, src.Stats, tgt, d, area, marked)
+}
+
+// healAs is heal with the caster's panel given: a heal area's tick heals
+// with its owner's panel locked when the area spawned (05 §8).
+func (s *Scene) healAs(t zone.Tick, src *entity.Entity, caster attr.Snapshot, tgt *entity.Entity, d *cast.EffectDef, area,
+	marked bool) (combat.HealResult, error) {
 	if d == nil || d.Kind != kindHeal {
 		return combat.HealResult{}, fmt.Errorf("%w: heal effect", errNoRow)
 	}
@@ -87,7 +96,7 @@ func (s *Scene) heal(t zone.Tick, fr *frame, src, tgt *entity.Entity, d *cast.Ef
 	if err != nil {
 		return combat.HealResult{}, fmt.Errorf("scene: heal %s: %w", d.ID, err)
 	}
-	in := combat.HealInput{Caster: src.Stats, Target: tgt.Stats, Scene: s.healScene(tgt), Base: d.Flat + share,
+	in := combat.HealInput{Caster: caster, Target: tgt.Stats, Scene: s.healScene(tgt), Base: d.Flat + share,
 		Coefficient: d.Coef, Missing: maxHP - tgt.Combat.HP, SelfCast: src == tgt, Area: area, At: t.At,
 		CasterInPVPCombat: inPVP(src), TargetInPVPCombat: inPVP(tgt)}
 	if area {
@@ -99,7 +108,6 @@ func (s *Scene) heal(t zone.Tick, fr *frame, src, tgt *entity.Entity, d *cast.Ef
 	}
 	tgt.Combat.Recovery = w
 	tgt.Combat.HP += res.Effective
-	_, _, marked := s.rootOf(fr)
 	s.healed(t, src, tgt, d.ID, &res, marked)
 	return res, nil
 }

@@ -89,6 +89,7 @@ const (
 	EndDeath        EndReason = "DEATH"
 	EndMapChange    EndReason = "MAP_CHANGE"
 	EndLeaveArea    EndReason = "LEAVE_AREA"
+	EndCleanse      EndReason = "CLEANSE"
 	EndRemoved      EndReason = "REMOVED"
 	EndSourceLost   EndReason = "SOURCE_LOST"
 	EndMechanicDone EndReason = "MECHANIC_END"

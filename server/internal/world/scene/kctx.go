@@ -458,14 +458,15 @@ func (c *kctx) SpawnZone(spec api.ZoneSpec) (api.ZoneID, error) {
 		return 0, err
 	}
 	d, ok := c.s.cfg.Skills.Book().Effect(string(spec.Effect))
-	if !ok || d.Kind != kindDamage || d.Interval <= 0 {
+	if !ok {
 		return 0, fmt.Errorf("%w: zone effect %q", errNoRow, spec.Effect)
 	}
 	var seq uint64
 	if c.fr != nil {
 		seq = c.fr.nextSeq()
 	}
-	return api.ZoneID(c.s.spawnZone(c.t, c.self, d, shapeOf(spec.Shape), c.fr, seq)), nil
+	id, err := c.s.spawnZone(c.t, c.self, d, string(spec.Apply), shapeOf(spec.Shape), c.fr, seq)
+	return api.ZoneID(id), err
 }
 
 func (c *kctx) AddThreat(holder, source api.EntityID, amount int64) {

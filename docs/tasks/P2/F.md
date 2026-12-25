@@ -89,3 +89,4 @@
 | 日期 | 请求方 | 内容 | 状态 |
 |---|---|---|---|
 | 2026-12-08 | 总指挥（ISS-272③） | 技能表新增布尔字段 `lifesteal_authorized`（默认 false，A 线随 ISS-272 后续加 schema 与读取）。请 F 线按设计逐个技能核对“授权的直接技能”并填写；怪物技能不填，一律不吸血 | 待 F 线 |
+| 2026-12-25 | A 线（P2-A04） | 毒经炼气 `TARGET_IN_POISON_FIELD` 要腐灵毒雾里的敌人带 `in_poison_field`：请在 `bcd_a1` 的 `apply_effect_ids` 加一行 TAG 效果（`status_id: in_poison_field`，`duration_ms` 同 `bcd_a1_field` 4000，04§7.2 BCD-A1）。内核在施放带伤害区域时把结束规则含 LEAVE_AREA 的行做成同形区域标记，离开即除（`TestAreaPoisonFieldMark`）。加这一行会改 `gamedata/bind` 的丹修时间轴金样（`formal_manuals.json`：毒经多一条同技能获得、回春多一个 `in_poison_field` 资源与 AssumeTarget），需随 P2-F03 复核仿真后一起改 | 待 F 线 |

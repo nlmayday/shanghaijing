@@ -66,6 +66,12 @@ type fightState struct {
 	srcBuf []attr.Source
 	cands  []hit.Cand
 	picks  []hit.Cand
+	// areaCands and areaPicks are the ground areas' target buffers
+	// (zones.go areaTargets).
+	areaCands []hit.Cand
+	areaPicks []hit.Cand
+	// cleanseBuf holds the cleanse candidates (cleanse.go).
+	cleanseBuf []combat.ActiveStatus
 }
 
 // SettleErrors is the number of hits the formula library refused.
