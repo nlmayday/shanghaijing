@@ -26,10 +26,11 @@ const (
 	tutorialKill = 1_000 // kills the expected-yield check averages over
 )
 
-// The variant is m101 with a weaker bite: same rank, nodes, walk and aggro,
-// its own sprite ID (derived from the template ID), its own skill (cast
-// ownership is per template) with a clearly lower coefficient, the
-// tutorial drop profile, and the tutorial_only tag.
+// The variant is m101 with a weaker bite: same rank, nodes, walk and chase
+// distance, its own sprite ID (derived from the template ID), its own skill
+// (cast ownership is per template) with a clearly lower coefficient, the
+// tutorial drop profile, and the tutorial_only tag. It is passive (aggro
+// radius 0, controller 2026-12-26): it only fights back when hit.
 func TestISS330TutorialFoxTemplate(t *testing.T) {
 	mons := monsterRows(t)
 	base, fox := mons["m101"], mons[tutFox]
@@ -39,8 +40,11 @@ func TestISS330TutorialFoxTemplate(t *testing.T) {
 	if str(fox["status"]) != "active" || !slices.Contains(strs(fox["tags"]), "tutorial_only") {
 		t.Errorf("%s: status %v tags %v, want active and tutorial_only", tutFox, fox["status"], fox["tags"])
 	}
+	if a := milli(t, fox["aggro_m"]); a != 0 {
+		t.Errorf("%s: aggro_m %v, want 0 (passive)", tutFox, fox["aggro_m"])
+	}
 	for _, k := range []string{"rank", "region_tags", "realm_tags", "behavior_tree_id", "node_lo", "node_hi", "move_speed_mm_s",
-		"aggro_m", "leash_m", "collision", "contribution_rule_id"} {
+		"leash_m", "collision", "contribution_rule_id"} {
 		if str(fox[k]) != str(base[k]) && ival2(fox[k]) != ival2(base[k]) {
 			t.Errorf("%s: %s %v, want m101's %v", tutFox, k, fox[k], base[k])
 		}

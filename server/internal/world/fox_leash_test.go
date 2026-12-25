@@ -1,7 +1,6 @@
 package world
 
 import (
-	"context"
 	"testing"
 
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
@@ -19,8 +18,8 @@ import (
 // rules on the formal w01 wiring; the screenshot shows the character never
 // entered the camp (TestTutorialFoxPlaytestSpotIsOutsideTheSafeZone).
 
-// foxFight is where the player stands to pull the tutorial foxes: outside
-// the camp's safe zone, inside their 8 m aggro radius.
+// foxFight is near the tutorial foxes, outside the camp's safe zone; the
+// fights start beside the fox nearest it (besideFox).
 var foxFight = geom.Pt{X: 33_000, Y: 9_000}
 
 // yiRest is lm_qh_yi_rest (27, 28), the step-3 destination inside the camp.
@@ -46,25 +45,9 @@ func tutorialFoxes(h *harness) []*entity.Entity {
 func TestTutorialFoxesGiveUpWhenThePlayerWalksToTheCamp(t *testing.T) {
 	h := newGMHarness(t)
 	h.steps(20) // the tutorial pool fills
-	if _, err := await(h, func() (*pb.TeleportResponse, error) {
-		return h.s.Teleport(context.Background(), gmA, &pb.TeleportRequest{Target: charTarget(char),
-			Position: &pb.Vec2{XMm: int32(foxFight.X), YMm: int32(foxFight.Y)}})
-	}); err != nil {
-		t.Fatal(err)
-	}
-	var target, me entity.ID
-	h.onLoop(char, func(zone.Tick) {
-		me = h.player().ID
-		best := int64(1 << 62)
-		for _, f := range tutorialFoxes(h) {
-			if d := geom.Dist2(f.Move.Pos(), foxFight); d < best {
-				best, target = d, f.ID
-			}
-		}
-	})
-	if target == 0 {
-		t.Fatal("no tutorial fox on the map")
-	}
+	// The foxes are passive since 2026-12-26 (aggro radius 0): the player
+	// stands beside one to start the fight (TestTutorialFoxesArePassive).
+	target, me := besideFox(h)
 	deliver := func(env *pb.Envelope) {
 		if err := h.s.Deliver(port.Command{Character: char, Conn: "c1", Envelope: env}); err != nil {
 			t.Fatal(err)
