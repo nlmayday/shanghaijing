@@ -1,5 +1,6 @@
 // 世界事件对状态的更新。事件按服务端顺序逐个应用；这里只把服务端给的结果写进状态，
 // 不计算伤害、冷却或属性（AGENTS.md §4、§6）。
+import type { GroundWarning } from "../../gen/shj/v1/world_combat_pb";
 import type { SelfSkillsChanged, WorldEvent } from "../../gen/shj/v1/world_pb";
 import { LifeState, type CastStarted, type EffectState, type SkillDamageSync } from "../../gen/shj/v1/world_combat_pb";
 import { EntityFlag, MoveState } from "../../gen/shj/v1/world_pb";
@@ -41,6 +42,12 @@ function killerOf(state: WorldState, id: bigint): DeathKiller | null {
 }
 
 /** 只对自己生效的补丁（读条状态只记自己的）；别人的事件原样返回。 */
+/** 记下新的地面预警，顺带清掉已过生效时刻的旧预警（没有结束事件，P2-C23）。 */
+function addWarning(map: ReadonlyMap<bigint, GroundWarning>, w: GroundWarning, atUnixMs: number): ReadonlyMap<bigint, GroundWarning> {
+  const next = new Map([...map].filter(([, old]) => Number(old.landsAtUnixMs) > atUnixMs));
+  return next.set(w.warningId, w);
+}
+
 function patchSelf(state: WorldState, id: bigint, p: Partial<SelfStatus>): WorldState {
   return state.self && state.self.entityId === id ? { ...state, self: { ...state.self, ...p } } : state;
 }
@@ -175,6 +182,8 @@ function applyOne(state: WorldState, ev: WorldEvent, tick: number, atUnixMs: num
       return none(state.self ? { ...state, self: { ...state.self, moveLocks: body.value.reasons } } : state);
     case "groundDropUpsert":
       return none({ ...state, groundDrops: new Map(state.groundDrops).set(body.value.dropId, body.value) });
+    case "groundWarning":
+      return none({ ...state, groundWarnings: addWarning(state.groundWarnings, body.value, atUnixMs) });
     case "groundDropRemoved":
       return none(removeDrop(state, body.value.dropId, body.value.reason, tick));
     default:

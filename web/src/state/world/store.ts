@@ -50,6 +50,7 @@ const EMPTY_STATE: WorldState = Object.freeze({
   self: null,
   corpses: new Map(),
     groundDrops: new Map(),
+    groundWarnings: new Map(),
   pickupRangeMm: 0,
   lastDropRemoved: null,
 });

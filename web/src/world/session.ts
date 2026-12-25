@@ -43,6 +43,7 @@ import type { GroundLoot } from "./scene/loot-labels";
 import type { RenderQuality } from "./scene/telegraph-style";
 import { telegraphGeometry } from "./scene/telegraph-geometry";
 import { createTelegraphTracker, type CastSource } from "./scene/telegraph-tracker";
+import { groundWarningViews } from "./scene/ground-warnings";
 import { telegraphVisibleEvent } from "./telegraph-report";
 import { dangerPromptOf, promptWorthy, type DangerPrompt, type DangerSource } from "./danger-prompt";
 import { MonsterRank } from "../gen/shj/v1/world_pb";
@@ -466,6 +467,12 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
       const casterRank = state.entities.get(v.casterId)?.rank ?? MonsterRank.UNSPECIFIED;
       const worthy = promptWorthy({ heavy: v.heavy, windupMs: v.windupMs, casterRank });
       dangers.push({ hostile: v.hostile, worthy, geometry, targetId: v.shape.targetEntityId, remainingMs: v.remainingMs });
+    }
+    // 非技能伤害区域的地面预警（P2-C23）：与技能预警同一套画法，按服务端时刻显示到生效时刻。
+    for (const g of groundWarningViews(state.groundWarnings, feed.store.serverUnixMs(t))) {
+      const geometry = telegraphGeometry(g.shape, null);
+      if (geometry !== null) draws.push({ geometry, hostile: true, progress: g.progress });
+      dangers.push({ hostile: true, worthy: false, geometry, targetId: 0n, remainingMs: g.remainingMs });
     }
     telegraphLayer.show(draws);
     danger = dangerPromptOf(dangers, state.self?.entityId ?? null, position);

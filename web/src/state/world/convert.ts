@@ -128,6 +128,7 @@ export function stateFromSnapshot(snap: WorldSnapshot, tick: number): WorldState
     self: snap.self ? selfFromProto(snap.self) : null,
     corpses: new Map(),
     groundDrops: new Map(snap.groundDrops.map((d) => [d.dropId, d])),
+    groundWarnings: new Map(),
     pickupRangeMm: snap.pickupRangeMm,
     lastDropRemoved: null,
   };

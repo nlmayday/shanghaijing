@@ -1,7 +1,7 @@
 // DEC-2026-128 协议任务 b 的下发字段进状态层：技能显示数据、移动锁定、怪物层级、复活点名称、纠正所在 tick。
 import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import { describe, expect, it } from "vitest";
-import { EntityDiedSchema, LifeState, SkillDisplaySchema } from "../../gen/shj/v1/world_combat_pb";
+import { EntityDiedSchema, GroundWarningSchema, LifeState, SkillDisplaySchema } from "../../gen/shj/v1/world_combat_pb";
 import { EnvelopeSchema } from "../../gen/shj/v1/common_pb";
 import { EntityKind } from "../../gen/shj/v1/common_types_pb";
 import {
@@ -71,6 +71,15 @@ describe("协议任务 b 字段进状态层", () => {
     const store = withSelf({}, [rare, appearance(8n)]);
     expect(store.get().entities.get(7n)).toMatchObject({ affixId: "rift", affixNameKey: "loc.monster.affix.rift.name" });
     expect(store.get().entities.get(8n)).toMatchObject({ affixId: "", affixNameKey: "" });
+  });
+
+  it("地面预警（P2-C23）：GroundWarning 按 warning_id 记下；之后的事件到来时清掉已过生效时刻的旧预警", () => {
+    const store = withSelf({});
+    const gw = (warningId: bigint, starts: bigint, lands: bigint) => create(GroundWarningSchema, { warningId, shape: {}, startsAtUnixMs: starts, landsAtUnixMs: lands });
+    store.applyEnvelope(updateEnvelope(101, { events: [ev({ event: { case: "groundWarning", value: gw(1n, 1000n, 1600n) } })] }), 10);
+    expect([...store.get().groundWarnings.keys()]).toEqual([1n]);
+    store.applyEnvelope(updateEnvelope(102, { serverTimeUnixMs: 5000n, events: [ev({ event: { case: "groundWarning", value: gw(2n, 5000n, 6000n) } })] }), 20);
+    expect([...store.get().groundWarnings.keys()]).toEqual([2n]);
   });
 
   it("移动锁定：快照给初值，MoveLockSync 整体替换，空表示解除", () => {

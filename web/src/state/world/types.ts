@@ -1,7 +1,7 @@
 // 世界状态层的数据形状。实体表只存服务端下发的权威数据；坐标是整数毫米，方向是千分之一度。
 // 本文件不含逻辑。插值得到的位置（RenderPose）是表现层结果，不回写实体表。
 import type { EntityKind } from "../../gen/shj/v1/common_types_pb";
-import type { CastStarted, EffectState, LifeState, SkillDisplay } from "../../gen/shj/v1/world_combat_pb";
+import type { CastStarted, EffectState, LifeState, SkillDisplay, GroundWarning } from "../../gen/shj/v1/world_combat_pb";
 import type { CorrectionReason, MonsterRank, MoveLockReason, MoveState, SnapshotReason } from "../../gen/shj/v1/world_pb";
 import type { GroundDrop, GroundDropRemoveReason } from "../../gen/shj/v1/world_loot_pb";
 import type { ChannelInterruptReason, ChannelKind, ChannelStarted, QuestTrack, TutorialStepUpdate } from "../../gen/shj/v1/world_progress_pb";
@@ -180,6 +180,8 @@ export interface WorldState {
   readonly self: SelfStatus | null;
   /** 当前地图可见的地面掉落，按 drop_id（P2-C13；快照整表替换，增量逐条新增、替换、移除）。 */
   readonly groundDrops: ReadonlyMap<string, GroundDrop>;
+  /** 非技能伤害区域的地面预警（P2-C23，S07d），按 warning_id；只在生成那一刻私发，快照不带，过了生效时刻由下一批事件清掉、画的时候按时刻过滤。 */
+  readonly groundWarnings: ReadonlyMap<bigint, GroundWarning>;
   /** 最近一次移除的掉落与原因（被拾取、到期、取消）；拾取提示据此区分“已被拾取”与自然到期。 */
   readonly lastDropRemoved: DropRemoved | null;
   /** 拾取距离（毫米，快照 pickup_range_mm，A13）；快照前或没下发为 0。 */
