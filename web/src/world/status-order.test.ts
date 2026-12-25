@@ -20,4 +20,9 @@ describe("状态图标顺序", () => {
   it("没有状态返回空", () => {
     expect(orderStatuses([])).toEqual([]);
   });
+
+  it("控制状态排在最前（眩晕、沉默等一眼看到），再是护盾、霸体等优先状态", () => {
+    const ids = orderStatuses([{ statusId: "shield", stacks: 1 }, { statusId: "poison_dot", stacks: 1 }, { statusId: "silence", stacks: 1 }, { statusId: "stun", stacks: 1 }]).map((s) => s.statusId);
+    expect(ids).toEqual(["stun", "silence", "shield", "poison_dot"]);
+  });
 });

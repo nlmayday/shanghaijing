@@ -1041,3 +1041,63 @@
     animation: none;
   }
 }
+
+/* 失控提示（P2-A02 接线）：角色与技能栏之间，状态图标＋名字＋做不了什么＋倒计时；沉默、缴械用警示色，硬控用危险色。 */
+.hud-control {
+  position: absolute;
+  top: 64%;
+  left: 50%;
+  z-index: var(--z-toast);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-1) var(--sp-3);
+  border: var(--border-hairline) solid var(--c-warn);
+  border-radius: var(--r-sm);
+  background: var(--c-scrim);
+  color: var(--c-text);
+  font-size: var(--fs-title);
+  text-shadow: var(--sh-text);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.hud-control[data-kind="hard"] {
+  border-color: var(--c-danger);
+}
+
+.hud-control--inline {
+  position: relative;
+  top: auto;
+  left: auto;
+  width: max-content;
+  transform: none;
+}
+
+.hud-control__icon {
+  display: inline-flex;
+  width: calc(22 * var(--u));
+  height: calc(22 * var(--u));
+}
+
+.hud-control__name {
+  font-family: var(--font-title);
+}
+
+.hud-control__effect {
+  color: var(--c-text-dim);
+}
+
+.hud-control__time {
+  color: var(--c-warn);
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-control[data-kind="hard"] .hud-control__time {
+  color: var(--c-danger);
+}
+
+/* 状态图标行里的控制状态：危险色描边，和增益区分开。 */
+.hud-status[data-control="true"] {
+  outline: var(--border-hairline) solid var(--c-danger);
+}

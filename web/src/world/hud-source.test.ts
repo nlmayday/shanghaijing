@@ -38,7 +38,7 @@ function entity(id: bigint, xMm: number, yMm: number, over: Over = {}): EntityAp
   });
 }
 
-function world(visible: readonly EntityAppearance[], self: { life?: LifeState; safe?: boolean; respawnableAt?: number; pointKey?: string; cultivation?: readonly [number, number]; cultivationFull?: boolean; recallReadyAt?: number } = {}) {
+function world(visible: readonly EntityAppearance[], self: { life?: LifeState; safe?: boolean; respawnableAt?: number; pointKey?: string; cultivation?: readonly [number, number]; cultivationFull?: boolean; recallReadyAt?: number; effects?: readonly { statusId: string; expiresAt: number }[] } = {}) {
   const store = createWorldStore(TEST_PARAMS);
   store.applyEnvelope(
     snapshotEnvelope(100, visible, {
@@ -60,7 +60,10 @@ function world(visible: readonly EntityAppearance[], self: { life?: LifeState; s
         inSafeZone: self.safe ?? false,
         respawnPointNameKey: self.pointKey ?? "",
         recallReadyAtUnixMs: BigInt(self.recallReadyAt ?? 0),
-        effects: [create(EffectStateSchema, { instanceId: 9n, targetEntityId: 1n, statusId: "sword_qi", stacks: 3 })],
+        effects: [
+          create(EffectStateSchema, { instanceId: 9n, targetEntityId: 1n, statusId: "sword_qi", stacks: 3 }),
+          ...(self.effects ?? []).map((e, i) => create(EffectStateSchema, { instanceId: BigInt(20 + i), targetEntityId: 1n, statusId: e.statusId, stacks: 1, expiresAtUnixMs: BigInt(e.expiresAt) })),
+        ],
       }),
     }),
     0,
@@ -467,6 +470,18 @@ describe("readHudView：回城条（P2-C10）", () => {
     expect(readHudView(state, null, AT, "ok", { ...base, localNowMs: 5_000 }).recall).toEqual({ state: "cooldown", cooldownEndsAtMs: 25_000 });
     expect(readHudView(state, null, AT, "ok", base).recall).toBeNull();
     expect(readHudView(state, null, AT, "ok", { ...base, serverUnixMs: null, localNowMs: 5_000 }).recall).toBeNull();
+  });
+});
+
+describe("readHudView：失控提示（P2-A02 接线）", () => {
+  const base = { link: IDLE_LINK, respawn: { pending: false, failure: null }, serverUnixMs: 1_000_000 };
+  it("自己身上最重的控制与剩余时间（服务端时刻算）；没有控制为 null", () => {
+    expect(readHudView(world([], { effects: [{ statusId: "stun", expiresAt: 1_002_000 }] }), null, AT, "ok", base).control).toEqual({ statusId: "stun", kind: "hard", remainingMs: 2000 });
+    expect(readHudView(world([]), null, AT, "ok", base).control).toBeNull();
+  });
+  it("倒下时不显示失控提示（死亡画面优先）", () => {
+    const state = world([], { life: LifeState.RESPAWNABLE, effects: [{ statusId: "stun", expiresAt: 1_002_000 }] });
+    expect(readHudView(state, null, AT, "ok", base).control).toBeNull();
   });
 });
 

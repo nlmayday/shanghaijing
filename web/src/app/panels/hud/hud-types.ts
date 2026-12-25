@@ -160,6 +160,18 @@ export interface HudView {
   readonly recall?: HudRecall | null;
   /** 关键提示（UI-HUD-005）：站在敌方预警里或被锁定；没有为空。没给时按空处理。 */
   readonly danger?: HudDanger | null;
+  /** 失控提示（P2-A02 接线）：自己身上最重的控制；没有为空。没给时按空处理。 */
+  readonly control?: HudControl | null;
+}
+
+/** 控制的种类：硬控（眩晕、击飞、恐惧、震慑）、沉默、缴械、定身、击退。 */
+export type HudControlKind = "hard" | "silence" | "disarm" | "root" | "knockback";
+
+export interface HudControl {
+  readonly statusId: string;
+  readonly kind: HudControlKind;
+  /** 剩余毫秒（服务端时刻算）；不知道时为 null，只显示名字。 */
+  readonly remainingMs: number | null;
 }
 
 /** 小地图的静态形状（米）：地图尺寸与安全区轮廓。 */

@@ -4,6 +4,7 @@ import { th } from "../../i18n/hud";
 import { createBufferedTelemetry } from "../../telemetry/ui-events";
 import { Icon, Tooltip } from "../../ui";
 import Hud from "../panels/hud/Hud";
+import { ControlAlert } from "../panels/hud/ControlAlert";
 import { DangerPrompt } from "../panels/hud/DangerPrompt";
 import { DeathPanel } from "../panels/hud/DeathPanel";
 import { LostDialog, NetBadge, NetBanner } from "../panels/hud/NetStatus";
@@ -126,7 +127,13 @@ export function deathSample(state: SampleState): ReactNode {
 
 // UI-HUD-005 关键提示样张：空＝被锁定，其余＝站在预警范围里。
 export function dangerSample(state: SampleState): ReactNode {
-  return <DangerPrompt danger={state === "empty" ? { kind: "targeted", remainingMs: 600 } : { kind: "area", remainingMs: 1240 }} inline />;
+  // 关键提示与失控提示（P2-A02）放在同一张样张：空=被锁定＋沉默，其余=站在预警里＋眩晕。
+  return (
+    <>
+      <DangerPrompt danger={state === "empty" ? { kind: "targeted", remainingMs: 600 } : { kind: "area", remainingMs: 1240 }} inline />
+      <ControlAlert control={state === "empty" ? { statusId: "silence", kind: "silence", remainingMs: 2400 } : { statusId: "stun", kind: "hard", remainingMs: 1240 }} icon={renderIcon} inline />
+    </>
+  );
 }
 
 // UI-HUD-009 网络状态样张：加载=重连中，空=正常（带延迟），正常=弱网，错误=已断开可重试，禁用=被顶号。

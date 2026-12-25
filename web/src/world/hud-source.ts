@@ -33,6 +33,7 @@ import { nextTargetId, type CycleCandidate } from "./input/cycle-target";
 import { readSkillBar, type SkillUi } from "./hud-skills";
 import type { BakedMap } from "./predict";
 import { orderStatuses } from "./status-order";
+import { controlOf } from "./control-state";
 
 /** 连接状态加往返时延分四态：在线且延迟不到阈值正常，达到阈值弱网；连接中、重连中算重连；其余断开。 */
 export function netLevelOf(status: ConnectionStatus, rttMs: number | undefined, weakRttMs: number): NetLevel {
@@ -253,6 +254,7 @@ export function readHudView(state: WorldState, selected: bigint | null, self: Me
     link: ext.link,
     death,
     danger: death === null ? (ext.danger ?? null) : null,
+    control: me.alive ? controlOf(state.self.effects, ext.serverUnixMs) : null,
     skillBar: readSkillBar(state, { selected, self, serverUnixMs: ext.serverUnixMs, ui: ext.skills ?? NO_SKILL_UI }),
     mapId: state.mapId,
     exp: expOf(state.self),
