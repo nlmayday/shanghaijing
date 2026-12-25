@@ -1,4 +1,5 @@
 // 快捷键只读列表：动作一列、键位一列；只显示，不能改（改键在后续阶段）。
+import { Unopened } from "../../../ui/Unopened";
 import type { ReactElement } from "react";
 import { tset, tsetMaybe } from "../../../i18n/settings";
 import { keyLabel, SHORTCUT_ROWS, type ShortcutRow } from "./hotkeys";
@@ -33,7 +34,7 @@ export function HotkeyList(): ReactElement {
           ))}
         </tbody>
       </table>
-      <p className="settings-keys__note">{tset("loc.ui.settings.hotkeys.rebind_later")}</p>
+      <Unopened text={tset("loc.ui.settings.hotkeys.rebind_later")} testId="settings-rebind-unopened" />
     </section>
   );
 }

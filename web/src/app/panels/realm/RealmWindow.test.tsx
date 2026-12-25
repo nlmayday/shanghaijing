@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { rid } from "../../../assets/manifest";
-import { lookupCopy } from "../../../i18n";
+import { lookupCopy, t } from "../../../i18n";
 import { realmNodeLabel } from "../../../i18n/realm";
 import { tr } from "../../../i18n/realm-panel";
 import { RealmWindow, type RealmWindowProps } from "./RealmWindow";
@@ -154,7 +154,10 @@ describe("境界页 UI-REALM-001（P2 界面骨架）", () => {
     open({ arts: null });
     expect(screen.getByTestId("realm-current")).toBeTruthy();
     toArts();
-    expect(screen.getByTestId("realm-arts-soon").textContent).toBe(tr("loc.ui.realm.arts_soon"));
+    const soon = screen.getByTestId("realm-arts-soon");
+    expect(soon.textContent).toContain(tr("loc.ui.realm.arts_soon"));
+    // 统一的“未开放”样式（WINDOW_SPEC 第 17 节）：小标加一行说明。
+    expect(soon.querySelector(".ui-unopened__tag")?.textContent).toBe(t("loc.ui.common.unopened.tag"));
   });
 
   it("试炼、渡劫、追赶、月契各栏本阶段不渲染", () => {

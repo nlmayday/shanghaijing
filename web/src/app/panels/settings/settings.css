@@ -299,8 +299,7 @@
   text-align: center;
 }
 
-.settings-keys__extra,
-.settings-keys__note {
+.settings-keys__extra {
   margin: 0;
   padding: 0 var(--sp-3);
   color: var(--c-text-dim);

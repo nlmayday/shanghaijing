@@ -1,4 +1,5 @@
 // 境界与功法窗口外壳（P2 界面骨架，UI-REALM-001 境界与修为、UI-ART-001 功法与技能，04_ux/02 §4.3、§7）。
+import { Unopened } from "../../../ui/Unopened";
 // 一个窗口两个页签：境界页显示当前节点、修为进度、下一节点解锁、下一次免费扩容、突破入口与节点提升提示；
 // 功法页见 ArtsTab。只显示传进来的服务端视图；突破、切换功法、保存装配只报告意图，命令与等待在 P2 合同接入。
 // 试炼、渡劫、追赶、月契各栏本阶段隐藏（不渲染占位）。
@@ -74,9 +75,7 @@ function RealmBody(props: BodyProps): ReactElement {
           <RealmPage realm={props.realm} nodeUp={props.nodeUp} breakthrough={props.breakthrough ?? IDLE} onBreakthrough={props.onBreakthrough} onDismissNodeUp={props.onDismissNodeUp} />
         ) : props.arts === null ? (
           // 功法与装配协议上线前：境界页照常可用，功法页只写即将开放。
-          <p className="realm__note" data-testid="realm-arts-soon">
-            {tr("loc.ui.realm.arts_soon")}
-          </p>
+          <Unopened text={tr("loc.ui.realm.arts_soon")} testId="realm-arts-soon" />
         ) : (
           <ArtsTab arts={props.arts} nowMs={props.nowMs} inCombat={props.inCombat} outsideSafeZone={props.outsideSafeZone} inline={props.inline ?? false} onConfirmSwitch={props.onConfirmSwitch} onDecision={props.onDecision} onDraftLoadout={props.onDraftLoadout} onSubmitLoadout={props.onSubmitLoadout} />
         )}
