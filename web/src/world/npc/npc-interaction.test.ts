@@ -6,7 +6,7 @@ import { EnvelopeSchema } from "../../gen/shj/v1/common_pb";
 import { ErrorCode, ErrorReplySchema } from "../../gen/shj/v1/errors_pb";
 import { NpcServiceMenuSchema } from "../../gen/shj/v1/world_npc_pb";
 import type { PositionMm } from "../../state/world/types";
-import { createNpcInteraction, npcMenuShown, type NpcDownlink, type NpcPhase } from "./npc-interaction";
+import { approachPoint, createNpcInteraction, npcMenuShown, type NpcDownlink, type NpcPhase } from "./npc-interaction";
 
 const NPC = 42n;
 const OTHER_NPC = 43n;
@@ -331,5 +331,38 @@ describe("打开请求没有回复：超时转错误，可重试", () => {
     advance(TIMEOUT_MS - 1);
     npc.tick();
     expect(npc.state()).toMatchObject({ kind: "opening", requestId: "req-2" });
+  });
+});
+
+// 走向 NPC 停在跟前（前端 2026-12-26：原来走到 NPC 正中，人物与 NPC 叠在一起，之后点不到 NPC）。
+describe("approachPoint", () => {
+  it("沿自己到 NPC 的连线，停在离 NPC 指定距离处（取整毫米）", () => {
+    expect(approachPoint({ xMm: 0, yMm: 0 }, { xMm: 10_000, yMm: 0 }, 1500)).toEqual({ xMm: 8500, yMm: 0 });
+    expect(approachPoint({ xMm: 0, yMm: 0 }, { xMm: 3000, yMm: 4000 }, 1500)).toEqual({ xMm: 2100, yMm: 2800 });
+  });
+
+  it("已经在停步距离以内：不用走，返回 null", () => {
+    expect(approachPoint({ xMm: 0, yMm: 0 }, { xMm: 1000, yMm: 0 }, 1500)).toBeNull();
+  });
+});
+
+describe("走向 NPC：知道自己位置时停在跟前", () => {
+  it("超出范围被拒后，走向的是停步点而不是 NPC 脚下", () => {
+    const walks: PositionMm[] = [];
+    let req = "";
+    const npc = createNpcInteraction({
+      send: () => (req = "r1"),
+      walkTo: (p) => (walks.push(p), true),
+      positionOf: () => ({ xMm: 10_000, yMm: 0 }),
+      selfPosition: () => ({ xMm: 0, yMm: 0 }),
+      stopShortMm: 1500,
+      selfAlive: () => true,
+      onChange: () => undefined,
+      now: () => 0,
+      openTimeoutMs: 1000,
+    });
+    npc.click(NPC);
+    npc.receive({ requestId: req, envelope: { payload: { case: "error", value: create(ErrorReplySchema, { code: ErrorCode.WORLD_NPC_OUT_OF_RANGE }) } } as NpcDownlink["envelope"] });
+    expect(walks).toEqual([{ xMm: 8500, yMm: 0 }]);
   });
 });

@@ -1,6 +1,7 @@
 {
-  "note": "NPC 菜单的表现参数（P2-C14，只影响界面）：menuGapPx 菜单与 NPC 的水平间距（窗口像素）；anchorHeightM 以 NPC 离地多高处为菜单竖向中心（米，大约上身）；openTimeoutMs 打开请求等回复的最长时间（毫秒），超时显示“没有回应”与重试，免得面板一直停在加载中",
+  "note": "NPC 菜单的表现参数（P2-C14，只影响界面）：menuGapPx 菜单与 NPC 的水平间距（窗口像素）；anchorHeightM 以 NPC 离地多高处为菜单竖向中心（米，大约上身）；openTimeoutMs 打开请求等回复的最长时间（毫秒），超时显示“没有回应”与重试，免得面板一直停在加载中；stopShortM 点 NPC 走过去时停在离它多远（米，要小于服务端服务距离 3 米；原来走到正中与 NPC 叠在一起）",
   "menuGapPx": 48,
   "anchorHeightM": 1.2,
-  "openTimeoutMs": 5000
+  "openTimeoutMs": 5000,
+  "stopShortM": 1.5
 }

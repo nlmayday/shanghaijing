@@ -29,6 +29,10 @@ export interface NpcInteractionDeps {
   walkTo(p: PositionMm): boolean;
   /** NPC 在可见范围里的位置；不在为 null。 */
   positionOf(npcEntityId: bigint): PositionMm | null;
+  /** 自己此刻的位置；给了就停在 NPC 跟前（stopShortMm），不给走到 NPC 脚下。 */
+  selfPosition?(): PositionMm | null;
+  /** 停在离 NPC 多远（毫米，界面参数；要小于服务端的服务距离）。 */
+  readonly stopShortMm?: number;
   selfAlive(): boolean;
   onChange(phase: NpcPhase): void;
   /** 单调时钟（毫秒）。 */
@@ -55,6 +59,16 @@ export interface NpcInteraction {
 
 const IDLE: NpcPhase = { kind: "idle" };
 
+/** 沿自己到 NPC 的连线，停在离 NPC stopMm 处（取整毫米）；已经在 stopMm 以内返回 null（不用走）。 */
+export function approachPoint(self: PositionMm, npc: PositionMm, stopMm: number): PositionMm | null {
+  const dx = npc.xMm - self.xMm;
+  const dy = npc.yMm - self.yMm;
+  const d = Math.hypot(dx, dy);
+  if (d <= stopMm) return null;
+  const k = (d - stopMm) / d;
+  return { xMm: Math.round(self.xMm + dx * k), yMm: Math.round(self.yMm + dy * k) };
+}
+
 export function createNpcInteraction(deps: NpcInteractionDeps): NpcInteraction {
   let phase: NpcPhase = IDLE;
   let wasAlive = deps.selfAlive();
@@ -70,7 +84,9 @@ export function createNpcInteraction(deps: NpcInteractionDeps): NpcInteraction {
   };
   const walk = (npcId: bigint): void => {
     const at = deps.positionOf(npcId);
-    if (at !== null && deps.walkTo(at)) set({ kind: "walking", npcId });
+    const self = deps.selfPosition?.() ?? null;
+    const target = at !== null && self !== null && deps.stopShortMm !== undefined ? approachPoint(self, at, deps.stopShortMm) : at;
+    if (target !== null && deps.walkTo(target)) set({ kind: "walking", npcId });
     else open(npcId, 2, true);
   };
 
