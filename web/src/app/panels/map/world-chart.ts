@@ -1,5 +1,5 @@
 // 世界地图水墨示意图的数据（总指挥 2026-12-25 方案 3）：节点位置取 world-layout.json（方位按命名圣经），
-// 连线取传送门显示表（= portals.yaml，测试核对）。服务端下发“已发现区域”之前，只有当前所在的图算已知。
+// 连线取传送门显示表（= portals.yaml，测试核对）。已知＝当前所在加服务端下发的已发现地图（f84e2ace），其余画云雾。
 import gates from "./gate-destinations.json";
 import layout from "./world-layout.json";
 
@@ -35,7 +35,8 @@ function edgesOf(): readonly WorldChartEdge[] {
   return [...seen.values()];
 }
 
-export function worldChartOf(currentMapId: string): WorldChart {
-  const nodes = Object.entries(POSITIONS).map(([mapId, p]): WorldChartNode => ({ mapId, x: p.x, y: p.y, current: mapId === currentMapId, known: mapId === currentMapId }));
+export function worldChartOf(currentMapId: string, discoveredMapIds: readonly string[] = []): WorldChart {
+  const known = new Set([currentMapId, ...discoveredMapIds]);
+  const nodes = Object.entries(POSITIONS).map(([mapId, p]): WorldChartNode => ({ mapId, x: p.x, y: p.y, current: mapId === currentMapId, known: known.has(mapId) }));
   return { nodes, edges: edgesOf() };
 }

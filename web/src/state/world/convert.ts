@@ -110,6 +110,7 @@ export function stateFromSnapshot(snap: WorldSnapshot, tick: number): WorldState
   return {
     phase: "ready",
     mapId: snap.mapId,
+    discoveredMapIds: snap.discoveredMapIds,
     mapInstanceId: snap.mapInstanceId,
     mapContentHash: snap.mapContentHash,
     snapshotReason: snap.reason,

@@ -158,6 +158,8 @@ export type WorldPhase = "empty" | "ready";
 export interface WorldState {
   readonly phase: WorldPhase;
   readonly mapId: string;
+  /** 角色已发现的地图（服务端每次快照整个下发，去重排序，总含当前图）；世界地图按它画已知与云雾。 */
+  readonly discoveredMapIds: readonly string[];
   readonly mapInstanceId: string;
   readonly mapContentHash: string;
   readonly snapshotReason: SnapshotReason;

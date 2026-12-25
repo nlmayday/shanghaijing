@@ -88,8 +88,9 @@ describe("世界地图视图（合同之前只知道当前区域）", () => {
     expect(cur.region.camps.map((c) => c.campId)).toEqual(["safe_camp", "safe_shrine"]);
   });
 
-  it("每个区域出口通往一个未知区域，只显示“未知区域”", () => {
-    expect(shown.slice(1).map((r) => r.known)).toEqual([false, false]);
+  it("没有已发现地图时只有当前区域一张卡片；未知区域画在示意图的云雾里，不再列“未知区域”卡片", () => {
+    expect(shown.map((r) => r.known)).toEqual([true]);
+    expect(world.chart?.nodes.filter((n) => !n.known).length).toBeGreaterThan(0);
   });
 
   it("没有任何传送入口（传送合同未落地：营地无费用、界碑未激活）", () => {
@@ -114,5 +115,14 @@ describe("区域出口写明通往哪里（界面改造第五步）", () => {
     const exits = regionPointsOf(withPortal).filter((p) => p.kind === "exit");
     expect(exits.find((p) => p.pointId === "gate_bs_city")?.destMapId).toBe("town01");
     expect(exits.find((p) => p.pointId === "gate_e")?.destMapId).toBeUndefined();
+  });
+});
+
+describe("世界地图卡片列出已发现的区域（后端 f84e2ace）", () => {
+  it("当前区域之外，已发现的地图也各有一张已知卡片（营地未知不列）；示意图同步标已知", () => {
+    const world = worldMapOf(bake, ["town01"]);
+    const known = shownRegions(world).filter((r) => r.known).map((r) => (r.known ? r.region.regionId : ""));
+    expect(known).toEqual([bake.mapId, "town01"]);
+    expect(world.chart?.nodes.find((n) => n.mapId === "town01")?.known).toBe(true);
   });
 });

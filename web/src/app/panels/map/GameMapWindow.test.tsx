@@ -71,3 +71,13 @@ describe("游戏页的地图窗口", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("游戏页地图窗口接已发现地图（后端 f84e2ace）", () => {
+  it("给了已发现地图：示意图把它们画成已知，右栏多出它们的卡片", () => {
+    render(<GameMapWindow bake={bake} shape={mapShapeOf(bake, false)} readSelf={() => ({ x: 5, y: 5 })} readDiscovered={() => ["town01", "w01"]} initial={{ x: 0, y: 0 }} onClose={vi.fn()} />);
+    const chart = screen.getByTestId("world-chart");
+    expect(chart.querySelector("[data-chart-node='town01']")?.getAttribute("data-known")).toBe("true");
+    expect(chart.querySelector("[data-chart-node='w03']")?.getAttribute("data-known")).toBe("false");
+    expect(document.querySelector("[data-region-id='w01'][data-known='true']")).not.toBeNull();
+  });
+});

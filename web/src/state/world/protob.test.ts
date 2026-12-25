@@ -151,3 +151,13 @@ describe("击杀者（死亡画面写“被谁击倒”，界面改造第四步�
     expect(store.get().self?.killer).toBeNull();
   });
 });
+
+describe("已发现的地图（后端 f84e2ace，WorldSnapshot 字段 12）", () => {
+  it("每次快照整个替换本地的已发现地图集合", () => {
+    const store = createWorldStore(TEST_PARAMS);
+    store.applyEnvelope(snapshotEnvelope(100, [], { discoveredMapIds: ["town01", "w01"], discoveredRegionIds: ["hub", "qingqiu"] }), 0);
+    expect(store.get().discoveredMapIds).toEqual(["town01", "w01"]);
+    store.applyEnvelope(snapshotEnvelope(200, [], { discoveredMapIds: ["w02"] }), 10);
+    expect(store.get().discoveredMapIds).toEqual(["w02"]);
+  });
+});

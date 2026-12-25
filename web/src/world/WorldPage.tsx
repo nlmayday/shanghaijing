@@ -190,6 +190,8 @@ export default function WorldPage(): ReactElement {
   const escapeRef = useRef<() => void>(() => undefined);
   const cameraAttrs = useCameraAttrs();
   const readSelf = useCallback(() => sessionRef.current?.position() ?? { x: 0, y: 0 }, []);
+  // 已发现的地图（服务端每次快照下发，f84e2ace）：世界地图打开时取。
+  const readDiscovered = useCallback((): readonly string[] => feedRef.current?.store.get().discoveredMapIds ?? [], []);
   useEffect(() => {
     // 世界页的事件并入账号会话建立的上报通道；直接打开世界页而没有账号会话时只留在本地缓冲。
     let off = (): void => undefined;
@@ -504,7 +506,7 @@ export default function WorldPage(): ReactElement {
           />
         </Suspense>
       ) : null}
-      {hud ? <GameWindows state={windows} bake={hud.bake} shape={hud.map} readSelf={readSelf} device={settings.device} accountLocal={settings.accountLocal} assets={assets} npc={npcFlow.windows} telemetry={telemetry} /> : null}
+      {hud ? <GameWindows state={windows} bake={hud.bake} shape={hud.map} readSelf={readSelf} readDiscovered={readDiscovered} device={settings.device} accountLocal={settings.accountLocal} assets={assets} npc={npcFlow.windows} telemetry={telemetry} /> : null}
       {hud && npcFlow.panelShown ? (
         <div data-viewport="hud-pc">
           <Suspense fallback={null}>

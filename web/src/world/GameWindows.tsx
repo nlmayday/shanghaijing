@@ -74,6 +74,8 @@ export interface GameWindowsProps {
   readonly bake: BakedMap;
   readonly shape: HudMapShape;
   readonly readSelf: () => { readonly x: number; readonly y: number; readonly facingMdeg?: number };
+  /** 已发现的地图（世界地图画已知与云雾）；不给按只知道当前图。 */
+  readonly readDiscovered?: () => readonly string[];
   readonly device: DeviceSettingsStore;
   readonly accountLocal: DeviceSettingsStore;
   /** 资产会话（真实连接才有；模拟源没有，资产窗口不挂载）。 */
@@ -86,13 +88,13 @@ export interface GameWindowsProps {
 
 const at = (id: WindowId): { x: number; y: number } => windowOrigin(id, { width: window.innerWidth, height: window.innerHeight });
 
-export function GameWindows({ state, bake, shape, readSelf, device, accountLocal, assets, npc, telemetry }: GameWindowsProps): ReactElement | null {
+export function GameWindows({ state, bake, shape, readSelf, readDiscovered, device, accountLocal, assets, npc, telemetry }: GameWindowsProps): ReactElement | null {
   if (state.open.size === 0) return null;
   return (
     <div data-viewport="hud-pc" data-testid="game-windows">
       {/* 不包 WindowStack：它在共享 ui 模块里，世界分包直接引用会把窗口模块拉进首屏；窗口按全局计数置顶。 */}
       <Suspense fallback={null}>
-        {state.open.has("map") ? <GameMapWindow bake={bake} shape={shape} readSelf={readSelf} initial={at("map")} onClose={() => state.close("map")} /> : null}
+        {state.open.has("map") ? <GameMapWindow bake={bake} shape={shape} readSelf={readSelf} {...(readDiscovered === undefined ? {} : { readDiscovered })} initial={at("map")} onClose={() => state.close("map")} /> : null}
         {state.open.has("settings") ? <GameSettingsWindow device={device} accountLocal={accountLocal} initial={at("settings")} onClose={() => state.close("settings")} /> : null}
         {assets !== null ? <AssetWindows state={state} assets={assets} npc={npc} at={at} telemetry={telemetry} /> : null}
       </Suspense>

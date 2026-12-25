@@ -13,6 +13,8 @@ export interface GameMapWindowProps {
   readonly shape: HudMapShape;
   /** 自己此刻的位置（米）与朝向（毫度）；窗口开着时按 HUD 的刷新间隔取。 */
   readonly readSelf: () => { readonly x: number; readonly y: number; readonly facingMdeg?: number };
+  /** 已发现的地图（服务端下发）；窗口打开时与换图（烘焙变了）时取。不给按只知道当前图。 */
+  readonly readDiscovered?: () => readonly string[];
   readonly initial: WindowProps["initial"];
   readonly onClose: () => void;
 }
@@ -32,9 +34,9 @@ function useSelf(read: GameMapWindowProps["readSelf"]): ReturnType<GameMapWindow
   return self;
 }
 
-export default function GameMapWindow({ bake, shape, readSelf, initial, onClose }: GameMapWindowProps): ReactElement {
+export default function GameMapWindow({ bake, shape, readSelf, readDiscovered, initial, onClose }: GameMapWindowProps): ReactElement {
   const self = useSelf(readSelf);
-  const world = useMemo(() => worldMapOf(bake), [bake]);
+  const world = useMemo(() => worldMapOf(bake, readDiscovered?.() ?? []), [bake, readDiscovered]);
   const region = useMemo(() => regionMapOf(bake, shape, self), [bake, shape, self]);
   return <MapWindow phase="ready" world={world} region={region} teleportBlock={null} teleport={IDLE} initial={initial} onClose={onClose} onTeleport={noop} onDecision={noop} />;
 }

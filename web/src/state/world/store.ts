@@ -39,6 +39,7 @@ interface PendingUpdate {
 const EMPTY_STATE: WorldState = Object.freeze({
   phase: "empty",
   mapId: "",
+  discoveredMapIds: [],
   mapInstanceId: "",
   mapContentHash: "",
   snapshotReason: 0,

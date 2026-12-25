@@ -71,13 +71,18 @@ export function regionMapOf(bake: BakedMap, shape: HudMapShape, self: { readonly
   };
 }
 
-export function worldMapOf(bake: BakedMap): WorldMapView {
+/** 区域风险：主城是安全区（02_requirements/09 §2.1），其余 P2 地图都是普通野外。地图视图带风险之前先这样分。 */
+const riskOf = (mapId: string): RegionView["risk"] => (mapId === HUB_MAP_ID ? "safe" : CURRENT_RISK);
+const HUB_MAP_ID = "town01";
+
+export function worldMapOf(bake: BakedMap, discoveredMapIds: readonly string[] = []): WorldMapView {
   const camps = bake.safeZones.map((z): CampView => ({ campId: z.id, nameKey: campLabel(bake, z), discovered: true, waystoneActive: false, costLingshi: null, current: false }));
-  const current: RegionView = { regionId: bake.mapId, discovered: true, nameKey: regionNameKey(bake.mapId), risk: CURRENT_RISK, closed: false, load: null, current: true, camps };
-  const beyond = bake.markers
-    .filter((k) => k.type === GATE)
-    .map((k): RegionView => ({ regionId: `beyond:${k.id}`, discovered: false, nameKey: "", risk: CURRENT_RISK, closed: false, load: null, current: false, camps: [] }));
-  return { regions: [current, ...beyond], chart: worldChartOf(bake.mapId) };
+  const current: RegionView = { regionId: bake.mapId, discovered: true, nameKey: regionNameKey(bake.mapId), risk: riskOf(bake.mapId), closed: false, load: null, current: true, camps };
+  // 已发现的其他地图（服务端下发，f84e2ace）：名字与风险已知，营地要地图视图合同才有，先不列。
+  const others = discoveredMapIds
+    .filter((id) => id !== bake.mapId)
+    .map((id): RegionView => ({ regionId: id, discovered: true, nameKey: regionNameKey(id), risk: riskOf(id), closed: false, load: null, current: false, camps: [] }));
+  return { regions: [current, ...others], chart: worldChartOf(bake.mapId, discoveredMapIds) };
 }
 
 /** HUD 小地图的地点标记：与区域地图同一份白名单；复活点与营地重合，小地图上不另画（与样张一致）。 */

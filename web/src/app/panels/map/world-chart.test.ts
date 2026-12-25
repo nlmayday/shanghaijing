@@ -33,3 +33,11 @@ describe("世界示意图", () => {
     expect(chart.nodes.filter((n) => n.mapId !== "w02").every((n) => !n.current && !n.known)).toBe(true);
   });
 });
+
+describe("世界示意图按已发现地图标已知（后端 f84e2ace）", () => {
+  it("已发现的图写名字，没发现的仍是云雾；当前所在总算已知", () => {
+    const chart = worldChartOf("w02", ["town01", "w01"]);
+    const known = Object.fromEntries(chart.nodes.map((n) => [n.mapId, n.known]));
+    expect(known).toEqual({ town01: true, w01: true, w02: true, w03: false });
+  });
+});
