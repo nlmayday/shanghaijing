@@ -5,7 +5,7 @@
 // 沿每个要素的外轮廓铺一圈过渡条带（P1-E06 过渡母块，两头渐隐），把硬边盖成自然过渡。
 import { Container, Graphics, Matrix, MeshSimple, TilingSprite, type Texture } from "pixi.js";
 import type { BakedGround } from "../predict/bake-types";
-import { ATLAS, atlasTileRect, cellPxOf, jitterRing, projectionMatrix, tileMetersOf, type AtlasSpec, type Pt, type Tile } from "./atlas-layout";
+import { ATLAS, atlasTileRect, cellPxOf, jitterRing, projectionMatrix, tileMetersOf, tintOf, type AtlasSpec, type Pt, type Tile } from "./atlas-layout";
 import type { GroundChunkRect, GroundSource } from "./ground";
 import { pathOutline } from "./ground-outline";
 import { insetRing, materialOutside, nearOrInside, stripMeshes, stripQuads, type StripQuad } from "./ground-strip";
@@ -124,17 +124,35 @@ export function createAtlasGroundSource(textures: MaterialTextures, ground: Bake
   };
 }
 
-function sliceCanvas(image: CanvasImageSource, tile: Tile, cellPx: number): HTMLCanvasElement {
+/** 乘色（multiply）后把原图的透明度盖回去：只改颜色，不改形状。 */
+function multiply(ctx: CanvasRenderingContext2D, w: number, h: number, tint: string | undefined): void {
+  if (tint === undefined) return;
+  const shape = document.createElement("canvas");
+  shape.width = w;
+  shape.height = h;
+  shape.getContext("2d")?.drawImage(ctx.canvas, 0, 0);
+  ctx.globalCompositeOperation = "multiply";
+  ctx.fillStyle = tint;
+  ctx.fillRect(0, 0, w, h);
+  ctx.globalCompositeOperation = "destination-in";
+  ctx.drawImage(shape, 0, 0);
+  ctx.globalCompositeOperation = "source-over";
+}
+
+function sliceCanvas(image: CanvasImageSource, tile: Tile, cellPx: number, tint?: string): HTMLCanvasElement {
   const r = atlasTileRect(tile, cellPx);
   const canvas = document.createElement("canvas");
   canvas.width = r.w;
   canvas.height = r.h;
-  canvas.getContext("2d")?.drawImage(image, r.x, r.y, r.w, r.h, 0, 0, r.w, r.h);
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return canvas;
+  ctx.drawImage(image, r.x, r.y, r.w, r.h, 0, 0, r.w, r.h);
+  multiply(ctx, r.w, r.h, tint);
   return canvas;
 }
 
 /** 过渡母块的中间一段，两头渐隐到透明（与世界对齐的基础块融合）。 */
-function edgeCanvas(image: CanvasImageSource, tile: Tile, cellPx: number): HTMLCanvasElement {
+function edgeCanvas(image: CanvasImageSource, tile: Tile, cellPx: number, tint?: string): HTMLCanvasElement {
   const r = atlasTileRect(tile, cellPx);
   const c = edgeCrop(cellPx);
   const canvas = document.createElement("canvas");
@@ -143,6 +161,7 @@ function edgeCanvas(image: CanvasImageSource, tile: Tile, cellPx: number): HTMLC
   const ctx = canvas.getContext("2d");
   if (!ctx) return canvas;
   ctx.drawImage(image, r.x, r.y + c.y, r.w, c.h, 0, 0, r.w, c.h);
+  multiply(ctx, r.w, c.h, tint);
   // 逐行擦掉一部分不透明度：第 k 行（离边 k 像素）留下 k / fadePx。只动透明度，不用颜色。
   ctx.globalCompositeOperation = "destination-out";
   for (let k = 0; k < c.fadePx; k += 1) {
@@ -164,10 +183,11 @@ function imageWidth(image: CanvasImageSource): number {
 export function sliceAtlas(image: CanvasImageSource, toTexture: (canvas: HTMLCanvasElement) => Texture, atlas: AtlasSpec = DEFAULT_ATLAS): MaterialTextures {
   const out: Record<string, Texture> = {};
   const cellPx = cellPxOf(imageWidth(image));
-  for (const [material, tile] of Object.entries(atlas.materials)) out[material] = toTexture(sliceCanvas(image, tile, cellPx));
+  for (const [material, tile] of Object.entries(atlas.materials)) out[material] = toTexture(sliceCanvas(image, tile, cellPx, tintOf(atlas, material)));
   for (const [pair, tile] of Object.entries(atlas.transitions)) {
     const [a = "", b = ""] = pair.split(">");
-    const t = toTexture(edgeCanvas(image, tile, cellPx));
+    // 过渡条带按外侧材质（a）的乘色：条带画在 a 一侧、渐隐进 b。
+    const t = toTexture(edgeCanvas(image, tile, cellPx, tintOf(atlas, a)));
     t.source.addressMode = "repeat";
     out[transitionKey(a, b)] = t;
   }

@@ -15,6 +15,10 @@ export interface AtlasSpec {
   readonly transitions: Readonly<Record<string, Tile>>;
   /** 按材质覆盖一格贴图的世界米数（砖块大小）；不给的材质用 ATLAS.tileMeters。 */
   readonly tileMeters?: Readonly<Record<string, number>>;
+  /** 整张图集切片时的乘色（"#rrggbb"，multiply）：正式图到之前借别的图集调色顶上（w03 借 w02）。不给不染。 */
+  readonly tint?: string;
+  /** 按材质覆盖 tint。 */
+  readonly tints?: Readonly<Record<string, string>>;
   /** 材质边缘抖动振幅（米）；不给用 ATLAS.jitterAmpM。城里街道是直线，给 0。 */
   readonly jitterAmpM?: number;
   /** 阻挡画法（blocker-style.ts）；不给按野外岩台。 */
@@ -33,6 +37,11 @@ const BY_MAP = config.ground.atlasByMap as unknown as Readonly<Record<string, At
 /** 地图用哪张图集（render-config ground.atlasByMap）；没配的用默认图集 ATLAS。 */
 export function atlasFor(mapId: string): AtlasSpec {
   return BY_MAP[mapId] ?? (ATLAS as unknown as AtlasSpec);
+}
+
+/** 某材质切片时的乘色：材质有单独色用单独色，否则用整张图集的色；都没配为 undefined（不染）。 */
+export function tintOf(spec: AtlasSpec, material: string): string | undefined {
+  return spec.tints?.[material] ?? spec.tint;
 }
 
 /** 一格贴图覆盖的世界米数：图集按材质给了就用，否则 ATLAS.tileMeters。 */

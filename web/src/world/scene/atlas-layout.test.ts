@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { worldToScreen } from "../projection";
-import { ATLAS, atlasTileRect, jitterRing, projectionMatrix, tileOf, cellPxOf } from "./atlas-layout";
+import { ATLAS, atlasFor, atlasTileRect, jitterRing, projectionMatrix, tileOf, cellPxOf, tintOf } from "./atlas-layout";
 
 describe("地表图集切片（ENV_QINGQIU_OUTER_ATLAS_V001，5×3 格，每格 512）", () => {
   it("岩石在第 2 行第 0 格（E 线 2026-12-15 交付）", () => {
@@ -76,5 +76,25 @@ describe("每格像素按图集实际尺寸算", () => {
     const r = atlasTileRect([4, 1], cell);
     expect(r.x + r.w).toBeLessThanOrEqual(1024);
     expect(atlasTileRect([1, 0])).toEqual({ x: 512, y: 0, w: 512, h: 512 });
+  });
+});
+
+// W03 赤炎山（后端 c4a1c1bc，2026-12-25）：正式图集 ENV_W03_VOLCANO_ATLAS_V001 未画前借黑水泽图集格、整体乘色顶上。
+describe("赤炎山地表占位图集", () => {
+  const w03 = atlasFor("w03");
+
+  it("七种火山材质与九种过渡都有格子（地图里的材质名不回退成默认格）", () => {
+    expect(Object.keys(w03.materials).sort()).toEqual(["ash", "basalt", "cinder", "crust", "magma", "rift", "slab"]);
+    expect(Object.keys(w03.transitions).sort()).toEqual(
+      ["ash>basalt", "ash>cinder", "ash>crust", "basalt>crust", "cinder>basalt", "cinder>crust", "cinder>slab", "crust>magma", "crust>rift"].sort(),
+    );
+  });
+
+  it("乘色：材质有单独色用单独色，否则用整张图集的色；没配乘色的图集不染", () => {
+    expect(w03.tint).toMatch(/^#[0-9a-f]{6}$/u);
+    expect(tintOf(w03, "magma")).toBe(w03.tints?.["magma"]);
+    expect(tintOf(w03, "magma")).not.toBe(w03.tint);
+    expect(tintOf(w03, "rift")).toBe(w03.tint);
+    expect(tintOf(atlasFor("w02"), "mud")).toBeUndefined();
   });
 });

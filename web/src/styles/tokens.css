@@ -363,6 +363,14 @@
   --world-mat-bank: #3e352b;
   --world-mat-bog: #303526;
   --world-mat-deep: #17262d;
+  /* w03 赤炎山（后端 c4a1c1bc）小地图材质色：灰烬、焦渣、玄武、熔壳、熔岩、裂隙、石板。 */
+  --world-mat-ash: #5e5954;
+  --world-mat-cinder: #4a3530;
+  --world-mat-basalt: #2c2a30;
+  --world-mat-crust: #6e4a34;
+  --world-mat-magma: #c4561e;
+  --world-mat-rift: #3a1f1a;
+  --world-mat-slab: #6a6660;
   --world-grid: #33433a;
   --world-blocker: #5a4e44;
   /* 阻挡石台（P2 画面验收）：顶面石材贴图的染色、朝镜头侧面的受光与背光色、脚下接触阴影。 */

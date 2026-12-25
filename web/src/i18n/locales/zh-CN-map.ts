@@ -81,6 +81,13 @@ export const zhCNMap = {
   "loc.ui.map.sample.error": "地图读取失败，请重试。",
   "loc.ui.map.sample.disabled": "正在切换地图，稍后再打开。",
   "loc.ui.map.sample.failed": "目的地正在关闭",
+  // 区域传送路线名＝目的地地图名（data/config/npc/transport.yaml）。
+  "loc.npc.route.qh_city": "山海城",
+  "loc.npc.route.qh_bs": "黑水泽",
+  "loc.npc.route.bs_city": "山海城",
+  "loc.npc.route.bs_qh": "青丘外围",
+  "loc.npc.route.city_qh": "青丘外围",
+  "loc.npc.route.city_bs": "黑水泽",
 } as const;
 
 export type ZhCNMap = typeof zhCNMap;

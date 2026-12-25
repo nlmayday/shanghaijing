@@ -593,6 +593,69 @@
 }
 
 /* 阻挡：岩色实心，与地表区分。 */
+.hud-map__ground[data-material="ash"],
+.hud-map__area[data-material="ash"] {
+  fill: var(--world-mat-ash);
+}
+
+.hud-map__path[data-material="ash"] {
+  stroke: var(--world-mat-ash);
+}
+
+.hud-map__ground[data-material="cinder"],
+.hud-map__area[data-material="cinder"] {
+  fill: var(--world-mat-cinder);
+}
+
+.hud-map__path[data-material="cinder"] {
+  stroke: var(--world-mat-cinder);
+}
+
+.hud-map__ground[data-material="basalt"],
+.hud-map__area[data-material="basalt"] {
+  fill: var(--world-mat-basalt);
+}
+
+.hud-map__path[data-material="basalt"] {
+  stroke: var(--world-mat-basalt);
+}
+
+.hud-map__ground[data-material="crust"],
+.hud-map__area[data-material="crust"] {
+  fill: var(--world-mat-crust);
+}
+
+.hud-map__path[data-material="crust"] {
+  stroke: var(--world-mat-crust);
+}
+
+.hud-map__ground[data-material="magma"],
+.hud-map__area[data-material="magma"] {
+  fill: var(--world-mat-magma);
+}
+
+.hud-map__path[data-material="magma"] {
+  stroke: var(--world-mat-magma);
+}
+
+.hud-map__ground[data-material="rift"],
+.hud-map__area[data-material="rift"] {
+  fill: var(--world-mat-rift);
+}
+
+.hud-map__path[data-material="rift"] {
+  stroke: var(--world-mat-rift);
+}
+
+.hud-map__ground[data-material="slab"],
+.hud-map__area[data-material="slab"] {
+  fill: var(--world-mat-slab);
+}
+
+.hud-map__path[data-material="slab"] {
+  stroke: var(--world-mat-slab);
+}
+
 .hud-map__blocker {
   fill: var(--world-blocker);
   stroke: var(--c-ink);
