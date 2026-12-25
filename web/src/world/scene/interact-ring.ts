@@ -91,17 +91,33 @@ function makeNode(parent: Container, color: number): RingNode {
   return { root, glow, ring, pillar, sparks };
 }
 
-/** 光柱：从地面到柱顶分段叠画，越高越淡（柱顶留 pillarTopFade）；外面一层宽而淡的光晕，中间一条更窄更亮的芯。加色混合，看起来是光而不是色块。 */
+/** 光柱横向亮度：u 为离中线的距离占半宽的比例（0 正中、1 边缘），正中 1，边缘淡到 0（平滑曲线，没有硬边）。 */
+export function pillarProfile(u: number): number {
+  const a = Math.min(1, Math.abs(u));
+  return (1 - a * a) ** 2;
+}
+
+/** 第 band 段（0 为最底）的半宽相对柱底：越往上越窄，柱顶为 pillarTopWidth。 */
+export function pillarHalfWidth(band: number, bands: number): number {
+  const t = bands <= 1 ? 0 : band / (bands - 1);
+  return 1 - (1 - config.pillarTopWidth) * t;
+}
+
+/** 光柱：纵向分段（越高越淡、越窄），每段横向分条按 pillarProfile 取透明度，中间亮、两边透明。加色混合，看起来是光而不是色块。 */
 function paintPillar(g: Graphics, color: number): Graphics {
-  const half = worldCircleRadiiPx(config.pillarWidthM / 2).rx;
+  const base = worldCircleRadiiPx(config.pillarWidthM / 2).rx;
   const n = config.pillarBands;
+  const strips = config.pillarStrips;
   for (let i = 0; i < n; i += 1) {
     const top = worldToScreen({ x: 0, y: 0, z: (config.pillarHeightM * (i + 1)) / n }).sy;
     const bottom = worldToScreen({ x: 0, y: 0, z: (config.pillarHeightM * i) / n }).sy;
     const fade = 1 - ((1 - config.pillarTopFade) * i) / n;
-    g.rect(-half * 2, top, half * 4, bottom - top).fill({ color, alpha: 0.12 * fade });
-    g.rect(-half, top, half * 2, bottom - top).fill({ color, alpha: 0.4 * fade });
-    g.rect(-half / 3, top, (half * 2) / 3, bottom - top).fill({ color, alpha: 0.85 * fade });
+    const half = base * pillarHalfWidth(i, n);
+    const w = (half * 2) / strips;
+    for (let k = 0; k < strips; k += 1) {
+      const center = -half + w * (k + 0.5);
+      g.rect(center - w / 2, top, w, bottom - top).fill({ color, alpha: config.pillarCoreAlpha * fade * pillarProfile(center / half) });
+    }
   }
   g.blendMode = "add";
   return g;

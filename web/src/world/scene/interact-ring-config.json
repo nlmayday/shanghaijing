@@ -1,5 +1,5 @@
 {
-  "note": "任务交互点光圈（总指挥 2026-12-26，第二版同日）：表现参数，不影响玩法。光圈半径取 F 键范围（interact-model 的 INTERACT_NEAR_M，不在这里配）；地上淡金色呼吸光圈，中心一人高的淡金色光柱，光粒沿光柱往上飘；进入 F 键范围外圈加光晕、光柱更亮；关动效时光圈与光柱都在，只是不动、没有光粒。pillar* 为光柱：高度、宽度（米）、分段数、平时与关动效时的透明度、范围内加亮；glow* 为范围内外圈光晕的线宽（像素）与透明度；pillarTopFade 柱顶相对柱底的亮度（不淡到 0，免得光柱看起来只有半截）",
+  "note": "任务交互点光圈（总指挥 2026-12-26，第二版同日）：表现参数，不影响玩法。光圈半径取 F 键范围（interact-model 的 INTERACT_NEAR_M，不在这里配）；地上淡金色呼吸光圈，中心一人高的淡金色光柱，光粒沿光柱往上飘；进入 F 键范围外圈加光晕、光柱更亮；关动效时光圈与光柱都在，只是不动、没有光粒。pillar* 为光柱：高度、宽度（米）、分段数、平时与关动效时的透明度、范围内加亮；glow* 为范围内外圈光晕的线宽（像素）与透明度；pillarTopFade 柱顶相对柱底的亮度（不淡到 0，免得光柱看起来只有半截）；pillarStrips 光柱横向分条数（按中间亮、两边淡到透明的曲线取透明度，免得两侧硬边）；pillarTopWidth 柱顶宽度相对柱底；pillarCoreAlpha 正中一条的透明度",
   "lineWidthPx": 3,
   "breathePeriodMs": 1800,
   "alphaMin": 0.7,
@@ -14,12 +14,15 @@
   "particleRiseM": 2.0,
   "particleRadiusPx": 3,
   "pillarHeightM": 2.0,
-  "pillarWidthM": 0.7,
-  "pillarBands": 12,
+  "pillarWidthM": 1.0,
+  "pillarBands": 24,
   "pillarAlpha": 0.6,
   "pillarStaticAlpha": 0.65,
   "pillarNearBoost": 0.35,
   "glowWidthPx": 10,
   "glowAlpha": 0.5,
-  "pillarTopFade": 0.25
+  "pillarTopFade": 0.25,
+  "pillarStrips": 11,
+  "pillarTopWidth": 0.45,
+  "pillarCoreAlpha": 0.9
 }

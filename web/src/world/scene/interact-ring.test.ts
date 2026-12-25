@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import config from "./interact-ring-config.json";
 import { INTERACT_NEAR_M } from "../interact/interact-model";
-import { pillarLook, RING_RADIUS_M, ringLook, ringParticles } from "./interact-ring";
+import { pillarHalfWidth, pillarLook, pillarProfile, RING_RADIUS_M, ringLook, ringParticles } from "./interact-ring";
 
 describe("ringLook", () => {
   it("呼吸：一个周期里透明度与大小在配置的上下限之间变化", () => {
@@ -90,5 +90,20 @@ describe("第二版：远处一眼能看到", () => {
   it("光粒沿光柱上升：水平偏移不出光柱，最高到光柱顶", () => {
     expect(config.particleRiseM).toBe(config.pillarHeightM);
     for (const p of ringParticles(800, true)) expect(Math.abs(p.dxM)).toBeLessThanOrEqual(config.pillarWidthM / 2);
+  });
+});
+
+// 总指挥 2026-12-26：光柱两侧不要硬边。横向中间亮、两边淡到透明；越往上越窄。
+describe("pillarProfile / pillarHalfWidth", () => {
+  it("横向：正中为 1，边缘为 0，越往外越淡", () => {
+    expect(pillarProfile(0)).toBe(1);
+    expect(pillarProfile(1)).toBe(0);
+    expect(pillarProfile(0.3)).toBeGreaterThan(pillarProfile(0.6));
+    expect(pillarProfile(0.6)).toBeGreaterThan(pillarProfile(0.9));
+  });
+
+  it("纵向：柱顶比柱底窄", () => {
+    expect(pillarHalfWidth(1, 10)).toBeLessThan(pillarHalfWidth(0, 10));
+    expect(pillarHalfWidth(1, 10)).toBeGreaterThan(0);
   });
 });
