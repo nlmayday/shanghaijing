@@ -1,5 +1,5 @@
 // 每张地图的显示名都在主文案表里（data/config/world/maps.yaml 的 display_name_key），否则小地图标题等处显示“未知地图”。
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { hasCopy } from ".";
@@ -11,5 +11,20 @@ describe("地图名文案", () => {
   it("maps.yaml 列出的每张地图都有显示名", () => {
     expect(keys.length).toBeGreaterThanOrEqual(3);
     expect(keys.filter((k) => !hasCopy(k))).toEqual([]);
+  });
+
+  it("每张地图源里的 name_key（复活点等）都有文案，不漏出键名（界面盘点 2026-12-25：世界地图卡片显示 loc.world.respawn.respawn_bs）", () => {
+    const dir = fileURLToPath(new URL("../../../data/maps/", import.meta.url));
+    const found = readdirSync(dir, { withFileTypes: true })
+      .filter((d) => d.isDirectory())
+      .flatMap((d) => {
+        try {
+          return [...readFileSync(`${dir}${d.name}/map.yaml`, "utf8").matchAll(/name_key:\s*(loc\.[\w.]+)/gu)].map((m) => m[1] ?? "");
+        } catch {
+          return [];
+        }
+      });
+    expect(found.length).toBeGreaterThanOrEqual(3);
+    expect(found.filter((k) => !hasCopy(k))).toEqual([]);
   });
 });

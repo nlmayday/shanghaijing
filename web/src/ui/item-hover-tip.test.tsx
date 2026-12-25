@@ -37,6 +37,13 @@ describe("显示格式（只换单位，不算数值）", () => {
     expect(effectText({ resourceText: "生命", amountFlat: 120, tickMs: 1000, durationMs: 5000 })).toBe(ti("loc.ui.item_tip.effect_text_flat", { tick: "1", resource: "生命", amount: 120, duration: "5" }));
   });
 
+  it("数字和单位之间是不换行空格：提示框窄时“秒”不会单独折到下一行（界面盘点 2026-12-25）", () => {
+    const text = effectText({ resourceText: "生命", amountBpsPerTick: 300, tickMs: 1000, durationMs: 5000 }) ?? "";
+    expect(text).toContain("5\u00a0秒");
+    expect(text).not.toMatch(/\d 秒/u);
+    expect(ti("loc.ui.item_tip.seconds", { s: "30" })).toBe("30\u00a0秒");
+  });
+
   it("毫秒显示成秒：÷1000，去掉末尾的 0", () => {
     expect(msSecondsText(1500)).toBe(ti("loc.ui.item_tip.seconds", { s: "1.5" }));
     expect(msSecondsText(30_000)).toBe(ti("loc.ui.item_tip.seconds", { s: "30" }));

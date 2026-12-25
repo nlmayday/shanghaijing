@@ -73,6 +73,8 @@
 .ui-item-tip__val {
   margin: 0;
   text-align: right;
+  /* 长数值折行时不让最后一行只剩一个字（界面盘点 2026-12-25）。 */
+  text-wrap: pretty;
 }
 
 .ui-item-tip__affixes {
