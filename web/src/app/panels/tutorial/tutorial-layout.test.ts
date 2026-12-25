@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { HUD_LAYOUT, placeRects, type HudRect } from "../hud/hud-layout";
-import { HINT_RECT, MOVE_RECT } from "./tutorial-layout";
+import { HUD_ELEMENTS } from "../hud/hud-elements";
+import { HINT_RECT, MOVE_RECT, highlightRect } from "./tutorial-layout";
 
 // 总指挥 2026-12-02 裁决：提示条在屏幕上方中央、目标框下方，整体在顶部 20% 以内（DEC-2026-167 后底部放不下）。
 const VIEW = { w: 1280, h: 720 } as const;
@@ -34,5 +35,12 @@ describe("教学提示条的位置（总指挥 2026-12-02 裁决：屏幕上方�
 
   it("不压移动提示卡", () => {
     expect(overlaps(HINT_RECT, MOVE_RECT)).toBe(false);
+  });
+});
+
+// 实测 2026-12-25：强制教学第 3 步高亮 loot，布局里没有叫 loot 的框，抛错把整个世界页弄崩了。
+describe("高亮框：服务端可能下发的每个 HUD 元素都有框", () => {
+  it.each(HUD_ELEMENTS.map((e) => [e]))("%s", (element) => {
+    expect(() => highlightRect(element)).not.toThrow();
   });
 });
