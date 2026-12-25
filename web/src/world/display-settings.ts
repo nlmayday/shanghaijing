@@ -1,4 +1,5 @@
-// 设置里的设备项交给世界层（P2-C11 世界接线）：画质、伤害数字、队友特效不透明度、帧率上限、镜头远近。
+// 设置里的设备项交给世界层（P2-C11 世界接线）：画质、伤害数字、队友特效不透明度、帧率上限、镜头远近；
+// 可访问性（UI-SET-003）的镜头抖动开关与闪光强度。
 // 设置值变化时由本地存储的订阅推过来，只推变了的项；世界循环不在每帧读本地存储。
 // 危险预警与敌我关系标识不在这里（displayOf 固定 always），任何设置都不影响它们。
 import { EntityKind } from "../gen/shj/v1/common_types_pb";
@@ -17,6 +18,9 @@ export interface WorldDisplay {
   readonly maxFps: number;
   readonly cameraPreset: string;
   readonly clarity: RenderClarity;
+  readonly cameraShake: boolean;
+  /** 闪光强度，0–1；0 时不画闪光。 */
+  readonly flashScale: number;
 }
 
 const CLARITIES: readonly RenderClarity[] = ["auto", "high", "standard"];
@@ -31,6 +35,8 @@ export function worldDisplayOf(values: SettingValues): WorldDisplay {
     maxFps: Number(valueOf(settingDef("frame_cap"), values["frame_cap"])),
     cameraPreset: String(valueOf(settingDef("camera_preset"), values["camera_preset"])),
     clarity: clarityOf(valueOf(settingDef("clarity"), values["clarity"])),
+    cameraShake: valueOf(settingDef("camera_shake"), values["camera_shake"]) === true,
+    flashScale: Number(valueOf(settingDef("flash"), values["flash"])) / PERCENT,
   };
 }
 
@@ -41,6 +47,8 @@ export interface WorldDisplayTarget {
   setMaxFps(fps: number): void;
   setCameraPreset(preset: string): void;
   setClarity(clarity: RenderClarity): void;
+  setCameraShake(on: boolean): void;
+  setFlashScale(scale: number): void;
 }
 
 export interface DisplaySource {
@@ -56,6 +64,8 @@ function push(target: WorldDisplayTarget, prev: WorldDisplay | null, next: World
   if (prev?.maxFps !== next.maxFps) target.setMaxFps(next.maxFps);
   if (prev?.cameraPreset !== next.cameraPreset) target.setCameraPreset(next.cameraPreset);
   if (prev?.clarity !== next.clarity) target.setClarity(next.clarity);
+  if (prev?.cameraShake !== next.cameraShake) target.setCameraShake(next.cameraShake);
+  if (prev?.flashScale !== next.flashScale) target.setFlashScale(next.flashScale);
 }
 
 /** 绑定时把当前值推一遍，之后每次设置变化只推变了的项；返回解绑函数。 */

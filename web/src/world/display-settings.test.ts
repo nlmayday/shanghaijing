@@ -21,6 +21,8 @@ const target = (): WorldDisplayTarget & { readonly calls: string[] } => {
     setMaxFps: vi.fn((fps) => void calls.push(`fps:${fps}`)),
     setCameraPreset: vi.fn((p) => void calls.push(`camera:${p}`)),
     setClarity: vi.fn((c) => void calls.push(`clarity:${c}`)),
+    setCameraShake: vi.fn((on) => void calls.push(`shake:${on}`)),
+    setFlashScale: vi.fn((s) => void calls.push(`flash:${s}`)),
   };
 };
 
@@ -34,6 +36,8 @@ describe("设置值换成世界层的显示参数", () => {
       maxFps: Number(d["frame_cap"]),
       cameraPreset: d["camera_preset"],
       clarity: "auto",
+      cameraShake: true,
+      flashScale: 1,
     });
   });
 
@@ -51,6 +55,12 @@ describe("设置值换成世界层的显示参数", () => {
     expect(d.cameraPreset).toBe("far");
   });
 
+  it("可访问性（UI-SET-003）：镜头抖动开关、闪光强度换成 0–1", () => {
+    const d = worldDisplayOf({ ...defaultValues(), camera_shake: false, flash: 30 });
+    expect(d.cameraShake).toBe(false);
+    expect(d.flashScale).toBe(0.3);
+  });
+
   it("非法值退回默认", () => {
     const d = worldDisplayOf({ frame_cap: "999", ally_fx_opacity: 7, camera_preset: "zzz" });
     const def = worldDisplayOf(defaultValues());
@@ -65,7 +75,7 @@ describe("订阅设置，推给世界层", () => {
     const store = createDeviceSettingsStore(memoryStorage());
     const t = target();
     bindWorldDisplay(store, t);
-    expect(t.calls).toEqual(["quality:high", "damage:true", "ally:0.6", "fps:60", "camera:standard", "clarity:auto"]);
+    expect(t.calls).toEqual(["quality:high", "damage:true", "ally:0.6", "fps:60", "camera:standard", "clarity:auto", "shake:true", "flash:1"]);
   });
 
   it("改一项只推这一项，立即生效", () => {

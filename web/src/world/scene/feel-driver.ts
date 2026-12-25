@@ -14,6 +14,8 @@ export interface FeelDriver {
   present(nowMs: number): number;
   /** 此刻的震屏偏移（窗口像素）。 */
   shake(nowMs: number): { dx: number; dy: number };
+  /** 镜头抖动开关（设置 camera_shake，UI-SET-003）；关掉时不震屏，顿帧与受击反馈照常。 */
+  setShakeEnabled(on: boolean): void;
 }
 
 const STILL = { dx: 0, dy: 0 };
@@ -22,6 +24,7 @@ export function createFeelDriver(store: SelfSource, entities: Pick<WorldEntities
   const clock = createHitstopClock();
   let lastPresent = 0;
   let shaking: { readonly bornMs: number; readonly spec: ShakeSpec } | null = null;
+  let shakeOn = true;
   return {
     apply(out, nowMs) {
       for (const fact of out.casts) entities.cast(fact, lastPresent);
@@ -31,12 +34,16 @@ export function createFeelDriver(store: SelfSource, entities: Pick<WorldEntities
         const feel = hitFeel(h.strength, h.critical, mine);
         entities.hit(h.targetId, h.strength, lastPresent, { sourceId: h.sourceId, feel });
         clock.freeze(nowMs, feel.hitstopMs);
-        if (feel.shakePx > 0) shaking = { bornMs: nowMs, spec: feel.shake };
+        if (shakeOn && feel.shakePx > 0) shaking = { bornMs: nowMs, spec: feel.shake };
       }
     },
     present(nowMs) {
       lastPresent = clock.at(nowMs);
       return lastPresent;
+    },
+    setShakeEnabled(on) {
+      shakeOn = on;
+      if (!on) shaking = null;
     },
     shake(nowMs) {
       if (shaking === null) return STILL;

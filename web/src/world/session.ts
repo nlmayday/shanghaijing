@@ -260,6 +260,11 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
     setClarity: (clarity) => {
       scene.setClarity(clarity);
     },
+    setCameraShake: (on) => feel.setShakeEnabled(on),
+    setFlashScale: (scale) => {
+      fxStage.setFlashScale(scale);
+      allyStage.setFlashScale(scale);
+    },
   };
   let clickMove = true;
   let autoAttackOnSelect = false;

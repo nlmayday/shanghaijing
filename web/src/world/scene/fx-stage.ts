@@ -33,6 +33,8 @@ export interface PixiFxStage extends FxStage {
   /** 每帧调用：清掉上一帧，画出还活着的表现，到时的丢掉。 */
   frame(nowMs: number): void;
   activeCount(): number;
+  /** 闪光强度（设置 flash，UI-SET-003），0–1：乘到闪光的不透明度上，0 时不生成闪光。预警不受影响。 */
+  setFlashScale(scale: number): void;
   destroy(): void;
 }
 
@@ -54,6 +56,7 @@ function geometryOf(spec: FxTelegraphSpec): AimGeometry | null {
 }
 
 export function createPixiFxStage(parent: Container, palette: Palette): PixiFxStage {
+  let flashScale = 1;
   const g = new Graphics();
   g.label = "fx-stage";
   parent.addChild(g);
@@ -76,8 +79,9 @@ export function createPixiFxStage(parent: Container, palette: Palette): PixiFxSt
   };
 
   const drawFlash = (l: Extract<Live, { kind: "flash" }>, elapsed: number): boolean => {
-    const pose = flashPose(elapsed, config.flashMs);
-    if (pose === null) return false;
+    const raw = flashPose(elapsed, config.flashMs);
+    if (raw === null) return false;
+    const pose = { ...raw, alpha: raw.alpha * flashScale };
     const at = worldToScreen(toM(l.spec.origin));
     const { rx, ry } = worldCircleRadiiPx(l.spec.radiusMm / MM_PER_M);
     const x = rx * pose.scale;
@@ -112,7 +116,11 @@ export function createPixiFxStage(parent: Container, palette: Palette): PixiFxSt
       if (geometry !== null) live = [...live, { kind: "telegraph", bornMs: lastMs, spec, geometry }];
     },
     flash(spec) {
+      if (flashScale <= 0) return;
       live = [...live, { kind: "flash", bornMs: lastMs, spec }];
+    },
+    setFlashScale(scale) {
+      flashScale = Math.min(1, Math.max(0, scale));
     },
     projectile(spec) {
       live = [...live, { kind: "projectile", bornMs: lastMs, spec }];

@@ -37,4 +37,18 @@ describe("打击感驱动：命中事实 → 顿帧、震屏、受击反馈", ()
     d.apply(out({ casts: [{ kind: "cancel", casterId: 9n }] }), 5);
     expect(e.cast).toHaveBeenCalledWith({ kind: "cancel", casterId: 9n }, expect.any(Number));
   });
+
+  it("镜头抖动关掉（设置 camera_shake，UI-SET-003）：暴击也不震屏，顿帧照常；再打开恢复", () => {
+    const d = createFeelDriver(store, entities());
+    d.present(0);
+    d.setShakeEnabled(false);
+    d.apply(out({ hits: [{ targetId: SELF, sourceId: 9n, strength: "heavy", critical: true }] }), 100);
+    expect(d.shake(110)).toEqual({ dx: 0, dy: 0 });
+    expect(d.present(110)).toBe(100);
+    d.setShakeEnabled(true);
+    d.apply(out({ hits: [{ targetId: SELF, sourceId: 9n, strength: "heavy", critical: true }] }), 500);
+    const s = d.shake(510);
+    expect(Math.abs(s.dx) + Math.abs(s.dy)).toBeGreaterThan(0);
+  });
 });
+
