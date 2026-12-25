@@ -130,6 +130,58 @@ type Rules struct {
 	limits    limits
 	// hints are the objectives' hint keys by objective ID (P2-S07e).
 	hints map[string]string
+	// targets are the objectives' navigation targets by objective ID
+	// (P2-S07f): the INTERACT marker from configuration, the map and
+	// position the process resolves from map data (WithTargets).
+	targets map[string]Target
+}
+
+// Target is an objective's navigation target (P2-S07f): MarkerID is the
+// marker an INTERACT objective waits for; MapID and X, Y (millimetres) are
+// where the objective is done, MapID "" for no position.
+type Target struct {
+	MarkerID string
+	MapID    string
+	X, Y     int64
+}
+
+// Target is the objective's navigation target; ok is false when it has
+// neither a marker nor a position.
+func (r Rules) Target(objectiveID string) (Target, bool) {
+	t, ok := r.targets[objectiveID]
+	return t, ok
+}
+
+// Locate places an objective: its map and position (Target.MapID "" for
+// none). Implemented over the map data by the process; the quest domain
+// does not read maps.
+type Locate func(o Objective, q Quest) (mapID string, x, y int64, ok bool)
+
+// WithTargets returns r with the objectives' positions resolved once by
+// locate (P2-S07f; at bind, never per request). Each objective is placed
+// with the first quest (configuration order) that lists it.
+func (r Rules) WithTargets(locate Locate) Rules {
+	out := make(map[string]Target, len(r.targets))
+	for id, t := range r.targets {
+		out[id] = t
+	}
+	seen := map[string]bool{}
+	for _, qid := range r.order {
+		q := r.quests[qid]
+		for _, o := range q.Objectives {
+			if seen[o.ID] {
+				continue
+			}
+			seen[o.ID] = true
+			if m, x, y, ok := locate(o, q); ok {
+				t := out[o.ID]
+				t.MapID, t.X, t.Y = m, x, y
+				out[o.ID] = t
+			}
+		}
+	}
+	r.targets = out
+	return r
 }
 
 // limits are the bound caps of 14 §3. A type without a cap (world events,
@@ -167,9 +219,13 @@ func BindRules(src Source) (Rules, error) {
 		return Rules{}, err
 	}
 	r.hints = make(map[string]string, len(objs))
+	r.targets = map[string]Target{}
 	for id, o := range objs {
 		if o.HintKey != "" {
 			r.hints[id] = o.HintKey
+		}
+		if o.EventType == TypeInteract && o.Spec.MarkerID != "" {
+			r.targets[id] = Target{MarkerID: o.Spec.MarkerID}
 		}
 	}
 	bundles := map[string]int64{}

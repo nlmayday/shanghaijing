@@ -90,3 +90,30 @@ func TestCombatStatePVPWindow(t *testing.T) {
 		t.Fatalf("end %+v", end)
 	}
 }
+
+// P2-S07f: the resend threshold of the combat state event comes from
+// combat_rules.out_of_combat_ms (placeholder 1000 ms, ISS-336); Engage keeps
+// the absolute leave moment (Until), the PVP window included; a negative
+// threshold is refused.
+func TestResendThresholdAndUntil(t *testing.T) {
+	r := formalRules(t)
+	if r.Resend != 1000 {
+		t.Fatalf("resend %d, want 1000", r.Resend)
+	}
+	if err := (session.Rules{PVE: 1, PVP: 1, Resend: -1}).Validate(); !errors.Is(err, session.ErrInvalidRules) {
+		t.Fatalf("negative resend accepted: %v", err)
+	}
+	var st entity.CombatState
+	r.Engage(&st, 1000, false, 1)
+	if st.Until != 6000 {
+		t.Fatalf("until %d, want 6000", st.Until)
+	}
+	r.Engage(&st, 2000, true, 1)
+	if st.Until != 12000 {
+		t.Fatalf("until %d after a PVP event, want 12000", st.Until)
+	}
+	r.Expire(&st, 12000)
+	if st.Until != 0 {
+		t.Fatalf("until %d after the end, want 0", st.Until)
+	}
+}

@@ -146,4 +146,6 @@ properties:
     properties:
       pve_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
       pvp_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
+      # 本人战斗状态事件的重发节流阈值（P2-S07f；占位，ISS-336），可选。
+      resend_threshold_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
 unevaluatedProperties: false

@@ -157,6 +157,21 @@ message GroundWarning {
   int64 lands_at_unix_ms = 6;
 }
 
+// 服务端 → 客户端（WorldTickUpdate.events）：本人的战斗状态与脱战时刻（P2-S07f，总指挥 2026-12-25；
+// 战斗状态定义见 02_requirements/05 §2.2、DEC-2026-054）。只发给本人，不发给旁观者。发送时机：
+// 进入战斗的那个 tick 发一次（in_combat 为真）；脱战（窗口到期或死亡结束战斗）的那个 tick 发一次
+// （in_combat 为假，leaves_combat_at_unix_ms 为 0）；战斗中再次受击或出手使脱战时刻推后，且比上次
+// 下发的时刻推后不少于配置的节流阈值（combat_rules.out_of_combat_ms.resend_threshold_ref）时再发一次，
+// 推后不足阈值不发，此时客户端显示的倒计时可能比实际早结束不到一个阈值，以脱战事件为准。
+// 时刻是服务端 Unix 毫秒的绝对时间戳。没有变化的 tick 不发。重连或换图的快照用 SelfState.in_combat 与 SelfState.leaves_combat_at_unix_ms 恢复。
+// 战斗中能否换装等限制仍由服务端判定（WORLD_IN_COMBAT），客户端只用它显示“战斗中 · N 秒”。
+message SelfCombatState {
+  bool in_combat = 1;
+  // 预计脱战的绝对时刻（服务端 Unix 毫秒）；客户端按握手的时钟偏差换算后倒计时，不自己累加时长。
+  // in_combat 为假时为 0。
+  int64 leaves_combat_at_unix_ms = 2;
+}
+
 // 施法结束方式。
 enum CastOutcome {
   CAST_OUTCOME_UNSPECIFIED = 0;

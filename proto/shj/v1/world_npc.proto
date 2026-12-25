@@ -53,15 +53,17 @@ message NpcServiceMenu {
   string npc_id = 2;
   repeated NpcServiceEntry services = 3;
   // 这个 NPC 现在能接（AVAILABLE）和能交（COMPLETABLE）的任务（ISS-309 A2，P2-B13）：服务端按前置图、
-  // 任务实例状态与 quests.accept_npc_id / submit_npc_id 算好，客户端不自己判断。进行中的任务不在这里重复列出
-  // （在 SelfState.quests 与 QuestTrackerUpdate 里）。
+  // 任务实例状态与 quests.accept_npc_id / submit_npc_id 算好，客户端不自己判断。进行中的任务一般不在这里重复列出
+  // （在 SelfState.quests 与 QuestTrackerUpdate 里），例外是 P2-S07f：进行中（QUEST_STATE_ACTIVE）且有未完成的
+  // 对话选择目标（CHOICE）、该目标对白的说话 NPC 就是这个 NPC 的任务，在这里列出，以便客户端拿到对白与选项。
   repeated NpcQuestEntry quests = 4;
 }
 
 // NPC 菜单里的一个任务。
 message NpcQuestEntry {
   string quest_id = 1;
-  // 只会是 QUEST_STATE_AVAILABLE（可接取，发 QuestAccept）或 QUEST_STATE_COMPLETABLE（可提交，发 QuestSubmit）。
+  // QUEST_STATE_AVAILABLE（可接取，发 QuestAccept）、QUEST_STATE_COMPLETABLE（可提交，发 QuestSubmit），
+  // 或 QUEST_STATE_ACTIVE（进行中，有待在这个 NPC 处做的对话选择，发资产命令 DialogueChoose，P2-S07f）。
   QuestState state = 2;
   QuestKind kind = 3;
   // 任务名文案键（quests.display_name_key）。
@@ -69,6 +71,10 @@ message NpcQuestEntry {
   // AVAILABLE：接取前的对白（quests.accept_dialogue_id，可选）。
   // COMPLETABLE：交付对白（quests.submit_dialogue_id，可选，P2-S07e，ISS-333⑤；03_content/09 的 C 行），
   // 客户端先播放它，再发 QuestSubmit。
+  // ACTIVE：未完成的对话选择目标的对白（objectives.dialogue_id 展开，含各屏选项，同 QuestObjective.dialogue），
+  // 客户端播放到带选项的那一屏，玩家选定后发 DialogueChoose{npc_entity_id, dialogue_id, option_id}；
+  // 提交成功后任务视图刷新，目标全部完成时该任务改以 COMPLETABLE 列出。同一任务有几个未完成的对话选择目标时
+  // 只列目标顺序最前的一个。
   DialogueView dialogue = 5;
   // 任务所需的境界节点（quests.required_node，P2-S07e，ISS-333⑥）；没有门槛为 0。角色节点低于它时
   // 接取回 QUEST_NODE_INSUFFICIENT，客户端可据此提示“需达到节点 N”。

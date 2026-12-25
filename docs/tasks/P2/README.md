@@ -224,16 +224,18 @@
   - 完成标准：测试通过；后端用测试新号在开发机走完第一章冒烟
   - 合入说明（2026-12-25，s/P2-S06b）：测试已通过，开发机冒烟待部署后由后端走一遍。GM 调试接口 `POST /shj.v1.GmDebugService/SetTestRealmNode`（`{"characterId","requestId","node"}`，鉴权同其他 GM 命令），用法见 `server/internal/gmapi/README.md`。协议只增：`GmDebugService.SetTestRealmNode`、`SetTestRealmNodeRequest{character_id, request_id, node}`、`SetTestRealmNodeResponse{result, from_node, to_node, progress_refreshed}`、服务端内部载荷 `GmRealmNodeSet{node, operator}`、`AssetOperation.ASSET_OPERATION_GM_SET_REALM_NODE = 35`。资产命令在 `domain/realm`（角色锁、一个事务；节点设为目标、节点内修为清零；允许降低；节点范围取 `realm/realm_nodes`）。迁移 00049 `gm_realm_node_sets` 审计表（只追加）并放宽两张请求结果表的 operation 取值（`persist/README.md`§8.16）。在线角色经 `world.Service.RefreshProgress` 立即收到新节点，离线角色下次进入按新节点。
 
-- [ ] **P2-S07f 协议增量：本人战斗状态与脱战时刻；任务目标的交互点与目标位置**（S；依赖 P2-S01；总指挥 2026-12-25，教学第 3 步“先脱战再穿戴”要求玩家看得到何时脱战）
+- [x] **P2-S07f 协议增量：本人战斗状态与脱战时刻；任务目标的交互点与目标位置**（S；依赖 P2-S01；总指挥 2026-12-25，教学第 3 步“先脱战再穿戴”要求玩家看得到何时脱战）
   - 依据：P2-B15 第 3 步（战斗中不能换装，`pk/scene_rules` equip_change_in_combat）；总指挥 2026-12-25 选 A 并要求 HUD 显示战斗中与脱战倒计时
   - 测试先行：
-    - [ ] 契约测试：新消息与字段存在、只增不改、`published.txt` 只追加
-    - [ ] 进入战斗时向本人发一次私有事件（in_combat=true，带脱战时刻，绝对时间戳）；脱战时发一次（in_combat=false）
-    - [ ] 脱战时刻因再次受击或出手而推后时再发，按配置的节流阈值（推后不足阈值不发）；节流阈值取配置
-    - [ ] `SelfState` 带脱战时刻，重连快照能接着倒计时
-    - [ ] 世界循环热路径不分配内存（基准）
-    - [ ] 任务目标补充（前端 2026-12-25，P2-S07e 遗漏）：`QuestObjective` 带所等交互点的标记 ID（非交互目标为空）；`target_map_id`、`target_position` 由服务端填写（交互目标填标记位置，击杀目标填刷怪带中心，没有位置的留空）
+    - [x] 契约测试：新消息与字段存在、只增不改、`published.txt` 只追加
+    - [x] 进入战斗时向本人发一次私有事件（in_combat=true，带脱战时刻，绝对时间戳）；脱战时发一次（in_combat=false）
+    - [x] 脱战时刻因再次受击或出手而推后时再发，按配置的节流阈值（推后不足阈值不发）；节流阈值取配置
+    - [x] `SelfState` 带脱战时刻，重连快照能接着倒计时
+    - [x] 世界循环热路径不分配内存（基准）
+    - [x] 任务目标补充（前端 2026-12-25，P2-S07e 遗漏）：`QuestObjective` 带所等交互点的标记 ID（非交互目标为空）；`target_map_id`、`target_position` 由服务端填写（交互目标填标记位置，击杀目标填刷怪带中心，没有位置的留空）
+    - [x] NPC 菜单列出进行中的对话选择（总指挥 2026-12-25 追加，P2-S07e 遗漏）：进行中任务有未完成的 CHOICE 目标、其对白说话 NPC 是本 NPC 时，以 `QUEST_STATE_ACTIVE` 列出并带该对白与选项；DialogueChoose 提交后改以 COMPLETABLE 列出
   - 完成标准：`make gen` 两端编译通过；字段一览登记到 `docs/tasks/P2/C.md` 他方请求
+  - 合入说明（2026-12-25，a/P2-S07f）：协议只增：`WorldEvent.self_combat_state = 30`（`SelfCombatState{in_combat 1, leaves_combat_at_unix_ms 2}`，私有事件，随 WorldTickUpdate.events）、`SelfState.leaves_combat_at_unix_ms = 36`（`in_combat = 25` 现在由服务端填）、`QuestObjective.interact_marker_id = 10`；`target_map_id`、`target_position` 在绑定任务配置时按地图数据解析一次（交互点、地标标记、刷怪池中心，规则见 `world_progress.proto` 注释）；`NpcQuestEntry` 新增 ACTIVE 条目（枚举不变）。重发节流阈值 `COMBAT-COMBAT-RULES-V1/out_of_combat_ms.resend_threshold` = 1000 ms（占位，ISS-336），`combat_rules.out_of_combat_ms.resend_threshold_ref`（schema 可选字段）。
 
 ## 阶段门禁
 
@@ -341,3 +343,4 @@
 | 2026-12-25 | 新增 P2-S06b GM 调试命令：为测试账号设置境界节点 | P2-S07e 落地后第一章 MQ103、105、106 有节点门槛，新号每道门槛约 30 分钟刷怪，开发机冒烟无法调境界；总指挥 2026-12-25 选定只对测试账号的 GM 命令（不发资产、写审计）；另找空闲时段用机器人真刷测节奏，不挡合入 | P2-S06b（后端） |
 
 | 2026-12-25 | 新增 P2-S07f 本人战斗状态事件与脱战时刻（协议只增） | 教学第 3 步战斗中不能换装，总指挥选 A（改引导、不开规则口子）并要求 HUD 显示“战斗中 · Ns”；现有只有快照里的 SelfState.in_combat，没有实时变化也没有脱战时刻 | P2-S07f（后端）；前端接头像框战斗指示，在 C.md 登记 |
+| 2026-12-25 | P2-S07f 追加：NPC 菜单列出进行中的对话选择（`NpcQuestEntry` 以 QUEST_STATE_ACTIVE 列出，带对白与选项；协议只改注释） | 前端发现 MQ101、MQ104 接取后 CHOICE 目标的对白没有入口，真实客户端发不出 DialogueChoose，第一章走不通（S07e 的章节测试绕过了菜单）；总指挥 2026-12-25 并入 P2-S07f | P2-S07f（后端）；前端接 ACTIVE 条目，在 C.md 登记 |

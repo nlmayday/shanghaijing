@@ -158,6 +158,11 @@ func (b *Book) read(ctx context.Context, q pgx.Tx, character int64) (Log, error)
 		return Log{}, err
 	}
 	out.Offers = r.offers(st, live)
+	choices, err := r.choiceOffers(live, objs)
+	if err != nil {
+		return Log{}, err
+	}
+	out.Offers = append(out.Offers, choices...)
 	return out, nil
 }
 
@@ -171,6 +176,12 @@ func (r Rules) track(in questdb.Instance, objs []questdb.Objective, p placement)
 	for _, o := range objs {
 		po := &pb.QuestObjective{ObjectiveId: o.ID, DescKey: o.DescKey, Current: o.Progress, Required: o.Target,
 			Done: o.Done(), HintKey: r.hints[o.ID]}
+		if tg, ok := r.targets[o.ID]; ok { // P2-S07f: resolved at bind
+			po.InteractMarkerId = tg.MarkerID
+			if tg.MapID != "" {
+				po.TargetMapId, po.TargetPosition = tg.MapID, &pb.Vec2{XMm: int32(tg.X), YMm: int32(tg.Y)}
+			}
+		}
 		if o.EventType == TypeChoice {
 			var s Spec
 			if err := json.Unmarshal(o.Spec, &s); err != nil {
@@ -216,6 +227,38 @@ func (r Rules) offers(st map[string]State, live []questdb.Instance) []Offer {
 			Dialogue: r.Dialogue(qu.SubmitDialogue)}})
 	}
 	return out
+}
+
+// choiceOffers are the in-progress menu entries (P2-S07f): an ACTIVE
+// quest with an unfinished CHOICE objective is listed at the speaker of
+// that objective's first screen, with the objective's dialogue (options
+// included), so the client can send DialogueChoose; only the first such
+// objective (objective order) of a quest.
+func (r Rules) choiceOffers(live []questdb.Instance, objs map[int64][]questdb.Objective) ([]Offer, error) {
+	var out []Offer
+	for _, in := range live {
+		if in.State != string(Active) {
+			continue
+		}
+		for _, o := range objs[in.ID] {
+			if o.EventType != TypeChoice || o.Done() {
+				continue
+			}
+			var sp Spec
+			if err := json.Unmarshal(o.Spec, &sp); err != nil {
+				return nil, fmt.Errorf("quest: spec of %d/%s: %w", in.ID, o.ID, err)
+			}
+			d, ok := r.dialogues[sp.DialogueID]
+			if !ok || d.speaker == "" {
+				break
+			}
+			out = append(out, Offer{NPC: d.speaker, Entry: &pb.NpcQuestEntry{QuestId: in.QuestID,
+				State: pb.QuestState_QUEST_STATE_ACTIVE, Kind: kindProto(in.QuestType), TitleKey: in.TitleKey,
+				Dialogue: r.Dialogue(sp.DialogueID)}})
+			break
+		}
+	}
+	return out, nil
 }
 
 // Record counts one world event in its own transaction (P2-S04: one

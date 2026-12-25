@@ -1841,6 +1841,7 @@ F shj.v1.QuestAbandon 1 quest_id optional string -
 F shj.v1.QuestAccept 1 quest_id optional string -
 F shj.v1.QuestAccept 2 npc_entity_id optional uint64 -
 F shj.v1.QuestObjective 1 objective_id optional string -
+F shj.v1.QuestObjective 10 interact_marker_id optional string -
 F shj.v1.QuestObjective 2 desc_key optional string -
 F shj.v1.QuestObjective 3 current optional int64 -
 F shj.v1.QuestObjective 4 required optional int64 -
@@ -1955,6 +1956,8 @@ F shj.v1.SelectCharacterRequest 1 character_id optional string -
 F shj.v1.SelectCharacterResponse 1 connection_ticket optional string -
 F shj.v1.SelectCharacterResponse 2 ticket_expires_at_unix_ms optional int64 -
 F shj.v1.SelectCharacterResponse 3 gateway_path optional string -
+F shj.v1.SelfCombatState 1 in_combat optional bool -
+F shj.v1.SelfCombatState 2 leaves_combat_at_unix_ms optional int64 -
 F shj.v1.SelfSkillsChanged 1 skills repeated shj.v1.SkillDisplay -
 F shj.v1.SelfSkillsChanged 2 equipped_skill_ids repeated string -
 F shj.v1.SelfSkillsChanged 3 basic_attack_skill_id optional string -
@@ -1989,6 +1992,7 @@ F shj.v1.SelfState 32 channel optional shj.v1.ChannelStarted -
 F shj.v1.SelfState 33 cultivation optional shj.v1.CultivationState -
 F shj.v1.SelfState 34 quests repeated shj.v1.QuestTrack -
 F shj.v1.SelfState 35 tutorial optional shj.v1.TutorialStepUpdate -
+F shj.v1.SelfState 36 leaves_combat_at_unix_ms optional int64 -
 F shj.v1.SelfState 4 class_id optional string -
 F shj.v1.SelfState 5 manual_id optional string -
 F shj.v1.SelfState 6 realm_node optional uint32 -
@@ -2455,6 +2459,7 @@ F shj.v1.WorldEvent 27 entity_flags_changed optional shj.v1.EntityFlagsChanged e
 F shj.v1.WorldEvent 28 skill_damage_sync optional shj.v1.SkillDamageSync event
 F shj.v1.WorldEvent 29 ground_warning optional shj.v1.GroundWarning event
 F shj.v1.WorldEvent 3 damage_dealt optional shj.v1.DamageDealt event
+F shj.v1.WorldEvent 30 self_combat_state optional shj.v1.SelfCombatState event
 F shj.v1.WorldEvent 4 effect_applied optional shj.v1.EffectApplied event
 F shj.v1.WorldEvent 5 effect_removed optional shj.v1.EffectRemoved event
 F shj.v1.WorldEvent 6 cooldown_sync optional shj.v1.CooldownSync event
@@ -2826,6 +2831,7 @@ T shj.v1.ReviewValue gm_calc.proto
 T shj.v1.RewardGrant common_types.proto
 T shj.v1.SelectCharacterRequest account.proto
 T shj.v1.SelectCharacterResponse account.proto
+T shj.v1.SelfCombatState world_combat.proto
 T shj.v1.SelfSkillsChanged world.proto
 T shj.v1.SelfState world.proto
 T shj.v1.SellBlockReason asset.proto

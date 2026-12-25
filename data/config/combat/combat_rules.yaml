@@ -94,5 +94,6 @@ rows:
   - {step: heal, mode: FLOOR}
   - {step: shield, mode: FLOOR}
   - {step: dot_ticks, mode: FLOOR}
-  out_of_combat_ms: {pve_ref: 'param:COMBAT-COMBAT-RULES-V1/out_of_combat_ms.pve', pvp_ref: 'param:COMBAT-COMBAT-RULES-V1/out_of_combat_ms.pvp'}
+  out_of_combat_ms: {pve_ref: 'param:COMBAT-COMBAT-RULES-V1/out_of_combat_ms.pve', pvp_ref: 'param:COMBAT-COMBAT-RULES-V1/out_of_combat_ms.pvp',
+    resend_threshold_ref: 'param:COMBAT-COMBAT-RULES-V1/out_of_combat_ms.resend_threshold'}
   attack_spread_bps_ref: param:COMBAT-COMBAT-RULES-V1/attack_spread_bps

@@ -102,6 +102,10 @@ message SelfState {
   repeated QuestTrack quests = 34;
   // 当前教学（强制或可跳过）；没有教学则不填。之后的变化走 TutorialStepUpdate。
   TutorialStepUpdate tutorial = 35;
+  // ── P2-S07f 起 ──
+  // 预计脱战的绝对时刻（服务端 Unix 毫秒），与 in_combat 一起在重连、换图的快照里给出，客户端据此接着
+  // 倒计时；不在战斗中为 0。之后的变化走 WorldEvent.self_combat_state（SelfCombatState）。
+  int64 leaves_combat_at_unix_ms = 36;
 }
 
 // 服务端 → 客户端：进入世界、重连恢复或切换地图实例时的第一条世界下行（P1-A07）。
@@ -400,6 +404,8 @@ message WorldEvent {
     SkillDamageSync skill_damage_sync = 28;
     // 非技能伤害区域的只读地面预警（P2-S07d）。
     GroundWarning ground_warning = 29;
+    // 本人的战斗状态与脱战时刻（P2-S07f，只发给本人）。
+    SelfCombatState self_combat_state = 30;
   }
 }
 

@@ -151,6 +151,9 @@ func selfState(e *entity.Entity, at num.Millis) *pb.SelfState {
 		Quests:                e.Skills.Quests.Tracks,
 		Tutorial:              e.Skills.Tutorial.Update,
 	}
+	if st := &e.Combat.State; st.Active && at < st.Until { // P2-S07f: the reconnect resumes the countdown
+		self.InCombat, self.LeavesCombatAtUnixMs = true, int64(st.Until)
+	}
 	if !e.Alive {
 		self.RespawnableAtUnixMs, self.RespawnPointNameKey = int64(e.Death.RespawnableAt), e.Death.PointKey
 	}

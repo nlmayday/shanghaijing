@@ -205,6 +205,12 @@ message QuestObjective {
   // 目标的系统提示或旁白文案键（objectives.hint_key，P2-S07e，ISS-333⑤；03_content/09 的 S 行、系统 M 行与玩家 M 行），
   // 没有为空。客户端在目标进行中显示（如 MQ105 的“离开红色预警区”）。
   string hint_key = 9;
+  // 交互目标（INTERACT）所等的交互点标记 ID（objectives.interact_marker_id，P2-S07f）；客户端走到它跟前时
+  // 用它作 InteractRequest.marker_id。其余目标为空。
+  // P2-S07f 起 target_map_id、target_position 由服务端在绑定配置时按地图数据填好：交互目标填该标记位置，
+  // 探索目标（VISIT）填地标标记位置，击败目标（KILL）填含目标怪的刷怪池中心（池内各刷怪点圆心的平均，
+  // 同一地图有几个池时取离接取 NPC 站位最近的，不能比较时取配置顺序第一个），其余目标留空。
+  string interact_marker_id = 10;
 }
 
 // 一段对白（ISS-309 B1，P2-B13；02_requirements/14 §13、§15 dialogue）：服务端从起始屏沿 next_dialogue_id

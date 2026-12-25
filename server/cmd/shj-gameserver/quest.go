@@ -14,13 +14,15 @@ import (
 )
 
 // bindQuests binds the quest rules of the configuration (P2-B13): an
-// objective type this phase does not implement refuses the start.
+// objective type this phase does not implement refuses the start. The
+// objectives' navigation targets are resolved once here from the maps run
+// by the process (P2-S07f).
 func bindQuests(p *prepared) (quest.Rules, error) {
 	r, err := quest.BindRules(p.snap)
 	if err != nil {
 		return quest.Rules{}, fmt.Errorf("quest: %w", err)
 	}
-	return r, nil
+	return r.WithTargets(newObjectiveLocator(p.snap, p.landings).locate), nil
 }
 
 // registerQuest adds QUEST_ACCEPT, QUEST_ABANDON and DIALOGUE_CHOOSE;

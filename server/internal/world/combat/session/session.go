@@ -21,6 +21,9 @@ import (
 const (
 	refPVE = "param:COMBAT-COMBAT-RULES-V1/out_of_combat_ms.pve"
 	refPVP = "param:COMBAT-COMBAT-RULES-V1/out_of_combat_ms.pvp"
+	// refResend is the resend threshold of the combat state event
+	// (P2-S07f; placeholder, ISS-336).
+	refResend = "param:COMBAT-COMBAT-RULES-V1/out_of_combat_ms.resend_threshold"
 )
 
 // ErrInvalidRules: a window is not positive.
@@ -30,6 +33,10 @@ var ErrInvalidRules = errors.New("session: invalid out-of-combat windows")
 type Rules struct {
 	PVE num.Millis // no event for this long ends combat
 	PVP num.Millis // the same once a player took part in the session
+	// Resend is how much later the leave moment must move than the one
+	// last told to the player before SelfCombatState is sent again
+	// (P2-S07f); 0 resends on every extension.
+	Resend num.Millis
 }
 
 // RulesFrom reads the windows from configuration.
@@ -43,14 +50,19 @@ func RulesFrom(src bind.Source) (Rules, error) {
 	if err != nil {
 		return Rules{}, fmt.Errorf("session: %w", err)
 	}
-	r := Rules{PVE: num.Millis(pve), PVP: num.Millis(pvp)}
+	resend, err := res.Millis(refResend)
+	if err != nil {
+		return Rules{}, fmt.Errorf("session: %w", err)
+	}
+	r := Rules{PVE: num.Millis(pve), PVP: num.Millis(pvp), Resend: num.Millis(resend)}
 	return r, r.Validate()
 }
 
-// Validate checks both windows are positive.
+// Validate checks both windows are positive and the resend threshold is
+// not negative.
 func (r Rules) Validate() error {
-	if r.PVE <= 0 || r.PVP <= 0 {
-		return fmt.Errorf("%w: pve %d pvp %d", ErrInvalidRules, r.PVE, r.PVP)
+	if r.PVE <= 0 || r.PVP <= 0 || r.Resend < 0 {
+		return fmt.Errorf("%w: pve %d pvp %d resend %d", ErrInvalidRules, r.PVE, r.PVP, r.Resend)
 	}
 	return nil
 }
@@ -73,6 +85,7 @@ func (r Rules) Engage(st *entity.CombatState, at num.Millis, withPlayer bool, id
 	}
 	st.Last = max(st.Last, at)
 	st.PVP = st.PVP || withPlayer
+	st.Until = st.Last + r.window(st)
 	return started
 }
 
@@ -104,6 +117,12 @@ func (r Rules) Stop(st *entity.CombatState, now num.Millis) (End, bool) {
 	out := End{Session: st.Session, Duration: now - st.Since, PVP: st.PVP}
 	*st = entity.CombatState{}
 	return out, true
+}
+
+// Due reports whether st's leave moment moved far enough past the one
+// last told to the player (st.Told) for SelfCombatState to be sent again.
+func (r Rules) Due(st *entity.CombatState) bool {
+	return st.Active && st.Until-st.Told >= r.Resend && st.Until != st.Told
 }
 
 // In reports whether st is in combat at now.

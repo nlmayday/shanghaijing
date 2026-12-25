@@ -196,14 +196,112 @@ func (r *chapterRig) completable(questID string) {
 	r.t.Fatalf("%s not completable: tracks %v, offers %v", questID, l.Tracks, l.Offers)
 }
 
+// menuChoice reads the log and wants exactly one IN_PROGRESS (ACTIVE)
+// entry of questID in npc's menu, carrying dialogue with options (P2-S07f
+// part 3), and none at any other NPC; it returns the entry.
+func (r *chapterRig) menuChoice(npc, questID, dialogue string, options ...string) *pb.NpcQuestEntry {
+	r.t.Helper()
+	l, err := r.qp.QuestLog(context.Background(), port.CharacterID(r.char))
+	if err != nil {
+		r.t.Fatal(err)
+	}
+	var found *pb.NpcQuestEntry
+	for _, o := range l.Offers {
+		if o.Entry.GetQuestId() != questID || o.Entry.GetState() != pb.QuestState_QUEST_STATE_ACTIVE {
+			continue
+		}
+		if o.NPC != npc || found != nil {
+			r.t.Fatalf("%s: in-progress entry at %s (want only %s), offers %v", questID, o.NPC, npc, l.Offers)
+		}
+		found = o.Entry
+	}
+	if found == nil {
+		r.t.Fatalf("%s: no in-progress entry at %s, offers %v", questID, npc, l.Offers)
+	}
+	d := found.GetDialogue()
+	if d.GetDialogueId() != dialogue || len(d.GetLines()) == 0 {
+		r.t.Fatalf("%s entry dialogue %v, want %s", questID, d, dialogue)
+	}
+	var got []string
+	for _, o := range d.GetLines()[0].GetOptions() {
+		got = append(got, o.GetOptionId())
+	}
+	if fmt.Sprint(got) != fmt.Sprint(options) {
+		r.t.Fatalf("%s entry options %v, want %v", questID, got, options)
+	}
+	return found
+}
+
+// chooseFromMenu answers a CHOICE objective the way the client does: from
+// the NPC menu's in-progress entry, with its dialogue and first option;
+// afterwards the entry is gone and the quest is completable.
+func (r *chapterRig) chooseFromMenu(npc, questID, dialogue string, options ...string) {
+	r.t.Helper()
+	e := r.menuChoice(npc, questID, dialogue, options...)
+	line := e.GetDialogue().GetLines()[0]
+	r.ok("choose "+questID, r.choose(npc, line.GetDialogueId(), line.GetOptions()[0].GetOptionId()))
+	l, err := r.qp.QuestLog(context.Background(), port.CharacterID(r.char))
+	if err != nil {
+		r.t.Fatal(err)
+	}
+	for _, o := range l.Offers {
+		if o.Entry.GetQuestId() == questID && o.Entry.GetState() == pb.QuestState_QUEST_STATE_ACTIVE {
+			r.t.Fatalf("%s still listed in progress after the choice", questID)
+		}
+	}
+	r.completable(questID)
+}
+
+// objectiveView is the objective's view in the character's log.
+func (r *chapterRig) objectiveView(questID, objectiveID string) *pb.QuestObjective {
+	r.t.Helper()
+	l, err := r.qp.QuestLog(context.Background(), port.CharacterID(r.char))
+	if err != nil {
+		r.t.Fatal(err)
+	}
+	for _, tr := range l.Tracks {
+		if tr.GetQuestId() != questID {
+			continue
+		}
+		for _, o := range tr.GetObjectives() {
+			if o.GetObjectiveId() == objectiveID {
+				return o
+			}
+		}
+	}
+	r.t.Fatalf("%s/%s not in the log %v", questID, objectiveID, l.Tracks)
+	return nil
+}
+
+// P2-S07f part 3: a quest in progress with an unfinished CHOICE objective
+// is listed at the dialogue's speaker with the dialogue and its options;
+// the choice made, the quest is listed COMPLETABLE. The CHOICE objective
+// carries no marker and no target (part 2).
+func TestP2S07fChoiceListedAtTheSpeaker(t *testing.T) {
+	r := newChapterRig(t)
+	r.ok("accept mq101", r.accept("npc_qh_01", "mq101"))
+	if o := r.objectiveView("mq101", "obj_mq101_meet"); o.GetInteractMarkerId() != "" || o.GetTargetMapId() != "" ||
+		o.GetTargetPosition() != nil {
+		r.t.Fatalf("CHOICE objective carries a target: %v", o)
+	}
+	r.chooseFromMenu("npc_qh_01", "mq101", "dlg_mq101_c01", "mq101_reply", "mq101_nod")
+}
+
 func TestP2S07eChapterOneOnDevStores(t *testing.T) {
 	r := newChapterRig(t)
 	r.ok("accept mq101", r.accept("npc_qh_01", "mq101"))
-	r.ok("meet", r.choose("npc_qh_01", "dlg_mq101_c01", "mq101_reply"))
-	r.completable("mq101")
+	r.chooseFromMenu("npc_qh_01", "mq101", "dlg_mq101_c01", "mq101_reply", "mq101_nod")
 	r.ok("submit mq101", r.submit("npc_qh_01", "mq101"))
 
 	r.ok("accept mq102", r.accept("npc_qh_01", "mq102"))
+	// P2-S07f part 2: the log the world gets carries the markers and positions.
+	for i, want := range [][2]int32{{57_000, 120_000}, {107_000, 168_000}, {135_000, 126_000}} {
+		o := r.objectiveView("mq102", fmt.Sprintf("obj_mq102_trace_%d", i+1))
+		if o.GetInteractMarkerId() != fmt.Sprintf("int_qh_mq102_%d", i+1) || o.GetTargetMapId() != "w01" ||
+			o.GetTargetPosition().GetXMm() != want[0] || o.GetTargetPosition().GetYMm() != want[1] {
+			r.t.Fatalf("mq102 objective %d view %v", i+1, o)
+		}
+	}
 	for _, m := range []string{"int_qh_mq102_1", "int_qh_mq102_2", "int_qh_mq102_3"} {
 		r.interact(m)
 	}
@@ -225,8 +323,7 @@ func (r *chapterRig) chapterTail() {
 	r.ok("submit mq103", r.submit("npc_qh_04", "mq103"))
 
 	r.ok("accept mq104", r.accept("npc_qh_02", "mq104"))
-	r.ok("trial", r.choose("npc_qh_02", "dlg_mq104_m01", "mq104_ready"))
-	r.completable("mq104")
+	r.chooseFromMenu("npc_qh_02", "mq104", "dlg_mq104_m01", "mq104_ready", "mq104_nod")
 	r.ok("submit mq104", r.submit("npc_qh_02", "mq104"))
 
 	r.gate("npc_qm_02", "mq105", 3)

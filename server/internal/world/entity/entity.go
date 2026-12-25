@@ -142,6 +142,9 @@ type CombatState struct {
 	Since   num.Millis // first event of the session
 	Last    num.Millis // latest qualifying event
 	PVP     bool
+	// Until is the absolute leave moment (Last + the window; P2-S07f) and
+	// Told the one last sent to the player in SelfCombatState.
+	Until, Told num.Millis
 }
 
 // Home is where a pool monster was born (P1-A13): its spawn pool, birth

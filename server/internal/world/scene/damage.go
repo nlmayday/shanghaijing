@@ -165,11 +165,29 @@ func (s *Scene) engage(t zone.Tick, e, other *entity.Entity) {
 	e.Combat.LastCombat = max(e.Combat.LastCombat, t.At)
 	id := s.fight.sessionSeq + 1
 	if !s.cfg.Session.Engage(&e.Combat.State, t.At, other.Kind == entity.Player, id) {
+		if s.cfg.Session.Due(&e.Combat.State) {
+			s.tellCombat(t, e)
+		}
 		return
 	}
 	s.fight.sessionSeq = id
 	s.emitTelemetryMarked(t, e, false, eventSessionStarted,
 		telemetry.Int("combat_id", int64(id)), telemetry.String("scene_type", string(s.combatScene(e, other))))
+	s.tellCombat(t, e)
+}
+
+// tellCombat sends the player its combat state (P2-S07f): in combat with
+// the leave moment, or out of combat (the state already cleared), and
+// remembers the moment told for the resend threshold.
+func (s *Scene) tellCombat(t zone.Tick, e *entity.Entity) {
+	st := &e.Combat.State
+	msg := &pb.SelfCombatState{InCombat: st.Active}
+	if st.Active {
+		msg.LeavesCombatAtUnixMs = int64(st.Until)
+		st.Told = st.Until
+	}
+	s.Emit(t, wsync.Event{Subject: e.ID, Private: true,
+		Msg: &pb.WorldEvent{Event: &pb.WorldEvent_SelfCombatState{SelfCombatState: msg}}})
 }
 
 // effects is the effect phase: players whose out-of-combat window passed
@@ -211,5 +229,6 @@ func (s *Scene) stopCombat(t zone.Tick, e *entity.Entity) {
 func (s *Scene) sessionEnded(t zone.Tick, e *entity.Entity, end session.End, reason string) {
 	s.emitTelemetryMarked(t, e, false, eventSessionEnded, telemetry.Int("combat_id", int64(end.Session)),
 		telemetry.Int("duration_ms", int64(end.Duration)), telemetry.String("end_reason", reason))
+	s.tellCombat(t, e)
 	s.leftCombat(t, e)
 }
