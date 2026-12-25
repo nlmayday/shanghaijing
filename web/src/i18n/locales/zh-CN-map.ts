@@ -34,6 +34,8 @@ export const zhCNMap = {
   "loc.ui.map.site.respawn": "复活点",
   "loc.ui.map.site.exit": "区域出口",
   "loc.ui.map.site.exit_closed": "区域出口（未开放）",
+  "loc.ui.map.site.exit_to": "通往 {name}",
+  "loc.ui.map.site.exit_to_closed": "通往 {name}（未开放）",
   "loc.ui.map.teleport.open": "传送",
   "loc.ui.map.teleport.title": "确认传送",
   "loc.ui.map.teleport.window_title": "区域传送",

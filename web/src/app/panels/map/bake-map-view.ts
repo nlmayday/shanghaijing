@@ -2,6 +2,7 @@
 // 只用烘焙数据里有的：安全区当营地、复活点、区域出口（GATE）；界碑与任务目标没有数据就不画。
 // 世界地图只知道当前区域，出口那边各是一个“未知区域”；没有费用与界碑状态，所以不会出现传送入口。
 // 地图视图合同落地后由服务端视图换掉这里。
+import gateDestinations from "./gate-destinations.json";
 import type { BakedArea, BakedMap } from "../../../world/predict/bake-types";
 import type { HudMapMark, HudMapShape } from "../hud/hud-types";
 import { marksOf, shownPoints, type CampView, type RegionMapView, type RegionPoint, type RegionView, type WorldMapView } from "./map-model";
@@ -41,10 +42,17 @@ function campLabel(bake: BakedMap, zone: BakedArea): string {
   return bake.respawnPoints.find((r) => r.nameKey !== null && contains(zone, r.xMm, r.yMm))?.nameKey ?? "loc.ui.map.site.camp";
 }
 
+/** 出口通往的地图：查传送门显示表（与 portals.yaml 同步，测试核对）。 */
+const GATE_DEST: Readonly<Record<string, string>> = gateDestinations;
+const destOf = (gateId: string): { readonly destMapId?: string } => {
+  const dest = GATE_DEST[gateId];
+  return dest === undefined ? {} : { destMapId: dest };
+};
+
 export function regionPointsOf(bake: BakedMap): readonly RegionPoint[] {
   const camps = bake.safeZones.map((z): RegionPoint => ({ pointId: z.id, kind: "camp", ...centerOf(z), labelKey: campLabel(bake, z) }));
   const respawns = bake.respawnPoints.map((r): RegionPoint => ({ pointId: r.id, kind: "respawn", x: m(r.xMm), y: m(r.yMm), labelKey: r.nameKey ?? "loc.ui.map.site.respawn" }));
-  const exits = bake.markers.filter((k) => k.type === GATE).map((k): RegionPoint => ({ pointId: k.id, kind: "exit", x: m(k.xMm), y: m(k.yMm), labelKey: k.enabled ? "loc.ui.map.site.exit" : "loc.ui.map.site.exit_closed" }));
+  const exits = bake.markers.filter((k) => k.type === GATE).map((k): RegionPoint => ({ pointId: k.id, kind: "exit", x: m(k.xMm), y: m(k.yMm), labelKey: k.enabled ? "loc.ui.map.site.exit" : "loc.ui.map.site.exit_closed", ...destOf(k.id) }));
   return [...camps, ...respawns, ...exits];
 }
 

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { marksOf, offerOf, shownPoints, shownRegions, teleportBlockOf } from "./map-model";
+import { tm } from "../../../i18n/map";
+import { marksOf, offerOf, pointLabel, shownPoints, shownRegions, teleportBlockOf } from "./map-model";
 import { camp, OFFER, REGION, region, WORLD } from "./test-helpers";
 
 describe("世界地图的显示过滤（UI-MAP-001）", () => {
@@ -42,5 +43,13 @@ describe("传送报价与禁止状态（UI-MAP-003）", () => {
     expect(teleportBlockOf({ ...OFFER, discovered: false }, "combat")).toBe("undiscovered");
     expect(teleportBlockOf(OFFER, "combat")).toBe("combat");
     expect(teleportBlockOf(OFFER, null)).toBeNull();
+  });
+});
+
+describe("地点名称（界面改造第五步）", () => {
+  it("出口有目的地时写“通往 某地”，未开放的加“（未开放）”；没有目的地用通用名", () => {
+    expect(pointLabel({ pointId: "g", kind: "exit", x: 0, y: 0, labelKey: "loc.ui.map.site.exit", destMapId: "town01" })).toBe(tm("loc.ui.map.site.exit_to", { name: "山海城" }));
+    expect(pointLabel({ pointId: "g", kind: "exit", x: 0, y: 0, labelKey: "loc.ui.map.site.exit_closed", destMapId: "w03" })).toBe(tm("loc.ui.map.site.exit_to_closed", { name: "赤炎山" }));
+    expect(pointLabel({ pointId: "g", kind: "exit", x: 0, y: 0, labelKey: "loc.ui.map.site.exit" })).toBe(tm("loc.ui.map.site.exit"));
   });
 });

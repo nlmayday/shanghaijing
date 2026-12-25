@@ -1,6 +1,7 @@
 // 地图与传送的视图模型（P2-C10；04_ux/02 §4.6 UI-MAP-001/002/003；02_requirements/15 §11；02_requirements/24 §6；02_requirements/09 §7）。
 // 全是服务端下发的视图：发现状态、风险、容量、传送费用与禁止状态都由服务端给，界面只过滤与显示，不算费用、不判发现。
 // 地图视图合同落地后由它映射到这里。
+import { mapText, tm } from "../../../i18n/map";
 import type { HudMapMark, HudMapShape } from "../hud/hud-types";
 
 export const MAP_SCREEN = { world: "UI-MAP-001", region: "UI-MAP-002", teleport: "UI-MAP-003" } as const;
@@ -82,6 +83,15 @@ export interface RegionPoint {
   readonly x: number;
   readonly y: number;
   readonly labelKey: string;
+  /** 区域出口通往的地图 ID（传送门表）；不知道时不给，显示通用的“区域出口”。 */
+  readonly destMapId?: string;
+}
+
+/** 地点显示名：出口有目的地时写“通往 某地”（未开放的加注），其余按文案键取。 */
+export function pointLabel(p: RegionPoint): string {
+  if (p.kind !== "exit" || p.destMapId === undefined) return mapText(p.labelKey);
+  const name = mapText(`loc.world.map.${p.destMapId}`);
+  return tm(p.labelKey === "loc.ui.map.site.exit_closed" ? "loc.ui.map.site.exit_to_closed" : "loc.ui.map.site.exit_to", { name });
 }
 
 export type ShownPoint = RegionPoint & { readonly kind: ShownPointKind };

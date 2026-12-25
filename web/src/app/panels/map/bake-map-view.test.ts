@@ -107,3 +107,12 @@ describe("烘焙数据 → HUD 小地图标记（P2-C10 小地图：营地、界
     ]);
   });
 });
+
+describe("区域出口写明通往哪里（界面改造第五步）", () => {
+  it("出口按传送门表带上目的地图；表里没有的出口不带", () => {
+    const withPortal = parseBakedMap({ ...raw, markers: [{ id: "gate_bs_city", marker_type: "GATE", x_mm: 10000, y_mm: 19500, radius_mm: 1000, enabled: true }, { id: "gate_e", marker_type: "GATE", x_mm: 19500, y_mm: 9000, radius_mm: 1000, enabled: true }] });
+    const exits = regionPointsOf(withPortal).filter((p) => p.kind === "exit");
+    expect(exits.find((p) => p.pointId === "gate_bs_city")?.destMapId).toBe("town01");
+    expect(exits.find((p) => p.pointId === "gate_e")?.destMapId).toBeUndefined();
+  });
+});

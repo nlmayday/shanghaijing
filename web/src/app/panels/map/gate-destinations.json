@@ -1,0 +1,10 @@
+{
+  "gate_qh_city": "town01",
+  "gate_qh_bs": "w02",
+  "gate_bs_qh": "w01",
+  "gate_bs_city": "town01",
+  "gate_sh_qh": "w01",
+  "gate_sh_bs": "w02",
+  "gate_cy_city": "town01",
+  "gate_sh_cy": "w03"
+}

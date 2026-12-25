@@ -5,7 +5,7 @@
 import type { ReactElement } from "react";
 import { mapText, tm } from "../../../i18n/map";
 import { MiniMap } from "../hud/MiniMap";
-import { MAP_SCREEN, marksOf, shownPoints, SHOWN_POINT_KINDS, type RegionMapView } from "./map-model";
+import { MAP_SCREEN, marksOf, pointLabel, shownPoints, SHOWN_POINT_KINDS, type RegionMapView } from "./map-model";
 
 export function RegionMapTab({ region }: { readonly region: RegionMapView }): ReactElement {
   const points = shownPoints(region.points);
@@ -30,7 +30,7 @@ export function RegionMapTab({ region }: { readonly region: RegionMapView }): Re
                 </dt>
                 {rows.map((p) => (
                   <dd key={p.pointId} className="map-area__point" data-point-id={p.pointId}>
-                    {mapText(p.labelKey)}
+                    {pointLabel(p)}
                   </dd>
                 ))}
               </div>

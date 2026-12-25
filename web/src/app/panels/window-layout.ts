@@ -57,7 +57,7 @@ export const WINDOW_SIZE: Readonly<Record<WindowId, { readonly w: number; readon
   /** 任务窗口按内容定高：h 是最大高度。 */
   quest: { w: 760, h: 452 },
   /** 地图窗口（世界地图、区域地图两个标签页）定高：两页同一大小，切页不跳。 */
-  map: { w: 960, h: 520 },
+  map: { w: 960, h: 640 },
   /** 设置窗口（P2-C11）定高：五个标签页同一大小，切页不跳。 */
   settings: { w: 560, h: 480 },
   /** NPC 服务菜单（P2-C14）按内容定高：h 是最大高度。 */
