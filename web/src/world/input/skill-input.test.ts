@@ -34,6 +34,8 @@ function setup(over: Partial<SkillInputDeps> = {}) {
     copyOfError: (code) => `E${code}`,
     timeoutText: () => "超时",
     noTargetText: () => "无目标",
+    selfEntityId: () => 1n,
+    interruptedText: () => "被打断",
     schedule: (fn, ms) => {
       const t = { fn, ms, live: true };
       timers.push(t);
@@ -221,3 +223,27 @@ describe("技能输入：等待与结果", () => {
     expect(h.changes()).toBeGreaterThanOrEqual(before + 2);
   });
 });
+
+describe("技能输入：自己的施法被打断（P2-A02 接线）", () => {
+  const outcome = (o: CastOutcome, caster = 1n, castSeq = 1) =>
+    eventMsg({ event: { case: "skillResolved", value: create(SkillResolvedSchema, { castSeq, skillId: "qmj_s1", casterEntityId: caster, outcome: o, interruptReason: "stun" }) } });
+
+  it("前摇期间被打断：在那个技能上提示被打断（等待早已在 CastStarted 时结束）", () => {
+    const h = setup();
+    h.input.cast("qmj_s1", { dir: null, fraction: 0 });
+    h.emit(started(1));
+    const before = h.changes();
+    h.emit(outcome(CastOutcome.INTERRUPTED));
+    expect(h.input.ui().failure).toEqual({ skillId: "qmj_s1", text: "被打断", n: 1 });
+    expect(h.changes()).toBeGreaterThan(before);
+  });
+
+  it("别人的施法被打断、自己正常结算或主动取消：不提示", () => {
+    const h = setup();
+    h.emit(outcome(CastOutcome.INTERRUPTED, 9n));
+    h.emit(outcome(CastOutcome.COMMITTED));
+    h.emit(outcome(CastOutcome.CANCELLED));
+    expect(h.input.ui().failure).toBeNull();
+  });
+});
+

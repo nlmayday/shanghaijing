@@ -215,6 +215,8 @@ export function createWorldController(deps: WorldControllerDeps): WorldControlle
     copyOfError: skillErrorText,
     timeoutText: () => lookupCopy("loc.err.timeout"),
     noTargetText: () => lookupCopy("loc.err.skill_invalid_target"),
+    selfEntityId: () => store.get().self?.entityId ?? null,
+    interruptedText: () => lookupCopy("loc.ui.world.cast_interrupted"),
     schedule: (fn, ms) => {
       const id = setTimeout(fn, ms);
       return () => clearTimeout(id);

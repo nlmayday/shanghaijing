@@ -23,6 +23,7 @@ export const zhCNWorld = {
   "loc.world.respawn.respawn_bs": "泽畔寨",
   "loc.world.respawn.respawn_sh": "归命阵",
   "loc.world.respawn.respawn_cy": "赤炎关",
+  "loc.ui.world.cast_interrupted": "施法被打断",
   "loc.status.stun.name": "眩晕",
   "loc.status.knockup.name": "击飞",
   "loc.status.fear.name": "恐惧",

@@ -1,7 +1,7 @@
 // 技能输入（P1-C10）：把“按下哪个技能、往哪指”整理成 SkillSubmit 意图，并维护按钮的等待与失败显示。
 // 只产出意图：伤害、命中、冷却、资源与距离的最终判定都在服务端；被拒时服务端用 ErrorReply 带回请求 ID。
 import { create } from "@bufbuild/protobuf";
-import { SkillSubmitSchema } from "../../gen/shj/v1/world_combat_pb";
+import { CastOutcome, SkillSubmitSchema } from "../../gen/shj/v1/world_combat_pb";
 import type { DownlinkMessage } from "../../net";
 import type { KnownPayload } from "../../net/codec";
 import type { PositionMm } from "../../state/world/types";
@@ -33,6 +33,10 @@ export interface SkillInputDeps {
   readonly copyOfError: (code: number) => string;
   readonly timeoutText: () => string;
   readonly noTargetText: () => string;
+  /** 自己的实体 ID；还没进图为 null。用来认出自己的施法被打断。 */
+  readonly selfEntityId: () => bigint | null;
+  /** 自己的施法在前摇里被打断时，技能按钮上的提示。 */
+  readonly interruptedText: () => string;
   readonly schedule: (fn: () => void, ms: number) => () => void;
   readonly onChange: () => void;
 }
@@ -83,7 +87,22 @@ export function createSkillInput(deps: SkillInputDeps): SkillInput {
     pending = null;
   };
 
+  /** 自己的施法被打断（P2-A02）：等待早在 CastStarted 时结束，所以不看 pending，单独认。 */
+  const noteInterrupt = (m: DownlinkMessage): void => {
+    const { payload } = m.envelope;
+    if (payload.case !== "worldTickUpdate") return;
+    const self = deps.selfEntityId();
+    for (const ev of payload.value.events) {
+      const body = ev.event;
+      if (body.case !== "skillResolved" || body.value.outcome !== CastOutcome.INTERRUPTED) continue;
+      if (self === null || body.value.casterEntityId !== self) continue;
+      fail(body.value.skillId, deps.interruptedText());
+      deps.onChange();
+    }
+  };
+
   const onMessage = (m: DownlinkMessage): void => {
+    noteInterrupt(m);
     if (pending === null) return;
     const { payload } = m.envelope;
     if (payload.case === "error" && m.requestId === pending.requestId) {
