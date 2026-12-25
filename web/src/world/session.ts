@@ -44,7 +44,8 @@ import type { RenderQuality } from "./scene/telegraph-style";
 import { telegraphGeometry } from "./scene/telegraph-geometry";
 import { createTelegraphTracker, type CastSource } from "./scene/telegraph-tracker";
 import { telegraphVisibleEvent } from "./telegraph-report";
-import { dangerPromptOf, type DangerPrompt, type DangerSource } from "./danger-prompt";
+import { dangerPromptOf, promptWorthy, type DangerPrompt, type DangerSource } from "./danger-prompt";
+import { MonsterRank } from "../gen/shj/v1/world_pb";
 import type { UiTelemetry } from "../telemetry/ui-events";
 import { createCueBuilder } from "./fx/cues";
 import { createWorldFxPlayer } from "./fx/world-fx";
@@ -449,7 +450,9 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
       const target = v.shape.targetEntityId === 0n ? null : positionOf(v.shape.targetEntityId, t);
       const geometry = telegraphGeometry(v.shape, target);
       if (geometry !== null) draws.push({ geometry, hostile: v.hostile, progress: v.progress });
-      dangers.push({ hostile: v.hostile, geometry, targetId: v.shape.targetEntityId, remainingMs: v.remainingMs });
+      const casterRank = state.entities.get(v.casterId)?.rank ?? MonsterRank.UNSPECIFIED;
+      const worthy = promptWorthy({ heavy: false, windupMs: v.windupMs, casterRank });
+      dangers.push({ hostile: v.hostile, worthy, geometry, targetId: v.shape.targetEntityId, remainingMs: v.remainingMs });
     }
     telegraphLayer.show(draws);
     danger = dangerPromptOf(dangers, state.self?.entityId ?? null, position);

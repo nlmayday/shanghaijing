@@ -92,3 +92,10 @@ describe("预警剩余时间（UI-HUD-005 关键提示的倒计时用）", () =>
     expect(t.update([src(7n, c)], SELF, 1500, 0).views[0]?.remainingMs).toBe(1500);
   });
 });
+
+describe("预警带上整段前摇时长（中央提示按门槛过滤用）", () => {
+  it("windupMs 取技能的整段前摇，不是剩余", () => {
+    const t = createTelegraphTracker();
+    expect(t.update([src(7n, cast(12n, 7n, 1500))], SELF, 0, 0).views[0]?.windupMs).toBe(2000);
+  });
+});

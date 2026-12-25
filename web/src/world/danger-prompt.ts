@@ -1,9 +1,31 @@
 // 预警与关键提示（UI-HUD-005）：自己站在敌方范围预警里，或被敌方单体技能锁定时，在屏幕中央提示“躲开”与倒计时。
 // 只是提示：判定在服务端，范围与时长都取预警跟踪已经算好的那一份（telegraph-tracker、telegraph-geometry），不另算一套。
+import { MonsterRank } from "../gen/shj/v1/world_pb";
+import config from "./render-config.json";
 import type { AimGeometry, Pt } from "./scene/aim-geometry";
+
+/** 中央提示的前摇门槛（毫秒，render-config telegraph.promptMinWindupMs）。 */
+export const DANGER_PROMPT_MIN_WINDUP_MS: number = config.telegraph.promptMinWindupMs;
+
+const PROMINENT_RANKS: ReadonlySet<MonsterRank> = new Set([MonsterRank.ELITE, MonsterRank.CAVE_BOSS, MonsterRank.REGION_BOSS]);
+
+export interface PromptWorthiness {
+  /** 技能带重型标记（feel.hit_heavy / budget.heavy_burst）；服务端下发前一律为 false。 */
+  readonly heavy: boolean;
+  readonly windupMs: number;
+  /** 施法者的怪物档位；玩家与未知为 UNSPECIFIED。 */
+  readonly casterRank: MonsterRank;
+}
+
+/** 这次施法值不值得弹中央提示：重型、前摇达到门槛、或施法者是精英与首领，三者有一即可（总指挥 2026-12-25）。 */
+export function promptWorthy(w: PromptWorthiness): boolean {
+  return w.heavy || w.windupMs >= DANGER_PROMPT_MIN_WINDUP_MS || PROMINENT_RANKS.has(w.casterRank);
+}
 
 export interface DangerSource {
   readonly hostile: boolean;
+  /** promptWorthy 的结果；不够重的只画地面预警，不进中央提示。 */
+  readonly worthy: boolean;
   /** 预警在世界里的折线（米）；单体预警目标不在视野时为 null。 */
   readonly geometry: AimGeometry | null;
   /** 单体技能的目标；范围技能为 0。 */
@@ -32,7 +54,7 @@ function inside(g: AimGeometry, p: Pt): boolean {
 }
 
 function kindOf(s: DangerSource, selfId: bigint, self: Pt): DangerPrompt["kind"] | null {
-  if (!s.hostile) return null;
+  if (!s.hostile || !s.worthy) return null;
   if (s.targetId !== 0n) return s.targetId === selfId ? "targeted" : null;
   return s.geometry !== null && inside(s.geometry, self) ? "area" : null;
 }
