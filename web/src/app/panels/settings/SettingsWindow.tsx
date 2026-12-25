@@ -2,6 +2,7 @@
 // 画面、音频、操作、镜头四个分类加“帮助”（教学重看列表，P2-C09 的 TutorialHelp）；社交、通知在后续阶段，不渲染。
 // 账号同步的项只读服务端视图、改动只报告意图（onAccountChange / onAccountReset）；仅本设备的项写本地存储（settings-store）。
 // 账号设置的视图与提交命令在合同落地后接入；之前游戏页用 local 模式（GameSettingsWindow），账号项暂存本地。
+import { AccessPreview } from "./AccessPreview";
 import { useState, useSyncExternalStore, type ReactElement } from "react";
 import { tset } from "../../../i18n/settings";
 import { Tabs, Window, type WindowProps } from "../../../ui";
@@ -98,6 +99,7 @@ function CategoryPage(props: CategoryProps): ReactElement {
   return (
     <div className="settings__category">
       {props.category === "graphics" ? <p className="settings__protected">{tset("loc.ui.settings.protected")}</p> : null}
+      {props.category === "access" ? <p className="settings__protected">{tset("loc.ui.settings.access_protected")}</p> : null}
       {hasAccount && props.accountError !== undefined ? (
         <p className="settings__error" role="alert">
           {tset("loc.ui.settings.account_error", { reason: props.accountError })}
@@ -106,6 +108,7 @@ function CategoryPage(props: CategoryProps): ReactElement {
       <div className="settings__scroll">
         <ul className="settings__list">{defs.map(rowOf)}</ul>
         {props.category === "controls" ? <HotkeyList /> : null}
+        {props.category === "access" ? <AccessPreview /> : null}
       </div>
       <div className="settings__foot">
         <p className="settings__legend">{tset(mode === "local" ? "loc.ui.settings.scope_legend_local" : "loc.ui.settings.scope_legend")}</p>

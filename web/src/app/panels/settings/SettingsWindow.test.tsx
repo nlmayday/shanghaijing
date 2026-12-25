@@ -48,13 +48,13 @@ describe("设置窗口（UI-SET-001）", () => {
     open();
     expect(win().querySelector("[data-screen='UI-SET-001']")).not.toBeNull();
     const tabs = screen.getAllByRole("tab").map((t) => t.textContent);
-    expect(tabs).toEqual((["graphics", "audio", "controls", "camera", "help"] as const).map((id) => tset(`loc.ui.settings.tab.${id}`)));
+    expect(tabs).toEqual((["graphics", "audio", "controls", "camera", "access", "help"] as const).map((id) => tset(`loc.ui.settings.tab.${id}`)));
     expect(screen.queryByText(/社交|通知/u)).toBeNull();
   });
 
   it("每一项都标明“账号同步”或“仅本设备”", () => {
     open();
-    for (const cat of ["graphics", "audio", "controls", "camera"] as const) {
+    for (const cat of ["graphics", "audio", "controls", "camera", "access"] as const) {
       goTab(cat);
       for (const def of SETTING_DEFS.filter((d) => d.category === cat)) {
         expect(row(def.id), def.id).not.toBeNull();
@@ -123,7 +123,7 @@ describe("设置窗口（UI-SET-001）", () => {
   it("画面分类写明危险预警与敌我关系标识始终显示；没有能关掉它们的项", () => {
     open();
     expect(win().textContent).toContain(tset("loc.ui.settings.protected"));
-    for (const cat of ["graphics", "audio", "controls", "camera"] as const) {
+    for (const cat of ["graphics", "audio", "controls", "camera", "access"] as const) {
       goTab(cat);
       const labels = [...win().querySelectorAll("[data-setting] .settings-row__label")].map((x) => x.textContent ?? "");
       for (const l of labels) expect(l, l).not.toMatch(/预警|敌我|风险等级/u);
@@ -202,3 +202,18 @@ describe("设置窗口（UI-SET-001）", () => {
     expect(dialog.textContent).not.toContain(tset("loc.ui.settings.scope.account"));
   });
 });
+
+describe("可访问性页（UI-SET-003）", () => {
+  it("写明预警与危险范围不能关闭；有实时预览（预警提示、敌我色、正文），改设置立即作用到页面根节点", () => {
+    open();
+    goTab("access");
+    expect(win().textContent).toContain(tset("loc.ui.settings.access_protected"));
+    const preview = win().querySelector("[data-testid='settings-access-preview']");
+    expect(preview).not.toBeNull();
+    expect(preview?.querySelector("[data-testid='hud-danger']")).not.toBeNull();
+    fireEvent.change(within(row("font_scale")).getByRole("combobox"), { target: { value: "130" } });
+    expect(document.documentElement.dataset["fontScale"]).toBe("130");
+    fireEvent.change(within(row("font_scale")).getByRole("combobox"), { target: { value: "100" } });
+  });
+});
+

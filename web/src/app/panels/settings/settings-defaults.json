@@ -24,6 +24,9 @@
     "auto_pick_material": true,
     "auto_pick_min_quality": "fan",
     "camera_preset": "standard",
+    "font_scale": "100",
+    "contrast": "standard",
+    "color_vision": "off",
     "camera_shake": true,
     "motion_blur": false,
     "flash": 100

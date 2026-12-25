@@ -11,7 +11,7 @@ function extremes(def: SettingDef): readonly SettingValue[] {
 
 describe("设置项清单（UI-SET-001；02_requirements/15 §12.1）", () => {
   it("本阶段四个分类：画面、音频、操作、镜头；社交与通知在后续阶段，不出现", () => {
-    expect(SETTING_CATEGORIES).toEqual(["graphics", "audio", "controls", "camera"]);
+    expect(SETTING_CATEGORIES).toEqual(["graphics", "audio", "controls", "camera", "access"]);
     for (const def of SETTING_DEFS) expect(SETTING_CATEGORIES, def.id).toContain(def.category);
   });
 
@@ -109,3 +109,23 @@ describe("自动拾取规则（P2-C13；02_requirements/15 §6.4、§12.1）", (
     expect(autoPickOf({ ...values, auto_pick_min_quality: "ultra" }).minQuality).toBe(settingDef("auto_pick_min_quality").defaultValue);
   });
 });
+
+describe("可访问性（UI-SET-003；04_ux/02 §10）", () => {
+  it("可访问性页：字号三档、高对比、三套色觉方案，闪光、镜头抖动、动态模糊也在这一页；都是仅本设备", () => {
+    const ids = SETTING_DEFS.filter((d) => d.category === "access").map((d) => d.id);
+    expect(ids).toEqual(["font_scale", "contrast", "color_vision", "flash", "camera_shake", "motion_blur"]);
+    for (const id of ids) expect(settingDef(id).scope, id).toBe("device");
+    const opts = (id: string) => { const d = settingDef(id); return d.kind === "choice" ? d.options : []; };
+    expect(opts("font_scale")).toEqual(["100", "115", "130"]);
+    expect(opts("contrast")).toEqual(["standard", "high"]);
+    expect(opts("color_vision")).toEqual(["off", "protan", "deutan", "tritan"]);
+    expect(SETTING_DEFS.filter((d) => d.category === "camera").map((d) => d.id)).toEqual(["camera_preset"]);
+  });
+
+  it("预警与敌我标识仍固定为 always，不受可访问性任何一项影响", () => {
+    const d = displayOf({ ...defaultValues(), flash: 0, camera_shake: false, contrast: "high", color_vision: "tritan" });
+    expect(d.telegraphs).toBe("always");
+    expect(d.relationMarks).toBe("always");
+  });
+});
+

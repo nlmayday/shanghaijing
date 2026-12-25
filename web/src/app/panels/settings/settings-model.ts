@@ -1,5 +1,5 @@
 // 设置项清单与显示规则（P2-C11；04_ux/02 §4.9 UI-SET-001；02_requirements/15 §12；04_ux/01 §9）。
-// 本阶段四个分类（画面、音频、操作、镜头）；社交、通知在后续阶段。每项标明账号同步或仅本设备：
+// 本阶段五个分类（画面、音频、操作、镜头、可访问性 UI-SET-003）；社交、通知在后续阶段。每项标明账号同步或仅本设备：
 // 操作方案按账号（客户端只报告意图，值以服务端视图为准），画面、音量、镜头按设备（写本地存储）。
 // 这些是客户端显示偏好，不是玩法数值；危险预警、敌我关系标识不在任何一项的控制范围内（displayOf 固定为 always）。
 import { presetMetersAcross, type CameraPreset } from "../../../world/camera-frame";
@@ -7,13 +7,14 @@ import renderConfig from "../../../world/render-config.json";
 import type { RenderQuality } from "../../../world/scene/telegraph-style";
 import { LOOT_CATEGORIES, QUALITY_ORDER, type AutoPickRules, type LootCategory } from "../loot/loot-model";
 import defaults from "./settings-defaults.json";
+import { PREF_OPTIONS } from "../../device-prefs";
 
 export const SETTINGS_SCREEN = "UI-SET-001";
 
-export const SETTING_CATEGORIES = ["graphics", "audio", "controls", "camera"] as const;
+export const SETTING_CATEGORIES = ["graphics", "audio", "controls", "camera", "access"] as const;
 export type SettingCategory = (typeof SETTING_CATEGORIES)[number];
 
-/** 窗口标签页：四个分类加“帮助”（教学重看列表）。 */
+/** 窗口标签页：五个分类加“帮助”（教学重看列表）。 */
 export const SETTINGS_TABS = [...SETTING_CATEGORIES, "help"] as const;
 export type SettingsTab = (typeof SETTINGS_TABS)[number];
 
@@ -87,9 +88,14 @@ export const SETTING_DEFS: readonly SettingDef[] = [
   ...LOOT_CATEGORIES.map((c): SettingDef => ({ id: `auto_pick_${c}`, category: "controls", scope: "account", kind: "toggle", defaultValue: bool(`auto_pick_${c}`) })),
   { id: "auto_pick_min_quality", category: "controls", scope: "account", kind: "choice", options: QUALITY_ORDER, defaultValue: str("auto_pick_min_quality") },
   { id: "camera_preset", category: "camera", scope: "device", kind: "choice", options: Object.keys(CAMERA_PRESETS), defaultValue: str("camera_preset"), trial: true, optionMeters: cameraMeters },
-  { id: "camera_shake", category: "camera", scope: "device", kind: "toggle", defaultValue: bool("camera_shake") },
-  { id: "motion_blur", category: "camera", scope: "device", kind: "toggle", defaultValue: bool("motion_blur") },
-  { id: "flash", category: "camera", scope: "device", kind: "range", min: 0, max: 100, step: 10, defaultValue: num("flash") },
+  // 可访问性（UI-SET-003；04_ux/02 §10）：字号三档、高对比、三套色觉方案；闪光、镜头抖动、动态模糊可降低。
+  // 选项表与 app/device-prefs.ts 的 PREF_OPTIONS 一致（首屏用那份，不导入本清单）。危险判定范围不受任何一项影响。
+  { id: "font_scale", category: "access", scope: "device", kind: "choice", options: PREF_OPTIONS.font_scale, defaultValue: str("font_scale") },
+  { id: "contrast", category: "access", scope: "device", kind: "choice", options: PREF_OPTIONS.contrast, defaultValue: str("contrast") },
+  { id: "color_vision", category: "access", scope: "device", kind: "choice", options: PREF_OPTIONS.color_vision, defaultValue: str("color_vision") },
+  { id: "flash", category: "access", scope: "device", kind: "range", min: 0, max: 100, step: 10, defaultValue: num("flash") },
+  { id: "camera_shake", category: "access", scope: "device", kind: "toggle", defaultValue: bool("camera_shake") },
+  { id: "motion_blur", category: "access", scope: "device", kind: "toggle", defaultValue: bool("motion_blur") },
 ];
 
 export function settingDef(id: string): SettingDef {

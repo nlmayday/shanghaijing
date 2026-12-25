@@ -1,10 +1,11 @@
 // 仅本设备的设置（P2-C11；02_requirements/15 §12 末段：分辨率、性能和音量默认按设备）。写浏览器本地存储，写法照 quest/quest-seen.ts：
 // 存储不可用（无痕窗口、被禁用）或内容损坏时退回内存，界面照常工作，不报错。账号同步的项不进这里。
+import { applyDevicePrefs, browserStorage, DEVICE_SETTINGS_KEY } from "../../device-prefs";
 import { SETTING_DEFS, valueOf, type SettingDef, type SettingScope, type SettingValue, type SettingValues } from "./settings-model";
 
 export type SettingsStorage = Pick<Storage, "getItem" | "setItem">;
 
-export const DEVICE_SETTINGS_KEY = "shj.settings.device";
+export { DEVICE_SETTINGS_KEY };
 /** 账号设置合同落地前，账号项暂存本地用的键（P2-C11 世界接线，总指挥 2026-12-02）；与设备项分开存，合同落地后改走服务端。 */
 export const ACCOUNT_LOCAL_SETTINGS_KEY = "shj.settings.account_local";
 
@@ -69,8 +70,15 @@ function createLocalStore(storage: SettingsStorage | null, key: string, scope: S
   };
 }
 
+/** 设备设置；有页面时把字号、对比度、色觉、动效作用到根节点，之后每次修改都重新作用（UI-SET-003 实时预览）。 */
 export function createDeviceSettingsStore(storage: SettingsStorage | null): DeviceSettingsStore {
-  return createLocalStore(storage, DEVICE_SETTINGS_KEY, "device");
+  const store = createLocalStore(storage, DEVICE_SETTINGS_KEY, "device");
+  if (typeof document !== "undefined") {
+    const apply = (): void => applyDevicePrefs(store.get(), document.documentElement);
+    apply();
+    store.subscribe(apply);
+  }
+  return store;
 }
 
 /** 账号项暂存本地（合同落地前）：同一套读写规则，另一个键，只含账号项。 */
@@ -80,9 +88,5 @@ export function createLocalAccountSettingsStore(storage: SettingsStorage | null)
 
 /** 取浏览器本地存储；访问本身可能抛错（站点数据被禁用），取不到时返回 null。 */
 export function browserSettingsStorage(): SettingsStorage | null {
-  try {
-    return typeof window === "undefined" ? null : window.localStorage;
-  } catch {
-    return null;
-  }
+  return browserStorage();
 }

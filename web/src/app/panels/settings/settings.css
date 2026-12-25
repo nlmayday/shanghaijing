@@ -316,3 +316,54 @@
   font-size: var(--fs-body);
   white-space: nowrap;
 }
+
+/* 可访问性页的实时预览（UI-SET-003）。 */
+.settings__preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  margin-top: var(--sp-3);
+  padding: var(--sp-3);
+  border: var(--border-hairline) solid var(--c-border);
+  border-radius: var(--r-sm);
+  background: var(--c-bg);
+}
+
+.settings__preview-title {
+  margin: 0;
+  color: var(--c-text-dim);
+  font-size: var(--fs-body);
+}
+
+.settings__preview-rel {
+  display: flex;
+  gap: var(--sp-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.settings__preview-chip {
+  padding: var(--sp-1) var(--sp-2);
+  border: var(--border-hairline) solid currentcolor;
+  border-radius: var(--r-sm);
+  font-size: var(--fs-body);
+}
+
+.settings__preview-chip[data-rel="self"] {
+  color: var(--rel-self);
+}
+
+.settings__preview-chip[data-rel="party"] {
+  color: var(--rel-party);
+}
+
+.settings__preview-chip[data-rel="enemy"] {
+  color: var(--rel-enemy);
+}
+
+.settings__preview-body {
+  margin: 0;
+  color: var(--c-text);
+  font-size: var(--fs-body);
+}

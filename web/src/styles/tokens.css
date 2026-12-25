@@ -487,17 +487,67 @@
 }
 
 /* 字号三档（04_ux/02 §10），由设置写 data-font-scale。 */
-:root[data-font-scale="115"] { --font-scale: 1.15; }
-:root[data-font-scale="130"] { --font-scale: 1.3; }
+:root[data-font-scale="115"],
+:root[data-font-scale="115"] [data-viewport] { --font-scale: 1.15; }
+:root[data-font-scale="130"],
+:root[data-font-scale="130"] [data-viewport] { --font-scale: 1.3; }
 
-/* 高对比与三套色觉方案的覆盖入口：内容在做设置界面的阶段填（P1 起）。只覆盖颜色变量，不改形状与尺寸。 */
-:root[data-contrast="high"] { --c-border: var(--c-border-strong); }
-:root[data-cvd="protan"] { /* 待填 */ }
-:root[data-cvd="deutan"] { /* 待填 */ }
-:root[data-cvd="tritan"] { /* 待填 */ }
+/* 高对比与三套色觉方案（UI-SET-003，由设置写 data-contrast、data-cvd）：只覆盖颜色变量，不改形状与尺寸。
+ * 敌我、品阶、风险本来就有形状和文字区分，这里只换掉靠红绿（或蓝黄）区分的那几对颜色。
+ * 世界画面的预警、掉落、敌我颜色也从这些变量读，所以同样生效。 */
+:root[data-contrast="high"],
+:root[data-contrast="high"] [data-viewport] {
+  --c-border: var(--c-border-strong);
+  --c-border-strong: #9fc7bf;
+  --c-text-dim: #d6d0c0;
+  --c-text-disabled: #9a958b;
+  --c-scrim: rgb(0 0 0 / 88%);
+  --c-glass: rgb(4 16 16 / 94%);
+  --c-glass-light: rgb(8 26 25 / 90%);
+}
+
+/* 红色弱、绿色弱：绿换天蓝，红换橙，警示换黄，敌对换紫红（Okabe–Ito 色盲友好配色在深底上提亮）。 */
+:root[data-cvd="protan"],
+:root[data-cvd="protan"] [data-viewport],
+:root[data-cvd="deutan"],
+:root[data-cvd="deutan"] [data-viewport] {
+  --c-success: #56b4e9;
+  --c-danger: #f59a3c;
+  --c-warn: #f0e442;
+  --rel-party: #56b4e9;
+  --rel-guild: #a58cf0;
+  --rel-red: #f59a3c;
+  --rel-enemy: #e07bb8;
+}
+
+/* 红色弱看红偏暗：危险色再提亮。 */
+:root[data-cvd="protan"],
+:root[data-cvd="protan"] [data-viewport] {
+  --c-danger: #ffb060;
+  --rel-red: #ffb060;
+}
+
+/* 蓝黄色弱：警示、怪物从黄换成粉红与橙红，信息蓝换青绿，与自己的浅蓝分开。 */
+:root[data-cvd="tritan"],
+:root[data-cvd="tritan"] [data-viewport] {
+  --c-warn: #f08ca0;
+  --c-info: #6fd4b0;
+  --rel-monster: #f0907a;
+  --rel-self: #e8e0ff;
+}
+
+/* 界面动效关闭（设置 ui_motion，由设置写 data-motion）：与系统“减少动态效果”一样把时长归零。 */
+:root[data-motion="reduced"],
+:root[data-motion="reduced"] [data-viewport] {
+  --dur-fast: 0ms;
+  --dur-base: 0ms;
+  --dur-slow: 0ms;
+  --dur-flash: 0ms;
+}
 
 @media (prefers-reduced-motion: reduce) {
-  :root {
+  :root,
+  [data-viewport] {
     --dur-fast: 0ms;
     --dur-base: 0ms;
     --dur-slow: 0ms;
