@@ -192,3 +192,34 @@ func TestTutorialCircleSafeGap(t *testing.T) {
 		t.Fatalf("tutorial circle 1 m out accepted: %v", c.issues)
 	}
 }
+
+// Tutorial step 3 (equip) leads the player away from the tutorial foxes,
+// because equipping is refused in combat (controller 2026-12-25, option A):
+// its marker lm_qh_yi_rest stands at 青丘驿, farther from the tutorial
+// circle's centre than the fox's leash, so no tutorial fox follows there.
+func TestW01TutorialRestMarkerBeyondLeash(t *testing.T) {
+	m := solidMap(t, "w01")
+	p, _ := tutorialPool(t, m)
+	var leash int64
+	for _, r := range repoSnapshot(t).Rows("monster/monster_templates") {
+		if r["id"] == "m101_tut" {
+			l, _ := r["leash_m"].(int64)
+			leash = l * 1000
+		}
+	}
+	if leash <= 0 {
+		t.Fatal("m101_tut has no leash_m")
+	}
+	var mk *Marker
+	for i := range m.Markers {
+		if m.Markers[i].ID == "lm_qh_yi_rest" {
+			mk = &m.Markers[i]
+		}
+	}
+	if mk == nil || !mk.Enabled || mk.Type != "LANDMARK" {
+		t.Fatalf("lm_qh_yi_rest missing, disabled or not a LANDMARK: %+v", mk)
+	}
+	if d := distMM(mk.Circle.C, p.circles[0].Circle.C); d <= float64(leash) {
+		t.Errorf("lm_qh_yi_rest is %.0f mm from the tutorial circle, within the fox leash %d mm", d, leash)
+	}
+}

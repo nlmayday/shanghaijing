@@ -574,3 +574,29 @@ func TestTutorialKillStepsPointToTheirTargets(t *testing.T) {
 		}
 	}
 }
+
+// The forced tutorial is live, so the interim starting weapon (ISS-305①)
+// is withdrawn: the weapon comes from tutorial step 3 (source QUEST) and a
+// new character must not also hold a STARTER copy (frontend playtest
+// 2026-12-25: two weapons, the tooltip showed 出生装备).
+func TestStartingBundleWithdrawnOnceTheTutorialIsLive(t *testing.T) {
+	for _, c := range table(t, "class/classes") {
+		if b := str(c["starting_bundle_id"]); b != "" {
+			t.Errorf("class %v still has starting bundle %s", c["class_id"], b)
+		}
+	}
+}
+
+// Equipping is refused in combat (pk/scene_rules equip_change_in_combat),
+// so the equip step leads the player away from the tutorial foxes with a
+// WORLD marker (controller 2026-12-25, option A: no rule exception).
+func TestEquipStepLeadsOutOfCombat(t *testing.T) {
+	for _, s := range table(t, "quest/tutorial_steps") {
+		if str(s["completion"]) != "EQUIP_SUCCESS" {
+			continue
+		}
+		if !slices.Contains(strs(s["highlights"]), "WORLD") || len(strs(s["world_marker_ids"])) == 0 || str(s["map_id"]) == "" {
+			t.Errorf("equip step %v has no WORLD marker leading out of combat", s["id"])
+		}
+	}
+}

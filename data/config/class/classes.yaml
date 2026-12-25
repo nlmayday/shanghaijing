@@ -1,6 +1,6 @@
 # 门派 id 是专项机器码的小写（ISS-081）：qmj 青冥剑宗、zyw 镇岳武宗、bcd 百草丹谷、wly 万灵御宗。
-# starting_bundle_id：任务教学上线前的临时出生装 bundle_starter_qr_e（ISS-305①，只含 QR-E 门派武器）；
-# 教学上线后改由 MQ101 发并撤回为 null。武器标签用门派 id。
+# starting_bundle_id：任务教学上线前的临时出生装 bundle_starter_qr_e（ISS-305①）已于 2026-12-25 撤回为 null：强制教学已上线，
+# 门派武器由教学第 3 步交付（来源 QUEST），跳过教学时发同一包。武器标签用门派 id。
 table: classes
 sources: [02_requirements/04§2.1, 02_requirements/04§2.2, 02_requirements/04§5.2, 02_requirements/04§6.2, 02_requirements/04§7.2, 02_requirements/04§8.2]
 defaults:
@@ -24,7 +24,7 @@ rows:
   active_skill_ids: [qmj_a0, qmj_a1, qmj_a2, qmj_a3, qmj_s1, qmj_s2, qmj_q1, qmj_q2]
   manual_ids: [qmj_sha, qmj_qing]
   allowed_weapon_tags: [qmj]
-  starting_bundle_id: bundle_starter_qr_e
+  starting_bundle_id: null
   creatable_this_phase: true
 - id: zyw
   display_name_key: loc.class.zyw.name
@@ -35,7 +35,7 @@ rows:
   active_skill_ids: [zyw_a0, zyw_a1, zyw_a2, zyw_a3, zyw_j1, zyw_j2, zyw_x1, zyw_x2]
   manual_ids: [zyw_jin, zyw_xue]
   allowed_weapon_tags: [zyw]
-  starting_bundle_id: bundle_starter_qr_e
+  starting_bundle_id: null
   creatable_this_phase: false
 - id: bcd
   display_name_key: loc.class.bcd.name
@@ -46,7 +46,7 @@ rows:
   active_skill_ids: [bcd_a0, bcd_a1, bcd_a2, bcd_a3, bcd_d1, bcd_d2, bcd_h1, bcd_h2]
   manual_ids: [bcd_du, bcd_hui]
   allowed_weapon_tags: [bcd]
-  starting_bundle_id: bundle_starter_qr_e
+  starting_bundle_id: null
   creatable_this_phase: false
 - id: wly
   display_name_key: loc.class.wly.name
@@ -57,5 +57,5 @@ rows:
   active_skill_ids: [wly_a0, wly_a1, wly_a2, wly_a3, wly_q1, wly_q2, wly_f1, wly_f2]
   manual_ids: [wly_qi, wly_feng]
   allowed_weapon_tags: [wly]
-  starting_bundle_id: bundle_starter_qr_e
+  starting_bundle_id: null
   creatable_this_phase: false

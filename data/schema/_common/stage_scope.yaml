@@ -22,7 +22,8 @@ maps:
     # 2026-12-25 P2-D07：主线第一章六个交互点 int_qh_mq102_1–3、int_qh_mq106_1–3（enabled: false，不是几何，navmesh_version 不变）。后端按用户授权自行更新哈希。
     # 2026-12-25 P2-S07e：六个交互点启用、五个按 ISS-333⑧ 移位，断尾石 lm_qh_duanwei 启用（只改标记，不是几何，navmesh_version 不变）。后端按用户授权自行更新哈希。
     # 2026-12-25 ISS-330（总指挥）：教学专用刷怪圆 sp_qh_tut_fox 与标记 lm_qh_tut_fox（刷怪圆与标记不是几何，navmesh_version 不变）。后端按授权自行更新哈希。
-    bake_content_hash: a0a3ab91cbd2c26a3960ec55d7e84121e10c64d110d2dd842bc11016d712319e
+    # 2026-12-25 P2-B15 第 3 步（总指挥选 A）：青丘驿标记 lm_qh_yi_rest（教学第 3 步脱战引导；标记不是几何，navmesh_version 不变）。后端按授权自行更新哈希。
+    bake_content_hash: f96c509ff5c0d8ea14b61ebcb0b42520b60562988e05d933ff33a867c0877aca
   # DEC-173（总指挥 2026-12-16）：黑水泽 w02、山海城 town01 白盒；用户 2026-12-16 批准哈希。
   - id: w02
     navmesh_version: 2

@@ -69,6 +69,9 @@ params:
   monster.spread_bps: {type: _bps, value: 2000}
   # 普通怪击杀时长目标（10§2.1 表“目标”列：普通近战 2–6 秒、普通远程 2–6 秒附近、普通重甲 2–7 秒），
   # shj-sim ttk 的回归判定用（ISS-305①：出生武器在起始节点要落在区间内）。
+  # 回归用的“出生武器”包：教学上线后门派不再挂出生包（classes.starting_bundle_id 为 null，2026-12-25），
+  # 武器与教学第 3 步交付的是同一把 QR-E 门派武器，回归改为直接点名这个包。
+  ttk.starter_bundle_id: {type: _id, value: bundle_starter_qr_e}
   ttk.normal_melee.min_ms: {type: _ms, value: 2000}
   ttk.normal_melee.max_ms: {type: _ms, value: 6000}
   ttk.normal_ranged.min_ms: {type: _ms, value: 2000}

@@ -265,7 +265,7 @@ func TestW01HasTheWhiteBoxObjects(t *testing.T) {
 	// chapter-1 interaction points (P2-S07e) and the tutorial fox point's
 	// highlight marker (ISS-330; the tutorial resolves only enabled markers)
 	// are enabled; every other marker only records its position.
-	opened := map[string]bool{"gate_qh_city": true, "gate_qh_bs": true, "el_qh_1": true, "lm_qh_tut_fox": true}
+	opened := map[string]bool{"gate_qh_city": true, "gate_qh_bs": true, "el_qh_1": true, "lm_qh_tut_fox": true, "lm_qh_yi_rest": true}
 	for id := range w01Interacts {
 		opened[id] = true
 	}
@@ -298,6 +298,7 @@ func TestW01LandmarkArt(t *testing.T) {
 		"lm_qh_liexi":     {"ENV_LMQHLIEXI_DEFAULT_LANDMARK_V001", false},
 		"lm_qh_dujietai":  {"", false},
 		"lm_qh_tut_fox":   {"", true},
+		"lm_qh_yi_rest":   {"", true},
 	}
 	seen := 0
 	for _, m := range b.Markers {

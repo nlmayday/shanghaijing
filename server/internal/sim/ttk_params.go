@@ -34,7 +34,15 @@ const (
 
 // bindTTK reads the kill-time regression input.
 func bindTTK(src bind.Source, p item.Params) (ttkParams, error) {
-	kits, err := bind.BindStarter(src, p)
+	ps, ok := src.ParamSet(ttkSet)
+	if !ok {
+		return ttkParams{}, fmt.Errorf("sim: no parameter set %s", ttkSet)
+	}
+	bundle, _ := ps.Params[ttkPrefix+"starter_bundle_id"].Value.(string)
+	if bundle == "" {
+		return ttkParams{}, fmt.Errorf("sim: %s has no %sstarter_bundle_id", ttkSet, ttkPrefix)
+	}
+	kits, err := bind.BindStarter(starterBundleSource{Source: src, bundle: bundle}, p)
 	if err != nil {
 		return ttkParams{}, err
 	}
@@ -47,10 +55,6 @@ func bindTTK(src bind.Source, p item.Params) (ttkParams, error) {
 		}
 	}
 	slices.SortFunc(out.Classes, func(a, b ttkClass) int { return strings.Compare(string(a.Class), string(b.Class)) })
-	ps, ok := src.ParamSet(ttkSet)
-	if !ok {
-		return out, fmt.Errorf("sim: no parameter set %s", ttkSet)
-	}
 	for key, v := range ps.Params {
 		tier, ok := strings.CutSuffix(strings.TrimPrefix(key, ttkPrefix), ".min_ms")
 		if !strings.HasPrefix(key, ttkPrefix) || !ok {
@@ -85,6 +89,33 @@ func starterNodes(p item.Params, start build.Node) []build.Node {
 		if a.Realm == realm {
 			out = append(out, a.Node)
 		}
+	}
+	return out
+}
+
+// starterBundleSource points every class at the regression's starter
+// bundle (COMBAT-MATRIX-V1 ttk.starter_bundle_id). The formal classes no
+// longer name one once the forced tutorial is live (2026-12-25), but the
+// regression still measures that QR-E class weapon, the one tutorial step 3
+// delivers.
+type starterBundleSource struct {
+	bind.Source
+	bundle string
+}
+
+func (s starterBundleSource) ActiveRows(table string) []map[string]any {
+	rows := s.Source.ActiveRows(table)
+	if table != "class/classes" {
+		return rows
+	}
+	out := make([]map[string]any, len(rows))
+	for i, r := range rows {
+		c := make(map[string]any, len(r)+1)
+		for k, v := range r {
+			c[k] = v
+		}
+		c["starting_bundle_id"] = s.bundle
+		out[i] = c
 	}
 	return out
 }

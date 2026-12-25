@@ -234,6 +234,7 @@ markers:
   # 用 LANDMARK 类型是因为教学步骤的 world_marker_ids 只收 LANDMARK 标记（tutorial_steps.schema.yaml）。启用的 LANDMARK 按占地物检查，
   # 不能压刷怪圆，所以放在刷怪圆北侧、木栅南缺口外 (31,8)：玩家出巷口先看到光圈，狐灵就在光圈南边 3.5 米；圆心离安全区边缘 2.2 米。半径 1 米。
   - {id: lm_qh_tut_fox, marker_type: LANDMARK, x_m: 31, y_m: 8, radius_m: 1, enabled: true}
+  - {id: lm_qh_yi_rest, marker_type: LANDMARK, x_m: 27, y_m: 28, radius_m: 1, enabled: true}
   # 营地服务 NPC 站位（P2-D06）：坐标取 03_content/10§3.1 白盒表，半径 1 米是占位。
   # facing_deg（DEC-173 v3）：0 朝东、逆时针增加。2026-12-17 总指挥：NPC 面朝镜头一侧——陆沉舟、白砚、阿绫、程鹤、程掌柜、鹿青崖朝南 270，
   # 顾长林、祁小锤仍朝西 180，闻溪照仍朝西南 225。

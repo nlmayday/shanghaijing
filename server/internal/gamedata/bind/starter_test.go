@@ -8,7 +8,10 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
 )
 
-// ISS-305① (总指挥 2026-12-14): every class's starting_bundle_id is the
+// ISS-305① (总指挥 2026-12-14) pointed every class's starting_bundle_id at
+// the starter bundle until the forced tutorial went live; since 2026-12-25
+// the formal data has none (the weapon comes from tutorial step 3), so the
+// mechanism is tested on a copy that points the classes back at the
 // starter bundle, which holds only the QR-E class weapon of 25 §3 — node 1,
 // 灵品, aptitude 1.00, one T1 qualified affix — bound to the character.
 // The weapon is the class's node-1 weapon template; "already has a class
@@ -20,7 +23,10 @@ func TestBindStarterFormal(t *testing.T) {
 	if !b.Item.OK() {
 		t.Fatalf("item: %v", b.Item.Err)
 	}
-	kits, err := BindStarter(snap, b.Item.Params)
+	if kits, err := BindStarter(snap, b.Item.Params); err != nil || len(kits) != 0 {
+		t.Fatalf("formal data binds %d starter kits (%v), want none once the tutorial is live", len(kits), err)
+	}
+	kits, err := BindStarter(newStarterSource(snap), b.Item.Params)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -102,6 +108,9 @@ func newStarterSource(src Source) *starterSource {
 		ng[k] = v
 	}
 	s.bundles[0]["equipment_grants"] = []any{ng}
+	for _, c := range s.classes { // the formal data withdrew it (2026-12-25)
+		c["starting_bundle_id"] = "bundle_starter_qr_e"
+	}
 	return s
 }
 

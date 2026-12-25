@@ -53,7 +53,7 @@ func starterFor(t *testing.T) starterFixture {
 	if !b.Item.OK() {
 		t.Fatal(b.Item.Err)
 	}
-	kits, err := bind.BindStarter(p.snap, b.Item.Params)
+	kits, err := bind.BindStarter(starterPointed{p.snap}, b.Item.Params)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -151,4 +151,27 @@ func TestStarterWeaponDisplayStatsGiveTheAttackRange(t *testing.T) {
 	if w.GetItems()[0].GetNameKey() == "" {
 		t.Error("the rest of the decoration was skipped")
 	}
+}
+
+// starterPointed points every class back at the interim starter bundle
+// (ISS-305①), which the formal data withdrew once the forced tutorial went
+// live (2026-12-25); the bundle still holds the same QR-E weapon that
+// tutorial step 3 delivers, so the weapon these tests need is unchanged.
+type starterPointed struct{ bind.Source }
+
+func (s starterPointed) ActiveRows(table string) []map[string]any {
+	rows := s.Source.ActiveRows(table)
+	if table != "class/classes" {
+		return rows
+	}
+	out := make([]map[string]any, len(rows))
+	for i, r := range rows {
+		c := make(map[string]any, len(r))
+		for k, v := range r {
+			c[k] = v
+		}
+		c["starting_bundle_id"] = "bundle_starter_qr_e"
+		out[i] = c
+	}
+	return out
 }

@@ -5,7 +5,8 @@
 # - 第 2 步“锁定并击败教学狐灵”：教学狐灵 m101_tut，刷在出生点附近的教学点 qingqiu_tutorial（w01 sp_qh_tut_fox，死后 5 秒补刷）；
 #   世界高亮指向点旁的标记 lm_qh_tut_fox（ISS-330，总指挥 2026-12-25）。
 # - 第 3 步“拾取绑定门派武器并穿戴”：本步开始时交付 bundle_tutorial_weapon（MQ101 的 QR-E 门派武器，来源 QUEST，不经过掉落概率），
-#   背包满时直入奖励暂存；穿戴成功（ITEM_EQUIP 提交）完成本步。
+#   背包满时直入奖励暂存；穿戴成功（ITEM_EQUIP 提交）完成本步。战斗中不能换装（pk/scene_rules equip_change_in_combat），
+#   本步 WORLD 标记指向青丘驿的 lm_qh_yi_rest（离教学狐灵点约 24 m，在仇恨 8 m 与回巢 20 m 之外），引导先脱战再穿（总指挥 2026-12-25 选 A，规则不开口子）。
 # - 第 4 步“使用核心技能击败第二只怪”：技能至少命中 1 次并击杀，不要求技能完成尾刀；同样只计教学狐灵 m101_tut、指向同一标记
 #   （ISS-330：原计普通带 m101、m102，新角色在普通带会被打死，第二只怪也用教学狐灵）。
 # - 第 5 步“与引路人简短对话”：陆沉舟 npc_qh_01（03_content/09§2 MQ101），打开其服务菜单即完成（对话可立即跳过）。
@@ -39,8 +40,8 @@ rows:
 - {id: tut_forced_equip, display_name_key: loc.tutorial.tut_forced_equip.name, flow_id: tut_forced, order: 3, mode: FORCED,
   trigger: PREVIOUS_STEP_DONE, completion: EQUIP_SUCCESS, input_gate: PICKUP_AND_BAG,
   title_key: loc.tutorial.tut_forced_equip.title, hint_key: loc.tutorial.tut_forced_equip.hint,
-  hud_elements: [self, self-status, target, skill-basic, loot, net, settings, chat, exp], highlights: [HUD],
-  grant_bundle_id: bundle_tutorial_weapon, timeout_ms: null, recovery: TO_TUTORIAL_STAGING,
+  hud_elements: [self, self-status, target, skill-basic, loot, net, settings, chat, exp], highlights: [HUD, WORLD],
+  map_id: w01, world_marker_ids: [lm_qh_yi_rest], grant_bundle_id: bundle_tutorial_weapon, timeout_ms: null, recovery: TO_TUTORIAL_STAGING,
   telemetry_event: tutorial.forced.equip}
 - {id: tut_forced_skill, display_name_key: loc.tutorial.tut_forced_skill.name, flow_id: tut_forced, order: 4, mode: FORCED,
   trigger: PREVIOUS_STEP_DONE, completion: SKILL_HIT_AND_KILL, input_gate: SKILLS, title_key: loc.tutorial.tut_forced_skill.title,
