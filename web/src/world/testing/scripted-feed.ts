@@ -22,6 +22,7 @@ import {
   WorldTickUpdateSchema,
   type WorldEvent,
 } from "../../gen/shj/v1/world_pb";
+import { QuestObjectiveSchema, QuestState, QuestTrackSchema, type QuestTrack } from "../../gen/shj/v1/world_progress_pb";
 import type { DownlinkMessage } from "../../net";
 import { createDefaultWorldStore } from "../../state/world";
 import type { WorldFeed } from "../feed";
@@ -85,7 +86,13 @@ function insideSector(o: { x: number; y: number }, p: Dummy, radius: number, ang
   return off <= angleDeg / 2;
 }
 
-export function createScriptedFeed(bake: BakedMap, opts: { readonly closeDummy?: boolean } = {}): ScriptedFeed {
+/** 试验页的任务交互点（米，相对出生点）：自己带一条进行中的任务，目标是这些点（光圈截图用）。 */
+export interface ScriptedQuestPoint {
+  readonly dx: number;
+  readonly dy: number;
+}
+
+export function createScriptedFeed(bake: BakedMap, opts: { readonly closeDummy?: boolean; readonly questPoints?: readonly ScriptedQuestPoint[] } = {}): ScriptedFeed {
   const store = createDefaultWorldStore();
   const listeners = new Set<(m: DownlinkMessage) => void>();
   const spawn = bake.spawnPoints[0] ?? { id: "", xMm: bake.widthMm / 2, yMm: bake.heightMm / 2 };
@@ -138,6 +145,7 @@ export function createScriptedFeed(bake: BakedMap, opts: { readonly closeDummy?:
     stats: [{ statId: MOVE_SPEED_STAT, value: 5000n }],
     effectiveMoveSpeedMmS: 5000n,
     basicAttackSkillId: "qmj_a0",
+    quests: scriptedQuests(bake.mapId, origin, opts.questPoints ?? []),
   });
   store.applyEnvelope(
     envelope({
@@ -234,4 +242,19 @@ export function createScriptedFeed(bake: BakedMap, opts: { readonly closeDummy?:
       timers.clear();
     },
   };
+}
+
+/** 一条进行中的交互任务，每个点一个未完成的目标；没有点时不带任务。 */
+function scriptedQuests(mapId: string, origin: { readonly x: number; readonly y: number }, points: readonly ScriptedQuestPoint[]): QuestTrack[] {
+  if (points.length === 0) return [];
+  const objectives = points.map((p, i) =>
+    create(QuestObjectiveSchema, {
+      objectiveId: `fx_point_${i + 1}`,
+      required: 1n,
+      targetMapId: mapId,
+      targetPosition: { xMm: toMm(origin.x + p.dx), yMm: toMm(origin.y + p.dy) },
+      interactMarkerId: `fx_marker_${i + 1}`,
+    }),
+  );
+  return [create(QuestTrackSchema, { questId: "fx_quest", state: QuestState.ACTIVE, objectives, tracked: true })];
 }

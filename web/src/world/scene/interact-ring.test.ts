@@ -1,7 +1,8 @@
 // 任务交互点光圈的外观（总指挥 2026-12-26）：呼吸、F 键范围内亮一档、关动效时静态、小光粒往上飘。
 import { describe, expect, it } from "vitest";
 import config from "./interact-ring-config.json";
-import { ringLook, ringParticles } from "./interact-ring";
+import { INTERACT_NEAR_M } from "../interact/interact-model";
+import { pillarLook, RING_RADIUS_M, ringLook, ringParticles } from "./interact-ring";
 
 describe("ringLook", () => {
   it("呼吸：一个周期里透明度与大小在配置的上下限之间变化", () => {
@@ -39,7 +40,7 @@ describe("ringParticles", () => {
     for (const p of ps) {
       expect(p.riseM).toBeGreaterThanOrEqual(0);
       expect(p.riseM).toBeLessThanOrEqual(config.particleRiseM);
-      expect(Math.abs(p.dxM)).toBeLessThanOrEqual(config.particleSpreadM);
+      expect(Math.abs(p.dxM)).toBeLessThanOrEqual(config.pillarWidthM / 2);
       expect(p.alpha).toBeGreaterThanOrEqual(0);
       expect(p.alpha).toBeLessThanOrEqual(1);
     }
@@ -56,5 +57,38 @@ describe("ringParticles", () => {
 
   it("关动效：没有光粒", () => {
     expect(ringParticles(500, false)).toEqual([]);
+  });
+});
+
+// 总指挥 2026-12-26 第二版：原来的圈只有人脚大、被人物挡住，远处看不见。圈与 F 键范围一样大，平时就够亮；
+// 中心加一人高的淡金色光柱，光粒沿光柱往上飘；进入范围整体再亮一档；关动效时圈与光柱都在，只是不动。
+describe("第二版：远处一眼能看到", () => {
+  it("光圈半径就是 F 键范围", () => {
+    expect(RING_RADIUS_M).toBe(INTERACT_NEAR_M);
+  });
+
+  it("平时最暗的时候透明度也不低于 0.6", () => {
+    for (const t of [0, 300, 900, 1500]) expect(ringLook(t, false, true).alpha).toBeGreaterThanOrEqual(0.6);
+    expect(ringLook(0, false, false).alpha).toBeGreaterThanOrEqual(0.6);
+  });
+
+  it("进入范围：外圈加一道光晕，范围外没有", () => {
+    expect(ringLook(0, false, true).glow).toBe(0);
+    expect(ringLook(0, true, true).glow).toBeGreaterThan(0);
+    expect(ringLook(0, true, false).glow).toBeGreaterThan(0);
+  });
+
+  it("光柱：约一人高；平时就有，范围内更亮；关动效时也在且不随时间变", () => {
+    expect(config.pillarHeightM).toBeGreaterThanOrEqual(1.5);
+    expect(config.pillarHeightM).toBeLessThanOrEqual(2.2);
+    expect(pillarLook(0, false, true)).toBeGreaterThan(0.3);
+    for (const t of [0, 700]) expect(pillarLook(t, true, true)).toBeGreaterThan(pillarLook(t, false, true));
+    expect(pillarLook(0, false, false)).toBeGreaterThan(0.3);
+    expect(pillarLook(0, false, false)).toBe(pillarLook(999, false, false));
+  });
+
+  it("光粒沿光柱上升：水平偏移不出光柱，最高到光柱顶", () => {
+    expect(config.particleRiseM).toBe(config.pillarHeightM);
+    for (const p of ringParticles(800, true)) expect(Math.abs(p.dxM)).toBeLessThanOrEqual(config.pillarWidthM / 2);
   });
 });

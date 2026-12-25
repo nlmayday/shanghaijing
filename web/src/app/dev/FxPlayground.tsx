@@ -36,7 +36,7 @@ export default function FxPlayground(): ReactElement {
     let feed: ScriptedFeed | null = null;
     loadBake(MAP_ID)
       .then(async (bake) => {
-        feed = createScriptedFeed(bake, { closeDummy: stackParam(window.location.hash) });
+        feed = createScriptedFeed(bake, { closeDummy: stackParam(window.location.hash), questPoints: questParam(window.location.hash) });
         const s = await createWorldSession(host, {
           bake,
           feed,
@@ -105,6 +105,16 @@ function qualityParam(hash: string): RenderQuality {
 /** #/dev/fx?stack=1：贴身示例，名字条错开（见 scripted-feed 的 CLOSE_DUMMY_OFFSET）。 */
 function stackParam(hash: string): boolean {
   return new URLSearchParams(hash.split("?")[1] ?? "").get("stack") === "1";
+}
+
+/** #/dev/fx?quest=1：自己带一条进行中的交互任务，脚下一处、前方远处一处（任务交互点光圈截图用）。 */
+const QUEST_POINTS = [
+  { dx: 0, dy: 0 },
+  { dx: 6, dy: -4 },
+] as const;
+
+function questParam(hash: string): readonly { dx: number; dy: number }[] {
+  return new URLSearchParams(hash.split("?")[1] ?? "").get("quest") === "1" ? QUEST_POINTS : [];
 }
 
 function lootParam(hash: string): boolean {

@@ -1,14 +1,20 @@
-// 任务交互点光圈（总指挥 2026-12-26，美术到之前用程序画）：地上一圈淡金色呼吸光圈，加几颗往上飘的小光粒；
-// 进入 F 键范围亮一档；关动效（设置或系统减弱动效）时只画静态光圈。颜色取 tokens 的 --world-quest。
+// 任务交互点光圈（总指挥 2026-12-26，美术到之前用程序画）：地上一圈与 F 键范围一样大的淡金色呼吸光圈，
+// 中心一根一人高的淡金色光柱，光粒沿光柱往上飘（第二版：第一版只有人脚大，被人物挡住，远处看不见）；
+// 进入 F 键范围外圈加光晕、光柱更亮；关动效（设置或系统减弱动效）时光圈与光柱都在，只是不动。颜色取 tokens 的 --world-quest。
 // 画哪些点由 interactPointsOf 决定（服务端下发的任务进度），这里只管外观。
 import { Container, Graphics } from "pixi.js";
 import { worldCircleRadiiPx, worldToScreen } from "../projection";
-import type { InteractPoint } from "../interact/interact-model";
+import { INTERACT_NEAR_M, type InteractPoint } from "../interact/interact-model";
 import config from "./interact-ring-config.json";
+
+/** 光圈半径：就是 F 键范围，站进圈里就能调查。 */
+export const RING_RADIUS_M = INTERACT_NEAR_M;
 
 export interface RingLook {
   readonly alpha: number;
   readonly scale: number;
+  /** 外圈光晕的透明度：F 键范围内才有。 */
+  readonly glow: number;
 }
 
 const TAU = Math.PI * 2;
@@ -18,12 +24,21 @@ const breath = (nowMs: number): number => (1 - Math.cos((nowMs / config.breatheP
 /** 光圈此刻的透明度与缩放；near 为本人在 F 键范围内。 */
 export function ringLook(nowMs: number, near: boolean, motion: boolean): RingLook {
   const boost = near ? config.nearBoost : 0;
-  if (!motion) return { alpha: Math.min(1, config.staticAlpha + boost), scale: 1 };
+  const glow = near ? config.glowAlpha : 0;
+  if (!motion) return { alpha: Math.min(1, config.staticAlpha + boost), scale: 1, glow };
   const b = breath(nowMs);
   return {
     alpha: Math.min(1, config.alphaMin + (config.alphaMax - config.alphaMin) * b + boost),
     scale: config.scaleMin + (config.scaleMax - config.scaleMin) * b,
+    glow,
   };
+}
+
+/** 光柱此刻的透明度：随呼吸轻微起伏，范围内加亮；关动效时为固定值。 */
+export function pillarLook(nowMs: number, near: boolean, motion: boolean): number {
+  const boost = near ? config.pillarNearBoost : 0;
+  if (!motion) return Math.min(1, config.pillarStaticAlpha + boost);
+  return Math.min(1, config.pillarAlpha * (0.8 + 0.2 * breath(nowMs)) + boost);
 }
 
 export interface RingParticle {
@@ -33,19 +48,21 @@ export interface RingParticle {
   readonly alpha: number;
 }
 
-/** 小光粒：各自错开相位，从地面升到配置高度，越高越淡；关动效时没有。 */
+/** 小光粒：各自错开相位，沿光柱从地面升到柱顶，越高越淡，水平偏移不出光柱；关动效时没有。 */
 export function ringParticles(nowMs: number, motion: boolean): readonly RingParticle[] {
   if (!motion) return [];
   const n = config.particles;
   return Array.from({ length: n }, (_, i) => {
     const phase = (nowMs / config.particlePeriodMs + i / n) % 1;
-    return { dxM: config.particleSpreadM * Math.sin(i * 2.4 + phase * 2), riseM: phase * config.particleRiseM, alpha: 1 - phase };
+    return { dxM: (config.pillarWidthM / 2) * Math.sin(i * 2.4 + phase * 2), riseM: phase * config.particleRiseM, alpha: 1 - phase };
   });
 }
 
 interface RingNode {
   readonly root: Container;
+  readonly glow: Graphics;
   readonly ring: Graphics;
+  readonly pillar: Graphics;
   readonly sparks: Graphics;
 }
 
@@ -58,15 +75,36 @@ export interface InteractRingLayer {
 
 function makeNode(parent: Container, color: number): RingNode {
   const root = new Container({ label: "interact-ring" });
+  const { rx, ry } = worldCircleRadiiPx(RING_RADIUS_M);
+  const glow = new Graphics();
+  glow.ellipse(0, 0, rx, ry).stroke({ width: config.glowWidthPx, color });
+  glow.blendMode = "add";
   const ring = new Graphics();
-  const { rx, ry } = worldCircleRadiiPx(config.radiusM);
   ring.ellipse(0, 0, rx, ry).fill({ color, alpha: config.fillAlpha });
   ring.ellipse(0, 0, rx, ry).stroke({ width: config.lineWidthPx, color });
-  ring.ellipse(0, 0, rx * 0.6, ry * 0.6).stroke({ width: config.lineWidthPx / 2, color, alpha: 0.6 });
+  ring.ellipse(0, 0, rx * 0.55, ry * 0.55).stroke({ width: config.lineWidthPx / 2, color, alpha: 0.7 });
+  const pillar = paintPillar(new Graphics(), color);
   const sparks = new Graphics();
-  root.addChild(ring, sparks);
+  sparks.blendMode = "add";
+  root.addChild(glow, ring, pillar, sparks);
   parent.addChild(root);
-  return { root, ring, sparks };
+  return { root, glow, ring, pillar, sparks };
+}
+
+/** 光柱：从地面到柱顶分段叠画，越高越淡（柱顶留 pillarTopFade）；外面一层宽而淡的光晕，中间一条更窄更亮的芯。加色混合，看起来是光而不是色块。 */
+function paintPillar(g: Graphics, color: number): Graphics {
+  const half = worldCircleRadiiPx(config.pillarWidthM / 2).rx;
+  const n = config.pillarBands;
+  for (let i = 0; i < n; i += 1) {
+    const top = worldToScreen({ x: 0, y: 0, z: (config.pillarHeightM * (i + 1)) / n }).sy;
+    const bottom = worldToScreen({ x: 0, y: 0, z: (config.pillarHeightM * i) / n }).sy;
+    const fade = 1 - ((1 - config.pillarTopFade) * i) / n;
+    g.rect(-half * 2, top, half * 4, bottom - top).fill({ color, alpha: 0.12 * fade });
+    g.rect(-half, top, half * 2, bottom - top).fill({ color, alpha: 0.4 * fade });
+    g.rect(-half / 3, top, (half * 2) / 3, bottom - top).fill({ color, alpha: 0.85 * fade });
+  }
+  g.blendMode = "add";
+  return g;
 }
 
 function paintSparks(g: Graphics, color: number, particles: readonly RingParticle[], alphaScale: number): void {
@@ -92,10 +130,14 @@ export function createInteractRingLayer(parent: Container, color: number): Inter
         const n = nodes.get(p.markerId) ?? makeNode(parent, color);
         nodes.set(p.markerId, n);
         const foot = worldToScreen({ x: p.xMm / 1000, y: p.yMm / 1000 });
-        const look = ringLook(nowMs, p.markerId === nearId, motion);
+        const near = p.markerId === nearId;
+        const look = ringLook(nowMs, near, motion);
         n.root.position.set(foot.sx, foot.sy);
         n.ring.alpha = look.alpha;
         n.ring.scale.set(look.scale);
+        n.glow.alpha = look.glow;
+        n.glow.scale.set(look.scale);
+        n.pillar.alpha = pillarLook(nowMs, near, motion);
         paintSparks(n.sparks, color, particles, look.alpha);
       }
     },
