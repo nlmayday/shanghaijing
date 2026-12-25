@@ -3312,7 +3312,7 @@ rows:
 # 第二阶段 w01_phantom_m108、第三阶段 w01_field_m108 见本行之后（ISS-299②）。
 - id: w01_fan_m108
   display_name_key: loc.skill.w01_fan_m108.name
-  tags: []
+  tags: [feel.hit_heavy] # 重击：总指挥 2026-12-26（ISS-337②）
   change_id: CHG-P2-D04
   skill_id: w01_fan_m108
   class_owner: null
@@ -3352,7 +3352,8 @@ rows:
   formula_version: combat.v1
   hit_timing: ON_COMMIT
   blockable: true
-  interruptible: false
+  interruptible: true # 总指挥 2026-12-26（ISS-337②）
+  interrupt_guard_next_cast: true # 打断后下一次起手不可打断（ISS-337②）
   interrupt_power: 0
   interrupt_by_damage_bps: null
   pvp_self_effect_scale_ref: null
@@ -3647,7 +3648,7 @@ rows:
 # 后摇 0.6 秒：总指挥定，待设计复核（ISS-295⑤、①）。
 - id: w02_tide_m208
   display_name_key: loc.skill.w02_tide_m208.name
-  tags: []
+  tags: [feel.hit_heavy] # 重击：总指挥 2026-12-26（ISS-337②）
   change_id: CHG-P2-D04
   skill_id: w02_tide_m208
   class_owner: null
@@ -3687,7 +3688,8 @@ rows:
   formula_version: combat.v1
   hit_timing: ON_COMMIT
   blockable: true
-  interruptible: false
+  interruptible: true # 总指挥 2026-12-26（ISS-337②）
+  interrupt_guard_next_cast: true # 打断后下一次起手不可打断（ISS-337②）
   interrupt_power: 0
   interrupt_by_damage_bps: null
   pvp_self_effect_scale_ref: null

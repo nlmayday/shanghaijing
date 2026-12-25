@@ -18,10 +18,9 @@ import (
 // bossHeavy is w01_fan_m108 configured as an interruptible heavy cast; guard
 // adds the interrupt guard.
 func bossHeavy(guard bool) map[string]map[string]any {
-	cols := map[string]any{"interruptible": true, "tags": []any{"feel.hit_heavy"}}
-	if guard {
-		cols["interrupt_guard_next_cast"] = true
-	}
+	// The guard is set either way: the formal row carries it since
+	// 总指挥 2026-12-26, so the unguarded case must switch it off.
+	cols := map[string]any{"interruptible": true, "tags": []any{"feel.hit_heavy"}, "interrupt_guard_next_cast": guard}
 	return map[string]map[string]any{"w01_fan_m108": cols}
 }
 
@@ -126,5 +125,29 @@ func TestMonsterInterruptibleConfig(t *testing.T) {
 	}
 	if checked == 0 {
 		t.Fatal("no monster skill rows")
+	}
+}
+
+// 总指挥 2026-12-26: the heavy casts of the region bosses are w01_fan_m108
+// and w02_tide_m208, on the formal configuration with no column overlay: an
+// interrupt sets the mechanic mark, the next windup is guarded.
+func TestRegionBossHeavyCastsFormal(t *testing.T) {
+	for _, c := range []struct{ mob, skill string }{{"m108", "w01_fan_m108"}, {"m208", "w02_tide_m208"}} {
+		t.Run(c.skill, func(t *testing.T) {
+			r := newMechanicRigWith(t, c.mob, nil)
+			sk := build.SkillID(c.skill)
+			r.interruptOnce(t, sk)
+			if q := r.controller(t); !q.MechanicMark || q.Mechanic != 1 {
+				t.Fatalf("controller %+v, want the mechanic mark", q)
+			}
+			r.tick()
+			if code := r.sc.Cast(r.dummy, sk, r.pl.ID); code != 0 {
+				t.Fatalf("second cast: %v", code)
+			}
+			r.apply(t, r.pl, r.dummy, "t_stun")
+			if !r.dummy.Cast.Active {
+				t.Fatal("the second windup was interrupted")
+			}
+		})
 	}
 }
