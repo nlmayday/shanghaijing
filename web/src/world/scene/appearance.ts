@@ -66,8 +66,11 @@ export function classSpriteId(classId: string): ResourceId | null {
 }
 
 /** `MON_<模板 ID 去下划线并大写>_DEFAULT_SPRITE_V001`；模板 ID 写法不合规时退回木桩占位。 */
+/** 与别的模板共用外观的怪物模板（ISS-330：教学狐灵与普通狐灵同一套图）。 */
+const SPRITE_TEMPLATE_ALIAS: Readonly<Record<string, string>> = { m101_tut: "m101" };
+
 export function monsterSpriteId(templateId: string): ResourceId {
-  const body = templateId.replace(/_/gu, "").toUpperCase();
+  const body = (SPRITE_TEMPLATE_ALIAS[templateId] ?? templateId).replace(/_/gu, "").toUpperCase();
   const id = `MON_${body}_DEFAULT_SPRITE_V001`;
   try {
     return rid(id);

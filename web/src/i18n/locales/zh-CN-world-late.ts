@@ -309,6 +309,9 @@ export const zhCNWorldLate = {
   "loc.quest.reward.bundle_tutorial_weapon": "门派基础武器",
   "loc.world.landmark.bs_waystone": "黑水泽界碑",
   "loc.world.landmark.cy_waystone": "赤炎山界碑",
+  // ISS-330 教学狐灵点（清单见 docs/tasks/P2/iss330-copy-keys.md）。
+  "loc.world.spawn.qingqiu_tutorial": "青丘驿教学狐灵点",
+  "loc.loot.profile.tutorial": "教学掉落",
   "loc.world.landmark.qh_duanwei": "断尾石",
 } as const;
 

@@ -167,6 +167,7 @@ export const zhCNHud = {
   "loc.monster.affix.rift.name": "裂地",
   "loc.monster.affix.symbiosis.name": "共生",
   "loc.monster.m102.name": "山魈",
+  "loc.monster.m101_tut.name": "教学狐灵",
   "loc.monster.m103.name": "黑水幼蛇",
   "loc.monster.m_dev_brute.name": "试炼凶傀（测试用）",
   "loc.monster.m104.name": "青丘妖卫",

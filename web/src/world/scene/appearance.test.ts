@@ -65,3 +65,11 @@ describe("玩家按门派用正式序列帧（主角定稿接入，总指挥 202
     expect(layersFor({ kind: EntityKind.NPC, templateId: "", classId: "qmj" }, ready)).toEqual(PLAYER_LAYERS);
   });
 });
+
+// ISS-330：教学狐灵 m101_tut 与普通狐灵同一套外观（服务端登记的是 Flare 占位图），客户端按别名取 m101 的图集。
+describe("怪物外观别名", () => {
+  it("教学狐灵用普通狐灵的精灵", () => {
+    expect(String(monsterSpriteId("m101_tut"))).toBe("MON_M101_DEFAULT_SPRITE_V001");
+    expect(String(monsterSpriteId("m102"))).toBe("MON_M102_DEFAULT_SPRITE_V001");
+  });
+});
