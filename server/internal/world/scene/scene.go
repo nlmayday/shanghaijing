@@ -481,6 +481,9 @@ func (s *Scene) Command(t zone.Tick, cmd *port.Command) {
 		rep.Check = s.checkReported(t, cmd, e, st.GetSeq(), st.GetReportedPosition(), true)
 		rep.Result = e.Move.Stop(st.GetSeq(), st.GetFacing().GetAngleMdeg())
 	default:
+		// A command the world has no handler for is answered, not dropped,
+		// so the client need not wait for its timeout (总指挥 2026-12-25).
+		s.reply(t, cmd, e, pb.ErrorCode_ERROR_CODE_NOT_IMPLEMENTED)
 		return
 	}
 	s.reports = append(s.reports, rep)
