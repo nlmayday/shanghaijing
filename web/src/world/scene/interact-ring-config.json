@@ -1,0 +1,18 @@
+{
+  "note": "任务交互点光圈（总指挥 2026-12-26）：表现参数，不影响玩法。地上淡金色呼吸光圈加往上飘的小光粒；进入 F 键范围亮一档；关动效时只画静态光圈。",
+  "radiusM": 0.8,
+  "lineWidthPx": 2,
+  "breathePeriodMs": 1800,
+  "alphaMin": 0.45,
+  "alphaMax": 0.85,
+  "scaleMin": 0.92,
+  "scaleMax": 1.04,
+  "fillAlpha": 0.12,
+  "nearBoost": 0.3,
+  "staticAlpha": 0.7,
+  "particles": 5,
+  "particlePeriodMs": 2400,
+  "particleRiseM": 1.4,
+  "particleSpreadM": 0.5,
+  "particleRadiusPx": 2
+}

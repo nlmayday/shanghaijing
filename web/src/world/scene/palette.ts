@@ -61,6 +61,7 @@ export const PALETTE_KEYS = [
   "npc-silver",
   "fx-sword",
   "veil",
+  "quest",
 ] as const;
 
 export type PaletteKey = (typeof PALETTE_KEYS)[number];

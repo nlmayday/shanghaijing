@@ -13,6 +13,19 @@ export function pendingInteractIds(quests: readonly QuestTrack[]): ReadonlySet<s
   return ids;
 }
 
+/** 交互按钮出现、光圈亮一档的距离（米，界面参数；服务端按标记半径 2.5 m 判定）。 */
+export const INTERACT_NEAR_M = 2;
+
+/** 半径内最近的交互点 ID；没有为 null。 */
+export function nearestPointId(points: readonly InteractPoint[], pos: { readonly x: number; readonly y: number }, radiusM: number): string | null {
+  let best: { readonly id: string; readonly d: number } | null = null;
+  for (const p of points) {
+    const d = Math.hypot(p.xMm / 1000 - pos.x, p.yMm / 1000 - pos.y);
+    if (d <= radiusM && (best === null || d < best.d)) best = { id: p.markerId, d };
+  }
+  return best?.id ?? null;
+}
+
 export interface NearInteract {
   readonly markerId: string;
   readonly distM: number;
@@ -27,4 +40,26 @@ export function nearestInteract(markers: readonly Pick<BakedMarker, "id" | "type
     if (d <= radiusM && (best === null || d < best.distM)) best = { markerId: m.id, distM: Math.round(d * 10) / 10 };
   }
   return best;
+}
+
+export interface InteractPoint {
+  readonly markerId: string;
+  readonly xMm: number;
+  readonly yMm: number;
+}
+
+/**
+ * 要画光圈与小地图任务点的交互点（总指挥 2026-12-26）：进行中任务里未完成、带交互点、目标在本图且服务端给了位置的目标。
+ * 进度全看服务端下发的 done 与任务状态，客户端不自己判断；同一标记只出一个点。
+ */
+export function interactPointsOf(quests: readonly QuestTrack[], mapId: string): readonly InteractPoint[] {
+  const points = new Map<string, InteractPoint>();
+  for (const q of quests) {
+    if (q.state !== QuestState.ACTIVE) continue;
+    for (const o of q.objectives) {
+      if (o.done || o.interactMarkerId === "" || o.targetMapId !== mapId || o.targetPosition === undefined) continue;
+      if (!points.has(o.interactMarkerId)) points.set(o.interactMarkerId, { markerId: o.interactMarkerId, xMm: o.targetPosition.xMm, yMm: o.targetPosition.yMm });
+    }
+  }
+  return [...points.values()];
 }

@@ -63,6 +63,9 @@ import type { NpcInteraction, NpcPhase } from "./npc/npc-interaction";
 import { createPerfSampler, gpuLabel, type PerfDisplay } from "../telemetry/perf";
 import telemetryConfig from "../telemetry/telemetry-config.json";
 import { DEFAULT_BINDINGS, SKILL_ACTIONS, type KeyBindings } from "../app/keymap/keymap";
+import { motionAllowed, readMotionSetting } from "../app/account/ambience-motion";
+import { createInteractRingLayer } from "./scene/interact-ring";
+import { INTERACT_NEAR_M, interactPointsOf, nearestPointId } from "./interact/interact-model";
 
 const BYTES_PER_MB = 1024 * 1024;
 
@@ -76,6 +79,27 @@ const MM_PER_M = 1000;
 
 /** 还没有队伍与敌我关系数据：谁都不算队友，队友特效不透明度暂不生效（总指挥 2026-12-02 裁决，设置项标“试用”）。 */
 const NO_ALLY_DATA = (): boolean => false;
+
+
+/** 动效开关（设置里的“减少动态效果”与系统减弱动效）：每秒重读一次，设置改了不用重进地图。 */
+const MOTION_RECHECK_MS = 1000;
+function createMotionReader(): (nowMs: number) => boolean {
+  let at = Number.NEGATIVE_INFINITY;
+  let on = true;
+  return (nowMs) => {
+    if (nowMs - at < MOTION_RECHECK_MS) return on;
+    at = nowMs;
+    const reduced = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let storage: Pick<Storage, "getItem"> | null = null;
+    try {
+      storage = window.localStorage;
+    } catch {
+      storage = null;
+    }
+    on = motionAllowed({ reducedMotion: reduced, setting: readMotionSetting(storage) });
+    return on;
+  };
+}
 
 export type SessionNotice = ControllerNotice | "map-mismatch";
 
@@ -253,6 +277,8 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
   const telegraphs = createTelegraphTracker();
   let danger: DangerPrompt | null = null;
   const lootLayer = createSessionLoot(scene, deps.loot, palette.bg);
+  const interactRings = createInteractRingLayer(scene.layers.objects, palette.quest);
+  const motion = createMotionReader();
   let damageOn = true;
   /** 当前帧率上限（设置项推来），性能采样带上。 */
   let frameCap = 0;
@@ -528,6 +554,8 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
     entities.setUiScale(ui);
     damageLayer.setUiScale(ui);
     if (lootLayer !== null && deps.loot !== undefined) lootLayer.frame(deps.loot.read(), deps.loot.now(), ui, lootPointer);
+    const points = interactPointsOf(state.self?.quests ?? [], state.mapId);
+    interactRings.frame(points, nearestPointId(points, position, INTERACT_NEAR_M), t, motion(t));
     entities.frame(feel.present(t), view, controller.combat.state().selected);
     presentCombatFx(state, t);
     zoom.setTarget(sceneZoomAt(map, position));
@@ -598,6 +626,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
       telegraphLayer.destroy();
       damageLayer.destroy();
       lootLayer?.destroy();
+      interactRings.destroy();
       aimLayer.destroy();
       controller.destroy();
       npcSession.dispose();

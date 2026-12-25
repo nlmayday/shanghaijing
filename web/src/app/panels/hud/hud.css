@@ -723,6 +723,15 @@
   fill: var(--c-gold-bright);
 }
 
+/* 任务交互点：淡金色空心圈带深色描边，与地点标记的实心形状区分（世界里是同色光圈）。 */
+.hud-map__quest-point {
+  fill: none;
+  stroke: var(--world-quest);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+  filter: drop-shadow(0 0 var(--border-hairline) var(--c-ink));
+}
+
 .hud-map__respawn {
   fill: var(--rel-party);
 }

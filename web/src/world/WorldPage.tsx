@@ -52,7 +52,7 @@ import { questLiveReader } from "./quest-live";
 import { emptyHudOf } from "./tutorial-empty";
 import type { QuestNav, QuestNavState } from "./quest-nav";
 import { createInteractCommands, type InteractCommands } from "./interact/interact-commands";
-import { nearestInteract, pendingInteractIds } from "./interact/interact-model";
+import { INTERACT_NEAR_M, nearestInteract, pendingInteractIds } from "./interact/interact-model";
 import { WorldInteract, type InteractSource } from "./interact/WorldInteract";
 import { createWorldAssets, itemName, type WorldAssets } from "./world-assets";
 import { createWorldLoot, type WorldLoot } from "./loot-wiring";
@@ -102,8 +102,6 @@ const CLIENT_BUILD = __SHJ_ASSET_BUILD__ ?? "dev";
 const NO_QUESTS = questLiveReader(() => null)();
 const NO_NAVIGATE = (): void => undefined;
 const NO_NAV: QuestNavState = { navigatingId: null, failed: false };
-/** 交互按钮出现的距离（米，界面参数；服务端按标记半径 2.5 m 判定）。 */
-const INTERACT_NEAR_M = 2;
 
 interface HudWiring {
   readonly read: () => HudView;

@@ -13,6 +13,8 @@ interface MiniMapProps {
   readonly dots: readonly HudDot[];
   /** 地点标记（营地、界碑、区域出入口、任务目标、复活点），不给时不画。 */
   readonly marks?: readonly HudMapMark[];
+  /** 任务交互点（米），淡金色空心圈；不给时不画。 */
+  readonly questPoints?: readonly { readonly x: number; readonly y: number }[];
   /** hud：HUD 右上角的小地图（图例悬停浮出）；region：区域地图里放大显示（图例常显）。 */
   readonly variant?: MiniMapVariant;
   /** 缩放倍数（1 为整张地图大小的取景框）；HUD 小地图始终以自己为中心，区域地图放大时不出地图边界。 */
@@ -95,6 +97,9 @@ function Mark({ mark, height, size }: { readonly mark: HudMapMark; readonly heig
   return <polygon className={`hud-map__${mark.kind}`} data-mark={mark.kind} transform={at} points={scaled(MARK_SHAPES[mark.kind], r)} />;
 }
 
+/** 任务交互点的圆圈半径相对标记大小（总指挥 2026-12-26：淡金色空心圈，与世界里的光圈对应）。 */
+const QUEST_POINT_SCALE = 0.7;
+
 /** 地点名字号相对标记大小（实机 2026-12-25：1.5 倍在整图缩略里字太大、与营地名叠在一起）。 */
 const LABEL_SCALE = 0.85;
 
@@ -156,7 +161,7 @@ function Legend({ marks, variant }: { readonly marks: readonly HudMapMark[]; rea
 
 // 小地图：整张地图缩在一个方框里。地形底图、阻挡轮廓、营地与刷怪带、地点标记（营地、界碑、出口、任务目标）、视野内的实体点、自己的朝向箭头，底部图例。
 // 区域地图（UI-MAP-002）也用它，放大显示。
-export function MiniMap({ shape, self, facingMdeg, dots, marks = [], variant = "hud", zoom = 1 }: MiniMapProps): ReactElement {
+export function MiniMap({ shape, self, facingMdeg, dots, marks = [], questPoints = [], variant = "hud", zoom = 1 }: MiniMapProps): ReactElement {
   const { widthM: w, heightM: h } = shape;
   // 标记按取景框大小定，放大后屏幕上的标记大小不变。
   const long = Math.max(w, h) / Math.max(1, zoom);
@@ -182,6 +187,9 @@ export function MiniMap({ shape, self, facingMdeg, dots, marks = [], variant = "
         {variant === "region"
           ? marks.map((mark, i) => (mark.label === undefined ? null : <MarkLabel key={`l${i}`} mark={mark} label={mark.label} width={w} height={h} size={size} />))
           : null}
+        {questPoints.map((p, i) => (
+          <circle key={`q${i}`} className="hud-map__quest-point" data-mark="quest-point" cx={p.x} cy={h - p.y} r={size * QUEST_POINT_SCALE} />
+        ))}
         {dots.map((dot, i) => (
           <Dot key={i} dot={dot} height={h} size={size} />
         ))}

@@ -390,6 +390,8 @@
   --world-boss: var(--risk-di);
   --world-extract: #5fb8d0;
   --world-portal: #9a7ad8;
+  /* 任务交互点光圈与小地图任务点（总指挥 2026-12-26：淡金色，与任务追踪的金色同源）。 */
+  --world-quest: var(--c-gold-bright);
   --world-landmark: #8f8a7c;
   --world-player: var(--rel-self);
   --world-unit: var(--rel-monster);

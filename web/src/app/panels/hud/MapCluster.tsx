@@ -88,7 +88,7 @@ export function MapCluster({ view, map, marks, onOpenMap, onRecall, show, icon }
           <Slot id="minimap">
             <div className="hud-map-ring" data-phase={view.phase}>
               <MapOpener onOpen={onOpenMap}>
-                <MiniMap shape={map} self={view.selfPos} facingMdeg={view.selfFacingMdeg} dots={view.dots} zoom={zoom} {...(marks !== undefined ? { marks } : {})} />
+                <MiniMap shape={map} self={view.selfPos} facingMdeg={view.selfFacingMdeg} dots={view.dots} questPoints={view.questPoints ?? []} zoom={zoom} {...(marks !== undefined ? { marks } : {})} />
               </MapOpener>
               {icon !== undefined ? <HudArt id={HUD_ART.minimapRing} slot="minimap-ring" icon={icon} /> : null}
             </div>

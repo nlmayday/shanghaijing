@@ -161,3 +161,12 @@ describe("区域地图上的地点名（界面改造第五步）", () => {
     expect(document.querySelectorAll(".hud-map__label")).toHaveLength(0);
   });
 });
+
+describe("小地图任务点（总指挥 2026-12-26）", () => {
+  it("每个交互点画一个任务点；没有时不画", () => {
+    const { container, rerender } = render(<MiniMap shape={SHAPE} self={{ x: 10, y: 10 }} facingMdeg={0} dots={[]} questPoints={[{ x: 20, y: 30 }, { x: 40, y: 5 }]} />);
+    expect(container.querySelectorAll('[data-mark="quest-point"]')).toHaveLength(2);
+    rerender(<MiniMap shape={SHAPE} self={{ x: 10, y: 10 }} facingMdeg={0} dots={[]} />);
+    expect(container.querySelectorAll('[data-mark="quest-point"]')).toHaveLength(0);
+  });
+});

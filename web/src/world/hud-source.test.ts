@@ -4,6 +4,7 @@ import { EntityKind } from "../gen/shj/v1/common_types_pb";
 import { CastStartedSchema, EffectStateSchema, LifeState } from "../gen/shj/v1/world_combat_pb";
 import { EntityAppearanceSchema, EntityFlag, MonsterRank, MoveState, SelfStateSchema, SnapshotReason, type EntityAppearance } from "../gen/shj/v1/world_pb";
 import { createWorldStore } from "../state/world";
+import { QuestObjectiveSchema, QuestState, QuestTrackSchema } from "../gen/shj/v1/world_progress_pb";
 import { appearance, snapshotEnvelope, TEST_PARAMS } from "../state/world/testing/fixtures";
 import { ErrorCode } from "../gen/shj/v1/errors_pb";
 import type { ConnectionStatus } from "../net/connection";
@@ -590,5 +591,18 @@ describe("readHudView：首领条", () => {
 
   it("普通怪掉血不出首领条", () => {
     expect(bar(world([create(EntityAppearanceSchema, { ...appearance(9n, 3000, 0), hp: 10n })]))).toBeNull();
+  });
+});
+
+// 小地图任务点（总指挥 2026-12-26）：与世界里的交互点光圈同一份数据（interactPointsOf），换成米。
+describe("readHudView：小地图任务点", () => {
+  const extras = { link: { state: "ok" }, respawn: { phase: "idle" }, serverUnixMs: 0 } as unknown as Parameters<typeof readHudView>[4];
+  it("进行中未完成的交互点：给米制位置；没有时为空", () => {
+    const base = world([]);
+    expect(readHudView(base, null, AT, "ok", extras).questPoints).toEqual([]);
+    const objective = create(QuestObjectiveSchema, { objectiveId: "a", interactMarkerId: "mk_a", targetMapId: base.mapId, targetPosition: { xMm: 57_000, yMm: 120_500 } });
+    const quests = [create(QuestTrackSchema, { questId: "mq102", state: QuestState.ACTIVE, objectives: [objective] })];
+    const state = { ...base, self: { ...base.self!, quests } };
+    expect(readHudView(state, null, AT, "ok", extras).questPoints).toEqual([{ x: 57, y: 120.5 }]);
   });
 });

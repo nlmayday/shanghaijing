@@ -164,6 +164,8 @@ export interface HudView {
   readonly phase: HudPhase;
   readonly self: HudSelf | null;
   readonly target: HudTarget | null;
+  /** 小地图任务点（米）：进行中任务里未完成的交互点，与世界光圈同一份数据；样例与旧视图可省略。 */
+  readonly questPoints?: readonly { readonly x: number; readonly y: number }[];
   /** 首领条；没有战斗中的首领时为 null（样例与旧视图可省略）。 */
   readonly bossBar?: HudBossBar | null;
   readonly net: NetLevel;

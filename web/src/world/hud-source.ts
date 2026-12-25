@@ -36,6 +36,7 @@ import type { BakedMap } from "./predict";
 import { orderStatuses } from "./status-order";
 import { controlOf } from "./control-state";
 import bossBarConfig from "./boss-bar-config.json";
+import { interactPointsOf } from "./interact/interact-model";
 
 /** 连接状态加往返时延分四态：在线且延迟不到阈值正常，达到阈值弱网；连接中、重连中算重连；其余断开。 */
 export function netLevelOf(status: ConnectionStatus, rttMs: number | undefined, weakRttMs: number): NetLevel {
@@ -301,6 +302,7 @@ export function readHudView(state: WorldState, selected: bigint | null, self: Me
     selfPos,
     selfFacingMdeg,
     dots: dotsOf(state.entities),
+    questPoints: interactPointsOf(state.self?.quests ?? [], state.mapId).map((p) => ({ x: p.xMm / MM_PER_M, y: p.yMm / MM_PER_M })),
     canCycle: me.alive && cycleCandidates(state).length > 0,
     link: ext.link,
     death,
