@@ -52,6 +52,9 @@ func Default() *Registry {
 	for _, c := range lootOwnershipBatch() {
 		r.Register(c)
 	}
+	for _, c := range questNPCBatch() {
+		r.Register(c)
+	}
 	return r
 }
 

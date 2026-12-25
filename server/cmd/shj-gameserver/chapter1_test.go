@@ -44,6 +44,9 @@ type chapterRig struct {
 	// setNode, when set, raises the realm node instead of the direct
 	// write (P2-S06b: the GM command).
 	setNode func(n int)
+	// client, when set, sends the asset commands through the assembled
+	// process as the client does (chapter1_client_test.go).
+	client *chapterClient
 }
 
 func newChapterRig(t *testing.T) *chapterRig {
@@ -95,6 +98,9 @@ func (r *chapterRig) run(npc string, op pb.AssetOperation, body *pb.AssetCommand
 	r.t.Helper()
 	r.seq++
 	body.RequestId, body.Operation = fmt.Sprintf("ch1-%d", r.seq), op
+	if r.client != nil {
+		return r.client.exec(npc, body)
+	}
 	cmd, err := tx.FromProto(tx.ScopeCharacter, r.char, r.acct, body, r.clk.Now(), 1)
 	if err != nil {
 		r.t.Fatal(err)
@@ -308,8 +314,11 @@ func TestP2S07fChoiceListedAtTheSpeaker(t *testing.T) {
 	r.chooseFromMenu("npc_qh_01", "mq101", "dlg_mq101_c01", "mq101_reply", "mq101_nod")
 }
 
+// The chapter goes through the NPC precheck as the client does
+// (总指挥 2026-12-26): each accept, choice and submit opens the NPC's menu
+// from within 3 m first; a quest NPC's menu from beyond 3 m is refused.
 func TestP2S07eChapterOneOnDevStores(t *testing.T) {
-	r := newChapterRig(t)
+	r := newClientChapterRig(t)
 	r.ok("accept mq101", r.accept("npc_qh_01", "mq101"))
 	r.chooseFromMenu("npc_qh_01", "mq101", "dlg_mq101_c01", "mq101_reply", "mq101_nod")
 	r.ok("submit mq101", r.submit("npc_qh_01", "mq101"))
@@ -331,6 +340,7 @@ func TestP2S07eChapterOneOnDevStores(t *testing.T) {
 	// hand-in NPC, which the track still names.
 	r.submitStand("mq102", pb.QuestState_QUEST_STATE_COMPLETABLE)
 	r.chapterTail()
+	r.client.farMenuRefused("npc_wl_02")
 }
 
 // chapterTail plays MQ102's submit through MQ106.

@@ -39,7 +39,8 @@ func qhNPCs() []qhNPC {
 		// 任务、帮助、本命试用入口：只有“任务”有服务类型；帮助与本命试用见 ISSUES 登记项。
 		{"npc_qh_01", [2]float64{25, 30}, []qhService{{"svc_qh_01_quest", "QUEST", true}}, "24§4 NPC-QH-01", [2]float64{25, 30}, 270},
 		// 本命选择、兽魂维修、图鉴：兽魂维修本阶段未开放。
-		{"npc_qh_02", [2]float64{31, 34}, []qhService{{"svc_qh_02_soul_repair", "SOUL_REPAIR", false}}, "24§4 NPC-QH-02", [2]float64{31, 34}, 270},
+		{"npc_qh_02", [2]float64{31, 34}, []qhService{{"svc_qh_02_soul_repair", "SOUL_REPAIR", false},
+			{"svc_qh_02_quest", "QUEST", true}}, "24§4 NPC-QH-02", [2]float64{31, 34}, 270},
 		// 布局 v2：门前 6×6 米空地不压出生圈与复活圈（03_content/10§6），挪 ≤5 米。
 		{"npc_qh_03", [2]float64{39.2, 29}, []qhService{{"svc_qh_03_shop", "SHOP", true}}, "24§4 NPC-QH-03", [2]float64{39, 27}, 180},
 		// DEC-173：山海城、黑水泽进地图数据后加回区域传送 svc_qh_05_transport（route_qh_city、route_qh_bs）。
@@ -48,11 +49,12 @@ func qhNPCs() []qhNPC {
 		{"npc_qh_06", [2]float64{22, 19.5}, []qhService{
 			{"svc_qh_06_warehouse", "WAREHOUSE", true}, {"svc_qh_06_market", "MARKET", false}, {"svc_qh_06_buyback", "BUYBACK", true}}, "24§4 NPC-QH-06", [2]float64{26, 21}, 270},
 		{"npc_qh_07", [2]float64{37, 20}, []qhService{{"svc_qh_07_forge", "FORGE", false}, {"svc_qh_07_shop", "SHOP", true}}, "24§4 NPC-QH-07", [2]float64{37, 20}, 180},
-		// DEC-173 v3：三名任务 NPC 只进地图与配置，任务留到内容阶段，暂无服务（03_content/08§7.1 人物 ID）。
-		{"npc_qh_04", [2]float64{18, 30}, nil, "10§3.1 任务NPC 阿绫", [2]float64{18, 30}, 270},
-		{"npc_wl_02", [2]float64{35, 42.5}, nil, "10§3.1 任务NPC 鹿青崖", [2]float64{36, 42}, 270},
+		// DEC-173 v3：三名任务 NPC（03_content/08§7.1 人物 ID）；2026-12-26 起各挂一个 QUEST 服务
+		// （MQ102 交付、MQ103–105 接交要 NPC 有 QUEST 服务，CFG-X-QUEST-NPC-SERVICE）。
+		{"npc_qh_04", [2]float64{18, 30}, []qhService{{"svc_qh_04_quest", "QUEST", true}}, "10§3.1 任务NPC 阿绫", [2]float64{18, 30}, 270},
+		{"npc_wl_02", [2]float64{35, 42.5}, []qhService{{"svc_wl_02_quest", "QUEST", true}}, "10§3.1 任务NPC 鹿青崖", [2]float64{36, 42}, 270},
 		// 闻溪照挪离草谷环路起点：离路边 ≥3 米、离其他 NPC ≥4 米。
-		{"npc_qm_02", [2]float64{39, 39.8}, nil, "10§3.1 任务NPC 闻溪照", [2]float64{42, 36}, 225},
+		{"npc_qm_02", [2]float64{39, 39.8}, []qhService{{"svc_qm_02_quest", "QUEST", true}}, "10§3.1 任务NPC 闻溪照", [2]float64{42, 36}, 225},
 	}
 }
 

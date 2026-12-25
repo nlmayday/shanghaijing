@@ -18,6 +18,11 @@ defaults:
   change_id: CHG-P2-D06
 rows:
 - {id: svc_qh_01_quest, display_name_key: loc.npc.svc.svc_qh_01_quest, service_id: svc_qh_01_quest, type: QUEST, distance: 3, state_requirements: [ALIVE], permission: ALL, error_text: loc.npc.error.svc_qh_01_quest}
+# 2026-12-26：第一章任务 NPC 补 QUEST 服务（MQ102 交付人 npc_wl_02；MQ103–105 接交 npc_qh_04、npc_qh_02、npc_qm_02），形状同 svc_qh_01_quest。
+- {id: svc_wl_02_quest, display_name_key: loc.npc.svc.svc_wl_02_quest, service_id: svc_wl_02_quest, type: QUEST, distance: 3, state_requirements: [ALIVE], permission: ALL, error_text: loc.npc.error.svc_wl_02_quest}
+- {id: svc_qh_04_quest, display_name_key: loc.npc.svc.svc_qh_04_quest, service_id: svc_qh_04_quest, type: QUEST, distance: 3, state_requirements: [ALIVE], permission: ALL, error_text: loc.npc.error.svc_qh_04_quest}
+- {id: svc_qh_02_quest, display_name_key: loc.npc.svc.svc_qh_02_quest, service_id: svc_qh_02_quest, type: QUEST, distance: 3, state_requirements: [ALIVE], permission: ALL, error_text: loc.npc.error.svc_qh_02_quest}
+- {id: svc_qm_02_quest, display_name_key: loc.npc.svc.svc_qm_02_quest, service_id: svc_qm_02_quest, type: QUEST, distance: 3, state_requirements: [ALIVE], permission: ALL, error_text: loc.npc.error.svc_qm_02_quest}
 - {id: svc_qh_02_soul_repair, display_name_key: loc.npc.svc.svc_qh_02_soul_repair, service_id: svc_qh_02_soul_repair, type: SOUL_REPAIR, distance: 3, state_requirements: [OUT_OF_COMBAT, ALIVE, NOT_CHANNELING, NO_OPEN_ASSET_TRANSACTION, NOT_MAP_TRANSFER], permission: ALL, error_text: loc.npc.error.svc_qh_02_soul_repair, open: false}
 - {id: svc_qh_03_shop, display_name_key: loc.npc.svc.svc_qh_03_shop, service_id: svc_qh_03_shop, type: SHOP, distance: 3, state_requirements: [OUT_OF_COMBAT, ALIVE, NOT_CHANNELING, NO_OPEN_ASSET_TRANSACTION, NOT_MAP_TRANSFER], permission: ALL, error_text: loc.npc.error.svc_qh_03_shop, purchase_undo_window_ms_ref: "param:NPC-SHOP-V1/undo_window_ms", tier_source: REGION}
 - {id: svc_qh_05_quest, display_name_key: loc.npc.svc.svc_qh_05_quest, service_id: svc_qh_05_quest, type: QUEST, distance: 3, state_requirements: [ALIVE], permission: ALL, error_text: loc.npc.error.svc_qh_05_quest}
