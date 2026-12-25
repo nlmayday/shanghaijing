@@ -19,4 +19,6 @@ export type HudQuestTracker = {
   readonly navigatingId: string | null;
   /** 连续重算失败、寻路已停止。 */
   readonly navigationFailed: boolean;
+  /** 点的是可提交的任务（目标全部完成）：提示回去找交付人，不当寻路失败报错。 */
+  readonly navigationCompleted?: boolean;
 } & ({ readonly phase: "loading" | "ready" | "error" } | { readonly phase: "disabled"; readonly disabledReason: string });

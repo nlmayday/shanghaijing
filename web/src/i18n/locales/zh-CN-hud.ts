@@ -230,6 +230,7 @@ export const zhCNHud = {
   "loc.ui.hud.quest.submittable": "可提交",
   "loc.ui.hud.quest.navigating": "寻路中",
   "loc.ui.hud.quest.nav_stopped": "已停止寻路",
+  "loc.ui.hud.quest.nav_completed": "目标都已完成，回去找交付人交付任务。",
   "loc.ui.hud.quest.nav_failed": "寻路已停止：多次重算都找不到路线。请手动前往，或再点一次条目重试。",
   "loc.ui.hud.quest.empty": "没有追踪的任务：在任务日志里选择追踪。",
   "loc.ui.hud.quest.open_log": "打开任务日志",

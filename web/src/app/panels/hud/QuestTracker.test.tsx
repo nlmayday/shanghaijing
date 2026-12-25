@@ -79,6 +79,12 @@ describe("HUD 任务追踪", () => {
     expect(screen.getByRole("alert").textContent).toContain(th("loc.ui.hud.quest.nav_failed"));
   });
 
+  it("可提交的任务点条目：提示回去找交付人，不报寻路失败", () => {
+    show(ready({ navigatingId: "q1", navigationFailed: true, navigationCompleted: true }));
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(screen.getByRole("status").textContent).toContain(th("loc.ui.hud.quest.nav_completed"));
+  });
+
   it("空：说明在任务日志里选择追踪", () => {
     show(ready({ entries: [] }));
     expect(entries()).toHaveLength(0);

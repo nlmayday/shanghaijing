@@ -227,7 +227,7 @@ export default function WorldPage(): ReactElement {
   const questNav = hud?.questNav ?? null;
   const navState = useSyncExternalStore(questNav?.subscribe ?? noSubscribe, questNav?.get ?? (() => NO_NAV));
   const questTracker = useMemo(() => {
-    const tracker = quests.tracker.phase === "ready" ? { ...quests.tracker, navigatingId: navState.navigatingId, navigationFailed: navState.failed } : quests.tracker;
+    const tracker = quests.tracker.phase === "ready" ? { ...quests.tracker, navigatingId: navState.navigatingId, navigationFailed: navState.failed, navigationCompleted: navState.completed === true } : quests.tracker;
     return { tracker, onNavigate: questNav === null ? NO_NAVIGATE : (id: string) => questNav.navigate(id) };
   }, [quests, navState, questNav]);
   const feedRef = useRef<WorldFeed | null>(null);

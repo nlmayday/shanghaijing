@@ -56,3 +56,20 @@ describe("任务追踪导航", () => {
     expect(listener).toHaveBeenCalledTimes(1);
   });
 });
+
+// 目标全部完成（可提交）时没有寻路目标：不报“找不到路线”，标为已完成，追踪栏提示回去找交付人（交付人位置等后端 S07f 补充字段）。
+describe("可提交的任务", () => {
+  it("没有未完成目标：不走路，标为已完成而不是寻路失败", () => {
+    const q = create(QuestTrackSchema, { questId: "mq102", state: QuestState.COMPLETABLE, objectives: [obj("o1", true, { x: 57, y: 120 })] });
+    const { nav, walkTo } = setup([q]);
+    nav.navigate("mq102");
+    expect(walkTo).not.toHaveBeenCalled();
+    expect(nav.get()).toEqual({ navigatingId: "mq102", failed: true, completed: true });
+  });
+
+  it("进行中的任务走不过去：仍是寻路失败，不带已完成", () => {
+    const { nav } = setup([quest("mq102", [obj("o1", false, { x: 57, y: 120 })])], false);
+    nav.navigate("mq102");
+    expect(nav.get().completed).toBeUndefined();
+  });
+});

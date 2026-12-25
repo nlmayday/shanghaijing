@@ -67,7 +67,11 @@ function TrackerBody({ tracker, visible, resolve, onNavigate }: Required<Omit<Qu
         </button>
       ) : null}
       {tracker.phase === "disabled" ? <p className="hud-quest__note">{tracker.disabledReason}</p> : null}
-      {tracker.navigationFailed ? (
+      {tracker.navigationFailed && tracker.navigationCompleted === true ? (
+        <p className="hud-quest__note" role="status">
+          {th("loc.ui.hud.quest.nav_completed")}
+        </p>
+      ) : tracker.navigationFailed ? (
         <p className="hud-quest__note hud-quest__note--error" role="alert">
           {th("loc.ui.hud.quest.nav_failed")}
         </p>
