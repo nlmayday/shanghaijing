@@ -49,6 +49,8 @@ import npcConfig from "./npc/npc-config.json";
 import { npcMenuOrigin } from "./npc/npc-menu-place";
 import { NO_ASSET_WINDOWS, worldSystemHandlers } from "./asset-windows";
 import { questLiveReader } from "./quest-live";
+import { regionBossRowsOf } from "./region-boss-rows";
+import type { RegionBossRow } from "../app/panels/map/map-model";
 import { emptyHudOf } from "./tutorial-empty";
 import type { QuestNav, QuestNavState } from "./quest-nav";
 import { createInteractCommands, type InteractCommands } from "./interact/interact-commands";
@@ -239,6 +241,7 @@ export default function WorldPage(): ReactElement {
   const readSelf = useCallback(() => sessionRef.current?.position() ?? { x: 0, y: 0 }, []);
   // 已发现的地图（服务端每次快照下发，f84e2ace）：世界地图打开时取。
   const readDiscovered = useCallback((): readonly string[] => feedRef.current?.store.get().discoveredMapIds ?? [], []);
+  const readBosses = useCallback((): readonly RegionBossRow[] => regionBossRowsOf(feedRef.current?.store.get().regionBossWindows), []);
   useEffect(() => {
     // 世界页的事件并入账号会话建立的上报通道；直接打开世界页而没有账号会话时只留在本地缓冲。
     let off = (): void => undefined;
@@ -575,7 +578,7 @@ export default function WorldPage(): ReactElement {
         <WorldTutorial view={tutorialView.view} project={hud.tutorial.project} session={assets.session} commands={tutorial} telemetry={telemetry} onNotice={showNoticeText} emptyHud={tutorialEmptyHud} />
       ) : null}
       {hud && interact !== null && interactSource !== null ? <WorldInteract source={interactSource} commands={interact} keys={bindings.interact} onNotice={showNoticeText} /> : null}
-      {hud ? <GameWindows state={windows} bake={hud.bake} shape={hud.map} readSelf={readSelf} readDiscovered={readDiscovered} device={settings.device} accountLocal={settings.accountLocal} keymap={settings.keymap} tutorial={tutorial} assets={assets} npc={npcFlow.windows} telemetry={telemetry} /> : null}
+      {hud ? <GameWindows state={windows} bake={hud.bake} shape={hud.map} readSelf={readSelf} readDiscovered={readDiscovered} readBosses={readBosses} device={settings.device} accountLocal={settings.accountLocal} keymap={settings.keymap} tutorial={tutorial} assets={assets} npc={npcFlow.windows} telemetry={telemetry} /> : null}
       {hud && npcFlow.panelShown ? (
         <div data-viewport="hud-pc">
           <Suspense fallback={null}>

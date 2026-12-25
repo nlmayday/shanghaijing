@@ -40,6 +40,11 @@ export const SAMPLE_REGION: RegionMapView = {
   self: SAMPLE_READY_VIEW.selfPos,
   facingMdeg: SAMPLE_READY_VIEW.selfFacingMdeg,
   points: SAMPLE_REGION_POINTS,
+  // 妖王刷新窗口样例（P2-C15）：一只存活、一只等待刷新（时间窗按打开样张的时刻往后推）。
+  bosses: [
+    { poolId: "qq_fox", nameKey: "loc.monster.m108.name", state: "alive", opensAtMs: 0, closesAtMs: 0 },
+    { poolId: "qq_fox_b", nameKey: "loc.monster.m108.name", state: "respawning", opensAtMs: Date.now() + 20 * 60_000, closesAtMs: Date.now() + 45 * 60_000 },
+  ],
 };
 
 const HUB_OFFER: TeleportOffer = { campId: "hub", destNameKey: "loc.ui.map.sample.camp.hub", costLingshi: 50, risk: "safe", discovered: true };

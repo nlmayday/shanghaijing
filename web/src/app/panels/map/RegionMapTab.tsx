@@ -5,7 +5,27 @@
 import type { ReactElement } from "react";
 import { mapText, tm } from "../../../i18n/map";
 import { MiniMap } from "../hud/MiniMap";
-import { labelledMarksOf, MAP_SCREEN, pointLabel, shownPoints, SHOWN_POINT_KINDS, type RegionMapView } from "./map-model";
+import { hasHudCopy, lookupHudCopy } from "../../../i18n/hud";
+import { bossStatusText, labelledMarksOf, MAP_SCREEN, pointLabel, shownPoints, SHOWN_POINT_KINDS, type RegionBossRow, type RegionMapView } from "./map-model";
+
+/** 妖王一组（P2-C15）：名字与刷新状态，没有位置（区域地图不给首领坐标）。 */
+function BossGroup({ bosses }: { readonly bosses: readonly RegionBossRow[] }): ReactElement | null {
+  if (bosses.length === 0) return null;
+  const now = Date.now();
+  return (
+    <div className="map-area__group" data-kind="boss">
+      <dt className="map-area__kind" data-legend="boss">
+        {tm("loc.ui.map.boss.title")}
+      </dt>
+      {bosses.map((b) => (
+        <dd key={b.poolId} className="map-area__point map-area__boss" data-point-id={b.poolId} data-state={b.state}>
+          <span>{hasHudCopy(b.nameKey) ? lookupHudCopy(b.nameKey) : ""}</span>
+          <span className="map-area__boss-state">{bossStatusText(b, now)}</span>
+        </dd>
+      ))}
+    </div>
+  );
+}
 
 export function RegionMapTab({ region }: { readonly region: RegionMapView }): ReactElement {
   const points = shownPoints(region.points);
@@ -36,6 +56,7 @@ export function RegionMapTab({ region }: { readonly region: RegionMapView }): Re
               </div>
             );
           })}
+          <BossGroup bosses={region.bosses ?? []} />
         </dl>
       </section>
     </div>

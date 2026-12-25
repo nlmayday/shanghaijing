@@ -7,6 +7,7 @@ import type { HudMapShape } from "../hud/hud-types";
 import type { WindowProps } from "../../../ui";
 import { regionMapOf, worldMapOf } from "./bake-map-view";
 import { MapWindow } from "./MapWindow";
+import type { RegionBossRow } from "./map-model";
 
 export interface GameMapWindowProps {
   readonly bake: BakedMap;
@@ -15,6 +16,8 @@ export interface GameMapWindowProps {
   readonly readSelf: () => { readonly x: number; readonly y: number; readonly facingMdeg?: number };
   /** 已发现的地图（服务端下发）；窗口打开时与换图（烘焙变了）时取。不给按只知道当前图。 */
   readonly readDiscovered?: () => readonly string[];
+  /** 本图妖王刷新状态（P2-C15，服务端 RegionBossWindow）；按 HUD 刷新间隔取。不给不显示。 */
+  readonly readBosses?: () => readonly RegionBossRow[];
   readonly initial: WindowProps["initial"];
   readonly onClose: () => void;
 }
@@ -34,9 +37,28 @@ function useSelf(read: GameMapWindowProps["readSelf"]): ReturnType<GameMapWindow
   return self;
 }
 
-export default function GameMapWindow({ bake, shape, readSelf, readDiscovered, initial, onClose }: GameMapWindowProps): ReactElement {
+const NO_BOSSES: readonly RegionBossRow[] = [];
+const noBosses = (): readonly RegionBossRow[] => NO_BOSSES;
+
+/** 妖王行按刷新间隔重取；内容没变（逐项比较）时沿用旧数组，不重画。 */
+function useBosses(read: () => readonly RegionBossRow[]): readonly RegionBossRow[] {
+  const [rows, setRows] = useState(read);
+  useEffect(() => {
+    const same = (a: readonly RegionBossRow[], b: readonly RegionBossRow[]): boolean =>
+      a.length === b.length && a.every((r, i) => { const o = b[i]; return o !== undefined && r.poolId === o.poolId && r.state === o.state && r.opensAtMs === o.opensAtMs && r.closesAtMs === o.closesAtMs; });
+    const timer = window.setInterval(() => {
+      const next = read();
+      setRows((prev) => (same(prev, next) ? prev : next));
+    }, config.pollMs);
+    return () => window.clearInterval(timer);
+  }, [read]);
+  return rows;
+}
+
+export default function GameMapWindow({ bake, shape, readSelf, readDiscovered, readBosses, initial, onClose }: GameMapWindowProps): ReactElement {
   const self = useSelf(readSelf);
+  const bosses = useBosses(readBosses ?? noBosses);
   const world = useMemo(() => worldMapOf(bake, readDiscovered?.() ?? []), [bake, readDiscovered]);
-  const region = useMemo(() => regionMapOf(bake, shape, self), [bake, shape, self]);
+  const region = useMemo(() => ({ ...regionMapOf(bake, shape, self), bosses }), [bake, shape, self, bosses]);
   return <MapWindow phase="ready" world={world} region={region} teleportBlock={null} teleport={IDLE} initial={initial} onClose={onClose} onTeleport={noop} onDecision={noop} />;
 }

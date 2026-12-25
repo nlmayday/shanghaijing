@@ -2,6 +2,7 @@
 // 以及资产窗口（背包 B、角色 C、仓库、商店；各自的开关在 asset-windows.json，关着时不挂载、快捷键不响应）。
 // 窗口各自懒加载成面板分包；窗口层与 HUD 同一套单位缩放（data-viewport="hud-pc"），默认落点取 window-layout。
 import type { UiTelemetry } from "../telemetry/ui-events";
+import type { RegionBossRow } from "../app/panels/map/map-model";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactElement } from "react";
 import { panelForKey, type PanelId } from "../app/panels/panel-hotkeys";
 import type { KeymapStore } from "../app/keymap/keymap-store";
@@ -81,6 +82,7 @@ export interface GameWindowsProps {
   readonly readSelf: () => { readonly x: number; readonly y: number; readonly facingMdeg?: number };
   /** 已发现的地图（世界地图画已知与云雾）；不给按只知道当前图。 */
   readonly readDiscovered?: () => readonly string[];
+  readonly readBosses?: () => readonly RegionBossRow[];
   readonly device: DeviceSettingsStore;
   readonly accountLocal: DeviceSettingsStore;
   /** 改键（UI-SET-002，本机存）；不给时设置页的快捷键列表只读。 */
@@ -97,13 +99,13 @@ export interface GameWindowsProps {
 
 const at = (id: WindowId): { x: number; y: number } => windowOrigin(id, { width: window.innerWidth, height: window.innerHeight });
 
-export function GameWindows({ state, bake, shape, readSelf, readDiscovered, device, accountLocal, keymap, tutorial, assets, npc, telemetry }: GameWindowsProps): ReactElement | null {
+export function GameWindows({ state, bake, shape, readSelf, readDiscovered, readBosses, device, accountLocal, keymap, tutorial, assets, npc, telemetry }: GameWindowsProps): ReactElement | null {
   if (state.open.size === 0) return null;
   return (
     <div data-viewport="hud-pc" data-testid="game-windows">
       {/* 不包 WindowStack：它在共享 ui 模块里，世界分包直接引用会把窗口模块拉进首屏；窗口按全局计数置顶。 */}
       <Suspense fallback={null}>
-        {state.open.has("map") ? <GameMapWindow bake={bake} shape={shape} readSelf={readSelf} {...(readDiscovered === undefined ? {} : { readDiscovered })} initial={at("map")} onClose={() => state.close("map")} /> : null}
+        {state.open.has("map") ? <GameMapWindow bake={bake} shape={shape} readSelf={readSelf} {...(readDiscovered === undefined ? {} : { readDiscovered })} {...(readBosses === undefined ? {} : { readBosses })} initial={at("map")} onClose={() => state.close("map")} /> : null}
         {state.open.has("settings") ? <GameSettingsWindow device={device} accountLocal={accountLocal} {...(keymap === undefined ? {} : { keymap })} {...(tutorial === undefined || tutorial === null ? {} : { tutorial })} initial={at("settings")} onClose={() => state.close("settings")} /> : null}
         {assets !== null ? <AssetWindows state={state} assets={assets} npc={npc} at={at} telemetry={telemetry} /> : null}
       </Suspense>

@@ -107,6 +107,29 @@ export interface RegionMapView {
   readonly self: { readonly x: number; readonly y: number };
   readonly facingMdeg: number;
   readonly points: readonly RegionPoint[];
+  /** 本图妖王的刷新状态（P2-C15，服务端 RegionBossWindow）；只有状态与时间窗，没有位置。不给不显示。 */
+  readonly bosses?: readonly RegionBossRow[];
+}
+
+export interface RegionBossRow {
+  readonly poolId: string;
+  readonly nameKey: string;
+  readonly state: "alive" | "respawning";
+  /** 等待刷新时下次出现的时间窗（Unix 毫秒）；存活时为 0。 */
+  readonly opensAtMs: number;
+  readonly closesAtMs: number;
+}
+
+const clock = (ms: number): string => {
+  const d = new Date(ms);
+  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+};
+
+/** 妖王状态文案：存活写“已现身”；等待刷新时写时间窗（本地时:分），时间窗已开还没刷出写“即将现身”。 */
+export function bossStatusText(row: RegionBossRow, nowMs: number): string {
+  if (row.state === "alive") return tm("loc.ui.map.boss.alive");
+  if (nowMs >= row.opensAtMs) return tm("loc.ui.map.boss.soon");
+  return tm("loc.ui.map.boss.window", { from: clock(row.opensAtMs), to: clock(row.closesAtMs) });
 }
 
 /** 世界地图上显示什么：未发现的区域只剩“未知”（不带名字与营地）；已发现的区域只带已到达的营地。 */

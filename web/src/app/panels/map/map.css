@@ -305,10 +305,31 @@
   clip-path: var(--shape-hexagon);
 }
 
+/* 妖王（P2-C15）：首领色菱形，与地点标记区分；区域地图不画妖王位置，所以只在列表里出现。 */
+.map-area__kind[data-legend="boss"]::before {
+  background: var(--world-boss);
+  transform: rotate(45deg) scale(0.8);
+}
+
 .map-area__point {
   margin: 0;
   padding-left: var(--sp-3);
   color: var(--c-text);
+}
+
+/* 妖王（P2-C15）：名字与刷新状态同一行；已现身用首领色，等待刷新用次要文字色。 */
+.map-area__boss {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-2);
+}
+
+.map-area__boss-state {
+  color: var(--c-text-dim);
+}
+
+.map-area__boss[data-state="alive"] .map-area__boss-state {
+  color: var(--world-boss);
 }
 
 .map-teleport__risk {

@@ -155,3 +155,17 @@ describe("世界地图水墨示意图（界面改造第五步，总指挥选方�
     expect(card("qq")).not.toBeNull();
   });
 });
+
+describe("区域地图：妖王刷新窗口（P2-C15）", () => {
+  it("给了妖王：列出名字与状态，不画位置；没给不出这一组", () => {
+    const bosses = [{ poolId: "w01_fox", nameKey: "loc.monster.m108.name", state: "alive" as const, opensAtMs: 0, closesAtMs: 0 }];
+    open({ initialTab: "region", region: { ...REGION, bosses } });
+    const group = win().querySelector("[data-kind='boss']");
+    expect(group?.textContent).toContain(tm("loc.ui.map.boss.title"));
+    expect(group?.textContent).toContain(tm("loc.ui.map.boss.alive"));
+    expect(group?.querySelector("[data-point-id='w01_fox']")).not.toBeNull();
+    cleanup();
+    open({ initialTab: "region" });
+    expect(win().querySelector("[data-kind='boss']")).toBeNull();
+  });
+});

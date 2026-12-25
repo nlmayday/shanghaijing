@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { tm } from "../../../i18n/map";
-import { marksOf, offerOf, pointLabel, shownPoints, shownRegions, teleportBlockOf } from "./map-model";
+import { bossStatusText, marksOf, offerOf, pointLabel, shownPoints, shownRegions, teleportBlockOf, type RegionBossRow } from "./map-model";
 import { camp, OFFER, REGION, region, WORLD } from "./test-helpers";
 
 describe("世界地图的显示过滤（UI-MAP-001）", () => {
@@ -51,5 +51,23 @@ describe("地点名称（界面改造第五步）", () => {
     expect(pointLabel({ pointId: "g", kind: "exit", x: 0, y: 0, labelKey: "loc.ui.map.site.exit", destMapId: "town01" })).toBe(tm("loc.ui.map.site.exit_to", { name: "山海城" }));
     expect(pointLabel({ pointId: "g", kind: "exit", x: 0, y: 0, labelKey: "loc.ui.map.site.exit_closed", destMapId: "w03" })).toBe(tm("loc.ui.map.site.exit_to_closed", { name: "赤炎山" }));
     expect(pointLabel({ pointId: "g", kind: "exit", x: 0, y: 0, labelKey: "loc.ui.map.site.exit" })).toBe(tm("loc.ui.map.site.exit"));
+  });
+});
+
+// P2-C15 妖王刷新窗口（A11）：区域地图只写状态与时间窗，不给位置。
+describe("bossStatusText", () => {
+  const at = (h: number, m: number): number => new Date(2026, 11, 26, h, m).getTime();
+  const row = (state: RegionBossRow["state"], opens = 0, closes = 0): RegionBossRow => ({ poolId: "w01_fox", nameKey: "loc.monster.m108.name", state, opensAtMs: opens, closesAtMs: closes });
+
+  it("存活：写已现身", () => {
+    expect(bossStatusText(row("alive"), at(14, 0))).toBe(tm("loc.ui.map.boss.alive"));
+  });
+
+  it("等待刷新、时间窗未到：写时间窗（时:分，补零）", () => {
+    expect(bossStatusText(row("respawning", at(14, 5), at(14, 30)), at(13, 50))).toBe(tm("loc.ui.map.boss.window", { from: "14:05", to: "14:30" }));
+  });
+
+  it("时间窗已开、还没刷出：写即将现身", () => {
+    expect(bossStatusText(row("respawning", at(14, 5), at(14, 30)), at(14, 10))).toBe(tm("loc.ui.map.boss.soon"));
   });
 });
