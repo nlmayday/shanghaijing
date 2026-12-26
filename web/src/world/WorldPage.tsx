@@ -622,7 +622,7 @@ export default function WorldPage(): ReactElement {
       ) : null}
       {hud && assets !== null && tutorial !== null ? (
         <Suspense fallback={null}>
-          <WorldTutorial view={tutorialView.view} project={hud.tutorial.project} session={assets.session} commands={tutorial} telemetry={telemetry} onNotice={showNoticeText} emptyHud={tutorialEmptyHud} />
+          <WorldTutorial view={tutorialView.view} project={hud.tutorial.project} session={assets.session} commands={tutorial} telemetry={telemetry} onNotice={showNoticeText} emptyHud={tutorialEmptyHud} windowsOpen={windows.open.size} />
         </Suspense>
       ) : null}
       {hud && interact !== null && interactSource !== null ? (

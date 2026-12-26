@@ -12,7 +12,7 @@ import type { DamageDealt, EntityDied } from "../gen/shj/v1/world_combat_pb";
 import type { SelfSkillsChanged, WorldEvent } from "../gen/shj/v1/world_pb";
 import { hasCopy, lookupCopy } from "../i18n";
 import type { CultivationChanged } from "../gen/shj/v1/world_progress_pb";
-import type { ChatActor, ChatBody, ChatChannel, HudChatFeed, HudChatMessage } from "../app/panels/hud/chat-types";
+import type { ChatActor, ChatBody, ChatChannel, ChatDone, HudChatFeed, HudChatMessage } from "../app/panels/hud/chat-types";
 import { describeError, type DownlinkMessage } from "../net";
 import type { WorldState } from "../state/world";
 
@@ -122,18 +122,44 @@ function equipBody(r: AssetCommandResult): ChatBody | null {
   return null;
 }
 
+/** 界面上自己看得见结果的命令：成功不写消息（总指挥 2026-12-26）。 */
+const SILENT_OPS: ReadonlySet<AssetOperation> = new Set([
+  AssetOperation.ITEM_MOVE,
+  AssetOperation.STACK_SPLIT,
+  AssetOperation.STACK_MERGE,
+  AssetOperation.SETTINGS_WRITE,
+  AssetOperation.HOTBAR_WRITE,
+  AssetOperation.QUEST_PIN_SET,
+]);
+
+/** 常用命令没有到手清单时的专门文案（总指挥 2026-12-26，替代笼统的“操作已完成”）。 */
+const DONE_OF: ReadonlyMap<AssetOperation, ChatDone> = new Map([
+  [AssetOperation.SKILL_LOADOUT_SET, "loadout_saved"],
+  [AssetOperation.CONTAINER_SORT, "sorted"],
+  [AssetOperation.PENDING_CLAIM_TAKE, "claim_empty"],
+  [AssetOperation.ITEM_LOCK, "locked"],
+  [AssetOperation.ITEM_UNLOCK, "unlocked"],
+  [AssetOperation.WAREHOUSE_DEPOSIT, "deposited"],
+  [AssetOperation.WAREHOUSE_WITHDRAW, "withdrawn"],
+  [AssetOperation.ITEM_DISCARD, "discarded"],
+  [AssetOperation.SHOP_SELL, "sold"],
+]);
+
 /** 成功结果按操作写具体内容；名字与数量只取服务端的结果（到手清单、变动视图），不自拟。 */
 function successBody(r: AssetCommandResult): ChatBody | null {
   // 切换功法：结果不带功法，由随后的 SelfSkillsChanged（manual_id 变化）写“已切换为{功法}”；
   // 结果里只写新功法下被卸下的技能（loadout_removed_skill_ids，后端 8a1cf006），没卸下就不写。
   if (r.operation === AssetOperation.MANUAL_SWITCH) return r.loadoutRemovedSkillIds.length === 0 ? null : { kind: "loadout_removed", names: r.loadoutRemovedSkillIds.map(skillName) };
+  if (SILENT_OPS.has(r.operation)) return null;
   const equip = equipBody(r);
   if (equip !== null) return equip;
   if (r.operation === AssetOperation.SHOP_BUY && r.grants.length > 0) return { kind: "bought", items: grantsOf(r.grants) };
   if (r.operation === AssetOperation.SHOP_BUY_UNDO) return { kind: "buy_undone", refund: grantsOf(r.grants) };
   if (shownGrants(r.grants).length > 0) return { kind: "obtained", items: grantsOf(r.grants) };
   // 只有被上限整笔截掉的行：下面的“已达上限”说明已经交代了结果，不再写“操作已完成”。
-  return cappedNames(r.grants).length > 0 ? null : { kind: "asset_ok" };
+  if (cappedNames(r.grants).length > 0) return null;
+  const what = DONE_OF.get(r.operation);
+  return what === undefined ? { kind: "asset_ok" } : { kind: "done", what };
 }
 
 /** 成功结果：内容一行，有整笔被截掉的奖励再加一行说明原因（总指挥 2026-12-26）。 */

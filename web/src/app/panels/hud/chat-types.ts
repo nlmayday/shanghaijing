@@ -18,6 +18,8 @@ export interface ChatGrant {
   readonly amount: number;
 }
 
+export type ChatDone = "loadout_saved" | "sorted" | "claim_empty" | "locked" | "unlocked" | "deposited" | "withdrawn" | "discarded" | "sold";
+
 export type ChatBody =
   | { readonly kind: "damage_out"; readonly target: ChatActor | null; readonly amount: number }
   | { readonly kind: "damage_in"; readonly source: ChatActor | null; readonly amount: number }
@@ -36,6 +38,8 @@ export type ChatBody =
   | { readonly kind: "grant_capped"; readonly names: readonly string[] }
   | { readonly kind: "equipped"; readonly name: string }
   | { readonly kind: "manual_switched"; readonly name: string }
+  /** 常用资产命令成功、没有到手清单时的专门文案（总指挥 2026-12-26，替代笼统的“操作已完成”）。 */
+  | { readonly kind: "done"; readonly what: ChatDone }
   /** 切换功法后新功法下不合规、被卸下的技能（AssetCommandResult.loadout_removed_skill_ids，按原槽位顺序）；names 已按文案表解出。 */
   | { readonly kind: "loadout_removed"; readonly names: readonly string[] }
   | { readonly kind: "unequipped"; readonly name: string }

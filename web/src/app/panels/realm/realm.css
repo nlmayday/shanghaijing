@@ -425,8 +425,20 @@
   background: var(--c-hover);
 }
 
+/* 技能名：四字名一行放下，名字不被截断（总指挥 2026-12-26：“剑气回环”折成两行、第二行被列底渐隐盖住）。
+ * 格子内容宽 48 像素，四个正文字（14，窗口正文不小于 14）要 56：名字用到格子左右内边距，并且不折行。
+ * 字号放大（115、130 档）时一行放不下，改回折行，宁可格子变高也不截字。 */
 .arts__skill-name {
+  margin-inline: calc(-1 * var(--sp-1));
+  line-height: var(--lh-tight);
   text-align: center;
+  white-space: nowrap;
+}
+
+:root[data-font-scale="115"] .arts__skill-name,
+:root[data-font-scale="130"] .arts__skill-name {
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 /* 冷却与解锁节点叠在图标上（不另占一行），两行技能在定高窗口里放得下（总指挥 2026-12-16）。 */

@@ -14,6 +14,7 @@ import { tutorialSkipSpec } from "../state/asset/tutorial-skip";
 import type { UiTelemetry } from "../telemetry/ui-events";
 import type { TutorialCommands } from "./tutorial-commands";
 import { createFlowTracker } from "./tutorial-telemetry";
+import { useHintYield } from "./tutorial-yield";
 
 /** 有世界标记时每帧重画一次，让光圈跟着镜头走。 */
 function useFrameWhile(active: boolean): void {
@@ -44,12 +45,15 @@ export interface WorldTutorialProps {
   readonly onNotice: (text: string) => void;
   /** 哪些 HUD 元素当前空着：空着的不画高亮框（总指挥 2026-12-26）。 */
   readonly emptyHud?: EmptyHud;
+  /** 开着的系统窗口数：有窗口盖住提示条时提示条让开（总指挥 2026-12-26）。 */
+  readonly windowsOpen?: number;
 }
 
 /** 内容会出现又消失的元素：步骤里框着它们时每帧重看一次，内容一出现就框上。 */
 const MAY_BE_EMPTY: ReadonlySet<HudElement> = new Set<HudElement>(["target", "loot"]);
 
-export default function WorldTutorial({ view, project, session, commands, telemetry, onNotice, emptyHud }: WorldTutorialProps): ReactElement | null {
+export default function WorldTutorial({ view, project, session, commands, telemetry, onNotice, emptyHud, windowsOpen = 0 }: WorldTutorialProps): ReactElement | null {
+  const hintYielded = useHintYield(windowsOpen);
   const step = currentStep(view);
   const spec = useMemo(() => tutorialSkipSpec(step?.flowId ?? ""), [step?.flowId]);
   const skip = useAssetCommand(session, spec);
@@ -67,6 +71,7 @@ export default function WorldTutorial({ view, project, session, commands, teleme
       view={view}
       projectMarker={project}
       {...(emptyHud !== undefined ? { emptyHud } : {})}
+      hintYielded={hintYielded}
       skipPending={skip.button.state === "pending"}
       {...(skip.button.state === "error" ? { skipError: skip.button.errorText } : {})}
       onFlowProgressed={() => undefined}

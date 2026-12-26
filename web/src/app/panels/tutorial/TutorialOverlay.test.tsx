@@ -46,6 +46,17 @@ describe("按服务端下发的步骤显示", () => {
     expect(targets()).toEqual(["hud:target", "hud:loot", "hud:skill-basic"]);
   });
 
+  // 总指挥 2026-12-26：系统窗口盖住提示条时提示条让开（不半截露在窗口后面），窗口挪开或关掉再出现；只藏起来、位置不变，好再量。
+  it("提示条让开：hintYielded 时提示条所在的格子标为让开，提示条仍在（可再量位置）；不让开时不标", () => {
+    const { again, props } = show(ready(step("s1")), { hintYielded: true });
+    const slot = () => screen.getByTestId("tutorial-hint").closest(".tutorial-slot");
+    expect(slot()?.hasAttribute("data-yield")).toBe(true);
+    cleanup();
+    show(props.view);
+    expect(slot()?.hasAttribute("data-yield")).toBe(false);
+    void again;
+  });
+
   it("第一步：PC 上的移动提示（W A S D、方向键、左键点地）代替手机摇杆，世界标记画出目标光圈", () => {
     show(ready(step("s1")));
     expect(targets()).toEqual(["move", "world:goal"]);

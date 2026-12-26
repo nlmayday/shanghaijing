@@ -145,13 +145,35 @@ describe("聊天框本地消息（DEC-2026-167）：只取服务端事件，不�
     ok(AssetOperation.SHOP_BUY, [{ nameKey: "cfg.item.hp", amount: 1n }]);
     ok(AssetOperation.SHOP_BUY_UNDO, [{ nameKey: "loc.currency.lingshi", amount: 10n }]);
     ok(AssetOperation.PICKUP, [{ nameKey: "cfg.item.herb", amount: 2n }]);
-    ok(AssetOperation.ITEM_LOCK, []);
+    ok(AssetOperation.QUEST_ABANDON, []);
     expect(feed.get().map((m) => m.body)).toEqual([
       { kind: "bought", items: [{ name: "cfg.item.hp", amount: 1 }] },
       { kind: "buy_undone", refund: [{ name: "loc.currency.lingshi", amount: 10 }] },
       { kind: "obtained", items: [{ name: "cfg.item.herb", amount: 2 }] },
       { kind: "asset_ok" },
     ]);
+  });
+
+  // 总指挥 2026-12-26：常用的资产命令不落到笼统的“操作已完成”，各写专门文案；界面上自己看得见结果的（挪格、拆分合并、
+  // 设置、快捷栏、任务追踪）不写。
+  it("常用命令写专门文案；挪格、拆分合并、设置、快捷栏、任务追踪不写", () => {
+    const { feed, push } = setup();
+    const ok = (operation: AssetOperation) => push(create(EnvelopeSchema, { payload: { case: "assetCommandResult", value: create(AssetCommandResultSchema, { result: AssetResult.SUCCESS, operation }) } }));
+    for (const op of [AssetOperation.ITEM_MOVE, AssetOperation.STACK_SPLIT, AssetOperation.STACK_MERGE, AssetOperation.SETTINGS_WRITE, AssetOperation.HOTBAR_WRITE, AssetOperation.QUEST_PIN_SET]) ok(op);
+    expect(feed.get()).toEqual([]);
+    const done = [
+      [AssetOperation.SKILL_LOADOUT_SET, "loadout_saved"],
+      [AssetOperation.CONTAINER_SORT, "sorted"],
+      [AssetOperation.PENDING_CLAIM_TAKE, "claim_empty"],
+      [AssetOperation.ITEM_LOCK, "locked"],
+      [AssetOperation.ITEM_UNLOCK, "unlocked"],
+      [AssetOperation.WAREHOUSE_DEPOSIT, "deposited"],
+      [AssetOperation.WAREHOUSE_WITHDRAW, "withdrawn"],
+      [AssetOperation.ITEM_DISCARD, "discarded"],
+      [AssetOperation.SHOP_SELL, "sold"],
+    ] as const;
+    for (const [op] of done) ok(op);
+    expect(feed.get().map((m) => m.body)).toEqual(done.map(([, what]) => ({ kind: "done", what })));
   });
 
   // 总指挥 2026-12-15：结果行的物品名先按模板 ID（ref_id）查文案，查不到才用 name_key 兜底。

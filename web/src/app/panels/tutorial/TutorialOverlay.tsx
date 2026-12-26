@@ -14,6 +14,8 @@ import "./tutorial.css";
 
 export interface TutorialOverlayProps {
   readonly view: TutorialView;
+  /** 系统窗口盖住提示条时让开（只藏起来、位置不变，好再量）；总指挥 2026-12-26。 */
+  readonly hintYielded?: boolean;
   /** 服务端下发的文案键怎样取文字；默认先查主表再查引导表，缺键显示键名并上报。 */
   readonly resolve?: (key: string) => string;
   /** 世界标记（目标光圈）投影到屏幕，由世界层提供；不给时不画光圈。 */
@@ -57,7 +59,7 @@ function Note({ view, onRetry }: { readonly view: TutorialView; readonly onRetry
   );
 }
 
-export function TutorialOverlay({ view, resolve = tutorialText, projectMarker, emptyHud, skipPending = false, skipError, onFlowProgressed, onSkipForced, onSkipOptional, onRetry }: TutorialOverlayProps): ReactElement {
+export function TutorialOverlay({ view, resolve = tutorialText, projectMarker, emptyHud, skipPending = false, skipError, hintYielded = false, onFlowProgressed, onSkipForced, onSkipOptional, onRetry }: TutorialOverlayProps): ReactElement {
   const step = currentStep(view);
   useFlowProgress(step?.stepId ?? null, onFlowProgressed);
   const offer = view.phase === "ready" && step?.mode === "forced" ? view.skipOffer : null;
@@ -67,7 +69,7 @@ export function TutorialOverlay({ view, resolve = tutorialText, projectMarker, e
       {step !== null ? (
         <>
           <TutorialMarks highlights={step.highlights} project={projectMarker} {...(emptyHud !== undefined ? { emptyHud } : {})} />
-          <div className="hud__slot tutorial-slot" data-anchor={HINT_RECT.anchor} style={hintStyle}>
+          <div className="hud__slot tutorial-slot" data-anchor={HINT_RECT.anchor} data-yield={hintYielded ? true : undefined} style={hintStyle}>
             <TutorialHint
               step={step}
               offer={offer}

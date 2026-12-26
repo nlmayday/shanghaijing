@@ -2,8 +2,21 @@
 import { hasCopy, lookupCopy } from "../../../i18n";
 import { hasHudCopy, lookupHudCopy, th } from "../../../i18n/hud";
 import { realmNodeLabel } from "../../../i18n/realm";
-import type { ChatActor, ChatBody, ChatGrant } from "./chat-types";
+import type { ChatActor, ChatBody, ChatDone, ChatGrant } from "./chat-types";
 import { targetDisplayName } from "./hud-model";
+
+/** 专门文案的键（th 要字面量键）。 */
+const DONE_KEY = {
+  loadout_saved: "loc.ui.hud.chat.msg.done.loadout_saved",
+  sorted: "loc.ui.hud.chat.msg.done.sorted",
+  claim_empty: "loc.ui.hud.chat.msg.done.claim_empty",
+  locked: "loc.ui.hud.chat.msg.done.locked",
+  unlocked: "loc.ui.hud.chat.msg.done.unlocked",
+  deposited: "loc.ui.hud.chat.msg.done.deposited",
+  withdrawn: "loc.ui.hud.chat.msg.done.withdrawn",
+  discarded: "loc.ui.hud.chat.msg.done.discarded",
+  sold: "loc.ui.hud.chat.msg.done.sold",
+} as const satisfies Record<ChatDone, string>;
 
 const actorName = (actor: ChatActor | null): string => (actor === null ? th("loc.ui.hud.chat.someone") : targetDisplayName(actor));
 
@@ -40,6 +53,8 @@ export function chatText(body: ChatBody): string {
       return th("loc.ui.hud.chat.msg.bought", { items: itemsText(body.items) });
     case "buy_undone":
       return body.refund.length === 0 ? th("loc.ui.hud.chat.msg.buy_undone_plain") : th("loc.ui.hud.chat.msg.buy_undone", { items: moneyText(body.refund) });
+    case "done":
+      return th(DONE_KEY[body.what]);
     case "manual_switched":
       return th("loc.ui.hud.chat.msg.manual_switched", { name: body.name });
     case "loadout_removed":

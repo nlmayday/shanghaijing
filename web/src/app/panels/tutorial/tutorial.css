@@ -251,3 +251,8 @@
   filter: drop-shadow(0 0 calc(6 * var(--u)) var(--c-gold-bright));
   transform: translate(-50%, -50%) rotate(calc(var(--ea) * 1deg));
 }
+
+/* 系统窗口盖住提示条时让开（总指挥 2026-12-26）：只藏起来、不动位置，窗口挪开或关掉后再出现。 */
+.tutorial-slot[data-yield] {
+  visibility: hidden;
+}
