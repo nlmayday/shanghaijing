@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"hash/fnv"
+	"slices"
 	"sort"
 	"time"
 
@@ -23,6 +24,12 @@ type ch1Event struct {
 	timed   bool
 	// hits are the damage the bot took in the last deathWindow (deaths).
 	hits []ch1Hit
+	// approach is the time from going for the target to the first damage;
+	// chase and away are, within the kill time, the time spent closing in
+	// and on something else; attackers are the distinct entities that hit
+	// the bot during the kill time.
+	approach, chase, away time.Duration
+	attackers             int
 }
 
 // deathWindow is how far back a death's damage sources are collected.
@@ -87,12 +94,20 @@ type ch1State struct {
 	mapChange string
 	drops     map[string]*pb.GroundDrop
 	pickupMm  int64 // WorldSnapshot.pickup_range_mm
+	stacks    map[string]*pb.StackView
+	shop      *pb.ShopView // the last shop view, until the bot uses it
+	wallets   map[string]*pb.WalletView
+	// acc is the kill attribution per target the bot has damaged; engaged
+	// is when the bot first went for each target.
+	acc     map[uint64]*killAccT
+	engaged map[uint64]time.Time
 }
 
 func newCh1State() *ch1State {
 	return &ch1State{quests: map[string]*pb.QuestTrack{}, tmpl: map[uint64]string{}, rank: map[uint64]pb.MonsterRank{},
 		npcEntity: map[string]uint64{}, items: map[string]*pb.ItemInstanceView{}, skills: map[string]*pb.SkillDisplay{},
-		drops: map[string]*pb.GroundDrop{}, firstHit: map[uint64]time.Time{}}
+		drops: map[string]*pb.GroundDrop{}, firstHit: map[uint64]time.Time{}, stacks: map[string]*pb.StackView{},
+		wallets: map[string]*pb.WalletView{}, acc: map[uint64]*killAccT{}, engaged: map[uint64]time.Time{}}
 }
 
 // questList is the tracker in track order.
@@ -152,6 +167,8 @@ func (c *ch1State) apply(m inbound) {
 		c.applyViews(p.AssetViewSync)
 	case *pb.Envelope_Error:
 		c.replies = append(c.replies, ch1Reply{requestID: m.env.GetRequestId(), op: "ERROR", code: p.Error.GetCode()})
+	case *pb.Envelope_ShopView:
+		c.shop = p.ShopView
 	case *pb.Envelope_MapTransferNotice:
 		c.mapChange = p.MapTransferNotice.GetTargetMapId()
 	}
@@ -247,13 +264,9 @@ func (c *ch1State) applyEvent(ev *pb.WorldEvent, at time.Time) {
 			c.events = append(c.events, ch1Event{at: at, death: true, hits: c.recentHits(at)})
 			c.hurt = nil
 		} else if d.GetKillerEntityId() == c.self && c.self != 0 {
-			ev := ch1Event{at: at, kill: c.templateOf(d.GetEntityId())}
-			if t0, ok := c.firstHit[d.GetEntityId()]; ok {
-				ev.killDur, ev.timed = at.Sub(t0), true
-			}
-			c.events = append(c.events, ev)
+			c.events = append(c.events, c.killEvent(d.GetEntityId(), at))
 		}
-		delete(c.firstHit, d.GetEntityId())
+		c.forget(d.GetEntityId())
 	case *pb.WorldEvent_CastStarted:
 		c.applyCast(e.CastStarted)
 	case *pb.WorldEvent_GroundDropUpsert:
@@ -268,6 +281,9 @@ func (c *ch1State) applyEvent(ev *pb.WorldEvent, at time.Time) {
 		d := e.DamageDealt
 		if d.GetTargetEntityId() == c.self && c.self != 0 && d.GetSourceEntityId() != c.self {
 			c.hitBy, c.hitAt = d.GetSourceEntityId(), at
+			for id := range c.firstHit {
+				c.killAcc(id).attackers[d.GetSourceEntityId()] = true
+			}
 			c.hurt = append(c.recentHits(at), ch1Hit{at: at, template: c.templateOf(d.GetSourceEntityId()), skill: d.GetSkillId(), hp: d.GetHpDamage()})
 		} else if d.GetSourceEntityId() == c.self && c.self != 0 && d.GetTargetEntityId() != c.self {
 			if _, ok := c.firstHit[d.GetTargetEntityId()]; !ok {
@@ -312,14 +328,22 @@ func (c *ch1State) applyViews(v *pb.AssetViewSync) {
 	if v == nil {
 		return
 	}
-	if v.GetFull() {
+	if v.GetFull() && (len(v.GetKindsIncluded()) == 0 || slices.Contains(v.GetKindsIncluded(), pb.AssetViewKind_ASSET_VIEW_KIND_CONTAINERS)) {
 		c.items = map[string]*pb.ItemInstanceView{}
+		c.stacks = map[string]*pb.StackView{}
 	}
 	for _, it := range v.GetItems() {
 		c.items[it.GetInstanceId()] = it
 	}
+	for _, st := range v.GetStacks() {
+		c.stacks[st.GetStackId()] = st
+	}
+	for _, w := range v.GetWallets() {
+		c.wallets[w.GetCurrencyId()] = w
+	}
 	for _, id := range v.GetRemovedItemIds() {
 		delete(c.items, id)
+		delete(c.stacks, id)
 	}
 }
 
@@ -348,4 +372,43 @@ func (c *ch1State) takeEvents() []ch1Event {
 	ev := c.events
 	c.events = nil
 	return ev
+}
+
+// killAccT is the attribution of one kill in progress.
+type killAccT struct {
+	chase, away time.Duration
+	attackers   map[uint64]bool
+}
+
+// killAcc is target id's attribution, created on first use.
+func (c *ch1State) killAcc(id uint64) *killAccT {
+	a := c.acc[id]
+	if a == nil {
+		a = &killAccT{attackers: map[uint64]bool{}}
+		c.acc[id] = a
+	}
+	return a
+}
+
+// killEvent is the bot's kill of id at with its timing and attribution.
+func (c *ch1State) killEvent(id uint64, at time.Time) ch1Event {
+	ev := ch1Event{at: at, kill: c.templateOf(id)}
+	t0, hit := c.firstHit[id]
+	if hit {
+		ev.killDur, ev.timed = at.Sub(t0), true
+	}
+	if a := c.acc[id]; a != nil {
+		ev.chase, ev.away, ev.attackers = a.chase, a.away, len(a.attackers)
+	}
+	if e, ok := c.engaged[id]; ok && hit && t0.After(e) {
+		ev.approach = t0.Sub(e)
+	}
+	return ev
+}
+
+// forget drops what was tracked about a dead entity.
+func (c *ch1State) forget(id uint64) {
+	delete(c.firstHit, id)
+	delete(c.acc, id)
+	delete(c.engaged, id)
 }

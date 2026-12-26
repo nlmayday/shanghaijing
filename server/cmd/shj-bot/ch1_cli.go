@@ -43,6 +43,10 @@ type ch1Output struct {
 	KillTimes    []ch1KillTime   `json:"kill_times,omitempty"`
 	Deaths       []ch1DeathInfo  `json:"death_details,omitempty"`
 	DeathSources []ch1StageTotal `json:"death_sources,omitempty"`
+	// KillSplits attribute the kill times (chase, away, attackers); Rest
+	// counts rests, their interruptions and potions.
+	KillSplits []ch1KillSplit `json:"kill_splits,omitempty"`
+	Rest       ch1RestStats   `json:"rest"`
 }
 
 type ch1Flags struct {
@@ -157,8 +161,9 @@ func runChapter1(ctx context.Context, f ch1Flags, log *slog.Logger) (ch1Output, 
 		o.TotalS = o.Elapsed.Seconds()
 		o.Node, o.Phases, o.Counters, o.Exit = c.node, rec.phases, st.summary(), exit
 		o.Interruptions = b.interruptions
-		o.Table = ch1TableHeader(f.restBelow, f.resumeAt) + rec.markdown(chainIDs(d), time.Now()) + rec.extraMarkdown()
+		o.Table = ch1TableHeader(f.restBelow, f.resumeAt) + rec.restMarkdown(d.potion != nil) + rec.markdown(chainIDs(d), time.Now()) + rec.extraMarkdown()
 		o.KillTimes, o.Deaths, o.DeathSources = rec.killTimes(), rec.deathReports(), rec.deathSourceTotals()
+		o.KillSplits, o.Rest = rec.killSplits(), rec.rest
 		if b.stalled != nil {
 			o.Stalls = append(o.Stalls, *b.stalled)
 		}

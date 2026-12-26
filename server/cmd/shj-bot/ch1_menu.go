@@ -14,6 +14,8 @@ type menuCmd struct {
 	quest    string
 	dialogue string
 	option   string
+	// qty and cost are a purchase's quantity and total price.
+	qty, cost int64
 }
 
 // chooseFromMenu picks what a player following the chain does at this

@@ -73,6 +73,25 @@ type ch1Data struct {
 	// QUEST service distance (npc_service.distance).
 	talkReachMm int64
 	final       string
+	// aggroMm is each monster template's aggro radius (0: passive) and
+	// maxAggroMm the largest, for monsters of unknown template.
+	aggroMm    map[string]int64
+	maxAggroMm int64
+	// circleAggroMm is the largest aggro radius of the monsters each
+	// spawn circle holds (circles no spawn group uses are absent).
+	circleAggroMm map[string]int64
+	// avoidTemplates exist only in dev or tutorial spawns, avoidCircle
+	// are those spawns' circles and avoidZones the areas their monsters
+	// roam (circle radius plus return radius): grinding keeps out.
+	avoidTemplates map[string]bool
+	avoidCircle    map[string]bool
+	avoidZones     []hazard
+	// hpPotions are the HP potion templates by realm tier; potion is the
+	// shop on this map that sells the first-tier one (nil: none).
+	hpPotions map[string]int
+	potion    *ch1PotionShop
+	// potionGroup is the potions' cooldown key in CooldownSync.
+	potionGroup string
 }
 
 func (d *ch1Data) quest(id string) (ch1Quest, bool) {
@@ -169,6 +188,8 @@ func bindCh1Data(rows func(string) []gamedata.Row, m *mapdata.Map) (*ch1Data, er
 		}
 	}
 	d.talkReachMm = max(d.talkReachMm-talkMarginMm, talkMarginMm)
+	bindRestData(d, rows, m)
+	bindPotionData(d, rows, m)
 	return d, nil
 }
 

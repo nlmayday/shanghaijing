@@ -57,10 +57,15 @@ type ch1Recorder struct {
 	// the damage sources before each death, for the extra report sections.
 	durs   map[string][]time.Duration
 	deaths []ch1DeathInfo
+	// samples are the timed kills with their attribution; rest counts
+	// rests and potions.
+	samples map[string][]ch1KillSample
+	rest    ch1RestStats
 }
 
 func newCh1Recorder(start time.Time) *ch1Recorder {
-	return &ch1Recorder{start: start, submits: map[string]time.Time{}, rewarded: map[string]bool{}, durs: map[string][]time.Duration{}}
+	return &ch1Recorder{start: start, submits: map[string]time.Time{}, rewarded: map[string]bool{}, durs: map[string][]time.Duration{},
+		samples: map[string][]ch1KillSample{}}
 }
 
 func (r *ch1Recorder) phase(name string) *ch1Phase {
@@ -144,6 +149,7 @@ func (r *ch1Recorder) record(ev ch1Event) {
 		r.kill(ev.kill, ev.at)
 		if ev.timed {
 			r.killTimed(ev.kill, ev.killDur)
+			r.samples[ev.kill] = append(r.samples[ev.kill], ch1KillSample{dur: ev.killDur, approach: ev.approach, chase: ev.chase, away: ev.away, attackers: ev.attackers})
 		}
 	case ev.death:
 		r.death(ev.at)

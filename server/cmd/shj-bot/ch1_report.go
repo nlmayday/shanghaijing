@@ -171,6 +171,7 @@ func (r *ch1Recorder) extraMarkdown() string {
 			fmt.Fprintf(&b, "| %s | %d | %.1f | %.1f |\n", k.Template, k.Count, k.MeanS, k.MedianS)
 		}
 	}
+	b.WriteString(r.killSplitMarkdown())
 	if len(r.deaths) == 0 {
 		return b.String()
 	}

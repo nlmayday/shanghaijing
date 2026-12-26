@@ -77,6 +77,13 @@ type ch1Bot struct {
 	reportAt                                       time.Time
 	pickupAt                                       time.Time
 	interruptions                                  []time.Duration
+	// restCalm: the current rest had a quiet step (a hit after it is an
+	// interruption); dead: the bot was dead at the last step.
+	restCalm, dead bool
+	// drinkRetry and shopRetryAt pace potion use and buying; shopping is
+	// set while topping potions up.
+	drinkRetry, shopRetryAt time.Time
+	shopping                bool
 }
 
 func newCh1Bot(e *env, d *ch1Data, s *session, c *ch1State, rec *ch1Recorder, log *slog.Logger, now time.Time) *ch1Bot {
@@ -113,13 +120,20 @@ func (b *ch1Bot) think(now time.Time) bool {
 			"cult", fmt.Sprintf("%d/%d", b.c.cult, b.c.cultReq), "hp", fmt.Sprintf("%d/%d", b.s.st.hp, b.c.hpMax), "pos", ptM(b.s.st.pos))
 	}
 	if !b.s.st.alive() {
+		b.dead = true
 		b.respawn(now)
 		return false
 	}
+	if b.dead {
+		b.dead = false
+		b.log.Info("复活", "hp", fmt.Sprintf("%d/%d", b.s.st.hp, b.c.hpMax), "pos", ptM(b.s.st.pos), "resting", b.resting)
+	}
+	b.trackKills(dt)
 	if step.kind == stepEquip { // bag work needs no movement (and a step's move lock does not block it)
 		b.equip(now)
 		return false
 	}
+	b.drinkPotion(now)
 	if b.s.castLocked(now) {
 		return false
 	}
@@ -179,6 +193,7 @@ func (b *ch1Bot) handleReplies(now time.Time) {
 		cmd, mine := b.pendingAsset[r.requestID]
 		if mine {
 			delete(b.pendingAsset, r.requestID)
+			b.potionReply(cmd, r.ok, now)
 		}
 		if r.ok {
 			if mine {
@@ -391,39 +406,14 @@ func restDecision(hp, hpMax, below, until int64, resting bool) bool {
 	return resting
 }
 
-// rest waits for out-of-combat regeneration between fights when HP is
-// low, fighting back whatever still hits the bot; true while resting.
-func (b *ch1Bot) rest(now time.Time) bool {
-	hp, hpMax := b.s.st.hp, b.c.hpMax
-	if hpMax <= 0 {
-		return false
-	}
-	if b.target != 0 && !b.resting {
-		if v := b.s.st.entities[b.target]; v != nil && v.alive {
-			return false // finish the current fight
-		}
-	}
-	b.resting = restDecision(hp, hpMax, b.restBelow, b.restUntil, b.resting)
-	if !b.resting {
-		return false
-	}
-	if v := b.s.st.entities[b.c.hitBy]; v != nil && v.alive && now.Sub(b.c.hitAt) < combatHitMemory {
-		b.engage(b.c.hitBy, false, false, now)
-		return true
-	}
-	b.target = 0
-	b.br.mv.halt(b.s)
-	return true
-}
-
 func normalRank(r pb.MonsterRank) bool { return r <= pb.MonsterRank_MONSTER_RANK_NORMAL_HEAVY }
 
 func (b *ch1Bot) grind(step ch1Step, now time.Time) {
-	if b.rest(now) {
+	if b.rest(now) || b.restock(now) {
 		return
 	}
 	id, ok := b.monsterFor(func(id uint64, e *entityView) bool {
-		return normalRank(b.c.rank[id]) && !b.d.tutorialMonsters[b.c.tmpl[id]] &&
+		return normalRank(b.c.rank[id]) && !b.d.tutorialMonsters[b.c.tmpl[id]] && !b.d.grindAvoided(b.c.tmpl[id], e.pos) &&
 			geom.Dist2(b.s.st.pos, e.pos) <= grindAggroMm*grindAggroMm
 	})
 	if ok {
@@ -440,7 +430,7 @@ func (b *ch1Bot) grind(step ch1Step, now time.Time) {
 	})
 	var near []geom.Pt
 	for _, c := range circles {
-		if c.Enabled && len(near) < grindRoamCount {
+		if c.Enabled && !b.d.avoidCircle[c.ID] && len(near) < grindRoamCount {
 			near = append(near, c.Center)
 		}
 	}
@@ -458,6 +448,9 @@ func (b *ch1Bot) grind(step ch1Step, now time.Time) {
 func (b *ch1Bot) engage(id uint64, basicOnly, leadSkill bool, now time.Time) {
 	m := b.s.st.entities[id]
 	b.target = id
+	if _, ok := b.c.engaged[id]; !ok {
+		b.c.engaged[id] = now
+	}
 	reach := max(b.s.st.basicRange-attackMarginMm, 500)
 	if geom.Dist2(b.s.st.pos, m.pos) > reach*reach {
 		mv := &b.br.mv
