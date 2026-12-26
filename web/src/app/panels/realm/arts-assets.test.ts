@@ -61,6 +61,7 @@ describe("功法页视图（P2-A09b）", () => {
     expect(v.switchCost).toEqual({ free: false, amount: 1200 });
     expect(v.switchReadyAtMs).toBe(5000);
     expect(v.manualUnlockNode).toBe(3);
+    expect(v.realmNode).toBe(3);
     const none = artsViewOf({ ...SOURCE, manualSwitch: null }, effectName, fallback);
     expect(none.switchCost).toEqual({ free: false, amount: null });
     expect(none.switchReadyAtMs).toBeNull();

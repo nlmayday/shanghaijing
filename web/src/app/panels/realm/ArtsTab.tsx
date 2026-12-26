@@ -35,7 +35,8 @@ export interface ArtsTabProps extends ArtsCallbacks {
 const copyOf = (key: string): string => (hasCopy(key) ? lookupCopy(key) : "");
 const SECONDS_PER_MINUTE = 60;
 
-function blockText(block: SwitchBlock, seconds: number): string {
+function blockText(block: SwitchBlock, seconds: number, unlockNode: number): string {
+  if (block === "manual_locked") return tr("loc.ui.art.block.manual_locked", { node: realmNodeLabel(unlockNode) });
   if (block === "cooldown") return tr("loc.ui.art.block.cooldown", { minutes: Math.floor(seconds / SECONDS_PER_MINUTE), seconds: seconds % SECONDS_PER_MINUTE });
   return tr(`loc.ui.art.block.${block}`);
 }
@@ -71,8 +72,8 @@ function ManualColumn(props: ArtsTabProps & { readonly onPick: (m: ManualView) =
       </section>
     );
   }
-  const block = switchBlock({ inCombat: props.inCombat, outsideSafeZone: props.outsideSafeZone, readyAtMs: arts.switchReadyAtMs, nowMs: props.nowMs });
-  const blocked = block === null ? null : blockText(block, remainingSeconds(arts.switchReadyAtMs, props.nowMs));
+  const block = switchBlock({ inCombat: props.inCombat, outsideSafeZone: props.outsideSafeZone, readyAtMs: arts.switchReadyAtMs, nowMs: props.nowMs, realmNode: arts.realmNode ?? null, unlockNode: arts.manualUnlockNode });
+  const blocked = block === null ? null : blockText(block, remainingSeconds(arts.switchReadyAtMs, props.nowMs), arts.manualUnlockNode);
   const reason = blocked ?? (props.switchState.pending ? tr("loc.ui.art.switch_pending") : null);
   return (
     <section className="arts__col" aria-label={tr("loc.ui.art.manuals")}>

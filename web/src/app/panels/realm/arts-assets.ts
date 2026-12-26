@@ -79,6 +79,7 @@ export function artsViewOf(src: ArtsSource, effectName: ArtsCopy["effectName"], 
   }
   return {
     ...switchOf(src.manualSwitch),
+    realmNode: src.realmNode,
     manuals: src.manuals.map((m) => manualOf(m, src, { effectName, passiveFallback })),
     slots: slotsOf(src),
     skills,

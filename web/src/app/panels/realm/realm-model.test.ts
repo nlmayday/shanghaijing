@@ -21,6 +21,13 @@ describe("境界与功法外壳的视图模型", () => {
     expect(switchBlock({ ...base, readyAtMs: 1_000, nowMs: 1_000 })).toBeNull();
   });
 
+  it("境界节点低于功法试修节点：先挡“境界不足”（服务端会回 REALM_MANUAL_LOCKED）；节点未下发不挡", () => {
+    const base = { inCombat: true, outsideSafeZone: true, readyAtMs: 5_000, nowMs: 1_000, unlockNode: 3 };
+    expect(switchBlock({ ...base, realmNode: 2 })).toBe("manual_locked");
+    expect(switchBlock({ ...base, realmNode: 3 })).toBe("combat");
+    expect(switchBlock({ ...base, realmNode: null })).toBe("combat");
+  });
+
   it("装配草稿：放进第一个空的已解锁槽；已装配或没有空槽时不变；返回新数组不改原数组", () => {
     const draft = [...slots("a1", null, null)];
     const locked: LoadoutSlot[] = [{ skillId: "a1", unlockNode: null }, { skillId: null, unlockNode: 2 }, { skillId: null, unlockNode: null }];

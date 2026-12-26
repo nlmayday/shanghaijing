@@ -28,6 +28,7 @@ export const zhCNRealm = {
   "loc.ui.art.switch": "切换为此功法",
   "loc.ui.art.switch_free": "本次切换免费",
   "loc.ui.art.switch_cost": "切换费用：灵石 {amount}",
+  "loc.ui.art.block.manual_locked": "现在不能切换功法：{node}开放功法切换。",
   "loc.ui.art.block.combat": "现在不能切换功法：战斗中不能切换。脱离战斗后再切换。",
   "loc.ui.art.block.outside_safe_zone": "现在不能切换功法：只能在安全区切换。回到安全区后再切换。",
   "loc.ui.art.block.cooldown": "功法切换冷却中，还剩 {minutes} 分 {seconds} 秒。冷却不影响正常战斗。",

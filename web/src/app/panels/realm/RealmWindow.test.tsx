@@ -258,6 +258,13 @@ describe("功法页 UI-ART-001（P2 界面骨架）", () => {
     expect(screen.getByTestId("art-switch-error").textContent).toBe("功法切换还在冷却");
   });
 
+  // 2026-12-26 实测：炼气中期的号能按切换，服务端回“功法还没有解锁”。境界节点低于试修节点时先挡住并写明哪一境开放。
+  it("境界未到功法试修节点：切换按钮禁用，写明开放境界", () => {
+    open({ initialTab: "arts", arts: { ...ARTS, realmNode: 2, manualUnlockNode: 3 } });
+    expect(screen.getByTestId("art-switch-block").textContent).toBe(tr("loc.ui.art.block.manual_locked", { node: realmNodeLabel(3) }));
+    expect(screen.getByRole("button", { name: tr("loc.ui.art.switch") }).getAttribute("aria-disabled")).toBe("true");
+  });
+
   it("战斗中与安全区外：切换按钮禁用并说明原因", () => {
     open({ initialTab: "arts", inCombat: true });
     expect(screen.getByTestId("art-switch-block").textContent).toBe(tr("loc.ui.art.block.combat"));

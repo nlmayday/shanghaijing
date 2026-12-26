@@ -89,6 +89,8 @@ export interface SkillView {
 export interface ArtsView {
   /** 功法试修开启的节点（功法列表为空时用于首次空说明）。 */
   readonly manualUnlockNode: number;
+  /** 当前境界节点；没下发时不按境界挡切换（由服务端判定）。 */
+  readonly realmNode?: number;
   readonly manuals: readonly ManualView[];
   readonly switchCost: SwitchCostView;
   /** 功法切换冷却结束的绝对时间（毫秒）。 */
@@ -107,17 +109,21 @@ export function remainingSeconds(readyAtMs: number | null, nowMs: number): numbe
   return Math.ceil((readyAtMs - nowMs) / MS_PER_S);
 }
 
-export type SwitchBlock = "combat" | "outside_safe_zone" | "cooldown";
+export type SwitchBlock = "manual_locked" | "combat" | "outside_safe_zone" | "cooldown";
 
 export interface SwitchContext {
   readonly inCombat: boolean;
   readonly outsideSafeZone: boolean;
   readonly readyAtMs: number | null;
   readonly nowMs: number;
+  /** 当前境界节点与功法试修节点（manual_switch.unlock_node）；境界节点未知为空，不挡。 */
+  readonly realmNode?: number | null;
+  readonly unlockNode?: number;
 }
 
 /** 界面层的切换挡板：只挡界面能直接看出的情形，最终是否允许由服务端判定。 */
 export function switchBlock(ctx: SwitchContext): SwitchBlock | null {
+  if (ctx.realmNode !== undefined && ctx.realmNode !== null && ctx.unlockNode !== undefined && ctx.realmNode < ctx.unlockNode) return "manual_locked";
   if (ctx.inCombat) return "combat";
   if (ctx.outsideSafeZone) return "outside_safe_zone";
   if (remainingSeconds(ctx.readyAtMs, ctx.nowMs) > 0) return "cooldown";
