@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import config from "../render-config.json";
-import { chestY, driftOf, floaterPose, floaterStart, floatersOf, floatSide, fontPxOf, healFloatersOf, type DamageFact, type HealFact } from "./damage-floaters";
+import { chestY, driftOf, floaterPose, freeRow, floatersOf, floatSide, fontPxOf, healFloatersOf, type DamageFact, type HealFact } from "./damage-floaters";
 
 const SELF = 1n;
 const fact = (over: Partial<DamageFact> = {}): DamageFact => ({
@@ -131,21 +131,28 @@ describe("伤害数字斜飘", () => {
   });
 });
 
-describe("起跳点与连击错开", () => {
-  it("第一个在胸口正上；连击只往飘的那一侧错开、逐个抬高", () => {
-    const first = floaterStart({ sx: 100, sy: 500 }, 100, -1, 0, 1);
-    expect(first).toEqual({ x: 100, y: chestY(500, 100) });
-    const second = floaterStart({ sx: 100, sy: 500 }, 100, -1, 1, 1);
-    expect(second.x).toBeLessThan(100);
-    expect(second.y).toBeLessThan(first.y);
-    const third = floaterStart({ sx: 100, sy: 500 }, 100, 1, 2, 1);
-    expect(third.x).toBeGreaterThan(100);
+// 实测（build 218bfc32）：固定列偏移挡不住叠字，旧数字斜飘时正好穿过新数字的起点。
+// 改为：新数字从胸口那一行起，往下找第一行与这只目标仍在飘的数字都不相交的位置；都占满时回到第一行。
+describe("起跳行：避开仍在飘的数字", () => {
+  const box = (x: number, y: number) => ({ x, y, w: 40, h: 26 });
+
+  it("没有旧数字时在胸口那一行", () => {
+    expect(freeRow({ x: 100, y: 500 }, 40, 26, [])).toBe(0);
   });
 
-  it("同一侧的连击各占一列，不会两列落在同一横坐标（实测 2、3 个数字叠在一起）", () => {
-    const xs = [0, 1, 2].map((seq) => floaterStart({ sx: 0, sy: 0 }, 100, 1, seq, 1).x);
-    expect(new Set(xs).size).toBe(3);
-    expect(xs[1]! - xs[0]!).toBe(cfg.stackStepXPx);
-    expect(xs[2]! - xs[1]!).toBe(cfg.stackStepXPx);
+  it("胸口那一行被占时往下一行；离得够远的不算", () => {
+    expect(freeRow({ x: 100, y: 500 }, 40, 26, [box(110, 495)])).toBe(1);
+    expect(freeRow({ x: 100, y: 500 }, 40, 26, [box(110, 495), box(100, 500 + cfg.rowStepPx)])).toBe(2);
+    expect(freeRow({ x: 100, y: 500 }, 40, 26, [box(200, 500)])).toBe(0);
+  });
+
+  it("所有行都占满时回到第一行", () => {
+    const all = Array.from({ length: cfg.rows }, (_, r) => box(100, 500 + r * cfg.rowStepPx));
+    expect(freeRow({ x: 100, y: 500 }, 40, 26, all)).toBe(0);
+  });
+
+  it("行距不小于普通字号，行与行之间不叠", () => {
+    expect(cfg.rowStepPx).toBeGreaterThanOrEqual(cfg.fontPx);
+    expect(cfg.rows).toBeGreaterThanOrEqual(3);
   });
 });

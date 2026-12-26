@@ -328,7 +328,10 @@
     "slantNote": "伤害数字二改（总指挥 2026-12-26）：不跟名字条挂钩，从目标脚底往上 chestFraction 个身高（胸口）起跳，向上 risePx 并往远离参照点的一侧斜飘 slantPx（打出去的参照点是自己，自己受到的参照点是打自己的那个）；连击错开只往飘的那一侧排；矮的怪（狐狸约 45 像素高）胸口到名字条很近，所以上升小、斜飘大（超过半个名字条宽），斜着出去不穿过名字条；自己受到的字号 takenFontPx 小一档",
     "chestFraction": 0.55,
     "slantPx": 72,
-    "takenFontPx": 20
+    "takenFontPx": 20,
+    "rowNote": "连击避让（实测叠字后改）：新数字从胸口那一行起往下找第一行与这只目标仍在飘的数字都不相交的位置，行距 rowStepPx、最多 rows 行，都占满回到第一行",
+    "rowStepPx": 28,
+    "rows": 4
   },
   "maxAspect": {
     "width": 21,

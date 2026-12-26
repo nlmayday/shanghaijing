@@ -3,14 +3,21 @@
 import { Text, type Container } from "pixi.js";
 import { worldToScreen } from "../projection";
 import config from "../render-config.json";
-import { floaterPose, floaterStart, fontPxOf, type FloaterKind, type FloaterSpec } from "./damage-floaters";
-import { BODY_HEIGHT_PX, createStackTracker } from "./overhead-layout";
+import { chestY, floaterPose, fontPxOf, freeRow, type FloaterBox, type FloaterKind, type FloaterSpec } from "./damage-floaters";
+import { BODY_HEIGHT_PX } from "./overhead-layout";
 import type { DamagePalette } from "./palette";
 
 const cfg = config.damageNumbers;
 
+/** 估算数字宽度用的字宽比例（数字与符号约为字号的 0.6）。 */
+const GLYPH_WIDTH = 0.6;
+
 interface Live {
   readonly node: Text;
+  readonly targetId: bigint;
+  /** 文本框宽高（世界像素，已乘界面系数，不含弹出缩放）。 */
+  readonly w: number;
+  readonly h: number;
   readonly kind: FloaterKind;
   readonly bornMs: number;
   readonly originX: number;
@@ -33,7 +40,6 @@ export function createDamageLayer(parent: Container, colors: DamagePalette, stro
   const live: Live[] = [];
   let uiScale = 1;
   const pool: Text[] = [];
-  const stacks = createStackTracker(cfg.stackWindowMs);
 
   const take = (): Text => {
     const reused = pool.pop();
@@ -52,11 +58,26 @@ export function createDamageLayer(parent: Container, colors: DamagePalette, stro
     pool.push(l.node);
   };
 
+  /** 这只目标仍在飘的数字此刻的框（起跳避让用）。 */
+  const boxesOf = (targetId: bigint, nowMs: number): FloaterBox[] => {
+    const out: FloaterBox[] = [];
+    for (const l of live) {
+      if (l.targetId !== targetId) continue;
+      const pose = floaterPose(l.kind, nowMs - l.bornMs, l.drift, uiScale);
+      if (pose !== null) out.push({ x: l.originX + pose.dx, y: l.originY + pose.dy, w: l.w, h: l.h });
+    }
+    return out;
+  };
+
   return {
     spawn(targetId, specs, at, nowMs, bodyPx, side) {
       const foot = worldToScreen({ x: at.x, y: at.y });
+      const base = { x: foot.sx, y: chestY(foot.sy, bodyPx ?? BODY_HEIGHT_PX) };
       for (const spec of specs) {
-        const start = floaterStart(foot, bodyPx ?? BODY_HEIGHT_PX, side, stacks.next(targetId, nowMs), uiScale);
+        const font = fontPxOf(spec.kind) * uiScale;
+        const w = spec.text.length * font * GLYPH_WIDTH;
+        const row = freeRow(base, w, font, boxesOf(targetId, nowMs), uiScale);
+        const start = { x: base.x, y: base.y + row * cfg.rowStepPx * uiScale };
         while (live.length >= cfg.maxActive) {
           const oldest = live.shift();
           if (oldest) release(oldest);
@@ -65,7 +86,7 @@ export function createDamageLayer(parent: Container, colors: DamagePalette, stro
         node.text = spec.text;
         node.style.fontSize = fontPxOf(spec.kind);
         node.style.fill = colors[spec.kind];
-        live.push({ node, kind: spec.kind, bornMs: nowMs, originX: start.x, originY: start.y, drift: side * cfg.slantPx });
+        live.push({ node, targetId, w, h: font, kind: spec.kind, bornMs: nowMs, originX: start.x, originY: start.y, drift: side * cfg.slantPx });
       }
     },
     setUiScale(k) {

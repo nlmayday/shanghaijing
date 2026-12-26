@@ -1,7 +1,6 @@
 // 伤害数字的模型（P1-C11）：纯函数。数值只取服务端 DamageDealt 的结算结果，客户端不计算；
 // 飘动方向只用本地表现随机（调用方注入随机源），不读任何服务端随机数。
 import config from "../render-config.json";
-import { floaterOffset } from "./overhead-layout";
 
 export type FloaterKind = "hit" | "crit" | "dot" | "taken" | "shield" | "heal";
 
@@ -80,10 +79,23 @@ export function chestY(footSy: number, bodyPx: number): number {
   return footSy - bodyPx * cfg.chestFraction;
 }
 
-/** 第 seq 个数字的起跳点：胸口，连击按 floaterOffset 逐个抬高；横向只往 side 一侧排，第 0、1、2… 列各差一个步长，在 stackColumns 列内循环（偏移乘界面系数）。 */
-export function floaterStart(foot: { readonly sx: number; readonly sy: number }, bodyPx: number, side: 1 | -1, seq: number, uiScale: number): { x: number; y: number } {
-  const col = Math.max(0, seq) % cfg.stackColumns;
-  return { x: foot.sx + side * col * cfg.stackStepXPx * uiScale, y: chestY(foot.sy, bodyPx) + floaterOffset(seq).dy * uiScale };
+/** 屏幕上一个数字占的框：x 是中心，y 是底边（文本锚点 0.5, 1）。 */
+export interface FloaterBox {
+  readonly x: number;
+  readonly y: number;
+  readonly w: number;
+  readonly h: number;
+}
+
+const overlaps = (a: FloaterBox, b: FloaterBox): boolean => Math.abs(a.x - b.x) < (a.w + b.w) / HALF && Math.abs(a.y - b.y) < (a.h + b.h) / HALF;
+
+/** 新数字的起跳行：从 base（胸口）那一行起往下，第一行与 live（这只目标仍在飘的数字此刻的框）都不相交的；都占满回到 0。 */
+export function freeRow(base: { readonly x: number; readonly y: number }, w: number, h: number, live: readonly FloaterBox[], uiScale = 1): number {
+  for (let r = 0; r < cfg.rows; r += 1) {
+    const box = { x: base.x, y: base.y + r * cfg.rowStepPx * uiScale, w, h };
+    if (!live.some((l) => overlaps(box, l))) return r;
+  }
+  return 0;
 }
 
 /** 横向漂移像素，范围 [-driftPx, driftPx)；方向由调用方给的本地随机源决定。 */
