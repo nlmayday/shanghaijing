@@ -100,6 +100,8 @@ type ch1State struct {
 	// viewWarns are asset view anomalies for the bot to log (the state
 	// has no logger).
 	viewWarns []string
+	// slots are the item and stack IDs each container's last view listed.
+	slots map[pb.ContainerKind]map[string]bool
 	// acc is the kill attribution per target the bot has damaged; engaged
 	// is when the bot first went for each target.
 	acc     map[uint64]*killAccT
@@ -110,7 +112,7 @@ func newCh1State() *ch1State {
 	return &ch1State{quests: map[string]*pb.QuestTrack{}, tmpl: map[uint64]string{}, rank: map[uint64]pb.MonsterRank{},
 		npcEntity: map[string]uint64{}, items: map[string]*pb.ItemInstanceView{}, skills: map[string]*pb.SkillDisplay{},
 		drops: map[string]*pb.GroundDrop{}, firstHit: map[uint64]time.Time{}, stacks: map[string]*pb.StackView{},
-		wallets: map[string]*pb.WalletView{}, acc: map[uint64]*killAccT{}, engaged: map[uint64]time.Time{}}
+		wallets: map[string]*pb.WalletView{}, slots: map[pb.ContainerKind]map[string]bool{}, acc: map[uint64]*killAccT{}, engaged: map[uint64]time.Time{}}
 }
 
 // questList is the tracker in track order.
@@ -332,7 +334,10 @@ func (c *ch1State) applyCast(cs *pb.CastStarted) {
 // lists and keeps the rest; full = false overwrites by ID and keeps
 // whatever it does not carry (no wallets, or only wallet_entries, leaves
 // the balance). A full view without kinds_included is queued as a
-// warning and its kinds are not replaced.
+// warning and its kinds are not replaced. A container view (in a full or
+// an incremental view) lists all its occupied slots, so an item that
+// leaves its container without a removed_item_ids entry (a used-up stack:
+// ITEM_USE answers with the bag only) is dropped by applySlots.
 func (c *ch1State) applyViews(v *pb.AssetViewSync) {
 	if v == nil {
 		return
@@ -343,7 +348,9 @@ func (c *ch1State) applyViews(v *pb.AssetViewSync) {
 	if v.GetFull() && slices.Contains(v.GetKindsIncluded(), pb.AssetViewKind_ASSET_VIEW_KIND_CONTAINERS) {
 		c.items = map[string]*pb.ItemInstanceView{}
 		c.stacks = map[string]*pb.StackView{}
+		c.slots = map[pb.ContainerKind]map[string]bool{}
 	}
+	defer c.applySlots(v.GetContainers())
 	if v.GetFull() && slices.Contains(v.GetKindsIncluded(), pb.AssetViewKind_ASSET_VIEW_KIND_WALLETS) {
 		c.wallets = map[string]*pb.WalletView{}
 	}
@@ -360,6 +367,40 @@ func (c *ch1State) applyViews(v *pb.AssetViewSync) {
 		delete(c.items, id)
 		delete(c.stacks, id)
 	}
+}
+
+// applySlots takes each listed container's occupied slots as the truth:
+// an ID the container held before, no longer lists and no other known
+// container holds has left the visible containers.
+func (c *ch1State) applySlots(containers []*pb.ContainerView) {
+	var gone []string
+	for _, cv := range containers {
+		now := map[string]bool{}
+		for _, s := range cv.GetSlots() {
+			now[s.GetItemId()] = true
+		}
+		for id := range c.slots[cv.GetKind()] {
+			if !now[id] {
+				gone = append(gone, id)
+			}
+		}
+		c.slots[cv.GetKind()] = now
+	}
+	for _, id := range gone {
+		if !c.inSomeContainer(id) {
+			delete(c.items, id)
+			delete(c.stacks, id)
+		}
+	}
+}
+
+func (c *ch1State) inSomeContainer(id string) bool {
+	for _, ids := range c.slots {
+		if ids[id] {
+			return true
+		}
+	}
+	return false
 }
 
 // ownDrop is the bot's own ground drop nearest to p (the tutorial weapon

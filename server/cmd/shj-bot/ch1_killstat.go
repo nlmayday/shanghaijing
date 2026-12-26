@@ -123,6 +123,7 @@ type ch1RestStats struct {
 	Purchases    int    `json:"potion_purchases"`
 	BuysRefused  int    `json:"potion_buys_refused"`
 	LastShopSkip string `json:"last_shop_skip,omitempty"`
+	Breaker      string `json:"breaker,omitempty"`
 	restStart    time.Time
 }
 
@@ -169,5 +170,18 @@ func (r *ch1Recorder) restMarkdown(havePotion bool, total time.Duration) string 
 	if s.LastShopSkip != "" {
 		out += "；最后一次没去买的原因：" + s.LastShopSkip
 	}
-	return out + "\n\n"
+	out += "\n\n"
+	if s.Breaker != "" {
+		out += "熔断：" + s.Breaker + "，之后停用药剂优先、不喝药不买药，只靠休息继续跑\n\n"
+	}
+	return out + fmt.Sprintf("冒烟检查：喝药 %s 补货 %s 休息 %s\n\n", tick(s.PotionsUsed > 0), tick(s.Purchases > 0), tick(s.Rests > 0))
+}
+
+func (r *ch1Recorder) breakerTripped(why string) { r.rest.Breaker = why }
+
+func tick(ok bool) string {
+	if ok {
+		return "✓"
+	}
+	return "✗"
 }

@@ -88,6 +88,7 @@ type ch1Bot struct {
 	// shopping and when (the log is paced by shopNoteGap per reason).
 	shopSkip   string
 	shopSkipAt time.Time
+	g          ch1Guard
 	// healing policy: potion threshold in percent, drink before resting,
 	// restock target count.
 	potionBelow, potionStock int64
@@ -107,6 +108,9 @@ func (b *ch1Bot) think(now time.Time) bool {
 	b.lastThink = now
 	for _, ev := range b.c.takeEvents() {
 		b.rec.record(ev)
+		if ev.death {
+			b.noteDeath(ev.at)
+		}
 	}
 	for _, w := range b.c.viewWarns {
 		b.log.Warn("资产视图", "why", w)
@@ -204,8 +208,10 @@ func (b *ch1Bot) handleReplies(now time.Time) {
 			continue
 		}
 		cmd, mine := b.pendingAsset[r.requestID]
+		logIt := true
 		if mine {
 			delete(b.pendingAsset, r.requestID)
+			logIt = b.noteOutcome(r.op, r.ok, r.code, now)
 			b.potionReply(cmd, r.ok, now)
 		}
 		if r.ok {
@@ -225,7 +231,12 @@ func (b *ch1Bot) handleReplies(now time.Time) {
 		if refused(r.code) && !mine {
 			continue // a refused basic attack: the session counts it
 		}
-		b.noteErr(fmt.Sprintf("%s %s %s", r.op, codeName(r.code), cmd.quest), now)
+		what := fmt.Sprintf("%s %s %s", r.op, codeName(r.code), cmd.quest)
+		if !logIt { // a repeated refusal: kept as the last error, logged at the refuseLogGap pace
+			b.lastErr, b.lastErrAt = what, now
+			continue
+		}
+		b.noteErr(what, now)
 	}
 }
 

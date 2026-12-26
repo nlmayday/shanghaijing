@@ -167,7 +167,7 @@ func (c *ch1State) wallet(id string) (int64, bool) {
 
 // drinkPotion uses an HP potion when shouldDrink says so.
 func (b *ch1Bot) drinkPotion(now time.Time) {
-	if len(b.d.hpPotions) == 0 || now.Before(b.drinkRetry) {
+	if len(b.d.hpPotions) == 0 || now.Before(b.drinkRetry) || !b.potionsTrusted(now) {
 		return
 	}
 	st, _ := b.c.potionStack(b.d.hpPotions)
@@ -189,8 +189,8 @@ func (b *ch1Bot) drinkPotion(now time.Time) {
 // while it is busy doing so (walking there, waiting for the shop). Every
 // reason not to go is logged (paced by skipShop).
 func (b *ch1Bot) restock(now time.Time) bool {
-	if now.Before(b.shopRetryAt) {
-		return false // giveUpShop logged why
+	if now.Before(b.shopRetryAt) || b.g.breaker != "" {
+		return false // giveUpShop or trip logged why
 	}
 	_, have := b.c.potionStack(b.d.hpPotions)
 	if have >= b.potionStock || (!b.shopping && have >= potionRestockAt) {
@@ -297,9 +297,7 @@ func (b *ch1Bot) requestWallet(now time.Time) {
 	if now.Sub(b.viewAt) <= viewGap {
 		return
 	}
-	b.viewAt = now
-	b.s.c.send(&pb.Envelope{RequestId: requestID(), Payload: &pb.Envelope_AssetViewRequest{AssetViewRequest: &pb.AssetViewRequest{
-		Kinds: []pb.AssetViewKind{pb.AssetViewKind_ASSET_VIEW_KIND_CONTAINERS, pb.AssetViewKind_ASSET_VIEW_KIND_WALLETS}}}})
+	b.refetchAssets(now)
 }
 
 // potionReply counts a finished potion use or purchase.
@@ -310,6 +308,7 @@ func (b *ch1Bot) potionReply(cmd menuCmd, ok bool, now time.Time) {
 			b.rec.potionUsed()
 		} else {
 			b.drinkRetry = now.Add(drinkRetryGap)
+			b.doubtPotions(now) // the cache was wrong: re-read it, rest meanwhile
 		}
 	case pb.AssetOperation_ASSET_OPERATION_SHOP_BUY:
 		if ok {
@@ -318,6 +317,7 @@ func (b *ch1Bot) potionReply(cmd menuCmd, ok bool, now time.Time) {
 		} else {
 			b.rec.potionBuyRefused()
 			b.giveUpShop(now, "买药被拒")
+			b.refetchAssets(now)
 		}
 	}
 }

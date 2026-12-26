@@ -283,9 +283,10 @@ func (b *ch1Bot) livingMonsters() []monsterSeen {
 	return out
 }
 
-// potionHandlesLow: with potion-first a ready potion replaces starting a rest.
+// potionHandlesLow: with potion-first a ready potion replaces starting a
+// rest (not while a refusal put the cached potions in doubt).
 func (b *ch1Bot) potionHandlesLow(now time.Time) bool {
-	if len(b.d.hpPotions) == 0 {
+	if len(b.d.hpPotions) == 0 || !b.potionsTrusted(now) {
 		return false
 	}
 	st, _ := b.c.potionStack(b.d.hpPotions)
