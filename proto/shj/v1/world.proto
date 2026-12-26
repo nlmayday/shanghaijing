@@ -109,6 +109,11 @@ message SelfState {
   // ── P2-A09 起 ──
   // 功法切换的冷却与下一次切换的费用（服务端按 06 §11 算好，客户端只显示）；之后的变化走 SelfSkillsChanged.manual_switch。
   ManualSwitchState manual_switch = 37;
+  // ── P2-A09b 起 ──
+  // 本门派可选的功法（skill/manuals 中 class_id 为本门派的行，配置顺序）；之后的变化走 SelfSkillsChanged.manuals。
+  repeated ManualDisplay manuals = 38;
+  // 主动槽：每个槽一项，值为该槽开放的成长节点（04 §2.2），数组长度即主动槽数量。
+  repeated uint32 slot_unlock_nodes = 39;
 }
 
 // 功法切换状态（P2-A09；06 §11）：只发给本人，随 SelfState 与 SelfSkillsChanged 下发。
@@ -275,6 +280,31 @@ message SelfSkillsChanged {
   string manual_id = 5;
   // 功法切换的冷却与下一次费用（P2-A09，同 SelfState.manual_switch）。
   ManualSwitchState manual_switch = 6;
+  // 本门派可选的功法与主动槽开放节点（P2-A09b，同 SelfState.manuals、SelfState.slot_unlock_nodes）。
+  repeated ManualDisplay manuals = 7;
+  repeated uint32 slot_unlock_nodes = 8;
+}
+
+// 一条功法的显示数据（P2-A09b；skill/manuals 行，04 §2.1–§2.2）：只发本门派的功法。
+message ManualDisplay {
+  // 功法 ID（skill/manuals 行 id）。
+  string manual_id = 1;
+  // 功法名文案键（配置 display_name_key）与图标资源 ID（配置 icon_id）。
+  string name_key = 2;
+  string icon_id = 3;
+  // 浅层主动与终式的技能 ID（配置 shallow_skill_id、finisher_skill_id），详情见 SkillDisplay。
+  string shallow_skill_id = 4;
+  string finisher_skill_id = 5;
+  // 各境界的功法被动，配置顺序；只有当前功法的被动生效。
+  repeated ManualPassiveNode passive_nodes = 6;
+}
+
+// 功法在某一境界给的被动（skill/manuals.passive_nodes 一项）。
+message ManualPassiveNode {
+  // 境界 ID（realm/realms 行 id，如 lianqi）。
+  string realm_id = 1;
+  // 被动效果 ID（skill/effects 行 id），客户端按效果的名称、描述文案键显示。
+  repeated string effect_ids = 2;
 }
 
 // 移动状态。

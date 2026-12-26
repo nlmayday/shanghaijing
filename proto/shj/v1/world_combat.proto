@@ -462,6 +462,13 @@ message SkillDisplay {
   // 两者都为 0 表示该技能不造成直接伤害（见 SkillDamageRange）。
   int64 damage_min = 19;
   int64 damage_max = 20;
+  // ── P2-A09b 起（功法页与技能装配）──
+  // 解锁的成长节点（配置 unlock_node，04 §2.2）；非门派技能（普攻、怪物、神通）为 0。
+  uint32 unlock_node = 21;
+  // 所属功法（配置 route，skill/manuals 行 id）；门派核心主动与普攻为空串，装配界面按它分组。
+  string manual_id = 22;
+  // 终式（配置 is_finisher）：只能在 manual_id 对应的功法下装配。
+  bool is_finisher = 23;
 }
 
 // 一个技能的预计伤害范围（SkillDamageSync 的条目）。damage_min、damage_max 都为 0 表示该技能

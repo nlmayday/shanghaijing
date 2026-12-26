@@ -152,6 +152,9 @@ message AssetCommandResult {
   // 接取任务（operation = QUEST_ACCEPT）因 QUEST_SLOT_FULL 被拒时的任务类别与该类上限（ISS-325②），客户端据此提示
   // “支线任务已达上限（5）”。同一 request_id 重发或查询得到的原结果同样带它。其他结果不带。
   QuestSlotFull quest_slot_full = 13;
+  // 技能装配（operation = SKILL_LOADOUT_SET）因 SKILL_LOADOUT_INVALID 被拒时违反的是哪条规则（P2-A09b），
+  // 客户端据此说明；其余结果不带。
+  LoadoutRejected loadout_rejected = 14;
 }
 
 // 同类任务同时进行已达上限（ISS-325②）。
@@ -609,4 +612,32 @@ message HotbarView {
   uint64 version = 2;
   uint32 bar_count = 3;
   uint32 slots_per_bar = 4;
+}
+
+// 技能装配被拒的原因（P2-A09b；04 §2.2 装配规则）。只报第一处违反，按槽位顺序检查。
+message LoadoutRejected {
+  LoadoutViolation violation = 1;
+  // 违反规则的技能 ID；槽数类、功法类违反为空串。
+  string skill_id = 2;
+  // 相关的成长节点：SKILL_LOCKED 为该技能的解锁节点，SLOT_LOCKED 为该槽的开放节点；其余为 0。
+  uint32 node = 3;
+}
+
+// 装配规则的违反类别。
+enum LoadoutViolation {
+  LOADOUT_VIOLATION_UNSPECIFIED = 0;
+  // 给的技能数超过主动槽数，或装进了尚未开放的槽。
+  LOADOUT_VIOLATION_SLOT_LOCKED = 1;
+  // 技能未解锁（当前节点低于它的 unlock_node）。
+  LOADOUT_VIOLATION_SKILL_LOCKED = 2;
+  // 技能不存在、不属于本门派，或是普攻（普攻有自己的槽）。
+  LOADOUT_VIOLATION_SKILL_NOT_ALLOWED = 3;
+  // 同一技能装了两次。
+  LOADOUT_VIOLATION_DUPLICATE = 4;
+  // 当前功法的专属技能超过上限。
+  LOADOUT_VIOLATION_CURRENT_MANUAL_LIMIT = 5;
+  // 另一功法的浅层技能超过上限。
+  LOADOUT_VIOLATION_OTHER_MANUAL_LIMIT = 6;
+  // 终式只能在它所属的功法下装配。
+  LOADOUT_VIOLATION_FINISHER_WRONG_MANUAL = 7;
 }
