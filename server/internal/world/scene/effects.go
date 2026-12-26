@@ -117,6 +117,10 @@ func (s *Scene) commitEffects(t zone.Tick, e *entity.Entity, fr *frame) {
 	if fr.entry == nil {
 		return
 	}
+	if cast.AimsAlly(fr.cast.Contract.TargetRule) {
+		s.allyEffects(t, e, fr)
+		return
+	}
 	area := s.spawnsArea(fr)
 	for _, id := range fr.entry.Effects {
 		d, _ := s.cfg.Skills.Book().Effect(id)
@@ -129,6 +133,24 @@ func (s *Scene) commitEffects(t zone.Tick, e *entity.Entity, fr *frame) {
 		case s.onTarget(d) || isZone(d):
 		default:
 			s.tryApply(t, e, e, d, fr, 0)
+		}
+	}
+}
+
+// allyEffects applies an ally-target cast's effects to its resolved target
+// (the caster for ALLY_OR_SELF aimed at itself or at 0; ISS-352): the
+// heals, shields and buffs the generic placement would put on the caster
+// and the target-side rows alike, an instant heal row (bcd_a2_heal) too.
+// Such a cast hits no one, so nothing
+// lands through a hit; a target gone or dead by the commit gets nothing.
+func (s *Scene) allyEffects(t zone.Tick, e *entity.Entity, fr *frame) {
+	tgt, ok := s.ents.Get(fr.cast.Target)
+	if !ok || !tgt.Alive {
+		return
+	}
+	for _, id := range fr.entry.Effects {
+		if d, _ := s.cfg.Skills.Book().Effect(id); (s.generic(d) || d.Kind == kindHeal) && !isZone(d) {
+			s.tryApply(t, e, tgt, d, fr, 0)
 		}
 	}
 }

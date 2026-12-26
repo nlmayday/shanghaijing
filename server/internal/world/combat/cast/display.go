@@ -21,6 +21,18 @@ var aimKinds = map[string]pb.SkillAimKind{
 	"SELF_AREA":    pb.SkillAimKind_SKILL_AIM_KIND_SELF,
 }
 
+// Target rules of the ally-target skills (ISS-352): ALLY takes a friendly
+// other entity, ALLY_OR_SELF a friendly one or the caster (target 0 = the
+// caster).
+const (
+	ruleAlly       = "ALLY"
+	ruleAllyOrSelf = "ALLY_OR_SELF"
+)
+
+// AimsAlly reports a target rule whose target is an ally (or the caster),
+// not an enemy: the skill's effects land on that target, it hits no one.
+func AimsAlly(rule string) bool { return rule == ruleAlly || rule == ruleAllyOrSelf }
+
 // displayOf is the SkillDisplay of a skill: names and icon from its row,
 // numbers from its contract (the same values the server judges with).
 func displayOf(c skill.Contract, row map[string]any) (*pb.SkillDisplay, error) {

@@ -36,6 +36,27 @@ func Hostile(a, b *entity.Entity) bool {
 	return false
 }
 
+// Friendly reports whether b is a's ally, the target of a heal area or an
+// ally-target skill: FriendlyBy under Hostile (ISS-328③, ISS-352).
+func Friendly(a, b *entity.Entity) bool { return FriendlyBy(Hostile, a, b) }
+
+// FriendlyBy is Friendly under relation hostile: a itself always;
+// otherwise only an entity of its own kind (players for a player, monsters
+// for a monster) that it cannot currently attack. Until P4's relation matrix
+// (attack modes, red name, guild) lands in Hostile no player is hostile to
+// another, so a player is every player's ally; from then on a player
+// hostile to a is never its ally.
+func FriendlyBy(hostile func(a, b *entity.Entity) bool, a, b *entity.Entity) bool {
+	if a.ID == b.ID {
+		return true
+	}
+	switch a.Kind {
+	case entity.Player, entity.Monster:
+		return b.Kind == a.Kind && !hostile(a, b)
+	}
+	return false
+}
+
 // inert: an entity that never fights (service NPC, boss phantom).
 func inert(e *entity.Entity) bool { return e.Kind == entity.NPC || e.Kind == entity.Phantom }
 

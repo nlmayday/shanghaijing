@@ -311,24 +311,12 @@ func (s *Scene) areaLegal(z *groundZone, owner, tgt *entity.Entity, p geom.Pt) b
 }
 
 // friendly reports an ally a heal area of a heals, by the same target
-// relation as attacks (hit.Hostile; ISS-328③ 总指挥 2026-12-25).
-func friendly(a, b *entity.Entity) bool { return friendlyBy(hit.Hostile, a, b) }
+// relation as attacks (hit.Friendly; ISS-328③ 总指挥 2026-12-25).
+func friendly(a, b *entity.Entity) bool { return hit.Friendly(a, b) }
 
-// friendlyBy is friendly under relation hostile: the owner itself always;
-// otherwise only an entity of its own kind (players for a player, monsters
-// for a monster) that it cannot currently attack. Until P4's relation matrix
-// (attack modes, red name, guild) lands in hit.Hostile no player is hostile
-// to another, so a player heals every player; from then on a player hostile
-// to the caster is never healed.
+// friendlyBy is friendly under relation hostile (hit.FriendlyBy).
 func friendlyBy(hostile func(a, b *entity.Entity) bool, a, b *entity.Entity) bool {
-	if a.ID == b.ID {
-		return true
-	}
-	switch a.Kind {
-	case entity.Player, entity.Monster:
-		return b.Kind == a.Kind && !hostile(a, b)
-	}
-	return false
+	return hit.FriendlyBy(hostile, a, b)
 }
 
 // zoneDamage lands one damage tick of z on tgt through the damage

@@ -220,6 +220,9 @@ func (m *Machine) aim(w World, e *entity.Entity, en *Entry, r Request) (entity.I
 	k := en.Contract
 	switch aimKinds[k.TargetRule] {
 	case pb.SkillAimKind_SKILL_AIM_KIND_TARGET:
+		if AimsAlly(k.TargetRule) {
+			return aimAlly(w, e, k, r.Target)
+		}
 		t, ok := w.Entity(r.Target)
 		if !ok || !hit.Hostile(e, t) || w.InSafeZone(t.Move.Pos()) {
 			return 0, pb.ErrorCode_ERROR_CODE_SKILL_INVALID_TARGET
@@ -237,6 +240,24 @@ func (m *Machine) aim(w World, e *entity.Entity, en *Entry, r Request) (entity.I
 		}
 	}
 	return 0, 0
+}
+
+// aimAlly checks an ally-target skill's target (ISS-352): a living
+// friendly entity (hit.Friendly) within range_m; ALLY excludes the caster,
+// ALLY_OR_SELF takes it, also as target 0. It returns the resolved target.
+func aimAlly(w World, e *entity.Entity, k skill.Contract, target entity.ID) (entity.ID, pb.ErrorCode) {
+	self := k.TargetRule == ruleAllyOrSelf
+	if target == 0 && self {
+		target = e.ID
+	}
+	t, ok := w.Entity(target)
+	if !ok || !t.Alive || !hit.Friendly(e, t) || t.ID == e.ID && !self {
+		return 0, pb.ErrorCode_ERROR_CODE_SKILL_INVALID_TARGET
+	}
+	if !within(e.Move.Pos(), t.Move.Pos(), k.Range) {
+		return 0, pb.ErrorCode_ERROR_CODE_SKILL_OUT_OF_RANGE
+	}
+	return t.ID, 0
 }
 
 // offensive reports a skill that reaches others: a hit area or a target.
