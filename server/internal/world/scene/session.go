@@ -197,9 +197,13 @@ func (s *Scene) cooldownTotal(e *entity.Entity, id string, remaining num.Millis)
 }
 
 // fillBar equips the longest prefix of the skills e may equip that the bar
-// rules accept, when e has no bar (P1 saves no bar).
+// rules accept, when e has no bar and no saved loadout (P2-A09).
 func (s *Scene) fillBar(e *entity.Entity) {
-	if s.cfg.Skills == nil || len(e.Skills.Bar) > 0 {
+	if s.cfg.Skills == nil {
+		return
+	}
+	if len(e.Skills.Bar) > 0 || e.Skills.LoadoutSaved { // a saved bar may be empty on purpose (P2-A09)
+		e.SkillView = s.skillView(e)
 		return
 	}
 	ids := s.cfg.Skills.UnlockedSkills(s, e)

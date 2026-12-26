@@ -72,5 +72,5 @@ func (m *Machine) DamageSync(e *entity.Entity, view *pb.SelfSkillsChanged) ([]*p
 		return nil, view
 	}
 	return ranges, &pb.SelfSkillsChanged{Skills: skills, BasicAttackSkillId: view.GetBasicAttackSkillId(),
-		ManualId: view.GetManualId(), EquippedSkillIds: view.GetEquippedSkillIds(), UnlockedSkillIds: view.GetUnlockedSkillIds()}
+		ManualId: view.GetManualId(), EquippedSkillIds: view.GetEquippedSkillIds(), UnlockedSkillIds: view.GetUnlockedSkillIds(), ManualSwitch: view.GetManualSwitch()}
 }

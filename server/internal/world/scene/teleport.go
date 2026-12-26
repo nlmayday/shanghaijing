@@ -74,7 +74,7 @@ func (s *Scene) teleportRoute(ac *pb.AssetCommand) pb.ErrorCode {
 func (s *Scene) committed(c port.CharacterID, ac *pb.AssetCommand, res *pb.AssetCommandResult) {
 	s.tutorialCommitted(c, ac)
 	s.rewardCultivationCommitted(c, res)
-	if s.gearCommitted(c, ac) || s.growthCommitted(c, ac) || s.questCommitted(c, ac) ||
+	if s.gearCommitted(c, ac) || s.growthCommitted(c, ac) || s.questCommitted(c, ac) || s.loadoutCommitted(c, ac) ||
 		ac.GetOperation() != pb.AssetOperation_ASSET_OPERATION_TELEPORT {
 		return
 	}

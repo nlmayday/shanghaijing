@@ -224,6 +224,10 @@ type Config struct {
 	// Growth is the realm growth wiring (P2-B09, growth.go); nil: the node
 	// never changes on the loop.
 	Growth *GrowthConfig
+	// Loadout is the manual and skill bar wiring (P2-A09, loadout.go);
+	// nil: changes still need a safe zone and no combat, nothing is read
+	// after a commit and SelfSkillsChanged carries no manual_switch.
+	Loadout *LoadoutConfig
 	// Quests is the quest log wiring (P2-B13, quest.go); nil: no tracker
 	// updates, no NPC menu quests.
 	Quests *QuestConfig

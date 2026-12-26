@@ -105,6 +105,11 @@ type Deps struct {
 	// join and after a committed cultivation entry or breakthrough, outside
 	// the loop. nil uses port.NoGrowth (everyone at the initial node).
 	Growth port.Growth
+	// Loadouts is the committed manual, skill bar and switch record reader
+	// (P2-A09): read before a join and after a committed SKILL_LOADOUT_SET
+	// or MANUAL_SWITCH, outside the loop. nil uses port.NoLoadouts (the
+	// class's first manual, a filled bar).
+	Loadouts port.Loadouts
 	// Quests is the B line's quest book (P2-B13): the log is read before a
 	// join and after a committed change an objective waited for; world
 	// events no asset transaction carries are recorded through it. All
@@ -282,6 +287,7 @@ func (s *Service) addInstance(id port.MapID, seed uint64) error {
 	out.previewSale = func(q scene.SellPreviewRequest) { go s.previewSale(in, sales, q) }
 	out.reloadGear = s.reloadGear
 	out.reloadProgress = s.reloadProgress
+	out.reloadLoadout = s.reloadLoadout
 	out.reloadQuests = s.reloadQuests
 	out.interact = func(q scene.InteractRequest) { go s.interact(in, q) }
 	out.questFact = func(f scene.QuestFact) { go s.recordFact(f) }
@@ -350,6 +356,9 @@ type sceneOutputs struct {
 	// reloadProgress reads a character's growth after a committed
 	// cultivation entry or breakthrough (P2-B09); it does not block.
 	reloadProgress func(port.CharacterID, scene.GrowthCause)
+	// reloadLoadout reads a character's manual and skill bar after a
+	// committed change (P2-A09); it does not block.
+	reloadLoadout func(port.CharacterID)
 	// reloadQuests reads a character's quest log after a committed change
 	// an objective waited for (P2-B13); it does not block.
 	reloadQuests func(port.CharacterID)

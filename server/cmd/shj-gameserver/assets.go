@@ -13,6 +13,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/asset/commitpool"
 	"github.com/nlmayday/shanghaijing/server/internal/asset/tx"
 	"github.com/nlmayday/shanghaijing/server/internal/domain/inventory"
+	"github.com/nlmayday/shanghaijing/server/internal/domain/loadout"
 	"github.com/nlmayday/shanghaijing/server/internal/domain/quest"
 	"github.com/nlmayday/shanghaijing/server/internal/domain/realm"
 	"github.com/nlmayday/shanghaijing/server/internal/domain/reward"
@@ -59,6 +60,9 @@ type assetKernel struct {
 	// breakthrough handler, the kill settlement's cultivator and the
 	// world's progress reader share them.
 	growth realm.Rules
+	// loadout are the manual and skill bar rules (P2-A09): the commands
+	// and the world's reader share them.
+	loadout loadout.Rules
 	// quests are the quest rules (P2-B13): the quest commands, the kill
 	// and pickup hooks and the world's quest book share them.
 	quests quest.Rules
@@ -118,6 +122,9 @@ func newAssetKernel(p *prepared, pool *pgxpool.Pool, clk clock.Clock, ids id.Gen
 		return nil, err
 	}
 	if err := registerGMNode(k.registry, k.growth, p, accountdb.New(pool)); err != nil {
+		return nil, err
+	}
+	if k.loadout, err = registerLoadout(k.registry, p, pool, clk, ids, events); err != nil {
 		return nil, err
 	}
 	late, err := k.setupQuests(p, pool, clk, ids, events, sl)

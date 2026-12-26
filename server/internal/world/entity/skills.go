@@ -7,6 +7,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/realm"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/skill"
 	"github.com/nlmayday/shanghaijing/server/internal/world/port"
 )
@@ -21,6 +22,14 @@ type Loadout struct {
 	Basic  build.SkillID
 	Bar    []build.SkillID
 	Debug  DebugUnlock
+	// Switch is the manual switch record (first trial, the realm whose
+	// free switch is used, the absolute end of the cooldown) and
+	// LoadoutVersion the version of the committed loadout Manual, Bar and
+	// Switch were read from (P2-A09); LoadoutSaved is false while the
+	// character has none (its bar is filled on entering).
+	Switch         realm.SwitchState
+	LoadoutVersion uint64
+	LoadoutSaved   bool
 	// Gear is the worn equipment the attribute providers were built from
 	// (P2-B07): read from the database on entering the world and after a
 	// committed equip change, carried along on map changes like the rest

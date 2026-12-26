@@ -48,7 +48,7 @@ func (m *Machine) Bar(e *entity.Entity) []build.SkillID {
 }
 
 // Equip sets e's active bar. Every skill must be unlocked; the bar rules
-// of 04 §2.2 (rules/skill.ValidateBar: slots, current-manual and
+// of 04 §2.2 (rules/skill.ValidateSlots: slots, current-manual and
 // other-manual counts, finishers only with their manual) hold under a
 // debug unlock too, with the slots and unlocks it grants. With a debug
 // unlock open the bar is session state; otherwise it is the persistent
@@ -57,6 +57,9 @@ func (m *Machine) Equip(w World, e *entity.Entity, bar []build.SkillID) pb.Error
 	node := e.Skills.Node
 	debug := m.DebugActive(w, e)
 	for _, id := range bar {
+		if id == "" {
+			continue // an empty slot (SkillLoadoutSet, P2-A09)
+		}
 		en, ok := m.book.Entry(id)
 		switch {
 		case !ok:
@@ -70,7 +73,7 @@ func (m *Machine) Equip(w World, e *entity.Entity, bar []build.SkillID) pb.Error
 		node = max(node, m.book.skill.SlotUnlockNodes[len(m.book.skill.SlotUnlockNodes)-1])
 	}
 	lo := build.Loadout{Node: node, Class: e.Skills.Class, Manual: m.Manual(e), SkillBar: bar}
-	if err := skill.ValidateBar(m.book.skill, lo); err != nil {
+	if err := skill.ValidateSlots(m.book.skill, lo); err != nil {
 		return pb.ErrorCode_ERROR_CODE_SKILL_LOADOUT_INVALID
 	}
 	if e.Skills.Debug.Open() {

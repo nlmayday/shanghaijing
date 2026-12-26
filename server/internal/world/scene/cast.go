@@ -167,6 +167,7 @@ func (s *Scene) skillView(e *entity.Entity) *pb.SelfSkillsChanged {
 	for _, id := range m.UnlockedSkills(s, e) {
 		v.UnlockedSkillIds = append(v.UnlockedSkillIds, string(id))
 	}
+	v.ManualSwitch = s.manualSwitch(e)
 	return v
 }
 
@@ -195,7 +196,8 @@ func sameView(a, b *pb.SelfSkillsChanged) bool {
 		}
 	}
 	return a.ManualId == b.ManualId && a.BasicAttackSkillId == b.BasicAttackSkillId &&
-		slices.Equal(a.EquippedSkillIds, b.EquippedSkillIds) && slices.Equal(a.UnlockedSkillIds, b.UnlockedSkillIds)
+		slices.Equal(a.EquippedSkillIds, b.EquippedSkillIds) && slices.Equal(a.UnlockedSkillIds, b.UnlockedSkillIds) &&
+		proto.Equal(a.ManualSwitch, b.ManualSwitch)
 }
 
 // skillCommand handles SkillSubmit and SkillCancel; it reports whether

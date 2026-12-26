@@ -12,6 +12,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/cmd/internal/contentreg"
 	"github.com/nlmayday/shanghaijing/server/internal/account"
 	"github.com/nlmayday/shanghaijing/server/internal/domain/announce"
+	"github.com/nlmayday/shanghaijing/server/internal/domain/loadout"
 	"github.com/nlmayday/shanghaijing/server/internal/domain/quest"
 	"github.com/nlmayday/shanghaijing/server/internal/domain/realm"
 	"github.com/nlmayday/shanghaijing/server/internal/domain/transport"
@@ -205,6 +206,8 @@ func (a *app) wire(st stores, ids id.Generator) error {
 		Equipment: newGearReader(st.pool),
 		// Realm node and cultivation (P2-B09).
 		Growth: progressReader{rd: growth},
+		// Manual, skill bar and switch record (P2-A09).
+		Loadouts: loadoutReader{rd: loadout.NewReader(st.pool, a.assets.loadout)},
 		// Quest log, tracker and NPC quests; landmark discoveries (P2-B13).
 		Quests: questPort{book: quests, deliver: a.assets.deliver, log: slog.New(bridgeHandler{log: a.log})},
 		// New-player tutorial: progress, skip, replay and help (P2-B15).

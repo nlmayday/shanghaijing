@@ -98,11 +98,13 @@ type Runtime struct {
 	// growthbind.go).
 	unlocks map[build.ClassID]map[build.Node][]string
 	manuals map[build.ClassID]build.ManualID
-	guard   move.GuardRules
-	session session.Rules
-	respawn death.Rules
-	factory spawn.Factory
-	tpls    map[string]spawn.Template
+	// switchPre is the manuals' switch_rule.precondition (P2-A09).
+	switchPre switchPrecondition
+	guard     move.GuardRules
+	session   session.Rules
+	respawn   death.Rules
+	factory   spawn.Factory
+	tpls      map[string]spawn.Template
 	// affixes is the variant affix table rares draw from at spawn (P2-A10).
 	affixes *affix.Set
 	place   spawn.Placement
@@ -280,6 +282,7 @@ func (r *Runtime) bindCharacters(src bind.Source, _ Options) error {
 			r.manuals[build.ClassID(id)] = build.ManualID(first)
 		}
 	}
+	r.switchPre = bindSwitchPrecondition(src)
 	if r.spawnMap == "" || r.spawnPt == "" || r.node < 1 || len(r.manuals) == 0 {
 		return errors.New("character rules incomplete (spawn, initial node or manuals)")
 	}
@@ -461,6 +464,7 @@ func (r *Runtime) buildScene(sp sceneSpec, out sceneOutputs) (*scene.Scene, erro
 			Reload: out.reloadGear, Compare: out.compareItem},
 		Growth: &scene.GrowthConfig{Realm: r.bundle.Realm.Params, Base: r.base, Unlocks: r.unlocks,
 			Reload: out.reloadProgress},
+		Loadout:   r.loadoutConfig(out.reloadLoadout),
 		Quests:    &scene.QuestConfig{Reload: out.reloadQuests, Interact: out.interact, Record: out.questFact},
 		Tutorials: tutorialConfig(sp, out),
 	})
