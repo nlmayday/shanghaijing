@@ -7,6 +7,7 @@ import { randomBytes } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { ACCOUNT_API, randomHanName, type Credentials } from "../tests/accounts";
 import { webBaseURL } from "../tests/targets";
+import { playTutorial } from "../tests/tutorial-run";
 import { waitAuthBudget } from "./auth-budget";
 import { fillLogin, openDebugPanel, openDevice, type Player } from "./players";
 import { SPAWN, SPAWN_RADIUS_M } from "./w01";
@@ -21,6 +22,8 @@ const NAME_LENGTH = "角色名只能使用 2–8 个汉字";
 const CLASS_IDS = ["qmj", "zyw", "bcd", "wly"] as const;
 const OPEN_CLASS = "qmj";
 const ENTER_WITHIN_MS = 5_000;
+/** 走完五步强制教学的时间（教学狐灵两只、走路与拾取穿戴，开发机实测两三分钟）。 */
+const TUTORIAL_BUDGET_MS = 300_000;
 /** 出生点半径之外再放 0.5 米（身体半径与坐标取整）。 */
 const SPAWN_TOL_M = 0.5;
 /** 账号锁定阈值是 15 分钟内失败 5 次；多给一次，看到锁定就停。 */
@@ -99,7 +102,7 @@ test("第 4 步 1 个字的名字被拒（名称长度）；2–8 个字提交�
   await expect(page.getByTestId("role-info")).toContainText("青冥剑宗");
 });
 
-test("第 5 步 进入世界：5 秒内出现白盒地图，站在青丘驿出生点；左上生命、灵力、境界，底部技能栏（Space 与 1–8，未解锁带锁），右上小地图与连接状态", async () => {
+test("第 5 步 进入世界：5 秒内出现白盒地图，站在青丘驿出生点，先出强制教学第一步；走完教学后左上生命、灵力、境界，底部技能栏（Space 与 1–8，未解锁带锁），右上小地图与连接状态", async () => {
   const { page } = once;
   const started = Date.now();
   await page.getByRole("button", { name: "进入游戏" }).first().click();
@@ -109,6 +112,13 @@ test("第 5 步 进入世界：5 秒内出现白盒地图，站在青丘驿出�
   await openDebugPanel(page);
   const at = await settle(page);
   expect(dist(at, SPAWN), `出生位置 ${at.x}, ${at.y}`).toBeLessThanOrEqual(SPAWN_RADIUS_M + SPAWN_TOL_M);
+
+  // 新角色进世界先走强制教学（P2-C09，P2-C16 按新流程更新）：第一步“移动”有提示条与地面标记，HUD 只放出一部分；
+  // 走完五步后才是下面检查的完整 HUD。
+  await expect(page.getByTestId("tutorial-hint")).toBeVisible();
+  expect((await page.evaluate(() => window.__shjDebug?.tutorial?.() ?? null))?.stepId).toBe("tut_forced_move");
+  test.setTimeout(test.info().timeout + TUTORIAL_BUDGET_MS);
+  await playTutorial(page);
 
   const view = page.viewportSize() ?? { width: 0, height: 0 };
   const box = async (id: string) => {

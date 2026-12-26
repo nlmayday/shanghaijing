@@ -4,6 +4,7 @@ import { expect, type APIRequestContext, type Browser, type BrowserContext, type
 import { account, type Credentials } from "../tests/accounts";
 import { serveLocalDist } from "../tests/local-dist";
 import { webBaseURL } from "../tests/targets";
+import { playTutorial } from "../tests/tutorial-run";
 import { ensureAlive, ensureCharacter } from "../tests/world-entry";
 import { recordAuth, waitAuthBudget, watchAuth } from "./auth-budget";
 
@@ -143,4 +144,6 @@ export async function enterAs(p: Player, request: APIRequestContext, role: strin
   await loginUI(p, await credentialsOf(request, role));
   await enterFromRoster(p.page);
   await ensureAlive(p.page);
+  // 新角色进世界先走强制教学（P2-C09；P2-C16 按新流程更新）：没走完时 HUD 只放出一部分，先走完；走完的角色直接返回。
+  await playTutorial(p.page);
 }

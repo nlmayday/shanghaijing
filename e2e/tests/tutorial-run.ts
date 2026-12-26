@@ -1,7 +1,7 @@
 // 新号自己走完强制教学（总指挥 2026-12-26：用例不依赖共用号的历史状态）。新角色在教学里只放出部分 HUD
 // （第 1 步没有小地图、目标框），要完整 HUD 的用例先用这里走完五步。步骤与标记读调试对象 __shjDebug.tutorial()，
 // 完成判定在服务端：每步反复做动作，直到服务端换到下一步。
-import { expect, test, type APIRequestContext, type Page } from "@playwright/test";
+import { expect, test, type APIRequestContext, type Locator, type Page } from "@playwright/test";
 import { freshAccount, markPrepared, preparedIn } from "./accounts";
 import { ensureAlive, ensureCharacter, enterWorld } from "./world-entry";
 import { dist, entities, position, walkTo, type DebugTutorial, type Pos } from "../p1/world";
@@ -23,6 +23,17 @@ const NO_TUTORIAL_PROBE = "调试对象没有 tutorial()、screenAt()：部署�
 const PROBE_WAIT_MS = 30_000;
 /** 两步之间服务端可能有一两帧不带教学：连续这么久都没有才算走完。 */
 const DONE_CONFIRM_MS = 4_000;
+
+/**
+ * 教学里两处资产操作的点法（P2-C16 重复点击用例借教学里必定掉落的武器测拾取与穿戴）：不给时照常点一下、双击一下。
+ * pick 收到掉落列表里的“拾取”按钮；equip 收到背包格（带 data-item-id）。
+ */
+export interface TutorialHooks {
+  readonly pick?: (button: Locator) => Promise<void>;
+  readonly equip?: (cell: Locator) => Promise<void>;
+}
+
+let hooks: TutorialHooks = {};
 
 async function tutorial(page: Page): Promise<DebugTutorial | null> {
   return page.evaluate(() => window.__shjDebug?.tutorial?.() ?? null);
@@ -74,13 +85,17 @@ async function fightFox(page: Page, id: string, skill: boolean): Promise<void> {
   await page.keyboard.press("Space");
 }
 
+const EQUIP_NEAR_MARKER_M = 4;
+
 /** 第 3 步：拾取脚边的门派武器，走到标记处（青丘驿）等脱战，再在背包里双击穿上。 */
 async function equipWeapon(page: Page): Promise<void> {
   const pick = page.getByTestId("loot-list").getByRole("button", { name: "拾取" }).first();
-  if (await pick.isVisible().catch(() => false)) await pick.click().catch(() => undefined);
+  if (await pick.isVisible().catch(() => false)) await (hooks.pick === undefined ? pick.click() : hooks.pick(pick)).catch(() => undefined);
   const m = await marker(page);
-  if (m !== null && dist(m, await position(page)) > 2) {
-    await walkTo(page, m, { arriveM: 2, onStep: leftStep(page, "tut_forced_equip") });
+  // 标记 lm_qh_yi_rest 在驿站休息台边上，走过去常停在约 3 米处（2026-12-27 实跑两次都停在 3.1 米、一直重走不穿）。
+  // 这一步按穿戴成功完成，标记只为回营地脱战；营地安全区半径 18 米，离标记 4 米内就够。
+  if (m !== null && dist(m, await position(page)) > EQUIP_NEAR_MARKER_M) {
+    await walkTo(page, m, { arriveM: EQUIP_NEAR_MARKER_M - 1, onStep: leftStep(page, "tut_forced_equip") });
     return;
   }
   // 战斗中不能换装（scene_rules equip_change_in_combat）：等战斗标记消失。
@@ -90,7 +105,9 @@ async function equipWeapon(page: Page): Promise<void> {
   await expect(grid).toBeVisible();
   const items = grid.locator('[draggable="true"]');
   for (let i = 0; i < (await items.count()); i += 1) {
-    await items.nth(i).dblclick();
+    const item = items.nth(i);
+    if (hooks.equip === undefined) await item.dblclick();
+    else await hooks.equip(item);
     await page.waitForTimeout(800);
     if ((await stepId(page)) !== "tut_forced_equip") break;
   }
@@ -130,7 +147,16 @@ async function playStep(page: Page, id: string): Promise<void> {
 }
 
 /** 在世界里把强制教学走完（可选教学不管）；已经走完的角色直接返回。 */
-export async function playTutorial(page: Page): Promise<void> {
+export async function playTutorial(page: Page, with_: TutorialHooks = {}): Promise<void> {
+  hooks = with_;
+  try {
+    await playSteps(page);
+  } finally {
+    hooks = {};
+  }
+}
+
+async function playSteps(page: Page): Promise<void> {
   // 调试对象在世界会话建好后才挂上（HUD 可能先出现）；本人出现时进世界快照已到，教学状态（SelfState.tutorial）随快照来。
   // 不先等就会把“还没挂上”当成“没有教学”，四秒后误判走完（2026-12-26 试跑）。
   await page.waitForFunction(() => window.__shjDebug?.self() != null, undefined, { timeout: PROBE_WAIT_MS, polling: POLL_MS });
@@ -154,7 +180,10 @@ export async function playTutorial(page: Page): Promise<void> {
 export const FRESH_HUD_ROLE = "fresh-hud";
 
 /** 备号（注册、建角、走完五步）额外给用例的时间：教学狐灵 ×1.5 血量后试跑约两分钟，留足余量。 */
-const PREPARE_BUDGET_MS = 300_000;
+// 新号走完教学的预算：五步各有 STEP_TIMEOUT_MS 的上限，总预算按它们的和给，卡住时报的是“第几步没完成”，
+// 不是整条用例超时（2026-12-27 装备差值用例两次在第 3 步被 300 秒总预算掐断，前两步打狐灵用了大半）。
+const FORCED_STEPS = 5;
+const PREPARE_BUDGET_MS = FORCED_STEPS * STEP_TIMEOUT_MS;
 
 /** 本次运行的编号（global-setup.ts）；单独跑某个文件没经过 global setup 时按进程算。 */
 const RUN = process.env["SHJ_E2E_RUN"] ?? `pid-${process.pid}`;

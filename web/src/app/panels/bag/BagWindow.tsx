@@ -224,7 +224,7 @@ function Grid({ bag, filter, selfNode, actions, onClear, onItemSeen, onItemHover
             <ItemSlot key={`blank-${c.slot}`} view="empty" {...actions.forBlank(c.slot)} />
           ) : (
             <ItemHoverTip key={c.item.instanceId} tip={c.item.tip}>
-              <span className="bag__cell" data-selected={c.item.instanceId === selected ? true : undefined}>
+              <span className="bag__cell" data-item-id={c.item.instanceId} data-selected={c.item.instanceId === selected ? true : undefined}>
                 <ItemSlot
                   view="ready"
                   item={slotItem(c.item)}

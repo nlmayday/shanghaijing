@@ -13,9 +13,9 @@ function baseURL(): string {
 }
 
 export default defineConfig({
-  // tests/ 是 P0 起的用例；p1/ 是 P1 试玩清单脚本（P1-C14），两处都由 make e2e 运行。
+  // tests/ 是 P0 起的用例；p1/、p2/ 是 P1、P2 试玩清单脚本（P1-C14、P2-C16），都由 make e2e 运行。
   testDir: ".",
-  testMatch: ["tests/**/*.spec.ts", "p1/**/*.spec.ts"],
+  testMatch: ["tests/**/*.spec.ts", "p1/**/*.spec.ts", "p2/**/*.spec.ts"],
   // 本次运行的编号（新注册、走完教学的号每次运行只备一次，见 tests/tutorial-run.ts）。
   globalSetup: "./tests/global-setup.ts",
   timeout: 30_000,

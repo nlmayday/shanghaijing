@@ -3,13 +3,13 @@
 // 写（只为联调，界面不会这样用）：发一条整理背包命令、用同一个 request_id 原样重发、发结果查询。
 import { create } from "@bufbuild/protobuf";
 import { AssetQueryStatus, AssetResult, AssetResultQuerySchema, AssetViewKind, type AssetViewSync } from "../gen/shj/v1/asset_pb";
-import { ContainerKind } from "../gen/shj/v1/asset_types_pb";
+import { ContainerKind, ItemLocation } from "../gen/shj/v1/asset_types_pb";
 import { ErrorCode } from "../gen/shj/v1/errors_pb";
 import type { DownlinkMessage, KnownPayload, NetClient } from "../net";
 import type { AssetSession } from "../state/asset";
 import { claimSpec, sortSpec } from "../state/asset/inventory-commands";
 import type { AssetCommandSpec } from "../state/asset/command";
-import { containerOf } from "../state/asset/view";
+import { containerOf, type AssetState } from "../state/asset/view";
 
 export interface AssetLogEntry {
   readonly type: "view" | "result" | "query" | "error";
@@ -34,6 +34,16 @@ export interface AssetProbeSnapshot {
   readonly wallets: readonly { readonly currencyId: string; readonly balance: string }[];
   readonly commands: readonly { readonly key: string; readonly requestId: string; readonly phase: string; readonly errorCode: string }[];
   readonly pendingMarks: readonly string[];
+  /** 持有物（服务端视图里的实例与堆叠），P2-C16 重复点击 e2e 核对用。 */
+  readonly holdings: readonly Holding[];
+}
+
+export interface Holding {
+  readonly id: string;
+  readonly templateId: string;
+  readonly location: string;
+  /** 实例记 1，堆叠记数量。 */
+  readonly amount: number;
 }
 
 export interface AssetProbe {
@@ -86,6 +96,15 @@ function entryOf(message: DownlinkMessage): AssetLogEntry | null {
   return null;
 }
 
+export function holdingsOf(assets: AssetState): Holding[] {
+  const where = (l: ItemLocation): string => ItemLocation[l] ?? String(l);
+  const rows = [
+    ...[...assets.items.values()].map((i) => ({ id: i.instanceId, templateId: i.templateId, location: where(i.location), amount: 1 })),
+    ...[...assets.stacks.values()].map((s) => ({ id: s.stackId, templateId: s.templateId, location: where(s.location), amount: Number(s.amount) })),
+  ];
+  return rows.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+}
+
 function snapshotOf(session: AssetSession): AssetProbeSnapshot {
   const { assets, commands, link } = session.get();
   return {
@@ -95,6 +114,7 @@ function snapshotOf(session: AssetSession): AssetProbeSnapshot {
     wallets: [...assets.wallets.values()].map((w) => ({ currencyId: w.currencyId, balance: w.balance.toString() })),
     commands: [...commands.values()].map((e) => ({ key: e.key, requestId: e.requestId, phase: e.phase, errorCode: ErrorCode[e.errorCode] ?? "" })),
     pendingMarks: [...assets.pendingMarks.keys()],
+    holdings: holdingsOf(assets),
   };
 }
 
