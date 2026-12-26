@@ -63,9 +63,12 @@ export function ArtsTab(props: ArtsTabProps): ReactElement {
 
 function ManualColumn(props: ArtsTabProps & { readonly onPick: (m: ManualView) => void }): ReactElement {
   const { arts } = props;
+  // 左列内容超出时同样底部渐隐（总指挥 2026-12-26；原来只有装配列挂了）。
+  const col = useRef<HTMLElement>(null);
+  const more = useMoreBelow(col);
   if (arts.manuals.length === 0) {
     return (
-      <section className="arts__col" aria-label={tr("loc.ui.art.manuals")}>
+      <section ref={col} className="arts__col" aria-label={tr("loc.ui.art.manuals")} data-overflow={more ? true : undefined}>
         <p className="realm__note" data-testid="art-first-empty">
           {tr("loc.ui.art.first_empty", { node: realmNodeLabel(arts.manualUnlockNode) })}
         </p>
@@ -76,7 +79,7 @@ function ManualColumn(props: ArtsTabProps & { readonly onPick: (m: ManualView) =
   const blocked = block === null ? null : blockText(block, remainingSeconds(arts.switchReadyAtMs, props.nowMs), arts.manualUnlockNode);
   const reason = blocked ?? (props.switchState.pending ? tr("loc.ui.art.switch_pending") : null);
   return (
-    <section className="arts__col" aria-label={tr("loc.ui.art.manuals")}>
+    <section ref={col} className="arts__col" aria-label={tr("loc.ui.art.manuals")} data-overflow={more ? true : undefined}>
       <div className="arts__head">
         <h3 className="realm__card-title">{tr("loc.ui.art.manuals")}</h3>
         <p className="arts__cost" data-testid="art-switch-cost">

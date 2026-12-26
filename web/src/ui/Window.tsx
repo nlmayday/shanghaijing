@@ -80,6 +80,15 @@ const onHeader = (target: EventTarget): boolean =>
 /** 拖动过的窗口位置（按 memoryKey，本次页面会话内有效）。 */
 const remembered = new Map<string, Pos>();
 
+/**
+ * 窗口布局变了（窗口出现、关掉、拖动结束、因视口变小收回）：在 window 上发这个事件，
+ * 要躲开窗口的界面（教学提示条）据此重算，不用定时轮询（总指挥 2026-12-26）。
+ */
+export const WINDOW_LAYOUT_EVENT = "shj:window-layout";
+const announceLayout = (): void => {
+  window.dispatchEvent(new Event(WINDOW_LAYOUT_EVENT));
+};
+
 /** 某扇记住位置的窗口上次拖到的位置；没拖过为 undefined。停靠在它旁边的窗口据此对齐（窗口规格 7）。 */
 export function rememberedPosition(memoryKey: string): Pos | undefined {
   return remembered.get(memoryKey);
@@ -107,6 +116,12 @@ export function Window(props: WindowProps): ReactElement {
   };
   const viewNow = (): { width: number; height: number } => ({ width: window.innerWidth, height: window.innerHeight });
 
+  useEffect(() => {
+    if (inline) return undefined;
+    announceLayout();
+    return announceLayout;
+  }, [inline]);
+
   // 浏览器窗口尺寸变化：超出视口的收回视口内，没超出的保持原位（总指挥 2026-12-02）。
   useEffect(() => {
     if (inline) return undefined;
@@ -132,8 +147,10 @@ export function Window(props: WindowProps): ReactElement {
     setPos(clampWindow(next, sizeNow(), viewNow(), config.windowMinVisiblePx));
   };
   const up = (): void => {
-    if (drag.current !== null && memoryKey !== undefined) remembered.set(memoryKey, pos);
+    const dragged = drag.current !== null;
+    if (dragged && memoryKey !== undefined) remembered.set(memoryKey, pos);
     drag.current = null;
+    if (dragged) announceLayout();
   };
   const key = (e: KeyboardEvent<HTMLElement>): void => {
     if (e.key === "Escape" && props.onClose) props.onClose();

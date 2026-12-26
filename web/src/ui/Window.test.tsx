@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { t } from "../i18n";
-import { clampWindow, Window, WindowStack } from "./Window";
+import { clampWindow, Window, WINDOW_LAYOUT_EVENT, WindowStack } from "./Window";
 
 afterEach(cleanup);
 
@@ -98,6 +98,28 @@ describe("窗口式面板（Window，P1-C19）", () => {
     } finally {
       Object.defineProperty(window, "innerWidth", { configurable: true, value: was.w });
       Object.defineProperty(window, "innerHeight", { configurable: true, value: was.h });
+    }
+  });
+
+  // 总指挥 2026-12-26：教学提示条让开改为事件驱动，窗口管理器在窗口出现、关掉、拖动结束时发“窗口布局变了”。
+  it("窗口出现、拖动结束、关掉时发窗口布局事件；拖动途中不发", () => {
+    const seen = vi.fn();
+    window.addEventListener(WINDOW_LAYOUT_EVENT, seen);
+    try {
+      const r = open();
+      expect(seen).toHaveBeenCalled();
+      seen.mockClear();
+      const header = win("背包").querySelector(".ui-panel__header") as HTMLElement;
+      pointer(header, "pointerdown", 110, 90);
+      pointer(header, "pointermove", 160, 130);
+      expect(seen).not.toHaveBeenCalled();
+      pointer(header, "pointerup", 160, 130);
+      expect(seen).toHaveBeenCalledTimes(1);
+      seen.mockClear();
+      r.unmount();
+      expect(seen).toHaveBeenCalled();
+    } finally {
+      window.removeEventListener(WINDOW_LAYOUT_EVENT, seen);
     }
   });
 

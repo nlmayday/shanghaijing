@@ -13,7 +13,7 @@ export function hasMoreBelow(box: ScrollBox): boolean {
   return box.scrollTop + box.clientHeight < box.scrollHeight - 1;
 }
 
-/** 量滚动元素：尺寸变化与滚动时重算。 */
+/** 量滚动元素：滚动、尺寸变化、内容增删时重算（后来才渲染出来的子元素也纳入尺寸观察，总指挥 2026-12-26）。 */
 export function useMoreBelow(ref: RefObject<HTMLElement | null>): boolean {
   const [more, setMore] = useState(false);
   useLayoutEffect(() => {
@@ -23,11 +23,22 @@ export function useMoreBelow(ref: RefObject<HTMLElement | null>): boolean {
     measure();
     el.addEventListener("scroll", measure, { passive: true });
     const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
-    observer?.observe(el);
-    for (const child of el.children) observer?.observe(child);
+    const observeAll = (): void => {
+      observer?.disconnect();
+      observer?.observe(el);
+      for (const child of el.children) observer?.observe(child);
+    };
+    observeAll();
+    // 子元素增删（数据到了才出的列表、展开收起）：重新观察并重算。
+    const mutations = typeof MutationObserver === "undefined" ? null : new MutationObserver(() => {
+      observeAll();
+      measure();
+    });
+    mutations?.observe(el, { childList: true, subtree: true, characterData: true });
     return () => {
       el.removeEventListener("scroll", measure);
       observer?.disconnect();
+      mutations?.disconnect();
     };
   }, [ref]);
   return more;

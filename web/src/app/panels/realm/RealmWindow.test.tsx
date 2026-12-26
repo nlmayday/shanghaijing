@@ -190,6 +190,26 @@ describe("境界页 UI-REALM-001（P2 界面骨架）", () => {
 });
 
 describe("功法页 UI-ART-001（P2 界面骨架）", () => {
+  // 总指挥 2026-12-26：左列（功法说明）超出时也要底部渐隐，原来只有右列（装配）挂了。
+  it("两列内容超出可见高度时都打上“下方还有”标记", () => {
+    const keys = ["scrollHeight", "clientHeight"] as const;
+    const before = keys.map((k) => Object.getOwnPropertyDescriptor(HTMLElement.prototype, k));
+    Object.defineProperty(HTMLElement.prototype, "scrollHeight", { configurable: true, get: () => 600 });
+    Object.defineProperty(HTMLElement.prototype, "clientHeight", { configurable: true, get: () => 300 });
+    try {
+      open({ initialTab: "arts" });
+      const cols = [...dialog().querySelectorAll(".arts__col")];
+      expect(cols).toHaveLength(2);
+      expect(cols.map((c) => c.hasAttribute("data-overflow"))).toEqual([true, true]);
+    } finally {
+      keys.forEach((k, i) => {
+        const d = before[i];
+        if (d === undefined) Reflect.deleteProperty(HTMLElement.prototype, k);
+        else Object.defineProperty(HTMLElement.prototype, k, d);
+      });
+    }
+  });
+
   it("两条功法与各自的节点说明；未获得的节点标出获得节点", () => {
     open();
     toArts();
