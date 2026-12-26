@@ -97,6 +97,9 @@ type ch1State struct {
 	stacks    map[string]*pb.StackView
 	shop      *pb.ShopView // the last shop view, until the bot uses it
 	wallets   map[string]*pb.WalletView
+	// viewWarns are asset view anomalies for the bot to log (the state
+	// has no logger).
+	viewWarns []string
 	// acc is the kill attribution per target the bot has damaged; engaged
 	// is when the bot first went for each target.
 	acc     map[uint64]*killAccT
@@ -324,13 +327,25 @@ func (c *ch1State) applyCast(cs *pb.CastStarted) {
 		caster: cs.GetCasterEntityId(), heavy: cs.GetHeavy()})
 }
 
+// applyViews keeps the asset cache (the AssetViewSync contract, 总指挥
+// 2026-12-27): full = true replaces whole only the kinds kinds_included
+// lists and keeps the rest; full = false overwrites by ID and keeps
+// whatever it does not carry (no wallets, or only wallet_entries, leaves
+// the balance). A full view without kinds_included is queued as a
+// warning and its kinds are not replaced.
 func (c *ch1State) applyViews(v *pb.AssetViewSync) {
 	if v == nil {
 		return
 	}
-	if v.GetFull() && (len(v.GetKindsIncluded()) == 0 || slices.Contains(v.GetKindsIncluded(), pb.AssetViewKind_ASSET_VIEW_KIND_CONTAINERS)) {
+	if v.GetFull() && len(v.GetKindsIncluded()) == 0 {
+		c.viewWarns = append(c.viewWarns, "整份资产视图（full=true）没带 kinds_included：按增量处理，缓存不清空")
+	}
+	if v.GetFull() && slices.Contains(v.GetKindsIncluded(), pb.AssetViewKind_ASSET_VIEW_KIND_CONTAINERS) {
 		c.items = map[string]*pb.ItemInstanceView{}
 		c.stacks = map[string]*pb.StackView{}
+	}
+	if v.GetFull() && slices.Contains(v.GetKindsIncluded(), pb.AssetViewKind_ASSET_VIEW_KIND_WALLETS) {
+		c.wallets = map[string]*pb.WalletView{}
 	}
 	for _, it := range v.GetItems() {
 		c.items[it.GetInstanceId()] = it

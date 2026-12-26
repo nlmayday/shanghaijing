@@ -118,7 +118,12 @@ type ch1RestStats struct {
 	PotionsUsed   int           `json:"potions_used"`
 	PotionsBought int64         `json:"potions_bought"`
 	StonesSpent   int64         `json:"spirit_stones_spent"`
-	restStart     time.Time
+	// Purchases and BuysRefused count confirmed and refused ShopBuy
+	// commands; LastShopSkip is the last reason restock did not buy.
+	Purchases    int    `json:"potion_purchases"`
+	BuysRefused  int    `json:"potion_buys_refused"`
+	LastShopSkip string `json:"last_shop_skip,omitempty"`
+	restStart    time.Time
 }
 
 func (r *ch1Recorder) restBegan(at time.Time) { r.rest.restStart = at }
@@ -136,9 +141,13 @@ func (r *ch1Recorder) restInterrupted() { r.rest.Interruptions++ }
 func (r *ch1Recorder) potionUsed()      { r.rest.PotionsUsed++ }
 
 func (r *ch1Recorder) potionBought(qty, cost int64) {
+	r.rest.Purchases++
 	r.rest.PotionsBought += qty
 	r.rest.StonesSpent += cost
 }
+
+func (r *ch1Recorder) potionBuyRefused()      { r.rest.BuysRefused++ }
+func (r *ch1Recorder) shopSkipped(why string) { r.rest.LastShopSkip = why }
 
 // restSharePct is the share of the run spent resting, in percent.
 func restSharePct(rest, total time.Duration) float64 {
@@ -156,5 +165,9 @@ func (r *ch1Recorder) restMarkdown(havePotion bool, total time.Duration) string 
 	if !havePotion {
 		return out + "药品：新手期没有可用的回血药（配置里本图没有出售归血散的商店）\n\n"
 	}
-	return out + fmt.Sprintf("药品：用药 %d 瓶，买药 %d 瓶，花灵石 %d\n\n", s.PotionsUsed, s.PotionsBought, s.StonesSpent)
+	out += fmt.Sprintf("药品：用药 %d 瓶，买药 %d 次共 %d 瓶，花灵石 %d，买药被拒 %d 次", s.PotionsUsed, s.Purchases, s.PotionsBought, s.StonesSpent, s.BuysRefused)
+	if s.LastShopSkip != "" {
+		out += "；最后一次没去买的原因：" + s.LastShopSkip
+	}
+	return out + "\n\n"
 }

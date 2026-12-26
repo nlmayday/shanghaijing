@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"sort"
 	"time"
 
@@ -20,7 +21,8 @@ const (
 	potionRestockAt = 2
 	shopRetryGap    = 10 * time.Minute // after the shop refused or had nothing to sell
 	drinkRetryGap   = 2 * time.Second  // after a refused use
-	spiritStone     = "SPIRIT_STONE"   // eco/currencies
+	shopNoteGap     = time.Minute      // between two logs of the same reason not to shop
+	spiritStone     = "SPIRIT_STONE"   // eco/currencies currency_id: the code npc/offers.currency names
 	cooldownGroupKy = "group:"         // CooldownSync key prefix of an item cooldown group
 	recoverHP       = "RECOVER_HP"     // item_templates.use_kind of HP potions
 )
@@ -29,13 +31,18 @@ const (
 // service, the offer and the potion template it sells.
 type ch1PotionShop struct {
 	npc, shopID, offerID, template string
-	reachMm                        int64
-	basePrice                      int64 // only to judge whether to walk there; the price paid is the shop view's
+	// wallet is the wallet key of the offer's currency: the server keys
+	// wallets (WalletView.currency_id) by the eco/currencies row id
+	// (spirit_stone), not by the currency_id column offers name.
+	wallet    string
+	reachMm   int64
+	basePrice int64 // only to judge whether to walk there; the price paid is the shop view's
 }
 
 // bindPotionData reads the HP potion templates (item/item_templates) and
 // the lowest-tier HP potion offer of a shop whose NPC stands on this map
-// (npc/offers, npc/npcs, npc/shops).
+// (npc/offers, npc/npcs, npc/shops), paid from the wallet eco/currencies
+// keys that currency under.
 func bindPotionData(d *ch1Data, rows func(string) []gamedata.Row, m *mapdata.Map) {
 	d.hpPotions = map[string]int{}
 	for _, r := range rows("item/item_templates") {
@@ -53,6 +60,15 @@ func bindPotionData(d *ch1Data, rows func(string) []gamedata.Row, m *mapdata.Map
 				shopNPC[s] = str(r.Data["npc_id"])
 			}
 		}
+	}
+	walletKey := ""
+	for _, r := range rows("eco/currencies") {
+		if str(r.Data["currency_id"]) == spiritStone {
+			walletKey = str(r.Data["id"])
+		}
+	}
+	if walletKey == "" {
+		return
 	}
 	var offers []gamedata.Row
 	for _, r := range rows("npc/offers") {
@@ -74,7 +90,7 @@ func bindPotionData(d *ch1Data, rows func(string) []gamedata.Row, m *mapdata.Map
 	o := offers[0]
 	price, _ := toInt(o.Data["base_price"])
 	p := &ch1PotionShop{npc: shopNPC[str(o.Data["shop_id"])], shopID: str(o.Data["shop_id"]), offerID: str(o.Data["offer_id"]),
-		template: str(o.Data["item_id"]), basePrice: price, reachMm: talkMarginMm}
+		template: str(o.Data["item_id"]), wallet: walletKey, basePrice: price, reachMm: talkMarginMm}
 	for _, r := range rows("npc/shops") {
 		if str(r.Data["service_id"]) == p.shopID {
 			if v, ok := toInt(r.Data["distance"]); ok {
@@ -139,9 +155,10 @@ func (c *ch1State) potionStack(templates map[string]int) (*pb.StackView, int64) 
 	return best, n
 }
 
-// wallet is the spendable spirit stones, when a wallet view was seen.
-func (c *ch1State) wallet() (int64, bool) {
-	w, ok := c.wallets[spiritStone]
+// wallet is the spendable balance of wallet key id, when a wallet view
+// with it was seen.
+func (c *ch1State) wallet(id string) (int64, bool) {
+	w, ok := c.wallets[id]
 	if !ok {
 		return 0, false
 	}
@@ -169,24 +186,35 @@ func (b *ch1Bot) drinkPotion(now time.Time) {
 }
 
 // restock buys potions at the map's potion shop between fights; true
-// while it is busy doing so (walking there, waiting for the shop).
+// while it is busy doing so (walking there, waiting for the shop). Every
+// reason not to go is logged (paced by skipShop).
 func (b *ch1Bot) restock(now time.Time) bool {
-	p := b.d.potion
-	if p == nil || now.Before(b.shopRetryAt) || b.c.inCombatAt(b.s.serverNowMs()) {
-		return false
+	if now.Before(b.shopRetryAt) {
+		return false // giveUpShop logged why
 	}
 	_, have := b.c.potionStack(b.d.hpPotions)
 	if have >= b.potionStock || (!b.shopping && have >= potionRestockAt) {
 		b.shopping = false
 		return false
 	}
-	wallet, ok := b.c.wallet()
+	p := b.d.potion
+	if p == nil {
+		b.skipShop(now, "no_shop", "本图没有卖回血药的药铺")
+		return false
+	}
+	if b.c.inCombatAt(b.s.serverNowMs()) {
+		b.skipShop(now, "in_combat", fmt.Sprintf("战斗中，脱战后再去药铺（剩 %d 瓶）", have))
+		return false
+	}
+	wallet, ok := b.c.wallet(p.wallet)
 	if !ok {
+		b.skipShop(now, "wallet_unknown", "钱包未知：没收到 "+p.wallet+" 的钱包视图，已请求")
 		b.requestWallet(now)
 		return false
 	}
 	if wallet < p.basePrice {
 		b.shopping = false
+		b.skipShop(now, "too_poor", fmt.Sprintf("灵石不够：可用 %d，一瓶 %d", wallet, p.basePrice))
 		return false
 	}
 	b.shopping = true
@@ -249,6 +277,18 @@ func (b *ch1Bot) shopStep(ent uint64, have, wallet int64, now time.Time) bool {
 func (b *ch1Bot) giveUpShop(now time.Time, why string) {
 	b.shopping, b.shopRetryAt = false, now.Add(shopRetryGap)
 	b.lastErr = why
+	b.rec.shopSkipped(why)
+	b.log.Info("暂不买药", "why", why, "retry_in", shopRetryGap.String())
+}
+
+// skipShop logs why restock did not go shopping this step: at once when
+// the reason (key) changes, else at most once per shopNoteGap.
+func (b *ch1Bot) skipShop(now time.Time, key, why string) {
+	b.rec.shopSkipped(why)
+	if key == b.shopSkip && now.Sub(b.shopSkipAt) < shopNoteGap {
+		return
+	}
+	b.shopSkip, b.shopSkipAt = key, now
 	b.log.Info("暂不买药", "why", why)
 }
 
@@ -274,7 +314,9 @@ func (b *ch1Bot) potionReply(cmd menuCmd, ok bool, now time.Time) {
 	case pb.AssetOperation_ASSET_OPERATION_SHOP_BUY:
 		if ok {
 			b.rec.potionBought(cmd.qty, cmd.cost)
+			b.log.Info("买药成功", "qty", cmd.qty, "cost", cmd.cost)
 		} else {
+			b.rec.potionBuyRefused()
 			b.giveUpShop(now, "买药被拒")
 		}
 	}

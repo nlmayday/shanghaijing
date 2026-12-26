@@ -214,12 +214,12 @@ func TestPotionStacksAndWalletFromViews(t *testing.T) {
 			{StackId: "s2", TemplateId: "item_hp_potion_t1", Amount: 3, Location: pb.ItemLocation_ITEM_LOCATION_CHAR_WAREHOUSE},
 			{StackId: "s3", TemplateId: "mat_x", Amount: 9, Location: pb.ItemLocation_ITEM_LOCATION_BAG},
 		},
-		Wallets: []*pb.WalletView{{CurrencyId: spiritStone, Balance: 40, Reserved: 5}}})
+		Wallets: []*pb.WalletView{{CurrencyId: serverStoneID, Balance: 40, Reserved: 5}}})
 	st, n := c.potionStack(map[string]int{"item_hp_potion_t1": 1})
 	if st == nil || st.GetStackId() != "s1" || n != 2 {
 		t.Fatalf("want bag stack s1 with 2, got %v %d", st, n)
 	}
-	if w, ok := c.wallet(); !ok || w != 35 {
+	if w, ok := c.wallet(serverStoneID); !ok || w != 35 {
 		t.Fatalf("want spendable 35, got %d %v", w, ok)
 	}
 	c.applyViews(&pb.AssetViewSync{RemovedItemIds: []string{"s1"}})
@@ -270,7 +270,7 @@ func TestRecorderRestPotionAndKillBreakdown(t *testing.T) {
 		r.record(ch1Event{at: now, kill: "m101", killDur: d * time.Second, timed: true, chase: time.Duration(i) * time.Second, attackers: 1 + i/3})
 	}
 	md := r.restMarkdown(true, time.Minute) + r.extraMarkdown()
-	for _, want := range []string{"休息 2 次", "0:30", "被打断 1 次", "用药 1 瓶", "买药 5 瓶", "花灵石 50", "击杀用时拆分", "m101"} {
+	for _, want := range []string{"休息 2 次", "0:30", "被打断 1 次", "用药 1 瓶", "买药 1 次共 5 瓶", "花灵石 50", "买药被拒 0 次", "击杀用时拆分", "m101"} {
 		if !strings.Contains(md, want) {
 			t.Errorf("markdown lacks %q:\n%s", want, md)
 		}
@@ -308,7 +308,7 @@ func TestBindCh1DataRestAndPotion(t *testing.T) {
 		t.Fatalf("avoid circles: %v", d.avoidCircle)
 	}
 	p := d.potion
-	if p == nil || p.npc != "npc_qh_03" || p.shopID != "svc_qh_03_shop" || p.offerID != "offer_qh_hp_t1" || p.template != "item_hp_potion_t1" {
+	if p == nil || p.npc != "npc_qh_03" || p.shopID != "svc_qh_03_shop" || p.offerID != "offer_qh_hp_t1" || p.template != "item_hp_potion_t1" || p.wallet != serverStoneID {
 		t.Fatalf("potion shop: %+v", p)
 	}
 	if d.hpPotions["item_hp_potion_t1"] != 1 {

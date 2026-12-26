@@ -84,6 +84,10 @@ type ch1Bot struct {
 	// set while topping potions up.
 	drinkRetry, shopRetryAt time.Time
 	shopping                bool
+	// shopSkip and shopSkipAt: the last logged reason restock did not go
+	// shopping and when (the log is paced by shopNoteGap per reason).
+	shopSkip   string
+	shopSkipAt time.Time
 	// healing policy: potion threshold in percent, drink before resting,
 	// restock target count.
 	potionBelow, potionStock int64
@@ -104,6 +108,10 @@ func (b *ch1Bot) think(now time.Time) bool {
 	for _, ev := range b.c.takeEvents() {
 		b.rec.record(ev)
 	}
+	for _, w := range b.c.viewWarns {
+		b.log.Warn("资产视图", "why", w)
+	}
+	b.c.viewWarns = nil
 	b.handleReplies(now)
 	b.handleMenus(now)
 	b.d.markPrereqsDone(b.c.questList(), b.done)
