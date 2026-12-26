@@ -2,13 +2,17 @@
 import { useEffect, useState, type ReactElement, type ReactNode } from "react";
 import { t } from "../../../i18n";
 import { tb } from "../../../i18n/bag";
-import { ConfirmDialog, ContextMenu, QuantitySelector, type ContextMenuItem } from "../../../ui";
+import { Button, ConfirmDialog, ContextMenu, QuantitySelector, type ContextMenuItem } from "../../../ui";
+import { ItemTipCard } from "../../../ui/ItemHoverTip";
 import { cooldownLeftText } from "../../../ui/cooldown-text";
 import type { BagItem, BagView } from "./bag-model";
 import { isFull } from "./bag-model";
 import { menuEntries, type BagOps, type DropTarget, type ItemOp, type MenuAction } from "./bag-ops";
 
-type Overlay = { readonly kind: "menu"; readonly id: string; readonly x: number; readonly y: number } | { readonly kind: "split"; readonly id: string } | { readonly kind: "discard"; readonly id: string } | null;
+type Overlay = { readonly kind: "menu"; readonly id: string; readonly x: number; readonly y: number } | { readonly kind: "split"; readonly id: string } | { readonly kind: "discard"; readonly id: string } | { readonly kind: "detail"; readonly id: string } | null;
+
+/** 菜单里“查看详情”的 ID（不是资产操作，不走 ops）。 */
+const DETAIL = "detail";
 
 const MENU_LABEL: Record<MenuAction, "loc.ui.bag.menu.equip" | "loc.ui.bag.menu.use" | "loc.ui.bag.menu.split" | "loc.ui.bag.menu.lock" | "loc.ui.bag.menu.unlock" | "loc.ui.bag.menu.discard"> = {
   equip: "loc.ui.bag.menu.equip",
@@ -115,7 +119,7 @@ export interface BagActions {
   readonly clearHint: () => void;
 }
 
-export function useBagActions(bag: BagView, ops: BagOps | undefined): BagActions {
+export function useBagActions(bag: BagView, ops: BagOps | undefined, onInspect?: (instanceId: string) => void): BagActions {
   const [overlay, setOverlay] = useState<Overlay>(null);
   const [hint, setHint] = useState<string | null>(null);
   const clearHint = (): void => setHint(null);
@@ -148,22 +152,30 @@ export function useBagActions(bag: BagView, ops: BagOps | undefined): BagActions
     };
   };
   const forBlank = (slot: number): Partial<SlotActions> => ({ slotId: blankSlotId(slot), onMoveItem });
-  return { overlay: overlayNode(overlay, bag, ops, find, setOverlay, close), forItem, forBlank, hint, clearHint };
+  const openDetail = (item: BagItem): void => {
+    setOverlay({ kind: "detail", id: item.instanceId });
+    // asset.instance.inspected 只对实例（装备、兽魂）发，堆叠物品不发（06_data/03）。
+    if (item.category === "equipment" || item.category === "soul") onInspect?.(item.instanceId);
+  };
+  return { overlay: overlayNode(overlay, bag, ops, find, setOverlay, close, openDetail), forItem, forBlank, hint, clearHint };
 }
 
-function overlayNode(overlay: Overlay, bag: BagView, ops: BagOps, find: (id: string) => BagItem | undefined, setOverlay: (o: Overlay) => void, close: () => void): ReactNode {
+function overlayNode(overlay: Overlay, bag: BagView, ops: BagOps, find: (id: string) => BagItem | undefined, setOverlay: (o: Overlay) => void, close: () => void, openDetail: (item: BagItem) => void): ReactNode {
   if (overlay === null) return null;
   const item = find(overlay.id);
   if (item === undefined) return null;
   if (overlay.kind === "split") return <SplitDialog key={overlay.id} ops={ops} item={item} close={close} />;
   if (overlay.kind === "discard") return <DiscardDialog key={overlay.id} ops={ops} item={item} close={close} />;
+  if (overlay.kind === "detail") return item.tip === undefined ? null : <DetailCard key={overlay.id} item={item} tip={item.tip} close={close} />;
   const blocked = (a: MenuAction): string | null => {
     const s = ops.state(a, item.instanceId);
     return s.state === "disabled" ? s.disabledReason : null;
   };
   const entries = menuEntries(item, { full: isFull(bag.capacity), blocked });
-  const items: ContextMenuItem[] = entries.map((e) => ({ id: e.action, label: tb(MENU_LABEL[e.action]), ...(e.disabledReason === undefined ? {} : { disabledReason: e.disabledReason }), ...(e.action === "discard" ? { danger: true } : {}) }));
+  const detail: ContextMenuItem[] = item.tip === undefined ? [] : [{ id: DETAIL, label: tb("loc.ui.bag.menu.detail") }];
+  const items: ContextMenuItem[] = [...detail, ...entries.map((e) => ({ id: e.action, label: tb(MENU_LABEL[e.action]), ...(e.disabledReason === undefined ? {} : { disabledReason: e.disabledReason }), ...(e.action === "discard" ? { danger: true } : {}) }))];
   const select = (id: string): void => {
+    if (id === DETAIL) return openDetail(item);
     const action = id as MenuAction;
     if (action === "equip" || action === "use" || action === "lock" || action === "unlock") {
       close();
@@ -176,4 +188,14 @@ function overlayNode(overlay: Overlay, bag: BagView, ops: BagOps, find: (id: str
     setOverlay({ kind: action, id: item.instanceId });
   };
   return <ContextMenu label={tb("loc.ui.bag.menu.title")} x={overlay.x} y={overlay.y} items={items} onSelect={select} onClose={close} />;
+}
+
+/** 钉住的物品详情卡（P2-C03）：与悬停提示同一份内容，关掉才消失；停在背包窗口里，不挡世界操作。 */
+function DetailCard({ item, tip, close }: { readonly item: BagItem; readonly tip: NonNullable<BagItem["tip"]>; readonly close: () => void }): ReactElement {
+  return (
+    <div className="bag__detail" role="dialog" aria-label={tb("loc.ui.bag.detail.title", { name: item.name })} data-testid="bag-detail">
+      <ItemTipCard tip={tip} />
+      <Button label={tb("loc.ui.bag.detail.close")} state="idle" variant="secondary" hideNote onPress={close} />
+    </div>
+  );
 }

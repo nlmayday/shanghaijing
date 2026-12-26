@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { tb } from "../../../i18n/bag";
 import type { DialogStateProps } from "../../../state/asset";
+import { sampleDetail } from "../../dev/gallery-item-samples";
 import { BagWindow } from "./BagWindow";
 import type { BagItem, BagView } from "./bag-model";
 import type { BagOps, ItemOp } from "./bag-ops";
@@ -233,5 +234,34 @@ describe("背包物品操作（P2-C03）", () => {
     for (const m of within(menu()).getAllByRole("menuitem")) expect(m.getAttribute("aria-disabled")).toBe("true");
     fireEvent.doubleClick(slot("回春丹"));
     expect(ops.onUse).not.toHaveBeenCalled();
+  });
+
+  // P2-C03：右键“查看详情”打开钉住的详情卡（与悬停提示同一份内容），关掉才消失；打开装备或兽魂实例的详情报 onInspect（调用方发 asset.instance.inspected）。
+  it("右键“查看详情”：钉住详情卡，报 onInspect 一次；堆叠物品不报；没有提示的物品菜单里没有这一项", () => {
+    const onInspect = vi.fn();
+    const detail = sampleDetail();
+    const bag: BagView = {
+      ...BAG,
+      items: BAG.items.map((i) =>
+        i.instanceId === "sword" ? { ...i, tip: { kind: "equipment" as const, detail } } : i.instanceId === "herb" ? { ...i, tip: { kind: "stack" as const, detail: { name: "灵草", quality: "ling" as const, bound: false } } } : i,
+      ),
+    };
+    render(<BagWindow phase="ready" bag={bag} ops={makeOps()} onInspect={onInspect} inline initial={{ x: 0, y: 0 }} onClose={vi.fn()} onGoWarehouse={vi.fn()} onGoSell={vi.fn()} />);
+    rightClick("回春丹");
+    expect(within(menu()).queryByRole("menuitem", { name: tb("loc.ui.bag.menu.detail") })).toBeNull();
+    fireEvent.keyDown(menu(), { key: "Escape" });
+    rightClick("青锋剑");
+    expect(within(menu()).getAllByRole("menuitem")[0]?.textContent).toBe(tb("loc.ui.bag.menu.detail"));
+    pick(tb("loc.ui.bag.menu.detail"));
+    const card = screen.getByRole("dialog", { name: tb("loc.ui.bag.detail.title", { name: "青锋剑" }) });
+    expect(card.textContent).toContain(detail.name);
+    expect(onInspect).toHaveBeenCalledTimes(1);
+    expect(onInspect).toHaveBeenCalledWith("sword");
+    fireEvent.click(within(card).getByRole("button", { name: tb("loc.ui.bag.detail.close") }));
+    expect(screen.queryByRole("dialog", { name: tb("loc.ui.bag.detail.title", { name: "青锋剑" }) })).toBeNull();
+    rightClick("灵草");
+    pick(tb("loc.ui.bag.menu.detail"));
+    expect(screen.getByRole("dialog", { name: tb("loc.ui.bag.detail.title", { name: "灵草" }) })).toBeTruthy();
+    expect(onInspect).toHaveBeenCalledTimes(1);
   });
 });

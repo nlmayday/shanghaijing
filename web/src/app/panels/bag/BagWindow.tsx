@@ -31,6 +31,8 @@ export interface BagWindowProps {
   readonly onGoSell: () => void;
   /** 没有可出售的商店（出售要去商店 NPC 处）：“去出售”禁用并写原因（P2-C03）。 */
   readonly goSellBlocked?: boolean | undefined;
+  /** 右键“查看详情”打开装备或兽魂实例的详情时报一次，调用方发 asset.instance.inspected（P2-C03）。 */
+  readonly onInspect?: ((instanceId: string) => void) | undefined;
   /** 奖励暂存区（UI-MAIL-002，入口临时放在背包页，P5 移到邮件页）；Connected 包装给，不给则不显示。 */
   readonly staging?: ReactNode;
   /** 物品操作（P2-C03）：不给则背包只读（没有菜单、拖放、整理）。 */
@@ -68,6 +70,7 @@ export function BagWindow(props: BagWindowProps): ReactElement {
         goWarehouseBlocked={props.goWarehouseBlocked}
         onGoSell={props.onGoSell}
         goSellBlocked={props.goSellBlocked}
+        onInspect={props.onInspect}
         staging={props.staging}
         ops={props.ops}
         onItemSeen={props.onItemSeen}
@@ -88,6 +91,7 @@ interface BodyProps {
   readonly goWarehouseBlocked: boolean | undefined;
   readonly onGoSell: () => void;
   readonly goSellBlocked: boolean | undefined;
+  readonly onInspect: ((instanceId: string) => void) | undefined;
   readonly staging: ReactNode;
   readonly ops: BagOps | undefined;
   readonly onItemSeen: ((instanceId: string) => void) | undefined;
@@ -109,10 +113,10 @@ function BagBody(props: BodyProps): ReactElement {
   return <BagContent {...props} />;
 }
 
-function BagContent({ bag, onGoWarehouse, goWarehouseBlocked, onGoSell, goSellBlocked, staging, ops, onItemSeen, onCategorySeen }: BodyProps): ReactElement {
+function BagContent({ bag, onGoWarehouse, goWarehouseBlocked, onGoSell, goSellBlocked, onInspect, staging, ops, onItemSeen, onCategorySeen }: BodyProps): ReactElement {
   const [filter, setFilter] = useState<BagFilter>(NO_FILTER);
   const firstEmpty = bag.items.length === 0;
-  const actions = useBagActions(bag, ops);
+  const actions = useBagActions(bag, ops, onInspect);
   const onFilter = (next: BagFilter): void => {
     setFilter(next);
     if (next.category !== filter.category && next.category !== "all") onCategorySeen?.(next.category);

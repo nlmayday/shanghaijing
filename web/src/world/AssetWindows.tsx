@@ -57,6 +57,7 @@ export function AssetWindows({ state, assets, npc, at, telemetry }: AssetWindows
             if (sellAt !== null) npc.open(sellAt);
           }}
           goSellBlocked={sellAt === null}
+          onInspect={telemetry === undefined ? undefined : (instanceId) => telemetry.emit({ name: "asset.instance.inspected", instance_id: instanceId, entry_screen: "UI-BAG-001" })}
         />
       ) : null}
       {shows("character") ? <LiveCharacterWindow assets={assets} initial={at("character")} onClose={() => state.close("character")} telemetry={telemetry} /> : null}

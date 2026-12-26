@@ -1,6 +1,7 @@
 /* 背包窗口外壳（UI-BAG-001）：定高窗口（默认落点在小地图下方、技能栏右边）。
    上为容量与满格提示，中为搜索与品类标签，下为六列格子，占满剩余高度、超出在格子区里滚动。 */
 .bag {
+  position: relative;
   display: flex;
   flex: 1;
   flex-direction: column;
@@ -181,4 +182,22 @@
   background: var(--c-surface);
   color: var(--c-text);
   font: inherit;
+}
+
+/* 钉住的物品详情卡（P2-C03）：盖在背包格子区右上，关掉才消失。 */
+.bag__detail {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: var(--z-panel);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+  max-height: 100%;
+  padding: var(--sp-2);
+  overflow-y: auto;
+  border: var(--border-hairline) solid var(--c-gold-line);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+  box-shadow: var(--sh-raised);
 }
