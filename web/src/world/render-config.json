@@ -425,10 +425,10 @@
       "seed": 17
     }
   },
-  "sitesNote": "P2-C14 地点圈：精英点、妖王场地、区域出口在地面常显的圈（画在单位下面）。fillAlpha 圈内淡色，strokeAlpha/strokePx 外沿，innerRatio>0 时再画一道内圈（妖王场地），颜色取调色板同名项。",
+  "sitesNote": "P2-C14 地点圈：精英点、妖王场地、区域出口在地面常显的圈（画在单位下面）。fillAlpha 圈内淡色，strokeAlpha/strokePx 外沿，innerRatio>0 时再画一道内圈（妖王场地），颜色取调色板同名项。亮度要明显低于技能预警（总指挥 2026-12-26，sites-style.test 核对）。",
   "sites": {
-    "elite": { "fillAlpha": 0.08, "strokeAlpha": 0.55, "strokePx": 2, "innerRatio": 0 },
-    "boss": { "fillAlpha": 0.1, "strokeAlpha": 0.7, "strokePx": 3, "innerRatio": 0.85 },
-    "portal": { "fillAlpha": 0.16, "strokeAlpha": 0.75, "strokePx": 2, "innerRatio": 0 }
+    "elite": { "fillAlpha": 0.05, "strokeAlpha": 0.3, "strokePx": 1.5, "innerRatio": 0 },
+    "boss": { "fillAlpha": 0.06, "strokeAlpha": 0.35, "strokePx": 2, "innerRatio": 0.85 },
+    "portal": { "fillAlpha": 0.08, "strokeAlpha": 0.4, "strokePx": 2, "innerRatio": 0 }
   }
 }
