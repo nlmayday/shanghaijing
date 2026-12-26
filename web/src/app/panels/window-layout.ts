@@ -24,6 +24,8 @@ const MAP_BUTTON_IDS = ["map-zoom-in", "map-zoom-out", "map-world", "recall", "t
 export const WINDOW_MAY_COVER: Readonly<Partial<Record<WindowId, readonly string[]>>> = {
   character: ["quest-tracker", "chat"],
   realm: ["chat"],
+  // 安全边距改 16 后聊天框右移 6（04_ux/02 §2，总指挥 2026-12-26）：1280 宽下居中的设置窗口（560）左下角盖住聊天框右上角约 16 像素，与境界窗口同理。
+  settings: ["chat"],
   // DEC-2026-167：小地图左侧一列地图按钮与角色窗口（700 宽）之间放不下背包（340 宽），背包打开时盖住这一列。
   bag: [...MAP_BUTTON_IDS],
   // 方案 C 第三轮聊天框加宽（约 440 像素），居中的大窗口左下角会盖住它的右上角一小块。

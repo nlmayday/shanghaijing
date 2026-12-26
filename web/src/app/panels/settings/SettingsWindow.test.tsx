@@ -217,3 +217,20 @@ describe("可访问性页（UI-SET-003）", () => {
   });
 });
 
+// UI-SET-002 后一半：操作页里进 HUD 布局编辑（只存本机，标同步未开放）；游戏页给了回调才有入口。
+describe("HUD 布局编辑入口", () => {
+  it("操作页有“编辑 HUD 布局”，写明同步未开放；点了交给调用方", () => {
+    const onEditHudLayout = vi.fn();
+    open({ initialTab: "controls", onEditHudLayout });
+    const entry = screen.getByTestId("settings-hud-layout");
+    expect(entry.textContent).toContain(tset("loc.ui.settings.hud_layout.sync_off"));
+    fireEvent.click(within(entry).getByRole("button", { name: tset("loc.ui.settings.hud_layout.edit") }));
+    expect(onEditHudLayout).toHaveBeenCalledTimes(1);
+  });
+
+  it("没给回调（样张页、登录前）不显示入口", () => {
+    open({ initialTab: "controls" });
+    expect(screen.queryByTestId("settings-hud-layout")).toBeNull();
+  });
+});
+

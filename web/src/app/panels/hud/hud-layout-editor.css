@@ -1,0 +1,92 @@
+/* HUD 布局编辑模式（UI-SET-002，HudLayoutEditor.tsx）：盖在 HUD 上的一层，外框位置由 --bl --bt --bw --bh 给出（HUD 单位，1 单位 = 1 像素）。 */
+.hud-edit {
+  position: absolute;
+  inset: 0;
+  z-index: var(--z-modal);
+  background: transparent;
+}
+
+.hud-edit__block {
+  position: absolute;
+  left: calc(var(--bl) * var(--u));
+  top: calc(var(--bt) * var(--u));
+  width: calc(var(--bw) * var(--u));
+  height: calc(var(--bh) * var(--u));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-1);
+  border: var(--border-thick) dashed var(--c-gold-bright);
+  border-radius: var(--r-md);
+  background: var(--c-jade-glow);
+  cursor: move;
+  touch-action: none;
+  user-select: none;
+}
+
+.hud-edit__block[data-invalid="true"] {
+  border-color: var(--c-danger);
+  background: transparent;
+}
+
+.hud-edit__name {
+  color: var(--c-gold-bright);
+  font-size: var(--fs-title);
+  text-shadow: var(--sh-text);
+}
+
+.hud-edit__scale {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-1);
+  cursor: default;
+}
+
+.hud-edit__percent {
+  min-width: calc(40 * var(--u));
+  color: var(--c-jade-text);
+  font-size: var(--fs-body);
+  text-align: center;
+}
+
+/* 工具条：画面中央偏上（中央 60% 区域在编辑模式下不放 HUD，正好放工具条）。 */
+.hud-edit__toolbar {
+  position: absolute;
+  top: 30%;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  max-width: calc(560 * var(--u));
+  padding: var(--sp-3) var(--sp-4);
+  border: var(--border-hairline) solid var(--c-gold-deep);
+  border-radius: var(--r-panel);
+  background: var(--c-jade-deep);
+}
+
+.hud-edit__title {
+  width: 100%;
+  color: var(--c-gold-bright);
+  font-size: var(--fs-title);
+  text-align: center;
+}
+
+.hud-edit__hint,
+.hud-edit__sync {
+  width: 100%;
+  margin: 0;
+  font-size: var(--fs-body);
+  text-align: center;
+}
+
+.hud-edit__hint {
+  color: var(--c-jade-text);
+}
+
+.hud-edit__sync {
+  color: var(--c-gold);
+}

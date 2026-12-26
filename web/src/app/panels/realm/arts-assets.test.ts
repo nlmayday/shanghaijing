@@ -43,6 +43,16 @@ describe("功法页视图（P2-A09b）", () => {
     ]);
   });
 
+  // 总指挥 2026-12-26：切换后生效的功法要一眼看到，排第一张，其余照服务端顺序。
+  it("生效中的功法排第一张，其余照服务端顺序", () => {
+    const v = artsViewOf({ ...SOURCE, manualId: "qing", manuals: [manual("sha"), manual("qing"), manual("xuan")] }, effectName, fallback);
+    expect(v.manuals.map((m) => [m.id, m.active])).toEqual([
+      ["qing", true],
+      ["sha", false],
+      ["xuan", false],
+    ]);
+  });
+
   it("被动节点：境界 id 换成该境界第一个节点，说明为效果名（多个用顿号连，文案表里没有的略去），按当前节点标解锁", () => {
     const [sha] = artsViewOf(SOURCE, effectName, fallback).manuals;
     expect(sha?.nodes).toEqual([

@@ -9,7 +9,8 @@ import { grantName, itemName } from "./world-assets";
 import { SourceClass } from "../gen/shj/v1/asset_types_pb";
 import { EntityKind } from "../gen/shj/v1/common_types_pb";
 import type { DamageDealt, EntityDied } from "../gen/shj/v1/world_combat_pb";
-import type { WorldEvent } from "../gen/shj/v1/world_pb";
+import type { SelfSkillsChanged, WorldEvent } from "../gen/shj/v1/world_pb";
+import { hasCopy, lookupCopy } from "../i18n";
 import type { CultivationChanged } from "../gen/shj/v1/world_progress_pb";
 import type { ChatActor, ChatBody, ChatChannel, HudChatFeed, HudChatMessage } from "../app/panels/hud/chat-types";
 import { describeError, type DownlinkMessage } from "../net";
@@ -123,6 +124,8 @@ function equipBody(r: AssetCommandResult): ChatBody | null {
 
 /** 成功结果按操作写具体内容；名字与数量只取服务端的结果（到手清单、变动视图），不自拟。 */
 function successBody(r: AssetCommandResult): ChatBody | null {
+  // 切换功法：结果不带功法，由随后的 SelfSkillsChanged（manual_id 变化）写“已切换为{功法}”。
+  if (r.operation === AssetOperation.MANUAL_SWITCH) return null;
   const equip = equipBody(r);
   if (equip !== null) return equip;
   if (r.operation === AssetOperation.SHOP_BUY && r.grants.length > 0) return { kind: "bought", items: grantsOf(r.grants) };
@@ -160,12 +163,21 @@ interface Stateful {
   readonly cultivation: (c: CultivationChanged) => readonly Entry[];
   /** 记下收到的命令结果的 root_event_id（任务修为去重用）。 */
   readonly result: (rootEventId: string) => void;
+  /** 技能与功法变化：功法变了返回“已切换为”一条。 */
+  readonly skills: (e: SelfSkillsChanged) => readonly Entry[];
+}
+
+/** 功法名：取事件里功法列表的文案键，没有文案时退回功法 ID。 */
+function manualName(e: SelfSkillsChanged): string {
+  const key = e.manuals.find((m) => m.manualId === e.manualId)?.nameKey ?? "";
+  return key !== "" && hasCopy(key) ? lookupCopy(key) : e.manualId;
 }
 
 function tickEntries(state: WorldState, events: readonly WorldEvent[], s: Stateful): readonly Entry[] {
   if (state.self === null) return [];
   return events.flatMap((ev): readonly Entry[] => {
     if (ev.event.case === "cultivationChanged") return s.cultivation(ev.event.value);
+    if (ev.event.case === "selfSkillsChanged") return s.skills(ev.event.value);
     const e = worldEntry(state, ev);
     return e === null ? [] : [e];
   });
@@ -211,8 +223,17 @@ export function createChatFeed(deps: ChatFeedDeps): ChatFeed {
     fullNotice = r.last;
     return r.entries;
   };
+  // 当前功法：建流时取世界状态里的，之后跟着 SelfSkillsChanged 走；变了才写一条（装配变化同一事件，不写）。
+  let manual: string | null = null;
+  const skills = (e: SelfSkillsChanged): readonly Entry[] => {
+    const prev = manual;
+    manual = e.manualId;
+    return prev === null || prev === "" || e.manualId === "" || prev === e.manualId ? [] : [["system", { kind: "manual_switched", name: manualName(e) }]];
+  };
   const off = deps.subscribeDownlink((message) => {
-    const entries = entriesOf(message, deps.readState(), { wallet, cultivation, result });
+    const state = deps.readState();
+    if (manual === null && state.self !== null) manual = state.self.manualId;
+    const entries = entriesOf(message, state, { wallet, cultivation, result, skills });
     if (entries.length === 0) return;
     const added = entries.map(([channel, body]): HudChatMessage => {
       seq += 1;

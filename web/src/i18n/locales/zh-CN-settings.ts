@@ -5,6 +5,8 @@ export const zhCNSettings = {
   "loc.ui.settings.tab.graphics": "画面",
   "loc.ui.settings.tab.audio": "音频",
   "loc.ui.settings.tab.controls": "操作",
+  "loc.ui.settings.hud_layout.edit": "编辑 HUD 布局",
+  "loc.ui.settings.hud_layout.sync_off": "同步未开放：布局只保存在这台电脑上。",
   "loc.ui.settings.tab.camera": "镜头",
   "loc.ui.settings.tab.access": "可访问性",
   "loc.ui.settings.tab.help": "帮助",

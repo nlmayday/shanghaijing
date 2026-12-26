@@ -50,6 +50,7 @@ describe.each(VIEWS)("系统窗口的默认落点（$name，固定像素）", (V
     expect(WINDOW_MAY_COVER).toEqual({
       character: ["quest-tracker", "chat"],
       realm: ["chat"],
+      settings: ["chat"],
       bag: ["map-zoom-in", "map-zoom-out", "map-world", "recall", "target-cycle"],
       warehouse: ["chat", "quest-tracker", "map-zoom-in", "map-zoom-out", "map-world", "recall", "target-cycle"],
       shop: ["chat", "quest-tracker", "minimap", "map-info", "map-zoom-in", "map-zoom-out", "map-world", "recall", "target-cycle"],

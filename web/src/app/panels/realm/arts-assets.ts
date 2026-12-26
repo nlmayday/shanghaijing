@@ -69,6 +69,11 @@ function skillOf(d: SkillDisplay, unlocked: ReadonlySet<string>, cooldowns: Read
   return withIcon(d.manualId === "" ? base : { ...base, manualId: d.manualId }, d.iconId);
 }
 
+/** 生效中的功法排第一张（切换后一眼看到），其余照服务端顺序。 */
+function activeFirst<M extends { readonly manualId: string }>(manuals: readonly M[], activeId: string): readonly M[] {
+  return [...manuals.filter((m) => m.manualId === activeId), ...manuals.filter((m) => m.manualId !== activeId)];
+}
+
 export function artsViewOf(src: ArtsSource, effectName: ArtsCopy["effectName"], passiveFallback: ArtsCopy["passiveFallback"]): ArtsView {
   const unlocked = new Set(src.unlockedSkillIds);
   const skills: SkillView[] = [];
@@ -80,7 +85,7 @@ export function artsViewOf(src: ArtsSource, effectName: ArtsCopy["effectName"], 
   return {
     ...switchOf(src.manualSwitch),
     realmNode: src.realmNode,
-    manuals: src.manuals.map((m) => manualOf(m, src, { effectName, passiveFallback })),
+    manuals: activeFirst(src.manuals, src.manualId).map((m) => manualOf(m, src, { effectName, passiveFallback })),
     slots: slotsOf(src),
     skills,
     ruleViolation: null,

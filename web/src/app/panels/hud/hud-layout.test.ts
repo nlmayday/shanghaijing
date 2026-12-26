@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CENTER_FRACTION, HUD_LAYOUT, placeRects, type PlacedRect } from "./hud-layout";
+import { CENTER_FRACTION, HUD_EDGE, HUD_LAYOUT, placeRects, type PlacedRect } from "./hud-layout";
 
 // 画面比例基准（2026-12-02 用户定照 mir3 原型，docs/architecture/world-projection.md“画面比例基准（mir3 对照）”）：
 // HUD 是固定 CSS 像素（HUD 里 --u 固定为 1px），不随窗口缩放，窗口越大世界露出越多。布局测试按真实像素在
@@ -135,8 +135,8 @@ describe.each(VIEWPORTS)("PC 布局各区位置：$name", ({ w, h }) => {
 
   it("自身框在左上角，约 280×78（mir3 对照）", () => {
     const self = byId("self");
-    expect(self.left).toBeLessThanOrEqual(12);
-    expect(self.top).toBeLessThanOrEqual(12);
+    expect(self.left).toBe(HUD_EDGE);
+    expect(self.top).toBe(HUD_EDGE);
     expect(size("self")).toEqual([280, 78]);
   });
 
@@ -153,7 +153,7 @@ describe.each(VIEWPORTS)("PC 布局各区位置：$name", ({ w, h }) => {
   it("小地图 140×140 在右上角，地图名在它上方，坐标行在它下方，延迟在右上角；地图按钮在小地图左侧一列", () => {
     const map = byId("minimap");
     expect(size("minimap")).toEqual([140, 140]);
-    expect(w - map.right).toBeLessThanOrEqual(12);
+    expect(w - map.right).toBe(HUD_EDGE);
     expect(map.top).toBeLessThanOrEqual(32);
     expect(byId("map-name").bottom).toBeLessThanOrEqual(map.top);
     expect(byId("map-info").top).toBeGreaterThanOrEqual(map.bottom);
@@ -219,7 +219,7 @@ describe.each(VIEWPORTS)("PC 布局各区位置：$name", ({ w, h }) => {
       }
     }
     expect(cells[4]!.top).toBeGreaterThanOrEqual(cells[0]!.bottom);
-    expect(w - cells[7]!.right).toBeLessThanOrEqual(12);
+    expect(w - cells[7]!.right).toBe(HUD_EDGE);
     expect(cells[0]!.left).toBeGreaterThan(w / 2);
     const panel = byId("system-panel");
     for (const c of cells) expect(c.left >= panel.left && c.right <= panel.right && c.top >= panel.top && c.bottom <= panel.bottom).toBe(true);
@@ -249,7 +249,7 @@ describe.each(VIEWPORTS)("PC 布局各区位置：$name", ({ w, h }) => {
   it("聊天框 360 宽在左下角，在任务追踪下方", () => {
     const chat = byId("chat");
     expect(size("chat")[0]).toBe(360);
-    expect(chat.left).toBeLessThanOrEqual(12);
+    expect(chat.left).toBe(HUD_EDGE);
     expect(h - chat.bottom).toBeLessThanOrEqual(24);
     expect(chat.top).toBeGreaterThanOrEqual(byId("quest-tracker").bottom);
     expect(chat.right).toBeLessThanOrEqual(byId("skill-dock").left);
@@ -258,7 +258,7 @@ describe.each(VIEWPORTS)("PC 布局各区位置：$name", ({ w, h }) => {
   it("任务追踪约 220 宽，在左侧、自身框下方，中央 60% 区域左边，高度装得下 3 条（每条不小于 28）", () => {
     const q = byId("quest-tracker");
     expect(size("quest-tracker")[0]).toBe(220);
-    expect(q.left).toBeLessThanOrEqual(12);
+    expect(q.left).toBe(HUD_EDGE);
     expect(q.top).toBeGreaterThanOrEqual(byId("self").bottom);
     expect(q.right).toBeLessThanOrEqual(w * 0.2);
     expect(q.bottom - q.top).toBeGreaterThanOrEqual(3 * TOUCH_MIN);

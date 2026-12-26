@@ -96,18 +96,20 @@ export interface GameWindowsProps {
   readonly npc: NpcWindows;
   /** 界面埋点（确认框决定等）。 */
   readonly telemetry?: UiTelemetry | undefined;
+  /** 进入 HUD 布局编辑（UI-SET-002）：设置窗口先关掉，露出 HUD。 */
+  readonly onEditHudLayout?: () => void;
 }
 
 const at = (id: WindowId): { x: number; y: number } => windowOrigin(id, { width: window.innerWidth, height: window.innerHeight });
 
-export function GameWindows({ state, bake, shape, readSelf, readDiscovered, readBosses, device, account, keymap, tutorial, assets, npc, telemetry }: GameWindowsProps): ReactElement | null {
+export function GameWindows({ state, bake, shape, readSelf, readDiscovered, readBosses, device, account, keymap, tutorial, assets, npc, telemetry, onEditHudLayout }: GameWindowsProps): ReactElement | null {
   if (state.open.size === 0) return null;
   return (
     <div data-viewport="hud-pc" data-testid="game-windows">
       {/* 不包 WindowStack：它在共享 ui 模块里，世界分包直接引用会把窗口模块拉进首屏；窗口按全局计数置顶。 */}
       <Suspense fallback={null}>
         {state.open.has("map") ? <GameMapWindow bake={bake} shape={shape} readSelf={readSelf} {...(readDiscovered === undefined ? {} : { readDiscovered })} {...(readBosses === undefined ? {} : { readBosses })} initial={at("map")} onClose={() => state.close("map")} /> : null}
-        {state.open.has("settings") ? <GameSettingsWindow device={device} account={account} {...(keymap === undefined ? {} : { keymap })} {...(tutorial === undefined || tutorial === null ? {} : { tutorial })} initial={at("settings")} onClose={() => state.close("settings")} /> : null}
+        {state.open.has("settings") ? <GameSettingsWindow device={device} account={account} {...(keymap === undefined ? {} : { keymap })} {...(tutorial === undefined || tutorial === null ? {} : { tutorial })} initial={at("settings")} onClose={() => state.close("settings")} {...(onEditHudLayout === undefined ? {} : { onEditHudLayout: () => { state.close("settings"); onEditHudLayout(); } })} /> : null}
         {assets !== null ? <AssetWindows state={state} assets={assets} npc={npc} at={at} telemetry={telemetry} /> : null}
       </Suspense>
     </div>

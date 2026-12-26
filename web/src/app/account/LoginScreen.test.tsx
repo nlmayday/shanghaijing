@@ -141,19 +141,15 @@ describe("注册成功后自动登录失败", () => {
     act(() => {
       fireEvent.click(screen.getByRole("button", { name: t("loc.ui.login.submit_register") }));
     });
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 30));
-    });
+    // 不按固定时长等：高负载下注册→自动登录→失败回退可能超过 30 毫秒（2026-12-26 子代理检查里偶发失败）。
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain(t("loc.ui.login.registered_please_login")));
     expect(screen.getByRole("button", { name: t("loc.ui.login.to_register") })).toBeTruthy();
     expect((screen.getByLabelText(t("loc.ui.login.account")) as HTMLInputElement).value).toBe("alice");
     expect(screen.getByRole("status").textContent).toContain(t("loc.ui.login.registered_please_login"));
     expect(screen.queryByRole("alert")).toBeNull();
     await submit();
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 30));
-    });
+    await waitFor(() => expect(logins).toBe(2));
     expect(registers).toBe(1);
-    expect(logins).toBe(2);
   });
 });
 

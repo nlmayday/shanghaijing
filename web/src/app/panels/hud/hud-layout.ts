@@ -33,6 +33,8 @@ export interface HudRect {
 
 /** 中央区域占窗口的比例：这块里不放常驻元素（04_ux/02 §5.1）。 */
 export const CENTER_FRACTION = 0.6;
+/** PC 安全边距（04_ux/02 §2：16 px；总指挥 2026-12-26 定默认布局跟着改）：贴屏幕左、右、上边的块离边这么远。 */
+export const HUD_EDGE = 16;
 /** 中央区域外的下边带占窗口高的比例。 */
 export const EDGE_BAND = (1 - CENTER_FRACTION) / 2;
 
@@ -78,7 +80,7 @@ const DOCK_TOP = ROW1_Y + CELL.size + DOCK_PAD.top;
 const DOCK_BOTTOM = BOTTOM_LINE;
 
 /** 左下聊天框（mir3 对照 360×160）与它和底座之间的空隙。 */
-const CHAT = { x: 10, w: 360, h: 160 } as const;
+const CHAT = { x: HUD_EDGE, w: 360, h: 160 } as const;
 export const CHAT_DOCK_GAP = 6;
 /** 底座右推常数：窗口宽的一半小于它时，底座一组右推差值，保证底座左缘在聊天框右边 CHAT_DOCK_GAP 处。 */
 export const DOCK_PUSH_K = CHAT.x + CHAT.w + CHAT_DOCK_GAP - DOCK_LEFT;
@@ -94,7 +96,7 @@ const SKILL_RECTS: readonly HudRect[] = [
 
 /** 系统按钮（右下两排各 4 格，设置在最右下）：格宽、格高（mir3 菜单按钮 44×36）、离右边距离、面板内边距。 */
 export const SYSTEM_IDS = ["sys-character", "sys-bag", "sys-skills", "sys-quest", "sys-sect", "sys-friends", "sys-shop", "settings"] as const;
-const SYS = { w: 44, h: 36, right: 10, pad: 4, cols: 4 } as const;
+const SYS = { w: 44, h: 36, right: HUD_EDGE, pad: 4, cols: 4 } as const;
 const SYS_ROWS = Math.ceil(SYSTEM_IDS.length / SYS.cols);
 const SYS_PANEL_H = SYS_ROWS * SYS.h + 2 * SYS.pad;
 const sysCell = (id: string, i: number): HudRect => {
@@ -108,7 +110,7 @@ const SYSTEM_RECTS: readonly HudRect[] = [
 ];
 
 /** 小地图：圆框边长、离右边与上边的距离；地图按钮一列在它左边。 */
-const MAP = { size: 140, right: 10, top: 30 } as const;
+const MAP = { size: 140, right: HUD_EDGE, top: 30 } as const;
 // 切换目标按钮也在这一列（不单独悬在世界画面上，总指挥 2026-12-08）。
 export const MAP_BUTTON_IDS = ["map-zoom-in", "map-zoom-out", "map-world", "target-cycle", "recall"] as const;
 // 分两组（界面盘点 2026-12-25：5 个圆钮一溜排开挤在一起）：缩放与大地图一组，切换目标与回城一组，组间多留一段。
@@ -126,14 +128,14 @@ const MAP_RECTS: readonly HudRect[] = [
 
 export const HUD_LAYOUT: readonly HudRect[] = [
   // 自身框面板（mir3 对照 280×78、头像 64）：框住头像、名字与境界、两条横条（高 14）和下面的增益一排。
-  { id: "self", anchor: "top-left", x: 10, y: 10, w: 280, h: 78, interactive: false, backdrop: true },
+  { id: "self", anchor: "top-left", x: HUD_EDGE, y: HUD_EDGE, w: 280, h: 78, interactive: false, backdrop: true },
   // 增益图标一排：固定高度，没有增益也占着位置；安全区标识在同一排右侧（都在自身框面板里）。
-  { id: "self-status", anchor: "top-left", x: 84, y: 68, w: 130, h: 18, interactive: false },
-  { id: "safe-zone", anchor: "top-left", x: 216, y: 68, w: 70, h: 18, interactive: false },
+  { id: "self-status", anchor: "top-left", x: HUD_EDGE + 74, y: HUD_EDGE + 58, w: 130, h: 18, interactive: false },
+  { id: "safe-zone", anchor: "top-left", x: HUD_EDGE + 206, y: HUD_EDGE + 58, w: 70, h: 18, interactive: false },
   // 目标框（mir3 对照宽 340）：自身框的缩小版，紧挨在它右侧；没选中目标时不显示（切换目标按钮在小地图左侧那一列）。
-  { id: "target", anchor: "top-left", x: 298, y: 10, w: 340, h: 56, interactive: false },
+  { id: "target", anchor: "top-left", x: HUD_EDGE + 288, y: HUD_EDGE, w: 340, h: 56, interactive: false },
   // 任务追踪（P2-C08，04_ux/02 §5.1 左侧）：带“任务”标题的面板，宽 220，按 3 条布局（条数读 hud-config.json 的 questTrackerVisible），在中央 60% 区域左边。
-  { id: "quest-tracker", anchor: "top-left", x: 10, y: 96, w: 220, h: 236, interactive: true },
+  { id: "quest-tracker", anchor: "top-left", x: HUD_EDGE, y: HUD_EDGE + 86, w: 220, h: 236, interactive: true },
   ...MAP_RECTS,
   // 聊天框：左下（mir3 对照 360×160），在任务追踪下方、技能底座左边；窗口矮时高度收到中央区域下沿为止。折叠后只剩标签条（格子不变）。
   { id: "chat", anchor: "bottom-left", x: CHAT.x, y: BOTTOM_LINE, w: CHAT.w, h: CHAT.h, interactive: true, capCenter: true },
@@ -153,7 +155,7 @@ export const HUD_LAYOUT: readonly HudRect[] = [
   // 任务交互按钮（P2-S07f）：拾取提示上方，走到在等交互的点旁才出现。
   { id: "interact", anchor: "bottom-center", x: 0, y: DOCK_TOP + 128, w: 200, h: 36, interactive: true, transient: true, dockPush: true },
   // 拾取列表（P2-C13，UI-HUD-004）：只在靠近掉落时出现，在右下、系统按钮面板上方、中央 60% 区域之外。
-  { id: "loot-list", anchor: "bottom-right", x: 10, y: BOTTOM_LINE + SYS_PANEL_H + 8, w: 240, h: 300, interactive: true, transient: true },
+  { id: "loot-list", anchor: "bottom-right", x: HUD_EDGE, y: BOTTOM_LINE + SYS_PANEL_H + 8, w: 240, h: 300, interactive: true, transient: true },
   // 取消区：只在拖拽指向期间出现，在回城读条上方。
   { id: "skill-cancel", anchor: "bottom-center", x: 0, y: DOCK_TOP + 26, w: 72, h: 72, interactive: true, transient: true, dockPush: true },
 ];

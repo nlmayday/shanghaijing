@@ -415,3 +415,11 @@
   font-size: var(--fs-body);
   text-align: right;
 }
+
+/* HUD 布局编辑入口（UI-SET-002）：操作页快捷键表下方，按钮与“同步未开放”说明一行。 */
+.settings__hud-layout {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  margin-top: var(--sp-4);
+}

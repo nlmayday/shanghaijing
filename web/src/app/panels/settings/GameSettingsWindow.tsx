@@ -33,6 +33,8 @@ export interface GameSettingsWindowProps {
   readonly tutorial?: TutorialHelpSource;
   readonly initial: WindowProps["initial"];
   readonly onClose: () => void;
+  /** 进入 HUD 布局编辑（UI-SET-002）。 */
+  readonly onEditHudLayout?: () => void;
 }
 
 const NO_PENDING: readonly string[] = [];
@@ -54,7 +56,7 @@ function helpPropsOf(snap: TutorialHelpSnapshot, source: TutorialHelpSource): Tu
   }
 }
 
-export default function GameSettingsWindow({ device, account, keymap, tutorial = NO_HELP, initial, onClose }: GameSettingsWindowProps): ReactElement {
+export default function GameSettingsWindow({ device, account, keymap, tutorial = NO_HELP, initial, onClose, onEditHudLayout }: GameSettingsWindowProps): ReactElement {
   const values = useSyncExternalStore(account.subscribe, account.get);
   const pending = useSyncExternalStore(account.subscribe, account.pending ?? noPending);
   const help = useSyncExternalStore(tutorial.subscribe, tutorial.get);
@@ -70,6 +72,7 @@ export default function GameSettingsWindow({ device, account, keymap, tutorial =
       onHelpOpened={() => tutorial.requestHelp()}
       initial={initial}
       onClose={onClose}
+      {...(onEditHudLayout === undefined ? {} : { onEditHudLayout })}
       onAccountChange={account.set}
       onAccountReset={account.reset}
     />

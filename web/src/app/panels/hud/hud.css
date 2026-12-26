@@ -23,6 +23,14 @@
   pointer-events: none;
 }
 
+/* 玩家缩放过的块（UI-SET-002，layout-edit.ts）：格子已是缩放后的尺寸，内容按原尺寸排版、以左上为原点整体缩放。 */
+.hud__slot-scale {
+  width: calc(100% / var(--hs));
+  height: calc(100% / var(--hs));
+  transform: scale(var(--hs));
+  transform-origin: 0 0;
+}
+
 .hud__slot[data-anchor="top-left"] {
   left: calc(var(--hx) * var(--u));
 }

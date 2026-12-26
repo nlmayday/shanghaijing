@@ -118,3 +118,22 @@ describe("尺寸", () => {
     expect(button().classList.contains("ui-button--small")).toBe(true);
   });
 });
+
+// 本地操作（打开确认框、编辑布局的放大缩小、预设）不等服务端结果：每次按都触发，不按“等待结果”上锁（总指挥 2026-12-26 改 HUD 布局时补）。
+describe("本地操作按钮", () => {
+  it("local：连续按每次都触发，状态一直是 idle", () => {
+    const onPress = vi.fn();
+    const { button } = renderButton({ label: "放大", state: "idle", local: true, onPress });
+    fireEvent.click(button());
+    fireEvent.click(button());
+    fireEvent.click(button());
+    expect(onPress).toHaveBeenCalledTimes(3);
+  });
+
+  it("local 但禁用：不触发", () => {
+    const onPress = vi.fn();
+    const { button } = renderButton({ label: "放大", state: "disabled", disabledReason: "放不下", local: true, onPress });
+    fireEvent.click(button());
+    expect(onPress).not.toHaveBeenCalled();
+  });
+});

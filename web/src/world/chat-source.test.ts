@@ -5,7 +5,7 @@ import { SourceClass } from "../gen/shj/v1/asset_types_pb";
 import { EnvelopeSchema, type Envelope } from "../gen/shj/v1/common_pb";
 import { ErrorCode } from "../gen/shj/v1/errors_pb";
 import { DamageDealtSchema, EntityDiedSchema, LifeState } from "../gen/shj/v1/world_combat_pb";
-import { SelfStateSchema, WorldEventSchema } from "../gen/shj/v1/world_pb";
+import { ManualDisplaySchema, SelfSkillsChangedSchema, SelfStateSchema, WorldEventSchema } from "../gen/shj/v1/world_pb";
 import { CultivationChangedSchema, RealmNodeChangedSchema } from "../gen/shj/v1/world_progress_pb";
 import type { DownlinkMessage } from "../net";
 import { describeError } from "../net";
@@ -18,7 +18,7 @@ const FULL_INTERVAL_MS = 300_000;
 
 function setup(max = 10) {
   const store = createWorldStore(TEST_PARAMS);
-  store.applyEnvelope(snapshotEnvelope(100, [appearance(7n)], { self: create(SelfStateSchema, { entityId: SELF_ID, lifeState: LifeState.ALIVE }) }), 0);
+  store.applyEnvelope(snapshotEnvelope(100, [appearance(7n)], { self: create(SelfStateSchema, { entityId: SELF_ID, lifeState: LifeState.ALIVE, manualId: "zyw_jin" }) }), 0);
   const listeners = new Set<(m: DownlinkMessage) => void>();
   let nowMs = 1_000;
   const feed = createChatFeed({
@@ -254,3 +254,24 @@ describe("修为封顶提示（capped）与节流", () => {
     expect(bodies(feed)).toEqual([FULL, FULL]);
   });
 });
+
+// 总指挥 2026-12-26：切换功法成功后聊天写“已切换为{功法}”，不写笼统的“操作已完成”。功法以世界下发的 manual_id 变化为准。
+describe("切换功法", () => {
+  const manuals = [create(ManualDisplaySchema, { manualId: "zyw_jin", nameKey: "loc.manual.zyw_jin.name" }), create(ManualDisplaySchema, { manualId: "zyw_xue", nameKey: "loc.manual.zyw_xue.name" })];
+  const skillsChanged = (manualId: string) => events({ event: { case: "selfSkillsChanged", value: create(SelfSkillsChangedSchema, { manualId, manuals }) } });
+
+  it("manual_id 变了：系统类写已切换为新功法（名字取文案）；没变（装配变化）不写", () => {
+    const { feed, push } = setup();
+    push(skillsChanged("zyw_jin"));
+    expect(feed.get()).toEqual([]);
+    push(skillsChanged("zyw_xue"));
+    expect(feed.get().map((m) => [m.channel, m.body])).toEqual([["system", { kind: "manual_switched", name: "血煞诀" }]]);
+  });
+
+  it("切换命令的成功结果不再写“操作已完成”", () => {
+    const { feed, push } = setup();
+    push(create(EnvelopeSchema, { payload: { case: "assetCommandResult", value: create(AssetCommandResultSchema, { result: AssetResult.SUCCESS, operation: AssetOperation.MANUAL_SWITCH }) } }));
+    expect(feed.get()).toEqual([]);
+  });
+});
+

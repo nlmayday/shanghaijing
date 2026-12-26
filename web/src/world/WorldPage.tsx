@@ -66,10 +66,13 @@ import type { LootSource } from "../app/panels/loot/ConnectedLootList";
 import { systemMenuShown } from "../app/panels/system-menu/menu-visibility";
 import { createChatFeed, type ChatFeed } from "./chat-source";
 import hudConfig from "../app/panels/hud/hud-config.json";
+import { HudLayoutProvider } from "../app/panels/hud/hud-layout-context";
+import { createHudLayoutStore } from "./hud-layout-store";
 import "./world.css";
 
 /** HUD 单独分包，世界页加载完场景后才取（P1-C09）。 */
 const Hud = lazy(() => import("../app/panels/hud/Hud"));
+const HudLayoutEditing = lazy(() => import("./HudLayoutEditing"));
 /** NPC 服务菜单（P2-C14）单独分包，点 NPC 后才取。 */
 const ConnectedNpcMenu = lazy(() => import("../app/panels/npc/ConnectedNpcMenu"));
 const SystemMenu = lazy(() => import("../app/panels/system-menu/SystemMenu").then((m) => ({ default: m.SystemMenu })));
@@ -210,6 +213,9 @@ export default function WorldPage(): ReactElement {
     return { device: createDeviceSettingsStore(storage), account, keymap: createKeymapStore(storage) };
   }, [settingsLink]);
   useEffect(() => () => settings.account.dispose(), [settings]);
+  // HUD 布局（UI-SET-002 后一半）：只存本机；编辑中 HUD 显示预览。
+  const hudLayout = useMemo(() => createHudLayoutStore(browserSettingsStorage()), []);
+  const hudLayoutState = useSyncExternalStore(hudLayout.subscribe, hudLayout.get);
   const windows = useGameWindows(hud !== null, undefined, settings.keymap.get);
   // HUD 上的键位文字跟着改键走（UI-SET-002）。
   const bindings = useSyncExternalStore(settings.keymap.subscribe, settings.keymap.get);
@@ -580,6 +586,7 @@ export default function WorldPage(): ReactElement {
       ) : null}
       {hud ? (
         <Suspense fallback={null}>
+          <HudLayoutProvider edits={hudLayoutState.shown}>
           <Hud
             read={hud.read}
             subscribe={subscribeHud}
@@ -606,13 +613,15 @@ export default function WorldPage(): ReactElement {
             telemetry={telemetry}
             now={() => performance.now()}
           />
+          </HudLayoutProvider>
+          {hudLayoutState.editing ? <HudLayoutEditing store={hudLayout} /> : null}
         </Suspense>
       ) : null}
       {hud && assets !== null && tutorial !== null ? (
         <WorldTutorial view={tutorialView.view} project={hud.tutorial.project} session={assets.session} commands={tutorial} telemetry={telemetry} onNotice={showNoticeText} emptyHud={tutorialEmptyHud} />
       ) : null}
       {hud && interact !== null && interactSource !== null ? <WorldInteract source={interactSource} commands={interact} keys={bindings.interact} onNotice={showNoticeText} /> : null}
-      {hud ? <GameWindows state={windows} bake={hud.bake} shape={hud.map} readSelf={readSelf} readDiscovered={readDiscovered} readBosses={readBosses} device={settings.device} account={settings.account} keymap={settings.keymap} tutorial={tutorial} assets={assets} npc={npcFlow.windows} telemetry={telemetry} /> : null}
+      {hud ? <GameWindows state={windows} bake={hud.bake} shape={hud.map} readSelf={readSelf} readDiscovered={readDiscovered} readBosses={readBosses} device={settings.device} account={settings.account} keymap={settings.keymap} tutorial={tutorial} assets={assets} npc={npcFlow.windows} telemetry={telemetry} onEditHudLayout={hudLayout.startEdit} /> : null}
       {hud && npcFlow.panelShown ? (
         <div data-viewport="hud-pc">
           <Suspense fallback={null}>

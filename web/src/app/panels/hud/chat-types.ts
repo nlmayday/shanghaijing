@@ -35,6 +35,7 @@ export type ChatBody =
   /** 奖励被上限整笔截掉（RewardGrant.capped 且 amount 0）：说明原因，不写“×0”（总指挥 2026-12-26）。names 已按文案表解出。 */
   | { readonly kind: "grant_capped"; readonly names: readonly string[] }
   | { readonly kind: "equipped"; readonly name: string }
+  | { readonly kind: "manual_switched"; readonly name: string }
   | { readonly kind: "unequipped"; readonly name: string }
   /** reasonKey：主文案表里的错误文案键（net/errors 的 describeError）。 */
   | { readonly kind: "asset_failed"; readonly reasonKey: string }

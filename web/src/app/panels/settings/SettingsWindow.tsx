@@ -6,7 +6,7 @@ import type { KeymapStore } from "../../keymap/keymap-store";
 import { AccessPreview } from "./AccessPreview";
 import { useState, useSyncExternalStore, type ReactElement } from "react";
 import { tset } from "../../../i18n/settings";
-import { Tabs, Window, type WindowProps } from "../../../ui";
+import { Button, Tabs, Window, type WindowProps } from "../../../ui";
 import { TutorialHelp, type TutorialHelpProps } from "../tutorial/TutorialHelp";
 import { WINDOW_SIZE } from "../window-layout";
 import { SETTING_DEFS, SETTINGS_SCREEN, SETTINGS_TABS, resetPlan, valueOf, type SettingCategory, type SettingDef, type SettingValue, type SettingValues, type SettingsTab } from "./settings-model";
@@ -45,6 +45,8 @@ export interface SettingsWindowProps {
   readonly initial: WindowProps["initial"];
   readonly inline?: boolean;
   readonly initialTab?: SettingsTab;
+  /** 进入 HUD 布局编辑（UI-SET-002，只存本机）；游戏页才给，样张页与登录前没有入口。 */
+  readonly onEditHudLayout?: () => void;
   readonly onClose: () => void;
   /** 改了一项账号同步设置：只报告意图，值以服务端下发为准。 */
   readonly onAccountChange: (id: string, value: SettingValue) => void;
@@ -117,6 +119,7 @@ function CategoryPage(props: CategoryProps): ReactElement {
       <div className="settings__scroll">
         <ul className="settings__list">{defs.map(rowOf)}</ul>
         {props.category === "controls" ? <HotkeyList {...(props.keymap === undefined ? {} : { keymap: props.keymap })} /> : null}
+        {props.category === "controls" && props.onEditHudLayout !== undefined ? <HudLayoutEntry onEdit={props.onEditHudLayout} /> : null}
         {props.category === "access" ? <AccessPreview /> : null}
       </div>
       <div className="settings__foot">
@@ -126,6 +129,16 @@ function CategoryPage(props: CategoryProps): ReactElement {
           {tset("loc.ui.settings.reset")}
         </button>
       </div>
+    </div>
+  );
+}
+
+/** HUD 布局编辑入口：本地动作（关设置窗、进编辑模式），用通用按钮的本地模式。 */
+function HudLayoutEntry({ onEdit }: { readonly onEdit: () => void }): ReactElement {
+  return (
+    <div className="settings__hud-layout" data-testid="settings-hud-layout">
+      <Button label={tset("loc.ui.settings.hud_layout.edit")} state="idle" local variant="secondary" size="small" onPress={onEdit} />
+      <p className="settings__legend">{tset("loc.ui.settings.hud_layout.sync_off")}</p>
     </div>
   );
 }

@@ -20,6 +20,8 @@ interface ButtonBase {
   readonly hotkey?: string;
   /** 原因与错误不画在按钮下面（由外层统一放在按钮行下方，例如确认框）。 */
   readonly hideNote?: boolean;
+  /** 本地操作（打开确认框、放大缩小、选预设）：不等服务端结果，每次按都触发，不上“等待结果”的锁。 */
+  readonly local?: boolean;
 }
 
 export type ButtonProps = ButtonBase &
@@ -53,7 +55,7 @@ export function Button(props: ButtonProps): ReactElement {
   const press = (): void => {
     if (state === "pending" || state === "disabled" || inFlight.current) return;
     requestId.current ??= nextId();
-    inFlight.current = true;
+    inFlight.current = props.local !== true;
     onPress(requestId.current);
   };
 
