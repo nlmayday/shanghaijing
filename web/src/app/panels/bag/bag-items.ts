@@ -1,7 +1,7 @@
 // 背包视图由资产状态层填充（P2-C01 接线，UI-BAG-001）：只搬运服务端视图里的字段，不计算任何资产数值。
 // 协议没给的显示信息（配置文案、堆叠的品阶与品类）由调用方的目录给出，见 BagCatalog。
 // 这是不带物品提示的核心：世界包（快捷栏、聊天）只引这里；提示的生成（item-tip）由调用方传入，窗口经 bag-assets.ts 带上（世界包减重，2026-12-26）。
-import { Binding, CapacitySourceKind, ContainerKind, ExpansionKind, ItemClass, ItemLocation, StackCategory } from "../../../gen/shj/v1/asset_types_pb";
+import { Binding, CapacitySourceKind, ContainerKind, ExpansionKind, ItemClass, StackCategory } from "../../../gen/shj/v1/asset_types_pb";
 import type { ContainerView, ItemInstanceView, StackView } from "../../../gen/shj/v1/asset_pb";
 import { containerEntries, containerOf, type AssetState, type ContainerEntry } from "../../../state/asset/view";
 import type { ItemTip, QualityId } from "../../../ui";
@@ -21,7 +21,7 @@ export interface BagCatalog {
 
 /** 物品提示的生成（item-tip.ts 的两个函数）；不给时格子不带提示。 */
 export interface ItemTips {
-  readonly instance: (i: ItemInstanceView, name: string, equipped: ItemInstanceView | null) => ItemTip;
+  readonly instance: (i: ItemInstanceView, name: string) => ItemTip;
   readonly stack: (s: StackView, name: string) => ItemTip;
 }
 
@@ -46,17 +46,10 @@ const stackCategoryOf = (c: StackCategory): Exclude<BagCategory, "equipment" | "
 /** 服务端给的图标资源 ID（后端 302d198c，取模板原值）；空或格式不对时不给，格子画占位字。 */
 export const iconOf = (raw: string): { readonly iconId?: ResourceId } => (isResourceId(raw) ? { iconId: raw } : {});
 
-/** 同部位已穿戴的装备（对比用）；兽魂、已穿戴的、没有部位的不对比。 */
-function wornFor(i: ItemInstanceView, assets: AssetState): ItemInstanceView | null {
-  if (i.itemClass === ItemClass.BEAST_SOUL || i.slotId === "" || i.location === ItemLocation.EQUIPPED) return null;
-  const worn = containerEntries(assets, ContainerKind.EQUIPPED).find((e) => e.instance !== null && e.instance.instanceId !== i.instanceId && e.instance.slotId === i.slotId);
-  return worn?.instance ?? null;
-}
-
-function fromInstance(i: ItemInstanceView, slot: number, catalog: BagCatalog, pending: boolean, assets: AssetState, tips: ItemTips | undefined): BagItem {
+function fromInstance(i: ItemInstanceView, slot: number, catalog: BagCatalog, pending: boolean, tips: ItemTips | undefined): BagItem {
   const category: BagCategory = i.itemClass === ItemClass.BEAST_SOUL ? "soul" : "equipment";
   const named = nameOf(instanceNameKey(i), catalog);
-  return { instanceId: i.instanceId, slot, ...named, quality: knownQuality(i.qualityId), category, count: 1, bound: isBound(i.binding), locked: i.locked, pending, ...iconOf(i.iconAssetId), ...(tips === undefined ? {} : { tip: tips.instance(i, named.name, wornFor(i, assets)) }) };
+  return { instanceId: i.instanceId, slot, ...named, quality: knownQuality(i.qualityId), category, count: 1, bound: isBound(i.binding), locked: i.locked, pending, ...iconOf(i.iconAssetId), ...(tips === undefined ? {} : { tip: tips.instance(i, named.name) }) };
 }
 
 /** 提示里的堆叠名：先按模板 ID 查物品文案（loc.item.<模板>.name），查不到用格子上的名字（name_key 或兜底名）。 */
@@ -71,9 +64,9 @@ function fromStack(s: StackView, slot: number, catalog: BagCatalog, pending: boo
   return { instanceId: s.stackId, slot, ...named, quality: knownQuality(s.qualityId), category: stackCategoryOf(s.category), ...(s.templateId !== "" ? { templateId: s.templateId } : {}), count: Number(s.amount), bound: isBound(s.binding), locked: s.locked, ...(s.realmTier > 0 ? { tier: s.realmTier } : {}), ...(s.cooldownGroup !== "" ? { cooldownGroup: s.cooldownGroup } : {}), ...(s.cooldownMs > 0n ? { cooldownMs: Number(s.cooldownMs) } : {}), pending, ...iconOf(s.iconAssetId), ...(tips === undefined ? {} : { tip: tips.stack(s, stackTipName(s, catalog, named.name)) }) };
 }
 
-function toItem(e: ContainerEntry, catalog: BagCatalog, isBusy: (id: string) => boolean, assets: AssetState, tips: ItemTips | undefined): BagItem | null {
+function toItem(e: ContainerEntry, catalog: BagCatalog, isBusy: (id: string) => boolean, tips: ItemTips | undefined): BagItem | null {
   const pending = isBusy(e.itemId);
-  if (e.instance !== null) return fromInstance(e.instance, e.slot, catalog, pending, assets, tips);
+  if (e.instance !== null) return fromInstance(e.instance, e.slot, catalog, pending, tips);
   if (e.stack !== null) return fromStack(e.stack, e.slot, catalog, pending, tips);
   return null;
 }
@@ -117,7 +110,7 @@ export function containerViewFromAssets(assets: AssetState, kind: ContainerKind,
   const c = containerOf(assets, kind);
   if (c === null) return null;
   const items = containerEntries(assets, kind)
-    .map((e) => toItem(e, catalog, isBusy, assets, tips))
+    .map((e) => toItem(e, catalog, isBusy, tips))
     .filter((i): i is BagItem => i !== null);
   return { capacity: capacityOf(c), items };
 }

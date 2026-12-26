@@ -30,7 +30,7 @@ export function characterViewFromAssets(assets: AssetState, identity: CharacterI
     if (e.instance === null || !isSlot(e.equipSlot)) continue;
     const i = e.instance;
     const name = catalog.name(instanceNameKey(i));
-    const tip = instanceTipOf(i, name, null);
+    const tip = instanceTipOf(i, name);
     equipped[e.equipSlot] = {
       instanceId: i.instanceId,
       name,

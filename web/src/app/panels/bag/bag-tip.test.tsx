@@ -62,11 +62,10 @@ describe("背包悬停提示", () => {
     expect(tip.textContent).toContain("7");
   });
 
-  it("同部位穿着装备时悬停提示带对比（差值 = 两件 display_stats 相减）", () => {
+  // P2-C04：不在客户端拿两件的 display_stats 相减；没接服务端对比时提示里没有对比区（接了的见 bag-compare-connect）。
+  it("同部位穿着装备、没有服务端对比时，悬停提示不显示客户端相减的对比", () => {
     open(true);
     fireEvent.pointerEnter(cell("月痕青锋"), { clientX: 10, clientY: 10 });
-    const compare = within(screen.getByRole("tooltip")).getByRole("region", { name: t("loc.ui.compare.title") });
-    expect(compare.textContent).toContain(ti("loc.ui.item_tip.stat.atk_min"));
-    expect(compare.textContent).toContain("+4");
+    expect(within(screen.getByRole("tooltip")).queryByRole("region", { name: t("loc.ui.compare.title") })).toBeNull();
   });
 });

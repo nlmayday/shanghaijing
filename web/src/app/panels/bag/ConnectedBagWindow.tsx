@@ -63,7 +63,7 @@ function useServerCompare(compare: ItemCompare | undefined, equippedVersion: str
   const asked = useRef(new Map<string, string>());
   useEffect(() => compare?.subscribe(() => setTick((n) => n + 1)), [compare]);
   if (compare === undefined) return { tips: ITEM_TIPS, onHover: undefined };
-  const tips: ItemTips = { ...ITEM_TIPS, instance: (i, name, worn) => withServerCompare(ITEM_TIPS.instance(i, name, worn), compare.get(i.instanceId), i.slotId, statLabel) };
+  const tips: ItemTips = { ...ITEM_TIPS, instance: (i, name) => withServerCompare(ITEM_TIPS.instance(i, name), compare.get(i.instanceId), i.slotId, statLabel) };
   const onHover = (id: string): void => {
     if (asked.current.get(id) === equippedVersion) return;
     asked.current.set(id, equippedVersion);

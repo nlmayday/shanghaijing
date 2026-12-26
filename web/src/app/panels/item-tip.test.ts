@@ -4,27 +4,9 @@ import { describe, expect, it } from "vitest";
 import { Binding, SourceClass, StackCategory } from "../../gen/shj/v1/asset_types_pb";
 import { t } from "../../i18n";
 import { instance, stack } from "../../state/asset/testing/fixtures";
-import { compareRows, instanceTipOf, sellOf, stackTipOf, effectSummaryOf } from "./item-tip";
+import { instanceTipOf, sellOf, stackTipOf, effectSummaryOf } from "./item-tip";
 import { ti } from "../../i18n/item-tip";
 import { itemCopy } from "../../i18n/items";
-
-describe("装备对比：两件的服务端 display_stats 逐项相减", () => {
-  it("同一属性相减；只有一边有的属性按另一边为 0；比例类属性按万分点", () => {
-    const rows = compareRows(
-      [{ statId: "ATK_MIN", value: 30n }, { statId: "CRIT_CHANCE", value: 250n }],
-      [{ statId: "ATK_MIN", value: 24n }, { statId: "DEF", value: 10n }],
-    );
-    expect(rows).toEqual([
-      { label: ti("loc.ui.item_tip.stat.atk_min"), delta: 6, unit: "flat" },
-      { label: ti("loc.ui.item_tip.stat.crit_chance"), delta: 250, unit: "bps" },
-      { label: ti("loc.ui.item_tip.stat.def"), delta: -10, unit: "flat" },
-    ]);
-  });
-
-  it("两件都没有属性时没有差值行", () => {
-    expect(compareRows([], [])).toEqual([]);
-  });
-});
 
 describe("装备提示", () => {
   const sword = instance("eq-1", {
@@ -41,7 +23,7 @@ describe("装备提示", () => {
   });
 
   it("基础属性、词条与档位、资质档、来源、境界、绑定都来自视图，标签走文案表", () => {
-    const tip = instanceTipOf(sword, "月痕青锋", null);
+    const tip = instanceTipOf(sword, "月痕青锋");
     expect(tip.kind).toBe("equipment");
     if (tip.kind !== "equipment") return;
     expect(tip.detail).toMatchObject({ name: "月痕青锋", quality: "ling", bound: true, aptitudeText: ti("loc.ui.item_tip.aptitude.rare"), sourceText: ti("loc.ui.item_tip.source.natural") });
@@ -55,31 +37,31 @@ describe("装备提示", () => {
   });
 
   it("套装名、唯一名按配置的显示名键查表（02_requirements/21 §5 §7）；表里没有的 ID 不显示", () => {
-    const tip = instanceTipOf(instance("eq-9", { slotId: "weapon", setId: "set_qm", uniqueId: "uni_sword_void" }), "剑", null);
+    const tip = instanceTipOf(instance("eq-9", { slotId: "weapon", setId: "set_qm", uniqueId: "uni_sword_void" }), "剑");
     if (tip.kind !== "equipment") throw new Error("kind");
     expect(tip.detail).toMatchObject({ slotText: "武器", setText: "青冥剑宗", uniqueText: "太虚剑" });
-    const unknown = instanceTipOf(instance("eq-10", { setId: "set_nope", uniqueId: "uni_nope" }), "剑", null);
+    const unknown = instanceTipOf(instance("eq-10", { setId: "set_nope", uniqueId: "uni_nope" }), "剑");
     if (unknown.kind !== "equipment") throw new Error("kind");
     expect(unknown.detail.setText).toBeUndefined();
     expect(unknown.detail.uniqueText).toBeUndefined();
   });
 
-  it("同部位有已穿戴的装备时带对比行", () => {
-    const worn = instance("eq-0", { slotId: "weapon", displayStats: [{ statId: "ATK_MIN", value: 20n }] });
-    const tip = instanceTipOf(sword, "月痕青锋", worn);
-    expect(tip.kind === "equipment" ? tip.compare : null).toEqual(compareRows(sword.displayStats, worn.displayStats));
+  // P2-C04（总指挥 2026-12-26，AGENTS §4 客户端不算数值）：对比只取服务端对比回复，提示本身不带客户端相减的对比行。
+  it("装备提示不带对比行（对比取服务端回复，见 bag-compare）", () => {
+    const tip = instanceTipOf(sword, "月痕青锋");
+    expect(tip.kind === "equipment" ? tip.compare : "x").toBeUndefined();
   });
 
   it("适用门派：allowed_class_ids 按门派名文案列出；空列表写通用", () => {
-    const only = instanceTipOf(instance("eq-3", { allowedClassIds: ["qmj", "zyw"] }), "x", null);
-    const any = instanceTipOf(instance("eq-4", { allowedClassIds: [] }), "x", null);
+    const only = instanceTipOf(instance("eq-3", { allowedClassIds: ["qmj", "zyw"] }), "x");
+    const any = instanceTipOf(instance("eq-4", { allowedClassIds: [] }), "x");
     if (only.kind !== "equipment" || any.kind !== "equipment") throw new Error("kind");
     expect(only.detail.classText).toBe([t("loc.class.qmj.name"), t("loc.class.zyw.name")].join(ti("loc.ui.item_tip.class_sep")));
     expect(any.detail.classText).toBe(ti("loc.ui.item_tip.class_any"));
   });
 
   it("文案表里没有的属性与词条照写服务端 ID，不丢行", () => {
-    const tip = instanceTipOf(instance("eq-2", { baseStats: [{ statId: "NEW_STAT", value: 1n }], affixes: [{ affixId: "aff_new", tier: 1, value: 1n }] }), "x", null);
+    const tip = instanceTipOf(instance("eq-2", { baseStats: [{ statId: "NEW_STAT", value: 1n }], affixes: [{ affixId: "aff_new", tier: 1, value: 1n }] }), "x");
     if (tip.kind !== "equipment") throw new Error("kind");
     expect(tip.detail.baseStats[0]?.label).toBe("NEW_STAT");
     expect(tip.detail.affixes[0]?.label).toBe("aff_new");

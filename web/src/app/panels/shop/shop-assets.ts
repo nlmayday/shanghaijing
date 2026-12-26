@@ -69,7 +69,7 @@ const withTip = (tip: ItemTip | undefined): { readonly tip?: ItemTip } => (tip =
 
 /** 实例或堆叠的提示（出售列表、回购列表）。 */
 function tipOf(inst: ItemInstanceView | undefined, stack: StackView | undefined, name: string): ItemTip | undefined {
-  if (inst !== undefined) return instanceTipOf(inst, name, null);
+  if (inst !== undefined) return instanceTipOf(inst, name);
   return stack === undefined ? undefined : stackTipOf(stack, name);
 }
 

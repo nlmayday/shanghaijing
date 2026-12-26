@@ -1,5 +1,5 @@
 // 物品提示数据（P2-C02 接线）：把资产视图里的装备实例与堆叠换成通用物品提示（ui/ItemHoverTip）的显示数据。
-// 只搬运服务端给的值：装备属性与词条取 display_stats / affixes；对比只把两件的 display_stats 按属性 ID 逐项相减，不算任何公式。
+// 只搬运服务端给的值：装备属性与词条取 display_stats / affixes；不带对比（对比取服务端对比回复，P2-C04），不算任何数值。
 // 标签（属性、词条、资质档、来源、品类、冷却组）走物品提示文案表；表里没有的服务端 ID 原样显示，不丢行。
 import type { ItemInstanceView, StackView, UseEffectSummary } from "../../gen/shj/v1/asset_pb";
 import { Binding, SourceClass, StackCategory } from "../../gen/shj/v1/asset_types_pb";
@@ -7,8 +7,8 @@ import { isResourceId } from "../../assets/manifest";
 import { hasCopy, lookupCopy } from "../../i18n";
 import { ti, tiOptional } from "../../i18n/item-tip";
 import { hasItemCopy, itemCopy } from "../../i18n/items";
-import type { CompareRow, ItemTip, QualityId, StackSell, StackUseEffect } from "../../ui";
-import { itemDetailOf, statUnit, type ItemDetailCatalog } from "./item-detail";
+import type { ItemTip, QualityId, StackSell, StackUseEffect } from "../../ui";
+import { itemDetailOf, type ItemDetailCatalog } from "./item-detail";
 
 /** 一项服务端属性（StatEntry）。 */
 export interface StatValue {
@@ -22,15 +22,6 @@ const aptitudeText = (bandId: string): string => tiOptional(`loc.ui.item_tip.apt
 const sourceKey = (c: SourceClass): string => (SourceClass[c] ?? "UNSPECIFIED").toLowerCase();
 const sourceText = (i: ItemInstanceView): string => tiOptional(`loc.ui.item_tip.source.${sourceKey(i.sourceClass)}`) ?? ti("loc.ui.item_tip.source.unspecified");
 
-/** 候选减已穿戴，逐项按属性 ID 相减；只有一边有的属性按另一边为 0。顺序：候选的属性在前，已穿戴独有的在后。 */
-export function compareRows(candidate: readonly StatValue[], equipped: readonly StatValue[]): CompareRow[] {
-  const worn = new Map(equipped.map((s) => [s.statId, s.value]));
-  const mine = new Set(candidate.map((s) => s.statId));
-  const rows = candidate.map((s) => ({ statId: s.statId, delta: s.value - (worn.get(s.statId) ?? 0n) }));
-  const onlyWorn = equipped.filter((s) => !mine.has(s.statId)).map((s) => ({ statId: s.statId, delta: -s.value }));
-  return [...rows, ...onlyWorn].map((r) => ({ label: statLabel(r.statId), delta: Number(r.delta), unit: statUnit(r.statId) }));
-}
-
 const className = (classId: string): string => (hasCopy(`loc.class.${classId}.name`) ? lookupCopy(`loc.class.${classId}.name`) : classId);
 /** 适用门派：allowed_class_ids 按门派名列出；空列表是通用、不限门派。 */
 const classTextOf = (ids: readonly string[]): string => (ids.length === 0 ? ti("loc.ui.item_tip.class_any") : ids.map(className).join(ti("loc.ui.item_tip.class_sep")));
@@ -38,11 +29,11 @@ const classTextOf = (ids: readonly string[]): string => (ids.length === 0 ? ti("
 /** 词条档位写中文“一档”（总指挥 2026-12-16，不用 T1）：数字取 loc.ui.item.tier.N，表里没有照写数字。 */
 const tierTextOf = (tier: number): string => ti("loc.ui.item_tip.tier", { tier: hasCopy(`loc.ui.item.tier.${tier}`) ? lookupCopy(`loc.ui.item.tier.${tier}`) : String(tier) });
 
-/** 装备提示；给了同部位已穿戴的装备就带对比行。套装名、唯一组名的键与配置 display_name_key 相同（loc.set.<id>.name、loc.unique.<id>.name），放在物品提示文案表。 */
-export function instanceTipOf(i: ItemInstanceView, name: string, equipped: ItemInstanceView | null): ItemTip {
+/** 装备提示（不带对比：对比取服务端对比回复，P2-C04，客户端不相减）。套装名、唯一组名的键与配置 display_name_key 相同（loc.set.<id>.name、loc.unique.<id>.name），放在物品提示文案表。 */
+export function instanceTipOf(i: ItemInstanceView, name: string): ItemTip {
   const catalog: ItemDetailCatalog = { name: () => name, statLabel, affixLabel, tierText: tierTextOf, aptitudeText, sourceText, slotText: (id) => tiOptional(`loc.ui.item_tip.slot_name.${id}`) ?? null, setText: (id) => tiOptional(`loc.set.${id}.name`) ?? null, uniqueText: (id) => tiOptional(`loc.unique.${id}.name`) ?? null };
   const detail = { ...itemDetailOf(i, catalog), classText: classTextOf(i.allowedClassIds), ...(isResourceId(i.iconAssetId) ? { iconId: i.iconAssetId } : {}) };
-  return equipped === null ? { kind: "equipment", detail } : { kind: "equipment", detail, compare: compareRows(i.displayStats, equipped.displayStats) };
+  return { kind: "equipment", detail };
 }
 
 const isBound = (b: Binding): boolean => b === Binding.CHARACTER || b === Binding.ACCOUNT;
