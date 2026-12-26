@@ -31,8 +31,11 @@ type Template struct {
 	NameKey string
 	// Rank is the tier of the monster model (10 §2) and EntityAppearance.rank.
 	Rank string
-	// Node is the strength node the monster is born at (node_lo; 10 §2).
+	// Node is node_lo, the strength node the monster is born at unless its
+	// pool sets a spawn node (10 §2; At).
 	Node build.Node
+	// NodeHi is node_hi: a pool's spawn node lies in [Node, NodeHi].
+	NodeHi build.Node
 	// MoveSpeed is move_speed_mm_s.
 	MoveSpeed int64
 	// Aggro and Leash are aggro_m and leash_m (P1-A14).
@@ -54,6 +57,7 @@ func TemplatesFrom(rows []map[string]any) (map[string]Template, error) {
 		id, _ := r["id"].(string)
 		rank, _ := r["rank"].(string)
 		node, _ := r["node_lo"].(int64)
+		hi, _ := r["node_hi"].(int64)
 		if id == "" || rank == "" || node <= 0 {
 			return nil, fmt.Errorf("%w: %s row %q: id, rank and node_lo required", ErrConfig, templatesTable, id)
 		}
@@ -66,10 +70,18 @@ func TemplatesFrom(rows []map[string]any) (map[string]Template, error) {
 		if err != nil {
 			return nil, fmt.Errorf("%w: %s row %q: %w", ErrConfig, templatesTable, id, err)
 		}
-		out[id] = Template{ID: id, NameKey: name, Rank: rank, Node: build.Node(node), MoveSpeed: speed,
+		out[id] = Template{ID: id, NameKey: name, Rank: rank, Node: build.Node(node), NodeHi: build.Node(hi), MoveSpeed: speed,
 			Aggro: num.Millimetres(aggro * 1000), Leash: num.Millimetres(leash * 1000), Skills: skills, ArtID: art}
 	}
 	return out, nil
+}
+
+// At is the template as a pool with spawn node n builds it: born at n, or
+// at node_lo when n is 0 (bind.ResolveSpawnNode). The receiver is a copy;
+// the shared template is not modified.
+func (t Template) At(n build.Node) Template {
+	t.Node = bind.ResolveSpawnNode(n, t.Node)
+	return t
 }
 
 // skillIDs reads skill_ids; nil when there are none.
@@ -93,7 +105,11 @@ func skillIDs(v any) ([]build.SkillID, error) {
 type Pool struct {
 	ID       string
 	Monsters []string // monster_pool, template IDs
-	Circles  []mapdata.Circle
+	// Node is spawn_node: the strength node the pool's monsters are born
+	// at, within each one's [node_lo, node_hi]; 0 = each template's node_lo
+	// (10 §2; 总指挥 2026-12-26).
+	Node    build.Node
+	Circles []mapdata.Circle
 	// AliveLimit is alive_limit: the pool tops up to it, never above.
 	AliveLimit int
 	// ReturnRadius is return_radius_m (P1-A14 leash home).
@@ -182,7 +198,7 @@ func PoolsFrom(src bind.Source, mapID string, m Circles, env string) ([]Pool, er
 
 func poolFrom(res bind.Resolver, r map[string]any, m Circles) (Pool, error) {
 	id, _ := r["id"].(string)
-	p := Pool{ID: id}
+	p := Pool{ID: id, Node: bind.GroupSpawnNode(r)}
 	limit, _ := r["alive_limit"].(int64)
 	radius, _ := r["return_radius_m"].(int64)
 	p.AliveLimit, p.ReturnRadius = int(limit), num.Millimetres(radius*1000)
@@ -293,6 +309,9 @@ func RowsInScope(rows []map[string]any, env string) []map[string]any {
 func (p Pool) validate() error {
 	if p.ID == "" || p.AliveLimit <= 0 || len(p.Monsters) == 0 || len(p.Circles) == 0 || p.Budget <= 0 {
 		return fmt.Errorf("%w: pool %q needs an alive limit, monsters, points and a budget", ErrConfig, p.ID)
+	}
+	if p.Node < 0 {
+		return fmt.Errorf("%w: pool %q spawn node %d", ErrConfig, p.ID, p.Node)
 	}
 	if p.MinSpacing < 0 || p.SafeMargin < 0 {
 		return fmt.Errorf("%w: pool %q min spacing %d", ErrConfig, p.ID, p.MinSpacing)

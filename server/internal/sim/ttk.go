@@ -62,7 +62,7 @@ func TTK(e *CombatEnv, o CombatOptions) (Report, error) {
 	r := Report{Command: "ttk", Notes: []string{coverage(fmt.Sprintf("起始节点 %d 所在境界各节点 × 普通怪三层级 × 裸装、出生武器、G1 标尺 × 四门派首功法，每格 %d 个种子", start, max(o.Seeds, 1)),
 		"单怪、同节点（10§2.1）；技能栏只放该节点已解锁的技能，槽数按节点解锁；G1 标尺不装兽魂与套装（04§9.1 口径）",
 		"判定只看出生武器在起始节点的 P50，目标区间取 COMBAT-MATRIX-V1 ttk.*（10§2.1）",
-		"实际怪物一节：启用的野外怪（普通、稀有、精英，教学与开发怪除外）按世界出生节点 node_lo 生成，对所在区域 node_lo–node_hi 各节点的 G1 标尺，只报告不阻塞（总指挥 2026-12-26）")}}
+		"实际怪物一节：启用的野外怪（普通、稀有、精英，教学与开发怪除外）按世界出生节点（刷新池 spawn_node，没写取 node_lo）生成，对所在区域 node_lo–node_hi 各节点的 G1 标尺，只报告不阻塞（总指挥 2026-12-26）")}}
 	s := Section{Title: "普通怪击杀时长（10§2.1，ISS-305①）", Columns: []string{"node", "tier", "class", "manual", "loadout",
 		"ttk_p50_s", "ttk_p90_s", "timeouts", "target_s", "verdict"}}
 	for i, c := range cells {

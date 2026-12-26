@@ -495,6 +495,7 @@ func (c *Context) growingCapacity(r gamedata.Row, k string) []Finding {
 func checkSpawnAndInstances(c *Context) []Finding {
 	var out []Finding
 	devMonsters := devOnlyMonsters(c)
+	nodeRanges := monsterNodeRanges(c)
 	for _, g := range c.rows("world/spawn_groups") {
 		if str(g.Data, "budget_id") == "" {
 			out = append(out, fail(chk025, g, "/budget_id", "spawn pool %s has no budget_id", rowID(g)))
@@ -507,6 +508,7 @@ func checkSpawnAndInstances(c *Context) []Finding {
 			out = append(out, fail(chk025, g, "/budget/on_exhausted", "exhausted spawn budget must DEFER"))
 		}
 		out = append(out, devOnlyPool(g, devMonsters)...)
+		out = append(out, spawnNodeInRange(g, nodeRanges)...)
 	}
 	want := map[string]string{"CAVE": "EXTRACT_AS_SAFE", "TEAM_BOSS": "CLOSE"}
 	for _, r := range c.rows("world/instance_rules") {
@@ -570,6 +572,35 @@ func devOnlyPool(g gamedata.Row, devMonsters map[string]bool) []Finding {
 		return out
 	}
 	return devOnlyScope(chk025, g, "pool")
+}
+
+// monsterNodeRanges are the monster templates' [node_lo, node_hi].
+func monsterNodeRanges(c *Context) map[string][2]int64 {
+	out := map[string][2]int64{}
+	for _, m := range c.rows("monster/monster_templates") {
+		lo, _ := m.Data["node_lo"].(int64)
+		hi, _ := m.Data["node_hi"].(int64)
+		out[rowID(m)] = [2]int64{lo, hi}
+	}
+	return out
+}
+
+// spawnNodeInRange: a pool's spawn_node (02_requirements/10 §2: the spawn
+// node is configured; 总指挥 2026-12-26) lies within [node_lo, node_hi] of
+// every monster the pool names, or the world refuses the pool.
+func spawnNodeInRange(g gamedata.Row, ranges map[string][2]int64) []Finding {
+	n, ok := g.Data["spawn_node"].(int64)
+	if !ok {
+		return nil
+	}
+	var out []Finding
+	for _, m := range strs(list(g.Data, "monster_pool")) {
+		r, known := ranges[m]
+		if known && (n < r[0] || n > r[1]) {
+			out = append(out, fail(chk025, g, "/spawn_node", "pool %s spawn_node %d outside %s's nodes %d–%d", rowID(g), n, m, r[0], r[1]))
+		}
+	}
+	return out
 }
 
 // devOnlyMonsters are the monster template IDs tagged dev_only.

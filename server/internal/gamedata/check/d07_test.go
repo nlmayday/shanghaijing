@@ -386,6 +386,18 @@ func TestFormalPoolNamesDevOnlyMonster(t *testing.T) {
 	mustPass(t, setup(true).run("CFG-CHK-025"))
 }
 
+// A pool's spawn_node (02_requirements/10 §2: the spawn node is
+// configured) lies within [node_lo, node_hi] of every monster it names.
+func TestSpawnNodeWithinTemplateRange(t *testing.T) {
+	setup := func(node int64) *fixture {
+		f := worldFixture(t).use("monster/monster_templates")
+		f.row("world/spawn_groups", 0)["spawn_node"] = node // qingqiu_fox_normal: node_lo 1, node_hi 2
+		return f
+	}
+	mustPass(t, setup(2).run("CFG-CHK-025"))
+	mustFail(t, setup(3).run("CFG-CHK-025"), "CFG-CHK-025", "qq_fox_east", "spawn_node")
+}
+
 func governFixture(t *testing.T, frontline, max int64, reward map[string]any) *fixture {
 	f := newFixture(t).use("govern/sanction_limits", "liveops/comp_policy")
 	p := map[string]any{"approval_matrix": map[string]any{"type": "_key", "value": "loc.gm.matrix.default"}}

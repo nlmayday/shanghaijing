@@ -111,8 +111,12 @@ func New(cfg Config) (*Spawner, error) {
 			return nil, err
 		}
 		for _, m := range p.Monsters {
-			if _, ok := cfg.Templates[m]; !ok {
+			t, ok := cfg.Templates[m]
+			if !ok {
 				return nil, fmt.Errorf("%w: pool %s monster %s has no template", ErrConfig, p.ID, m)
+			}
+			if p.Node != 0 && (p.Node < t.Node || p.Node > t.NodeHi) {
+				return nil, fmt.Errorf("%w: pool %s spawn node %d outside %s's nodes %d–%d", ErrConfig, p.ID, p.Node, m, t.Node, t.NodeHi)
 			}
 		}
 		if _, ok := cfg.Builder.(DummyBuilder); p.Dummies > 0 && !ok {
@@ -235,7 +239,7 @@ func (s *Spawner) spawnDue(p *pool, now num.Millis, ents *entity.Table) {
 // spawnOne places one monster of the pool and reports whether it did.
 func (s *Spawner) spawnOne(p *pool, ents *entity.Table) bool {
 	r := s.stream(p)
-	t := s.cfg.Templates[p.def.Monsters[r.IntN(len(p.def.Monsters))]]
+	t := s.cfg.Templates[p.def.Monsters[r.IntN(len(p.def.Monsters))]].At(p.def.Node)
 	at, point, ok := s.place(p, r, ents)
 	if !ok {
 		return false

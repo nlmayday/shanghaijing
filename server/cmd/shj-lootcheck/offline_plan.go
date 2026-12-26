@@ -43,7 +43,8 @@ const (
 )
 
 // Stratum is one offline death class: a configured monster of a tier at
-// its first node, on the first map of its region.
+// the node the world spawns it at (Env.SpawnNodes), on the first map of its
+// region.
 type Stratum struct {
 	Index   int
 	Tier    rloot.Tier
@@ -71,7 +72,7 @@ func OfflineStrata(env Env) []Stratum {
 				continue
 			}
 			out = append(out, Stratum{Index: len(out), Tier: tier, Monster: m.ID, Profile: prof.ID, Rule: prof.Rule,
-				Node: int(m.NodeMin), MapID: mapID, Region: m.Region})
+				Node: int(env.spawnNode(m.ID, m.NodeMin)), MapID: mapID, Region: m.Region})
 			break
 		}
 	}

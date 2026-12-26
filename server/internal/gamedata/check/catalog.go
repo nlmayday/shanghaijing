@@ -33,6 +33,6 @@ var Catalog = []Entry{
 	{"CFG-CHK-022", LevelHigh, "免费容量、突破加成与付费扩展不重叠；挂单上限不超最大值；成就不授予容量或市场权限"},
 	{"CFG-CHK-023", LevelBlocking, "离线静修、追赶、月契修行加成各用独立账户"},
 	{"CFG-CHK-024", LevelBlocking, "系统最低估值表覆盖全部可直接交易资产类别与品阶；表外资产拒绝直接交易与非存入者提取"},
-	{"CFG-CHK-025", LevelHigh, "刷新池有 budget_id 且不随人数缩放；实例规则时限、无人销毁与到时处理齐全"},
+	{"CFG-CHK-025", LevelHigh, "刷新池有 budget_id 且不随人数缩放、spawn_node 在怪物节点区间内；实例规则时限、无人销毁与到时处理齐全"},
 	{"CFG-CHK-026", LevelHigh, "sanction_limits 与 comp_policy 齐全：处罚时限不超上限，标准补偿不可手填且只含修为与灵石"},
 }

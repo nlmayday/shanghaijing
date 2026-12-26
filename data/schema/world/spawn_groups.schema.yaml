@@ -28,6 +28,9 @@ properties:
   patrol_route_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-map-ref: routes}
   # 回巢半径（03_content/10§5.1，P1-D04）：怪物离开刷新点超过它就回巢；只有已启用的池写。
   return_radius_m: {$ref: ../_common/types.schema.yaml#/$defs/m}
+  # 出生节点（可选，02_requirements/10§2“怪物出生时由配置确定强度节点”，总指挥 2026-12-26）：本池怪物按这个强度节点生成
+  # （面板、掉落节点、修为境界都跟它），须在本池每个怪物模板的 [node_lo, node_hi] 内（CFG-CHK-025）；不写按模板 node_lo。
+  spawn_node: {type: integer, minimum: 1}
   # 同池最小间距（ISS-305④ 密度方案 2，可选）：新刷的怪离本池活着的怪至少这么远；不约束别的池与玩家（玩家与他池仍按全局 spawn_clearance_m）。
   min_spacing_m: {$ref: ../_common/types.schema.yaml#/$defs/m}
   # 一点一只（ISS-305④ 密度方案 1，可选，缺省 false）：points 里每个刷怪圆是一个固定刷怪点，同一时间只容本池一只活怪，

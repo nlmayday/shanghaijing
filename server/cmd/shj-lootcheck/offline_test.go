@@ -6,6 +6,7 @@ import (
 	"go/format"
 	"go/parser"
 	"go/token"
+	"maps"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -136,4 +137,21 @@ func bodyOf(t *testing.T, path, fn string) string {
 	}
 	t.Fatalf("%s: no func %s", path, fn)
 	return ""
+}
+
+// A stratum's monster dies at the node the world spawns it at: its first
+// spawn group's spawn_node, else node_lo (bind.SpawnNodesOf, as world/spawn
+// resolves it), so the offline tally matches world kills.
+func TestOfflineStrataUseSpawnNode(t *testing.T) {
+	env := repoEnv(t)
+	normal := stratumOf(t, env, "NORMAL")
+	if _, ok := env.SpawnNodes[normal.Monster]; !ok {
+		t.Fatalf("no spawn node for %s: %v", normal.Monster, env.SpawnNodes)
+	}
+	moved := env
+	moved.SpawnNodes = maps.Clone(env.SpawnNodes)
+	moved.SpawnNodes[normal.Monster] = 3
+	if s := stratumOf(t, moved, "NORMAL"); s.Node != 3 {
+		t.Fatalf("spawn node 3: stratum %+v", s)
+	}
 }

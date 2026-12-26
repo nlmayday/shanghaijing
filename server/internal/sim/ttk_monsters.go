@@ -21,16 +21,24 @@ const (
 	ttkNormalPrefix = "NORMAL_"
 )
 
-// ttkMonster is one active field monster template: its rank and the node
-// range of its region. The world spawns it at node_lo (world/spawn).
+// ttkMonster is one active field monster template at one of its spawn
+// nodes: its rank, the node range of its region, the node the world spawns
+// it at and the pools that spawn it there ("-" for a monster in no pool,
+// born at node_lo). World and simulation resolve the node alike
+// (bind.SpawnNodesOf: the pool's spawn_node, else node_lo).
 type ttkMonster struct {
 	ID     string
 	Rank   string
 	Lo, Hi build.Node
+	Spawn  build.Node
+	Groups string
 }
 
+// ttkNoGroup is the pool column of a monster in no spawn pool.
+const ttkNoGroup = "-"
+
 // bindTTKMonsters reads the active field monsters whose rank has a
-// 10 §2.1 target, in ID order.
+// 10 §2.1 target, one entry per distinct spawn node, in ID then node order.
 func bindTTKMonsters(src bind.Source, targets map[string][2]num.Millis) []ttkMonster {
 	var out []ttkMonster
 	for _, r := range src.ActiveRows(ttkMonsterTable) {
@@ -43,9 +51,38 @@ func bindTTKMonsters(src bind.Source, targets map[string][2]num.Millis) []ttkMon
 		if lo <= 0 || hi < lo {
 			continue
 		}
-		out = append(out, ttkMonster{ID: str(r["id"]), Rank: rank, Lo: build.Node(lo), Hi: build.Node(hi)})
+		out = append(out, spawnEntries(src, ttkMonster{ID: str(r["id"]), Rank: rank, Lo: build.Node(lo), Hi: build.Node(hi)})...)
 	}
-	slices.SortFunc(out, func(a, b ttkMonster) int { return strings.Compare(a.ID, b.ID) })
+	slices.SortFunc(out, func(a, b ttkMonster) int {
+		if c := strings.Compare(a.ID, b.ID); c != 0 {
+			return c
+		}
+		return int(a.Spawn - b.Spawn)
+	})
+	return out
+}
+
+// spawnEntries splits a monster by the distinct nodes its pools spawn it
+// at, pools at the same node joined with "+"; node_lo and "-" without a
+// pool.
+func spawnEntries(src bind.Source, m ttkMonster) []ttkMonster {
+	ats := bind.SpawnNodesOf(src, m.ID, m.Lo)
+	if len(ats) == 0 {
+		m.Spawn, m.Groups = m.Lo, ttkNoGroup
+		return []ttkMonster{m}
+	}
+	var out []ttkMonster
+	byNode := map[build.Node]int{}
+	for _, at := range ats {
+		if i, ok := byNode[at.Node]; ok {
+			out[i].Groups += "+" + at.Group
+			continue
+		}
+		e := m
+		e.Spawn, e.Groups = at.Node, at.Group
+		byNode[at.Node] = len(out)
+		out = append(out, e)
+	}
 	return out
 }
 
@@ -77,8 +114,8 @@ type ttkMonsterCell struct {
 }
 
 // ttkMonsterSection is the field-monster kill-time report (总指挥
-// 2026-12-26): every active field monster born at node_lo, as the world
-// spawns it, against the G1 ruler (23 §6, the standard build 10 §2 checks
+// 2026-12-26): every active field monster born at each of its spawn nodes,
+// as the world spawns it (its pools' spawn_node, else node_lo), against the G1 ruler (23 §6, the standard build 10 §2 checks
 // with) of every node of its region, each class's first manual. Report
 // only: the verdict is read, never blocks.
 func (e *CombatEnv) ttkMonsterSection(o CombatOptions) (Section, []string, error) {
@@ -87,7 +124,7 @@ func (e *CombatEnv) ttkMonsterSection(o CombatOptions) (Section, []string, error
 		for n := m.Lo; n <= m.Hi; n++ {
 			for _, c := range e.ttk.Classes {
 				cells = append(cells, ttkMonsterCell{Monster: m,
-					cell: ttkCell{Node: n, MonsterNode: m.Lo, Tier: m.Rank, Loadout: loadG1, Class: c}})
+					cell: ttkCell{Node: n, MonsterNode: m.Spawn, Tier: m.Rank, Loadout: loadG1, Class: c}})
 			}
 		}
 	}
@@ -96,7 +133,7 @@ func (e *CombatEnv) ttkMonsterSection(o CombatOptions) (Section, []string, error
 		return Section{}, nil, err
 	}
 	s := Section{Title: "实际怪物击杀时长：出生节点怪物 × 同区域各节点 G1 标尺（10§2、§2.1，只报告）",
-		Columns: []string{"monster", "rank", "monster_node", "player_node", "class", "manual", "loadout", "hp", "def",
+		Columns: []string{"monster", "rank", "spawn_groups", "monster_node", "player_node", "class", "manual", "loadout", "hp", "def",
 			"ttk_p50_s", "ttk_p90_s", "timeouts", "target_s", "verdict"}}
 	counts := map[string]int{}
 	for i, mc := range cells {
@@ -107,7 +144,7 @@ func (e *CombatEnv) ttkMonsterSection(o CombatOptions) (Section, []string, error
 		}
 		verdict := ttkVerdict(st[0], t)
 		counts[verdict]++
-		s.Rows = append(s.Rows, []string{mc.Monster.ID, c.Tier, strconv.Itoa(int(c.MonsterNode)), strconv.Itoa(int(c.Node)),
+		s.Rows = append(s.Rows, []string{mc.Monster.ID, c.Tier, mc.Monster.Groups, strconv.Itoa(int(c.MonsterNode)), strconv.Itoa(int(c.Node)),
 			string(c.Class.Class), string(c.Class.Manual), c.Loadout, i64(panel.HP), i64(panel.DEF),
 			s2(st[0]), s2(st[1]), strconv.Itoa(int(st[2])), s2(t[0]) + "–" + s2(t[1]), verdict})
 	}
