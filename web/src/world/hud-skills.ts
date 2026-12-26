@@ -78,9 +78,10 @@ function tipOf(d: SkillDisplay): SkillTipInfo {
   };
 }
 
-/** 第 index 个门派主动键（0 起）对应的技能 ID；空槽跳过，不足返回 undefined。 */
+/** 第 index 个门派主动键（0 起）对应的技能 ID：按槽位取，空槽（空串）与越界返回 undefined，后面的技能不往前挪（P2-A09）。 */
 export function classSkillIdAt(self: Pick<SelfStatus, "equippedSkillIds">, index: number): string | undefined {
-  return self.equippedSkillIds.filter((id) => id !== "")[index];
+  const id = self.equippedSkillIds[index];
+  return id === undefined || id === "" ? undefined : id;
 }
 
 export function readSkillBar(state: WorldState, input: SkillBarInput): HudSkillBar {

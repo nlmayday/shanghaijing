@@ -70,3 +70,11 @@ describe("按操作细化的错误文案", () => {
     expect(assetErrorCopyKey(ErrorCode.ASSET_STALE_VERSION, AssetOperation.ITEM_EQUIP)).toBe(errorCopyKey(ErrorCode.ASSET_STALE_VERSION));
   });
 });
+
+// P2-A09 功法切换与技能装配：安全区外、冷却中被拒有专门文案（后端 2026-12-26）。
+describe("功法切换的拒绝文案", () => {
+  it("安全区外与切换冷却各有文案，不落到通用文案", () => {
+    expect(errorCopyKey(ErrorCode.WORLD_NOT_IN_SAFE_ZONE)).toBe("loc.err.world_not_in_safe_zone");
+    expect(errorCopyKey(ErrorCode.REALM_MANUAL_SWITCH_COOLDOWN)).toBe("loc.err.realm_manual_switch_cooldown");
+  });
+});

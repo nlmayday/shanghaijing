@@ -1,12 +1,18 @@
 // 协议消息 → 状态层数据。只做字段搬运与类型收窄（bigint → number），不做任何玩法计算。
 import type { EscortStateChanged, TutorialStepUpdate } from "../../gen/shj/v1/world_progress_pb";
 import type { EntityMove } from "../../gen/shj/v1/world_pb";
-import type { EntityAppearance, SelfState, WorldSnapshot } from "../../gen/shj/v1/world_pb";
+import type { EntityAppearance, ManualSwitchState, SelfState, WorldSnapshot } from "../../gen/shj/v1/world_pb";
 import { LifeState } from "../../gen/shj/v1/world_combat_pb";
 import { EntityKind } from "../../gen/shj/v1/common_types_pb";
 import { EntityFlag, MoveState } from "../../gen/shj/v1/world_pb";
 import type { PoseSample } from "./interpolation";
-import type { CultivationProgress, EscortView, PositionMm, RegionBossWindowView, SelfStatus, WorldEntity, WorldState } from "./types";
+import type { CultivationProgress, EscortView, ManualSwitchView, PositionMm, RegionBossWindowView, SelfStatus, WorldEntity, WorldState } from "./types";
+
+/** 功法切换状态：没下发为 null（不当作免费）。 */
+export function manualSwitchOf(m: ManualSwitchState | undefined): ManualSwitchView | null {
+  if (m === undefined) return null;
+  return { readyAtUnixMs: Number(m.readyAtUnixMs), nextCost: Number(m.nextCost), nextFree: m.nextFree, currencyId: m.currencyId, unlockNode: m.unlockNode };
+}
 import type { RegionBossWindow } from "../../gen/shj/v1/world_loot_pb";
 import type { CultivationState } from "../../gen/shj/v1/world_progress_pb";
 
@@ -91,6 +97,7 @@ export function selfFromProto(s: SelfState): SelfStatus {
     equippedSkillIds: s.equippedSkillIds,
     basicAttackSkillId: s.basicAttackSkillId,
     unlockedSkillIds: s.unlockedSkillIds,
+    manualSwitch: manualSwitchOf(s.manualSwitch),
     effects: s.effects,
     casting: s.casting ?? null,
     inCombat: s.inCombat,

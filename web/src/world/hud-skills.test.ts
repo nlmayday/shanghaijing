@@ -5,7 +5,7 @@ import { SelfStateSchema, WorldEventSchema } from "../gen/shj/v1/world_pb";
 import { CooldownSyncSchema } from "../gen/shj/v1/world_combat_pb";
 import { createWorldStore } from "../state/world";
 import { appearance, snapshotEnvelope, TEST_PARAMS, updateEnvelope } from "../state/world/testing/fixtures";
-import { readSkillBar, type SkillBarInput } from "./hud-skills";
+import { classSkillIdAt, readSkillBar, type SkillBarInput } from "./hud-skills";
 import { attackRangeMmOf } from "./skill-display";
 
 // 服务端在 SelfState.skills 下发的技能显示数据（DEC-2026-121、ISS-159）。
@@ -63,6 +63,14 @@ describe("技能区展示数据（世界侧）", () => {
       ["s2", "qmj_a2"],
       ["s3", "qmj_s2"],
     ]);
+  });
+
+  // P2-A09：技能栏允许空格，切功法后不能用的技能被清出、格子位置不变；空格后面的技能不往前挪。
+  it("中间有空格：其余技能留在原来的键上", () => {
+    expect(classSkillIdAt({ equippedSkillIds: ["qmj_a1", "", "qmj_s2"] }, 0)).toBe("qmj_a1");
+    expect(classSkillIdAt({ equippedSkillIds: ["qmj_a1", "", "qmj_s2"] }, 1)).toBeUndefined();
+    expect(classSkillIdAt({ equippedSkillIds: ["qmj_a1", "", "qmj_s2"] }, 2)).toBe("qmj_s2");
+    expect(classSkillIdAt({ equippedSkillIds: ["qmj_a1"] }, 3)).toBeUndefined();
   });
 
   it("基础冷却取服务端 SkillDisplay.cooldown_ms（只用于提示显示），没下发为 0（P1-C19）", () => {

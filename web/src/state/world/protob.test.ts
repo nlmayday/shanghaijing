@@ -10,6 +10,7 @@ import {
   MoveLockSyncSchema,
   PositionCorrectionSchema,
   RespawnResultSchema,
+  ManualSwitchStateSchema,
   SelfSkillsChangedSchema,
   SelfStateSchema,
   WorldEventSchema,
@@ -190,5 +191,27 @@ describe("已发现的地图（后端 f84e2ace，WorldSnapshot 字段 12）", ()
     expect(store.get().discoveredMapIds).toEqual(["town01", "w01"]);
     store.applyEnvelope(snapshotEnvelope(200, [], { discoveredMapIds: ["w02"] }), 10);
     expect(store.get().discoveredMapIds).toEqual(["w02"]);
+  });
+});
+
+// P2-A09：功法切换的冷却、下一次费用与是否免费，快照与 SelfSkillsChanged 都带（缺省视为没有，不是“免费”）。
+describe("功法切换状态（ManualSwitchState）", () => {
+  const sw = (over: Partial<{ readyAtUnixMs: bigint; nextCost: bigint; nextFree: boolean; currencyId: string; unlockNode: number }>) => create(ManualSwitchStateSchema, { readyAtUnixMs: 0n, nextCost: 0n, nextFree: false, currencyId: "spirit_stone", unlockNode: 3, ...over });
+
+  it("快照带的进自身状态；金额与时刻换成数字", () => {
+    const store = withSelf({ manualSwitch: sw({ readyAtUnixMs: 5000n, nextCost: 1200n }) });
+    expect(store.get().self?.manualSwitch).toEqual({ readyAtUnixMs: 5000, nextCost: 1200, nextFree: false, currencyId: "spirit_stone", unlockNode: 3 });
+  });
+
+  it("快照没带时为 null", () => {
+    expect(withSelf({}).get().self?.manualSwitch).toBeNull();
+  });
+
+  it("SelfSkillsChanged 带的整体替换；没带时保留原值", () => {
+    const store = withSelf({ manualSwitch: sw({ nextFree: true }) });
+    store.applyEnvelope(updateEnvelope(101, { events: [ev({ event: { case: "selfSkillsChanged", value: create(SelfSkillsChangedSchema, { manualSwitch: sw({ readyAtUnixMs: 9000n, nextCost: 800n }) }) } })] }), 10);
+    expect(store.get().self?.manualSwitch).toMatchObject({ readyAtUnixMs: 9000, nextCost: 800, nextFree: false });
+    store.applyEnvelope(updateEnvelope(102, { events: [ev({ event: { case: "selfSkillsChanged", value: create(SelfSkillsChangedSchema, {}) } })] }), 20);
+    expect(store.get().self?.manualSwitch?.readyAtUnixMs).toBe(9000);
   });
 });

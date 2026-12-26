@@ -94,6 +94,8 @@ export const zhCNWorldLate = {
   "loc.err.world_npc_out_of_range": "离 NPC 太远，操作没有执行，物品和灵石没有变化。走近 NPC 后再试。",
   "loc.err.world_in_combat": "战斗中不能执行这项操作，物品和灵石没有变化。脱离战斗后再试。",
   "loc.err.world_channeling": "读条中不能执行这项操作，物品和灵石没有变化。读条结束或取消后再试。",
+  "loc.err.world_not_in_safe_zone": "只能在安全区内执行这项操作，物品和灵石没有变化。回到城镇或营地后再试。",
+  "loc.err.realm_manual_switch_cooldown": "功法切换还在冷却，灵石没有扣除。冷却结束后再试。",
   "loc.err.asset_request_unknown": "这次操作没有送达服务器，物品和灵石没有变化。可以再试一次。",
   "loc.err.asset_stale_version": "物品状态已经变化（可能刚被别的操作改动），这次操作没有执行，物品和灵石没有变化。界面已刷新，请确认后重试。",
   "loc.err.asset_not_found": "找不到这件物品，操作没有执行，物品和灵石没有变化。请刷新后重试。",

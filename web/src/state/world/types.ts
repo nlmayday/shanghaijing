@@ -103,6 +103,8 @@ export interface SelfStatus {
   readonly equippedSkillIds: readonly string[];
   readonly basicAttackSkillId: string;
   readonly unlockedSkillIds: readonly string[];
+  /** 功法切换的冷却到期时刻、下一次费用与是否免费（P2-A09，服务端算好）；没下发为 null。 */
+  readonly manualSwitch: ManualSwitchView | null;
   readonly effects: readonly EffectState[];
   readonly casting: CastStarted | null;
   readonly inCombat: boolean;
@@ -141,6 +143,15 @@ export interface ChannelEnd {
   readonly cooldownReadyAtUnixMs: number;
   /** 结束事件所在增量的服务端时刻（毫秒）；没有冷却的打断按它短暂显示提示。站着不动时服务端不发 tick，所以不按 tick 计时。 */
   readonly atUnixMs: number;
+}
+
+/** 功法切换状态（ManualSwitchState 的数字化）：readyAtUnixMs 为 0 或不晚于此刻表示不在冷却。 */
+export interface ManualSwitchView {
+  readonly readyAtUnixMs: number;
+  readonly nextCost: number;
+  readonly nextFree: boolean;
+  readonly currencyId: string;
+  readonly unlockNode: number;
 }
 
 export interface CultivationProgress {
