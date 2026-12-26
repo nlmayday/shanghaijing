@@ -116,12 +116,21 @@ describe("哪些表现按“队友特效”降低不透明度", () => {
     [2n, { kind: EntityKind.PLAYER }],
     [3n, { kind: EntityKind.MONSTER }],
   ]);
-  // 总指挥裁决（2026-12-02）：有敌我数据之前一律不调淡；只有明确是队友（isAlly 为真）的别的玩家才调淡。
-  const noRelation = (): boolean => false;
+  // 总指挥 2026-12-26 裁定（P2-C12 任务原文“非关键友方特效默认降低不透明度”，覆盖 2026-12-02 的“有敌我数据之前一律不调淡”）：
+  // 没有敌我数据（isAlly 回 null）时，别的玩家的施放、命中、效果按队友特效调淡；自己的不淡；明确是敌方（false）的不淡。
+  const noRelation = (): boolean | null => null;
   const allAllies = (): boolean => true;
+  const allHostile = (): boolean => false;
 
-  it("没有敌我数据时，别的玩家的表现一律不调淡（自由 PK 下敌方命中不能被调淡）", () => {
-    for (const kind of ["cast", "impact", "effect"] as const) expect(dimmedAsAlly({ kind, sourceId: 2n }, 1n, players, noRelation), kind).toBe(false);
+  it("没有敌我数据时，别的玩家的施放、命中、效果调淡（自己的不淡）", () => {
+    for (const kind of ["cast", "impact", "effect"] as const) {
+      expect(dimmedAsAlly({ kind, sourceId: 2n }, 1n, players, noRelation), kind).toBe(true);
+      expect(dimmedAsAlly({ kind, sourceId: 1n }, 1n, players, noRelation), kind).toBe(false);
+    }
+  });
+
+  it("明确是敌方的别的玩家不调淡", () => {
+    for (const kind of ["cast", "impact", "effect"] as const) expect(dimmedAsAlly({ kind, sourceId: 2n }, 1n, players, allHostile), kind).toBe(false);
   });
 
   it("明确是队友的别的玩家：施放、命中、效果按队友特效处理", () => {
@@ -137,5 +146,7 @@ describe("哪些表现按“队友特效”降低不透明度", () => {
   it("区域与预警类表现（zone、telegraph）任何来源都不降低", () => {
     expect(dimmedAsAlly({ kind: "zone", sourceId: 2n }, 1n, players, allAllies)).toBe(false);
     expect(dimmedAsAlly({ kind: "telegraph", sourceId: 2n }, 1n, players, allAllies)).toBe(false);
+    expect(dimmedAsAlly({ kind: "telegraph", sourceId: 2n }, 1n, players, noRelation)).toBe(false);
+    expect(dimmedAsAlly({ kind: "impact", sourceId: 3n }, 1n, players, noRelation), "怪物不算友方").toBe(false);
   });
 });
