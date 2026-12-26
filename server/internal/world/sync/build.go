@@ -24,7 +24,11 @@ type entState struct {
 	moveSz  int // encoded size as a repeated field, tag included
 	app     *pb.EntityAppearance
 	appSz   int
-	at      num.Millis // tick time (casting remainders)
+	// byStance are app with each stance set (P2-C12: stance is per viewer;
+	// viewers of one stance share one message), built on first use.
+	byStance   [stanceCount]*pb.EntityAppearance
+	byStanceSz [stanceCount]int
+	at         num.Millis // tick time (casting remainders)
 }
 
 // fieldSize is the encoded size of an embedded message of n bytes in a
@@ -100,6 +104,25 @@ func (st *entState) appearance(s *Syncer) *pb.EntityAppearance {
 	return st.app
 }
 
+// appearanceFor is the appearance viewer is sent, with the stance the
+// configured relation gives it (P2-C12), and its encoded size.
+func (st *entState) appearanceFor(s *Syncer, viewer *entity.Entity) (*pb.EntityAppearance, int) {
+	base := st.appearance(s)
+	if s.cfg.Stance == nil {
+		return base, st.appSz
+	}
+	k := s.cfg.Stance(viewer, st.e)
+	if k < 0 || int(k) >= len(st.byStance) {
+		return base, st.appSz
+	}
+	if st.byStance[k] == nil {
+		a := proto.CloneOf(base)
+		a.Stance = k
+		st.byStance[k], st.byStanceSz[k] = a, fieldSize(proto.Size(a))
+	}
+	return st.byStance[k], st.byStanceSz[k]
+}
+
 // Snapshot is the full world state of player e at tick t (WorldSnapshot):
 // own stats, position, resources and cooldown expiries, and the entities
 // it currently sees, all at the tick's positions. P1-A16 hands the same
@@ -124,12 +147,16 @@ func (s *Syncer) Snapshot(t Tick, e *entity.Entity, reason pb.SnapshotReason) *p
 	if s.cfg.RegionBossWindows != nil {
 		snap.RegionBossWindows = s.cfg.RegionBossWindows()
 	}
+	if s.cfg.GroundAreas != nil {
+		snap.GroundAreas = s.cfg.GroundAreas(e)
+	}
 	if t.Views == nil {
 		return snap
 	}
 	for _, id := range t.Views.Visible(aoi.ID(e.ID)) {
 		if st := s.find(id); st != nil {
-			snap.Visible = append(snap.Visible, st.appearance(s))
+			a, _ := st.appearanceFor(s, e)
+			snap.Visible = append(snap.Visible, a)
 		}
 	}
 	return snap
@@ -226,3 +253,7 @@ var lifeStates = map[entity.LifeState]pb.LifeState{
 	entity.LifeDeathReviewHold:   pb.LifeState_LIFE_STATE_DEATH_REVIEW_HOLD,
 	entity.LifeDeathVoided:       pb.LifeState_LIFE_STATE_DEATH_VOIDED,
 }
+
+// stanceCount is the number of GroundAreaStance values (UNSPECIFIED to
+// NEUTRAL).
+const stanceCount = int(pb.GroundAreaStance_GROUND_AREA_STANCE_NEUTRAL) + 1

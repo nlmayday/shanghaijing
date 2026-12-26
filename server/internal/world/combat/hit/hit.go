@@ -23,8 +23,13 @@ const mdegPerDeg = 1000
 // hostility step stays, A 线共同约定), monsters do not attack monsters.
 // Service NPCs and boss phantoms are nobody's enemy and attack nobody
 // (P2-A17, P2-A11).
-func Hostile(a, b *entity.Entity) bool {
-	if a == b || a.ID == b.ID || !b.Alive || inert(a) || inert(b) {
+func Hostile(a, b *entity.Entity) bool { return b.Alive && Enemies(a, b) }
+
+// Enemies is the relation behind Hostile without the life check: a and b
+// are other entities on opposing sides (P2-C12: the stance a viewer sees
+// does not flip while either is dead).
+func Enemies(a, b *entity.Entity) bool {
+	if a == b || a.ID == b.ID || inert(a) || inert(b) {
 		return false
 	}
 	switch {

@@ -51,6 +51,12 @@ type Config struct {
 	// RegionBossWindows lists the map's region boss windows for a snapshot
 	// (P2-A11, 09 §6 item 5); nil: none.
 	RegionBossWindows func() []*pb.RegionBossWindow
+	// Stance is how a viewer sees another entity (EntityAppearance.stance,
+	// P2-C12: hit.Stance); nil: not sent.
+	Stance func(viewer, other *entity.Entity) pb.GroundAreaStance
+	// GroundAreas lists the ground areas a player sees for its snapshot and
+	// records them as shown (P2-C12); nil: none.
+	GroundAreas func(*entity.Entity) []*pb.GroundArea
 }
 
 // inSafeZone reports whether e stands in a safe zone.
@@ -137,6 +143,9 @@ type Syncer struct {
 	keys    []uint64 // cut: distance-ordered candidate keys
 	kept    []bool   // cut: candidates sent this tick
 	dropped uint64
+	// restance are the entities whose relations changed since the last
+	// flush (RelationChanged).
+	restance []entity.ID
 }
 
 // New returns a syncer.
@@ -194,6 +203,16 @@ func (s *Syncer) Flush(t Tick) {
 		s.flushPlayer(t, e, t.Changes[lo:hi])
 	}
 	s.sweep(t.Seq)
+	s.restance = s.restance[:0]
+}
+
+// RelationChanged records that the relations of ids changed (a party join
+// or leave; later attack modes, red name, guild — P2-C12): on the next
+// flush every observer seeing one of them gets its appearance again with
+// the new stance, and each of them that observes gets every entity it sees
+// again. Call it on the loop.
+func (s *Syncer) RelationChanged(ids ...entity.ID) {
+	s.restance = append(s.restance, ids...)
 }
 
 func (s *Syncer) flushPlayer(t Tick, e *entity.Entity, chg []aoi.Event) {

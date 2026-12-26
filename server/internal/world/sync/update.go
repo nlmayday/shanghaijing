@@ -37,7 +37,8 @@ func (s *Syncer) update(t Tick, e *entity.Entity, o *observer, chg []aoi.Event) 
 		vis = t.Views.Visible(aoi.ID(e.ID))
 	}
 	u := &pb.WorldTickUpdate{}
-	fixed := s.viewChanges(u, chg, t.Gone)
+	fixed := s.viewChanges(u, e, chg, t.Gone)
+	fixed += s.restanced(u, e, vis, chg)
 	for i, ev := range t.Events {
 		if audience(ev, e.ID, vis, chg) {
 			u.Events = append(u.Events, ev.Msg)
@@ -63,7 +64,7 @@ func (s *Syncer) update(t Tick, e *entity.Entity, o *observer, chg []aoi.Event) 
 }
 
 // viewChanges fills entered and left and returns their encoded size.
-func (s *Syncer) viewChanges(u *pb.WorldTickUpdate, chg []aoi.Event, gone []Gone) int {
+func (s *Syncer) viewChanges(u *pb.WorldTickUpdate, e *entity.Entity, chg []aoi.Event, gone []Gone) int {
 	size := 0
 	for _, c := range chg {
 		if !c.Enter {
@@ -73,8 +74,31 @@ func (s *Syncer) viewChanges(u *pb.WorldTickUpdate, chg []aoi.Event, gone []Gone
 			continue
 		}
 		if st := s.find(c.Target); st != nil {
-			u.Entered = append(u.Entered, st.appearance(s))
-			size += st.appSz
+			a, sz := st.appearanceFor(s, e)
+			u.Entered = append(u.Entered, a)
+			size += sz
+		}
+	}
+	return size
+}
+
+// restanced re-enters, for observer e, the visible entities whose relation
+// to e changed this tick (RelationChanged named them or e itself) with
+// their new stance, except those entering anyway; returns their size.
+func (s *Syncer) restanced(u *pb.WorldTickUpdate, e *entity.Entity, vis []aoi.ID, chg []aoi.Event) int {
+	if len(s.restance) == 0 {
+		return 0
+	}
+	all := slices.Contains(s.restance, e.ID)
+	size := 0
+	for _, id := range vis {
+		if (!all && !slices.Contains(s.restance, entity.ID(id))) || entering(chg, id) {
+			continue
+		}
+		if st := s.find(id); st != nil {
+			a, sz := st.appearanceFor(s, e)
+			u.Entered = append(u.Entered, a)
+			size += sz
 		}
 	}
 	return size
