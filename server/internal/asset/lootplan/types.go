@@ -2,6 +2,7 @@ package lootplan
 
 import (
 	"github.com/nlmayday/shanghaijing/server/internal/asset/instance"
+	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/loot"
 )
 
@@ -181,6 +182,27 @@ type SettleResult struct {
 	CommittedAtUnixMs int64
 	Drops             []DropStatus
 	Cultivation       []CultivationCredit
+	// Wallet are the recipients' committed spirit stone ledger rows
+	// (P2-C12b), in ledger order; a replay reads them back.
+	Wallet []WalletCredit
+}
+
+// WalletCredit is one recipient's committed wallet ledger row as the
+// client is told it (AssetViewSync.wallet_entries).
+type WalletCredit struct {
+	CharacterID int64
+	Entry       *pb.WalletEntryView
+}
+
+// WalletOf are character's ledger rows in the result.
+func (r SettleResult) WalletOf(character int64) []*pb.WalletEntryView {
+	var out []*pb.WalletEntryView
+	for _, w := range r.Wallet {
+		if w.CharacterID == character {
+			out = append(out, w.Entry)
+		}
+	}
+	return out
 }
 
 // CultivationCredit is one recipient's committed cultivation entry

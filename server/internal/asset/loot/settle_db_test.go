@@ -61,6 +61,43 @@ func TestSettleCommitsTheWholePlan(t *testing.T) {
 	}
 }
 
+// P2-C12b: the settlement result carries each recipient's spirit stone
+// ledger row as a wallet entry (reason KILL, the monster template as
+// counterparty); a replay reads the same rows back from the ledger.
+func TestSettleResultCarriesWalletEntries(t *testing.T) {
+	t.Parallel()
+	v := newEnv(t)
+	p := plan(1010, charA)
+	res := v.settle(t, p)
+	id := v.int(t, `SELECT entry_id FROM wallet_entries WHERE business_type = 'KILL_SETTLEMENT' AND business_id = '1010'`)
+	check := func(what string, r lootplan.SettleResult) {
+		t.Helper()
+		if len(r.Wallet) != 1 {
+			t.Fatalf("%s wallet %+v, want one credit", what, r.Wallet)
+		}
+		w := r.Wallet[0]
+		e := w.Entry
+		if w.CharacterID != charA || e.GetEntryId() != id || e.GetAmount() != 5 || e.GetBalanceAfter() != 5 ||
+			e.GetReason() != pb.WalletEntryReason_WALLET_ENTRY_REASON_KILL || e.GetCounterpartyRef() != "mon_fox" ||
+			e.GetDirection() != pb.WalletDirection_WALLET_DIRECTION_GAIN || e.GetSourceClass() != pb.SourceClass_SOURCE_CLASS_NATURAL ||
+			e.GetCurrencyId() != stone || e.GetCreatedAtUnixMs() != t0.UnixMilli() {
+			t.Fatalf("%s wallet credit %d %v (ledger row %d)", what, w.CharacterID, e, id)
+		}
+	}
+	check("settled", res)
+	again := v.settle(t, p)
+	if !again.Replayed {
+		t.Fatal("second settle not replayed")
+	}
+	check("replayed", again)
+	if got := res.WalletOf(charA); len(got) != 1 || got[0].GetEntryId() != id {
+		t.Errorf("WalletOf(%d) = %v", charA, got)
+	}
+	if got := res.WalletOf(charA + 1); len(got) != 0 {
+		t.Errorf("WalletOf another character = %v", got)
+	}
+}
+
 // CORE-003 traceability: source type, map and event, original owner, rule
 // version and random branch of each instance can be queried; the vendor
 // liability accrued at generation is stored with the instance (ISS-292);

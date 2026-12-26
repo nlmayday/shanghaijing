@@ -69,6 +69,50 @@ func (s *Store) Entries(ctx context.Context, walletID int64) ([]wallet.Entry, er
 	return out, rows.Err()
 }
 
+// Rows is the read part of a pool or transaction (pgxpool.Pool, pgx.Tx).
+type Rows interface {
+	Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error)
+}
+
+// OwnedEntry is a ledger row with the character owning its wallet (0 for
+// an account wallet).
+type OwnedEntry struct {
+	wallet.Entry
+	Character int64
+}
+
+// BusinessEntries reads back the rows one business wrote (a settled
+// death's, on replay; P2-C12b), in entry ID order, with each wallet's
+// owning character.
+func BusinessEntries(ctx context.Context, q Rows, businessType, businessID string) ([]OwnedEntry, error) {
+	rows, err := q.Query(ctx, `SELECT e.entry_id, e.wallet_id, e.currency_id, e.direction, e.amount, e.balance_before,
+		e.balance_after, e.business_type, e.business_id, e.leg, COALESCE(e.counterparty, ''), e.source_class, e.request_id,
+		e.root_event_id, COALESCE(e.reverses_entry_id, 0), e.config_hash, COALESCE(e.ticket_id, ''), COALESCE(e.audit_ref, ''),
+		COALESCE(e.sink_subclass, ''), COALESCE(e.origin_source_class, ''), e.created_at, COALESCE(w.owner_character_id, 0)
+		FROM wallet_entries e JOIN wallets w ON w.wallet_id = e.wallet_id
+		WHERE e.business_type = $1 AND e.business_id = $2 ORDER BY e.entry_id`, businessType, businessID)
+	if err != nil {
+		return nil, fmt.Errorf("walletdb: entries of %s/%s: %w", businessType, businessID, err)
+	}
+	defer rows.Close()
+	var out []OwnedEntry
+	for rows.Next() {
+		var o OwnedEntry
+		e := &o.Entry
+		if err := rows.Scan(&e.ID, &e.WalletID, &e.Currency, &e.Direction, &e.Amount, &e.BalanceBefore, &e.BalanceAfter,
+			&e.BusinessType, &e.BusinessID, &e.Leg, &e.Counterparty, &e.Source, &e.RequestID, &e.RootEventID,
+			&e.ReversesEntryID, &e.ConfigHash, &e.TicketID, &e.AuditRef, &e.SinkSubclass, &e.Origin, &e.CreatedAt,
+			&o.Character); err != nil {
+			return nil, fmt.Errorf("walletdb: entries of %s/%s: %w", businessType, businessID, err)
+		}
+		out = append(out, o)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("walletdb: entries of %s/%s: %w", businessType, businessID, err)
+	}
+	return out, nil
+}
+
 // WalletAccount implements wallet.Store.
 func (s *Store) WalletAccount(ctx context.Context, walletID int64) (int64, error) {
 	var acct int64

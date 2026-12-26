@@ -16,6 +16,7 @@ import (
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/itemdb"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/lootdb"
+	"github.com/nlmayday/shanghaijing/server/internal/persist/walletdb"
 	"github.com/nlmayday/shanghaijing/server/internal/telemetry"
 )
 
@@ -89,8 +90,12 @@ func (s *Service) replay(ctx context.Context, p lootplan.Plan) (lootplan.SettleR
 	if err != nil {
 		return lootplan.SettleResult{}, false, err
 	}
+	stone, err := walletdb.BusinessEntries(ctx, s.d.Pool, BusinessKill, p.DeathEvent.String())
+	if err != nil {
+		return lootplan.SettleResult{}, false, err
+	}
 	res := lootplan.SettleResult{DeathEvent: p.DeathEvent, Replayed: true, PlanMismatch: st.PlanHash != p.PlanHash,
-		CommittedAtUnixMs: st.CommittedAt.UnixMilli(), Drops: st.Drops, Cultivation: cult}
+		CommittedAtUnixMs: st.CommittedAt.UnixMilli(), Drops: st.Drops, Cultivation: cult, Wallet: storedCredits(stone)}
 	if res.PlanMismatch {
 		s.d.Log.Warn("loot: resent plan differs from the settled one", slog.String("death_event_id", p.DeathEvent.String()),
 			slog.String("stored_hash", st.PlanHash), slog.String("resent_hash", p.PlanHash))
@@ -164,6 +169,7 @@ func (s *Service) write(ctx context.Context, q pgx.Tx, p lootplan.Plan, recips m
 	if out.wallet, err = s.postStone(ctx, q, p, recips); err != nil {
 		return out, err
 	}
+	out.result.Wallet = walletCredits(out.wallet)
 	if out.cultivated, err = s.postCultivation(ctx, q, p, now); err != nil {
 		return out, err
 	}
@@ -179,6 +185,25 @@ func (s *Service) write(ctx context.Context, q pgx.Tx, p lootplan.Plan, recips m
 		}
 	}
 	return out, nil
+}
+
+// walletCredits are the result's view of the posted spirit stone rows
+// (character wallets: the owner is the character).
+func walletCredits(ps []wallet.Posted) []lootplan.WalletCredit {
+	out := make([]lootplan.WalletCredit, 0, len(ps))
+	for _, p := range ps {
+		out = append(out, lootplan.WalletCredit{CharacterID: p.OwnerID, Entry: wallet.EntryView(p.Entry)})
+	}
+	return out
+}
+
+// storedCredits are the same view of the rows a replay reads back.
+func storedCredits(es []walletdb.OwnedEntry) []lootplan.WalletCredit {
+	out := make([]lootplan.WalletCredit, 0, len(es))
+	for _, e := range es {
+		out = append(out, lootplan.WalletCredit{CharacterID: e.Character, Entry: wallet.EntryView(e.Entry)})
+	}
+	return out
 }
 
 // rewardless reports whether the plan grants nothing to anybody.

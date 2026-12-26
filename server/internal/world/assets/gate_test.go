@@ -1,6 +1,7 @@
 package assets
 
 import (
+	"errors"
 	"slices"
 	"sync"
 	"testing"
@@ -431,6 +432,43 @@ func TestRefreshReloadsTheViewAndCommandsNeedNoCache(t *testing.T) {
 	f.g.Handle(3, buy("b-1", 1_000_000))
 	if len(f.k.subs) != 1 {
 		t.Error("command refused on the loop's view instead of the database")
+	}
+}
+
+// P2-C12b: a refresh with ledger rows (a kill credit, a delivered quest
+// reward) pushes the reloaded view and then an incremental sync carrying
+// the rows; a failed reload still pushes the rows (they are committed).
+func TestRefreshPushesWalletEntries(t *testing.T) {
+	f := newFx(t)
+	f.g.Handle(1, viewReq(connA))
+	f.k.views[0].done(port.AssetReply{View: &pb.AssetViewSync{Full: true}})
+	f.g.Drain(1)
+	f.d.take(connA)
+	rows := []*pb.WalletEntryView{{EntryId: 5, Amount: 3}, {EntryId: 6, Amount: 4}}
+	f.g.Refresh(charA, []pb.AssetViewKind{pb.AssetViewKind_ASSET_VIEW_KIND_WALLETS}, rows...)
+	f.k.views[1].done(port.AssetReply{View: &pb.AssetViewSync{Full: true,
+		KindsIncluded: []pb.AssetViewKind{pb.AssetViewKind_ASSET_VIEW_KIND_WALLETS}}})
+	f.g.Drain(2)
+	got := f.d.take(connA)
+	if len(got) != 2 || !got[0].GetAssetViewSync().GetFull() || len(got[0].GetAssetViewSync().GetWalletEntries()) != 0 {
+		t.Fatalf("refresh push %v, want the full view then the rows", got)
+	}
+	es := got[1].GetAssetViewSync()
+	if es.GetFull() || len(es.GetWalletEntries()) != 2 || es.GetWalletEntries()[0].GetEntryId() != 5 ||
+		es.GetWalletEntries()[1].GetEntryId() != 6 {
+		t.Fatalf("rows push %v", es)
+	}
+	f.g.Refresh(charA, []pb.AssetViewKind{pb.AssetViewKind_ASSET_VIEW_KIND_WALLETS}, rows[0])
+	f.k.views[2].done(port.AssetReply{Err: errors.New("db down")})
+	f.g.Drain(3)
+	if got := f.d.take(connA); len(got) != 1 || len(got[0].GetAssetViewSync().GetWalletEntries()) != 1 {
+		t.Fatalf("failed reload pushed %v, want the row alone", got)
+	}
+	f.g.Refresh(charA, nil)
+	f.k.views[3].done(port.AssetReply{View: &pb.AssetViewSync{Full: true}})
+	f.g.Drain(4)
+	if got := f.d.take(connA); len(got) != 1 {
+		t.Fatalf("refresh without rows pushed %v", got)
 	}
 }
 

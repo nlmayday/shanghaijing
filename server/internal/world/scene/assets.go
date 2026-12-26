@@ -25,12 +25,13 @@ func (s *Scene) assetReplies(t zone.Tick) {
 }
 
 // RefreshAssets reloads player c's asset view and pushes it (a passive
-// credit's refresh notice, 05_technology/02 §1.1). Call it on the loop.
-func (s *Scene) RefreshAssets(c port.CharacterID, kinds []pb.AssetViewKind) {
+// credit's refresh notice, 05_technology/02 §1.1), followed by the ledger
+// rows the credit committed (P2-C12b). Call it on the loop.
+func (s *Scene) RefreshAssets(c port.CharacterID, kinds []pb.AssetViewKind, entries ...*pb.WalletEntryView) {
 	if s.cfg.Assets == nil {
 		return
 	}
 	if _, ok := s.ents.ByCharacter(c); ok {
-		s.cfg.Assets.Refresh(c, kinds)
+		s.cfg.Assets.Refresh(c, kinds, entries...)
 	}
 }

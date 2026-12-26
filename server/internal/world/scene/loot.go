@@ -148,7 +148,7 @@ func (s *Scene) KillSettled(t zone.Tick, death lootplan.DeathEventID, res lootpl
 	}
 	for _, g := range st.Plan.Grants {
 		if g.SpiritStone > 0 && s.cfg.Assets != nil {
-			s.cfg.Assets.Refresh(port.CharacterID(g.CharacterID), walletViews)
+			s.cfg.Assets.Refresh(port.CharacterID(g.CharacterID), walletViews, st.Result.WalletOf(g.CharacterID)...)
 		}
 		if g.Cultivation > 0 {
 			// What the entry committed, not the plan's grant: a boundary may

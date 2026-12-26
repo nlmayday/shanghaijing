@@ -14,6 +14,7 @@ package assets
 
 import (
 	"errors"
+	"slices"
 	"sync"
 
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
@@ -84,6 +85,7 @@ type reply struct {
 	gen       uint64
 	requestID string // the envelope request_id the answer echoes
 	body      port.AssetReply
+	entries   []*pb.WalletEntryView // a refresh's ledger rows, pushed after the view
 }
 
 // New checks the parts.
@@ -140,14 +142,27 @@ func (g *Gate) Reserved(c port.CharacterID) map[string]int64 {
 // Refresh reloads the character's view after its assets changed without a
 // command of its own (a kill credit, a GM grant, an expiry) and pushes it.
 // A lost notice changes no facts: commands are always checked by the kernel
-// against the database.
-func (g *Gate) Refresh(c port.CharacterID, kinds []pb.AssetViewKind) {
+// against the database. entries are the ledger rows the change committed
+// (P2-C12b): they follow the reloaded view in an incremental sync
+// (AssetViewSync.wallet_entries), also when the reload fails.
+func (g *Gate) Refresh(c port.CharacterID, kinds []pb.AssetViewKind, entries ...*pb.WalletEntryView) {
 	st := g.chars[c]
 	if st == nil {
 		return
 	}
 	req := port.AssetRequest{Character: c, View: &pb.AssetViewRequest{Kinds: kinds}}
-	_ = g.cfg.Kernel.LoadAssetView(req, g.doneFunc(replyView, c, st.gen, ""))
+	done := g.doneFunc(replyView, c, st.gen, "")
+	if len(entries) > 0 {
+		rows := slices.Clone(entries)
+		done = func(r port.AssetReply) {
+			g.mu.Lock()
+			g.inbox = append(g.inbox, reply{kind: replyView, char: c, gen: st.gen, body: r, entries: rows})
+			g.mu.Unlock()
+		}
+	}
+	if err := g.cfg.Kernel.LoadAssetView(req, done); err != nil && len(entries) > 0 {
+		done(port.AssetReply{Err: err})
+	}
 }
 
 // Handle processes an asset payload (AssetCommand, PickupRequest,

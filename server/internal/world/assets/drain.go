@@ -80,6 +80,7 @@ func (g *Gate) applyQuery(tick uint64, st *charState, r *reply) {
 }
 
 func (g *Gate) applyView(tick uint64, st *charState, r *reply) {
+	defer g.sendEntries(tick, st, r.entries)
 	v := r.body.View
 	if v == nil {
 		if r.requestID != "" { // a failed refresh push is dropped: the next one carries it
@@ -90,6 +91,14 @@ func (g *Gate) applyView(tick uint64, st *charState, r *reply) {
 	st.learn(v)
 	g.overlay(st, v)
 	g.send(st, envelope(tick, r.requestID, &pb.Envelope_AssetViewSync{AssetViewSync: v}))
+}
+
+// sendEntries pushes a refresh's ledger rows in an incremental sync
+// (P2-C12b); none sends nothing.
+func (g *Gate) sendEntries(tick uint64, st *charState, entries []*pb.WalletEntryView) {
+	if len(entries) > 0 {
+		g.send(st, envelope(tick, "", &pb.Envelope_AssetViewSync{AssetViewSync: &pb.AssetViewSync{WalletEntries: entries}}))
+	}
 }
 
 // overlay adds the loop's in-flight state to a view read from the database:

@@ -117,7 +117,7 @@ func (s *Scene) RewardDelivered(c port.CharacterID, res *pb.AssetCommandResult) 
 		return
 	}
 	s.rewardCultivationCommitted(c, res)
-	s.RefreshAssets(c, deliveredViews)
+	s.RefreshAssets(c, deliveredViews, res.GetViews().GetWalletEntries()...)
 	s.questReload(c)
 }
 
