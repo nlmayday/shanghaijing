@@ -57,6 +57,12 @@ export interface BudgetConfig {
    * 按浏览器能力选一套）。同一加载单元里只计组内最大的那个，按最坏情况；它们共用的分包照常计入。
    */
   readonly exclusiveDynamic?: readonly ExclusiveGroup[];
+  /**
+   * 第三方库自己懒加载、但被我们的用法关掉、运行时不会下载的分包（总指挥 2026-12-26 世界分包减重）：
+   * 如 PixiJS 以 manageImports: false 初始化时不导入的浏览器、Web Worker 环境扩展包。不算进引用它的加载单元，
+   * 它静态导入的分包也不因它计入。每一组都要有测试钉住“确实关掉了”（见 note）。
+   */
+  readonly notLoadedDynamic?: readonly ExclusiveGroup[];
   /** 首屏 + 登录前必下分包的合计检查（DEC-2026-118③）。 */
   readonly preLogin?: PreLoginBudget;
   /** 首屏图片总量（总指挥 2026-12-02）。 */
@@ -203,6 +209,9 @@ export function checkBudget(manifest: BuildManifest, config: BudgetConfig): Budg
   const owned = config.ownedDynamic ?? [];
   const isOwned = (c: ManifestChunk | undefined): boolean =>
     c !== undefined && c.isDynamicEntry && owned.some((p) => (c.facade ?? "").includes(p));
+  const off = (config.notLoadedDynamic ?? []).flatMap((g) => g.match);
+  // 计入引用方的第三方懒加载分包：去掉被关掉、不会下载的那些。
+  const isFollowed = (c: ManifestChunk | undefined): boolean => isOwned(c) && !off.some((m) => (c?.facade ?? "").includes(m));
   const errors: string[] = [];
   const units: BudgetUnit[] = [];
 
@@ -234,8 +243,8 @@ export function checkBudget(manifest: BuildManifest, config: BudgetConfig): Budg
       errors.push(`懒加载分包 ${facade}（${chunk.fileName}）没有登记预算类别`);
       continue;
     }
-    const loaded = loadedBefore(chunk.fileName, manifest.chunks, byName, isOwned);
-    const closure = [...staticClosure(chunk.fileName, byName, isOwned)];
+    const loaded = loadedBefore(chunk.fileName, manifest.chunks, byName, isFollowed);
+    const closure = [...staticClosure(chunk.fileName, byName, isFollowed)];
     const own = dropExclusive(new Set(closure.filter((n) => n === chunk.fileName || (!firstScreen.has(n) && !loaded.has(n)))), byName, config.exclusiveDynamic ?? []);
     const standalone = closure.filter((n) => n === chunk.fileName || !firstScreen.has(n));
     units.push({ ...makeUnit(facade, cat, own, byName), standaloneGzipBytes: sumGzip(standalone, byName) });

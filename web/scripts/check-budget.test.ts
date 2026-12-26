@@ -140,6 +140,32 @@ describe("包体积预算", () => {
     expect(world(exclusive)?.chunks).not.toContain(gpu.fileName);
   });
 
+  it("第三方库的懒加载分包被我们关掉（notLoadedDynamic，如 PixiJS 的环境扩展在 manageImports: false 时不下载）：不算进引用方；它静态导入的分包也不再因它计入", () => {
+    const manifest = loadFixture();
+    const env = "../node_modules/.pnpm/pixi.js@8.23.0/node_modules/pixi.js/lib/environment-";
+    const shared = { fileName: "assets/envShared-s.js", isEntry: false, isDynamicEntry: false, facade: null, imports: [], dynamicImports: [], modules: [`${env}webworker/x.mjs`], gzipBytes: 3000 };
+    const mk = (name: string, path: string, gzipBytes: number) => ({
+      fileName: `assets/${name}.js`, isEntry: false, isDynamicEntry: true, facade: `${env}${path}`,
+      imports: ["assets/pixi-e.js", shared.fileName], dynamicImports: [], modules: [`${env}${path}`], gzipBytes,
+    });
+    const browser = mk("browserAll-b", "browser/browserAll.mjs", 6000);
+    const worker = mk("webworkerAll-w", "webworker/webworkerAll.mjs", 2000);
+    const chunks = manifest.chunks.map((c) => (c.fileName === "assets/pixi-e.js" ? { ...c, dynamicImports: [browser.fileName, worker.fileName] } : c));
+    const built: BuildManifest = { ...manifest, chunks: [...chunks, shared, browser, worker] };
+    const owned: BudgetConfig = { ...exact, ownedDynamic: ["/pixi.js@"] };
+    const world = (cfg: BudgetConfig) => checkBudget(built, cfg).units.find((u) => u.category === "world");
+    expect(world(owned)?.gzipBytes).toBe(230000 + 6000 + 2000 + 3000);
+    const off: BudgetConfig = { ...owned, notLoadedDynamic: [{ id: "pixi-environment", match: ["/environment-browser/browserAll", "/environment-webworker/webworkerAll"] }] };
+    expect(world(off)?.gzipBytes).toBe(230000);
+    expect(world(off)?.chunks).not.toContain(browser.fileName);
+    expect(checkBudget(built, off).errors).toEqual([]);
+    // 打包器把要用的模块放进了这个分包、被计入的分包静态导入它时，它照样会下载，照样计入。
+    const statically: BuildManifest = { ...built, chunks: built.chunks.map((c) => (c.fileName === "assets/pixi-e.js" ? { ...c, imports: [...c.imports, worker.fileName] } : c)) };
+    const w = checkBudget(statically, off).units.find((u) => u.category === "world");
+    expect(w?.chunks).toContain(worker.fileName);
+    expect(w?.gzipBytes).toBe(230000 + 2000 + 3000);
+  });
+
   it("只从世界模块里懒加载的面板：世界模块已经下载，它的静态导入链不再算进面板（P2-C10/C11 世界接线）", () => {
     const manifest = loadFixture();
     const panel = {

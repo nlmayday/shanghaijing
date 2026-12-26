@@ -21,6 +21,7 @@ import { drawMapEdge } from "./map-edge";
 import { drawBlockers, drawSites, drawZones, type BlockerArt } from "./whitebox";
 import { createResolutionGovernor, initialResolution, type RenderClarity, type ResolutionConfig } from "../render-resolution";
 import renderConfig from "../render-config.json";
+import { PIXI_INIT_OPTIONS, prepareCanvas } from "./pixi-setup";
 
 const RESOLUTION: ResolutionConfig = renderConfig.resolution;
 
@@ -109,6 +110,7 @@ export type MaterialAt = (xM: number, yM: number) => string;
 export async function createWorldScene(host: HTMLElement, map: WhiteboxMap, palette: Palette, materialAt?: MaterialAt): Promise<WorldScene> {
   const app = new Application();
   await app.init({
+    ...PIXI_INIT_OPTIONS,
     resizeTo: host,
     background: palette.bg,
     // 不开多重采样：2D 精灵用不上，高分辨率下最费 GPU 填充率（总指挥 2026-12-15 性能清单②）。
@@ -116,6 +118,7 @@ export async function createWorldScene(host: HTMLElement, map: WhiteboxMap, pale
     autoDensity: true,
     resolution: initialResolution("auto", window.devicePixelRatio, RESOLUTION),
   });
+  prepareCanvas(app.canvas);
   host.appendChild(app.canvas);
   // 世界循环由这里的 requestAnimationFrame 驱动，帧率上限按屏幕刷新对齐（frame-pacer.ts）。
   app.ticker.stop();

@@ -83,6 +83,13 @@
       "note": "总指挥 2026-12-25 口径：PixiJS 按浏览器能力只下载一套渲染器（实测进世界只下了 WebGLRenderer，WebGPU、Canvas 未下载），世界模块按入口链加最大的那套计；它们共用的分包照常计入"
     }
   ],
+  "notLoadedDynamic": [
+    {
+      "id": "pixi-environment",
+      "match": ["/environment-browser/browserAll", "/environment-webworker/webworkerAll"],
+      "note": "总指挥 2026-12-26 世界分包减重：世界场景以 manageImports: false 初始化 PixiJS（src/world/scene/pixi-setup.ts），不导入浏览器与 Web Worker 环境扩展包（无障碍层、指针事件系统、DOM 容器，世界不用）；滤镜扩展显式导入。pixi-setup.test.ts 钉住这套选项"
+    }
+  ],
   "ownedDynamic": [
     "/pixi.js/",
     "/pixi.js@",
