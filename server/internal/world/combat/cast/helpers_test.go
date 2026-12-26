@@ -61,6 +61,7 @@ type world struct {
 	ents   map[entity.ID]*entity.Entity
 	rng    bool
 	stacks int
+	walls  []geom.Seg // map blockers for sight lines
 }
 
 func (w *world) Entity(id entity.ID) (*entity.Entity, bool) {
@@ -73,6 +74,9 @@ func (w *world) All() []*entity.Entity {
 	return []*entity.Entity{w.ents[casterID], w.ents[dummyID]}
 }
 func (w *world) InSafeZone(geom.Pt) bool { return false }
+func (w *world) SightBlocked(a, b geom.Pt) bool {
+	return geom.SightBlocked(a, b, w.walls)
+}
 
 const (
 	casterID = entity.ID(1)

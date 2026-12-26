@@ -66,6 +66,16 @@ func (s *Scene) InSafeZone(p geom.Pt) bool {
 	return ok && z.InSafeZone(p)
 }
 
+// sightLines is the map's line-of-sight query (mapdata.Map implements it).
+type sightLines interface{ SightBlocked(a, b geom.Pt) bool }
+
+// SightBlocked implements cast.World: the map's blocker edges cut a→b;
+// a terrain without blockers hides nothing. Units never block.
+func (s *Scene) SightBlocked(a, b geom.Pt) bool {
+	z, ok := s.terrain.(sightLines)
+	return ok && z.SightBlocked(a, b)
+}
+
 // SetLoadout gives player e its loadout (join, tests) and builds its skill
 // view without telling the client (the snapshot carries it).
 func (s *Scene) SetLoadout(e *entity.Entity, lo entity.Loadout) {

@@ -124,25 +124,5 @@ func appendOnce(buf []geom.Seg, s geom.Seg) []geom.Seg {
 // grazing a vertex, running along an edge or ending on it all block;
 // README §4.5).
 func (m *Map) SegmentBlocked(a, b Point) bool {
-	if !m.Standable(a) || !m.Standable(b) {
-		return true
-	}
-	lo, hi := pt(min(a.X, b.X), min(a.Y, b.Y)), pt(max(a.X, b.X), max(a.Y, b.Y))
-	ix := &m.index
-	c0, r0, c1, r1 := ix.span(lo, hi)
-	for r := r0; r <= r1; r++ {
-		for c := c0; c <= c1; c++ {
-			bk := r*ix.cols + c
-			for _, ei := range ix.edgeItems[ix.edgeStart[bk]:ix.edgeStart[bk+1]] {
-				e := &m.edges[ei]
-				if e.max.X < lo.X || e.min.X > hi.X || e.max.Y < lo.Y || e.min.Y > hi.Y {
-					continue
-				}
-				if geom.SegmentsTouch(a, b, e.a, e.b) {
-					return true
-				}
-			}
-		}
-	}
-	return false
+	return !m.Standable(a) || !m.Standable(b) || m.edgeTouched(a, b)
 }

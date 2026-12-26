@@ -34,6 +34,9 @@ type World interface {
 	// InSafeZone reports a point inside a safe zone, boundary included
 	// (09 §3.1).
 	InSafeZone(p geom.Pt) bool
+	// SightBlocked reports whether a map blocker cuts the sight line a→b
+	// (units never block; skills.line_of_sight).
+	SightBlocked(a, b geom.Pt) bool
 }
 
 // Request is one SkillSubmit.
@@ -98,7 +101,8 @@ func (m *Machine) Book() *Book { return m.book }
 // (e.Cast); it returns 0 or the SKILL_* (or WORLD_*) error code. A
 // rejection changes nothing. Checks in order: caster alive, sequence,
 // skill known, unlocked, equipped, action free, cooldown, resource,
-// mechanic condition, target and range (05 §4.4's first steps are A10's).
+// mechanic condition, target and range, line of sight (05 §4.4's first
+// steps are A10's).
 func (m *Machine) Submit(w World, e *entity.Entity, r Request, now num.Millis) pb.ErrorCode {
 	switch {
 	case !e.Alive:
@@ -129,6 +133,9 @@ func (m *Machine) Submit(w World, e *entity.Entity, r Request, now num.Millis) p
 	}
 	tgt, code := m.aim(w, e, en, r)
 	if code != 0 {
+		return code
+	}
+	if code := sight(w, e, en.Contract, r, tgt); code != 0 {
 		return code
 	}
 	if code := safeTarget(w, e, en, tgt, inSafe); code != 0 {

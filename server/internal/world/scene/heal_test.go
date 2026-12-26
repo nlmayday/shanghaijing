@@ -14,6 +14,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/world/death"
 	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
 	"github.com/nlmayday/shanghaijing/server/internal/world/mapdata"
+	"github.com/nlmayday/shanghaijing/server/internal/world/move"
 	"github.com/nlmayday/shanghaijing/server/internal/world/scene"
 	"github.com/nlmayday/shanghaijing/server/internal/world/zone"
 )
@@ -57,6 +58,12 @@ func healRigWith(t testing.TB, mod func(*combat.Params), extra func(*scene.Confi
 // contracts are bound again from the overridden rows).
 func healRigCols(t testing.TB, mod func(*combat.Params), cols map[string]map[string]any, extra func(*scene.Config)) (*castRig, *[]resolve.Detail) {
 	t.Helper()
+	return healRigOn(t, respawnFlat{spots: []mapdata.Spot{nearSpot}}, mod, cols, extra)
+}
+
+// healRigOn is healRigCols over terrain terr (a real map for sight lines).
+func healRigOn(t testing.TB, terr move.Terrain, mod func(*combat.Params), cols map[string]map[string]any, extra func(*scene.Config)) (*castRig, *[]resolve.Detail) {
+	t.Helper()
 	_, b, kit := combatKit(t)
 	src := overlaySource{Source: formalCombat.snap, effects: healRows, skillCols: cols}
 	if cols != nil {
@@ -88,7 +95,7 @@ func healRigCols(t testing.TB, mod func(*combat.Params), cols map[string]map[str
 	if extra != nil {
 		extra(&cfg)
 	}
-	r := newCastRigOn(t, respawnFlat{spots: []mapdata.Spot{nearSpot}}, cast.Config{}, cfg)
+	r := newCastRigOn(t, terr, cast.Config{}, cfg)
 	r.dummy.Template = "m101"
 	for _, e := range []*entity.Entity{r.pl, r.dummy, r.peer} {
 		setStat(e, attr.StatAtkMin, 100)
