@@ -49,7 +49,7 @@ export function drawStunRing(g: Graphics, ageMs: number, color: number): void {
   g.clear();
   const rx = cfg.ringRadiusPx;
   const ry = rx * (worldCircleRadiiPx(1).ry / worldCircleRadiiPx(1).rx);
-  g.ellipse(0, 0, rx, ry).stroke({ width: cfg.linePx, color, alpha: cfg.ringAlpha * 0.5 });
+  g.ellipse(0, 0, rx, ry).stroke({ width: cfg.linePx, color, alpha: cfg.ringAlpha * 0.7 });
   const turn = (ageMs / cfg.orbitMs) * TAU;
   for (let i = 0; i < cfg.orbs; i += 1) {
     const a = turn + (i / cfg.orbs) * TAU;

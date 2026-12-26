@@ -325,7 +325,7 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
       g = createStunRing(actor.node);
       stunRings.set(id, g);
     }
-    g.position.set(0, -actor.heightPx - fxConfig.stun.headGapPx * k);
+    g.position.set(0, -actor.heightPx * fxConfig.stun.headFraction);
     g.scale.set(k);
     drawStunRing(g, stun.ageMs, palette["fx-sword"]);
   };
