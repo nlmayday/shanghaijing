@@ -231,6 +231,9 @@ func TestReaderState(t *testing.T) {
 	if err != nil || st.Node != 1 || st.Cultivation != 0 || st.Required != 1000 || st.Ready || st.Enabled || st.NameKey == "" {
 		t.Fatalf("new character state %+v %v", st, err)
 	}
+	if st.Next != 2 { // P2-C12b
+		t.Fatalf("new character Next %d, want 2", st.Next)
+	}
 	v.atPerfection(t, char)
 	st, err = rd.State(context.Background(), char)
 	if err != nil || !st.Ready || !st.Enabled || st.Node != 4 || st.Version == 0 {

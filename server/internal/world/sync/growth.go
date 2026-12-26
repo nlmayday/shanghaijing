@@ -16,6 +16,6 @@ func Cultivation(e *entity.Entity) *pb.CultivationState {
 	}
 	p := e.Skills.Progress
 	return &pb.CultivationState{RealmNode: uint32(p.Node), Cultivation: p.Cultivation, CultivationRequired: p.Required,
-		BreakthroughReady: p.Ready, NodeNameKey: p.NameKey, BreakthroughEnabled: p.Enabled, CultivationFull: p.Full,
+		BreakthroughReady: p.Ready, NodeNameKey: p.NameKey, BreakthroughEnabled: p.Enabled, CultivationFull: p.Full, NextNode: uint32(p.Next),
 		NextUnlockIds: slices.Clone(e.Skills.NextUnlocks)}
 }

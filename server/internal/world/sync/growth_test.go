@@ -3,6 +3,7 @@ package sync_test
 import (
 	"testing"
 
+	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
 	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
 	"github.com/nlmayday/shanghaijing/server/internal/world/port"
 	wsync "github.com/nlmayday/shanghaijing/server/internal/world/sync"
@@ -31,6 +32,19 @@ func TestSnapshotCultivation(t *testing.T) {
 	}
 	if got := wsync.Cultivation(&entity.Entity{}); got != nil {
 		t.Errorf("unloaded progress gives %v", got)
+	}
+}
+
+// P2-C12b: CultivationState.next_node is the progress's Next (0 on the
+// last node).
+func TestCultivationNextNode(t *testing.T) {
+	for _, next := range []build.Node{5, 0} {
+		e := &entity.Entity{}
+		e.Skills.Progress = port.Progress{Version: 1, Node: 4, Next: next}
+		e.Skills.ProgressLoaded = true
+		if got := wsync.Cultivation(e).GetNextNode(); got != uint32(next) {
+			t.Errorf("Next %d gives next_node %d", next, got)
+		}
 	}
 }
 

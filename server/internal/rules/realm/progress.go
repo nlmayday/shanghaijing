@@ -138,6 +138,19 @@ func Held(p Params, pr Progress) (int64, error) {
 	return total, nil
 }
 
+// Next is the node after node (CultivationState.next_node, P2-C12b): node
+// + 1 while node has a requirement, 0 on the last node.
+func Next(p Params, node build.Node) (build.Node, error) {
+	n, err := p.node(node)
+	if err != nil {
+		return 0, err
+	}
+	if n.CultivationRequired == 0 {
+		return 0, nil
+	}
+	return node + 1, nil
+}
+
 // Required is node's requirement to the next node (0 on the last node).
 func Required(p Params, node build.Node) (int64, error) {
 	n, err := p.node(node)

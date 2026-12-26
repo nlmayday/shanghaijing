@@ -109,8 +109,9 @@ func ints(v any) []int64 {
 type State struct {
 	Node        build.Node
 	Cultivation int64
-	Required    int64 // to the next node; 0 on the last node
-	Ready       bool  // at a boundary with full cultivation and the entry open
+	Required    int64      // to the next node; 0 on the last node
+	Next        build.Node // the next node (CultivationState.next_node); 0 on the last node
+	Ready       bool       // at a boundary with full cultivation and the entry open
 	// Enabled: the node is a realm boundary and the breakthrough entry is
 	// open in this environment (CultivationState.breakthrough_enabled).
 	Enabled bool
@@ -128,8 +129,12 @@ func (r Rules) state(pr rrealm.Progress, version int64) (State, error) {
 	if err != nil {
 		return State{}, err
 	}
+	next, err := rrealm.Next(r.Params, pr.Node)
+	if err != nil {
+		return State{}, err
+	}
 	enabled := r.Open(pr.Node) && rrealm.Boundary(r.Params, pr.Node)
 	full := rrealm.Ready(r.Params, pr) // a boundary with its requirement met
-	return State{Node: pr.Node, Cultivation: pr.Cultivation, Required: req, NameKey: r.NameKey(pr.Node),
+	return State{Node: pr.Node, Cultivation: pr.Cultivation, Required: req, Next: next, NameKey: r.NameKey(pr.Node),
 		Ready: enabled && full, Enabled: enabled, Full: full, Version: version}, nil
 }

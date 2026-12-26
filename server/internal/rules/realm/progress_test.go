@@ -205,6 +205,31 @@ func TestHeld(t *testing.T) {
 	}
 }
 
+// P2-C12b: Next is the node after node (CultivationState.next_node):
+// node + 1 inside a realm and across a realm boundary, 0 on the last node.
+func TestNext(t *testing.T) {
+	p := loadParams(t)
+	last := build.Node(len(p.Nodes))
+	for _, c := range []struct {
+		name string
+		node build.Node
+		want build.Node
+	}{
+		{"middle of a realm", 2, 3},
+		{"realm boundary", 4, 5},
+		{"before the last", last - 1, last},
+		{"last node", last, 0},
+	} {
+		got, err := Next(p, c.node)
+		if err != nil || got != c.want {
+			t.Errorf("%s: Next(%d) = %d, %v; want %d", c.name, c.node, got, err, c.want)
+		}
+	}
+	if _, err := Next(p, last+1); !errors.Is(err, ErrUnknown) {
+		t.Errorf("Next past the table: %v, want ErrUnknown", err)
+	}
+}
+
 func withRequired(p Params, node build.Node, req int64) Params {
 	p.Nodes = slices.Clone(p.Nodes)
 	p.Nodes[node-1].CultivationRequired = req

@@ -16,8 +16,9 @@ type Progress struct {
 	Version     uint64
 	Node        build.Node
 	Cultivation int64
-	Required    int64 // to the next node; 0 on the last node
-	Ready       bool  // full at a boundary with the breakthrough entry open
+	Required    int64      // to the next node; 0 on the last node
+	Next        build.Node // the next node (CultivationState.next_node); 0 on the last node
+	Ready       bool       // full at a boundary with the breakthrough entry open
 	// Enabled: a realm boundary with the breakthrough entry open here
 	// (CultivationState.breakthrough_enabled).
 	Enabled bool
