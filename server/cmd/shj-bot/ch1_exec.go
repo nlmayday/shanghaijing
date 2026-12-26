@@ -89,6 +89,10 @@ type ch1Bot struct {
 	shopSkip   string
 	shopSkipAt time.Time
 	g          ch1Guard
+	// equipWait: an equip was refused WORLD_IN_COMBAT; no new ITEM_EQUIP
+	// until combatExits passes equipWaitMark (the server said "out").
+	equipWait     bool
+	equipWaitMark int
 	// healing policy: potion threshold in percent, drink before resting,
 	// restock target count.
 	potionBelow, potionStock int64
@@ -213,6 +217,7 @@ func (b *ch1Bot) handleReplies(now time.Time) {
 			delete(b.pendingAsset, r.requestID)
 			logIt = b.noteOutcome(r.op, r.ok, r.code, now)
 			b.potionReply(cmd, r.ok, now)
+			b.equipReply(cmd, r.code)
 		}
 		if r.ok {
 			if mine {
@@ -564,6 +569,9 @@ func (b *ch1Bot) equip(now time.Time) {
 		}
 		return
 	}
+	if b.waitingToEquip(now) {
+		return
+	}
 	// Out of combat as far as the server said (it refuses WORLD_IN_COMBAT
 	// otherwise); a stale combat flag is retried at a slower pace.
 	gap := requestGap
@@ -614,6 +622,9 @@ func (b *ch1Bot) settleCombat(now time.Time) bool {
 	if v := b.s.st.entities[b.c.hitBy]; v != nil && v.alive && now.Sub(b.c.hitAt) < combatHitMemory {
 		b.engage(b.c.hitBy, true, false, now)
 		return true
+	}
+	if b.e.nv == nil { // offline tests run without a map
+		return false
 	}
 	var best geom.Pt
 	var bestD int64 = -1

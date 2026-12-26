@@ -100,6 +100,9 @@ type ch1State struct {
 	// viewWarns are asset view anomalies for the bot to log (the state
 	// has no logger).
 	viewWarns []string
+	// combatExits counts the server's "out of combat" states (SelfCombatState
+	// with in_combat false).
+	combatExits int
 	// slots are the item and stack IDs each container's last view listed.
 	slots map[pb.ContainerKind]map[string]bool
 	// acc is the kill attribution per target the bot has damaged; engaged
@@ -263,6 +266,9 @@ func (c *ch1State) applyEvent(ev *pb.WorldEvent, at time.Time) {
 		c.setSkills(e.SelfSkillsChanged.GetSkills(), e.SelfSkillsChanged.GetEquippedSkillIds())
 	case *pb.WorldEvent_SelfCombatState:
 		c.inCombat, c.leavesAt = e.SelfCombatState.GetInCombat(), e.SelfCombatState.GetLeavesCombatAtUnixMs()
+		if !c.inCombat {
+			c.combatExits++
+		}
 	case *pb.WorldEvent_EntityDied:
 		d := e.EntityDied
 		if d.GetEntityId() == c.self && c.self != 0 {
