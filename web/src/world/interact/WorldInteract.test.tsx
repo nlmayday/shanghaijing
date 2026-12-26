@@ -5,13 +5,16 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ErrorCode } from "../../gen/shj/v1/errors_pb";
 import { lookupCopy } from "../../i18n";
 import { errorCopyKey } from "../../i18n/errors";
+import { th } from "../../i18n/hud";
 import type { InteractCommands, InteractState } from "./interact-commands";
 import { WorldInteract, type InteractSource } from "./WorldInteract";
 
 afterEach(cleanup);
 
+const IDLE: InteractState = { pendingMarkerId: null, lastError: null, groups: new Map(), lastReset: null };
+
 function fakeCommands(): InteractCommands & { set(s: InteractState): void } {
-  let state: InteractState = { pendingMarkerId: null, lastError: null };
+  let state: InteractState = IDLE;
   const listeners = new Set<() => void>();
   return {
     get: () => state,
@@ -20,6 +23,7 @@ function fakeCommands(): InteractCommands & { set(s: InteractState): void } {
       return () => listeners.delete(l);
     },
     interact: vi.fn(),
+    clearGroups: vi.fn(),
     dispose: () => undefined,
     set(s) {
       state = s;
@@ -55,9 +59,21 @@ describe("任务交互按钮", () => {
     const commands = fakeCommands();
     const onNotice = vi.fn();
     render(<WorldInteract source={source("int_a")} commands={commands} keys={["KeyF"]} onNotice={onNotice} />);
-    act(() => commands.set({ pendingMarkerId: "int_a", lastError: null }));
+    act(() => commands.set({ ...IDLE, pendingMarkerId: "int_a" }));
     expect(screen.getByTestId("world-interact").getAttribute("aria-disabled")).toBe("true");
-    act(() => commands.set({ pendingMarkerId: null, lastError: { markerId: "int_a", code: ErrorCode.WORLD_INTERACT_OUT_OF_RANGE } }));
+    act(() => commands.set({ ...IDLE, lastError: { markerId: "int_a", code: ErrorCode.WORLD_INTERACT_OUT_OF_RANGE } }));
     expect(onNotice).toHaveBeenCalledWith(lookupCopy(errorCopyKey(ErrorCode.WORLD_INTERACT_OUT_OF_RANGE)));
+  });
+
+  // P2-A19：顺序错误重置时提示一次（每次重置是新对象）；同一次重置不重复提示。
+  it("交互组顺序错误重置：提示一次", () => {
+    const commands = fakeCommands();
+    const onNotice = vi.fn();
+    render(<WorldInteract source={source("int_a")} commands={commands} keys={["KeyF"]} onNotice={onNotice} />);
+    const reset = { groupId: "grp", markerId: "int_a" };
+    act(() => commands.set({ ...IDLE, lastReset: reset }));
+    act(() => commands.set({ ...IDLE, lastReset: reset, pendingMarkerId: "int_a" }));
+    expect(onNotice).toHaveBeenCalledTimes(1);
+    expect(onNotice).toHaveBeenCalledWith(th("loc.ui.hud.interact.order_reset"));
   });
 });

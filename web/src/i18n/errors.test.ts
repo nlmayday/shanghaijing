@@ -31,6 +31,12 @@ describe("错误码到文案键", () => {
     expect(new Set(keys).size).toBe(keys.length);
   });
 
+  // P2-A19：按顺序交互的组拒绝顺序错误时回专用码，文案说明顺序不对（不复用“现在没有需要在这里做的事”）。
+  it("交互顺序错误的文案", () => {
+    expect(errorCopyKey(ErrorCode.WORLD_INTERACT_WRONG_ORDER)).toBe("loc.err.world_interact_wrong_order");
+    expect(zhCN["loc.err.world_interact_wrong_order"]).toMatch(/顺序/u);
+  });
+
   // ISS-300②④：售罄单独一个码；阶未开放与商品不在该店同为 SHOP_OFFER_NOT_FOUND，统一显示“该商品暂不可购买”。
   it("商店售罄与暂不可购买的文案", () => {
     expect(errorCopyKey(ErrorCode.SHOP_STOCK_EXHAUSTED)).toBe("loc.err.shop_stock_exhausted");

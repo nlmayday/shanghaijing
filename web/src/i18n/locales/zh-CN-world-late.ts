@@ -143,6 +143,7 @@ export const zhCNWorldLate = {
   "loc.err.world_interact_out_of_range": "离得太远了，走近一些再试。",
   "loc.err.world_interact_disabled": "这里现在不能交互。",
   "loc.err.world_interact_condition_unmet": "现在没有需要在这里做的事。",
+  "loc.err.world_interact_wrong_order": "顺序不对，先完成前面的步骤。",
   "loc.err.quest_node_insufficient": "境界不够，到达要求的修行节点后再来接这个任务。",
   // ISS-325② 任务栏已满：按类别写上限（类别未知时用 loc.err.quest_slot_full 通用文案）。
   "loc.err.quest_slot_full.kind": "{kind}已达上限（{cap}），先完成或放弃一些再接。",

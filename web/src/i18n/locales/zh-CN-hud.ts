@@ -58,6 +58,7 @@ export const zhCNHud = {
   "loc.ui.hud.boss.not_eligible": "未达标",
   "loc.ui.hud.boss.reason_short": "（还差 {gap}%）",
   "loc.ui.hud.interact": "调查",
+  "loc.ui.hud.interact.order_reset": "顺序不对，这一组要从头再来。",
   "loc.ui.hud.combat_ending": "脱战中",
   "loc.ui.hud.net.new_build": "有新版本，刷新后生效",
   "loc.ui.hud.net.reload": "点击刷新",

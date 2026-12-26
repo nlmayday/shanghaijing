@@ -51,6 +51,13 @@ export function WorldInteract({ source, commands, keys, onNotice }: WorldInterac
     lastError.current = state.lastError;
     onNotice(lookupCopy(errorCopyKey(state.lastError.code)));
   }, [state.lastError, onNotice]);
+  // P2-A19：顺序错误、本组重置时提示一次（每次重置是新对象）。
+  const lastReset = useRef(state.lastReset);
+  useEffect(() => {
+    if (state.lastReset === null || state.lastReset === lastReset.current) return;
+    lastReset.current = state.lastReset;
+    onNotice(th("loc.ui.hud.interact.order_reset"));
+  }, [state.lastReset, onNotice]);
   useEffect(() => {
     if (near === null) return undefined;
     const onKey = (e: KeyboardEvent): void => {
