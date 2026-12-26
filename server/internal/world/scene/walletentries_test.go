@@ -12,8 +12,8 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/world/zone"
 )
 
-// viewKernel answers every view load with an empty incremental-free view
-// on the next call of answer.
+// viewKernel holds every view load and answers them all with an empty
+// full view when answer is called.
 type viewKernel struct {
 	mu    sync.Mutex
 	dones []func(port.AssetReply)
