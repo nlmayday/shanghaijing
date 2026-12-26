@@ -66,8 +66,12 @@ test("设置：系统菜单进设置；切镜头远近后画框立即变化；�
     }
     await page.setViewportSize(VIEWPORTS[0].size);
     const before = await frameWidth(page);
-    // 没有 HUD 齿轮：右下系统按钮的“设置”打开系统菜单（Esc 也行），再点菜单里的“设置”进设置窗口。
+    // 右下系统按钮的“设置”直接开关设置窗口（06e94bcc 起，2026-12-25）；系统菜单（Esc）里的“设置”也能进。
     await page.getByTestId("hud-sys-settings").click();
+    await expect(settingsWindow(page)).toBeVisible();
+    await page.getByTestId("hud-sys-settings").click();
+    await expect(settingsWindow(page)).toBeHidden();
+    await page.keyboard.press("Escape");
     const menu = page.getByTestId("system-menu");
     await expect(menu).toBeVisible();
     await menu.getByRole("button", { name: "设置", exact: true }).click();
@@ -75,7 +79,8 @@ test("设置：系统菜单进设置；切镜头远近后画框立即变化；�
     await expect(settingsWindow(page)).toBeVisible();
     await shot(page, "wire-settings-graphics-1920x1080");
     await settingsWindow(page).getByRole("tab", { name: /操作/u }).click();
-    await expect(settingsWindow(page).getByText("同步即将开放").first()).toBeVisible();
+    // 账号项以服务端为准（P2-B16）：范围标“账号同步”（a9dc5106 起不再有“同步即将开放”）。
+    await expect(settingsWindow(page).getByText("账号同步").first()).toBeVisible();
     await settingsWindow(page).getByRole("tab", { name: /镜头/u }).click();
     const select = settingsWindow(page).locator("[data-setting='camera_preset'] select");
     await select.selectOption("far");
