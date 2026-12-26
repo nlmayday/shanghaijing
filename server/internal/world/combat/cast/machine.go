@@ -379,7 +379,7 @@ func (m *Machine) Interrupt(e *entity.Entity, power int, now num.Millis) (Outcom
 		phase = combat.PhaseCommitted
 	}
 	in := combat.InterruptInput{Phase: phase, Interruptible: c.Interruptible, InterruptImmune: k.InterruptImmune,
-		CastStability: k.CastStability, Boss: false, Power: power, Cost: k.Cost, BaseCooldown: k.Cooldown}
+		CastStability: k.CastStability, Boss: e.Profile.Boss(), Power: power, Cost: k.Cost, BaseCooldown: k.Cooldown}
 	for _, o := range m.book.Mechanics(m.Manual(e), e.Skills.Node).Interrupts {
 		if o.Skill == k.SkillID {
 			in.OverrideOnInterrupt, in.MPCostRatio, in.CooldownRatio = true, o.MPCost, o.Cooldown

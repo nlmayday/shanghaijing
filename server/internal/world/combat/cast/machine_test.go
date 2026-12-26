@@ -181,6 +181,45 @@ func TestCancel(t *testing.T) {
 	}
 }
 
+// A skill with no cast_stability falls back to the caster's category
+// default (05 §7.0): 1 for players, 2 (default_cast_stability.boss) for a
+// boss-rank monster, so interrupt power 1 breaks a player's windup but not
+// a boss's, and power 2 still breaks the boss's (总指挥 2026-12-26).
+func TestInterruptDefaultStabilityFollowsCasterCategory(t *testing.T) {
+	bk := book(t).WithEntry("qmj_s1", func(e *cast.Entry) { e.Contract.CastStability = 0 })
+	ctl := bk.Combat().Control
+	if ctl.PlayerCastStability != 1 || ctl.BossCastStability != 2 {
+		t.Fatalf("defaults player %d boss %d, test assumes 1 and 2", ctl.PlayerCastStability, ctl.BossCastStability)
+	}
+	cases := []struct {
+		rank      string
+		power     int
+		interrupt bool
+	}{
+		{"", 1, true},
+		{"ELITE", 1, true},
+		{"CAVE_BOSS", 1, false},
+		{"REGION_BOSS", 1, false},
+		{"TEAM_BOSS", 1, false},
+		{"REGION_BOSS", 2, true},
+	}
+	for _, tc := range cases {
+		m := cast.New(bk, debugOn)
+		w, c, _ := rig(t, 3, "qmj_s1")
+		c.Profile.Rank = tc.rank
+		if code := m.Submit(w, c, target(1, "qmj_s1"), t0); code != 0 {
+			t.Fatalf("%q submit: %v", tc.rank, code)
+		}
+		o, err := m.Interrupt(c, tc.power, t0+100)
+		if err != nil {
+			t.Fatalf("%q power %d: %v", tc.rank, tc.power, err)
+		}
+		if o.End != tc.interrupt {
+			t.Errorf("rank %q power %d: interrupted %v, want %v", tc.rank, tc.power, o.End, tc.interrupt)
+		}
+	}
+}
+
 // An interruptible windup hit by a strong enough interrupt does not
 // resolve, costs half its mana and enters half its cooldown; only the
 // first interrupt of a cast counts.

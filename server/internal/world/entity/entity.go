@@ -212,6 +212,17 @@ type Profile struct {
 	TestAccount bool
 }
 
+// Boss reports a boss-rank monster (MonsterRank CAVE_BOSS, REGION_BOSS,
+// TEAM_BOSS): the 首领 of 02_requirements/05 §7.0, whose skills default to
+// the boss cast stability. Players, dummies and NPCs have no rank.
+func (p Profile) Boss() bool {
+	switch p.Rank {
+	case "CAVE_BOSS", "REGION_BOSS", "TEAM_BOSS":
+		return true
+	}
+	return false
+}
+
 // Entity is one entity of a map.
 type Entity struct {
 	ID        ID
