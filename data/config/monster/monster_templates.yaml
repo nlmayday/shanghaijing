@@ -62,6 +62,10 @@ rows:
   tags: [tutorial_only]
   monster_id: m101_tut
   rank: NORMAL_MELEE
+  # 生命回到 ISS-350（普通近战 ×1.5）之前的 3.2×A（总指挥 2026-12-26：裸装新角色打一只 9–15 秒，教学太慢）；其余仍按 NORMAL_MELEE。
+  hp_fp_override: 32000
+  content_version: 2
+  change_id: CHG-ISS-350
   region_tags: [qingqiu]
   realm_tags: [lianqi]
   stat_formula_ref: {formula: monster.stat_by_rank, rounding: ROUND_HALF_UP}

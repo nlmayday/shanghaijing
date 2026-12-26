@@ -7,6 +7,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/combat/matrix"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/realm"
 	"github.com/nlmayday/shanghaijing/server/internal/world/attrs"
 	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
@@ -46,6 +47,13 @@ func (f Factory) Monster(t Template, at geom.Pt) (entity.Entity, error) {
 	base, interval, err := attrs.Monster(f.Matrix, t.Rank, an)
 	if err != nil {
 		return entity.Entity{}, fmt.Errorf("spawn: %s: %w", t.ID, err)
+	}
+	if t.HPOverride > 0 {
+		hp, err := t.HPOverride.Apply(an.Attack, num.HalfUp)
+		if err != nil {
+			return entity.Entity{}, fmt.Errorf("spawn: %s: hp_fp_override: %w", t.ID, err)
+		}
+		setStat(&base, attr.StatHPMax, hp)
 	}
 	setStat(&base, attr.StatMoveSpeed, t.MoveSpeed)
 	e := entity.Entity{Kind: entity.Monster, Template: t.ID, Alive: true,

@@ -42,6 +42,9 @@ properties:
   # 可选：图鉴图（图鉴原画）的资源 ID，与精灵 asset_bundle_id 分开；同一对象的 ART 资源（CFG-X-MONSTER-ASSET），
   # 须在资源清单里（CFG-CHK-011）。随 EntityAppearance.art_id 下发，只用于表现。没有图鉴图的模板不写。
   art_id: {$ref: ../_common/types.schema.yaml#/$defs/resource_id}
+  # 可选：本模板的生命系数覆盖（× 节点攻击锚点 A，_fp，10000 = 1.0），取代层级（rank）的生命系数；不写则用层级的。
+  # 只给特例用（ISS-350 跟进，总指挥 2026-12-26：教学狐灵 m101_tut 保持 ×1.5 之前的 3.2）；防御、攻击、攻速仍按层级。
+  hp_fp_override: {$ref: ../_common/types.schema.yaml#/$defs/fp, minimum: 1}
   # 强度节点区间，对应 realm/realm_nodes.node_id（1–20）；单值时两者相等（DEC-2026-068）。
   # DEC-2026-081：原名 node_lo、node_hi，_min 后缀定为分钟，区间端点改用 _lo、_hi。
   node_lo: {type: integer, minimum: 1, maximum: 20, x-unit: node}

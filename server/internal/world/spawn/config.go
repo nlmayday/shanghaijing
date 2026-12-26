@@ -47,6 +47,9 @@ type Template struct {
 	// ArtID is art_id, the codex art resource ID (EntityAppearance.art_id);
 	// empty when the row has none.
 	ArtID string
+	// HPOverride is hp_fp_override: the template's own HP coefficient (× the
+	// node attack anchor) in place of its rank's; 0 = the rank's.
+	HPOverride num.RatioFP
 }
 
 // TemplatesFrom parses monster_templates rows. The caller chooses the row
@@ -66,12 +69,13 @@ func TemplatesFrom(rows []map[string]any) (map[string]Template, error) {
 		art, _ := r["art_id"].(string)
 		aggro, _ := r["aggro_m"].(int64)
 		leash, _ := r["leash_m"].(int64)
+		hpFP, _ := r["hp_fp_override"].(int64)
 		skills, err := skillIDs(r["skill_ids"])
 		if err != nil {
 			return nil, fmt.Errorf("%w: %s row %q: %w", ErrConfig, templatesTable, id, err)
 		}
 		out[id] = Template{ID: id, NameKey: name, Rank: rank, Node: build.Node(node), NodeHi: build.Node(hi), MoveSpeed: speed,
-			Aggro: num.Millimetres(aggro * 1000), Leash: num.Millimetres(leash * 1000), Skills: skills, ArtID: art}
+			Aggro: num.Millimetres(aggro * 1000), Leash: num.Millimetres(leash * 1000), Skills: skills, ArtID: art, HPOverride: num.RatioFP(hpFP)}
 	}
 	return out, nil
 }

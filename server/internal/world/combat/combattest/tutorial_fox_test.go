@@ -24,11 +24,10 @@ const (
 	// of its maximum, the safety margin the controller asked for.
 	tutorialSafeHPBps = 5000
 	// fightCapMs bounds one fight; a new character that cannot kill a fox
-	// in this long fails the test. 90 s since the normal-monster HP ×1.5
-	// ruling (ISS-350, controller 2026-12-26): m101_tut is NORMAL_MELEE and
-	// the slowest class (bcd, basic attack only) needs about 61 s for the
-	// four-fox wave.
-	fightCapMs num.Millis = 90_000
+	// in this long fails the test. 60 s again after the ISS-350 follow-up
+	// (controller 2026-12-26): m101_tut keeps its pre-ISS-350 HP (template
+	// hp_fp_override), the normal-monster ×1.5 does not apply to it.
+	fightCapMs num.Millis = 60_000
 	// pollMs is how often the test re-submits the basic attack (a refused
 	// submit while a cast is running is ignored).
 	pollMs num.Millis = 50
@@ -92,7 +91,8 @@ func fightWaves(t *testing.T, class, monster string) (low, maxHP int64) {
 		for _, at := range wave {
 			foxes = append(foxes, f.Monster(monster, at))
 		}
-		end := f.Now() + fightCapMs
+		start := f.Now()
+		end := start + fightCapMs
 		for f.anyAlive(foxes) {
 			if f.Now() >= end {
 				t.Fatalf("%s: wave %d not killed in %d ms", class, i+1, fightCapMs)
@@ -104,6 +104,7 @@ func fightWaves(t *testing.T, class, monster string) (low, maxHP int64) {
 			f.Advance(pollMs)
 			low = min(low, f.HP(me))
 		}
+		t.Logf("%s: wave %d (%d foxes) cleared in %.1f s", class, i+1, len(wave), float64(f.Now()-start)/1000)
 	}
 	return low, maxHP
 }
@@ -139,4 +140,41 @@ func (f *fixture) tryCast(caster api.EntityID, skill api.SkillID, target api.Ent
 		Payload: &pb.Envelope_SkillSubmit{SkillSubmit: in}}}
 	delete(f.replies, e.Conn)
 	f.sc.Command(f.cur(), &cmd)
+}
+
+// tutorialFoxHPFP and normalMeleeHPFP are the HP coefficients (× the node
+// attack anchor, 10000 = 1.0) the ISS-350 follow-up pins: the tutorial fox
+// keeps the pre-ISS-350 3.2, ordinary m101 has the ×1.5 value 4.8.
+const (
+	tutorialFoxHPFP = 32000
+	normalMeleeHPFP = 48000
+)
+
+// ISS-350 follow-up (controller 2026-12-26): the tutorial fox m101_tut
+// goes back to its pre-ISS-350 HP at every node it is born at, while m101
+// keeps the ×1.5 value.
+func TestTutorialFoxKeepsPreISS350HP(t *testing.T) {
+	f, ok := New(t, Options{Seed: 7}).(*fixture)
+	if !ok {
+		t.Fatal("combattest: not a fixture")
+	}
+	for _, c := range []struct {
+		id string
+		fp num.RatioFP
+	}{{"m101_tut", tutorialFoxHPFP}, {"m101", normalMeleeHPFP}} {
+		tpl := f.env.tpls[c.id]
+		for n := tpl.Node; n <= tpl.NodeHi; n++ {
+			e, err := f.env.factory.Monster(tpl.At(n), pt(api.Vec2{}))
+			if err != nil {
+				t.Fatalf("%s node %d: %v", c.id, n, err)
+			}
+			want, err := c.fp.Apply(e.Attrs.Anchors().Attack, num.HalfUp)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got, _ := e.Stats.Get(attr.StatHPMax); got != want {
+				t.Errorf("%s node %d: HP %d, want %d", c.id, n, got, want)
+			}
+		}
+	}
 }
