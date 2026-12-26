@@ -134,6 +134,15 @@ describe("背包 UI-BAG-001（窗口规格）", () => {
     expect((screen.getByRole("combobox", { name: tb("loc.ui.bag.filter.tier") }) as HTMLSelectElement).value).toBe("all");
   });
 
+  it("悬停装备报 onItemHover（世界层据此向服务端取对比，P2-C04）；悬停材料不报", () => {
+    const onItemHover = vi.fn();
+    open({ onItemHover });
+    fireEvent.pointerEnter(within(screen.getByTestId("bag-grid")).getByRole("button", { name: /青锋剑/u }));
+    fireEvent.pointerEnter(within(screen.getByTestId("bag-grid")).getByRole("button", { name: /物品3/u }));
+    expect(onItemHover).toHaveBeenCalledTimes(1);
+    expect(onItemHover).toHaveBeenCalledWith("1");
+  });
+
   it("背包满时提示，并给出“去仓库”“去出售”两个下一步", () => {
     const onGoWarehouse = vi.fn();
     const onGoSell = vi.fn();

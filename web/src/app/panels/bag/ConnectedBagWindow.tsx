@@ -4,7 +4,12 @@
 import { useEffect, useRef, useState, type ReactElement } from "react";
 import { useAssetSnapshot, type AssetSession } from "../../../state/asset";
 import { targetBusy } from "../../../state/asset/table";
-import { bagViewFromAssets, type BagCatalog } from "./bag-assets";
+import { ContainerKind } from "../../../gen/shj/v1/asset_types_pb";
+import type { ItemCompare } from "../../../state/asset/compare";
+import { containerOf } from "../../../state/asset/view";
+import { statLabel } from "../item-tip";
+import { bagViewFromAssets, ITEM_TIPS, type BagCatalog, type ItemTips } from "./bag-assets";
+import { withServerCompare } from "./bag-compare";
 import { withCooldowns, type ItemCooldown } from "./bag-cooldown";
 import type { BagCategory, BagView } from "./bag-model";
 import { stagingViewFromAssets } from "./bag-staging";
@@ -13,7 +18,9 @@ import { createNewItemTracker, type NewItemTracker } from "./new-items";
 import { RewardStaging } from "./RewardStaging";
 import { useBagOps } from "./bag-ops-connect";
 
-export type ConnectedBagWindowProps = Omit<BagWindowProps, "phase" | "bag" | "staging" | "ops" | "onItemSeen" | "onCategorySeen"> & {
+export type ConnectedBagWindowProps = Omit<BagWindowProps, "phase" | "bag" | "staging" | "ops" | "onItemSeen" | "onCategorySeen" | "onItemHover"> & {
+  /** 服务端物品对比（P2-C04）：悬停装备时请求，提示里的对比取它的回复；不给时提示照旧（无服务端对比）。 */
+  readonly compare?: ItemCompare | undefined;
   readonly session: AssetSession;
   readonly catalog: BagCatalog;
   /** 物品冷却组的剩余冷却（药品共享冷却）；不给时不显示冷却。 */
@@ -50,9 +57,26 @@ function useNewItems(bag: BagView | null): { readonly tracker: NewItemTracker; r
   return { tracker, refresh };
 }
 
-export function ConnectedBagWindow({ session, catalog, cooldownOf, ...rest }: ConnectedBagWindowProps): ReactElement {
+/** 悬停装备时向服务端取对比：同一件在已穿装备没变时只取一次（已穿容器版本变了重新取）；回复到达时重绘。 */
+function useServerCompare(compare: ItemCompare | undefined, equippedVersion: string): { readonly tips: ItemTips; readonly onHover: ((id: string) => void) | undefined } {
+  const [, setTick] = useState(0);
+  const asked = useRef(new Map<string, string>());
+  useEffect(() => compare?.subscribe(() => setTick((n) => n + 1)), [compare]);
+  if (compare === undefined) return { tips: ITEM_TIPS, onHover: undefined };
+  const tips: ItemTips = { ...ITEM_TIPS, instance: (i, name, worn) => withServerCompare(ITEM_TIPS.instance(i, name, worn), compare.get(i.instanceId), i.slotId, statLabel) };
+  const onHover = (id: string): void => {
+    if (asked.current.get(id) === equippedVersion) return;
+    asked.current.set(id, equippedVersion);
+    compare.request(id);
+  };
+  return { tips, onHover };
+}
+
+export function ConnectedBagWindow({ session, catalog, cooldownOf, compare, ...rest }: ConnectedBagWindowProps): ReactElement {
   const snapshot = useAssetSnapshot(session);
-  const raw = bagViewFromAssets(snapshot.assets, catalog, (id) => targetBusy(snapshot, id));
+  const equipped = containerOf(snapshot.assets, ContainerKind.EQUIPPED);
+  const server = useServerCompare(compare, `${equipped?.containerId ?? ""}:${equipped?.version ?? 0n}`);
+  const raw = bagViewFromAssets(snapshot.assets, catalog, (id) => targetBusy(snapshot, id), server.tips);
   const base = raw === null || cooldownOf === undefined ? raw : { ...raw, items: withCooldowns(raw.items, cooldownOf) };
   const items = base?.items ?? [];
   useCooldownTick(items.some((i) => i.cooldown !== undefined) ? "cooling" : items.some((i) => i.cooldownGroup !== undefined) ? "watching" : null);
@@ -71,5 +95,5 @@ export function ConnectedBagWindow({ session, catalog, cooldownOf, ...rest }: Co
     refresh();
   };
   const lingshi = snapshot.assets.wallets.get(LINGSHI_ID)?.balance;
-  return <BagWindow {...rest} {...(lingshi === undefined ? {} : { lingshi })} phase={bag === null ? "loading" : "ready"} bag={bag} staging={staging} ops={ops} onItemSeen={onItemSeen} onCategorySeen={onCategorySeen} />;
+  return <BagWindow {...rest} {...(lingshi === undefined ? {} : { lingshi })} phase={bag === null ? "loading" : "ready"} bag={bag} staging={staging} ops={ops} onItemSeen={onItemSeen} onCategorySeen={onCategorySeen} onItemHover={server.onHover} />;
 }

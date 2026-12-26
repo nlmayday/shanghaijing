@@ -12,6 +12,7 @@ import { sequentialRequestIds } from "../../net/request-id";
 import { createFakeClock } from "../../net/testing/fake-clock";
 import { createAssetSession } from "../../state/asset";
 import { createShopStore } from "../../state/asset/shop";
+import { createItemCompare } from "../../state/asset/compare";
 import { createTeleportStore } from "../../state/asset/teleport";
 import { tm } from "../../i18n/map";
 import { createFakeAssetNet, type FakeAssetNet } from "../../state/asset/testing/fake-net";
@@ -48,7 +49,7 @@ function fakeAssets(): { readonly assets: WorldAssets; readonly net: FakeAssetNe
   const session = createAssetSession({ net, clock: createFakeClock(0), requestIds: sequentialRequestIds("a"), clientBuild: "test" });
   const shop = createShopStore(net);
   const teleport = createTeleportStore(net);
-  return { net, assets: { session, shop, attrDetail: createAttrDetailStore(net), teleport, catalog: { name: (k) => k }, identity: () => IDENTITY, subscribeIdentity: () => () => undefined, realmLive: () => REALM_LIVE, questLive: () => QUEST_LIVE, cooldownOf: () => undefined, dispose: () => undefined } };
+  return { net, assets: { session, shop, attrDetail: createAttrDetailStore(net), teleport, compare: createItemCompare(net), catalog: { name: (k) => k }, identity: () => IDENTITY, subscribeIdentity: () => () => undefined, realmLive: () => REALM_LIVE, questLive: () => QUEST_LIVE, cooldownOf: () => undefined, dispose: () => undefined } };
 }
 
 const useRig = (flags: AssetWindowFlags) => {

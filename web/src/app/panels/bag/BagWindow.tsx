@@ -31,6 +31,8 @@ export interface BagWindowProps {
   readonly onGoSell: () => void;
   /** 没有可出售的商店（出售要去商店 NPC 处）：“去出售”禁用并写原因（P2-C03）。 */
   readonly goSellBlocked?: boolean | undefined;
+  /** 悬停装备或兽魂实例时报一次（世界层据此向服务端取对比，P2-C04）。 */
+  readonly onItemHover?: ((instanceId: string) => void) | undefined;
   /** 右键“查看详情”打开装备或兽魂实例的详情时报一次，调用方发 asset.instance.inspected（P2-C03）。 */
   readonly onInspect?: ((instanceId: string) => void) | undefined;
   /** 奖励暂存区（UI-MAIL-002，入口临时放在背包页，P5 移到邮件页）；Connected 包装给，不给则不显示。 */
@@ -71,6 +73,7 @@ export function BagWindow(props: BagWindowProps): ReactElement {
         onGoSell={props.onGoSell}
         goSellBlocked={props.goSellBlocked}
         onInspect={props.onInspect}
+        onItemHover={props.onItemHover}
         staging={props.staging}
         ops={props.ops}
         onItemSeen={props.onItemSeen}
@@ -92,6 +95,7 @@ interface BodyProps {
   readonly onGoSell: () => void;
   readonly goSellBlocked: boolean | undefined;
   readonly onInspect: ((instanceId: string) => void) | undefined;
+  readonly onItemHover: ((instanceId: string) => void) | undefined;
   readonly staging: ReactNode;
   readonly ops: BagOps | undefined;
   readonly onItemSeen: ((instanceId: string) => void) | undefined;
@@ -113,7 +117,7 @@ function BagBody(props: BodyProps): ReactElement {
   return <BagContent {...props} />;
 }
 
-function BagContent({ bag, onGoWarehouse, goWarehouseBlocked, onGoSell, goSellBlocked, onInspect, staging, ops, onItemSeen, onCategorySeen }: BodyProps): ReactElement {
+function BagContent({ bag, onGoWarehouse, goWarehouseBlocked, onGoSell, goSellBlocked, onInspect, onItemHover, staging, ops, onItemSeen, onCategorySeen }: BodyProps): ReactElement {
   const [filter, setFilter] = useState<BagFilter>(NO_FILTER);
   const firstEmpty = bag.items.length === 0;
   const actions = useBagActions(bag, ops, onInspect);
@@ -143,7 +147,7 @@ function BagContent({ bag, onGoWarehouse, goWarehouseBlocked, onGoSell, goSellBl
           {tb("loc.ui.bag.first_empty")}
         </p>
       ) : null}
-      <Grid bag={bag} filter={filter} actions={actions} onClear={() => setFilter(NO_FILTER)} onItemSeen={onItemSeen} />
+      <Grid bag={bag} filter={filter} actions={actions} onClear={() => setFilter(NO_FILTER)} onItemSeen={onItemSeen} onItemHover={onItemHover} />
       {actions.overlay}
     </div>
   );
@@ -176,9 +180,23 @@ interface GridProps {
   readonly actions: BagActions;
   readonly onClear: () => void;
   readonly onItemSeen: ((instanceId: string) => void) | undefined;
+  readonly onItemHover: ((instanceId: string) => void) | undefined;
 }
 
-function Grid({ bag, filter, actions, onClear, onItemSeen }: GridProps): ReactElement {
+/** 悬停一格要做的事：新物品标为看过；装备与兽魂实例报给世界层取对比。都没有时不挂。 */
+function hoverOf(item: BagItem, onItemSeen: GridProps["onItemSeen"], onItemHover: GridProps["onItemHover"]): { onHover?: () => void } {
+  const seen = item.isNew === true && onItemSeen !== undefined;
+  const instance = (item.category === "equipment" || item.category === "soul") && onItemHover !== undefined;
+  if (!seen && !instance) return {};
+  return {
+    onHover: () => {
+      if (seen) onItemSeen(item.instanceId);
+      if (instance) onItemHover(item.instanceId);
+    },
+  };
+}
+
+function Grid({ bag, filter, actions, onClear, onItemSeen, onItemHover }: GridProps): ReactElement {
   // 单击只选中（高亮），看详情靠悬停提示、操作靠右键菜单（总指挥 2026-12-16）。
   const [selected, setSelected] = useState<string | null>(null);
   const filtering = isFiltering(filter);
@@ -217,7 +235,7 @@ function Grid({ bag, filter, actions, onClear, onItemSeen }: GridProps): ReactEl
                       })}
                   {...actions.forItem(c.item)}
                   onPress={() => setSelected(c.item.instanceId)}
-                  {...(c.item.isNew === true && onItemSeen !== undefined ? { onHover: () => onItemSeen(c.item.instanceId) } : {})}
+                  {...hoverOf(c.item, onItemSeen, onItemHover)}
                 />
               </span>
             </ItemHoverTip>

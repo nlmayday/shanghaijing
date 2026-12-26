@@ -54,6 +54,13 @@ describe("调试对象（只读）", () => {
     expect(p.deaths()).toEqual([{ id: "7", tick: 1234 }]);
   });
 
+  // P2-C04：穿戴后面板变化量与对比预告一致的 e2e 读自己的属性原值（AttributesSync，键为服务端 StatID）。
+  it("属性：自己的属性原值按 StatID 给出；没有自身时为空对象", () => {
+    const stats = new Map([["ATK_MIN", 12], ["DEF", 3]]);
+    expect(createDebugProbe(source({ self: () => ({ entityId: 1n, name: "甲", position: { xMm: 0, yMm: 0 }, hp: 1, hpMax: 1, lifeState: LifeState.ALIVE, stats }) })).stats()).toEqual({ ATK_MIN: 12, DEF: 3 });
+    expect(createDebugProbe(source({ self: () => null })).stats()).toEqual({});
+  });
+
   it("没有自身时 self 为 null；连接状态原样", () => {
     const p = createDebugProbe(source({ self: () => null }));
     expect(p.self()).toBeNull();

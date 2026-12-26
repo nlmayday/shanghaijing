@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState, type PointerEvent, type ReactElement, type ReactNode, type RefObject } from "react";
-import { ComparePanel, type CompareRow } from "./ComparePanel";
+import { ComparePanel, type ComparePanelProps, type CompareRow } from "./ComparePanel";
 import { cssNumbers } from "./css-vars";
 import { ItemTooltip, type ItemDetailView } from "./ItemTooltip";
 import { StackTooltip, type StackDetailView } from "./StackTooltip";
@@ -12,7 +12,13 @@ import "./tooltip.css";
  * 堆叠给堆叠详情。背包、角色、仓库、商店、快捷栏都用这一份。
  */
 export type ItemTip =
-  | { readonly kind: "equipment"; readonly detail: ItemDetailView; readonly compare?: readonly CompareRow[] | undefined }
+  | {
+      readonly kind: "equipment";
+      readonly detail: ItemDetailView;
+      readonly compare?: readonly CompareRow[] | undefined;
+      /** 服务端对比回复换成的面板状态（P2-C04）；给了就用它，不再用 compare。 */
+      readonly compareView?: ComparePanelProps | undefined;
+    }
   | { readonly kind: "stack"; readonly detail: StackDetailView };
 
 /** 对比面板的结论：服务端没有给推荐，只列差值；各项都为 0 时写“两件属性相同”。 */
@@ -24,7 +30,7 @@ export function ItemTipCard({ tip }: { readonly tip: ItemTip }): ReactElement {
   return (
     <div className="ui-item-card">
       <ItemTooltip view="ready" item={tip.detail} />
-      {tip.compare === undefined ? null : <ComparePanel view="ready" rows={tip.compare} recommendation={compareRecommendation(tip.compare)} />}
+      {tip.compareView !== undefined ? <ComparePanel {...tip.compareView} /> : tip.compare === undefined ? null : <ComparePanel view="ready" rows={tip.compare} recommendation={compareRecommendation(tip.compare)} />}
     </div>
   );
 }

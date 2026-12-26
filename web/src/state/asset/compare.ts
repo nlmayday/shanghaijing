@@ -43,7 +43,7 @@ const BPS_SUFFIX = /_bps$/iu;
 
 /** 逐项差值原样取服务端 deltas（新值减旧值，同 StatEntry 单位）；比例类属性（_bps 后缀）按万分点显示。 */
 export function compareRowsOf(entry: ItemCompareEntry, labelOf: (statId: string) => string): CompareRow[] {
-  return entry.deltas.map((d) => ({ label: labelOf(d.statId), delta: Number(d.value), unit: BPS_SUFFIX.test(d.statId) ? "bps" : "flat" }));
+  return entry.deltas.map((d) => ({ statId: d.statId, label: labelOf(d.statId), delta: Number(d.value), unit: BPS_SUFFIX.test(d.statId) ? "bps" : "flat" }));
 }
 
 const LOADING: CompareState = { phase: "loading" };

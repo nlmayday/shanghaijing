@@ -12,6 +12,7 @@ import type { CharacterIdentity, EquipCatalog } from "../app/panels/character/ch
 import { createAssetSession, type AssetSession } from "../state/asset";
 import { createShopStore, type ShopStore } from "../state/asset/shop";
 import { createTeleportStore, type TeleportStore } from "../state/asset/teleport";
+import { createItemCompare, type ItemCompare } from "../state/asset/compare";
 import type { SelfStatus } from "../state/world/types";
 import { identityReader } from "./character-stats";
 import { realmLiveReader } from "./realm-live";
@@ -26,6 +27,8 @@ export interface WorldAssets {
   readonly attrDetail: AttrDetailStore;
   /** 传送 NPC 的目的地视图（P2-C10）。 */
   readonly teleport: TeleportStore;
+  /** 服务端物品对比（P2-C04）：背包悬停装备时请求。 */
+  readonly compare: ItemCompare;
   readonly catalog: BagCatalog & EquipCatalog;
   /** 角色窗口的身份行（名字、门派、境界取自世界快照；属性面板视图未接，先给空）。 */
   readonly identity: () => CharacterIdentity;
@@ -60,12 +63,14 @@ export function createWorldAssets(net: NetClient, clientBuild: string, readSelf:
   session.start();
   const shop = createShopStore(net);
   const teleport = createTeleportStore(net);
+  const compare = createItemCompare(net);
   const attrDetail = createAttrDetailStore(net);
   return {
     session,
     shop,
     attrDetail,
     teleport,
+    compare,
     catalog: { name: itemName },
     identity: identityReader(readSelf),
     subscribeIdentity: subscribeSelf,
@@ -77,6 +82,7 @@ export function createWorldAssets(net: NetClient, clientBuild: string, readSelf:
     },
     dispose() {
       shop.dispose();
+      compare.dispose();
       attrDetail.dispose();
       teleport.dispose();
       session.dispose();

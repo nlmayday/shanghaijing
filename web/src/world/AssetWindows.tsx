@@ -49,6 +49,7 @@ export function AssetWindows({ state, assets, npc, at, telemetry }: AssetWindows
           session={session}
           catalog={catalog}
           cooldownOf={assets.cooldownOf}
+          compare={assets.compare}
           initial={at("bag")}
           onClose={() => state.close("bag")}
           onGoWarehouse={() => state.show("warehouse")}

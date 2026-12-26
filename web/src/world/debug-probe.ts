@@ -21,6 +21,8 @@ export interface ProbeSelf {
   readonly lifeState: LifeState;
   /** 当前教学（SelfState.tutorial 与 TutorialStepUpdate），没有时为 null 或不填。 */
   readonly tutorial?: TutorialStepUpdate | null;
+  /** 属性原值（AttributesSync，键为服务端 StatID）；不填为空。 */
+  readonly stats?: ReadonlyMap<string, number>;
 }
 
 /** 教学当前一步（e2e 用新号自己走完教学用）：世界标记坐标为米。 */
@@ -173,6 +175,8 @@ const RESOURCE_LOG_SIZE = 30;
 
 export interface DebugProbe {
   self(): ProbeSelfView | null;
+  /** 自己的属性原值，键为服务端 StatID（P2-C04 穿戴前后对照对比预告）。 */
+  stats(): Readonly<Record<string, number>>;
   entities(): readonly ProbeEntityView[];
   net(): string;
   /** 收到 EntityDied 时由世界会话调用：记下实体与服务端 tick。 */
@@ -259,6 +263,9 @@ export function createDebugProbe(src: ProbeSource): DebugProbe {
       const s = src.self();
       if (s === null) return null;
       return { id: String(s.entityId), name: s.name, x: s.position.xMm / MM_PER_M, y: s.position.yMm / MM_PER_M, hp: s.hp, hpMax: s.hpMax, alive: s.lifeState === LifeState.ALIVE };
+    },
+    stats() {
+      return Object.fromEntries(src.self()?.stats ?? []);
     },
     entities() {
       return [...src.entities().values()].map((e) => ({

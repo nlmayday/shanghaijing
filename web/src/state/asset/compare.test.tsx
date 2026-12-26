@@ -31,11 +31,11 @@ describe("对比结论映射（结论由服务端判，客户端只换成面板�
 });
 
 describe("差值行（整数原值，不在客户端算）", () => {
-  it("取服务端 deltas；比例类属性按 _bps 后缀标 bps，其余按点数", () => {
+  it("取服务端 deltas，带属性 ID（e2e 按 ID 对照穿戴后的属性变化）；比例类属性按 _bps 后缀标 bps，其余按点数", () => {
     const rows = compareRowsOf(entry(CompareVerdict.MIXED, [{ statId: "ATTACK", value: 12n }, { statId: "CRIT_RATE_bps", value: -150n }]), label);
     expect(rows).toEqual([
-      { label: "属性:ATTACK", delta: 12, unit: "flat" },
-      { label: "属性:CRIT_RATE_bps", delta: -150, unit: "bps" },
+      { statId: "ATTACK", label: "属性:ATTACK", delta: 12, unit: "flat" },
+      { statId: "CRIT_RATE_bps", label: "属性:CRIT_RATE_bps", delta: -150, unit: "bps" },
     ]);
   });
 });

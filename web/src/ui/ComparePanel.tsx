@@ -6,6 +6,8 @@ import "./compare.css";
 
 /** 一项差值：由服务端算好（候选减已穿戴）；flat 为整数，bps 为万分点。客户端只负责显示。 */
 export interface CompareRow {
+  /** 服务端属性 ID（服务端对比回复给的行才有）；画成 data-stat，e2e 按它对照穿戴后的属性变化。 */
+  readonly statId?: string;
   readonly label: string;
   readonly delta: number;
   readonly unit: "flat" | "bps";
@@ -50,7 +52,7 @@ export function formatDelta(row: CompareRow): string {
 function Row({ row }: { readonly row: CompareRow }): ReactElement {
   const sign = signOf(row.delta);
   return (
-    <li className="ui-compare__row" data-sign={sign}>
+    <li className="ui-compare__row" data-sign={sign} data-stat={row.statId} data-delta={row.statId === undefined ? undefined : row.delta}>
       <span className="ui-compare__label">{row.label}</span>
       <span className="ui-compare__delta">{formatDelta(row)}</span>
       <span className="ui-compare__sign">

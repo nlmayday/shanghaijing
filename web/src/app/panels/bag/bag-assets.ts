@@ -14,4 +14,4 @@ export function containerViewFromAssets(assets: AssetState, kind: ContainerKind,
   return containerCore(assets, kind, catalog, isBusy, ITEM_TIPS);
 }
 
-export const bagViewFromAssets = (assets: AssetState, catalog: BagCatalog, isBusy: (id: string) => boolean): BagView | null => bagCore(assets, catalog, isBusy, ITEM_TIPS);
+export const bagViewFromAssets = (assets: AssetState, catalog: BagCatalog, isBusy: (id: string) => boolean, tips: ItemTips = ITEM_TIPS): BagView | null => bagCore(assets, catalog, isBusy, tips);
