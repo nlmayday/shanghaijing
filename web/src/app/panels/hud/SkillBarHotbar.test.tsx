@@ -196,6 +196,12 @@ describe("物品快捷栏：使用", () => {
     mount({ "4": pill() }, { failure: { key: "4", text: "药效未散", n: 1 } });
     expect(screen.getByTestId("hud-reason").textContent).toBe("药效未散");
   });
+
+  // 世界包减重（2026-12-26）：断网的文案在 HUD 分包里出，世界层只报“断网”这一种原因。
+  it("断网用不了：显示断网说明", () => {
+    mount({ "4": pill() }, { failure: { key: "4", kind: "offline", n: 1 } });
+    expect(screen.getByTestId("hud-reason").textContent).toBe(th("loc.ui.hud.hotbar.offline"));
+  });
 });
 
 describe("物品快捷栏：移出", () => {

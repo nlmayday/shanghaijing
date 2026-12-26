@@ -4,7 +4,8 @@ import { cleanup, fireEvent, render, screen, within } from "@testing-library/rea
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { th } from "../../../i18n/hud";
 import { HudLayoutEditor } from "./HudLayoutEditor";
-import { HUD_PRESETS, type HudLayoutEdits } from "./layout-edit";
+import { HUD_PRESETS } from "./layout-check";
+import type { HudLayoutEdits } from "./layout-edit";
 
 afterEach(cleanup);
 

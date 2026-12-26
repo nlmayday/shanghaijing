@@ -3,7 +3,7 @@
 // 数字全是服务端给的原值，这里不算任何数值；文案由 HUD 按种类套用。
 import { AssetResult, type AssetCommandResult, type AssetViewSync } from "../gen/shj/v1/asset_pb";
 import { AssetOperation, ItemLocation } from "../gen/shj/v1/asset_types_pb";
-import { instanceNameKey } from "../app/panels/bag/bag-assets";
+import { instanceNameKey } from "../app/panels/bag/bag-items";
 import type { RewardGrant } from "../gen/shj/v1/common_types_pb";
 import { grantName, itemName } from "./world-assets";
 import { SourceClass } from "../gen/shj/v1/asset_types_pb";

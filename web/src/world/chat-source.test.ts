@@ -11,6 +11,7 @@ import type { DownlinkMessage } from "../net";
 import { describeError } from "../net";
 import { createWorldStore } from "../state/world";
 import { appearance, SELF_ID, snapshotEnvelope, TEST_PARAMS, updateEnvelope } from "../state/world/testing/fixtures";
+import "../i18n/hud"; // 世界里 HUD 分包先于聊天消息加载，HUD 文案表（如“修为”）此时已登记进主表。
 import { createChatFeed } from "./chat-source";
 import { AssetOperation, ItemLocation } from "../gen/shj/v1/asset_types_pb";
 

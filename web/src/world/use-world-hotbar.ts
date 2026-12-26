@@ -3,13 +3,12 @@
 // 按键后、服务端冷却（CooldownSync）回来之前，按物品的冷却时长（服务端视图 cooldown_ms）先显示本地预测（标为预测），
 // 服务端冷却一到就改用它；使用被拒时预测清掉（总指挥 2026-12-26）。
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { bagViewFromAssets } from "../app/panels/bag/bag-assets";
+import { bagViewFromAssets, type ItemTips } from "../app/panels/bag/bag-items";
 import { predictedCooldown, withCooldowns, type CooldownPrediction, type ItemCooldown } from "../app/panels/bag/bag-cooldown";
 import type { BagItem } from "../app/panels/bag/bag-model";
 import { cellKeyOf, withItemAt, withoutCell, type HotbarStore } from "../app/panels/hud/hotbar-layout";
 import type { HotbarFailure, HudHotbar, HudHotbarCell } from "../app/panels/hud/hotbar-types";
 import { lookupCopy, t } from "../i18n";
-import { th } from "../i18n/hud";
 import { errorCopyKey } from "../i18n/errors";
 import { targetBusy, type AssetSnapshot, type CommandEntry } from "../state/asset/table";
 import { useSpec as consumeSpec } from "../state/asset/bag-commands";
@@ -24,6 +23,24 @@ const USE_KEY = /^use:/u;
 const noSubscribe = (): (() => void) => () => undefined;
 const isFailure = (e: CommandEntry): boolean => e.phase === "rejected" || e.phase === "failed" || e.phase === "retryable";
 
+/** 物品提示的生成不进世界包（世界包减重，2026-12-26）：进世界后懒加载，加载完格子才带提示；加载失败时只是没有提示。 */
+function useItemTips(): ItemTips | null {
+  const [tips, setTips] = useState<ItemTips | null>(null);
+  useEffect(() => {
+    let live = true;
+    import("../app/panels/item-tip")
+      .then((m) => {
+        if (live) setTips({ instance: m.instanceTipOf, stack: m.stackTipOf });
+      })
+      // 分包加载失败（断网等）：格子照常显示名字与数量，只是悬停没有详细提示。
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, []);
+  return tips;
+}
+
 function useTick(active: boolean): void {
   const [, setTick] = useState(0);
   useEffect(() => {
@@ -34,9 +51,9 @@ function useTick(active: boolean): void {
 }
 
 /** 背包里的消耗品；顺便记下名字与图标（数量变 0 后格子还要显示它）。 */
-function bagItems(source: Source | null, snapshot: AssetSnapshot | null, known: Map<string, KnownItem>, cooldownOf: (group: string) => ItemCooldown | undefined): readonly BagItem[] {
+function bagItems(source: Source | null, snapshot: AssetSnapshot | null, known: Map<string, KnownItem>, cooldownOf: (group: string) => ItemCooldown | undefined, tips: ItemTips | null): readonly BagItem[] {
   if (source === null || snapshot === null) return [];
-  const view = bagViewFromAssets(snapshot.assets, source.catalog, (id) => targetBusy(snapshot, id));
+  const view = bagViewFromAssets(snapshot.assets, source.catalog, (id) => targetBusy(snapshot, id), tips ?? undefined);
   const items = withCooldowns(view?.items ?? [], cooldownOf);
   for (const i of items) if (i.category === "consumable" && i.templateId !== undefined && !i.unnamed) known.set(i.templateId, { name: i.name, iconId: i.iconId, cooldownGroup: i.cooldownGroup });
   return items;
@@ -60,6 +77,7 @@ function failureKeyOf(store: HotbarStore, snapshot: AssetSnapshot, entry: Comman
 
 export function useWorldHotbar(source: Source | null, store: HotbarStore | null): HudHotbar | undefined {
   const known = useRef(new Map<string, KnownItem>()).current;
+  const tips = useItemTips();
   const session = source?.session ?? null;
   const snapshot = useSyncExternalStore(session?.subscribe ?? noSubscribe, () => session?.get() ?? null);
   const layout = useSyncExternalStore(store?.subscribe ?? noSubscribe, () => store?.load() ?? null);
@@ -73,7 +91,7 @@ export function useWorldHotbar(source: Source | null, store: HotbarStore | null)
     if (server !== undefined) predictions.delete(group);
     return predictedCooldown(server, predictions.get(group), performance.now());
   };
-  const items = bagItems(source, snapshot, known, cooldownOf);
+  const items = bagItems(source, snapshot, known, cooldownOf, tips);
 
   // 服务端拒绝或失败：原因交给那一格显示，并从命令表清掉（背包窗口开着时它自己的提示条照常处理自己的那份）。
   const commands = snapshot?.commands;
@@ -103,7 +121,7 @@ export function useWorldHotbar(source: Source | null, store: HotbarStore | null)
       if (session === null || stackId === null || stack === undefined) return;
       const outcome = session.submit(consumeSpec({ itemId: stackId, version: stack.version }, 1n));
       if (outcome === "blocked-offline") {
-        setFailure((prev) => ({ key, text: th("loc.ui.hud.hotbar.offline"), n: (prev?.n ?? 0) + 1 }));
+        setFailure((prev) => ({ key, kind: "offline", n: (prev?.n ?? 0) + 1 }));
         return;
       }
       if (outcome !== "sent") return;

@@ -34,7 +34,7 @@ import { lootWorldCopy } from "../app/panels/loot/loot-world-copy";
 import lootConfig from "../app/panels/loot/loot-config.json";
 import { createWorldSession, type SessionDeps, type SessionNotice, type WorldSession } from "./session";
 import { createTutorialCommands, type TutorialCommands } from "./tutorial-commands";
-import { useWorldTutorial, WorldTutorial, type TutorialSource } from "./WorldTutorial";
+import { useWorldTutorial, type TutorialSource } from "./use-world-tutorial";
 import { projectMarker, TUTORIAL_LAYER_UNIT_PX } from "./tutorial-marker";
 import { createServerAccountSettings } from "../app/panels/settings/server-account-settings";
 import { browserSettingsStorage, createDeviceSettingsStore, createLocalAccountSettingsStore } from "../app/panels/settings/settings-store";
@@ -45,7 +45,7 @@ import { HudKeysContext, hudKeysOf } from "../app/panels/hud/hud-keys";
 import { activeFrame, activePreset, subscribeFrame } from "./camera-frame";
 import { bindWorldDisplay, type WorldDisplayTarget } from "./display-settings";
 import { bindWorldControls } from "./world-controls";
-import { GameWindows, useGameWindows } from "./GameWindows";
+import { useGameWindows } from "./GameWindows";
 import { useNpcFlow } from "./npc/use-npc-flow";
 import type { NpcPhase } from "./npc/npc-interaction";
 import { WINDOW_SIZE, windowOrigin } from "../app/panels/window-layout";
@@ -59,7 +59,7 @@ import { emptyHudOf } from "./tutorial-empty";
 import type { QuestNav, QuestNavState } from "./quest-nav";
 import { createInteractCommands, type InteractCommands } from "./interact/interact-commands";
 import { INTERACT_NEAR_M, nearestInteract, pendingInteractIds } from "./interact/interact-model";
-import { WorldInteract, type InteractSource } from "./interact/WorldInteract";
+import type { InteractSource } from "./interact/WorldInteract";
 import { createWorldAssets, itemName, type WorldAssets } from "./world-assets";
 import { createWorldLoot, type WorldLoot } from "./loot-wiring";
 import type { LootSource } from "../app/panels/loot/ConnectedLootList";
@@ -73,6 +73,9 @@ import "./world.css";
 /** HUD 单独分包，世界页加载完场景后才取（P1-C09）。 */
 const Hud = lazy(() => import("../app/panels/hud/Hud"));
 const HudLayoutEditing = lazy(() => import("./HudLayoutEditing"));
+const WorldTutorial = lazy(() => import("./WorldTutorial"));
+const GameWindows = lazy(() => import("./GameWindowsLayer"));
+const WorldInteract = lazy(() => import("./interact/WorldInteract").then((m) => ({ default: m.WorldInteract })));
 /** NPC 服务菜单（P2-C14）单独分包，点 NPC 后才取。 */
 const ConnectedNpcMenu = lazy(() => import("../app/panels/npc/ConnectedNpcMenu"));
 const SystemMenu = lazy(() => import("../app/panels/system-menu/SystemMenu").then((m) => ({ default: m.SystemMenu })));
@@ -618,10 +621,20 @@ export default function WorldPage(): ReactElement {
         </Suspense>
       ) : null}
       {hud && assets !== null && tutorial !== null ? (
-        <WorldTutorial view={tutorialView.view} project={hud.tutorial.project} session={assets.session} commands={tutorial} telemetry={telemetry} onNotice={showNoticeText} emptyHud={tutorialEmptyHud} />
+        <Suspense fallback={null}>
+          <WorldTutorial view={tutorialView.view} project={hud.tutorial.project} session={assets.session} commands={tutorial} telemetry={telemetry} onNotice={showNoticeText} emptyHud={tutorialEmptyHud} />
+        </Suspense>
       ) : null}
-      {hud && interact !== null && interactSource !== null ? <WorldInteract source={interactSource} commands={interact} keys={bindings.interact} onNotice={showNoticeText} /> : null}
-      {hud ? <GameWindows state={windows} bake={hud.bake} shape={hud.map} readSelf={readSelf} readDiscovered={readDiscovered} readBosses={readBosses} device={settings.device} account={settings.account} keymap={settings.keymap} tutorial={tutorial} assets={assets} npc={npcFlow.windows} telemetry={telemetry} onEditHudLayout={hudLayout.startEdit} /> : null}
+      {hud && interact !== null && interactSource !== null ? (
+        <Suspense fallback={null}>
+          <WorldInteract source={interactSource} commands={interact} keys={bindings.interact} onNotice={showNoticeText} />
+        </Suspense>
+      ) : null}
+      {hud && windows.open.size > 0 ? (
+        <Suspense fallback={null}>
+          <GameWindows state={windows} bake={hud.bake} shape={hud.map} readSelf={readSelf} readDiscovered={readDiscovered} readBosses={readBosses} device={settings.device} account={settings.account} keymap={settings.keymap} tutorial={tutorial} assets={assets} npc={npcFlow.windows} telemetry={telemetry} onEditHudLayout={hudLayout.startEdit} />
+        </Suspense>
+      ) : null}
       {hud && npcFlow.panelShown ? (
         <div data-viewport="hud-pc">
           <Suspense fallback={null}>

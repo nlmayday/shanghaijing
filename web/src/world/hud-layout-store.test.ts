@@ -39,3 +39,23 @@ describe("HUD 布局状态", () => {
     expect(store.get().shown).toEqual({});
   });
 });
+
+// 世界包减重（2026-12-26）：合法性检查不进世界包，建好状态后懒加载检查；本机存的布局换了 HUD 版本后不合法时回到默认。
+describe("已保存布局的合法性", () => {
+  it("不合法（会重叠或进中央）：检查加载完后回到默认", async () => {
+    const s = memory();
+    s.setItem("shj.hud-layout.v1", JSON.stringify({ minimap: { dx: -600, dy: 300, scale: 1 } }));
+    const store = createHudLayoutStore(s);
+    await store.checked;
+    expect(store.get()).toEqual({ shown: {}, saved: {}, editing: false });
+  });
+
+  it("合法：保持不变", async () => {
+    const s = memory();
+    s.setItem("shj.hud-layout.v1", JSON.stringify({ target: { dx: 16, dy: 8, scale: 1 } }));
+    const store = createHudLayoutStore(s);
+    await store.checked;
+    expect(store.get().shown).toEqual({ target: { dx: 16, dy: 8, scale: 1 } });
+  });
+});
+

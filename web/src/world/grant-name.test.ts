@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import "../i18n/hud"; // 世界里 HUD 分包先于奖励消息加载，HUD 文案表此时已登记进主表。
 import { grantName } from "./world-assets";
 
 // 2026-12-26 走查：MQ101 交付的奖励行显示成“获得 loc.ui.hud.exp.label ×25、loc.eco.currency.spirit_stone ×10”。

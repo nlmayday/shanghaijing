@@ -173,7 +173,7 @@ export function SkillBar({ bar, phase, net, alive, inSafeZone = false, icon, onC
   // 服务端拒绝一次使用：原因显示在那一格上（n 每次递增，同样的原因再来一次也重新显示）。
   const failure = hotbar?.failure ?? null;
   useEffect(() => {
-    if (failure !== null) show(reasonKey(failure.key), failure.text);
+    if (failure !== null) show(reasonKey(failure.key), "text" in failure ? failure.text : th("loc.ui.hud.hotbar.offline"));
   }, [failure, show]);
   const shown = (bar.skills as readonly HudSkill[]).filter((skill) => (skill.slot === "basic" ? visible.basic : visible.skills) && !items.free(SLOT_KEY[skill.slot]));
   const keys = shown.map((skill) => (

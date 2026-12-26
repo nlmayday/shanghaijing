@@ -15,6 +15,8 @@ export interface HudLayoutStore {
   preview(edits: HudLayoutEdits): void;
   save(edits: HudLayoutEdits): void;
   cancel(): void;
+  /** 已保存布局的合法性检查（懒加载 layout-check）做完时完成；不合法已回到默认。 */
+  readonly checked: Promise<void>;
 }
 
 export function createHudLayoutStore(storage: HudLayoutStorage): HudLayoutStore {
@@ -25,7 +27,15 @@ export function createHudLayoutStore(storage: HudLayoutStorage): HudLayoutStore 
     state = next;
     for (const l of listeners) l();
   };
+  // 合法性检查不进世界包：懒加载后再查，换了 HUD 版本后会重叠或进中央的布局回到默认（编辑中的不动）。
+  const checked = import("../app/panels/hud/layout-check")
+    .then(({ layoutProblems }) => {
+      if (!state.editing && layoutProblems(state.saved).length > 0) set({ shown: {}, saved: {}, editing: false });
+    })
+    // 检查分包加载失败（断网等）：保留已存布局，它保存时已在编辑器里查过。
+    .catch(() => undefined);
   return {
+    checked,
     get: () => state,
     subscribe(listener) {
       listeners.add(listener);

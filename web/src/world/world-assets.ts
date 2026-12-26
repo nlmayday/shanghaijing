@@ -3,11 +3,10 @@
 import { createAttrDetailStore, type AttrDetailStore } from "../state/asset/attr-detail";
 import { lookupCopy, hasCopy } from "../i18n";
 import { hasItemCopy, itemCopy } from "../i18n/items";
-import { hasHudCopy, lookupHudCopy } from "../i18n/hud";
 import type { NetClient } from "../net";
 import { browserClock } from "../net/browser";
 import { createRequestIdGenerator } from "../net/request-id";
-import type { BagCatalog } from "../app/panels/bag/bag-assets";
+import type { BagCatalog } from "../app/panels/bag/bag-items";
 import { groupCooldown, type ItemCooldown } from "../app/panels/bag/bag-cooldown";
 import type { CharacterIdentity, EquipCatalog } from "../app/panels/character/character-assets";
 import { createAssetSession, type AssetSession } from "../state/asset";
@@ -49,12 +48,11 @@ export function grantName(refId: string, nameKey: string): string {
   return byTemplate !== "" ? byTemplate : itemName(nameKey);
 }
 
-/** 物品文案表、主文案表、HUD 文案表依次查（奖励里的“修为”是 HUD 文案）；都没有时原样显示。 */
+/** 物品文案表、主文案表依次查；HUD 文案（奖励里的“修为”）随 HUD 分包登记进主表。都没有时原样显示。 */
 export function itemName(nameKey: string): string {
   if (hasItemCopy(nameKey)) return itemCopy(nameKey);
   if (nameKey === "") return nameKey;
-  if (hasCopy(nameKey)) return lookupCopy(nameKey);
-  return hasHudCopy(nameKey) ? lookupHudCopy(nameKey) : nameKey;
+  return hasCopy(nameKey) ? lookupCopy(nameKey) : nameKey;
 }
 
 export function createWorldAssets(net: NetClient, clientBuild: string, readSelf: () => SelfStatus | null, readServerMs: () => number | null, subscribeSelf: (listener: () => void) => () => void): WorldAssets {

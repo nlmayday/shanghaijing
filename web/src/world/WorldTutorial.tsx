@@ -5,9 +5,8 @@ import { useEffect, useMemo, useReducer, useRef, useSyncExternalStore, type Reac
 import type { HudElement } from "../app/panels/hud/hud-elements";
 import { TutorialOverlay } from "../app/panels/tutorial/TutorialOverlay";
 import type { EmptyHud, MarkerProjector } from "../app/panels/tutorial/TutorialMarks";
-import { currentStep, useHudWhitelist, type TutorialView } from "../app/panels/tutorial/tutorial-model";
-import type { TutorialStepUpdate } from "../gen/shj/v1/world_progress_pb";
-import { hasCopy, lookupCopy } from "../i18n";
+import { currentStep, type TutorialView } from "../app/panels/tutorial/tutorial-model";
+import { lookupCopy } from "../i18n";
 import { errorCopyKey } from "../i18n/errors";
 import type { AssetSession } from "../state/asset";
 import { useAssetCommand } from "../state/asset/react";
@@ -15,35 +14,6 @@ import { tutorialSkipSpec } from "../state/asset/tutorial-skip";
 import type { UiTelemetry } from "../telemetry/ui-events";
 import type { TutorialCommands } from "./tutorial-commands";
 import { createFlowTracker } from "./tutorial-telemetry";
-import { tutorialViewOf, withPersonalDrop } from "./tutorial-view";
-import type { PersonalDropState } from "./ground-loot";
-
-export interface TutorialSource {
-  readonly read: () => TutorialStepUpdate | null;
-  readonly subscribe: (listener: () => void) => () => void;
-  readonly project: MarkerProjector;
-  /** 脚边自己的专属掉落（ISS-331 教学武器）与是否已拾取；在地上时教学高亮指向它，确认已拾取时换提示变体。 */
-  readonly personalDrop?: () => PersonalDropState;
-}
-
-const dropKeyOf = (st: PersonalDropState | undefined): string => {
-  const d = st?.drop ?? null;
-  return d === null ? (st?.picked === true ? "picked" : "") : `${d.dropId}|${d.x}|${d.y}`;
-};
-
-const NONE: TutorialSource = { read: () => null, subscribe: () => () => undefined, project: () => null };
-
-/** 当前教学的面板数据与给 HUD 的可见元素白名单（undefined＝不限制）。 */
-export function useWorldTutorial(source: TutorialSource | null): { readonly view: TutorialView; readonly visible: readonly HudElement[] | undefined } {
-  const src = source ?? NONE;
-  const update = useSyncExternalStore(src.subscribe, src.read);
-  const dropKey = useSyncExternalStore(src.subscribe, () => dropKeyOf(src.personalDrop?.()));
-  const view = useMemo(() => {
-    const st = dropKey === "" ? undefined : src.personalDrop?.();
-    return withPersonalDrop(tutorialViewOf(update), st?.drop ?? null, hasCopy, st?.picked === true);
-  }, [update, dropKey, src]);
-  return { view, visible: useHudWhitelist(view) };
-}
 
 /** 有世界标记时每帧重画一次，让光圈跟着镜头走。 */
 function useFrameWhile(active: boolean): void {
@@ -79,7 +49,7 @@ export interface WorldTutorialProps {
 /** 内容会出现又消失的元素：步骤里框着它们时每帧重看一次，内容一出现就框上。 */
 const MAY_BE_EMPTY: ReadonlySet<HudElement> = new Set<HudElement>(["target", "loot"]);
 
-export function WorldTutorial({ view, project, session, commands, telemetry, onNotice, emptyHud }: WorldTutorialProps): ReactElement | null {
+export default function WorldTutorial({ view, project, session, commands, telemetry, onNotice, emptyHud }: WorldTutorialProps): ReactElement | null {
   const step = currentStep(view);
   const spec = useMemo(() => tutorialSkipSpec(step?.flowId ?? ""), [step?.flowId]);
   const skip = useAssetCommand(session, spec);

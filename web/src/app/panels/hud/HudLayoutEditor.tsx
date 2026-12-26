@@ -5,7 +5,8 @@ import { useRef, useState, type PointerEvent as ReactPointerEvent, type ReactEle
 import { th, type HudCopyKey } from "../../../i18n/hud";
 import { Button } from "../../../ui";
 import { cssNumbers } from "../../../ui/css-vars";
-import { EDIT_BLOCKS, HUD_PRESETS, blockBounds, layoutProblems, snapEdit, stepScale, type BlockEdit, type EditBlock, type EditBlockId, type HudLayoutEdits, type HudPreset } from "./layout-edit";
+import { HUD_PRESETS, blockBounds, layoutProblems, snapEdit, stepScale, type HudPreset } from "./layout-check";
+import { EDIT_BLOCKS, type BlockEdit, type EditBlock, type EditBlockId, type HudLayoutEdits } from "./layout-edit";
 import "./hud-layout-editor.css";
 
 export interface HudLayoutEditorProps {

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, cleanup, renderHook } from "@testing-library/react";
+import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { AssetOperation, ContainerKind, StackCategory } from "../gen/shj/v1/asset_types_pb";
 import { AssetResult } from "../gen/shj/v1/asset_pb";
@@ -42,6 +42,12 @@ function setup(cooldownLeftMs = 0) {
 const sentCommands = (net: ReturnType<typeof createFakeAssetNet>) => net.sentOf("assetCommand").map((s) => (s.payload as { value: { operation: AssetOperation; requestId: string; body: { value: Record<string, unknown> } } }).value);
 
 describe("物品快捷栏接资产会话", () => {
+  // 世界包减重（2026-12-26）：物品提示的生成不进世界包，进世界后懒加载；加载完格子带上提示。
+  it("格子带物品提示（提示生成懒加载完后）", async () => {
+    const { hook } = setup();
+    await waitFor(() => expect(hook.result.current?.cells.get("4")?.tip?.kind).toBe("stack"));
+  });
+
   it("数量是同模板各堆叠之和；背包里的材料不算", () => {
     const { hook } = setup();
     expect(hook.result.current?.cells.get("4")).toMatchObject({ templateId: "pill_hp", name: "名:cfg.item.pill", count: 8 });

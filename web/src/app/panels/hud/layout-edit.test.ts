@@ -2,22 +2,8 @@
 // 吸附网格与屏幕边，不出安全边距、不进中央 60% 区域，四档分辨率下都不互相重叠；只存本机。
 import { describe, expect, it } from "vitest";
 import { HUD_LAYOUT, placeRects, type PlacedRect } from "./hud-layout";
-import {
-  EDIT_BLOCKS,
-  EDIT_GRID,
-  EDIT_MARGIN,
-  EDIT_VIEWPORTS,
-  HUD_PRESETS,
-  SCALE_RANGE,
-  blockBounds,
-  editRects,
-  layoutProblems,
-  loadHudLayout,
-  saveHudLayout,
-  snapEdit,
-  stepScale,
-  type HudLayoutEdits,
-} from "./layout-edit";
+import { EDIT_GRID, EDIT_MARGIN, EDIT_VIEWPORTS, HUD_PRESETS, blockBounds, layoutProblems, snapEdit, stepScale } from "./layout-check";
+import { EDIT_BLOCKS, SCALE_RANGE, editRects, loadHudLayout, saveHudLayout, type HudLayoutEdits } from "./layout-edit";
 
 const placedOf = (edits: HudLayoutEdits, w: number, h: number): readonly PlacedRect[] => placeRects(editRects(edits), w, h);
 const byId = (rects: readonly PlacedRect[], id: string): PlacedRect => {
@@ -159,12 +145,11 @@ describe("只存本机", () => {
     expect(loadHudLayout(s)).toEqual(edits);
   });
 
-  it("没存过、坏数据、不合法的布局都回到默认", () => {
+  // 合法性（会不会重叠）不在读取时查：检查代码不进世界包，由布局状态懒加载后再查（hud-layout-store.test）。
+  it("没存过、坏数据都回到默认", () => {
     const s = memory();
     expect(loadHudLayout(s)).toEqual({});
     s.setItem("shj.hud-layout.v1", "{oops");
-    expect(loadHudLayout(s)).toEqual({});
-    s.setItem("shj.hud-layout.v1", JSON.stringify({ minimap: { dx: -600, dy: 300, scale: 1 } }));
     expect(loadHudLayout(s)).toEqual({});
     s.setItem("shj.hud-layout.v1", JSON.stringify({ minimap: { dx: "x", dy: 0, scale: 1 }, bogus: { dx: 0, dy: 0, scale: 1 } }));
     expect(loadHudLayout(s)).toEqual({});

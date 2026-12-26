@@ -20,12 +20,8 @@ export interface HudHotbarCell {
   readonly tip?: ItemTip;
 }
 
-/** 服务端拒绝一次使用后的原因（已是玩家文案）；n 每次递增。 */
-export interface HotbarFailure {
-  readonly key: string;
-  readonly text: string;
-  readonly n: number;
-}
+/** 用不了的原因：服务端拒绝（已是玩家文案），或断网（文案由 HUD 出，世界包不带 HUD 文案表）；n 每次递增。 */
+export type HotbarFailure = { readonly key: string; readonly n: number } & ({ readonly text: string } | { readonly kind: "offline" });
 
 export interface HudHotbar {
   /** 键名（1–0、Q–P）→ 该格的物品。 */
