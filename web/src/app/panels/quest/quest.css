@@ -232,3 +232,23 @@
   font-size: var(--fs-body);
   font-style: italic;
 }
+
+/* P2-B21 目标前置：被锁的目标灰显，左侧带锁（形状同物品格的锁），悬停说明先完成哪一条。 */
+.quest__objective[data-locked="true"] {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  opacity: 0.55; /* 与禁用按钮同一透明度（button.css） */
+}
+
+.quest__objective[data-locked="true"] > :last-child {
+  flex: 1;
+}
+
+.quest__objective-lock {
+  display: block;
+  width: var(--sp-3);
+  height: var(--sp-3);
+  background: var(--c-text-dim);
+  clip-path: polygon(20% 45%, 20% 25%, 35% 5%, 65% 5%, 80% 25%, 80% 45%, 100% 45%, 100% 100%, 0 100%, 0 45%);
+}

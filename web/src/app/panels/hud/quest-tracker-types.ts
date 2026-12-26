@@ -11,6 +11,8 @@ export interface HudQuestTrack {
   readonly submittable: boolean;
   /** 当前目标的提示文案键（P2-S07e hint_key），空或缺省不显示。 */
   readonly hintKey?: string;
+  /** 当前目标被前置目标锁住时，前置目标的文案键（P2-B21，字段待后端定）；没锁为缺省。 */
+  readonly lockedByKey?: string;
 }
 
 export type HudQuestTracker = {

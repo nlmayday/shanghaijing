@@ -169,3 +169,16 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* P2-B21 目标前置：当前目标被锁时整条灰显，进度位置换成锁（形状同物品格的锁），悬停说明先完成哪一条。 */
+.hud-quest__entry[data-locked="true"] .hud-quest__objective {
+  color: var(--c-text-dim);
+}
+
+.hud-quest__lock {
+  flex: none;
+  width: var(--sp-3);
+  height: var(--sp-3);
+  background: var(--c-text-dim);
+  clip-path: polygon(20% 45%, 20% 25%, 35% 5%, 65% 5%, 80% 25%, 80% 45%, 100% 45%, 100% 100%, 0 100%, 0 45%);
+}

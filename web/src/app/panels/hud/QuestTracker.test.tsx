@@ -64,6 +64,16 @@ describe("HUD 任务追踪", () => {
     expect(b?.textContent).toContain(th("loc.ui.hud.quest.submittable"));
   });
 
+  // P2-B21 目标前置：当前目标被锁时灰显带锁，悬停（title）说明先完成哪一条，不显示进度。
+  it("当前目标被锁：灰显带锁，说明先完成哪一条，不显示进度", () => {
+    show(ready({ entries: [track("q1", { lockedByKey: "test.track.q1.prev" })] }));
+    const e = entries()[0]!;
+    expect(e.getAttribute("data-locked")).toBe("true");
+    const lock = e.querySelector("[data-testid='hud-quest-lock']");
+    expect(lock?.getAttribute("title")).toBe(th("loc.ui.hud.quest.locked", { name: "test.track.q1.prev" }));
+    expect(e.textContent).not.toContain(th("loc.ui.hud.quest.progress", { current: 1, required: 3 }));
+  });
+
   it("点条目报告 onNavigate（寻路由世界层做）", () => {
     const p = show(ready());
     fireEvent.click(entries()[1] as HTMLElement);

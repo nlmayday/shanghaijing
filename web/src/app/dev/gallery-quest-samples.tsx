@@ -21,6 +21,8 @@ const MAIN: QuestEntry = {
   objectives: [
     { objectiveId: "o1", textKey: "loc.ui.quest.sample.main.o1", current: 1, required: 1 },
     { objectiveId: "o2", textKey: "loc.ui.quest.sample.main.o2", current: 3, required: 8 },
+    // P2-B21 目标前置：第三条要等第二条完成，灰显带锁。
+    { objectiveId: "o3", textKey: "loc.ui.quest.sample.main.o3", current: 0, required: 1, lockedByKey: "loc.ui.quest.sample.main.o2" },
   ],
   rewards: [
     { rewardId: "r1", nameKey: "loc.ui.quest.sample.reward.exp", amount: 120, bound: true },
@@ -99,7 +101,7 @@ export const SAMPLE_TRACKER: HudQuestTracker = {
     { questId: SIDE_DONE.questId, titleKey: SIDE_DONE.titleKey, objectiveKey: "loc.ui.quest.sample.side1.o1", current: 1, required: 1, submittable: true },
     { questId: SIDE_OPEN.questId, titleKey: SIDE_OPEN.titleKey, objectiveKey: "loc.ui.quest.sample.side2.o1", current: 0, required: 1, submittable: false },
     // 第 4、5 条只在追踪栏里（展示“另有 N 条”的收起与展开）。
-    { questId: "sample-side-3", titleKey: "loc.ui.quest.sample.side3.title", objectiveKey: "loc.ui.quest.sample.side3.o1", current: 0, required: 1, submittable: false },
+    { questId: "sample-side-3", titleKey: "loc.ui.quest.sample.side3.title", objectiveKey: "loc.ui.quest.sample.side3.o1", current: 0, required: 1, submittable: false, lockedByKey: "loc.ui.quest.sample.side3.pre" },
     { questId: "sample-side-4", titleKey: "loc.ui.quest.sample.side4.title", objectiveKey: "loc.ui.quest.sample.side4.o1", current: 2, required: 6, submittable: false },
   ],
   navigatingId: MAIN.questId,

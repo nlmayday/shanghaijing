@@ -2,7 +2,7 @@
 // 追踪、提交、放弃只报告意图；提交按钮的等待与结果读调用方给的命令状态，连点只发一条。
 import { useState, type ReactElement } from "react";
 import { tq } from "../../../i18n/quest";
-import { Button, ConfirmDialog, ProgressBar } from "../../../ui";
+import { Button, ConfirmDialog, ProgressBar, Tooltip } from "../../../ui";
 import { canAbandon, QUEST_SCREEN, type QuestEntry, type QuestSubmit } from "./quest-model";
 
 export interface QuestDetailProps {
@@ -69,7 +69,12 @@ function Objectives({ entry, resolve }: { readonly entry: QuestEntry; readonly r
     <section className="quest__section">
       <h4 className="quest__section-title">{tq("loc.ui.quest.objectives")}</h4>
       {entry.objectives.map((o) => (
-        <div key={o.objectiveId} className="quest__objective">
+        <div key={o.objectiveId} className="quest__objective" data-locked={o.lockedByKey === undefined ? undefined : "true"}>
+          {o.lockedByKey === undefined ? null : (
+            <Tooltip content={tq("loc.ui.quest.objective.locked", { name: resolve(o.lockedByKey) })}>
+              <span className="quest__objective-lock" data-testid="quest-objective-lock" aria-label={tq("loc.ui.quest.objective.locked", { name: resolve(o.lockedByKey) })} />
+            </Tooltip>
+          )}
           <ProgressBar view="ready" label={resolve(o.textKey)} value={o.current} max={o.required} />
           {o.hintKey !== undefined && o.hintKey !== "" && o.current < o.required ? (
             <p className="quest__objective-hint" data-testid="quest-objective-hint">

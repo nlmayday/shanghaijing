@@ -100,7 +100,7 @@ function Entry({ track, resolve, nav, disabled, onNavigate }: EntryProps): React
     if (!disabled) onNavigate(track.questId);
   };
   return (
-    <button type="button" className="hud-quest__entry" data-testid="hud-quest-entry" data-nav={nav} aria-disabled={disabled} onClick={press}>
+    <button type="button" className="hud-quest__entry" data-testid="hud-quest-entry" data-nav={nav} data-locked={track.lockedByKey === undefined ? undefined : "true"} aria-disabled={disabled} onClick={press}>
       <span className="hud-quest__title">
         <span className="hud-quest__name">{resolve(track.titleKey)}</span>
         {nav === "navigating" ? <span className="hud-quest__tag">{th("loc.ui.hud.quest.navigating")}</span> : null}
@@ -108,7 +108,9 @@ function Entry({ track, resolve, nav, disabled, onNavigate }: EntryProps): React
       </span>
       <span className="hud-quest__goal">
         <span className="hud-quest__objective">{resolve(track.objectiveKey)}</span>
-        {track.submittable ? (
+        {track.lockedByKey !== undefined ? (
+          <span className="hud-quest__lock" data-testid="hud-quest-lock" title={th("loc.ui.hud.quest.locked", { name: resolve(track.lockedByKey) })} aria-label={th("loc.ui.hud.quest.locked", { name: resolve(track.lockedByKey) })} />
+        ) : track.submittable ? (
           <span className="hud-quest__done">{th("loc.ui.hud.quest.submittable")}</span>
         ) : (
           <span className="hud-quest__progress">{th("loc.ui.hud.quest.progress", { current: track.current, required: track.required })}</span>

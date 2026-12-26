@@ -229,6 +229,7 @@ export const zhCNHud = {
   "loc.ui.hud.quest.less": "收起",
   "loc.ui.hud.quest.progress": "{current}/{required}",
   "loc.ui.hud.quest.submittable": "可提交",
+  "loc.ui.hud.quest.locked": "先完成：{name}",
   "loc.ui.hud.quest.navigating": "寻路中",
   "loc.ui.hud.quest.nav_stopped": "已停止寻路",
   "loc.ui.hud.quest.nav_completed": "目标都已完成，回去找交付人交付任务。",

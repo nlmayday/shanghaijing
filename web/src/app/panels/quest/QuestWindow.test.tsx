@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { setCopyReporter, type CopyIssue } from "../../../i18n";
 import { tq } from "../../../i18n/quest";
@@ -114,6 +114,28 @@ describe("任务详情 UI-QUEST-002", () => {
     expect(d.querySelector("[data-reward-id='m1-r2']")?.textContent).toContain(tq("loc.ui.quest.reward.unbound"));
     expect(d.textContent).toContain(tq("loc.ui.quest.alt_path"));
     expect(d.textContent).toContain("test.quest.m1.alt");
+  });
+
+  // P2-B21 目标前置（总指挥 2026-12-26）：被前置目标锁住的目标灰显、带锁，悬停说明“先完成：<前置目标>”。字段待后端定，先按 lockedByKey（前置目标的文案键）做。
+  it("锁住的目标灰显带锁，悬停说明先完成哪一条；没锁的照常", () => {
+    vi.useFakeTimers();
+    try {
+      const m1 = quest("m1", { type: "main", objectives: [
+        { objectiveId: "o1", textKey: "test.quest.m1.o1", current: 0, required: 1 },
+        { objectiveId: "o2", textKey: "test.quest.m1.o2", current: 0, required: 1, lockedByKey: "test.quest.m1.o1" },
+      ] });
+      open({ log: { ...LOG, entries: [m1] } });
+      pick("main", "m1");
+      const rows = detail().querySelectorAll(".quest__objective");
+      expect(rows[0]?.getAttribute("data-locked")).toBeNull();
+      expect(rows[1]?.getAttribute("data-locked")).toBe("true");
+      const lock = within(rows[1] as HTMLElement).getByTestId("quest-objective-lock");
+      fireEvent.pointerEnter(lock);
+      act(() => void vi.advanceTimersByTime(2000));
+      expect(screen.getByRole("tooltip").textContent).toBe(tq("loc.ui.quest.objective.locked", { name: "test.quest.m1.o1" }));
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("主线没有放弃按钮；支线有，放弃先确认再报告 onAbandon", () => {
