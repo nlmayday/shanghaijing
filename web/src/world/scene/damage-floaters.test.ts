@@ -141,4 +141,11 @@ describe("起跳点与连击错开", () => {
     const third = floaterStart({ sx: 100, sy: 500 }, 100, 1, 2, 1);
     expect(third.x).toBeGreaterThan(100);
   });
+
+  it("同一侧的连击各占一列，不会两列落在同一横坐标（实测 2、3 个数字叠在一起）", () => {
+    const xs = [0, 1, 2].map((seq) => floaterStart({ sx: 0, sy: 0 }, 100, 1, seq, 1).x);
+    expect(new Set(xs).size).toBe(3);
+    expect(xs[1]! - xs[0]!).toBe(cfg.stackStepXPx);
+    expect(xs[2]! - xs[1]!).toBe(cfg.stackStepXPx);
+  });
 });

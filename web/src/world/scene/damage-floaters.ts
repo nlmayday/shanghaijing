@@ -80,10 +80,10 @@ export function chestY(footSy: number, bodyPx: number): number {
   return footSy - bodyPx * cfg.chestFraction;
 }
 
-/** 第 seq 个数字的起跳点：胸口，连击按 floaterOffset 逐个抬高，横向只往 side 一侧错开（偏移乘界面系数）。 */
+/** 第 seq 个数字的起跳点：胸口，连击按 floaterOffset 逐个抬高；横向只往 side 一侧排，第 0、1、2… 列各差一个步长，在 stackColumns 列内循环（偏移乘界面系数）。 */
 export function floaterStart(foot: { readonly sx: number; readonly sy: number }, bodyPx: number, side: 1 | -1, seq: number, uiScale: number): { x: number; y: number } {
-  const off = floaterOffset(seq);
-  return { x: foot.sx + side * Math.abs(off.dx) * uiScale, y: chestY(foot.sy, bodyPx) + off.dy * uiScale };
+  const col = Math.max(0, seq) % cfg.stackColumns;
+  return { x: foot.sx + side * col * cfg.stackStepXPx * uiScale, y: chestY(foot.sy, bodyPx) + floaterOffset(seq).dy * uiScale };
 }
 
 /** 横向漂移像素，范围 [-driftPx, driftPx)；方向由调用方给的本地随机源决定。 */
