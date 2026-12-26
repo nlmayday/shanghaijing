@@ -41,12 +41,12 @@ func safeRig(t *testing.T, class, manual string, caster, peer geom.Pt, bar ...bu
 
 func TestSafeZoneAllySkills(t *testing.T) {
 	for _, c := range []struct {
-		name          string
-		caster, peer  geom.Pt
-		target        func(r *castRig) entity.ID
-		want          pb.ErrorCode
-		skill, class  string
-		manual        string
+		name         string
+		caster, peer geom.Pt
+		target       func(r *castRig) entity.ID
+		want         pb.ErrorCode
+		skill, class string
+		manual       string
 	}{
 		{name: "in to in", caster: inSafe, peer: inSafe2, target: peerOf, skill: "bcd_a2", class: "bcd", manual: "bcd_hui"},
 		{name: "in to out", caster: inSafe, peer: outSafe, target: peerOf, skill: "bcd_a2", class: "bcd", manual: "bcd_hui",
