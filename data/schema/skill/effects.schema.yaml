@@ -51,8 +51,19 @@ properties:
   # 只配在带 duration_ms、tick_interval_ms 的 HEAL 行上（CFG-X-POTION-EFFECT 检查）。取整按 ISS-266（总指挥裁决）：整瓶精确总量按跳累计 floor，见 rules/combat/potion.go。
   max_mp_ratio_bps: {$ref: ../_common/types.schema.yaml#/$defs/bps, minimum: 1}
   pvp_self_effect_scale_ref: {$ref: ../_common/types.schema.yaml#/$defs/param_ref}
-# 只有 STAT 效果的 coefficient_fp 可为负。
+  # 地面区域的提前结束（P2-C12，总指挥 2026-12-26）：来源死亡时结束（缺省 false，不结束）、来源离开地图或下线时
+  # 结束（缺省 true，结束）。提前结束的区域按 CANCELLED 通知客户端。只配在会生成地面区域、带 duration_ms 的行上。
+  end_on_caster_death: {type: boolean, default: false}
+  end_on_caster_leave: {type: boolean, default: true}
 allOf:
+  # 提前结束开关只配在有时长的行上（地面区域行都带 duration_ms）。
+  - if:
+      anyOf:
+        - required: [end_on_caster_death]
+        - required: [end_on_caster_leave]
+    then:
+      required: [duration_ms]
+  # 只有 STAT 效果的 coefficient_fp 可为负。
   - if:
       not:
         properties: {effect_kind: {const: STAT}}

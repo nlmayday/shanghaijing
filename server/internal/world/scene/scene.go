@@ -21,6 +21,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/world/attrs"
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/api"
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/cast"
+	"github.com/nlmayday/shanghaijing/server/internal/world/combat/hit"
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/resolve"
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/session"
 	"github.com/nlmayday/shanghaijing/server/internal/world/death"
@@ -322,6 +323,9 @@ type Scene struct {
 	// boss is the region boss state: contribution hints, phantoms and the
 	// public spawn windows (P2-A11; boss.go).
 	boss bossState
+	// areas is what each player has been shown of the ground areas
+	// (P2-C12; area_view.go).
+	areas areaView
 }
 
 var _ zone.Stepper = (*Scene)(nil)
@@ -347,6 +351,7 @@ func New(terrain move.Terrain, cfg Config) (*Scene, error) {
 		sc.Downlink = cfg.Downlink
 		sc.SafeZone = s.InSafeZone
 		sc.RegionBossWindows = s.bossWindowSnapshot
+		sc.GroundAreas, sc.Stance = s.areaSnapshot, hit.Stance // P2-C12
 		if s.gnd != nil {
 			sc.GroundDrops, sc.PickupRangeMM = s.groundSnapshot, uint32(cfg.Ground.PickupRange)
 		}
@@ -617,6 +622,7 @@ func (s *Scene) Phase(t zone.Tick, p zone.Phase) {
 		s.resourceSync(t)
 		s.effectSyncAll(t)
 		s.groundSync(t)
+		s.areaSync(t)
 		s.sync(t)
 		s.periodicSnapshots(t)
 	}

@@ -68,3 +68,9 @@ func (s *Scene) AreaTargetsForBench() int {
 	z := &s.fight.zones[0]
 	return len(s.areaTargets(z, s.ownerOf(z)))
 }
+
+// AreaSyncForTest runs the ground area view sync alone (P2-C12 benchmark).
+func (s *Scene) AreaSyncForTest(t zone.Tick) {
+	s.begin(t)
+	s.areaSync(t)
+}

@@ -232,6 +232,7 @@ func (s *Scene) Leave(t zone.Tick, c port.CharacterID, conn port.ConnID, force b
 		}
 	}
 	s.endOnLeave(t, e)
+	s.endAreasOf(e.ID, false)
 	s.rememberTestMark(e)
 	s.watchTalisman(e)
 	s.dropChannel(e)

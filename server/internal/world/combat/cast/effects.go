@@ -28,6 +28,11 @@ type EffectDef struct {
 	// (HIT, CRIT, TAKE_HIT, KILL; empty: every timing), its condition code
 	// and its internal cooldown (0: none declared).
 	Trigger Trigger
+	// EndOnCasterDeath and EndOnCasterLeave end a ground area of this row
+	// early (CANCELLED) when its caster dies or leaves the map (logs off,
+	// changes map): end_on_caster_death (default false) and
+	// end_on_caster_leave (default true; P2-C12, 总指挥 2026-12-26).
+	EndOnCasterDeath, EndOnCasterLeave bool
 }
 
 // Trigger is an effects row's trigger block (06_data/04 §5.8).
@@ -46,9 +51,18 @@ func effectDefs(rows map[string]map[string]any) map[string]*EffectDef {
 			StatID: str(e["stat_id"]), Duration: num.Millis(i64(e["duration_ms"])), Interval: num.Millis(i64(e["tick_interval_ms"])),
 			Coef: num.RatioFP(i64(e["coefficient_fp"])), Flat: i64(e["flat_value"]),
 			MaxHPRatio: num.BPS(i64(e["max_hp_ratio_bps"])), MaxMPRatio: num.BPS(i64(e["max_mp_ratio_bps"])), CanCrit: cc,
-			Trigger: Trigger{Event: str(tr["event"]), Condition: str(tr["condition"]), ICD: num.Millis(i64(tr["icd_ms"]))}}
+			Trigger:          Trigger{Event: str(tr["event"]), Condition: str(tr["condition"]), ICD: num.Millis(i64(tr["icd_ms"]))},
+			EndOnCasterDeath: flag(e, "end_on_caster_death", false), EndOnCasterLeave: flag(e, "end_on_caster_leave", true)}
 	}
 	return out
+}
+
+// flag is boolean column k of row r, def when absent.
+func flag(r map[string]any, k string, def bool) bool {
+	if v, ok := r[k].(bool); ok {
+		return v
+	}
+	return def
 }
 
 // appliedEffects is a skill row's apply_effect_ids.

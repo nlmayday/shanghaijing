@@ -70,6 +70,7 @@ func (s *Scene) deaths(t zone.Tick) {
 		if e.Kind == entity.Player {
 			s.stopCombat(t, e) // death ends combat (ISS-305②)
 		}
+		s.endAreasOf(e.ID, true)
 		s.announceDeath(t, e)
 		if e.Kind == entity.Monster {
 			s.lootDied(t, e)

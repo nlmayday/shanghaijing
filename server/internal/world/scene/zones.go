@@ -73,6 +73,11 @@ type groundZone struct {
 	seq     uint64
 	marked  bool
 	members []entity.ID // aura areas: the targets holding it this tick
+	// born is the spawning time, cue the shape's telegraph asset and ended
+	// an early end (its caster died or left, area_view.go; P2-C12).
+	born  num.Millis
+	cue   string
+	ended bool
 }
 
 // AreaSpec is one ground area to spawn (Scene.SpawnArea): the area's
@@ -169,7 +174,7 @@ func (s *Scene) startArea(t zone.Tick, e *entity.Entity, d, apply *cast.EffectDe
 	}
 	s.fight.zoneSeq++
 	z := groundZone{id: s.fight.zoneSeq, owner: e.ID, kind: e.Kind, skill: spec.Skill, effect: d, apply: apply, area: k,
-		shape: spec.Shape, root: root, seq: seq, marked: marked, limit: s.areaLimit(spec.Skill),
+		shape: spec.Shape, root: root, seq: seq, marked: marked, limit: s.areaLimit(spec.Skill), born: t.At, cue: s.areaCue(spec),
 		dot: combat.NewDot(strconv.FormatUint(uint64(e.ID), 10), d.ID, e.Stats, d.Coef, d.Flat, from, d.Duration, d.Interval)}
 	if k == areaHeal {
 		p, err := combat.AreaHealPotency(e.Stats, d.Coef, d.Flat)
@@ -221,7 +226,7 @@ func shapeOf(a api.Shape) combat.Shape {
 func (s *Scene) zoneTicks(t zone.Tick) {
 	for i := 0; i < len(s.fight.zones); i++ {
 		z := s.fight.zones[i]
-		if z.area == areaAura {
+		if z.area == areaAura || z.ended {
 			continue
 		}
 		for z.ticked < z.dot.TicksUntil(t.At) {
@@ -232,8 +237,11 @@ func (s *Scene) zoneTicks(t zone.Tick) {
 	}
 	kept := s.fight.zones[:0]
 	for _, z := range s.fight.zones {
-		if z.live(t.At) {
+		switch {
+		case z.live(t.At):
 			kept = append(kept, z)
+		case z.ended:
+			s.areaCancelled(z.id)
 		}
 	}
 	clear(s.fight.zones[len(kept):])
@@ -243,6 +251,9 @@ func (s *Scene) zoneTicks(t zone.Tick) {
 // live reports an area still running at now: a ticking one until its
 // last tick, an aura until its expiry.
 func (z *groundZone) live(now num.Millis) bool {
+	if z.ended {
+		return false
+	}
 	if z.area == areaAura {
 		return now < z.dot.ExpiresAt
 	}
