@@ -21,6 +21,7 @@ import { AssetOperation, Binding, ContainerKind, ItemLocation } from "../../../g
 import type { ErrorCode } from "../../../gen/shj/v1/errors_pb";
 import type { KnownPayload } from "../../../net";
 import { WorldSnapshotSchema } from "../../../gen/shj/v1/world_pb";
+import { ALL_VIEW_KINDS } from "../view";
 
 export function container(
   kind: ContainerKind,
@@ -77,8 +78,10 @@ export function mark(requestId: string, operation: AssetOperation, targetIds: re
   return create(PendingMarkSchema, { requestId, operation, targetIds: [...targetIds], sinceUnixMs: 1000n });
 }
 
+/** 整份视图没写 kindsIncluded 时按服务端的保证补成全部种类（proto 注释：full = true 时列表非空）；要测空列表就显式传 []。 */
 export function sync(init: MessageInitShape<typeof AssetViewSyncSchema>): AssetViewSync {
-  return create(AssetViewSyncSchema, init);
+  const kindsIncluded = init.kindsIncluded ?? (init.full === true ? [...ALL_VIEW_KINDS] : []);
+  return create(AssetViewSyncSchema, { ...init, kindsIncluded });
 }
 
 /** 一份完整的初始视图：背包两格（装备与堆叠）、穿戴一件、角色仓库一件、账号仓库空、灵石 1200。 */

@@ -188,10 +188,9 @@ export function createAssetSession(deps: AssetSessionDeps): AssetSession {
   };
 
   const onView = (sync: AssetViewSync, envelopeId: string): void => {
-    const kinds = s.views.get(envelopeId) ?? [];
     s.views.delete(envelopeId);
-    const assets = applyAssetViewSync(s.snapshot.assets, sync, kinds);
-    const marksReplaced = sync.full && replacedKinds(sync, kinds).includes(AssetViewKind.PENDING_MARKS);
+    const assets = applyAssetViewSync(s.snapshot.assets, sync);
+    const marksReplaced = replacedKinds(sync).includes(AssetViewKind.PENDING_MARKS);
     if (marksReplaced || sync.pending.length > 0) restoreMarks(assets);
     else commit(assets, s.snapshot.commands);
     if (sync.full) {

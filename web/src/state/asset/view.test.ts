@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { AssetViewKind } from "../../gen/shj/v1/asset_pb";
 import { AssetOperation, ContainerKind } from "../../gen/shj/v1/asset_types_pb";
 import { container, fullView, instance, mark, stack, sync, wallet } from "./testing/fixtures";
-import { applyAssetViewSync, containerEntries, containerOf, EMPTY_ASSETS, isLoaded, walletOf } from "./view";
+import { applyAssetViewSync, containerEntries, containerOf, EMPTY_ASSETS, isLoaded, setEmptyKindsSink, walletOf } from "./view";
 
 const ids = (state: typeof EMPTY_ASSETS, kind: ContainerKind) => containerEntries(state, kind).map((e) => e.itemId);
 
@@ -64,11 +64,16 @@ describe("资产视图：快照与增量", () => {
     expect(next.items.get("eq-9")?.enhanceLevel).toBe(3);
   });
 
-  it("整份替换只替换请求的种类：只要钱包时容器原样保留", () => {
+  it("整份视图 kinds_included 为空：什么都不动并告警一次，不退回全部种类（proto 注释 a13d4401）", () => {
+    const warned: string[] = [];
+    setEmptyKindsSink((detail) => warned.push(detail));
     const base = applyAssetViewSync(EMPTY_ASSETS, fullView());
-    const next = applyAssetViewSync(base, sync({ full: true, wallets: [wallet("lingshi", 50n, 9n)] }), [AssetViewKind.WALLETS]);
-    expect(walletOf(next, "lingshi")?.balance).toBe(50n);
+    const next = applyAssetViewSync(base, sync({ full: true, kindsIncluded: [], configHash: "cfg-2" }));
+    expect(walletOf(next, "lingshi")?.balance).toBe(1200n);
     expect(ids(next, ContainerKind.BAG)).toEqual(["eq-1", "st-1"]);
+    expect(next.configHash).toBe("cfg-1");
+    expect(warned).toHaveLength(1);
+    setEmptyKindsSink(null);
   });
 
   it("待处理标记随视图保存", () => {
@@ -80,7 +85,7 @@ describe("资产视图：快照与增量", () => {
   it("整份视图只替换 kinds_included 列出的种类，不看当初请求的种类（S07b）", () => {
     const base = applyAssetViewSync(EMPTY_ASSETS, fullView());
     // 请求时给的是全部种类，但服务端这条只列了钱包：容器必须保留。
-    const next = applyAssetViewSync(base, sync({ full: true, kindsIncluded: [AssetViewKind.WALLETS], wallets: [wallet("lingshi", 50n, 9n)] }), [AssetViewKind.CONTAINERS, AssetViewKind.WALLETS]);
+    const next = applyAssetViewSync(base, sync({ full: true, kindsIncluded: [AssetViewKind.WALLETS], wallets: [wallet("lingshi", 50n, 9n)] }));
     expect(walletOf(next, "lingshi")?.balance).toBe(50n);
     expect(ids(next, ContainerKind.BAG)).toEqual(["eq-1", "st-1"]);
   });

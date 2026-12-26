@@ -137,20 +137,31 @@ function applyDelta(state: AssetState, sync: AssetViewSync): AssetState {
   return clearPending(merged, sync.pendingCleared);
 }
 
-/** 整份视图实际替换的种类：以服务端的 kinds_included 为准；旧服务端没给时才退回当初请求的种类（空＝全部）。 */
-export function replacedKinds(sync: AssetViewSync, requested: readonly AssetViewKind[] = []): readonly AssetViewKind[] {
-  if (sync.kindsIncluded.length > 0) return sync.kindsIncluded;
-  return requested.length === 0 ? ALL_VIEW_KINDS : requested;
+const warnEmptyKinds = (detail: string): void => console.warn(`[asset] ${detail}`);
+let emptyKindsSink: (detail: string) => void = warnEmptyKinds;
+
+/** 测试用：替换“整份视图没列种类”的告警去处；传 null 恢复默认。 */
+export function setEmptyKindsSink(sink: ((detail: string) => void) | null): void {
+  emptyKindsSink = sink ?? warnEmptyKinds;
+}
+
+/** 整份视图实际替换的种类：只认服务端的 kinds_included（proto 注释：full = true 时服务端保证非空）。 */
+export function replacedKinds(sync: AssetViewSync): readonly AssetViewKind[] {
+  return sync.full ? sync.kindsIncluded : [];
 }
 
 /**
- * 应用一条服务端视图。full = true 时只替换 sync.kinds_included 列出的种类（没列出的保持原样；
- * 字段为空的旧服务端退回 requested，空＝全部）；full = false 时按 ID 覆盖，removed_item_ids 删除。
- * 两种都按 pending_cleared 清待处理标记（服务端是清除的唯一来源）。
+ * 应用一条服务端视图。full = true 时只替换 sync.kinds_included 列出的种类（没列出的保持原样）；
+ * 列表为空属服务端违约：什么都不动并告警，不退回“全部种类”（后端 a13d4401 写进 proto 注释的语义）。
+ * full = false 时按 ID 覆盖，没带的字段不变，removed_item_ids 删除。两种都按 pending_cleared 清待处理标记。
  */
-export function applyAssetViewSync(state: AssetState, sync: AssetViewSync, requested: readonly AssetViewKind[] = []): AssetState {
+export function applyAssetViewSync(state: AssetState, sync: AssetViewSync): AssetState {
   if (!sync.full) return Object.freeze(applyDelta(state, sync));
-  const full = applyFull(state, sync, new Set(replacedKinds(sync, requested)));
+  if (sync.kindsIncluded.length === 0) {
+    emptyKindsSink("full asset view without kinds_included ignored");
+    return state;
+  }
+  const full = applyFull(state, sync, new Set(sync.kindsIncluded));
   return Object.freeze(clearPending(full, sync.pendingCleared));
 }
 
