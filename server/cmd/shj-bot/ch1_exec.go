@@ -13,23 +13,23 @@ import (
 
 // Chapter bot tuning (test-tool values, not gameplay numbers).
 const (
-	arriveMm        = 1500             // close enough to a walk goal
-	interactMarginM = 800              // stay this far inside an interaction radius
-	killLeashMm     = 40000            // monsters this far from a kill anchor are not the objective's
-	anchorWaitMm    = 3000             // wait this close to a kill anchor when nothing is in sight
-	grindAggroMm    = 30000            // grinding takes monsters this close
-	grindRoamCount  = 4                // grinding roams the spawn circles nearest the gate's NPC
-	requestGap      = 2 * time.Second  // between two menu opens or interactions
-	assetWait       = 6 * time.Second  // an unanswered asset command is given up after this
-	viewGap         = 5 * time.Second  // between two bag view requests
-	skillBackoff    = 2 * time.Second  // after a refused skill
-	loadoutGap      = time.Minute      // between two loadout fixes
-	unreachableNote = 30 * time.Second // between two unreachable-goal log lines
-	combatHitMemory = 8 * time.Second  // an attacker this recent keeps the bot in combat
-	restBelowPct    = 40               // between fights, rest (out-of-combat regeneration) below this HP share
-	restUntilPct    = 90               // and until this share
-	progressEvery   = 2 * time.Minute  // between two progress log lines
-	pickupMarginMm  = 800              // stay this far inside the pickup range
+	arriveMm            = 1500             // close enough to a walk goal
+	interactMarginM     = 800              // stay this far inside an interaction radius
+	killLeashMm         = 40000            // monsters this far from a kill anchor are not the objective's
+	anchorWaitMm        = 3000             // wait this close to a kill anchor when nothing is in sight
+	grindAggroMm        = 30000            // grinding takes monsters this close
+	grindRoamCount      = 4                // grinding roams the spawn circles nearest the gate's NPC
+	requestGap          = 2 * time.Second  // between two menu opens or interactions
+	assetWait           = 6 * time.Second  // an unanswered asset command is given up after this
+	viewGap             = 5 * time.Second  // between two bag view requests
+	skillBackoff        = 2 * time.Second  // after a refused skill
+	loadoutGap          = time.Minute      // between two loadout fixes
+	unreachableNote     = 30 * time.Second // between two unreachable-goal log lines
+	combatHitMemory     = 8 * time.Second  // an attacker this recent keeps the bot in combat
+	defaultRestBelowPct = 60               // between fights, rest (out-of-combat regeneration) below this HP share (-rest-below-pct)
+	defaultResumeAtPct  = 90               // and until this share (-resume-at-pct)
+	progressEvery       = 2 * time.Minute  // between two progress log lines
+	pickupMarginMm      = 800              // stay this far inside the pickup range
 )
 
 // ch1Stall is a point where the run made no progress.
@@ -73,6 +73,7 @@ type ch1Bot struct {
 	roam                                           int
 	dodgeUntil                                     int64
 	resting                                        bool
+	restBelow, restUntil                           int64 // HP shares in percent
 	reportAt                                       time.Time
 	pickupAt                                       time.Time
 	interruptions                                  []time.Duration
@@ -81,7 +82,7 @@ type ch1Bot struct {
 func newCh1Bot(e *env, d *ch1Data, s *session, c *ch1State, rec *ch1Recorder, log *slog.Logger, now time.Time) *ch1Bot {
 	br := &brain{behavior: "hunt", nv: e.nv} // the chapter plans its own goals; only pacing and the mover are used
 	return &ch1Bot{e: e, d: d, s: s, c: c, rec: rec, log: log, br: br, done: map[string]bool{}, progAt: now, lastThink: now,
-		pendingAsset: map[string]menuCmd{}, skillReq: map[string]string{}, skillWait: map[string]time.Time{}}
+		restBelow: defaultRestBelowPct, restUntil: defaultResumeAtPct, pendingAsset: map[string]menuCmd{}, skillReq: map[string]string{}, skillWait: map[string]time.Time{}}
 }
 
 // think is one decision step; it returns true when the chain is done.
@@ -378,6 +379,18 @@ func (b *ch1Bot) fight(step ch1Step, now time.Time) {
 	b.engage(id, step.basicOnly, step.useSkill, now)
 }
 
+// restDecision is the resting state after seeing hp: start below the
+// threshold, stop once back at the resume share, otherwise unchanged.
+func restDecision(hp, hpMax, below, until int64, resting bool) bool {
+	switch {
+	case hp*100 < hpMax*below:
+		return true
+	case hp*100 >= hpMax*until:
+		return false
+	}
+	return resting
+}
+
 // rest waits for out-of-combat regeneration between fights when HP is
 // low, fighting back whatever still hits the bot; true while resting.
 func (b *ch1Bot) rest(now time.Time) bool {
@@ -390,12 +403,7 @@ func (b *ch1Bot) rest(now time.Time) bool {
 			return false // finish the current fight
 		}
 	}
-	switch {
-	case hp*100 < hpMax*restBelowPct:
-		b.resting = true
-	case hp*100 >= hpMax*restUntilPct:
-		b.resting = false
-	}
+	b.resting = restDecision(hp, hpMax, b.restBelow, b.restUntil, b.resting)
 	if !b.resting {
 		return false
 	}

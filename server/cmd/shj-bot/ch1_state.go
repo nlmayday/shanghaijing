@@ -17,6 +17,23 @@ type ch1Event struct {
 	cult   int64
 	source pb.SourceClass
 	death  bool
+	// killDur is the time from the bot's first damage to the kill (timed
+	// only when that first damage was seen).
+	killDur time.Duration
+	timed   bool
+	// hits are the damage the bot took in the last deathWindow (deaths).
+	hits []ch1Hit
+}
+
+// deathWindow is how far back a death's damage sources are collected.
+const deathWindow = 10 * time.Second
+
+// ch1Hit is damage the bot took.
+type ch1Hit struct {
+	at       time.Time
+	template string
+	skill    string
+	hp       int64
 }
 
 // ch1Warning is a hostile telegraph the bot stands in.
@@ -59,8 +76,10 @@ type ch1State struct {
 	inCombat  bool
 	leavesAt  int64 // server Unix ms the combat state ends (0: unknown)
 	hpMax     int64
-	hitBy     uint64    // the last entity that damaged the bot
-	hitAt     time.Time // and when
+	hitBy     uint64               // the last entity that damaged the bot
+	hitAt     time.Time            // and when
+	hurt      []ch1Hit             // damage taken in the last deathWindow
+	firstHit  map[uint64]time.Time // when the bot first damaged each target
 	menus     []*pb.NpcServiceMenu
 	replies   []ch1Reply
 	warnings  []ch1Warning
@@ -73,7 +92,7 @@ type ch1State struct {
 func newCh1State() *ch1State {
 	return &ch1State{quests: map[string]*pb.QuestTrack{}, tmpl: map[uint64]string{}, rank: map[uint64]pb.MonsterRank{},
 		npcEntity: map[string]uint64{}, items: map[string]*pb.ItemInstanceView{}, skills: map[string]*pb.SkillDisplay{},
-		drops: map[string]*pb.GroundDrop{}}
+		drops: map[string]*pb.GroundDrop{}, firstHit: map[uint64]time.Time{}}
 }
 
 // questList is the tracker in track order.
@@ -225,10 +244,16 @@ func (c *ch1State) applyEvent(ev *pb.WorldEvent, at time.Time) {
 	case *pb.WorldEvent_EntityDied:
 		d := e.EntityDied
 		if d.GetEntityId() == c.self && c.self != 0 {
-			c.events = append(c.events, ch1Event{at: at, death: true})
+			c.events = append(c.events, ch1Event{at: at, death: true, hits: c.recentHits(at)})
+			c.hurt = nil
 		} else if d.GetKillerEntityId() == c.self && c.self != 0 {
-			c.events = append(c.events, ch1Event{at: at, kill: c.templateOf(d.GetEntityId())})
+			ev := ch1Event{at: at, kill: c.templateOf(d.GetEntityId())}
+			if t0, ok := c.firstHit[d.GetEntityId()]; ok {
+				ev.killDur, ev.timed = at.Sub(t0), true
+			}
+			c.events = append(c.events, ev)
 		}
+		delete(c.firstHit, d.GetEntityId())
 	case *pb.WorldEvent_CastStarted:
 		c.applyCast(e.CastStarted)
 	case *pb.WorldEvent_GroundDropUpsert:
@@ -240,10 +265,27 @@ func (c *ch1State) applyEvent(ev *pb.WorldEvent, at time.Time) {
 			c.hpMax = e.ResourceSync.GetHpMax()
 		}
 	case *pb.WorldEvent_DamageDealt:
-		if d := e.DamageDealt; d.GetTargetEntityId() == c.self && c.self != 0 && d.GetSourceEntityId() != c.self {
+		d := e.DamageDealt
+		if d.GetTargetEntityId() == c.self && c.self != 0 && d.GetSourceEntityId() != c.self {
 			c.hitBy, c.hitAt = d.GetSourceEntityId(), at
+			c.hurt = append(c.recentHits(at), ch1Hit{at: at, template: c.templateOf(d.GetSourceEntityId()), skill: d.GetSkillId(), hp: d.GetHpDamage()})
+		} else if d.GetSourceEntityId() == c.self && c.self != 0 && d.GetTargetEntityId() != c.self {
+			if _, ok := c.firstHit[d.GetTargetEntityId()]; !ok {
+				c.firstHit[d.GetTargetEntityId()] = at
+			}
 		}
 	}
+}
+
+// recentHits are the damage taken within deathWindow before at.
+func (c *ch1State) recentHits(at time.Time) []ch1Hit {
+	var out []ch1Hit
+	for _, h := range c.hurt {
+		if at.Sub(h.at) <= deathWindow {
+			out = append(out, h)
+		}
+	}
+	return out
 }
 
 func (c *ch1State) templateOf(id uint64) string {

@@ -34,6 +34,15 @@ type ch1Output struct {
 	Elapsed     time.Duration `json:"elapsed_ns"`
 	// Interruptions are maintenance restarts the run waited out.
 	Interruptions []time.Duration `json:"interruptions_ns,omitempty"`
+	// RestBelowPct and ResumeAtPct are the heal thresholds the run used.
+	RestBelowPct int `json:"rest_below_pct"`
+	ResumeAtPct  int `json:"resume_at_pct"`
+	// KillTimes is the mean and median time from the first damage to the
+	// kill per monster template; Deaths lists the damage sources in the
+	// last seconds before each death; DeathSources totals them per stage.
+	KillTimes    []ch1KillTime   `json:"kill_times,omitempty"`
+	Deaths       []ch1DeathInfo  `json:"death_details,omitempty"`
+	DeathSources []ch1StageTotal `json:"death_sources,omitempty"`
 }
 
 type ch1Flags struct {
@@ -42,10 +51,27 @@ type ch1Flags struct {
 	max, stall  time.Duration
 	verbose     bool
 	accountName string
+	// restBelow and resumeAt are HP shares in percent: rest below the
+	// first, resume at the second.
+	restBelow, resumeAt int
 }
 
-func cmdChapter1(args []string, out, errOut io.Writer, getenv func(string) string) int {
-	var f ch1Flags
+// validate checks the chapter flags (on top of the common ones).
+func (f *ch1Flags) validate() error {
+	if err := f.check(); err != nil {
+		return err
+	}
+	if f.restBelow < 1 || f.restBelow > 99 {
+		return fmt.Errorf("-rest-below-pct 要在 1–99 之间，现在是 %d", f.restBelow)
+	}
+	if f.resumeAt < f.restBelow || f.resumeAt > 100 {
+		return fmt.Errorf("-resume-at-pct 要在 -rest-below-pct（%d）到 100 之间，现在是 %d", f.restBelow, f.resumeAt)
+	}
+	return nil
+}
+
+// newCh1FlagSet binds every chapter1 flag to f.
+func newCh1FlagSet(f *ch1Flags, errOut io.Writer, getenv func(string) string) *flag.FlagSet {
 	fs := flag.NewFlagSet("chapter1", flag.ContinueOnError)
 	fs.SetOutput(errOut)
 	f.bind(fs, getenv)
@@ -55,10 +81,18 @@ func cmdChapter1(args []string, out, errOut io.Writer, getenv func(string) strin
 	fs.DurationVar(&f.stall, "stall", 15*time.Minute, "这么久没有任何进展就停下并报告卡点")
 	fs.StringVar(&f.accountName, "account", "", "用账号池里的这个账号（默认第一个还有空角色位的）")
 	fs.BoolVar(&f.verbose, "v", false, "调试日志")
+	fs.IntVar(&f.restBelow, "rest-below-pct", defaultRestBelowPct, "血量低于这个百分比时，打完手上这只就站着等脱战回血")
+	fs.IntVar(&f.resumeAt, "resume-at-pct", defaultResumeAtPct, "回血到这个百分比再继续")
+	return fs
+}
+
+func cmdChapter1(args []string, out, errOut io.Writer, getenv func(string) string) int {
+	var f ch1Flags
+	fs := newCh1FlagSet(&f, errOut, getenv)
 	if err := fs.Parse(args); err != nil {
 		return 2
 	}
-	if err := f.check(); err != nil {
+	if err := f.validate(); err != nil {
 		fmt.Fprintln(errOut, err)
 		return 2
 	}
@@ -115,13 +149,16 @@ func runChapter1(ctx context.Context, f ch1Flags, log *slog.Logger) (ch1Output, 
 	rec := newCh1Recorder(start)
 	b := newCh1Bot(e, d, s, c, rec, log, start)
 	b.br.basicInterval = e.basicInterval[s.st.classID]
+	b.restBelow, b.restUntil = int64(f.restBelow), int64(f.resumeAt)
+	o.RestBelowPct, o.ResumeAtPct = f.restBelow, f.resumeAt
 	finish := func(exit string) ch1Output {
 		o.Finished = b.done[d.final]
 		o.Elapsed = time.Since(start)
 		o.TotalS = o.Elapsed.Seconds()
 		o.Node, o.Phases, o.Counters, o.Exit = c.node, rec.phases, st.summary(), exit
 		o.Interruptions = b.interruptions
-		o.Table = rec.markdown(chainIDs(d), time.Now())
+		o.Table = ch1TableHeader(f.restBelow, f.resumeAt) + rec.markdown(chainIDs(d), time.Now()) + rec.extraMarkdown()
+		o.KillTimes, o.Deaths, o.DeathSources = rec.killTimes(), rec.deathReports(), rec.deathSourceTotals()
 		if b.stalled != nil {
 			o.Stalls = append(o.Stalls, *b.stalled)
 		}

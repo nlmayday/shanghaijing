@@ -53,10 +53,14 @@ type ch1Recorder struct {
 	// 2026-12-26); a QUEST-sourced CultivationChanged for them is not
 	// counted twice.
 	rewarded map[string]bool
+	// durs are kill times per template (first damage to kill) and deaths
+	// the damage sources before each death, for the extra report sections.
+	durs   map[string][]time.Duration
+	deaths []ch1DeathInfo
 }
 
 func newCh1Recorder(start time.Time) *ch1Recorder {
-	return &ch1Recorder{start: start, submits: map[string]time.Time{}, rewarded: map[string]bool{}}
+	return &ch1Recorder{start: start, submits: map[string]time.Time{}, rewarded: map[string]bool{}, durs: map[string][]time.Duration{}}
 }
 
 func (r *ch1Recorder) phase(name string) *ch1Phase {
@@ -138,8 +142,12 @@ func (r *ch1Recorder) record(ev ch1Event) {
 	switch {
 	case ev.kill != "":
 		r.kill(ev.kill, ev.at)
+		if ev.timed {
+			r.killTimed(ev.kill, ev.killDur)
+		}
 	case ev.death:
 		r.death(ev.at)
+		r.deathHits(ev.at, ev.hits)
 	case ev.cult != 0:
 		r.cultivation(ev.cult, ev.source, ev.at)
 	}
