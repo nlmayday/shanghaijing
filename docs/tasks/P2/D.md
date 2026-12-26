@@ -247,6 +247,17 @@
   - 进度（2026-12-26）：两条支线录入 `quest/quests`（SIDE）、`objectives`、`dialogue_refs`、`reward_bundles`（`bundle_sq103` QS-C 20/8、`bundle_sq104` QS-A 30/12，QUEST-SIDE，按 `rules/econ` 绑定时核对；`ECO-REWARD-LEDGER-V1` 加 `quest_package.qs_a/qs_b/qs_c`，材料份额 0；Schema `package_id` 加 QS-A/B/C、待发资格加 `REPUTATION`）。待发资格：SQ103 `TITLE`（守信之人进度），SQ104 `REPUTATION`（万灵 QS-A 档）、`CODEX`（狐火图鉴）。w01 加 8 个交互点（信纸 3、月祠界碑、狐火 3、兽道），按 ISS-333⑧ 同一套摆放规则并从出生点可达（`mapbake` `w01_sidequest_test`），标记不是几何，navmesh_version 不变，哈希已更新。阶段范围清单 `quests` 加 sq103、sq104。SQ104 临时无前置（待总指挥确认，B20 补地标前置）。测试：`formal/p2d17_test.go`、`mapbake/w01_sidequest_test.go`、`cmd/shj-gameserver/sidequest_test.go`（开发库端到端两条走通，修为、灵石入账有 QUEST 分录，待发资格记 AWAITING_SYSTEM）。文案键已登记 `C.md` 他方请求
   - 后续（事件源落地后另起任务录入）：SQ101（等 P2-A18 护送）、SQ102（等 P2-A19 顺序交互）、SQ105（等 P2-A20、P2-A21）、SQ106（等 P2-A20 弱化妖卫、P2-B19 门派解释句；侧移避开扇形重击用现有 `mech_heavy_hit_dodged`）、SQ107（等 P2-A19、P2-B20）
 
+- [ ] **P2-D18 青丘支线第二批：SQ102、SQ107 的按顺序交互组与任务录入**（M；依赖 P2-A19（已合入）；SQ107 的自动接取还依赖 P2-B20；ISS-343，总指挥 2026-12-26）
+  - 依据：`03_content/08`§2 SQ102、SQ107 两行；`03_content/11`§2、§7.1 对应行；`03_content/10`§3.1；`02_requirements/25`§3.1（SQ102、SQ107 均 QS-B）
+  - 测试先行：
+    - [ ] 两条任务的前置、目标链、奖励档与设计表一致；交互组（`quest/interact_groups`）的交互点存在于 w01、属于且只属于一组，顺序错误按设计取 RESET 或 REFUSE
+    - [ ] 开发库端到端：按顺序完成交互组推进 MECHANIC 目标，顺序错误按组配置处理
+  - 实现：
+    - [ ] `quest/interact_groups` 正式行、两条任务与奖励包；w01 地图加所需交互点（改哈希按 `docs/architecture/world-projection.md`）
+    - [ ] 新文案键先发前端，与前端文案提交同批合入
+    - [ ] SQ107 的断尾石自动触发等 P2-B20；B20 之前可先录任务本体，接取方式按临时口径登 ISSUES
+  - 完成标准：`make data-check` 通过；开发机 w01 能完成 SQ102（SQ107 在 B20 落地后）
+
 ## 他方请求
 
 | 日期 | 请求方 | 内容 | 状态 |
