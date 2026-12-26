@@ -683,6 +683,8 @@ E shj.v1.SourceClass 10 SOURCE_CLASS_COMPENSATION
 E shj.v1.SourceClass 11 SOURCE_CLASS_MIGRATION
 E shj.v1.SourceClass 12 SOURCE_CLASS_TEST
 E shj.v1.SourceClass 13 SOURCE_CLASS_STARTER
+E shj.v1.SourceClass 14 SOURCE_CLASS_SINK
+E shj.v1.SourceClass 15 SOURCE_CLASS_VENDOR_SALE
 E shj.v1.SourceClass 2 SOURCE_CLASS_AUTO
 E shj.v1.SourceClass 3 SOURCE_CLASS_QUEST
 E shj.v1.SourceClass 4 SOURCE_CLASS_CRAFT
@@ -753,6 +755,22 @@ E shj.v1.Verdict 0 VERDICT_UNSPECIFIED
 E shj.v1.Verdict 1 VERDICT_PASS
 E shj.v1.Verdict 2 VERDICT_OUTSIDE_OBSERVE
 E shj.v1.Verdict 3 VERDICT_BLOCKING
+E shj.v1.WalletDirection 0 WALLET_DIRECTION_UNSPECIFIED
+E shj.v1.WalletDirection 1 WALLET_DIRECTION_GAIN
+E shj.v1.WalletDirection 2 WALLET_DIRECTION_LOSS
+E shj.v1.WalletEntryReason 0 WALLET_ENTRY_REASON_UNSPECIFIED
+E shj.v1.WalletEntryReason 1 WALLET_ENTRY_REASON_KILL
+E shj.v1.WalletEntryReason 10 WALLET_ENTRY_REASON_GM_GRANT
+E shj.v1.WalletEntryReason 11 WALLET_ENTRY_REASON_REVERSAL
+E shj.v1.WalletEntryReason 12 WALLET_ENTRY_REASON_COMPENSATION
+E shj.v1.WalletEntryReason 2 WALLET_ENTRY_REASON_QUEST_REWARD
+E shj.v1.WalletEntryReason 3 WALLET_ENTRY_REASON_TUTORIAL_REWARD
+E shj.v1.WalletEntryReason 4 WALLET_ENTRY_REASON_SHOP_BUY
+E shj.v1.WalletEntryReason 5 WALLET_ENTRY_REASON_SHOP_BUY_UNDO
+E shj.v1.WalletEntryReason 6 WALLET_ENTRY_REASON_SHOP_SELL
+E shj.v1.WalletEntryReason 7 WALLET_ENTRY_REASON_SHOP_BUYBACK
+E shj.v1.WalletEntryReason 8 WALLET_ENTRY_REASON_TELEPORT_FEE
+E shj.v1.WalletEntryReason 9 WALLET_ENTRY_REASON_MANUAL_SWITCH_FEE
 F shj.v1.AffixPick 1 affix_id optional string -
 F shj.v1.AffixPick 2 tier optional int32 -
 F shj.v1.AffixRoll 1 affix_id optional string -
@@ -829,6 +847,7 @@ F shj.v1.AssetViewSync 11 config_hash optional string -
 F shj.v1.AssetViewSync 12 pending_cleared repeated string -
 F shj.v1.AssetViewSync 13 kinds_included repeated shj.v1.AssetViewKind -
 F shj.v1.AssetViewSync 14 hotbar optional shj.v1.HotbarView -
+F shj.v1.AssetViewSync 15 wallet_entries repeated shj.v1.WalletEntryView -
 F shj.v1.AssetViewSync 2 containers repeated shj.v1.ContainerView -
 F shj.v1.AssetViewSync 3 items repeated shj.v1.ItemInstanceView -
 F shj.v1.AssetViewSync 4 stacks repeated shj.v1.StackView -
@@ -1260,6 +1279,7 @@ F shj.v1.CultivationState 5 node_name_key optional string -
 F shj.v1.CultivationState 6 breakthrough_enabled optional bool -
 F shj.v1.CultivationState 7 next_unlock_ids repeated string -
 F shj.v1.CultivationState 8 cultivation_full optional bool -
+F shj.v1.CultivationState 9 next_node optional uint32 -
 F shj.v1.DamageAttacker 1 attack_min optional int64 -
 F shj.v1.DamageAttacker 2 attack_max optional int64 -
 F shj.v1.DamageAttacker 3 attack_sample_u_micro optional int64 -
@@ -2643,6 +2663,18 @@ F shj.v1.UseEffectSummary 6 duration_ms optional int64 -
 F shj.v1.UseEffectSummary 7 tick_ms optional int64 -
 F shj.v1.Vec2 1 x_mm optional int32 -
 F shj.v1.Vec2 2 y_mm optional int32 -
+F shj.v1.WalletEntryView 1 entry_id optional int64 -
+F shj.v1.WalletEntryView 10 created_at_unix_ms optional int64 -
+F shj.v1.WalletEntryView 11 counterparty_ref optional string -
+F shj.v1.WalletEntryView 12 source_name_key optional string -
+F shj.v1.WalletEntryView 2 currency_id optional string -
+F shj.v1.WalletEntryView 3 direction optional shj.v1.WalletDirection -
+F shj.v1.WalletEntryView 4 amount optional int64 -
+F shj.v1.WalletEntryView 5 balance_after optional int64 -
+F shj.v1.WalletEntryView 6 source_class optional shj.v1.SourceClass -
+F shj.v1.WalletEntryView 7 reason optional shj.v1.WalletEntryReason -
+F shj.v1.WalletEntryView 8 request_id optional string -
+F shj.v1.WalletEntryView 9 root_event_id optional string -
 F shj.v1.WalletView 1 currency_id optional string -
 F shj.v1.WalletView 2 balance optional int64 -
 F shj.v1.WalletView 3 reserved optional int64 -
@@ -3220,6 +3252,9 @@ T shj.v1.UnlockSkillsResponse gm.proto
 T shj.v1.UseEffectSummary asset.proto
 T shj.v1.Vec2 common_types.proto
 T shj.v1.Verdict gm_calc_types.proto
+T shj.v1.WalletDirection asset.proto
+T shj.v1.WalletEntryReason asset.proto
+T shj.v1.WalletEntryView asset.proto
 T shj.v1.WalletView asset.proto
 T shj.v1.WarehouseDeposit asset_commands.proto
 T shj.v1.WarehouseWithdraw asset_commands.proto

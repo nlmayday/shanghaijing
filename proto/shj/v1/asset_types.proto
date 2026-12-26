@@ -165,6 +165,10 @@ enum SourceClass {
   SOURCE_CLASS_TEST = 12;
   // 临时出生装（ISS-305① 总指挥 2026-12-14），不是测试标记；任务教学上线后由任务奖励取代。
   SOURCE_CLASS_STARTER = 13;
+  // 货币消耗的去向（商店购买、传送费等的扣款行，P2-C12b 补进协议；服务端早已写入账本）。
+  SOURCE_CLASS_SINK = 14;
+  // 卖给商店的收入。
+  SOURCE_CLASS_VENDOR_SALE = 15;
 }
 
 // 一项设置的值（15 §12.1）。键为设置项 ID（客户端设置清单里的 id，如 "auto_attack"）。

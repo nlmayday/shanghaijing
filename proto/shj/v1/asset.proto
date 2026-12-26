@@ -275,6 +275,11 @@ message AssetViewSync {
   repeated AssetViewKind kinds_included = 13;
   // 本角色的快捷栏布局（P2-B16）；kinds_included 含 HOTBAR 时整体替换。
   HotbarView hotbar = 14;
+  // 本次变化写下的钱包账本行（P2-C12b）：一行账本一条，不合并，按账本顺序；只在增量（full = false）里出现，
+  // 整体同步（full = true）从不重放历史。本人命令结果（AssetCommandResult.views）与服务端推送（击杀结算、
+  // 任务奖励发放等的推送同步）都带。客户端合同：聊天框的货币行一律读这里（本人命令与推送相同），按 entry_id
+  // 去重（AssetResultQuery 重放的原结果会再带一遍）；物品行仍读 grants / costs，其中的货币行只为兼容保留。
+  repeated WalletEntryView wallet_entries = 15;
 }
 
 // 一个容器。
@@ -496,6 +501,60 @@ message WalletView {
   // 进行中命令的预留额；可用余额 = balance - reserved。
   int64 reserved = 3;
   uint64 version = 4;
+}
+
+// 服务端 → 客户端（AssetViewSync.wallet_entries）：一行钱包账本（06_data/03 wallet_entries，P2-C12b），
+// 只发给钱包所有者。entry_id 是账本行 ID，全局唯一，客户端据此去重；amount 恒为正，方向看 direction；
+// balance_after 是这一行之后的余额。客户端只显示，不据此改余额（余额以 wallets 为准）。
+message WalletEntryView {
+  int64 entry_id = 1;
+  // 币种 ID（currencies 行 id）。
+  string currency_id = 2;
+  WalletDirection direction = 3;
+  // 变化量，> 0。
+  int64 amount = 4;
+  int64 balance_after = 5;
+  SourceClass source_class = 6;
+  WalletEntryReason reason = 7;
+  // 产生它的资产命令的 request_id；服务端发起的（击杀结算、任务奖励发放）为服务端生成的 ID。
+  string request_id = 8;
+  string root_event_id = 9;
+  // 入账时刻（服务端 Unix 毫秒）。
+  int64 created_at_unix_ms = 10;
+  // 对方：reason = KILL 时为怪物模板 ID（文案取怪物名）；其他为空。
+  string counterparty_ref = 11;
+  // 来源名文案键：reason = QUEST_REWARD 时为任务名文案键；其他为空。
+  string source_name_key = 12;
+}
+
+// 钱包账本行方向。
+enum WalletDirection {
+  WALLET_DIRECTION_UNSPECIFIED = 0;
+  WALLET_DIRECTION_GAIN = 1;
+  WALLET_DIRECTION_LOSS = 2;
+}
+
+// 钱包账本行的业务原因（服务端由 business_type 映射，客户端据此选文案）。
+enum WalletEntryReason {
+  WALLET_ENTRY_REASON_UNSPECIFIED = 0;
+  // 击杀结算（counterparty_ref 为怪物模板 ID）。
+  WALLET_ENTRY_REASON_KILL = 1;
+  // 任务奖励（source_name_key 为任务名文案键）。
+  WALLET_ENTRY_REASON_QUEST_REWARD = 2;
+  WALLET_ENTRY_REASON_TUTORIAL_REWARD = 3;
+  WALLET_ENTRY_REASON_SHOP_BUY = 4;
+  // 误购撤销的退款。
+  WALLET_ENTRY_REASON_SHOP_BUY_UNDO = 5;
+  WALLET_ENTRY_REASON_SHOP_SELL = 6;
+  WALLET_ENTRY_REASON_SHOP_BUYBACK = 7;
+  WALLET_ENTRY_REASON_TELEPORT_FEE = 8;
+  // 手动切线费。
+  WALLET_ENTRY_REASON_MANUAL_SWITCH_FEE = 9;
+  // GM 与测试发放（带测试标记）。
+  WALLET_ENTRY_REASON_GM_GRANT = 10;
+  // 冲正。
+  WALLET_ENTRY_REASON_REVERSAL = 11;
+  WALLET_ENTRY_REASON_COMPENSATION = 12;
 }
 
 // 一条进行中的资产命令（待处理标记），重连后据此恢复“处理中”状态并查询结果（FR-NET-002）。

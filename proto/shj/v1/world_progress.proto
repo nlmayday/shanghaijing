@@ -134,6 +134,8 @@ message CultivationState {
   // 节点内修为已满（服务端算好，客户端不自己比较）：当前节点是境界边界且修为已达本节点需求，
   // 之后的入账会被封顶截掉，直到突破（P2-B09c）。与突破入口是否开着无关；非边界节点与最后节点为 false。
   bool cultivation_full = 8;
+  // 下一节点编号（节点从 1 起）：通常为 realm_node + 1；当前已是最后节点时为 0（P2-C12b）。
+  uint32 next_node = 9;
 }
 
 // 服务端 → 客户端（WorldTickUpdate.events）：只发给本人。修为入账（击杀、任务等）的 tick 发送；
