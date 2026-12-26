@@ -1,5 +1,5 @@
 # quest/objectives：主线第一章目标（P2-D07；14§8.1 核心目标，14§5 目标类型；06_data/04§9.1 判别联合）。
-# 服务端（domain/quest，P2-B13）目标并行推进、全部完成即可交付；进度只由服务端事件推进。本阶段世界里有事件源的只有：
+# 服务端（domain/quest，P2-B13）目标并行推进（配了 prerequisite_objective_ids 的等前置完成，P2-B21）、全部完成即可交付；进度只由服务端事件推进。本阶段世界里有事件源的只有：
 # 击败（结算事务）、收集（拾取事务）、对话选择（DIALOGUE_CHOOSE）、发现界碑（只限 is_waystone 的地标）。
 # P2-S07e 起交互（INTERACT，上行 InteractRequest）、普通地标发现（VISIT）、机制 mech_heavy_hit_dodged（躲开重击）都有世界事件源。
 # 数量：设计写“3 处”的按 3 个各计 1 次的目标录（一个交互目标只有一个交互点）；“击败山魈”“击败青丘妖卫”设计没写数量：
@@ -57,8 +57,10 @@ rows:
 - {id: obj_mq106_alt_3, display_name_key: loc.quest.obj.obj_mq106_alt_3, event_type: INTERACT, count: 1, share_rule: PERSONAL,
   order: 3, map_id: w01, interact_marker_id: int_qh_mq106_3, alternative_for: EVT_QH_FOX_KING, hint_key: loc.dialogue.mq106.m02}
 # ---- P2-D17 青丘支线（03_content/08§2 目标链；14§5；ISS-343）：交互点在 w01（坐标与摆放规则见地图源注释）。----
-# 目标不按顺序门控（P2-A19 之前），order 只是显示顺序。描述键 loc.quest.obj.<目标 id>。
+# order 只是显示顺序；目标之间的先后用 prerequisite_objective_ids（P2-B21）：前置全部完成前目标锁定、事件不计、
+# 之前的事件不补算。没写前置的目标不门控（SQ104 维持 P2-D17 口径）。描述键 loc.quest.obj.<目标 id>。
 # SQ103：找回 3 页信纸 → 送到月祠界碑（NP-QH-2）→ 回程鹤处确认回执（代读或保持封缄，11§7.1 O01/O02，只改变回应）。
+# P2-B21 按设计目标链配先后：3 页之间不分先后（设计没写页序），界碑等 3 页，回执等界碑。
 - {id: obj_sq103_letter_1, display_name_key: loc.quest.obj.obj_sq103_letter_1, event_type: INTERACT, count: 1, share_rule: PERSONAL,
   order: 1, map_id: w01, interact_marker_id: int_qh_sq103_letter_1, change_id: CHG-P2-D17}
 - {id: obj_sq103_letter_2, display_name_key: loc.quest.obj.obj_sq103_letter_2, event_type: INTERACT, count: 1, share_rule: PERSONAL,
@@ -66,9 +68,11 @@ rows:
 - {id: obj_sq103_letter_3, display_name_key: loc.quest.obj.obj_sq103_letter_3, event_type: INTERACT, count: 1, share_rule: PERSONAL,
   order: 3, map_id: w01, interact_marker_id: int_qh_sq103_letter_3, change_id: CHG-P2-D17}
 - {id: obj_sq103_deliver, display_name_key: loc.quest.obj.obj_sq103_deliver, event_type: INTERACT, count: 1, share_rule: PERSONAL,
-  order: 4, map_id: w01, interact_marker_id: int_qh_sq103_stele, change_id: CHG-P2-D17}
+  order: 4, map_id: w01, interact_marker_id: int_qh_sq103_stele, content_version: 2, change_id: CHG-P2-B21,
+  prerequisite_objective_ids: [obj_sq103_letter_1, obj_sq103_letter_2, obj_sq103_letter_3]}
 - {id: obj_sq103_receipt, display_name_key: loc.quest.obj.obj_sq103_receipt, event_type: CHOICE, count: 1, share_rule: PERSONAL,
-  order: 5, dialogue_id: dlg_sq103_m01, change_id: CHG-P2-D17,
+  order: 5, dialogue_id: dlg_sq103_m01, content_version: 2, change_id: CHG-P2-B21,
+  prerequisite_objective_ids: [obj_sq103_deliver],
   options: [{option_id: sq103_read, text_key: loc.dialogue.sq103.o01, affects_outcome: false},
     {option_id: sq103_sealed, text_key: loc.dialogue.sq103.o02, affects_outcome: false}]}
 # SQ104：记录 3 群狐火（狐火迁徙三点旁的静态交互点）→ 击败阻路 M102×4 → 标出安全兽道。M01（鹿青崖）作兽道目标的提示。

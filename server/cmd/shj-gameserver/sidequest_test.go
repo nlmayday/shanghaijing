@@ -56,12 +56,28 @@ func (r *chapterRig) submitSide(npc, questID string, cult, stone int64) {
 }
 
 // SQ103 is refused before MQ103 is done and offered by 程鹤 after it; the
-// letters, the stele and the receipt choice complete it.
+// letters, then the stele, then the receipt choice complete it (P2-B21).
 func TestP2D17SQ103OnDevStores(t *testing.T) {
 	r := newChapterRig(t)
 	if res := r.accept("npc_qh_05", "sq103"); res.GetResult() == pb.AssetResult_ASSET_RESULT_SUCCESS {
 		r.t.Fatal("sq103 accepted before mq103")
 	}
+	r.toSQ103()
+	for _, m := range []string{"int_qh_sq103_letter_1", "int_qh_sq103_letter_2", "int_qh_sq103_letter_3",
+		"int_qh_sq103_stele"} {
+		r.interact(m)
+	}
+	r.chooseFromMenu("npc_qh_05", "sq103", "dlg_sq103_m01", "sq103_read", "sq103_sealed")
+	r.submitSide("npc_qh_05", "sq103", 20, 8)
+	if n := r.awaiting("bundle_sq103"); n != 1 {
+		r.t.Errorf("%d awaiting entitlements of bundle_sq103, want 1 (title progress)", n)
+	}
+}
+
+// toSQ103 plays MQ101–MQ103 (SQ103 refused while MQ103 is in progress)
+// and accepts SQ103.
+func (r *chapterRig) toSQ103() {
+	r.t.Helper()
 	r.ok("accept mq101", r.accept("npc_qh_01", "mq101"))
 	r.chooseFromMenu("npc_qh_01", "mq101", "dlg_mq101_c01", "mq101_reply", "mq101_nod")
 	r.ok("submit mq101", r.submit("npc_qh_01", "mq101"))
@@ -80,17 +96,61 @@ func TestP2D17SQ103OnDevStores(t *testing.T) {
 		r.kill("m102")
 	}
 	r.ok("submit mq103", r.submit("npc_qh_04", "mq103"))
-
 	r.ok("accept sq103", r.accept("npc_qh_05", "sq103"))
-	for _, m := range []string{"int_qh_sq103_letter_1", "int_qh_sq103_letter_2", "int_qh_sq103_letter_3",
-		"int_qh_sq103_stele"} {
-		r.interact(m)
+}
+
+// questLog is the character's log through the world's quest port.
+func (r *chapterRig) questLog() port.QuestLog {
+	r.t.Helper()
+	l, err := r.qp.QuestLog(context.Background(), port.CharacterID(r.char))
+	if err != nil {
+		r.t.Fatal(err)
 	}
+	return l
+}
+
+// P2-B21: SQ103 out of order does nothing. Before the letters the stele is
+// locked (the world does not watch it, so its point answers
+// WORLD_INTERACT_CONDITION_UNMET) and the receipt is neither offered at 程鹤
+// nor accepted; an early stele interaction is not counted later. Letters,
+// then stele, then receipt complete it.
+func TestP2B21SQ103OutOfOrderIsIneffective(t *testing.T) {
+	r := newChapterRig(t)
+	r.toSQ103()
+	l := r.questLog()
+	if l.Watching(port.QuestInteract, "int_qh_sq103_stele") || l.Watching(port.QuestChoice, "sq103_read") {
+		r.t.Fatalf("locked stele or receipt watched: %+v", l.Watches)
+	}
+	if o := r.objectiveView("sq103", "obj_sq103_deliver"); !o.GetLocked() || len(o.GetPrerequisiteObjectiveIds()) != 3 {
+		r.t.Fatalf("stele objective %v, want locked behind the three letters", o)
+	}
+	for _, o := range l.Offers {
+		if o.Entry.GetQuestId() == "sq103" && o.Entry.GetState() == pb.QuestState_QUEST_STATE_ACTIVE {
+			r.t.Fatalf("receipt offered before the stele: %v", o)
+		}
+	}
+	if res := r.choose("npc_qh_05", "dlg_sq103_m01", "sq103_read"); res.GetResult() == pb.AssetResult_ASSET_RESULT_SUCCESS {
+		r.t.Fatal("receipt accepted before the letters and the stele")
+	}
+	r.interact("int_qh_sq103_stele") // ineffective: nothing recorded under its root
+	r.interact("int_qh_sq103_letter_2")
+	r.interact("int_qh_sq103_letter_1")
+	if o := r.objectiveView("sq103", "obj_sq103_deliver"); !o.GetLocked() || o.GetCurrent() != 0 {
+		r.t.Fatalf("stele %v with a letter still missing", o)
+	}
+	r.interact("int_qh_sq103_letter_3")
+	if o := r.objectiveView("sq103", "obj_sq103_deliver"); o.GetLocked() || o.GetCurrent() != 0 {
+		r.t.Fatalf("stele %v after the letters, want open with nothing back-counted", o)
+	}
+	if !r.questLog().Watching(port.QuestInteract, "int_qh_sq103_stele") {
+		r.t.Fatal("stele not watched after the letters")
+	}
+	if o := r.objectiveView("sq103", "obj_sq103_receipt"); !o.GetLocked() {
+		r.t.Fatalf("receipt %v open before the stele", o)
+	}
+	r.interact("int_qh_sq103_stele")
 	r.chooseFromMenu("npc_qh_05", "sq103", "dlg_sq103_m01", "sq103_read", "sq103_sealed")
 	r.submitSide("npc_qh_05", "sq103", 20, 8)
-	if n := r.awaiting("bundle_sq103"); n != 1 {
-		r.t.Errorf("%d awaiting entitlements of bundle_sq103, want 1 (title progress)", n)
-	}
 }
 
 // SQ104 has no prerequisite until P2-B20 (temporary): a new character takes

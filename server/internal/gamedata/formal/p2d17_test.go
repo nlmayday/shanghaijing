@@ -305,3 +305,28 @@ func TestP2D17DialogueKeys(t *testing.T) {
 		}
 	}
 }
+
+// P2-B21 (ISS-343): SQ103 runs in order, letters (any order among the
+// three) → stele → receipt (03_content/08 §2), and the formal snapshot
+// passes the prerequisite check; no other formal objective has
+// prerequisites.
+func TestP2B21SQ103ObjectivesInOrder(t *testing.T) {
+	_, objectives, _, _ := p2d07Rows(t)
+	want := map[string][]string{
+		"obj_sq103_deliver": {"obj_sq103_letter_1", "obj_sq103_letter_2", "obj_sq103_letter_3"},
+		"obj_sq103_receipt": {"obj_sq103_deliver"},
+	}
+	for id, o := range objectives {
+		if got := strs(o["prerequisite_objective_ids"]); !slices.Equal(got, want[id]) {
+			t.Errorf("%s prerequisites %v, want %v", id, got, want[id])
+		}
+	}
+	qr, err := quest.BindRules(snap(t))
+	if err != nil {
+		t.Fatalf("quest domain does not bind: %v", err)
+	}
+	q, _ := qr.Quest("sq103")
+	if !slices.Equal(q.Objectives[4].Spec.Prereqs, want["obj_sq103_receipt"]) {
+		t.Errorf("bound receipt spec %+v", q.Objectives[4].Spec)
+	}
+}
