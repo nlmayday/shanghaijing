@@ -79,7 +79,11 @@ func (s *Scene) escortStart(t zone.Tick, e *entity.Entity, id entity.ID) {
 			return
 		}
 	}
-	c := entity.Entity{Kind: entity.NPC, Alive: true, Move: move.NewMover(n.Move.Pos(), n.Move.Facing(), t.At),
+	run := escort.NewRun(route, n.Move.Pos(), t.At)
+	// An interrupted escort goes on from the last checkpoint the book
+	// counted (总指挥 2026-12-26).
+	at := run.Resume(e.Skills.Quests.Progress(port.QuestMechanic, route.Mechanic), t.At)
+	c := entity.Entity{Kind: entity.NPC, Alive: true, Move: move.NewMover(at, n.Move.Facing(), t.At),
 		Profile: n.Profile, OnlyFor: e.ID}
 	if i, ok := attr.StatMoveSpeed.Index(); ok {
 		c.Stats.Values[i] = route.Speed
@@ -89,7 +93,7 @@ func (s *Scene) escortStart(t zone.Tick, e *entity.Entity, id entity.ID) {
 		return
 	}
 	n.HiddenFrom = e.ID
-	r := &escortRun{run: escort.NewRun(route, n.Move.Pos(), t.At), character: e.Character,
+	r := &escortRun{run: run, character: e.Character,
 		escorter: e.ID, stand: id, copy: added.ID}
 	s.escorts = append(s.escorts, r)
 	s.escortTell(t, r, pb.EscortState_ESCORT_STATE_FOLLOWING, escort.None)

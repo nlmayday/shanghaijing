@@ -141,6 +141,15 @@ func (r *Run) distance(o Observation, v *Verdict) End {
 	return None
 }
 
+// Resume starts the run after the first committed checkpoints (the quest
+// objective's count, 总指挥 2026-12-26), at most all but the last, so at
+// least the final leg is walked; it returns where the NPC starts (Back()).
+func (r *Run) Resume(committed int64, now num.Millis) geom.Pt {
+	r.Reached = int(min(max(committed, 0), int64(len(r.Route.Points)-1)))
+	r.resetStuck(now, r.Back())
+	return r.Back()
+}
+
 // AbandonAt is when the escort ends if its escorter stays away: 0 while
 // the escorter is within the radius.
 func (r *Run) AbandonAt() num.Millis {

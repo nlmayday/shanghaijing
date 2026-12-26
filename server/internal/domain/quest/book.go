@@ -20,8 +20,9 @@ import (
 // ACTIVE instance waits for: the world asks for a new log only after an
 // event one of a character's watches names.
 type Watch struct {
-	Kind Kind
-	Ref  string
+	Kind     Kind
+	Ref      string
+	Progress int64 // the objective's committed count (an escort resumes from it)
 }
 
 // Log is a character's quest log as the world shows it: the in-progress

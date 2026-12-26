@@ -195,6 +195,9 @@ func watches(o questdb.Objective) ([]Watch, error) {
 			out = append(out, Watch{Kind: KindChoice, Ref: opt})
 		}
 	}
+	for i := range out {
+		out[i].Progress = o.Progress
+	}
 	return out, nil
 }
 

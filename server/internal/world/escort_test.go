@@ -228,8 +228,10 @@ func TestEscortAbandonedAndEscorterDeathEnd(t *testing.T) {
 
 // A disconnect (leaving the map) ends the escort: the copy leaves and the
 // stand NPC is back for everyone; the checkpoints reached stay counted
-// (the book's). After rejoining, the escort starts again from the stand;
-// reaching cp1 again hands out the same root (counted once).
+// (the book's). This fake book never commits a count, so the rejoined
+// escort starts again from the stand (with a committed count it resumes at
+// the last checkpoint, P2-A18b, escort_restart_test.go); reaching cp1 again hands out
+// the same root (counted once).
 func TestEscortEndsOnDisconnectAndRestarts(t *testing.T) {
 	r, f := escortRig(t)
 	r.openEscortNPC(9, "c-9")

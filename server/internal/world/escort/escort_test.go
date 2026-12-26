@@ -178,3 +178,24 @@ func TestRootIsPerCharacterEscortAndCheckpoint(t *testing.T) {
 		t.Fatalf("root %q", got)
 	}
 }
+
+// P2-A18b: a restart resumes after the checkpoints the book committed,
+// never past the last leg.
+func TestRunResumesAfterCommittedCheckpoints(t *testing.T) {
+	r := newRun(t)
+	if at := r.Resume(1, 0); at != cp1 || r.Reached != 1 || r.Target() != cp2 || r.Back() != cp1 {
+		t.Fatalf("resume 1: at %v reached %d", at, r.Reached)
+	}
+	// Moving off cp1 within the stuck window is progress from cp1.
+	if v := r.Step(obs(2000, geom.Pt{X: 15_000}, geom.Pt{X: 15_000})); v.Unstick || v.Arrived {
+		t.Fatalf("after resume: %+v", v)
+	}
+	r = newRun(t)
+	if at := r.Resume(5, 0); at != cp1 || r.Reached != 1 {
+		t.Fatalf("resume past the last leg: at %v reached %d", at, r.Reached)
+	}
+	r = newRun(t)
+	if at := r.Resume(0, 0); at != start || r.Reached != 0 {
+		t.Fatalf("resume 0: at %v reached %d", at, r.Reached)
+	}
+}

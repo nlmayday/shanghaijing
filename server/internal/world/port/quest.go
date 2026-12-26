@@ -50,10 +50,24 @@ func (l QuestLog) Watching(kind, ref string) bool {
 	return false
 }
 
-// QuestWatch is one (kind, reference) an objective waits for.
+// QuestWatch is one (kind, reference) an objective waits for. Progress is
+// the objective's committed count (an escort resumes from it, P2-A18b).
 type QuestWatch struct {
-	Kind string
-	Ref  string
+	Kind     string
+	Ref      string
+	Progress int64
+}
+
+// Progress is the committed count of the unfinished objective waiting for
+// (kind, ref); the highest when several do, 0 when none.
+func (l QuestLog) Progress(kind, ref string) int64 {
+	var n int64
+	for _, w := range l.Watches {
+		if w.Kind == kind && w.Ref == ref {
+			n = max(n, w.Progress)
+		}
+	}
+	return n
 }
 
 // QuestOffer is one NPC menu quest of the NPC with configured id NPC.

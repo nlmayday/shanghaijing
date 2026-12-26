@@ -527,7 +527,7 @@ func TestLogMatchesTheDatabase(t *testing.T) {
 	if log.Tracks[1].GetTitleKey() != "loc.quest.q_kill.name" || log.Tracks[1].GetState() != pb.QuestState_QUEST_STATE_ACTIVE {
 		t.Fatalf("track %v", log.Tracks[1])
 	}
-	want := map[quest.Watch]bool{{Kind: quest.KindKill, Ref: "mob_a"}: true, {Kind: quest.KindKill, Ref: "mob_b"}: true,
+	want := map[quest.Watch]bool{{Kind: quest.KindKill, Ref: "mob_a", Progress: 1}: true, {Kind: quest.KindKill, Ref: "mob_b", Progress: 1}: true,
 		{Kind: quest.KindVisitLandmark, Ref: "lm_a"}: true, {Kind: quest.KindChoice, Ref: "go"}: true,
 		{Kind: quest.KindChoice, Ref: "ask"}: true, {Kind: quest.KindInteract, Ref: "m1"}: true}
 	if len(log.Watches) != len(want) {
