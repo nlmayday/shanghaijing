@@ -109,3 +109,35 @@ describe("手动置顶", () => {
     expect(pinnedIds(quests)).toEqual(["c", "a"]);
   });
 });
+
+// P2-B21 目标前置：被锁的目标照常下发、locked=true，prerequisite_objective_ids 列出前置；客户端只显示锁与“先完成谁”。
+describe("目标前置（P2-B21）", () => {
+  const obj = (objectiveId: string, over: MessageInitShape<typeof QuestObjectiveSchema> = {}) => create(QuestObjectiveSchema, { objectiveId, descKey: `loc.quest.${objectiveId}`, required: 1n, ...over });
+  const sq103 = track("SQ103", {
+    tracked: true,
+    objectives: [
+      obj("letter1", { done: true, current: 1n }),
+      obj("letter2"),
+      obj("stele", { locked: true, prerequisiteObjectiveIds: ["letter1", "letter2"] }),
+    ],
+  });
+
+  it("被锁的目标带上第一个未完成前置的文案键；没锁的没有", () => {
+    const objectives = questLogOf([sq103]).entries[0]?.objectives ?? [];
+    expect(objectives.map((o) => o.lockedByKey)).toEqual([undefined, undefined, "loc.quest.letter2"]);
+  });
+
+  it("前置都完成了但服务端仍标锁：取最后一个前置；没给前置 ID 时不显示名字（空串）", () => {
+    const allDone = track("Q", { objectives: [obj("a", { done: true }), obj("b", { locked: true, prerequisiteObjectiveIds: ["a"] }), obj("c", { locked: true })] });
+    expect(questLogOf([allDone]).entries[0]?.objectives.map((o) => o.lockedByKey)).toEqual([undefined, "loc.quest.a", ""]);
+  });
+
+  it("HUD 追踪显示第一个未完成且没锁的目标；全被锁时显示第一个未完成的并带锁", () => {
+    expect(hudTrackerOf([sq103]).entries[0]).toMatchObject({ objectiveKey: "loc.quest.letter2" });
+    expect(hudTrackerOf([sq103]).entries[0]?.lockedByKey).toBeUndefined();
+    const reordered = track("Q", { tracked: true, objectives: [obj("stele", { locked: true, prerequisiteObjectiveIds: ["letter"] }), obj("letter")] });
+    expect(hudTrackerOf([reordered]).entries[0]).toMatchObject({ objectiveKey: "loc.quest.letter" });
+    const allLocked = track("Q", { tracked: true, objectives: [obj("x", { done: true }), obj("y", { locked: true, prerequisiteObjectiveIds: ["z"] })] });
+    expect(hudTrackerOf([allLocked]).entries[0]).toMatchObject({ objectiveKey: "loc.quest.y", lockedByKey: "" });
+  });
+});

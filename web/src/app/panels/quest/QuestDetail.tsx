@@ -65,14 +65,16 @@ export function QuestDetail(props: QuestDetailProps): ReactElement {
 }
 
 function Objectives({ entry, resolve }: { readonly entry: QuestEntry; readonly resolve: (key: string) => string }): ReactElement {
+  // 前置目标查不到（空串）时只说“先完成前面的目标”，不出半句（P2-B21）。
+  const lockText = (key: string): string => (key === "" ? tq("loc.ui.quest.objective.locked_plain") : tq("loc.ui.quest.objective.locked", { name: resolve(key) }));
   return (
     <section className="quest__section">
       <h4 className="quest__section-title">{tq("loc.ui.quest.objectives")}</h4>
       {entry.objectives.map((o) => (
         <div key={o.objectiveId} className="quest__objective" data-locked={o.lockedByKey === undefined ? undefined : "true"}>
           {o.lockedByKey === undefined ? null : (
-            <Tooltip content={tq("loc.ui.quest.objective.locked", { name: resolve(o.lockedByKey) })}>
-              <span className="quest__objective-lock" data-testid="quest-objective-lock" aria-label={tq("loc.ui.quest.objective.locked", { name: resolve(o.lockedByKey) })} />
+            <Tooltip content={lockText(o.lockedByKey)}>
+              <span className="quest__objective-lock" data-testid="quest-objective-lock" aria-label={lockText(o.lockedByKey)} />
             </Tooltip>
           )}
           <ProgressBar view="ready" label={resolve(o.textKey)} value={o.current} max={o.required} />

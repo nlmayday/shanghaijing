@@ -17,7 +17,23 @@ function typeOf(kind: QuestKind): QuestType {
   return kind === QuestKind.MAIN ? "main" : "side";
 }
 
-const objectiveOf = (o: QuestTrack["objectives"][number]): QuestObjective => ({ objectiveId: o.objectiveId, textKey: o.descKey, current: Number(o.current), required: Number(o.required), hintKey: o.hintKey });
+type Objective = QuestTrack["objectives"][number];
+
+/**
+ * 被锁目标的“先完成谁”（P2-B21）：服务端给 locked 与前置目标 ID，客户端按 ID 在同一任务里查前置的文案键——
+ * 取第一个未完成的前置；前置都完成了（锁还没刷新）取最后一个；查不到前置为空串（只显示锁，不显示名字）。没锁为缺省。
+ */
+function lockedByKeyOf(o: Objective, all: readonly Objective[]): string | undefined {
+  if (!o.locked) return undefined;
+  const prereqs = o.prerequisiteObjectiveIds.map((id) => all.find((x) => x.objectiveId === id)).filter((x): x is Objective => x !== undefined);
+  return (prereqs.find((x) => !x.done) ?? prereqs[prereqs.length - 1])?.descKey ?? "";
+}
+
+const objectiveOf = (o: Objective, all: readonly Objective[]): QuestObjective => {
+  const lockedByKey = lockedByKeyOf(o, all);
+  const base = { objectiveId: o.objectiveId, textKey: o.descKey, current: Number(o.current), required: Number(o.required), hintKey: o.hintKey };
+  return lockedByKey === undefined ? base : { ...base, lockedByKey };
+};
 
 function entryOf(q: QuestTrack): QuestEntry | null {
   const state = STATES.get(q.state);
@@ -28,7 +44,7 @@ function entryOf(q: QuestTrack): QuestEntry | null {
     titleKey: q.titleKey,
     summaryKey: "",
     state,
-    objectives: q.objectives.map(objectiveOf),
+    objectives: q.objectives.map((o) => objectiveOf(o, q.objectives)),
     rewards: [],
     altPathKey: null,
     tracked: q.tracked,
@@ -47,8 +63,11 @@ export function questLogOf(quests: readonly QuestTrack[]): QuestLogView {
 }
 
 function hudTrackOf(q: QuestTrack): HudQuestTrack {
-  const o = q.objectives.find((x) => !x.done) ?? q.objectives[q.objectives.length - 1];
+  // 第一个未完成且没被前置锁住的目标；全被锁时取第一个未完成的（带锁显示），都完成了取最后一个（P2-B21）。
+  const o = q.objectives.find((x) => !x.done && !x.locked) ?? q.objectives.find((x) => !x.done) ?? q.objectives[q.objectives.length - 1];
+  const lockedByKey = o === undefined ? undefined : lockedByKeyOf(o, q.objectives);
   return {
+    ...(lockedByKey === undefined ? {} : { lockedByKey }),
     questId: q.questId,
     titleKey: q.titleKey,
     objectiveKey: o?.descKey ?? "",

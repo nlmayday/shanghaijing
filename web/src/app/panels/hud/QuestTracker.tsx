@@ -96,6 +96,8 @@ interface EntryProps {
 }
 
 function Entry({ track, resolve, nav, disabled, onNavigate }: EntryProps): ReactElement {
+  // 前置目标查不到（空串）时只说“先完成前面的目标”（P2-B21）。
+  const lockText = (key: string): string => (key === "" ? th("loc.ui.hud.quest.locked_plain") : th("loc.ui.hud.quest.locked", { name: resolve(key) }));
   const press = (): void => {
     if (!disabled) onNavigate(track.questId);
   };
@@ -109,7 +111,7 @@ function Entry({ track, resolve, nav, disabled, onNavigate }: EntryProps): React
       <span className="hud-quest__goal">
         <span className="hud-quest__objective">{resolve(track.objectiveKey)}</span>
         {track.lockedByKey !== undefined ? (
-          <span className="hud-quest__lock" data-testid="hud-quest-lock" title={th("loc.ui.hud.quest.locked", { name: resolve(track.lockedByKey) })} aria-label={th("loc.ui.hud.quest.locked", { name: resolve(track.lockedByKey) })} />
+          <span className="hud-quest__lock" data-testid="hud-quest-lock" title={lockText(track.lockedByKey)} aria-label={lockText(track.lockedByKey)} />
         ) : track.submittable ? (
           <span className="hud-quest__done">{th("loc.ui.hud.quest.submittable")}</span>
         ) : (

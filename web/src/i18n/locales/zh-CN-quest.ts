@@ -18,6 +18,7 @@ export const zhCNQuest = {
   "loc.ui.quest.tracking": "追踪中",
   "loc.ui.quest.objectives": "目标",
   "loc.ui.quest.objective.locked": "先完成：{name}",
+  "loc.ui.quest.objective.locked_plain": "先完成前面的目标",
   "loc.ui.quest.rewards": "奖励",
   "loc.ui.quest.reward.amount": "{name} ×{amount}",
   "loc.ui.quest.reward.bound": "角色绑定",

@@ -74,6 +74,12 @@ describe("HUD 任务追踪", () => {
     expect(e.textContent).not.toContain(th("loc.ui.hud.quest.progress", { current: 1, required: 3 }));
   });
 
+  it("被锁但查不到前置目标（空串）：只说先完成前面的目标，不出半句", () => {
+    show(ready({ entries: [track("q1", { lockedByKey: "" })] }));
+    const lock = entries()[0]!.querySelector("[data-testid='hud-quest-lock']");
+    expect(lock?.getAttribute("title")).toBe(th("loc.ui.hud.quest.locked_plain"));
+  });
+
   it("点条目报告 onNavigate（寻路由世界层做）", () => {
     const p = show(ready());
     fireEvent.click(entries()[1] as HTMLElement);
