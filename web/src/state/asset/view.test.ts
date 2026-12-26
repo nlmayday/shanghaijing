@@ -49,6 +49,14 @@ describe("资产视图：快照与增量", () => {
     expect(walletOf(base, "lingshi")?.balance).toBe(1200n);
   });
 
+  it("增量不带钱包（只带账本行的推送、钱包为空）时余额保留，不清成 0（P2-C12b）", () => {
+    const base = applyAssetViewSync(EMPTY_ASSETS, fullView());
+    const next = applyAssetViewSync(base, sync({ full: false, wallets: [] }));
+    expect(walletOf(next, "lingshi")?.balance).toBe(1200n);
+    expect(isLoaded(next, AssetViewKind.WALLETS)).toBe(true);
+    expect(ids(next, ContainerKind.BAG)).toEqual(["eq-1", "st-1"]);
+  });
+
   it("旧版本不覆盖新版本（乱序到达的增量）", () => {
     const base = applyAssetViewSync(EMPTY_ASSETS, sync({ full: true, wallets: [wallet("lingshi", 900n, 5n)], items: [instance("eq-9", { version: 4n, enhanceLevel: 3 })] }));
     const next = applyAssetViewSync(base, sync({ full: false, wallets: [wallet("lingshi", 1000n, 4n)], items: [instance("eq-9", { version: 3n, enhanceLevel: 1 })] }));
