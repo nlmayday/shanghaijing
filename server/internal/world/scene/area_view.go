@@ -65,6 +65,17 @@ func (s *Scene) endAreasOf(owner entity.ID, dead bool) {
 	}
 }
 
+// RelationChanged is the hook for a change of who is whose ally or enemy
+// (a party join or leave; later attack modes, red name, guild — P2-C12):
+// the viewers of ids get their appearances again with the new stance on
+// the next sync, and areas pick up a changed stance every sync anyway.
+// Call it on the loop after the relation changed.
+func (s *Scene) RelationChanged(ids ...entity.ID) {
+	if s.syncer != nil {
+		s.syncer.RelationChanged(ids...)
+	}
+}
+
 // areaCancelled records an ended area dropped before this tick's sync.
 func (s *Scene) areaCancelled(id uint64) { s.areas.cancelled = append(s.areas.cancelled, id) }
 
