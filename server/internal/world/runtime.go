@@ -21,6 +21,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/resolve"
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/session"
 	"github.com/nlmayday/shanghaijing/server/internal/world/death"
+	"github.com/nlmayday/shanghaijing/server/internal/world/igroup"
 	"github.com/nlmayday/shanghaijing/server/internal/world/itemuse"
 	"github.com/nlmayday/shanghaijing/server/internal/world/loot"
 	"github.com/nlmayday/shanghaijing/server/internal/world/mapdata"
@@ -138,6 +139,8 @@ type Runtime struct {
 	waystones map[port.MapID][]scene.Waystone
 	// interacts are each map's interaction points (P2-S07e).
 	interacts map[port.MapID][]scene.Interact
+	// igroups are the ordered interaction groups (P2-A19).
+	igroups   *igroup.Set
 	teleports map[port.MapID]map[string]scene.Destination
 	// camps are each run map's recall landing (ISS-274①); recallBlocks
 	// the recall rules' blocked states resolved against the exit block
@@ -446,7 +449,7 @@ func (r *Runtime) buildScene(sp sceneSpec, out sceneOutputs) (*scene.Scene, erro
 		SnapshotInterval: r.rt.SnapshotInterval, Snapshots: out.snapshots,
 		Behaviors: out.behaviors, Log: out.log, InputBuffer: r.inputBuffer, Assets: gate, NPCs: sp.npcs, Items: r.items,
 		Exits: slices.Clone(sp.exits), ExitTo: out.exitTo, Hazards: sp.hazards,
-		Recall: sp.recall, RecallBlocks: sp.recallBlocks, RecallTo: out.recallTo, Waystones: slices.Clone(sp.waystones), Discover: out.discover, Interacts: slices.Clone(sp.interacts),
+		Recall: sp.recall, RecallBlocks: sp.recallBlocks, RecallTo: out.recallTo, Waystones: slices.Clone(sp.waystones), Discover: out.discover, Interacts: slices.Clone(sp.interacts), InteractGroups: r.igroups,
 		Teleports: sp.teleports, ListTeleports: out.listTeleports, ViewShop: out.viewShop, PreviewSale: out.previewSale, RefundTalisman: out.refundTalisman, Camp: sp.camp.at, Town: sp.camp.town, RecallForbidden: sp.camp.forbidden,
 		Gear: &scene.GearConfig{Items: r.bundle.Item.Params, EquipInCombat: sp.testRange || r.equipInCombat[sp.sceneType],
 			Reload: out.reloadGear, Compare: out.compareItem},

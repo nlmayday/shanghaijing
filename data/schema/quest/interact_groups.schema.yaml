@@ -1,0 +1,24 @@
+# quest/interact_groups：按顺序交互组（P2-A19；03_content/08§2 SQ102 按月相点灯、SQ107 旋转铜镜；02_requirements/14§5 交互、机制行）。
+# 06_data/04 没有本表，表结构由后端按 P2-A19 任务定（ISS-343 拆分），数据由 D 线录入。
+# 一组是同一张图上的一串交互点（地图 markers/INTERACT），角色按 marker_ids 的顺序逐个交互，全部完成时交出一条机制事实
+# （MECHANIC，ref 为 mechanic_event_id），由 event_type MECHANIC、mechanic_event_id 相同的任务目标计数；中途的单步不交任务事实。
+# 只有角色有等待本组机制事件的未完成目标时，组内交互点才按组处理。
+# wrong_order：顺序错误时的处理。RESET 本组已完成的步骤全部重置（不刷怪、不扣任何东西，客户端交互物外观回初始）；
+# REFUSE 拒绝这一步、已完成的步骤保留。
+# 组状态只属于该角色、只在当前地图的世界循环里：离图、断线后清空（P2-A19）。
+# 校验：marker_ids 按本行 map_id 的地图源解析（x-map-ref，CFG-X-MAP-REFS：缺标记、别的图的标记、非 INTERACT 标记都报错）；
+# 同一张图的交互点最多属于一个组、两组不共用 mechanic_event_id（CFG-X-INTERACT-GROUP）。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [03_content/08§2, 02_requirements/14§5]
+x-primary: group_id
+required: [group_id, map_id, marker_ids, mechanic_event_id, wrong_order]
+properties:
+  group_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+  map_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: world/maps}
+  # 按要求的顺序列出；至少 2 个，不重复。
+  marker_ids: {$ref: ../_common/types.schema.yaml#/$defs/object_ids, minItems: 2, uniqueItems: true, x-map-ref: markers/INTERACT}
+  mechanic_event_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+  wrong_order: {enum: [RESET, REFUSE]}
+unevaluatedProperties: false

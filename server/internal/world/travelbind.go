@@ -5,6 +5,7 @@ import (
 
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata/bind"
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata/mapsrc"
+	"github.com/nlmayday/shanghaijing/server/internal/world/igroup"
 	"github.com/nlmayday/shanghaijing/server/internal/world/port"
 	"github.com/nlmayday/shanghaijing/server/internal/world/scene"
 	"github.com/nlmayday/shanghaijing/server/internal/world/travel"
@@ -38,6 +39,9 @@ func (r *Runtime) bindTravel(src bind.Source, opt Options) error {
 		return err
 	}
 	r.bindInteracts()
+	if err := r.bindInteractGroups(src); err != nil {
+		return err
+	}
 	return r.bindTeleports(src)
 }
 
@@ -86,6 +90,37 @@ func (r *Runtime) bindInteracts() {
 			}
 		}
 	}
+}
+
+// bindInteractGroups reads the ordered interaction groups (P2-A19): every
+// marker of a group on a run map must be one of its INTERACT markers;
+// groups of maps not run here are kept (never looked up).
+func (r *Runtime) bindInteractGroups(src bind.Source) error {
+	set, err := igroup.SetFrom(src.ActiveRows(igroup.Table))
+	if err != nil {
+		return fmt.Errorf("world: %w", err)
+	}
+	for id := range r.maps {
+		for _, g := range set.ForMap(string(id)) {
+			for _, m := range g.Markers {
+				if !r.hasInteract(id, m) {
+					return fmt.Errorf("world: %w: group %s marker %s is not an INTERACT marker of %s", igroup.ErrConfig,
+						g.ID, m, id)
+				}
+			}
+		}
+	}
+	r.igroups = set
+	return nil
+}
+
+func (r *Runtime) hasInteract(m port.MapID, id string) bool {
+	for _, it := range r.interacts[m] {
+		if it.ID == id {
+			return true
+		}
+	}
+	return false
 }
 
 func (r *Runtime) bindTeleports(src bind.Source) error {

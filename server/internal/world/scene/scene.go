@@ -25,6 +25,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/session"
 	"github.com/nlmayday/shanghaijing/server/internal/world/death"
 	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
+	"github.com/nlmayday/shanghaijing/server/internal/world/igroup"
 	"github.com/nlmayday/shanghaijing/server/internal/world/loot"
 	"github.com/nlmayday/shanghaijing/server/internal/world/move"
 	"github.com/nlmayday/shanghaijing/server/internal/world/npc"
@@ -185,6 +186,9 @@ type Config struct {
 	// Interacts are the map's interaction points (markers of type INTERACT,
 	// enabled or not; P2-S07e, interact.go).
 	Interacts []Interact
+	// InteractGroups are the ordered interaction groups (P2-A19,
+	// quest/interact_groups); the scene looks up its own map's. nil: none.
+	InteractGroups *igroup.Set
 	// Teleports are the landings of the teleport routes leaving this map,
 	// by route ID (npc/transport, P2-A15).
 	Teleports map[string]Destination

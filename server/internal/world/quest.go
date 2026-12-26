@@ -73,8 +73,7 @@ func (s *Service) loadQuests(ctx context.Context, c port.CharacterID) {
 func (s *Service) interact(in *instance, q scene.InteractRequest) {
 	ctx, cancel := context.WithTimeout(context.Background(), s.gearWait())
 	defer cancel()
-	ev := port.QuestEvent{Character: q.Character, Kind: port.QuestInteract, Ref: q.Marker, MapID: q.Map,
-		RootEventID: fmt.Sprintf("interact:%d:%s:%s", q.Character, q.Map, q.Marker)}
+	ev := interactEvent(q)
 	code := pb.ErrorCode_ERROR_CODE_UNSPECIFIED
 	if err := s.recordQuestErr(ctx, ev); err != nil {
 		code = pb.ErrorCode_ERROR_CODE_UNAVAILABLE
@@ -83,6 +82,19 @@ func (s *Service) interact(in *instance, q scene.InteractRequest) {
 		s.deps.Log.Warn(ctx, "interact receipt not queued", slog.Int64("character_id", int64(q.Character)),
 			slog.String("error", err.Error()))
 	}
+}
+
+// interactEvent is the quest event of an accepted interaction: an INTERACT
+// fact rooted per character, map and point; the last step of an ordered
+// group (P2-A19) is the group's MECHANIC fact rooted per character, map
+// and group, so a replay or retry counts once.
+func interactEvent(q scene.InteractRequest) port.QuestEvent {
+	if q.Group != "" {
+		return port.QuestEvent{Character: q.Character, Kind: port.QuestMechanic, Ref: q.Mechanic, MapID: q.Map,
+			RootEventID: fmt.Sprintf("igroup:%d:%s:%s", q.Character, q.Map, q.Group)}
+	}
+	return port.QuestEvent{Character: q.Character, Kind: port.QuestInteract, Ref: q.Marker, MapID: q.Map,
+		RootEventID: fmt.Sprintf("interact:%d:%s:%s", q.Character, q.Map, q.Marker)}
 }
 
 // factEvent is the quest event of a loop fact: its root names the kind,

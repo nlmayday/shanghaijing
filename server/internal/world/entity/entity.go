@@ -16,6 +16,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/status"
+	"github.com/nlmayday/shanghaijing/server/internal/world/igroup"
 	"github.com/nlmayday/shanghaijing/server/internal/world/move"
 	"github.com/nlmayday/shanghaijing/server/internal/world/port"
 )
@@ -281,6 +282,10 @@ type Entity struct {
 	Revives bool
 	// SentLocks are the move locks last told to the player (MoveLockSync).
 	SentLocks uint8
+	// Ordered is the player's steps on the map's ordered interaction
+	// groups by group ID (P2-A19, scene/interact.go). Memory only, gone
+	// when the entity leaves the map.
+	Ordered map[string]igroup.Progress
 	// EffectView is the effective status set as observers last heard it
 	// (SelfState.effects, EntityAppearance.effects; EffectApplied and
 	// EffectRemoved, P2-S07g), built by the scene; replaced whole, never

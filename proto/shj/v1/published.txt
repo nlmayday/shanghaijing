@@ -1638,9 +1638,14 @@ F shj.v1.InheritOutcome 3 transferred_equivalent_amount optional int64 -
 F shj.v1.InheritOutcome 4 source_level_after optional int32 -
 F shj.v1.InheritOutcome 5 target_level_after optional int32 -
 F shj.v1.InheritOutcome 6 surplus_equivalent_amount optional int64 -
+F shj.v1.InteractGroupProgress 1 group_id optional string -
+F shj.v1.InteractGroupProgress 2 done_marker_ids repeated string -
+F shj.v1.InteractGroupProgress 3 order_reset optional bool -
+F shj.v1.InteractGroupProgress 4 completed optional bool -
 F shj.v1.InteractReceipt 1 marker_id optional string -
 F shj.v1.InteractReceipt 2 accepted optional bool -
 F shj.v1.InteractReceipt 3 error_code optional shj.v1.ErrorCode -
+F shj.v1.InteractReceipt 4 group optional shj.v1.InteractGroupProgress -
 F shj.v1.InteractRequest 1 marker_id optional string -
 F shj.v1.ItemAffix 1 affix_id optional string -
 F shj.v1.ItemAffix 2 tier optional int32 -
@@ -2781,6 +2786,7 @@ T shj.v1.HourlyExpectation gm_calc_item.proto
 T shj.v1.ImpactReport gm_calc.proto
 T shj.v1.InheritInput gm_calc_item.proto
 T shj.v1.InheritOutcome gm_calc_item.proto
+T shj.v1.InteractGroupProgress world_npc.proto
 T shj.v1.InteractReceipt world_npc.proto
 T shj.v1.InteractRequest world_npc.proto
 T shj.v1.ItemAffix asset.proto

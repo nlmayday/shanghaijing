@@ -1,0 +1,20 @@
+# 合法样例（P2-A19）：结构示范，取值不是正式数据。
+table: interact_groups
+sources: [03_content/08§2, 02_requirements/14§5]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-12-26T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - {id: grp_example_lamps, display_name_key: loc.quest.group.example_lamps, group_id: grp_example_lamps, map_id: map_example,
+    marker_ids: [int_example_lamp_1, int_example_lamp_2, int_example_lamp_3, int_example_lamp_4],
+    mechanic_event_id: mech_example_lamps_lit, wrong_order: RESET}
+  - {id: grp_example_steps, display_name_key: loc.quest.group.example_steps, group_id: grp_example_steps, map_id: map_example,
+    marker_ids: [int_example_step_1, int_example_step_2], mechanic_event_id: mech_example_steps_done, wrong_order: REFUSE}
