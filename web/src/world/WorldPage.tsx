@@ -35,7 +35,9 @@ import { createWorldSession, type SessionDeps, type SessionNotice, type WorldSes
 import { createTutorialCommands, type TutorialCommands } from "./tutorial-commands";
 import { useWorldTutorial, WorldTutorial, type TutorialSource } from "./WorldTutorial";
 import { projectMarker, TUTORIAL_LAYER_UNIT_PX } from "./tutorial-marker";
+import { createServerAccountSettings } from "../app/panels/settings/server-account-settings";
 import { browserSettingsStorage, createDeviceSettingsStore, createLocalAccountSettingsStore } from "../app/panels/settings/settings-store";
+import { createSettingsLink, linkSessionOf } from "./settings-link";
 import { createKeymapStore } from "../app/keymap/keymap-store";
 import { HudKeysContext, hudKeysOf } from "../app/panels/hud/hud-keys";
 import { activeFrame, activePreset, subscribeFrame } from "./camera-frame";
@@ -192,11 +194,15 @@ export default function WorldPage(): ReactElement {
   const [reenterFailure, setReenterFailure] = useState<string | null>(null);
   const refreshers = useRef(new Set<() => void>());
   const telemetry = useMemo(() => createBufferedTelemetry(), []);
-  // 设置（P2-C11 世界接线）：设备项与暂存本地的账号项；世界层订阅设备项，改了立即生效。
+  // 设置（P2-C11 世界接线）：设备项存本机；账号项以服务端为准（P2-B16，经 settingsLink 接资产会话，进世界前读本地暂存）；
+  // 世界层订阅设备项与账号项，改了立即生效。
+  const settingsLink = useMemo(() => createSettingsLink(), []);
   const settings = useMemo(() => {
     const storage = browserSettingsStorage();
-    return { device: createDeviceSettingsStore(storage), accountLocal: createLocalAccountSettingsStore(storage), keymap: createKeymapStore(storage) };
-  }, []);
+    const account = createServerAccountSettings({ view: settingsLink.view, subscribe: settingsLink.subscribe, send: settingsLink.send, pendingKeys: settingsLink.pendingKeys, local: createLocalAccountSettingsStore(storage), storage });
+    return { device: createDeviceSettingsStore(storage), account, keymap: createKeymapStore(storage) };
+  }, [settingsLink]);
+  useEffect(() => () => settings.account.dispose(), [settings]);
   const windows = useGameWindows(hud !== null, undefined, settings.keymap.get);
   // HUD 上的键位文字跟着改键走（UI-SET-002）。
   const bindings = useSyncExternalStore(settings.keymap.subscribe, settings.keymap.get);
@@ -379,7 +385,7 @@ export default function WorldPage(): ReactElement {
           session = next;
           sessionRef.current = next;
           const offShow = bindWorldDisplay(settings.device, displayTarget(next.display));
-          const offControls = bindWorldControls(settings.accountLocal, next.controls);
+          const offControls = bindWorldControls(settings.account, next.controls);
           offDisplay = () => {
             offShow();
             offControls();
@@ -405,6 +411,7 @@ export default function WorldPage(): ReactElement {
           respawnRef.current = respawn;
           worldAssets = createWorldAssets(net, CLIENT_BUILD, () => active.store.get().self, () => active.store.serverUnixMs(performance.now()), (l) => active.store.subscribe(l));
           setAssets(worldAssets);
+          settingsLink.attach(linkSessionOf(worldAssets.session));
           // 快捷栏布局按角色存本地；B16（账号设置里的快捷栏）上线后换成服务端存储，接口不变。
           setHotbarStore(createLocalHotbarStore(browserHotbarStorage(), source.kind === "net" ? source.handoff.characterId : ""));
           setChatSizeStore(createChatSizeStore(browserHotbarStorage(), source.kind === "net" ? source.handoff.characterId : ""));
@@ -421,7 +428,7 @@ export default function WorldPage(): ReactElement {
             self: () => (active.store.get().self === null ? null : s.position()),
             now: () => active.store.serverUnixMs(performance.now()),
             assets: wa.session,
-            settings: () => settings.accountLocal.get(),
+            settings: () => settings.account.get(),
           });
           if (__SHJ_DEV_PAGES__) {
             void import("./asset-probe").then((m) => {
@@ -494,6 +501,7 @@ export default function WorldPage(): ReactElement {
       tutorialCmds?.dispose();
       interactCmds?.dispose();
       setInteract(null);
+      settingsLink.detach();
       worldAssets?.dispose();
       setAssets(null);
       setHotbarStore(null);
@@ -590,7 +598,7 @@ export default function WorldPage(): ReactElement {
         <WorldTutorial view={tutorialView.view} project={hud.tutorial.project} session={assets.session} commands={tutorial} telemetry={telemetry} onNotice={showNoticeText} emptyHud={tutorialEmptyHud} />
       ) : null}
       {hud && interact !== null && interactSource !== null ? <WorldInteract source={interactSource} commands={interact} keys={bindings.interact} onNotice={showNoticeText} /> : null}
-      {hud ? <GameWindows state={windows} bake={hud.bake} shape={hud.map} readSelf={readSelf} readDiscovered={readDiscovered} readBosses={readBosses} device={settings.device} accountLocal={settings.accountLocal} keymap={settings.keymap} tutorial={tutorial} assets={assets} npc={npcFlow.windows} telemetry={telemetry} /> : null}
+      {hud ? <GameWindows state={windows} bake={hud.bake} shape={hud.map} readSelf={readSelf} readDiscovered={readDiscovered} readBosses={readBosses} device={settings.device} account={settings.account} keymap={settings.keymap} tutorial={tutorial} assets={assets} npc={npcFlow.windows} telemetry={telemetry} /> : null}
       {hud && npcFlow.panelShown ? (
         <div data-viewport="hud-pc">
           <Suspense fallback={null}>

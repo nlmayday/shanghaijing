@@ -93,20 +93,20 @@ describe("恢复默认的范围", () => {
 
 describe("自动拾取规则（P2-C13；02_requirements/15 §6.4、§12.1）", () => {
   it("在操作分类，按账号同步：总开关、装备、兽魂、材料三个品类与最低品阶", () => {
-    const ids = ["auto_pick", "auto_pick_equipment", "auto_pick_soul", "auto_pick_material", "auto_pick_min_quality"];
+    const ids = ["auto_pickup_enabled", "auto_pickup_equipment", "auto_pickup_soul", "auto_pickup_material", "auto_pickup_min_quality"];
     for (const id of ids) {
       expect(settingDef(id).category, id).toBe("controls");
       expect(settingDef(id).scope, id).toBe("account");
     }
-    const min = settingDef("auto_pick_min_quality");
+    const min = settingDef("auto_pickup_min_quality");
     expect(min.kind === "choice" ? min.options : []).toEqual(["fan", "ling", "bao", "xian", "shen"]);
   });
 
   it("把设置值换成规则：勾选的品类、最低品阶；非法值退回默认", () => {
-    const values = { ...defaultValues(), auto_pick: true, auto_pick_soul: false, auto_pick_min_quality: "xian" };
+    const values = { ...defaultValues(), auto_pickup_enabled: true, auto_pickup_soul: false, auto_pickup_min_quality: "xian" };
     expect(autoPickOf(values)).toEqual({ enabled: true, categories: ["equipment", "material"], minQuality: "xian" });
-    expect(autoPickOf({ ...values, auto_pick: false }).enabled).toBe(false);
-    expect(autoPickOf({ ...values, auto_pick_min_quality: "ultra" }).minQuality).toBe(settingDef("auto_pick_min_quality").defaultValue);
+    expect(autoPickOf({ ...values, auto_pickup_enabled: false }).enabled).toBe(false);
+    expect(autoPickOf({ ...values, auto_pickup_min_quality: "ultra" }).minQuality).toBe(settingDef("auto_pickup_min_quality").defaultValue);
   });
 });
 

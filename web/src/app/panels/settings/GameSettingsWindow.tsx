@@ -2,6 +2,7 @@
 // 账号设置合同落地前，账号项暂存本地（local 模式，行上标“同步即将开放”），合同落地后换成服务端视图与提交命令。
 import { useSyncExternalStore, type ReactElement } from "react";
 import type { WindowProps } from "../../../ui";
+import type { AccountSettingsStore } from "./server-account-settings";
 import type { DeviceSettingsStore } from "./settings-store";
 import { SettingsWindow } from "./SettingsWindow";
 import type { KeymapStore } from "../../keymap/keymap-store";
@@ -24,8 +25,8 @@ export interface TutorialHelpSource {
 
 export interface GameSettingsWindowProps {
   readonly device: DeviceSettingsStore;
-  /** 账号项的本地暂存（createLocalAccountSettingsStore）。 */
-  readonly accountLocal: DeviceSettingsStore;
+  /** 账号项：服务端同步（createServerAccountSettings，带 pending）或本地暂存。 */
+  readonly account: AccountSettingsStore;
   /** 改键（UI-SET-002，本机存）；不给时快捷键列表只读。 */
   readonly keymap?: KeymapStore;
   /** 教学列表与重看；不给时帮助页显示空列表。 */
@@ -35,6 +36,7 @@ export interface GameSettingsWindowProps {
 }
 
 const NO_PENDING: readonly string[] = [];
+const noPending = (): readonly string[] => NO_PENDING;
 const noop = (): void => undefined;
 
 const EMPTY_HELP: TutorialHelpSnapshot = { help: { phase: "ready", entries: [] }, replayingId: null };
@@ -52,23 +54,24 @@ function helpPropsOf(snap: TutorialHelpSnapshot, source: TutorialHelpSource): Tu
   }
 }
 
-export default function GameSettingsWindow({ device, accountLocal, keymap, tutorial = NO_HELP, initial, onClose }: GameSettingsWindowProps): ReactElement {
-  const account = useSyncExternalStore(accountLocal.subscribe, accountLocal.get);
+export default function GameSettingsWindow({ device, account, keymap, tutorial = NO_HELP, initial, onClose }: GameSettingsWindowProps): ReactElement {
+  const values = useSyncExternalStore(account.subscribe, account.get);
+  const pending = useSyncExternalStore(account.subscribe, account.pending ?? noPending);
   const help = useSyncExternalStore(tutorial.subscribe, tutorial.get);
   return (
     <SettingsWindow
-      accountMode="local"
+      accountMode={account.pending === undefined ? "local" : "server"}
       phase="ready"
-      account={account}
-      accountPending={NO_PENDING}
+      account={values}
+      accountPending={pending}
       device={device}
       {...(keymap === undefined ? {} : { keymap })}
       help={helpPropsOf(help, tutorial)}
       onHelpOpened={() => tutorial.requestHelp()}
       initial={initial}
       onClose={onClose}
-      onAccountChange={accountLocal.set}
-      onAccountReset={accountLocal.reset}
+      onAccountChange={account.set}
+      onAccountReset={account.reset}
     />
   );
 }

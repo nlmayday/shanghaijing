@@ -28,6 +28,15 @@ function parse(raw: string | null): Readonly<Record<string, unknown>> {
   }
 }
 
+/** 旧版本地键名 → 现在的键（自动拾取改用服务端键，总指挥 2026-12-02）：新键没存过时读旧键。 */
+const LEGACY_IDS: Readonly<Record<string, string>> = {
+  auto_pickup_enabled: "auto_pick",
+  auto_pickup_equipment: "auto_pick_equipment",
+  auto_pickup_soul: "auto_pick_soul",
+  auto_pickup_material: "auto_pick_material",
+  auto_pickup_min_quality: "auto_pick_min_quality",
+};
+
 function load(storage: SettingsStorage | null, key: string, defs: readonly SettingDef[]): SettingValues {
   let saved: Readonly<Record<string, unknown>> = {};
   try {
@@ -35,7 +44,8 @@ function load(storage: SettingsStorage | null, key: string, defs: readonly Setti
   } catch {
     saved = {};
   }
-  return Object.fromEntries(defs.map((d) => [d.id, valueOf(d, saved[d.id])]));
+  const raw = (id: string): unknown => saved[id] ?? (LEGACY_IDS[id] === undefined ? undefined : saved[LEGACY_IDS[id]]);
+  return Object.fromEntries(defs.map((d) => [d.id, valueOf(d, raw(d.id))]));
 }
 
 function save(storage: SettingsStorage | null, key: string, values: SettingValues): void {

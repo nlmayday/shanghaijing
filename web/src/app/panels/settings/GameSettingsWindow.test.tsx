@@ -15,7 +15,7 @@ const memoryStorage = (): SettingsStorage => {
 
 const open = () => {
   const storage = memoryStorage();
-  const stores = { device: createDeviceSettingsStore(storage), accountLocal: createLocalAccountSettingsStore(storage) };
+  const stores = { device: createDeviceSettingsStore(storage), account: createLocalAccountSettingsStore(storage) };
   const onClose = vi.fn();
   render(<GameSettingsWindow {...stores} initial={{ x: 0, y: 0 }} onClose={onClose} />);
   return { ...stores, onClose };
@@ -32,7 +32,7 @@ describe("游戏页的设置窗口", () => {
     const box = within(row("auto_attack")).getByRole("checkbox") as HTMLInputElement;
     expect(box.disabled).toBe(false);
     fireEvent.click(box);
-    expect(s.accountLocal.get()["auto_attack"]).toBe(true);
+    expect(s.account.get()["auto_attack"]).toBe(true);
     expect((within(row("auto_attack")).getByRole("checkbox") as HTMLInputElement).checked).toBe(true);
   });
 
@@ -43,7 +43,7 @@ describe("游戏页的设置窗口", () => {
     fireEvent.click(screen.getByRole("button", { name: tset("loc.ui.settings.reset") }));
     const dialog = screen.getByRole("dialog", { name: tset("loc.ui.settings.reset_title") });
     fireEvent.click(within(dialog).getByRole("button", { name: tset("loc.ui.settings.reset_ok") }));
-    expect(s.accountLocal.get()["auto_attack"]).toBe(false);
+    expect(s.account.get()["auto_attack"]).toBe(false);
   });
 
   it("设备项（镜头远近）写设备存储", () => {
@@ -76,7 +76,7 @@ describe("游戏页的设置窗口", () => {
       replay: vi.fn(),
     };
     const storage = memoryStorage();
-    render(<GameSettingsWindow device={createDeviceSettingsStore(storage)} accountLocal={createLocalAccountSettingsStore(storage)} tutorial={source} initial={{ x: 0, y: 0 }} onClose={vi.fn()} />);
+    render(<GameSettingsWindow device={createDeviceSettingsStore(storage)} account={createLocalAccountSettingsStore(storage)} tutorial={source} initial={{ x: 0, y: 0 }} onClose={vi.fn()} />);
     expect(source.requestHelp).not.toHaveBeenCalled();
     goTab("help");
     expect(source.requestHelp).toHaveBeenCalledTimes(1);
@@ -90,7 +90,7 @@ describe("游戏页的设置窗口", () => {
     const failed: TutorialHelpSnapshot = { help: { phase: "error", entries: [] }, replayingId: null };
     const source: TutorialHelpSource = { get: () => failed, subscribe: () => () => undefined, requestHelp: vi.fn(), replay: vi.fn() };
     const storage = memoryStorage();
-    render(<GameSettingsWindow device={createDeviceSettingsStore(storage)} accountLocal={createLocalAccountSettingsStore(storage)} tutorial={source} initial={{ x: 0, y: 0 }} onClose={vi.fn()} />);
+    render(<GameSettingsWindow device={createDeviceSettingsStore(storage)} account={createLocalAccountSettingsStore(storage)} tutorial={source} initial={{ x: 0, y: 0 }} onClose={vi.fn()} />);
     goTab("help");
     fireEvent.click(screen.getByRole("button", { name: /重试/u }));
     expect(source.requestHelp).toHaveBeenCalledTimes(2);

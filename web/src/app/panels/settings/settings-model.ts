@@ -84,9 +84,9 @@ export const SETTING_DEFS: readonly SettingDef[] = [
   { id: "confirm_hostile", category: "controls", scope: "account", kind: "toggle", defaultValue: bool("confirm_hostile") },
   { id: "confirm_heavy_red", category: "controls", scope: "account", kind: "toggle", defaultValue: bool("confirm_heavy_red") },
   // 自动拾取（P2-C13；02_requirements/15 §6.4、§12）：按账号，品类与最低品阶可配；默认值在 settings-defaults.json（占位，待设计确认）。
-  { id: "auto_pick", category: "controls", scope: "account", kind: "toggle", defaultValue: bool("auto_pick") },
-  ...LOOT_CATEGORIES.map((c): SettingDef => ({ id: `auto_pick_${c}`, category: "controls", scope: "account", kind: "toggle", defaultValue: bool(`auto_pick_${c}`) })),
-  { id: "auto_pick_min_quality", category: "controls", scope: "account", kind: "choice", options: QUALITY_ORDER, defaultValue: str("auto_pick_min_quality") },
+  { id: "auto_pickup_enabled", category: "controls", scope: "account", kind: "toggle", defaultValue: bool("auto_pickup_enabled") },
+  ...LOOT_CATEGORIES.map((c): SettingDef => ({ id: `auto_pickup_${c}`, category: "controls", scope: "account", kind: "toggle", defaultValue: bool(`auto_pickup_${c}`) })),
+  { id: "auto_pickup_min_quality", category: "controls", scope: "account", kind: "choice", options: QUALITY_ORDER, defaultValue: str("auto_pickup_min_quality") },
   { id: "camera_preset", category: "camera", scope: "device", kind: "choice", options: Object.keys(CAMERA_PRESETS), defaultValue: str("camera_preset"), trial: true, optionMeters: cameraMeters },
   // 可访问性（UI-SET-003；04_ux/02 §10）：字号三档、高对比、三套色觉方案；闪光、镜头抖动可降低。
   // 动态模糊：渲染还没有这个效果，先不放出来，等渲染有了再加（总指挥 2026-12-25）。
@@ -150,7 +150,7 @@ export function resetPlan(category: SettingCategory): ResetPlan {
 /** 自动拾取规则（P2-C13）：拾取意图由 loot-model 的 autoPickTargets 按它生成，仍由服务端判定。 */
 export function autoPickOf(values: SettingValues): AutoPickRules {
   const on = (id: string): boolean => valueOf(settingDef(id), values[id]) === true;
-  const min = String(valueOf(settingDef("auto_pick_min_quality"), values["auto_pick_min_quality"]));
-  const categories: readonly LootCategory[] = LOOT_CATEGORIES.filter((c) => on(`auto_pick_${c}`));
-  return { enabled: on("auto_pick"), categories, minQuality: QUALITY_ORDER.find((q) => q === min) ?? "fan" };
+  const min = String(valueOf(settingDef("auto_pickup_min_quality"), values["auto_pickup_min_quality"]));
+  const categories: readonly LootCategory[] = LOOT_CATEGORIES.filter((c) => on(`auto_pickup_${c}`));
+  return { enabled: on("auto_pickup_enabled"), categories, minQuality: QUALITY_ORDER.find((q) => q === min) ?? "fan" };
 }
