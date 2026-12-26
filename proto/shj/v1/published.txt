@@ -1772,6 +1772,8 @@ F shj.v1.ItemInstanceView 29 icon_asset_id optional string -
 F shj.v1.ItemInstanceView 3 item_level optional uint32 -
 F shj.v1.ItemInstanceView 30 allowed_class_ids repeated string -
 F shj.v1.ItemInstanceView 31 base_stats repeated shj.v1.StatEntry -
+F shj.v1.ItemInstanceView 32 realm_tier optional int32 -
+F shj.v1.ItemInstanceView 33 required_realm_node optional uint32 -
 F shj.v1.ItemInstanceView 4 node optional uint32 -
 F shj.v1.ItemInstanceView 5 slot_id optional string -
 F shj.v1.ItemInstanceView 6 quality_id optional string -

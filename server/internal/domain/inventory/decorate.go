@@ -24,8 +24,10 @@ type Catalog struct {
 	icons  map[string]string // template ID -> icon_asset_id (item and equipment tables); absent when unset
 	// classes: equipment template ID -> allowed_classes; absent or empty = any class.
 	classes map[string][]string
-	rules   Rules
-	items   *item.Params // display stats (WithItems); nil: none
+	// tiers: equipment template ID -> realm_order of its realm_band (P2-C12).
+	tiers map[string]int32
+	rules Rules
+	items *item.Params // display stats (WithItems); nil: none
 }
 
 type stackTemplate struct {
@@ -44,7 +46,8 @@ type stackTemplate struct {
 // resolve, or a use_effect_id with no effects row, is an error.
 func BindCatalog(src bind.Source, r Rules) (Catalog, error) {
 	c := Catalog{stacks: map[string]stackTemplate{}, equips: map[string]string{}, icons: map[string]string{},
-		classes: map[string][]string{}, rules: r}
+		classes: map[string][]string{}, tiers: map[string]int32{}, rules: r}
+	orders := realmOrders(src)
 	res := bind.Resolver{Src: src}
 	effects := bindUseEffects(src)
 	for _, row := range src.ActiveRows(TemplatesTable) {
@@ -62,6 +65,8 @@ func BindCatalog(src bind.Source, r Rules) (Catalog, error) {
 		c.equips[id] = key
 		c.addIcon(id, row)
 		c.classes[id] = allowedClasses(row)
+		band, _ := row["realm_band"].(string)
+		c.tiers[id] = orders[band]
 	}
 	return c, nil
 }
@@ -110,6 +115,39 @@ func (c Catalog) decorateStack(s *pb.StackView, t stackTemplate, known bool) {
 	}
 }
 
+// RealmsTable holds the major realms and their order (炼气 1 … 化神 5).
+const RealmsTable = "realm/realms"
+
+// realmOrders maps each realm ID to its realm_order.
+func realmOrders(src bind.Source) map[string]int32 {
+	out := map[string]int32{}
+	for _, row := range src.ActiveRows(RealmsTable) {
+		id, _ := row["realm_id"].(string)
+		order, _ := row["realm_order"].(int64)
+		out[id] = int32(order)
+	}
+	return out
+}
+
+// tierOf fills an equipment instance's realm tier (its template's realm
+// band) and the realm node wearing it requires: its item level's growth
+// node (rules/item.NodeOfLevel, the wear check's reading; the stored node
+// without the item parameters). Unknown templates get neither (P2-C12).
+func (c Catalog) tierOf(it *pb.ItemInstanceView) {
+	tier, ok := c.tiers[it.GetTemplateId()]
+	if !ok {
+		it.RealmTier, it.RequiredRealmNode = 0, 0
+		return
+	}
+	it.RealmTier, it.RequiredRealmNode = tier, it.GetNode()
+	if c.items == nil {
+		return
+	}
+	if n, err := item.NodeOfLevel(*c.items, int(it.GetItemLevel())); err == nil {
+		it.RequiredRealmNode = uint32(n)
+	}
+}
+
 // allowedClasses reads an equipment template's allowed_classes.
 func allowedClasses(row map[string]any) []string {
 	list, _ := row["allowed_classes"].([]any)
@@ -154,6 +192,7 @@ func (c Catalog) Decorate(v *pb.AssetViewSync) []string {
 		it.IconAssetId = c.icons[it.GetTemplateId()]
 		it.AllowedClassIds = slices.Clone(c.classes[it.GetTemplateId()])
 		it.StoreBlocks = storeBlocks(it.GetLocation(), it.GetBinding(), false)
+		c.tierOf(it)
 	}
 	for _, cv := range v.GetContainers() {
 		c.capacity(cv)

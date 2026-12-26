@@ -378,6 +378,14 @@ message ItemInstanceView {
   // 底材贡献：服务端用公式库按生成输入算出的基础属性（不含词条），攻击以 ATK_AVG 给出。
   // 与 affixes 各条（stat_id、value）按属性相加等于 display_stats；base_share 不下发。
   repeated StatEntry base_stats = 31;
+  // ── P2-C12 起（前端 P2-C03 背包“等级”筛选，总指挥 2026-12-26）──
+  // 境界阶数：装备模板 realm_band 所指境界的 realm_order（realm/realms，炼气 1 … 化神 5），与 StackView.realm_tier
+  // 同口径；查不到模板为 0。服务端按配置填，客户端不自行推算。只增字段。
+  int32 realm_tier = 32;
+  // 穿戴所需的境界节点：按装备等级换算的成长节点（ceil(item_level / 每节点等级数)，21 §1），与服务端穿戴校验
+  // （EQUIP_REQUIREMENT_UNMET）同一口径：角色境界节点不低于它才能穿戴（门派另看 allowed_class_ids）。
+  // “等级”筛选的口径设计未写明（见 docs/tasks/ISSUES.md），装备等级仍是 item_level。只增字段。
+  uint32 required_realm_node = 33;
 }
 
 // 一条“不可存入”（P2-S07c，ISS-228，DEC-2026-165④）。服务端按当前状态给出，客户端不推断

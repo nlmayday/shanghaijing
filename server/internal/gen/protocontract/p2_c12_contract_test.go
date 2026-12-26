@@ -173,3 +173,15 @@ func TestP2C12TargetNotInSafeZoneCode(t *testing.T) {
 	wantMentions(t, "SKILL_TARGET_NOT_IN_SAFE_ZONE", commentOf(t, "errors.proto", "ERROR_CODE_SKILL_TARGET_NOT_IN_SAFE_ZONE"),
 		"安全区", "资产：不变")
 }
+
+// 总指挥 2026-12-26 (frontend P2-C03 bag filter “等级”): equipment instances
+// carry their realm tier and the realm node wearing them requires, both
+// filled by the server from configuration.
+func TestP2C12ItemTierFields(t *testing.T) {
+	checkFields(t, []wantField{
+		{"ItemInstanceView", 32, "realm_tier", protoreflect.Int32Kind, false},
+		{"ItemInstanceView", 33, "required_realm_node", protoreflect.Uint32Kind, false},
+	})
+	wantMentions(t, "ItemInstanceView.realm_tier", commentOf(t, "asset.proto", "int32 realm_tier = 32;"), "realm_order")
+	wantMentions(t, "ItemInstanceView.required_realm_node", commentOf(t, "asset.proto", "uint32 required_realm_node = 33;"), "穿戴")
+}
