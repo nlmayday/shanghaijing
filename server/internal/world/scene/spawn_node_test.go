@@ -66,3 +66,31 @@ func TestBandSpawnNodeDrivesPanelAndLootNode(t *testing.T) {
 		}
 	}
 }
+
+// 总指挥 2026-12-26: the field bands of w01 and w02 spawn at the node of
+// their ring (03_content/10 §3.1/§3.2 three rings from the camp outwards;
+// 02_requirements/10 §2), not all at the region's node_lo. Tutorial, dev and
+// region boss pools keep node_lo.
+func TestFormalBandSpawnNodes(t *testing.T) {
+	want := map[string]build.Node{
+		"qingqiu_a_normal": 1, "qingqiu_b_normal": 2, "qingqiu_c_normal": 3, "qingqiu_elite": 2, "qingqiu_rare": 3,
+		"qingqiu_train_dev": 0, "qingqiu_brute_dev": 0, "qingqiu_tutorial": 0, "qingqiu_region_boss": 0,
+		"heishui_a_normal": 5, "heishui_b_normal": 6, "heishui_c_normal": 7, "heishui_region_boss": 0,
+	}
+	_, w01, _, _ := w01Spawn(t)
+	_, w02, _, _ := w02Spawn(t)
+	seen := 0
+	for _, p := range append(append([]spawn.Pool{}, w01...), w02...) {
+		n, ok := want[p.ID]
+		if !ok {
+			continue
+		}
+		seen++
+		if p.Node != n {
+			t.Errorf("pool %s: spawn node %d, want %d", p.ID, p.Node, n)
+		}
+	}
+	if seen < 10 {
+		t.Fatalf("only %d of the pools loaded", seen)
+	}
+}

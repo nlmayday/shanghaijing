@@ -18,6 +18,8 @@ rows:
   pool_id: qingqiu_a_normal
   map_id: w01
   monster_pool: [m101, m102]
+  # 出生节点按所在环线由近到远（03_content/10§3.1 三环路：草谷→狐火林→古祠；02_requirements/10§2，总指挥 2026-12-26）：A 带草谷 1、B 带狐火林 2、C 带古祠 3。
+  spawn_node: 1
   # ISS-305④ 密度方案 1：18 个固定刷怪点（六角格点距 10 米、点半径 1 米，w01 map.yaml），一点一只，存活 12 只（03_content/10§5.1）。
   points: [sp_qh_a_01, sp_qh_a_02, sp_qh_a_03, sp_qh_a_04, sp_qh_a_05, sp_qh_a_06, sp_qh_a_07, sp_qh_a_08, sp_qh_a_09,
     sp_qh_a_10, sp_qh_a_11, sp_qh_a_12, sp_qh_a_13, sp_qh_a_14, sp_qh_a_15, sp_qh_a_16, sp_qh_a_17, sp_qh_a_18]
@@ -32,6 +34,7 @@ rows:
   pool_id: qingqiu_b_normal
   map_id: w01
   monster_pool: [m101, m103]
+  spawn_node: 2
   points: [sp_qh_b_01, sp_qh_b_02, sp_qh_b_03, sp_qh_b_04, sp_qh_b_05, sp_qh_b_06, sp_qh_b_07, sp_qh_b_08, sp_qh_b_09,
     sp_qh_b_10, sp_qh_b_11, sp_qh_b_12, sp_qh_b_13, sp_qh_b_14, sp_qh_b_15, sp_qh_b_16, sp_qh_b_17, sp_qh_b_18]
   one_per_point: true
@@ -45,6 +48,7 @@ rows:
   pool_id: qingqiu_c_normal
   map_id: w01
   monster_pool: [m102, m103]
+  spawn_node: 3
   points: [sp_qh_c_01, sp_qh_c_02, sp_qh_c_03, sp_qh_c_04, sp_qh_c_05, sp_qh_c_06, sp_qh_c_07, sp_qh_c_08, sp_qh_c_09,
     sp_qh_c_10, sp_qh_c_11, sp_qh_c_12, sp_qh_c_13, sp_qh_c_14, sp_qh_c_15, sp_qh_c_16, sp_qh_c_17, sp_qh_c_18]
   one_per_point: true
@@ -93,6 +97,8 @@ rows:
   pool_id: qingqiu_elite
   map_id: w01
   monster_pool: [m104]
+  # 出生节点 2（总指挥 2026-12-26：精英点取 2 与 3–4，按点位分；EL-QH-1 在草谷与古祠之间取 2，EL-QH-2 以后另开一组时取 3–4）。
+  spawn_node: 2
   points: [sc_el_qh_1_a, sc_el_qh_1_b, sc_el_qh_1_c]
   alive_limit: 1
   return_radius_m: 30
@@ -106,6 +112,8 @@ rows:
   pool_id: qingqiu_rare
   map_id: w01
   monster_pool: [m106]
+  # 出生节点 3（总指挥 2026-12-26）。
+  spawn_node: 3
   points: []
   patrol_route_id: rare_qh_m106
   alive_limit: 1
@@ -149,6 +157,8 @@ rows:
   pool_id: heishui_a_normal
   map_id: w02
   monster_pool: [m201, m202]
+  # 出生节点按所在环线由近到远（03_content/10§3.2 三环路：干岸→泽心，C 带在泽心东段；总指挥 2026-12-26）：A 带干岸 5、B 带泽心 6、C 带 7。
+  spawn_node: 5
   # 总指挥 2026-12-17：黑水泽三个普通带（SP-BS-A/B/C，03_content/10§3.1）做法同青丘：18 个固定刷怪点（w02 map.yaml），一点一只，存活 12 只。
   points: [sp_bs_a_01, sp_bs_a_02, sp_bs_a_03, sp_bs_a_04, sp_bs_a_05, sp_bs_a_06, sp_bs_a_07, sp_bs_a_08, sp_bs_a_09,
     sp_bs_a_10, sp_bs_a_11, sp_bs_a_12, sp_bs_a_13, sp_bs_a_14, sp_bs_a_15, sp_bs_a_16, sp_bs_a_17, sp_bs_a_18]
@@ -163,6 +173,7 @@ rows:
   pool_id: heishui_b_normal
   map_id: w02
   monster_pool: [m201, m203]
+  spawn_node: 6
   points: [sp_bs_b_01, sp_bs_b_02, sp_bs_b_03, sp_bs_b_04, sp_bs_b_05, sp_bs_b_06, sp_bs_b_07, sp_bs_b_08, sp_bs_b_09,
     sp_bs_b_10, sp_bs_b_11, sp_bs_b_12, sp_bs_b_13, sp_bs_b_14, sp_bs_b_15, sp_bs_b_16, sp_bs_b_17, sp_bs_b_18]
   one_per_point: true
@@ -176,6 +187,7 @@ rows:
   pool_id: heishui_c_normal
   map_id: w02
   monster_pool: [m202, m203]
+  spawn_node: 7
   points: [sp_bs_c_01, sp_bs_c_02, sp_bs_c_03, sp_bs_c_04, sp_bs_c_05, sp_bs_c_06, sp_bs_c_07, sp_bs_c_08, sp_bs_c_09,
     sp_bs_c_10, sp_bs_c_11, sp_bs_c_12, sp_bs_c_13, sp_bs_c_14, sp_bs_c_15, sp_bs_c_16, sp_bs_c_17, sp_bs_c_18]
   one_per_point: true
@@ -189,6 +201,8 @@ rows:
   pool_id: heishui_elite
   map_id: null
   monster_pool: [m204, m205]
+  # 出生节点 7（总指挥 2026-12-26：精英 7/8；本组 m204、m205 同组未上图，先按 EL-BS-1 取 7，以后按点位拆组时 EL-BS-2 的 m205 取 8）。
+  spawn_node: 7
   points: []
   alive_limit: null
   respawn_window_ref: param:WORLD-SPAWN-GROUPS-V1/respawn.elite
@@ -199,6 +213,8 @@ rows:
   pool_id: heishui_rare
   map_id: null
   monster_pool: [m206]
+  # 出生节点 7（总指挥 2026-12-26）。
+  spawn_node: 7
   points: []
   alive_limit: null
   respawn_window_ref: param:WORLD-SPAWN-GROUPS-V1/respawn.rare
