@@ -48,6 +48,8 @@ export interface WorldControllerDeps {
   /** 一段寻路走路结束：arrived 到达，failed 被挡且重算到上限后停下（NPC 交互据此再发打开请求，P2-C14）。 */
   /** walkTo 发起的走路结束：到达、走不过去、途中被手动移动打断；replans 是这段走路里的重算次数。 */
   readonly onWalkEnd?: (reason: "arrived" | "failed" | "interrupted", replans: number) => void;
+  /** 点地不可达时点下的世界坐标（米），世界层在落点画红叉（手感裁定⑦）。 */
+  readonly onUnreachable?: (x: number, y: number) => void;
 }
 
 export interface SelfView {
@@ -141,6 +143,7 @@ export function createWorldController(deps: WorldControllerDeps): WorldControlle
       lastTarget = null;
       moveInput.clearTarget();
       deps.notify("unreachable");
+      deps.onUnreachable?.(x, y);
     }
   }
 

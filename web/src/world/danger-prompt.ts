@@ -9,6 +9,20 @@ export const DANGER_PROMPT_MIN_WINDUP_MS: number = config.telegraph.promptMinWin
 
 const PROMINENT_RANKS: ReadonlySet<MonsterRank> = new Set([MonsterRank.ELITE, MonsterRank.CAVE_BOSS, MonsterRank.REGION_BOSS]);
 
+/** 地面红圈的前摇门槛（毫秒，render-config telegraph.groundMinWindupMs，手感裁定⑧）。 */
+export const GROUND_MIN_WINDUP_MS: number = config.telegraph.groundMinWindupMs;
+
+const NORMAL_RANKS: ReadonlySet<MonsterRank> = new Set([MonsterRank.NORMAL_MELEE, MonsterRank.NORMAL_RANGED, MonsterRank.NORMAL_HEAVY]);
+
+/**
+ * 这次施法画不画地面预警（总指挥 2026-12-26 手感裁定⑧）：普通怪、前摇短于门槛的非重型技能不画（只在怪身上做出手闪）；
+ * 精英、首领、稀有、重型与玩家的一律画。客户端显示层规则。
+ */
+export function drawsGroundTelegraph(w: PromptWorthiness & { readonly hostile: boolean }): boolean {
+  if (!w.hostile || w.heavy || !NORMAL_RANKS.has(w.casterRank)) return true;
+  return w.windupMs >= GROUND_MIN_WINDUP_MS;
+}
+
 export interface PromptWorthiness {
   /** 技能带重型标记（feel.hit_heavy / budget.heavy_burst）；服务端下发前一律为 false。 */
   readonly heavy: boolean;

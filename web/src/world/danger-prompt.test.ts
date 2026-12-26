@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { MonsterRank } from "../gen/shj/v1/world_pb";
-import { DANGER_PROMPT_MIN_WINDUP_MS, dangerPromptOf, promptWorthy, type DangerSource } from "./danger-prompt";
+import { DANGER_PROMPT_MIN_WINDUP_MS, dangerPromptOf, drawsGroundTelegraph, GROUND_MIN_WINDUP_MS, promptWorthy, type DangerSource } from "./danger-prompt";
 
 const SELF = 1n;
 // 以 (0,0) 为中心、边长 4 米的方形范围。
@@ -46,5 +46,27 @@ describe("中央提示只给重的（总指挥 2026-12-25：普通怪的普通�
   });
   it("不够重的预警即使站在里面也不提示", () => {
     expect(dangerPromptOf([src({ worthy: false })], SELF, { x: 0, y: 0 })).toBeNull();
+  });
+});
+
+// 总指挥 2026-12-26 手感裁定⑧：普通怪、前摇短于门槛（render-config telegraph.groundMinWindupMs，400 毫秒）的非重型技能不画地面红圈，
+// 只在怪身上做出手闪；精英、首领与重型技能一律画；自己与玩家的预警照常画。客户端显示层规则，服务端数据不动。
+describe("地面预警画不画", () => {
+  const base = { heavy: false, windupMs: 200, casterRank: MonsterRank.NORMAL_MELEE, hostile: true };
+
+  it("普通怪的短前摇普攻不画；前摇到门槛就画", () => {
+    expect(GROUND_MIN_WINDUP_MS).toBe(400);
+    expect(drawsGroundTelegraph(base)).toBe(false);
+    expect(drawsGroundTelegraph({ ...base, casterRank: MonsterRank.NORMAL_RANGED })).toBe(false);
+    expect(drawsGroundTelegraph({ ...base, windupMs: GROUND_MIN_WINDUP_MS })).toBe(true);
+  });
+
+  it("精英、首领、稀有、重型一律画；玩家（不是怪）照常画", () => {
+    expect(drawsGroundTelegraph({ ...base, casterRank: MonsterRank.ELITE })).toBe(true);
+    expect(drawsGroundTelegraph({ ...base, casterRank: MonsterRank.REGION_BOSS })).toBe(true);
+    expect(drawsGroundTelegraph({ ...base, casterRank: MonsterRank.RARE })).toBe(true);
+    expect(drawsGroundTelegraph({ ...base, heavy: true })).toBe(true);
+    expect(drawsGroundTelegraph({ ...base, casterRank: MonsterRank.UNSPECIFIED })).toBe(true);
+    expect(drawsGroundTelegraph({ ...base, hostile: false })).toBe(true);
   });
 });

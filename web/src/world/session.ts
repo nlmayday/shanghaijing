@@ -14,6 +14,7 @@ import { castWithApproach } from "./input/approach-cast";
 import { attackerToSelect } from "./input/auto-target";
 import { isSelfHpHit } from "./fx/self-hit";
 import { createAimPreviewLayer } from "./scene/aim-preview";
+import { createClickMark } from "./scene/click-mark";
 import { skillDisplayOf } from "./skill-display";
 import { bindDom } from "./input/bind-dom";
 import { createRecallControl } from "./recall-control";
@@ -49,7 +50,7 @@ import { zoneEdgeOf } from "./scene/telegraph-edge";
 import { createTelegraphTracker, type CastSource } from "./scene/telegraph-tracker";
 import { groundWarningViews } from "./scene/ground-warnings";
 import { telegraphVisibleEvent } from "./telegraph-report";
-import { dangerPromptOf, promptWorthy, type DangerPrompt, type DangerSource } from "./danger-prompt";
+import { dangerPromptOf, drawsGroundTelegraph, promptWorthy, type DangerPrompt, type DangerSource } from "./danger-prompt";
 import { MonsterRank } from "../gen/shj/v1/world_pb";
 import type { UiTelemetry } from "../telemetry/ui-events";
 import { createCueBuilder } from "./fx/cues";
@@ -257,6 +258,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
     now,
     notify: hooks.onNotice,
     onCombatChange: hooks.onCombatChange,
+    onUnreachable: (x, y) => clickMark.show(x, y, now()),
     onWalkEnd: (reason, replans) => {
       if (reason !== "interrupted") npcSession.interaction.walkEnded();
       questNav.walkEnded(reason, replans);
@@ -295,6 +297,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
   });
 
   const aimLayer = createAimPreviewLayer(scene.layers.objects, palette);
+  const clickMark = createClickMark(scene.layers.objects, palette);
   const telegraphLayer = createTelegraphLayer(scene.layers.telegraph, palette, deps.renderQuality ?? "high");
   const damageLayer = createDamageLayer(scene.layers.damage, deps.damagePalette, Math.random, palette.bg);
   const telegraphs = createTelegraphTracker();
@@ -533,6 +536,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
   // 预警与伤害数字：预警紧接 tracker.update 同一帧画出，visible 埋点据此才算“实际渲染”。
   const presentCombatFx = (state: ReturnType<typeof feed.store.get>, t: number): void => {
     fxStage.frame(t);
+    clickMark.frame(now());
     allyStage.frame(t);
     const sources: CastSource[] = [...state.entities.values()].map((e) => ({ entityId: e.id, casting: e.casting }));
     if (state.self !== null) sources.push({ entityId: state.self.entityId, casting: state.self.casting });
@@ -543,8 +547,9 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
       const target = v.shape.targetEntityId === 0n ? null : positionOf(v.shape.targetEntityId, t);
       const geometry = telegraphGeometry(v.shape, target);
       const countdown = countdownShape(v.shape, v.progress);
-      if (geometry !== null) draws.push({ geometry, hostile: v.hostile, progress: v.progress, countdown: countdown === null ? null : telegraphGeometry(countdown, target), edge: zoneEdgeOf(v.shape.cueId) });
       const casterRank = state.entities.get(v.casterId)?.rank ?? MonsterRank.UNSPECIFIED;
+      const ground = drawsGroundTelegraph({ heavy: v.heavy, windupMs: v.windupMs, casterRank, hostile: v.hostile });
+      if (geometry !== null && ground) draws.push({ geometry, hostile: v.hostile, progress: v.progress, countdown: countdown === null ? null : telegraphGeometry(countdown, target), edge: zoneEdgeOf(v.shape.cueId) });
       const worthy = promptWorthy({ heavy: v.heavy, windupMs: v.windupMs, casterRank });
       dangers.push({ hostile: v.hostile, worthy, geometry, targetId: v.shape.targetEntityId, remainingMs: v.remainingMs });
     }

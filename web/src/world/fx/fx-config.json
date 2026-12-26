@@ -13,7 +13,9 @@
   "hitReact": {
     "light": { "whiteMs": 120, "whitePeak": 1, "shakeMs": 110, "shakePx": 3, "shakeHz": 28 },
     "heavy": { "whiteMs": 140, "whitePeak": 1, "shakeMs": 220, "shakePx": 5, "shakeHz": 24 },
-    "selfWhiteScale": 0.35
+    "selfWhiteScale": 0.35,
+    "castFlashPeak": 0.6,
+    "castFlashMs": 120
   },
   "heavyKeys": ["fx_qmj_hit_heavy"],
   "effectDrawNote": "程序化技能特效的画法（P1 v0.1），只影响画面：线宽像素、透明度、粒子数、剑影长度与离地高度（米）、弧线分段数",
@@ -51,6 +53,10 @@
     "swingSkills": ["qmj_a0"],
     "monsterStyle": "swing",
     "deadAlpha": 0.75,
+    "leanNote": "玩家出手的程序前倾（总指挥 2026-12-26 手感裁定⑨，没有施法动作帧前的通用表现）：起手到提交前倾到最大（leanPx 像素、leanTiltDeg 度），提交后 leanBackMs 内回正",
+    "leanPx": 6,
+    "leanTiltDeg": 7,
+    "leanBackMs": 150,
     "fallbacks": {
       "swing": ["swing", "cast", "shoot"],
       "cast": ["cast", "swing", "shoot"],

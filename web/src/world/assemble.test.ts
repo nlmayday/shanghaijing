@@ -22,6 +22,7 @@ function setup(monsters = [appearance(7n, 6500, 6000)], skills: readonly Message
   const sent: KnownPayload[] = [];
   const notices: ControllerNotice[] = [];
   const walkEnds: string[] = [];
+  const unreachable: { x: number; y: number }[] = [];
   const listeners: ((m: DownlinkMessage) => void)[] = [];
   let t = 0;
   const c = createWorldController({
@@ -36,6 +37,7 @@ function setup(monsters = [appearance(7n, 6500, 6000)], skills: readonly Message
     notify: (n) => notices.push(n),
     onCombatChange: () => undefined,
     onWalkEnd: (r) => walkEnds.push(r),
+    onUnreachable: (x, y) => unreachable.push({ x, y }),
   });
   const self = create(SelfStateSchema, {
     entityId: 1n,
@@ -71,7 +73,7 @@ function setup(monsters = [appearance(7n, 6500, 6000)], skills: readonly Message
     t += ms;
     vi.advanceTimersByTime(ms);
   };
-  return { store, c, sent, notices, walkEnds, step, autoAttackStopped, advanceClock };
+  return { store, c, sent, notices, walkEnds, unreachable, step, autoAttackStopped, advanceClock };
 }
 
 const cases = (sent: readonly KnownPayload[]): string[] => sent.map((p) => p.case ?? "");
@@ -126,6 +128,13 @@ describe("世界装配：状态层、预测器与输入", () => {
     c.moveInput.pointerUp("left");
     c.moveInput.pointerDown("left", { x: 10, y: 7 }); // 墙内
     expect(notices).toEqual(["unreachable"]);
+  });
+
+  // 手感裁定⑦：点到走不过去的地方，在落点画一个红叉（落点由控制器报给世界层）。
+  it("点地不可达：把点下的世界坐标报给 onUnreachable", () => {
+    const { c, unreachable } = setup();
+    c.moveInput.pointerDown("left", { x: 10, y: 7 });
+    expect(unreachable).toEqual([{ x: 10, y: 7 }]);
   });
 
   it("点地寻路提交前简化：路点数不多于寻路原始结果，终点不变", () => {

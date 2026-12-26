@@ -4,6 +4,7 @@ import { hitReactPose, type HitStrength } from "../fx/anim";
 import type { CastFact } from "../fx/cues";
 import { knockbackPose, type HitFeel } from "../fx/hit-feel";
 import { actionAt, castStyleOf, castTiming, type ActionFrame, type CastTiming } from "./action-timeline";
+import fxConfig from "../fx/fx-config.json";
 
 /** 进入视野时已死：当作很久以前死的，死亡动作直接停在最后一帧。 */
 const LONG_DEAD_MS = 1_000_000;
@@ -34,6 +35,10 @@ interface Anim {
   diedAtMs: number | null;
   alive: boolean | null;
   react: HitRecord | null;
+  /** 出手闪的开始时刻；没有为 null。 */
+  flashAtMs: number | null;
+  /** 当前出招是玩家的（只有玩家前倾）。 */
+  castByPlayer: boolean;
 }
 
 export interface UnitAnims {
@@ -41,6 +46,10 @@ export interface UnitAnims {
   cast(fact: Extract<CastFact, { kind: "start" }>, nowMs: number, isPlayer: boolean, toLocal?: (unixMs: number) => number): void;
   cancel(casterId: bigint): void;
   hit(targetId: bigint, strength: HitStrength, feel: HitFeel, dir: ScreenDir, nowMs: number): void;
+  /** 出手前倾的程度（0 到 1，手感裁定⑨）：只给玩家，起手到提交升到 1，提交后 leanBackMs 内回到 0。 */
+  leanOf(id: bigint, nowMs: number): number;
+  /** 出手闪（手感裁定⑧）：不画地面红圈的小怪普攻出手时只闪白，不抖不推。 */
+  flash(id: bigint, nowMs: number): void;
   /** 每帧报告生死：活转死记死亡时刻，死转活清掉。 */
   life(id: bigint, alive: boolean, nowMs: number): void;
   frameOf(id: bigint, nowMs: number, moving: boolean): ActionFrame;
@@ -50,7 +59,18 @@ export interface UnitAnims {
   forget(id: bigint): void;
 }
 
-const fresh = (): Anim => ({ cast: null, castTarget: 0n, hitAtMs: null, diedAtMs: null, alive: null, react: null });
+const fresh = (): Anim => ({ cast: null, castTarget: 0n, hitAtMs: null, diedAtMs: null, alive: null, react: null, flashAtMs: null, castByPlayer: false });
+
+/** 出手闪此刻的白度：castFlashMs 内由峰值线性退到 0；结束返回 null。 */
+function castFlashWhite(a: Anim, nowMs: number): number | null {
+  if (a.flashAtMs === null) return null;
+  const t = nowMs - a.flashAtMs;
+  if (t >= fxConfig.hitReact.castFlashMs) {
+    a.flashAtMs = null;
+    return null;
+  }
+  return fxConfig.hitReact.castFlashPeak * (1 - Math.max(0, t) / fxConfig.hitReact.castFlashMs);
+}
 
 export function createUnitAnims(): UnitAnims {
   const anims = new Map<bigint, Anim>();
@@ -65,6 +85,7 @@ export function createUnitAnims(): UnitAnims {
     cast(fact, nowMs, isPlayer, toLocal) {
       const a = of(fact.casterId);
       a.cast = castTiming(fact, nowMs, castStyleOf(fact.skillId, isPlayer), toLocal);
+      a.castByPlayer = isPlayer;
       a.castTarget = fact.targetId;
     },
     cancel(casterId) {
@@ -75,6 +96,17 @@ export function createUnitAnims(): UnitAnims {
       const a = of(targetId);
       a.hitAtMs = nowMs;
       a.react = { bornMs: nowMs, strength, feel, dir };
+    },
+    leanOf(id, nowMs) {
+      const c = anims.get(id);
+      const cast = c?.cast;
+      if (!c?.castByPlayer || !cast || nowMs < cast.startMs) return 0;
+      if (nowMs <= cast.commitMs) return cast.commitMs > cast.startMs ? (nowMs - cast.startMs) / (cast.commitMs - cast.startMs) : 1;
+      const back = (nowMs - cast.commitMs) / fxConfig.actions.leanBackMs;
+      return back >= 1 ? 0 : 1 - back;
+    },
+    flash(id, nowMs) {
+      of(id).flashAtMs = nowMs;
     },
     life(id, alive, nowMs) {
       const a = of(id);
@@ -97,7 +129,11 @@ export function createUnitAnims(): UnitAnims {
     reactOf(id, nowMs) {
       const a = anims.get(id);
       const h = a?.react;
-      if (!a || !h) return null;
+      if (!a) return null;
+      if (!h) {
+        const w = castFlashWhite(a, nowMs);
+        return w === null ? null : { white: w, dx: 0, dy: 0, tilt: 0 };
+      }
       const elapsed = nowMs - h.bornMs;
       const flash = hitReactPose(elapsed, h.strength);
       const knock = knockbackPose(elapsed, h.feel);

@@ -17,6 +17,7 @@ import type { CastFact } from "../fx/cues";
 import fxConfig from "../fx/fx-config.json";
 import { deathPose } from "../fx/death-pose";
 import { selfWhite } from "../fx/self-hit";
+import { drawsGroundTelegraph } from "../danger-prompt";
 import { hitFeel, type HitFeel } from "../fx/hit-feel";
 import type { PickCandidate } from "../input/pick";
 import type { WhiteboxMap } from "../map";
@@ -26,6 +27,7 @@ import { runCycleFloorMs } from "../sprites/flare-sprite";
 import type { LoadedSprite } from "../sprites/sprite-loader";
 import { createActor, type Actor } from "./actor";
 import { staggerPlates, type PlateAnchor } from "./overhead-layout";
+import { createPlateEase } from "./plate-ease";
 
 /** 名字条错开的优先级：越小越留在原位（选中目标、自己、其他）。 */
 const PLATE_SELECTED = 0;
@@ -249,6 +251,11 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
   };
   let selfFoot: ScreenPt | undefined;
   const feet = new Map<bigint, ScreenPt>();
+  /** 每个单位最后的朝向（出手前倾在没有目标时按它）。 */
+  const faceDirs = new Map<bigint, ScreenDir>();
+  /** 名字条错开量的缓动（手感裁定⑥：击杀时其余名字条不瞬跳）。 */
+  const plateEase = createPlateEase();
+  const plateIds = new Set<bigint>();
   const players = new Set<bigint>();
   let hovered: bigint | null = null;
   let uiScale = 1;
@@ -282,10 +289,17 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
     feet.set(id, foot);
     actor.setUiScale(uiScale);
     const r = anims.reactOf(id, nowMs);
-    actor.react(selfWhite(r?.white ?? 0, actor === selfActor), r?.dx ?? 0, r?.dy ?? 0, r?.tilt ?? 0);
     const target = anims.castTargetOf(id, nowMs);
     const toward = target === null ? null : unitDir(foot, feet.get(target));
     if (toward) actor.face(toward);
+    const facing = toward ?? moving ?? faceDirs.get(id) ?? DEFAULT_PUSH;
+    faceDirs.set(id, facing);
+    // 玩家出手的程序前倾（手感裁定⑨）：朝出招方向挪一点、前倾一点，叠在受击偏移上。
+    const lean = anims.leanOf(id, nowMs);
+    const leanDx = facing.x * lean * fxConfig.actions.leanPx;
+    const leanDy = facing.y * lean * fxConfig.actions.leanPx;
+    const leanTilt = (facing.x >= 0 ? 1 : -1) * lean * fxConfig.actions.leanTiltDeg * (Math.PI / 180);
+    actor.react(selfWhite(r?.white ?? 0, actor === selfActor), (r?.dx ?? 0) + leanDx, (r?.dy ?? 0) + leanDy, (r?.tilt ?? 0) + leanTilt);
     actor.node.alpha = alive ? 1 : fxConfig.actions.deadAlpha;
     actor.pose(nowMs, alive ? moving : null, { ...anims.frameOf(id, nowMs, alive && moving !== null), speedMmPerS, minCycleMs });
   };
@@ -384,6 +398,9 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
       const offsetMs = store.serverUnixMs(nowMs) - nowMs;
       const toLocal = offsetMs === -nowMs ? undefined : (unixMs: number): number => unixMs - offsetMs;
       anims.cast(fact, nowMs, isSelf || players.has(fact.casterId), toLocal);
+      // 不画地面红圈的小怪普攻：出手时在怪身上闪一下（手感裁定⑧）。
+      const caster = store.get().entities.get(fact.casterId);
+      if (!isSelf && caster?.kind === EntityKind.MONSTER && !drawsGroundTelegraph({ heavy: fact.heavy === true, windupMs: fact.windupMs, casterRank: caster.rank, hostile: true })) anims.flash(fact.casterId, nowMs);
     },
     bodyHeightOf(id) {
       // 伤害数字贴着目标自己的名字条之上起跳（总指挥 2026-12-26 手感裁定④：贴近目标头顶），不再抬到整簇名字条之上。
@@ -413,7 +430,12 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
       fadeOccluders(frameSelf(nowMs, self, entries), occluders);
       // 投影过近的头顶名字条按屏幕上下错开，选中目标的留在原位（贴身打怪时名字与血条重叠，总指挥 2026-12-02）。
       const lifts = staggerPlates(plates, uiScale);
-      for (const p of plates) p.actor.setOverheadLift(lifts.get(p.id) ?? 0);
+      plateIds.clear();
+      for (const p of plates) {
+        plateIds.add(p.id);
+        p.actor.setOverheadLift(plateEase.step(p.id, lifts.get(p.id) ?? 0, nowMs));
+      }
+      plateEase.retain(plateIds);
       showMarks(selected);
       const state = store.get();
       for (const id of feet.keys()) if (id !== state.self?.entityId && !state.entities.has(id)) feet.delete(id);

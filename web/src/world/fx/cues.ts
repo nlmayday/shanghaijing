@@ -29,6 +29,8 @@ export type CastFact =
       /** P1-S07 绝对时刻（Unix 毫秒），0 表示没有。 */
       readonly commitAtUnixMs: number;
       readonly recoveryEndUnixMs: number;
+      /** 重型技能（CastStarted.heavy）；地面预警画不画按它（手感裁定⑧）。 */
+      readonly heavy?: boolean;
     }
   | { readonly kind: "cancel"; readonly casterId: bigint };
 
@@ -83,6 +85,7 @@ function castFactOf(v: CastStarted): CastFact {
     windupRemainingMs: v.windupRemainingMs,
     commitAtUnixMs: Number(v.commitAtUnixMs),
     recoveryEndUnixMs: Number(v.recoveryEndUnixMs),
+    ...(v.heavy ? { heavy: true } : {}),
   };
 }
 

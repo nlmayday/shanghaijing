@@ -50,3 +50,35 @@ describe("单位动作状态（每个实体一份）", () => {
     expect(a.reactOf(4n, end)).toBeNull();
   });
 });
+
+// 手感裁定⑧：不画地面红圈的小怪普攻，出手时在怪身上闪一下（只闪白，不抖不推），提醒它要打了。
+describe("出手闪", () => {
+  it("只闪白：有白、没有位移和倾斜；闪完消失", () => {
+    const a = createUnitAnims();
+    a.flash(5n, 1000);
+    const r = a.reactOf(5n, 1000);
+    expect(r?.white).toBeCloseTo(fxConfig.hitReact.castFlashPeak, 5);
+    expect(r?.dx).toBe(0);
+    expect(r?.dy).toBe(0);
+    expect(r?.tilt).toBe(0);
+    expect(a.reactOf(5n, 1000 + fxConfig.hitReact.castFlashMs)).toBeNull();
+  });
+});
+
+// 手感裁定⑨：没有施法动作帧前，玩家出手用程序做一个通用的短前倾：起手到提交时前倾到最大，提交后 leanBackMs 内回正。
+describe("出手前倾", () => {
+  it("起手时为 0，提交那一刻最大（1），收回后为 0；没在出招为 0", () => {
+    const a = createUnitAnims();
+    expect(a.leanOf(1n, 0)).toBe(0);
+    a.cast(start(1n, "qmj_a1", 300), 1000, true);
+    expect(a.leanOf(1n, 1000)).toBeCloseTo(0, 5);
+    expect(a.leanOf(1n, 1300)).toBeCloseTo(1, 5);
+    expect(a.leanOf(1n, 1300 + fxConfig.actions.leanBackMs)).toBe(0);
+  });
+
+  it("怪物出招不前倾（只给玩家）", () => {
+    const a = createUnitAnims();
+    a.cast(start(2n, "m101_a0", 300), 1000, false);
+    expect(a.leanOf(2n, 1300)).toBe(0);
+  });
+});

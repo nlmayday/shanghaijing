@@ -77,6 +77,8 @@
   "plateHeightPx": 34,
   "plateMaxLift": 4,
   "plateClusterGapPx": 28,
+  "plateEaseMs": 120,
+  "plateEaseNote": "名字条错开的缓动时间常数（毫秒，总指挥 2026-12-26 手感裁定⑥）：成员离开或进入时其余名字条按它指数缓动到新位置，不在一帧里整块跳一个名字条高；新出现的名字条直接落位",
   "plateNote": "头顶名字条错开（屏幕像素）：plateWidthPx、plateHeightPx 是一条名字加血条占的框（高度要盖住一行名字含描边、两道间隙与血条；名字比 plateWidthPx 宽时按实际宽度，2026-12-26），投影过近的名字条按它往上错开一个高度；plateMaxLift 最多抬几级（再多就保持原位，免得飘太远）；plateClusterGapPx 错开后上下两块名字条之间的缝不超过它就算同一簇（伤害数字越过整簇起跳；错开按整块抬，缝可能小于一个名字条高）",
   "overheadScreenNote": "P1 v0.1 起头顶名字、生命条与伤害数字按屏幕像素固定大小（上面 labelFontPx、hpBar*、overheadGapPx 与 damageNumbers 的像素都是屏幕像素），不随镜头档位与窗口缩放变化；uiScaleMin/Max 是界面系数的夹取范围",
   "uiScaleMin": 0.25,
@@ -252,7 +254,13 @@
     "hoverFillAlpha": 0.12,
     "selectRadiusM": 0.6,
     "selectLinePx": 3,
-    "selectFillAlpha": 0.22
+    "selectFillAlpha": 0.22,
+    "unreachableNote": "点到走不过去的地方时在落点画的红叉（总指挥 2026-12-26 手感裁定⑦）：半臂长 unreachableHalfM 米、线宽 unreachableLinePx，共 unreachableMs 毫秒，前 unreachablePopMs 由 unreachablePopScale 回到原大小，后半段淡出",
+    "unreachableHalfM": 0.3,
+    "unreachableLinePx": 4,
+    "unreachableMs": 600,
+    "unreachablePopMs": 120,
+    "unreachablePopScale": 1.3
   },
   "sceneZoomTransitionMs": 600,
   "sceneZoomTransitionNote": "场景镜头系数切换的过渡时长（world-projection.md §2“平滑切换”），只影响画面",
@@ -269,7 +277,9 @@
     "fpsBandHigh": 50,
     "fpsBandMid": 30,
     "promptNote": "屏幕中央关键提示（UI-HUD-005）的门槛：前摇达到 promptMinWindupMs 毫秒才弹；带重型标记或施法者是精英、首领的不看门槛。普通怪的普通技能只画地面预警（总指挥 2026-12-25）",
-    "promptMinWindupMs": 800
+    "promptMinWindupMs": 800,
+    "groundNote": "地面红圈的门槛（总指挥 2026-12-26 手感裁定⑧）：普通怪（NORMAL_MELEE、NORMAL_RANGED、NORMAL_HEAVY）前摇短于 groundMinWindupMs 毫秒的非重型技能不画地面预警，只在怪身上做出手闪；精英、首领、稀有与重型技能一律画。客户端显示层规则，服务端数据不动",
+    "groundMinWindupMs": 400
   },
   "loot": {
     "note": "地面掉落表现参数（P2-C13），只影响画面：品阶用光柱高度（beamHeightPx，世界像素，随镜头缩放）加名称标签表示，不只靠颜色（03_content/03 §7 末条：光柱高度按重要性分级）；颜色取 tokens 的 --q-*。ringRadiusM 地面圈半径（米）；beamWidthPx 光柱宽、beamAlpha 光柱透明度、coreAlpha 中线亮芯透明度；标签按屏幕像素固定大小：nameFontPx 名称字号、infoFontPx 归属与倒计时字号、labelGapPx 标签底边高于光柱顶的距离、ownerMarkPx 归属标记边长、strokePx 描边；labelBoxWidthPx、labelBoxHeightPx 是一块标签占的框，挨得近的掉落按它往上错开，最多 labelMaxLift 级。2026-12-02 总指挥意见：名称与第二行字号按屏幕像素不低于 14（nameFontPx 16、infoFontPx 14），名称带深色底衬（backingPadPx 内边距、backingAlpha 不透明度）；第二行平时不显示，只在悬停、选中或自己的高价值物快到期时显示；hoverHalfWidthPx 是悬停判定的半宽（屏幕像素，竖条从地面圈到标签顶）。2026-12-15 总指挥意见：凡品光柱太暗，凡品高度 14→20、beamAlpha 0.45→0.6",
