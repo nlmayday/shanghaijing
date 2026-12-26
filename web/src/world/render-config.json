@@ -309,7 +309,7 @@
   "damageNumbers": {
     "note": "伤害数字表现参数（P1-C11），只影响画面。lifetimeMs 存活时长；risePx 上升像素；driftPx 横向漂移最大像素（方向由本地表现随机决定）；fontPx、critFontPx 字号；critPopScale 暴击起始放大倍数；maxActive 同时存在上限（超出时最旧的先消失）；aboveOverheadGapPx 数字底边高于名字顶部的像素；stackWindowMs 同一目标的数字算一串的时间窗口；stackStepXPx、stackStepYPx 串内相邻数字的横向、纵向错开像素；stackColumns 横向错开循环的列数。总指挥 2026-12-26 手感裁定④：竖直往上飘（driftPx 0），字号加大一档，连续命中往两侧错开（横向步长宽过三位数字，同列上下间隔大于飘起高度）",
     "lifetimeMs": 900,
-    "risePx": 32,
+    "risePx": 20,
     "driftPx": 0,
     "fontPx": 26,
     "critFontPx": 38,
@@ -325,9 +325,9 @@
     "stackStepXPx": 48,
     "stackStepYPx": 12,
     "stackColumns": 3,
-    "slantNote": "伤害数字二改（总指挥 2026-12-26）：不跟名字条挂钩，从目标脚底往上 chestFraction 个身高（胸口）起跳，向上 risePx 并往远离参照点的一侧斜飘 slantPx（打出去的参照点是自己，自己受到的参照点是打自己的那个）；连击错开只往飘的那一侧排；自己受到的字号 takenFontPx 小一档",
+    "slantNote": "伤害数字二改（总指挥 2026-12-26）：不跟名字条挂钩，从目标脚底往上 chestFraction 个身高（胸口）起跳，向上 risePx 并往远离参照点的一侧斜飘 slantPx（打出去的参照点是自己，自己受到的参照点是打自己的那个）；连击错开只往飘的那一侧排；矮的怪（狐狸约 45 像素高）胸口到名字条很近，所以上升小、斜飘大（超过半个名字条宽），斜着出去不穿过名字条；自己受到的字号 takenFontPx 小一档",
     "chestFraction": 0.55,
-    "slantPx": 36,
+    "slantPx": 72,
     "takenFontPx": 20
   },
   "maxAspect": {
