@@ -34,8 +34,8 @@
    - [ ] P2-C08 任务：任务视图、接取、提交、放弃命令、奖励暂存回执（红点已看记本地，不走服务端，DEC-2026-156）
    - [ ] P2-C10 传送（S07 传送目的地：禁止原因枚举，“未发现”优先）：地图视图（发现、风险、容量、营地与界碑、每个目的地费用、禁止状态、区域地点）、传送命令。进度 2026-12-09：传送 NPC（服务类型 TRANSPORT）→ 区域传送窗口（`TeleportWindow`，目的地列表：名称、风险、费用；未发现不显示费用）→ 传送确认 → `Teleport` 资产命令（期望价与币种取视图，带 NPC），成功关窗；目的地视图 1005/1105 进 `state/asset/teleport.ts`；开关 `asset-windows.json` 的 `teleport` 先关，B12 接通后打开。`risk_id` 取 `world/risk_levels` 的行 ID（safe、field、huang、xuan、di、tian，与 tokens 的 `--risk-*` 同名，后端 2026-12-09 定），认不得按野外。世界地图界碑发起（npc 0）与地图视图等合同；`ui.confirm.decided` 埋点未发。2026-12-10 后端传送接线上线（b6caee36）后打开开关；按合同请求必须带非 0 的 NPC 或界碑实体 ID（store 对 0 不发、直接显示失败），费用变了（2182）自动重新要目的地视图、再确认按新费用发；开发机驿站 NPC 与路线随 D06 青丘驿上线，之前实机点不到，用假网络测
    - [ ] P2-C13 拾取：拾取走世界上行（S01），单取、全取一个 request_id 带一组掉落 ID、服务端逐件回结果（DEC-2026-160）；LOOT_ALREADY_PICKED 才提示“已被拾取”，LOOT_EXPIRED 不提示；背包满状态
-   - [ ] P2-C13 自动拾取设置键（S07）：服务端键 `auto_pickup_enabled`、`auto_pickup_equipment`、`auto_pickup_soul`、`auto_pickup_material`、`auto_pickup_min_quality` 与设置窗口现有的 `auto_pick`、`auto_pick_<品类>`、`auto_pick_min_quality` 对应：接线时把客户端的 id 统一改成服务端键（总指挥 2026-12-02 定），`settings-defaults.json` 同步
-   - [ ] P2-C11 设置与删除：账号设置视图与提交回执（`onAccountChange`/`onAccountReset`）、删除视图（阻止原因、次数、回收期天数、照常结算事项）、删除与恢复命令、角色列表的回收期字段（`RosterScreen` 的 `lifecycle`）
+   - [x] P2-C13 自动拾取设置键（S07）：服务端键 `auto_pickup_enabled`、`auto_pickup_equipment`、`auto_pickup_soul`、`auto_pickup_material`、`auto_pickup_min_quality` 与设置窗口现有的 `auto_pick`、`auto_pick_<品类>`、`auto_pick_min_quality` 对应：接线时把客户端的 id 统一改成服务端键（总指挥 2026-12-02 定），`settings-defaults.json` 同步。2026-12-26 完成（2631ce63）：设置 ID 已统一为服务端键，旧本地键名照读
+   - [~] P2-C11 设置与删除：账号设置视图与提交回执（`onAccountChange`/`onAccountReset`）、删除视图（阻止原因、次数、回收期天数、照常结算事项）、删除与恢复命令、角色列表的回收期字段（`RosterScreen` 的 `lifecycle`）。进度 2026-12-26：账号设置已接 B16（2631ce63）：读 SettingsView、改动发 SettingsWrite（一次在途一条，在途时合并），同步中的项带标记；服务端从未写过（version 0）时把本地暂存迁移上去一次（总指挥 2026-12-26）；改键不在合同里，保持本机。快捷栏布局按角色存服务端（691f0e30）。删除与恢复部分另查
 4. world.proto 增量
    - [ ] P2-C09 教学：步骤视图（S01 `TutorialStep`，每步 HUD 清单是 `hud_elements`，ID 与 `hud-elements.ts` 一致）替换 `tutorial-placeholder.json`；跳过获得物是 `RewardGrant`（填 `skipOffer.grants`）；世界标记是整数毫米，进 `highlights` 的 `world.pos` 时除以 1000 换成米
    - [ ] P2-C09 单项跳过、重看、帮助列表及回执（S07 `world_progress` 追加）：接 `onSkipOptional`、`TutorialHelp` 的 `onReplay` 与列表视图
@@ -85,7 +85,7 @@
     - [x] 按格子的键发一条 `ItemUse` 资产命令（带 request_id），结果回来前同格不重复发；被拒显示原因
     - [x] 冷却按 `cooldown_group`：同组物品一起进冷却，冷却时间读服务端
     - [x] 数量为 0 时格子变灰但保留，再获得同一物品后恢复
-    - [x] 布局按角色保存；B16 之前存本地，读写接口按服务端设置的形状
+    - [x] 布局按角色保存；B16 之前存本地，读写接口按服务端设置的形状。2026-12-26 改存服务端（691f0e30，HotbarView、HotbarWrite），本地布局迁移一次
   - 完成标准：测试通过；开发机上把归血散拖进快捷栏、按键使用、数量与冷却正确，1920 截图交总指挥
   - 验收（2026-12-26，build 3ca0baf81566，走查号）：营地商店买一阶归血散、交 MQ102 得 2 瓶，拖进快捷栏 9 号格，显示图标与数量；按 9 使用后 ×2→×1、×1→×0，0 时变灰保留；冷却中再按提示服务端的冷却原因；没有时提示“背包里没有这件物品了”。截图 reports/ui-audit/screens/c17-*.png（本地）
 
