@@ -26,6 +26,7 @@ import { createAccountStore, makeAccountError, type AccountClient, type CreateCh
 import { createBufferedTelemetry } from "../../../telemetry/ui-events";
 import RosterPanel, { type EnterOutcome } from "./RosterPanel";
 import { character } from "./test-helpers";
+import { writeWorldRecover } from "./world-recover";
 
 afterEach(cleanup);
 
@@ -274,6 +275,16 @@ describe("进入世界与恢复入口", () => {
     await press(screen.getByRole("button", { name: t("loc.ui.role.recover") }));
     expect(calls.selects).toEqual(["c1", "c1"]);
     expect(onEntered).toHaveBeenCalledTimes(2);
+  });
+
+  // P2-C14：世界页换图时新图加载失败，回到选角页：选中该角色，写出“地图加载失败”与恢复入口；点恢复重新进入；记录只用一次。
+  it("跨图加载失败回到选角：选中该角色、显示失败说明与恢复入口，点恢复重新进入；刷新后不再显示", async () => {
+    writeWorldRecover(window.sessionStorage, { characterId: "c2", mapId: "w02" });
+    const { onEntered } = await setup({ characters: [character(), character({ id: "c2", name: "白露" })] });
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain(t("loc.ui.role.recover_map_load")));
+    await press(screen.getByRole("button", { name: t("loc.ui.role.recover") }));
+    expect(onEntered).toHaveBeenCalledWith("c2");
+    expect(window.sessionStorage.getItem("shj.world.recover")).toBeNull();
   });
 
   it("连接与进入世界期间进入按钮保持等待状态，不能重复提交", async () => {

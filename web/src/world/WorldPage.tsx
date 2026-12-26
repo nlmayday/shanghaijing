@@ -14,6 +14,7 @@ import type { JoystickState } from "./input/joystick";
 import { withDevSpawn } from "./dev-spawn";
 import { loadBake } from "./load-bake";
 import { watchMapSwitch } from "./map-switch";
+import { browserWorldRecoverStorage, writeWorldRecover } from "../app/panels/roster/world-recover";
 import { resolveFeedSource } from "./feed-source";
 import { LOGOUT_HASH, SESSION_ENDED_HASH } from "../app/account/session-ended";
 import { takeHandoff, type WorldHandoff } from "./handoff";
@@ -424,7 +425,12 @@ export default function WorldPage(): ReactElement {
           adopt(next);
           setHud((h) => (h === null ? h : { ...h, map: mapShapeOf(nextBake, __SHJ_DEV_PAGES__), bake: nextBake, marks: minimapMarksOf(nextBake) }));
           return undefined;
-        }, () => s.halt());
+        }, () => s.halt(), (mapId) => {
+          // 新图加载失败（P2-C14）：回到角色选择，选角页凭恢复记录选中该角色并给“重试进入”。
+          if (cancelled || source.kind !== "net") return;
+          writeWorldRecover(browserWorldRecoverStorage(), { characterId: source.handoff.characterId, mapId });
+          window.location.replace("#/");
+        });
         const net = source.kind === "net" ? source.handoff.net : null;
         if (net !== null) {
           const respawn = createRespawnController(net, (code) => lookupCopy(describeError(code).copyKey), hooks.onCombatChange);

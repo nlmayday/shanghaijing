@@ -12,7 +12,14 @@ export interface MapIdSource {
  * leave 在开始重建之前、同一次状态通知里同步调用：调用方在这里停掉旧会话的一切移动输出（town01 2026-12-17
  * 过门坐标 bug：新图加载期间旧会话还在按旧图坐标重发点地路径，服务端在新图上照着走）。
  */
-export function watchMapSwitch(store: MapIdSource, shown: string, rebuild: (mapId: string) => Promise<void>, leave: () => void = () => undefined): () => void {
+/** onFailed：新图加载失败（烘焙取不到、会话建不起来）时调用，调用方回到角色选择并给恢复入口（P2-C14）。 */
+export function watchMapSwitch(
+  store: MapIdSource,
+  shown: string,
+  rebuild: (mapId: string) => Promise<void>,
+  leave: () => void = () => undefined,
+  onFailed: (mapId: string, err: unknown) => void = () => undefined,
+): () => void {
   let current = shown;
   let busy = false;
   let live = true;
@@ -25,6 +32,7 @@ export function watchMapSwitch(store: MapIdSource, shown: string, rebuild: (mapI
     rebuild(next)
       .catch((err: unknown) => {
         console.error("[world] map switch failed", next, err);
+        if (live) onFailed(next, err);
       })
       .finally(() => {
         busy = false;

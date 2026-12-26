@@ -9,6 +9,7 @@ import { DEFAULT_APPEARANCE_PRESET } from "./roster-data";
 import { useRoleLifecycle } from "./use-role-lifecycle";
 import { TAKEOVER_SCREEN_ID, TakeoverDialog } from "./TakeoverDialog";
 import { browserLastCharacterStorage, readLastCharacter, writeLastCharacter } from "./last-character";
+import { browserWorldRecoverStorage, takeWorldRecover } from "./world-recover";
 
 export interface RosterPanelProps {
   readonly store: AccountStore;
@@ -32,11 +33,15 @@ function failedError(store: AccountStore, action: string): AccountError | null {
 }
 
 // 登录之后的内容：顶号确认（UI-ACC-004）、角色选择（UI-ROLE-001）与角色创建（UI-ROLE-002）。
+const MAP_LOAD_FAILED_KEY = "loc.ui.role.recover_map_load";
+
 export default function RosterPanel({ store, telemetry, now, onEnterWorld }: RosterPanelProps): ReactElement {
   const state = useSyncExternalStore(store.subscribe, store.get);
   const [view, setView] = useState<View>("roster");
   const [selectingId, setSelectingId] = useState<string | null>(null);
-  const [enterFailure, setEnterFailure] = useState<EnterFailure | null>(null);
+  // 跨图加载失败回到选角（P2-C14）：取一次世界页留下的恢复记录，选中该角色、显示失败说明与“重试进入”。
+  const [recover] = useState(() => takeWorldRecover(browserWorldRecoverStorage()));
+  const [enterFailure, setEnterFailure] = useState<EnterFailure | null>(() => (recover === null ? null : { characterId: recover.characterId, error: { copyKey: MAP_LOAD_FAILED_KEY } }));
   const [staleCreateError, setStaleCreateError] = useState<AccountError | null>(null);
   const { session, roster, operation } = state;
   const roles = useRoleLifecycle(store, now);
@@ -120,7 +125,7 @@ export default function RosterPanel({ store, telemetry, now, onEnterWorld }: Ros
       roster={roster}
       selectingId={selectingId}
       enterFailure={enterFailure}
-      preferredId={readLastCharacter(browserLastCharacterStorage())}
+      preferredId={recover?.characterId ?? readLastCharacter(browserLastCharacterStorage())}
       onEnter={(id) => void enter(id)}
       onCreate={openCreate}
       onRetry={() => void store.refreshCharacters()}

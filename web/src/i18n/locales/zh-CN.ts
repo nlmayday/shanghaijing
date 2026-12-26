@@ -201,6 +201,7 @@ export const zhCN = {
   "loc.ui.role.last_login": "最近登录",
   "loc.ui.role.online": "在线中",
   "loc.ui.role.recover": "重试进入",
+  "loc.ui.role.recover_map_load": "地图加载失败，已回到角色选择。点“重试进入”重新进入世界。",
   "loc.ui.role.logout": "返回登录",
   "loc.ui.role.busy_reason": "正在进入，请稍候",
   "loc.ui.role.create_title": "创建角色",

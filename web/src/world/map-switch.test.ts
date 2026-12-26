@@ -88,4 +88,14 @@ describe("换图重建", () => {
     await tick();
     expect(log).toEqual(["leave", "rebuild town01"]);
   });
+  // P2-C14：新图加载失败（烘焙取不到、会话建不起来）时报给调用方，由它回到角色选择并给恢复入口。
+  it("重建失败：把失败的地图报给 onFailed", async () => {
+    const store = fakeStore("w01");
+    const failed: string[] = [];
+    watchMapSwitch(store, "w01", async () => Promise.reject(new Error("bake http 404")), () => undefined, (id) => void failed.push(id));
+    store.set("w02");
+    await tick();
+    await tick();
+    expect(failed).toEqual(["w02"]);
+  });
 });
