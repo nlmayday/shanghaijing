@@ -10,7 +10,7 @@ import { createWorldStore } from "../../state/world";
 import { menuRows } from "../../app/panels/npc/npc-menu-model";
 import type { AssetWindowFlags } from "../asset-windows";
 import { npcName } from "../../i18n/npc";
-import { clientSupports, npcWindowsStale, routeService, type NpcWindowRequest } from "./npc-route";
+import { clientSupports, goSellRequest, npcWindowsStale, routeService, type NpcWindowRequest } from "./npc-route";
 
 const NPC = 42n;
 const OFF: AssetWindowFlags = { bag: true, character: true, warehouse: false, shop: false, teleport: false, realm: false, quest: false };
@@ -105,3 +105,18 @@ describe("从 NPC 打开的窗口什么时候关", () => {
   });
 });
 
+
+// P2-C03：背包“去出售”——之前从商店 NPC 打开过（且这家能出售）就按出售页重开它；没有、或这家只能购买就不行（按钮禁用写原因）。
+describe("背包“去出售”", () => {
+  const shop = { npcEntityId: NPC, npcName: "货郎", shopId: "shop_a", tab: "buy" as const };
+  it("从商店 NPC 打开过：按出售页重开同一家", () => {
+    expect(goSellRequest(shop)).toEqual({ window: "shop", npcEntityId: NPC, npcName: "货郎", shopId: "shop_a", tab: "sell" });
+  });
+  it("只有出售回购的 NPC 照样按出售页开", () => {
+    expect(goSellRequest({ ...shop, buybackOnly: true })).toEqual({ window: "shop", npcEntityId: NPC, npcName: "货郎", shopId: "shop_a", tab: "sell", buybackOnly: true });
+  });
+  it("没打开过商店、或这家只能购买：不行", () => {
+    expect(goSellRequest(null)).toBeNull();
+    expect(goSellRequest({ ...shop, buyOnly: true })).toBeNull();
+  });
+});

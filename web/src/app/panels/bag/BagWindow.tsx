@@ -9,6 +9,7 @@ import "../dock/dock.css";
 import { WINDOW_SIZE } from "../window-layout";
 import { useBagActions, type BagActions } from "./BagActions";
 import type { BagOps } from "./bag-ops";
+import { BagFilters, filterSummary } from "./BagFilters";
 import { filterBag, isFiltering, isFull, NO_FILTER, type BagCategory, type BagFilter, type BagItem, type BagView } from "./bag-model";
 import "./bag.css";
 
@@ -28,6 +29,8 @@ export interface BagWindowProps {
   /** “去仓库”禁用（仓库只能在 NPC 处打开、现在没有从 NPC 打开的仓库，P2-C14）：按钮写“到仓库 NPC 处存取”。不给为可用。 */
   readonly goWarehouseBlocked?: boolean | undefined;
   readonly onGoSell: () => void;
+  /** 没有可出售的商店（出售要去商店 NPC 处）：“去出售”禁用并写原因（P2-C03）。 */
+  readonly goSellBlocked?: boolean | undefined;
   /** 奖励暂存区（UI-MAIL-002，入口临时放在背包页，P5 移到邮件页）；Connected 包装给，不给则不显示。 */
   readonly staging?: ReactNode;
   /** 物品操作（P2-C03）：不给则背包只读（没有菜单、拖放、整理）。 */
@@ -64,6 +67,7 @@ export function BagWindow(props: BagWindowProps): ReactElement {
         onGoWarehouse={props.onGoWarehouse}
         goWarehouseBlocked={props.goWarehouseBlocked}
         onGoSell={props.onGoSell}
+        goSellBlocked={props.goSellBlocked}
         staging={props.staging}
         ops={props.ops}
         onItemSeen={props.onItemSeen}
@@ -83,6 +87,7 @@ interface BodyProps {
   readonly onGoWarehouse: () => void;
   readonly goWarehouseBlocked: boolean | undefined;
   readonly onGoSell: () => void;
+  readonly goSellBlocked: boolean | undefined;
   readonly staging: ReactNode;
   readonly ops: BagOps | undefined;
   readonly onItemSeen: ((instanceId: string) => void) | undefined;
@@ -104,7 +109,7 @@ function BagBody(props: BodyProps): ReactElement {
   return <BagContent {...props} />;
 }
 
-function BagContent({ bag, onGoWarehouse, goWarehouseBlocked, onGoSell, staging, ops, onItemSeen, onCategorySeen }: BodyProps): ReactElement {
+function BagContent({ bag, onGoWarehouse, goWarehouseBlocked, onGoSell, goSellBlocked, staging, ops, onItemSeen, onCategorySeen }: BodyProps): ReactElement {
   const [filter, setFilter] = useState<BagFilter>(NO_FILTER);
   const firstEmpty = bag.items.length === 0;
   const actions = useBagActions(bag, ops);
@@ -118,6 +123,7 @@ function BagContent({ bag, onGoWarehouse, goWarehouseBlocked, onGoSell, staging,
       <FilterToolbar capacity={<Capacity capacity={bag.capacity} testId="bag-capacity" showExpand />} filter={filter} onFilter={onFilter} searchable>
         {ops === undefined ? <></> : <IconButton icon="sort" label={tb("loc.ui.bag.sort")} onPress={ops.onSort} disabled={sortBusy} />}
       </FilterToolbar>
+      <BagFilters items={bag.items} filter={filter} onFilter={onFilter} />
       {actions.hint !== null ? <Notice text={actions.hint} onDismiss={actions.clearHint} /> : ops?.notice == null ? null : <Notice text={ops.notice} onDismiss={ops.onDismissNotice} />}
       {ops?.sortState.state === "error" ? (
         <p className="bag__note" role="alert">
@@ -126,7 +132,7 @@ function BagContent({ bag, onGoWarehouse, goWarehouseBlocked, onGoSell, staging,
       ) : null}
       {/* 整理不可用的原因（如连接中断）就地写出，图标按钮本身只有名称（窗口规格 6）。 */}
       {ops?.sortState.state === "disabled" ? <p className="bag__note">{ops.sortState.disabledReason}</p> : null}
-      {isFull(bag.capacity) ? <FullNotice onGoWarehouse={onGoWarehouse} goWarehouseBlocked={goWarehouseBlocked} onGoSell={onGoSell} /> : null}
+      {isFull(bag.capacity) ? <FullNotice onGoWarehouse={onGoWarehouse} goWarehouseBlocked={goWarehouseBlocked} onGoSell={onGoSell} goSellBlocked={goSellBlocked} /> : null}
       {staging}
       {firstEmpty ? (
         <p className="bag__note" data-testid="bag-first-empty">
@@ -139,7 +145,7 @@ function BagContent({ bag, onGoWarehouse, goWarehouseBlocked, onGoSell, staging,
   );
 }
 
-function FullNotice({ onGoWarehouse, goWarehouseBlocked, onGoSell }: Pick<BodyProps, "onGoWarehouse" | "goWarehouseBlocked" | "onGoSell">): ReactElement {
+function FullNotice({ onGoWarehouse, goWarehouseBlocked, onGoSell, goSellBlocked }: Pick<BodyProps, "onGoWarehouse" | "goWarehouseBlocked" | "onGoSell" | "goSellBlocked">): ReactElement {
   return (
     <div className="bag__full" role="status" data-testid="bag-full">
       <span className="bag__full-text">{tb("loc.ui.bag.full")}</span>
@@ -149,17 +155,16 @@ function FullNotice({ onGoWarehouse, goWarehouseBlocked, onGoSell }: Pick<BodyPr
         ) : (
           <Button label={tb("loc.ui.bag.go_warehouse")} state="disabled" disabledReason={tb("loc.ui.bag.go_warehouse_npc")} variant="secondary" onPress={onGoWarehouse} />
         )}
-        <Button label={tb("loc.ui.bag.go_sell")} state="idle" variant="secondary" onPress={onGoSell} />
+        {goSellBlocked !== true ? (
+          <Button label={tb("loc.ui.bag.go_sell")} state="idle" variant="secondary" onPress={onGoSell} />
+        ) : (
+          <Button label={tb("loc.ui.bag.go_sell")} state="disabled" disabledReason={tb("loc.ui.bag.go_sell_npc")} variant="secondary" onPress={onGoSell} />
+        )}
       </span>
     </div>
   );
 }
 
-function filterText(f: BagFilter): string {
-  const category = tb(`loc.ui.bag.category.${f.category}`);
-  const text = f.search.trim();
-  return text === "" ? category : tb("loc.ui.bag.filter_search", { category, text });
-}
 
 interface GridProps {
   readonly bag: BagView;
@@ -177,7 +182,7 @@ function Grid({ bag, filter, actions, onClear, onItemSeen }: GridProps): ReactEl
   if (filtering && shown.length === 0) {
     return (
       <div className="bag__filter-empty" data-testid="bag-filter-empty">
-        <span>{tb("loc.ui.bag.filter_empty", { filter: filterText(filter) })}</span>
+        <span>{tb("loc.ui.bag.filter_empty", { filter: filterSummary(filter) })}</span>
         <Button label={tb("loc.ui.bag.clear_filter")} state="idle" variant="secondary" onPress={onClear} />
       </div>
     );

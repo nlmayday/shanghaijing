@@ -58,3 +58,13 @@ export function npcWindowsStale(state: WorldState, npcEntityId: bigint): boolean
   return state.self !== null && (state.self.lifeState !== LifeState.ALIVE || state.self.inCombat);
 }
 
+type ShopRequest = Extract<NpcWindowRequest, { window: "shop" }>;
+
+/**
+ * 背包“去出售”（P2-C03）：之前从商店 NPC 打开过、这家能出售，就按出售页重开它（距离由服务端判，NPC 离开视野时打开记录已被清掉）；
+ * 没打开过或这家只能购买返回 null（按钮禁用并说明去商店 NPC 处）。
+ */
+export function goSellRequest(shop: Omit<ShopRequest, "window"> | null): ShopRequest | null {
+  if (shop === null || shop.buyOnly === true) return null;
+  return { ...shop, window: "shop", tab: "sell" };
+}

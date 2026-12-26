@@ -163,3 +163,22 @@
   font-family: var(--font-number);
   text-align: right;
 }
+
+/* 工具条下一行的细筛（P2-C03）：品阶、阶数、绑定三个下拉框。 */
+.bag__filters {
+  display: flex;
+  gap: var(--sp-2);
+  padding: var(--sp-1) 0;
+}
+
+.bag__filter-select {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: calc(26 * var(--u));
+  padding: 0 var(--sp-1);
+  border: var(--border-hairline) solid var(--c-border);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+  color: var(--c-text);
+  font: inherit;
+}

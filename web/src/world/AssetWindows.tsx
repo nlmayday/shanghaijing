@@ -1,13 +1,14 @@
 // 游戏页的资产窗口：背包、角色、仓库、商店、区域传送，接到世界页的资产会话。只挂开关打开且已打开的窗口；
 // 每个 Connected 窗口单独懒加载成面板分包。仓库与商店只从 NPC 交互打开（P2-C14），命令带打开它的 NPC 的实体 ID；
 // 商店带商店 ID 与页签（出售走商店的出售页），区域传送带传送 NPC。背包“去仓库”只有仓库已从 NPC 打开时可用，否则禁用并说明去 NPC 处存取。
-// “去出售”同理要去商店 NPC，暂不响应。
+// “去出售”同理：之前从商店 NPC 打开过（且这家能出售）就按出售页重开它，否则禁用并说明去商店 NPC 处（P2-C03）。
 import type { UiTelemetry } from "../telemetry/ui-events";
 import { hasCopy, lookupCopy } from "../i18n";
 import { lazy, useEffect, useState, useSyncExternalStore, type ReactElement } from "react";
 import type { WindowId } from "../app/panels/window-layout";
 import type { WarehouseKind } from "../app/panels/warehouse/warehouse-model";
 import type { GameWindowsState } from "./GameWindows";
+import { goSellRequest } from "./npc/npc-route";
 import type { NpcWindows } from "./npc/use-npc-windows";
 import type { WorldAssets } from "./world-assets";
 
@@ -23,7 +24,7 @@ export interface AssetWindowsProps {
   readonly state: GameWindowsState;
   readonly assets: WorldAssets;
   /** 从 NPC 打开的仓库与商店（P2-C14）。 */
-  readonly npc: Pick<NpcWindows, "context" | "warehouseFromNpc">;
+  readonly npc: Pick<NpcWindows, "context" | "warehouseFromNpc" | "open">;
   readonly at: (id: WindowId) => { x: number; y: number };
   /** 界面埋点（确认框决定等）。 */
   readonly telemetry?: UiTelemetry | undefined;
@@ -31,8 +32,6 @@ export interface AssetWindowsProps {
 
 /** 仓库窗口没有从 NPC 打开时（不应出现）命令带 0，由服务端判定为不在 NPC 处。 */
 const NO_NPC = 0n;
-/** 出售要去 NPC 商店（从 NPC 菜单的“出售与回购”进），背包里的“去出售”暂不响应。 */
-const NO_SELL_ENTRY = (): void => undefined;
 
 export function AssetWindows({ state, assets, npc, at, telemetry }: AssetWindowsProps): ReactElement {
   const { open, flags } = state;
@@ -41,6 +40,7 @@ export function AssetWindows({ state, assets, npc, at, telemetry }: AssetWindows
   const { session, catalog } = assets;
   const shop = npc.context.shop;
   const teleportNpc = npc.context.teleport;
+  const sellAt = goSellRequest(shop);
   return (
     <>
       {/* 仓库或商店开着时背包停靠在它右侧（窗口规格 7，由仓库或商店窗口画）；原本开着的背包在它关上后照旧显示。 */}
@@ -53,7 +53,10 @@ export function AssetWindows({ state, assets, npc, at, telemetry }: AssetWindows
           onClose={() => state.close("bag")}
           onGoWarehouse={() => state.show("warehouse")}
           goWarehouseBlocked={!npc.warehouseFromNpc}
-          onGoSell={NO_SELL_ENTRY}
+          onGoSell={() => {
+            if (sellAt !== null) npc.open(sellAt);
+          }}
+          goSellBlocked={sellAt === null}
         />
       ) : null}
       {shows("character") ? <LiveCharacterWindow assets={assets} initial={at("character")} onClose={() => state.close("character")} telemetry={telemetry} /> : null}

@@ -75,15 +75,35 @@ export interface BagView {
 export interface BagFilter {
   readonly category: BagCategory | "all";
   readonly search: string;
+  /** 品阶（P2-C03）；不给或 "all" 不筛。 */
+  readonly quality?: QualityId | "all";
+  /** 阶数（BagItem.tier）；不给或 "all" 不筛。 */
+  readonly tier?: number | "all";
+  /** 绑定：只看绑定、只看未绑定；不给或 "all" 不筛。 */
+  readonly bound?: "all" | "bound" | "unbound";
 }
 
-export const NO_FILTER: BagFilter = { category: "all", search: "" };
+export const NO_FILTER: BagFilter = { category: "all", search: "", quality: "all", tier: "all", bound: "all" };
 
-export const isFiltering = (f: BagFilter): boolean => f.category !== "all" || f.search.trim() !== "";
+const on = <T,>(v: T | "all" | undefined): v is T => v !== undefined && v !== "all";
+
+export const isFiltering = (f: BagFilter): boolean => f.category !== "all" || f.search.trim() !== "" || on(f.quality) || on(f.tier) || on(f.bound);
 
 export function filterBag<T extends BagItem>(items: readonly T[], f: BagFilter): readonly T[] {
   const text = f.search.trim();
-  return items.filter((i) => (f.category === "all" || i.category === f.category) && (text === "" || i.name.includes(text)));
+  return items.filter(
+    (i) =>
+      (f.category === "all" || i.category === f.category) &&
+      (text === "" || i.name.includes(text)) &&
+      (!on(f.quality) || i.quality === f.quality) &&
+      (!on(f.tier) || i.tier === f.tier) &&
+      (!on(f.bound) || i.bound === (f.bound === "bound")),
+  );
+}
+
+/** 阶数筛选的选项：背包里实际有的阶，从小到大。 */
+export function tiersOf(items: readonly BagItem[]): number[] {
+  return [...new Set(items.flatMap((i) => (i.tier === undefined ? [] : [i.tier])))].sort((a, b) => a - b);
 }
 
 export const isFull = (c: BagCapacity): boolean => c.used >= c.total;

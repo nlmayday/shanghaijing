@@ -112,6 +112,28 @@ describe("背包 UI-BAG-001（窗口规格）", () => {
     expect(screen.getByTestId("bag-grid").querySelectorAll(".ui-slot")).toHaveLength(70);
   });
 
+  // P2-C03：工具条下一行按品阶、阶数、绑定筛选；阶数选项取背包里实际有的阶。
+  it("按品阶、阶数、绑定筛选；为空时写出全部当前筛选，清除后三项一起复位", () => {
+    const bag: BagView = { ...BAG, items: [...BAG.items, item("4", { name: "妖骨", tier: 2, bound: true })] };
+    open({ bag });
+    const grid = (): HTMLElement => screen.getByTestId("bag-grid");
+    fireEvent.change(screen.getByRole("combobox", { name: tb("loc.ui.bag.filter.quality") }), { target: { value: "bao" } });
+    expect(grid().querySelectorAll(".ui-slot")).toHaveLength(1);
+    expect(within(grid()).getByRole("button", { name: /青锋剑/u })).toBeTruthy();
+    fireEvent.change(screen.getByRole("combobox", { name: tb("loc.ui.bag.filter.quality") }), { target: { value: "all" } });
+    const tier = screen.getByRole("combobox", { name: tb("loc.ui.bag.filter.tier") });
+    expect([...tier.querySelectorAll("option")].map((o) => o.value)).toEqual(["all", "2"]);
+    fireEvent.change(tier, { target: { value: "2" } });
+    expect(within(grid()).getByRole("button", { name: /妖骨/u })).toBeTruthy();
+    fireEvent.change(screen.getByRole("combobox", { name: tb("loc.ui.bag.filter.bound") }), { target: { value: "unbound" } });
+    const empty = screen.getByTestId("bag-filter-empty");
+    expect(empty.textContent).toContain(tb("loc.ui.bag.filter.tier_n", { tier: 2 }));
+    expect(empty.textContent).toContain(tb("loc.ui.bag.filter.bound.unbound"));
+    fireEvent.click(within(empty).getByRole("button", { name: tb("loc.ui.bag.clear_filter") }));
+    expect(grid().querySelectorAll(".ui-slot")).toHaveLength(70);
+    expect((screen.getByRole("combobox", { name: tb("loc.ui.bag.filter.tier") }) as HTMLSelectElement).value).toBe("all");
+  });
+
   it("背包满时提示，并给出“去仓库”“去出售”两个下一步", () => {
     const onGoWarehouse = vi.fn();
     const onGoSell = vi.fn();
@@ -121,6 +143,17 @@ describe("背包 UI-BAG-001（窗口规格）", () => {
     fireEvent.click(within(full).getByRole("button", { name: tb("loc.ui.bag.go_sell") }));
     expect(onGoWarehouse).toHaveBeenCalledOnce();
     expect(onGoSell).toHaveBeenCalledOnce();
+  });
+
+  it("出售要在商店 NPC 处（P2-C03）：没有可出售的商店时“去出售”禁用并写原因，点了不回调", () => {
+    const onGoSell = vi.fn();
+    open({ bag: { ...BAG, capacity: { ...BAG.capacity, used: 70 } }, onGoSell, goSellBlocked: true });
+    const full = screen.getByTestId("bag-full");
+    const button = within(full).getByRole("button", { name: tb("loc.ui.bag.go_sell") });
+    expect(button.getAttribute("aria-disabled")).toBe("true");
+    expect(within(full).getByText(tb("loc.ui.bag.go_sell_npc"))).toBeTruthy();
+    fireEvent.click(button);
+    expect(onGoSell).not.toHaveBeenCalled();
   });
 
   it("仓库只能在 NPC 处打开（P2-C14）：没有从 NPC 打开的仓库时“去仓库”禁用并写原因，点了不回调", () => {
