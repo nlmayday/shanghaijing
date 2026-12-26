@@ -17,7 +17,7 @@ import { resolveFeedSource } from "./feed-source";
 import { LOGOUT_HASH, SESSION_ENDED_HASH } from "../app/account/session-ended";
 import { takeHandoff, type WorldHandoff } from "./handoff";
 import { createChatSizeStore, type ChatSizeStore } from "../app/panels/hud/chat-size";
-import { browserHotbarStorage, createLocalHotbarStore, type HotbarStore } from "../app/panels/hud/hotbar-layout";
+import { browserHotbarStorage, type HotbarStore } from "../app/panels/hud/hotbar-layout";
 import { useWorldHotbar } from "./use-world-hotbar";
 import netConfig from "./net-config.json";
 import { describeError } from "../net";
@@ -38,6 +38,7 @@ import { projectMarker, TUTORIAL_LAYER_UNIT_PX } from "./tutorial-marker";
 import { createServerAccountSettings } from "../app/panels/settings/server-account-settings";
 import { browserSettingsStorage, createDeviceSettingsStore, createLocalAccountSettingsStore } from "../app/panels/settings/settings-store";
 import { createSettingsLink, linkSessionOf } from "./settings-link";
+import { createWorldHotbar, type WorldHotbar } from "./world-hotbar";
 import { createKeymapStore } from "../app/keymap/keymap-store";
 import { HudKeysContext, hudKeysOf } from "../app/panels/hud/hud-keys";
 import { activeFrame, activePreset, subscribeFrame } from "./camera-frame";
@@ -322,6 +323,7 @@ export default function WorldPage(): ReactElement {
     let offDisplay: (() => void) | null = null;
     let chat: ChatFeed | null = null;
     let worldAssets: WorldAssets | null = null;
+    let worldHotbar: WorldHotbar | null = null;
     let offAssetProbe: (() => void) | null = null;
     let worldLoot: WorldLoot | null = null;
     let tutorialCmds: TutorialCommands | null = null;
@@ -412,8 +414,9 @@ export default function WorldPage(): ReactElement {
           worldAssets = createWorldAssets(net, CLIENT_BUILD, () => active.store.get().self, () => active.store.serverUnixMs(performance.now()), (l) => active.store.subscribe(l));
           setAssets(worldAssets);
           settingsLink.attach(linkSessionOf(worldAssets.session));
-          // 快捷栏布局按角色存本地；B16（账号设置里的快捷栏）上线后换成服务端存储，接口不变。
-          setHotbarStore(createLocalHotbarStore(browserHotbarStorage(), source.kind === "net" ? source.handoff.characterId : ""));
+          // 快捷栏布局按角色存服务端（P2-B16）；视图到达前读本地存的布局，老号第一次进世界时把本地布局迁移上去。
+          worldHotbar = createWorldHotbar(worldAssets.session, source.kind === "net" ? source.handoff.characterId : "");
+          setHotbarStore(worldHotbar.store);
           setChatSizeStore(createChatSizeStore(browserHotbarStorage(), source.kind === "net" ? source.handoff.characterId : ""));
           const wa = worldAssets;
           tutorialCmds = createTutorialCommands({ sendIntent: (p) => net.sendIntent(p), subscribeDownlink: (l) => active.subscribeDownlink(l), subscribeIssues: (l) => net.subscribeIssues(l) });
@@ -504,6 +507,7 @@ export default function WorldPage(): ReactElement {
       settingsLink.detach();
       worldAssets?.dispose();
       setAssets(null);
+      worldHotbar?.dispose();
       setHotbarStore(null);
       respawnRef.current?.dispose();
       respawnRef.current = null;

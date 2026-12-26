@@ -9,6 +9,7 @@ import {
   type ItemInstanceView,
   type PendingClaimView,
   type PendingMark,
+  type HotbarView,
   type SettingsView,
   type StackView,
   type WalletView,
@@ -25,6 +26,8 @@ export interface AssetState {
   readonly buyback: BuybackView | null;
   readonly pendingClaims: PendingClaimView | null;
   readonly settings: SettingsView | null;
+  /** 本角色的快捷栏布局（P2-B16）。 */
+  readonly hotbar: HotbarView | null;
   /** 最近一次视图所用的配置哈希；资产命令的 config_hash_seen 取它。 */
   readonly configHash: string;
   /** 已收到过整份快照的视图种类；没收到的种类界面显示加载中，不显示 0。 */
@@ -37,6 +40,7 @@ export const ALL_VIEW_KINDS: readonly AssetViewKind[] = [
   AssetViewKind.BUYBACK,
   AssetViewKind.PENDING_CLAIMS,
   AssetViewKind.SETTINGS,
+  AssetViewKind.HOTBAR,
   AssetViewKind.PENDING_MARKS,
 ];
 
@@ -49,6 +53,7 @@ export const EMPTY_ASSETS: AssetState = Object.freeze({
   buyback: null,
   pendingClaims: null,
   settings: null,
+  hotbar: null,
   configHash: "",
   loaded: new Set<AssetViewKind>(),
 });
@@ -108,6 +113,7 @@ function applyFull(state: AssetState, sync: AssetViewSync, kinds: ReadonlySet<As
     buyback: has(AssetViewKind.BUYBACK) ? (sync.buyback ?? null) : state.buyback,
     pendingClaims: has(AssetViewKind.PENDING_CLAIMS) ? (sync.pendingClaims ?? null) : state.pendingClaims,
     settings: has(AssetViewKind.SETTINGS) ? (sync.settings ?? null) : state.settings,
+    hotbar: has(AssetViewKind.HOTBAR) ? (sync.hotbar ?? null) : state.hotbar,
     configHash: sync.configHash === "" ? state.configHash : sync.configHash,
     loaded: new Set([...state.loaded, ...kinds]),
   };
@@ -125,6 +131,7 @@ function applyDelta(state: AssetState, sync: AssetViewSync): AssetState {
     buyback: sync.buyback ?? state.buyback,
     pendingClaims: sync.pendingClaims ?? state.pendingClaims,
     settings: sync.settings ?? state.settings,
+    hotbar: sync.hotbar ?? state.hotbar,
     configHash: sync.configHash === "" ? state.configHash : sync.configHash,
   };
   return clearPending(merged, sync.pendingCleared);

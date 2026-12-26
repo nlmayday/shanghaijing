@@ -96,3 +96,16 @@ describe("资产视图：快照与增量", () => {
     expect(base.pendingMarks.has("r-1")).toBe(true);
   });
 });
+
+// P2-B16：本角色的快捷栏布局随资产视图下发；kinds_included 含 HOTBAR 时整体替换，命令结果里带了就更新。
+describe("资产视图：快捷栏布局", () => {
+  it("整份视图含 HOTBAR 时替换；不含时保持；命令结果增量里带了就更新", () => {
+    const hotbar = { version: 2n, slots: [], barCount: 2, slotsPerBar: 10 };
+    const full = applyAssetViewSync(EMPTY_ASSETS, sync({ full: true, kindsIncluded: [AssetViewKind.HOTBAR], hotbar }));
+    expect(full.hotbar?.version).toBe(2n);
+    const other = applyAssetViewSync(full, sync({ full: true, kindsIncluded: [AssetViewKind.WALLETS] }));
+    expect(other.hotbar?.version).toBe(2n);
+    const delta = applyAssetViewSync(other, sync({ hotbar: { ...hotbar, version: 3n } }));
+    expect(delta.hotbar?.version).toBe(3n);
+  });
+});
