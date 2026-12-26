@@ -1,5 +1,5 @@
 {
-  "note": "默认表现的画法参数，非玩法数值：预警与判定范围的尺寸来自事件，这里只给没有尺寸时的显示兜底。hitReact 是受击反馈（目标闪白与抖动），白闪 whiteMs 内由 whitePeak 线性退到 0，抖动 shakeMs 内振幅由 shakePx 线性衰减、频率 shakeHz；暴击与 heavyKeys 里的命中键用 heavy 档。没有尺寸的闪光（通用命中特效）取 flashRadiusMm。",
+  "note": "默认表现的画法参数，非玩法数值：预警与判定范围的尺寸来自事件，这里只给没有尺寸时的显示兜底。hitReact 是受击反馈（目标闪白与抖动；总指挥 2026-12-26 手感裁定⑤：轻档加强到命中即满白、约 110 毫秒抖动，自己受击的闪白乘 selfWhiteScale 减弱，改由屏幕边缘红晕提示），白闪 whiteMs 内由 whitePeak 线性退到 0，抖动 shakeMs 内振幅由 shakePx 线性衰减、频率 shakeHz；暴击与 heavyKeys 里的命中键用 heavy 档。没有尺寸的闪光（通用命中特效）取 flashRadiusMm。",
   "flashRadiusMm": 800,
   "flashMs": 200,
   "projectileMsPerMeter": 40,
@@ -11,8 +11,9 @@
   "zoneAlpha": 0.35,
   "streakWidthPx": 3,
   "hitReact": {
-    "light": { "whiteMs": 90, "whitePeak": 0.8, "shakeMs": 120, "shakePx": 2, "shakeHz": 28 },
-    "heavy": { "whiteMs": 140, "whitePeak": 1, "shakeMs": 220, "shakePx": 5, "shakeHz": 24 }
+    "light": { "whiteMs": 120, "whitePeak": 1, "shakeMs": 110, "shakePx": 3, "shakeHz": 28 },
+    "heavy": { "whiteMs": 140, "whitePeak": 1, "shakeMs": 220, "shakePx": 5, "shakeHz": 24 },
+    "selfWhiteScale": 0.35
   },
   "heavyKeys": ["fx_qmj_hit_heavy"],
   "effectDrawNote": "程序化技能特效的画法（P1 v0.1），只影响画面：线宽像素、透明度、粒子数、剑影长度与离地高度（米）、弧线分段数",
@@ -66,5 +67,7 @@
     "maxHitstopMs": 120,
     "catchUpRate": 0.5,
     "critShake": { "px": 5, "ms": 200, "hz": 32 }
-  }
+  },
+  "deathNote": "怪物死亡表现（总指挥 2026-12-26 手感裁定③，没有死亡动作帧前的程序表现）：fallMs 内朝背离击杀者的一侧倒到 fallTiltRad，之后到 totalMs 淡出到全透明；只影响画面",
+  "death": { "fallMs": 180, "totalMs": 500, "fallTiltRad": 1.1 }
 }

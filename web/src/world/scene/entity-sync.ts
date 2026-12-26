@@ -6,6 +6,8 @@ export interface EntitySyncDeps<V, E> {
   enter(view: V, entity: E): void;
   /** 实体离开：隐藏并复位，之后进池。 */
   leave(view: V): void;
+  /** 离开时是否先暂留（死亡移除的怪物播倒下淡出，手感裁定③）；暂留的由调用方播完后 release。 */
+  keep?(id: bigint, entity: E): boolean;
 }
 
 export interface EntitySync<V, E> {
@@ -16,7 +18,11 @@ export interface EntitySync<V, E> {
   /** 累计新建的显示对象个数（对象池之外的增长）。 */
   created(): number;
   pooled(): number;
-  /** 全部归还。 */
+  /** 离开后暂留中的显示对象（带离开前最后一份实体）。 */
+  forEachLingering(fn: (id: bigint, view: V, entity: E) => void): void;
+  /** 归还一个暂留中的显示对象。 */
+  release(id: bigint): void;
+  /** 全部归还（含暂留中的）。 */
   clear(): void;
 }
 
@@ -27,6 +33,7 @@ interface Live<V, E> {
 
 export function createEntitySync<V, E>(deps: EntitySyncDeps<V, E>): EntitySync<V, E> {
   const live = new Map<bigint, Live<V, E>>();
+  const lingering = new Map<bigint, Live<V, E>>();
   const idle: V[] = [];
   let created = 0;
 
@@ -35,11 +42,25 @@ export function createEntitySync<V, E>(deps: EntitySyncDeps<V, E>): EntitySync<V
     idle.push(item.view);
     live.delete(id);
   };
+  const releaseLingering = (id: bigint): void => {
+    const item = lingering.get(id);
+    if (!item) return;
+    lingering.delete(id);
+    deps.leave(item.view);
+    idle.push(item.view);
+  };
 
   return {
     sync(entities) {
-      for (const [id, item] of live) if (!entities.has(id)) release(id, item);
+      for (const [id, item] of live) {
+        if (entities.has(id)) continue;
+        if (deps.keep?.(id, item.entity) === true) {
+          live.delete(id);
+          lingering.set(id, item);
+        } else release(id, item);
+      }
       for (const [id, entity] of entities) {
+        if (lingering.has(id)) releaseLingering(id);
         const have = live.get(id);
         if (have) {
           have.entity = entity;
@@ -57,8 +78,13 @@ export function createEntitySync<V, E>(deps: EntitySyncDeps<V, E>): EntitySync<V
     size: () => live.size,
     created: () => created,
     pooled: () => idle.length,
+    forEachLingering(fn) {
+      for (const [id, item] of lingering) fn(id, item.view, item.entity);
+    },
+    release: releaseLingering,
     clear() {
       for (const [id, item] of live) release(id, item);
+      for (const id of [...lingering.keys()]) releaseLingering(id);
     },
   };
 }

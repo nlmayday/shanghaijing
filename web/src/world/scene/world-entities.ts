@@ -15,6 +15,8 @@ import type { SelfView } from "../assemble";
 import type { HitStrength } from "../fx/anim";
 import type { CastFact } from "../fx/cues";
 import fxConfig from "../fx/fx-config.json";
+import { deathPose } from "../fx/death-pose";
+import { selfWhite } from "../fx/self-hit";
 import { hitFeel, type HitFeel } from "../fx/hit-feel";
 import type { PickCandidate } from "../input/pick";
 import type { WhiteboxMap } from "../map";
@@ -23,7 +25,7 @@ import { needsOutline, sortByFoot, type Footprint, type Sortable } from "../sort
 import { runCycleFloorMs } from "../sprites/flare-sprite";
 import type { LoadedSprite } from "../sprites/sprite-loader";
 import { createActor, type Actor } from "./actor";
-import { plateClusterRaise, staggerPlates, type PlateAnchor } from "./overhead-layout";
+import { staggerPlates, type PlateAnchor } from "./overhead-layout";
 
 /** 名字条错开的优先级：越小越留在原位（选中目标、自己、其他）。 */
 const PLATE_SELECTED = 0;
@@ -100,6 +102,8 @@ export interface WorldEntities {
   hit(id: bigint, strength: HitStrength, nowMs: number, info?: HitInfo): void;
   /** 施放者出招或收招（CastStarted、被打断）。 */
   cast(fact: CastFact, nowMs: number): void;
+  /** 怪物死亡（EntityDied）：朝背离击杀者的一侧倒下并淡出，移除后也播完再归还（手感裁定③）。 */
+  died(id: bigint, killerId: bigint): void;
   /** 鼠标悬停的实体（输入层按鼠标移动点选后调用）；null 清除。 */
   setHovered(id: bigint | null): void;
   /** 界面系数（世界缩放的倒数），头顶名字与血条据此保持屏幕大小。 */
@@ -222,6 +226,28 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
   deps.objectLayer.addChild(hoverMark, selectMark);
 
   const anims = createUnitAnims();
+  /** 正在播死亡表现的怪物：atMs 在下一帧按表现时间填上；side 倒向（背离击杀者）。 */
+  const deaths = new Map<bigint, { atMs: number | null; side: -1 | 1; killer: bigint }>();
+  const sideAway = (id: bigint, killer: bigint): -1 | 1 => {
+    const me = feet.get(id);
+    const from = feet.get(killer) ?? (store.get().self?.entityId === killer ? selfFoot : undefined);
+    return me === undefined || from === undefined || me.sx >= from.sx ? 1 : -1;
+  };
+  /** 播一帧死亡表现；播完返回 true。 */
+  const poseDeath = (id: bigint, actor: Actor, nowMs: number): boolean => {
+    const d = deaths.get(id);
+    if (d === undefined) return false;
+    if (d.atMs === null) {
+      d.atMs = nowMs;
+      d.side = sideAway(id, d.killer);
+    }
+    const p = deathPose(nowMs - d.atMs, d.side);
+    actor.react(0, 0, 0, p.tilt);
+    actor.node.alpha = p.alpha;
+    actor.setOverheadVisible(false);
+    return p.done;
+  };
+  let selfFoot: ScreenPt | undefined;
   const feet = new Map<bigint, ScreenPt>();
   const players = new Set<bigint>();
   let hovered: bigint | null = null;
@@ -233,9 +259,11 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
       sortLayer.addChild(actor.node);
       return { actor, last: null };
     },
+    keep: (id, e) => e.kind === EntityKind.MONSTER && deaths.has(id),
     enter: (v, e) => {
       v.last = null;
       anims.forget(e.id);
+      deaths.delete(e.id);
       v.layers = undefined;
       bindLayers(v, layersFor(e, statusOf), e.kind === EntityKind.NPC ? npcTints(e.npcId) : undefined);
       setInfoOf(v.actor, e);
@@ -254,7 +282,7 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
     feet.set(id, foot);
     actor.setUiScale(uiScale);
     const r = anims.reactOf(id, nowMs);
-    actor.react(r?.white ?? 0, r?.dx ?? 0, r?.dy ?? 0, r?.tilt ?? 0);
+    actor.react(selfWhite(r?.white ?? 0, actor === selfActor), r?.dx ?? 0, r?.dy ?? 0, r?.tilt ?? 0);
     const target = anims.castTargetOf(id, nowMs);
     const toward = target === null ? null : unitDir(foot, feet.get(target));
     if (toward) actor.face(toward);
@@ -280,8 +308,6 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
   let picks: PickCandidate[] = [];
   /** 这一帧显示中的头顶名字条（错开用），每帧重填。 */
   const plates: (PlateAnchor & { readonly actor: Actor })[] = [];
-  /** 每个名字条所在簇比它自己顶边再高出的像素（每帧复用），伤害数字从簇最上沿之上起跳。 */
-  const clusterRaise = new Map<bigint, number>();
 
   const frameOthers = (nowMs: number, entries: Entry[], occluders: Occluder[], selected: bigint | null): void => {
     const nextPicks: PickCandidate[] = [];
@@ -308,6 +334,8 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
       if (e.kind === EntityKind.PLAYER) bindLayers(view, layersFor(e, statusOf));
       animate(id, view.actor, foot, e.lifeState === LifeState.ALIVE, e.moveState !== MoveState.IDLE ? dir : null, nowMs, e.speedMmS, runCycleFloorMs(kindOf(e.kind)));
       view.actor.node.alpha *= entityAlpha(e.kind);
+      if (e.kind === EntityKind.MONSTER && e.lifeState !== LifeState.ALIVE && !deaths.has(id)) deaths.set(id, { atMs: null, side: 1, killer: 0n });
+      if (e.kind === EntityKind.MONSTER) poseDeath(id, view.actor, nowMs);
       entries.push({ id: String(id), x, y, node: view.actor.node });
       occluders.push({ box: { id: String(id), x, y, ...view.actor.extentPx() }, node: view.actor.node, landmark: false });
       if (isPickable(e.kind)) nextPicks.push({ id, sx: foot.sx, sy: foot.sy });
@@ -324,6 +352,7 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
     }
     selfActor.setVisible(true);
     const foot = place(selfActor.node, self.x, self.y);
+    selfFoot = foot;
     place(selfActor.ghost, self.x, self.y);
     selfActor.setInfo(me.name, me.hp, me.hpMax);
     plates.push({ id: me.entityId, x: foot.sx, y: foot.sy - selfActor.heightPx, priority: PLATE_SELF, actor: selfActor, widthPx: selfActor.nameWidthPx() });
@@ -342,6 +371,9 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
       const dir = info === undefined ? null : unitDir(feet.get(info.sourceId), feet.get(id));
       anims.hit(id, strength, feel, dir ?? DEFAULT_PUSH, nowMs);
     },
+    died(id, killerId) {
+      if (!deaths.has(id)) deaths.set(id, { atMs: null, side: 1, killer: killerId });
+    },
     cast(fact, nowMs) {
       if (fact.kind === "cancel") {
         anims.cancel(fact.casterId);
@@ -354,9 +386,8 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
       anims.cast(fact, nowMs, isSelf || players.has(fact.casterId), toLocal);
     },
     bodyHeightOf(id) {
-      // 伤害数字从头顶名字条簇的最上沿之上起跳：含名字条错开的抬高量与簇内更高的名字条。
-      const own = store.get().self?.entityId === id ? selfActor.overheadTopPx() : (sync.get(id)?.actor.overheadTopPx() ?? null);
-      return own === null ? null : own + (clusterRaise.get(id) ?? 0);
+      // 伤害数字贴着目标自己的名字条之上起跳（总指挥 2026-12-26 手感裁定④：贴近目标头顶），不再抬到整簇名字条之上。
+      return store.get().self?.entityId === id ? selfActor.overheadTopPx() : (sync.get(id)?.actor.overheadTopPx() ?? null);
     },
     setHovered(id) {
       hovered = id;
@@ -370,11 +401,19 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
       const occluders: Occluder[] = [...landmarkOccluders];
       plates.length = 0;
       frameOthers(nowMs, entries, occluders, selected);
+      // 死亡移除后暂留的怪物：原地播完倒下淡出再归还。
+      sync.forEachLingering((id, view, e) => {
+        if (poseDeath(id, view.actor, nowMs)) {
+          sync.release(id);
+          deaths.delete(id);
+          return;
+        }
+        entries.push({ id: String(id), x: e.position.xMm / MM_PER_M, y: e.position.yMm / MM_PER_M, node: view.actor.node });
+      });
       fadeOccluders(frameSelf(nowMs, self, entries), occluders);
       // 投影过近的头顶名字条按屏幕上下错开，选中目标的留在原位（贴身打怪时名字与血条重叠，总指挥 2026-12-02）。
       const lifts = staggerPlates(plates, uiScale);
       for (const p of plates) p.actor.setOverheadLift(lifts.get(p.id) ?? 0);
-      plateClusterRaise(plates, lifts, uiScale, clusterRaise);
       showMarks(selected);
       const state = store.get();
       for (const id of feet.keys()) if (id !== state.self?.entityId && !state.entities.has(id)) feet.delete(id);

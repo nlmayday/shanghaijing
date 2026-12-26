@@ -12,6 +12,7 @@ import type { AimPreview, SkillCast } from "../app/panels/hud/skill-types";
 import { hudCastAim, keyboardAim, previewGeometry, toWorldAim } from "./input/skill-aim";
 import { castWithApproach } from "./input/approach-cast";
 import { attackerToSelect } from "./input/auto-target";
+import { isSelfHpHit } from "./fx/self-hit";
 import { createAimPreviewLayer } from "./scene/aim-preview";
 import { skillDisplayOf } from "./skill-display";
 import { bindDom } from "./input/bind-dom";
@@ -117,6 +118,8 @@ export interface SessionHooks {
   readonly onNpcChange?: (phase: NpcPhase) => void;
   /** 服务端以错误码拒绝了回城（P2-C10：城内按 H 的 1054 等），由世界页按错误码文案提示。 */
   readonly onRecallError?: (code: number) => void;
+  /** 自己受到生命伤害（手感裁定⑤：世界页在屏幕边缘闪一下轻红晕）。 */
+  readonly onSelfHit?: () => void;
 }
 
 export interface SessionDeps {
@@ -362,10 +365,15 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
         pendingDamage.push({ heal: true, targetId: h.targetEntityId, amount: h.amount, critical: h.critical });
         continue;
       }
+      if (ev.event.case === "entityDied") {
+        entities.died(ev.event.value.entityId, ev.event.value.killerEntityId);
+        continue;
+      }
       if (ev.event.case !== "damageDealt") continue;
       const d = ev.event.value;
       pendingDamage.push({ targetId: d.targetEntityId, critical: d.critical, damageType: d.damageType, shieldAbsorbed: d.shieldAbsorbed, hpDamage: d.hpDamage });
       selectAttacker(d.sourceEntityId, d.targetEntityId);
+      if (isSelfHpHit(d, feed.store.get().self?.entityId ?? null)) hooks.onSelfHit?.();
     }
   });
   let position: { x: number; y: number; facingMdeg?: number } = { x: spawn.xMm / 1000, y: spawn.yMm / 1000 };

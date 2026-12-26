@@ -4,6 +4,7 @@ import { IDLE_LINK, type HudMapMark, type HudMapShape, type HudView } from "../a
 import { minimapMarksOf } from "../app/panels/map/bake-map-view";
 import { lookupCopy, t } from "../i18n";
 import { createBufferedTelemetry } from "../telemetry/ui-events";
+import { HitVignette } from "./HitVignette";
 import { cssNumbers } from "../ui/css-vars";
 import { Toast } from "../ui/Toast";
 import { debugRequested, isDebugHotkey, ZONES_DEFAULT } from "./debug-mode";
@@ -173,6 +174,11 @@ function useNotice(): [string | null, (n: SessionNotice) => void, (text: string)
 // 世界模块（懒加载，PixiJS 只在这个分包里）。数据源：从选角“进入”交接来的真实下行（同一个 NetClient，
 // 首个快照已入状态层）；没有交接时只有开发构建可以用模拟源，正式构建提示回选角页（P1-C16）。
 export default function WorldPage(): ReactElement {
+  /** 自己受击的红晕触发（手感裁定⑤）；由 HitVignette 绑定。 */
+  const hitRef = useRef<() => void>(() => undefined);
+  const bindHit = useCallback((trigger: () => void) => {
+    hitRef.current = trigger;
+  }, []);
   const hostRef = useRef<HTMLDivElement>(null);
   const baseRef = useRef<HTMLDivElement>(null);
   const knobRef = useRef<HTMLDivElement>(null);
@@ -336,6 +342,7 @@ export default function WorldPage(): ReactElement {
       onCombatChange: () => refreshers.current.forEach((refresh) => refresh()),
       onEscape: () => escapeRef.current(),
       onNpcChange: (phase: NpcPhase) => npcChangeRef.current(phase),
+      onSelfHit: () => hitRef.current(),
     };
     const mapId = source.kind === "net" ? source.handoff.feed.store.get().mapId || MAP_ID : MAP_ID;
     loadBake(mapId)
@@ -536,6 +543,7 @@ export default function WorldPage(): ReactElement {
     <HudKeysContext.Provider value={hudKeys}>
     <main className="world" {...cameraAttrs}>
       <div ref={hostRef} className="world__canvas" data-testid="world-canvas" />
+      <HitVignette bind={bindHit} />
       <div
         ref={baseRef}
         className="world__stick"

@@ -46,6 +46,16 @@ describe("同一目标连续数字错开", () => {
     }
   });
 
+  // 总指挥 2026-12-26 手感裁定④：竖直往上飘，连续命中往两侧错开；横向步长要大于一个三位数字的宽度，
+  // 同列上下两个数字的间隔要大于数字一生飘起的高度，前一个飘上去不会压住后一个。
+  it("横向步长宽过三位数字；同一列的两个数字上下拉开超过飘起高度", () => {
+    const d = config.damageNumbers;
+    expect(d.driftPx).toBe(0);
+    expect(d.stackStepXPx).toBeGreaterThanOrEqual(3 * d.fontPx * 0.6);
+    const sameColumn = Math.abs(floaterOffset(d.stackColumns).dy - floaterOffset(0).dy);
+    expect(sameColumn).toBeGreaterThan(d.risePx);
+  });
+
   it("序号 0 不偏移，后续数字只往上（不压回名字）", () => {
     expect(floaterOffset(0)).toEqual({ dx: 0, dy: 0 });
     for (let i = 1; i < 6; i += 1) expect(floaterOffset(i).dy).toBeLessThan(0);

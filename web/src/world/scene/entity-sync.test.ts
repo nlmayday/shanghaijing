@@ -74,3 +74,44 @@ describe("实体进入与离开", () => {
     expect(seen.sort()).toEqual([33, 44]);
   });
 });
+
+// 怪物死亡表现（手感裁定③）：死亡移除的实体先不归还，留着播倒下淡出，播完由调用方 release。
+describe("离开后暂留", () => {
+  function lingering(keepIds: readonly number[]) {
+    const log: string[] = [];
+    const sync = createEntitySync<View, { id: number }>({
+      create: () => ({ n: 0, bound: null }),
+      enter: (_v, e) => log.push(`enter:${e.id}`),
+      leave: () => log.push("leave"),
+      keep: (id) => keepIds.includes(Number(id)),
+    });
+    return { sync, log };
+  }
+
+  it("keep 为真的离开时不归还，不在 forEach 里，在 forEachLingering 里（带最后一份实体）；release 后才归还", () => {
+    const { sync, log } = lingering([2]);
+    sync.sync(table([1, 2]));
+    sync.sync(table([1]));
+    expect(log).toEqual(["enter:1", "enter:2"]);
+    const live: number[] = [];
+    sync.forEach((_id, _v, e) => live.push(e.id));
+    expect(live).toEqual([1]);
+    const held: number[] = [];
+    sync.forEachLingering((_id, _v, e) => held.push(e.id));
+    expect(held).toEqual([2]);
+    sync.release(2n);
+    expect(log).toEqual(["enter:1", "enter:2", "leave"]);
+    expect(sync.pooled()).toBe(1);
+  });
+
+  it("暂留中的同一实体又进来：先归还旧的，再按新进入处理；clear 也归还暂留的", () => {
+    const { sync, log } = lingering([2]);
+    sync.sync(table([2]));
+    sync.sync(table([]));
+    sync.sync(table([2]));
+    expect(log).toEqual(["enter:2", "leave", "enter:2"]);
+    sync.sync(table([]));
+    sync.clear();
+    expect(log).toEqual(["enter:2", "leave", "enter:2", "leave"]);
+  });
+});

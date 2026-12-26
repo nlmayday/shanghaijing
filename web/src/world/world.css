@@ -13,6 +13,26 @@
   inset: 0;
 }
 
+/* 自己受击：屏幕边缘轻红晕，一闪即退（手感裁定⑤）；每次受击重新挂载重播动画，减少动态效果时时长为 0 不显示。 */
+.world__hit-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: var(--grad-hit-vignette);
+  opacity: 0;
+  animation: world-hit-vignette var(--dur-slow) var(--ease-out);
+}
+
+@keyframes world-hit-vignette {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+  }
+}
+
 /* 调试面板（仅开发构建、?debug=1 或 Ctrl+` 时出现）放在顶部：目标切换按钮右边、断线横幅上方（DEC-2026-167 后左下是聊天框）。
    变量与公式见 debug-layout.ts；元素带 data-viewport="hud-pc"，与 HUD 同一套设计单位。 */
 .world__debug {

@@ -119,6 +119,7 @@ exports[`tokens 清单 > 清单快照 1`] = `
   "--grad-gold",
   "--grad-gold-hover",
   "--grad-gold-press",
+  "--grad-hit-vignette",
   "--grad-hp",
   "--grad-hud-dock",
   "--grad-hud-panel",

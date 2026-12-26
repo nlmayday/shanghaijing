@@ -79,6 +79,8 @@
   --grad-mountain-near: linear-gradient(180deg, rgb(10 16 16 / 0%) 0%, #070a0a 100%);
   --grad-mist: linear-gradient(0deg, rgb(7 9 10 / 95%) 0%, rgb(7 9 10 / 30%) 40%, transparent 70%);
   --grad-vignette: radial-gradient(ellipse at center, transparent 45%, rgb(0 0 0 / 70%) 100%);
+  /* 自己受击时屏幕边缘的轻红晕（总指挥 2026-12-26 手感裁定⑤），颜色同 --c-danger。 */
+  --grad-hit-vignette: radial-gradient(ellipse at center, transparent 55%, rgb(232 112 95 / 45%) 100%);
   --grad-quiet-left: linear-gradient(90deg, rgb(7 9 10 / 78%) 0%, rgb(7 9 10 / 62%) 30%, rgb(7 9 10 / 20%) 46%, transparent 58%);
   --grad-moon: radial-gradient(circle, #fbf3dc 0%, #eadcb2 18%, #d8c896 23%, rgb(240 226 184 / 16%) 25%, rgb(240 226 184 / 5%) 45%, transparent 70%);
   --grad-mountain-mid: linear-gradient(180deg, rgb(36 64 62 / 90%) 0%, rgb(14 22 22 / 95%) 100%);
