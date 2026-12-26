@@ -54,6 +54,10 @@ properties:
   # P2-D07：本目标是某个公共事件的“个人调查替代目标”（14§8.1：低人口时可推进剧情，不发妖王稀有池奖励），值为被替代的事件码。
   # 事件路径与“二选一”目标组本阶段都没有，替代目标即全部目标（ISS-333）。
   alternative_for: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  # P2-B21：前置目标，任何类型可选。列出的目标全部完成前本目标锁定：事件不推进、之前的事件不补算，
+  # 交互点回 WORLD_INTERACT_CONDITION_UNMET，对话选择不出现。必须是列出本目标的每个任务里的目标，
+  # 不能是自己，不能成环（CFG-X-OBJ-PREREQ）。不写即不门控（与之前一致）。接取时随目标规格固化。
+  prerequisite_objective_ids: {$ref: ../_common/types.schema.yaml#/$defs/object_ids, minItems: 1, x-target: quest/objectives}
 allOf:
   # dialogue_id 只属于 CHOICE（ISS-309 B1）：CHOICE 必填，其余类型不允许。
   - if: {properties: {event_type: {const: CHOICE}}, required: [event_type]}

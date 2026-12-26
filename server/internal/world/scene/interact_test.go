@@ -123,3 +123,27 @@ func TestInteractHandedOutAndAnswered(t *testing.T) {
 		t.Fatalf("failed commit receipt %v", rs)
 	}
 }
+
+// P2-B21: an INTERACT objective locked behind its prerequisites is in the
+// tracker (locked, marker shown) but not watched: its point answers
+// WORLD_INTERACT_CONDITION_UNMET and nothing is handed out; once the log
+// releases it (watched), the same point is accepted.
+func TestInteractLockedObjectiveConditionUnmet(t *testing.T) {
+	q := newInteractRig(t)
+	q.sc.Place(q.pl, geom.Pt{X: interactAt.X - 1000, Y: interactAt.Y})
+	locked := &pb.QuestObjective{ObjectiveId: "o_stele", InteractMarkerId: "int_on", Required: 1, Locked: true,
+		PrerequisiteObjectiveIds: []string{"o_letter"}}
+	l := port.QuestLog{Version: q.pl.Skills.Quests.Version + 1, Tracks: []*pb.QuestTrack{{QuestId: "q",
+		Objectives: []*pb.QuestObjective{locked}}}}
+	q.sc.QuestsLoaded(q.now(), 9, l, nil)
+	q.tick()
+	q.refusal(t, "l1", "int_on", pb.ErrorCode_ERROR_CODE_WORLD_INTERACT_CONDITION_UNMET)
+	if len(q.got) != 0 {
+		t.Fatalf("locked interaction handed out: %+v", q.got)
+	}
+	q.watch("int_on")
+	q.tick(interactEnv("l2", "int_on"))
+	if len(q.got) != 1 || q.got[0].RequestID != "l2" {
+		t.Fatalf("released interaction handed out %+v", q.got)
+	}
+}

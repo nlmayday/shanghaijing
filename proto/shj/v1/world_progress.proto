@@ -211,6 +211,12 @@ message QuestObjective {
   // 探索目标（VISIT）填地标标记位置，击败目标（KILL）填含目标怪的刷怪池中心（池内各刷怪点圆心的平均，
   // 同一地图有几个池时取离接取 NPC 站位最近的，不能比较时取配置顺序第一个），其余目标留空。
   string interact_marker_id = 10;
+  // 本目标的前置目标（objectives.prerequisite_objective_ids，P2-B21）：同一任务内的目标 ID，按配置顺序；
+  // 没有前置为空。客户端按 ID 在本任务的 objectives 里取描述键显示“先完成：xxx”，不按顺序推断先后。
+  repeated string prerequisite_objective_ids = 11;
+  // 锁定（P2-B21）：前置目标没有全部完成。锁定的目标不计数（事件到达也不推进，之前的事件不补算），
+  // 它的交互点回 WORLD_INTERACT_CONDITION_UNMET，对话选择不出现在 NPC 菜单。由服务端判定，客户端只读。
+  bool locked = 12;
 }
 
 // 一段对白（ISS-309 B1，P2-B13；02_requirements/14 §13、§15 dialogue）：服务端从起始屏沿 next_dialogue_id

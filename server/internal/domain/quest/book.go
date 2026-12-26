@@ -2,7 +2,6 @@ package quest
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -174,10 +173,18 @@ func (r Rules) track(in questdb.Instance, objs []questdb.Objective, p placement)
 	tr := &pb.QuestTrack{QuestId: in.QuestID, State: stateProto(State(in.State)), Kind: kindProto(in.QuestType),
 		TitleKey: in.TitleKey, Tracked: p.tracked, TrackOrder: uint32(p.order), Pinned: p.pinned}
 	r.fillSubmit(tr) // P2-S07f 补: resolved at bind
+	locked, err := lockedSet(objs)
+	if err != nil {
+		return nil, nil, err
+	}
 	var ws []Watch
 	for _, o := range objs {
+		s, err := specOf(o)
+		if err != nil {
+			return nil, nil, err
+		}
 		po := &pb.QuestObjective{ObjectiveId: o.ID, DescKey: o.DescKey, Current: o.Progress, Required: o.Target,
-			Done: o.Done(), HintKey: r.hints[o.ID]}
+			Done: o.Done(), HintKey: r.hints[o.ID], PrerequisiteObjectiveIds: s.Prereqs, Locked: locked[o.ID]}
 		if tg, ok := r.targets[o.ID]; ok { // P2-S07f: resolved at bind
 			po.InteractMarkerId = tg.MarkerID
 			if tg.MapID != "" {
@@ -185,14 +192,10 @@ func (r Rules) track(in questdb.Instance, objs []questdb.Objective, p placement)
 			}
 		}
 		if o.EventType == TypeChoice {
-			var s Spec
-			if err := json.Unmarshal(o.Spec, &s); err != nil {
-				return nil, nil, fmt.Errorf("quest: spec of %d/%s: %w", in.ID, o.ID, err)
-			}
 			po.Dialogue = r.Dialogue(s.DialogueID)
 		}
 		tr.Objectives = append(tr.Objectives, po)
-		if o.Done() || in.State != string(Active) {
+		if o.Done() || locked[o.ID] || in.State != string(Active) { // a locked objective is not watched (P2-B21)
 			continue
 		}
 		w, err := watches(o)
@@ -242,13 +245,17 @@ func (r Rules) choiceOffers(live []questdb.Instance, objs map[int64][]questdb.Ob
 		if in.State != string(Active) {
 			continue
 		}
+		locked, err := lockedSet(objs[in.ID])
+		if err != nil {
+			return nil, err
+		}
 		for _, o := range objs[in.ID] {
-			if o.EventType != TypeChoice || o.Done() {
+			if o.EventType != TypeChoice || o.Done() || locked[o.ID] { // a locked choice is not offered (P2-B21)
 				continue
 			}
-			var sp Spec
-			if err := json.Unmarshal(o.Spec, &sp); err != nil {
-				return nil, fmt.Errorf("quest: spec of %d/%s: %w", in.ID, o.ID, err)
+			sp, err := specOf(o)
+			if err != nil {
+				return nil, err
 			}
 			d, ok := r.dialogues[sp.DialogueID]
 			if !ok || d.speaker == "" {

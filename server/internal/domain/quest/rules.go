@@ -83,6 +83,10 @@ type Spec struct {
 	Options     []string `json:"options,omitempty"`
 	DialogueID  string   `json:"dialogue_id,omitempty"`
 	DialogueIDs []string `json:"dialogue_ids,omitempty"`
+	// Prereqs are the objectives of the same quest that must all be done
+	// before this one counts (objectives.prerequisite_objective_ids,
+	// P2-B21); frozen with the spec on acceptance, nil for none.
+	Prereqs []string `json:"prerequisite_objective_ids,omitempty"`
 }
 
 // Objective is one configured objective.
@@ -409,6 +413,9 @@ func bindObjectives(src Source, r Rules) (map[string]Objective, error) {
 		o.Spec = Spec{MonsterIDs: strs(row["monster_ids"]), MapID: str(row["map_id"]),
 			MarkerID: str(row["interact_marker_id"]), ItemID: str(row["item_id"]), RegionID: str(row["region_id"]),
 			LandmarkID: str(row["landmark_id"]), MechanicID: str(row["mechanic_event_id"])}
+		if pre := strs(row["prerequisite_objective_ids"]); len(pre) > 0 {
+			o.Spec.Prereqs = pre
+		}
 		if o.EventType == TypeChoice {
 			list, _ := row["options"].([]any)
 			for _, x := range list {
@@ -471,7 +478,7 @@ func (r Rules) bindQuest(row map[string]any, objs map[string]Objective, bundles 
 		return Quest{}, fmt.Errorf("quest: %s has no objectives", id)
 	}
 	q.ObjectiveVersion = strings.Join(versions, ",")
-	return q, nil
+	return q, checkObjectivePrereqs(q)
 }
 
 // screens expands a dialogue from its first screen along next_dialogue_id

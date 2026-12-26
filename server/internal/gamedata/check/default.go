@@ -61,6 +61,9 @@ func Default() *Registry {
 	for _, c := range escortBatch() {
 		r.Register(c)
 	}
+	for _, c := range objectivePrereqBatch() {
+		r.Register(c)
+	}
 	return r
 }
 

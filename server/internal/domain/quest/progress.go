@@ -97,9 +97,15 @@ func Apply(ctx context.Context, q questdb.Querier, ev Event) (Applied, error) {
 // countOn counts ev on one instance's objectives and completes it when
 // all are done.
 func countOn(ctx context.Context, q questdb.Querier, ev Event, in questdb.Instance, objs []questdb.Objective) (Applied, error) {
+	// Locks before this event: an objective it completes releases only
+	// later events (P2-B21).
+	locked, err := lockedSet(objs)
+	if err != nil {
+		return Applied{}, err
+	}
 	var out Applied
 	for i, o := range objs {
-		if o.Done() {
+		if o.Done() || locked[o.ID] {
 			continue
 		}
 		hit, err := matches(o, ev)
@@ -141,11 +147,20 @@ func countOn(ctx context.Context, q questdb.Querier, ev Event, in questdb.Instan
 	return out, nil
 }
 
-// matches reports whether ev counts for objective o (its frozen spec).
-func matches(o questdb.Objective, ev Event) (bool, error) {
+// specOf is the objective's frozen spec.
+func specOf(o questdb.Objective) (Spec, error) {
 	var s Spec
 	if err := json.Unmarshal(o.Spec, &s); err != nil {
-		return false, fmt.Errorf("quest: spec of %d/%s: %w", o.InstanceID, o.ID, err)
+		return Spec{}, fmt.Errorf("quest: spec of %d/%s: %w", o.InstanceID, o.ID, err)
+	}
+	return s, nil
+}
+
+// matches reports whether ev counts for objective o (its frozen spec).
+func matches(o questdb.Objective, ev Event) (bool, error) {
+	s, err := specOf(o)
+	if err != nil {
+		return false, err
 	}
 	switch o.EventType {
 	case TypeKill:
