@@ -1,6 +1,7 @@
 // 伤害数字的模型（P1-C11）：纯函数。数值只取服务端 DamageDealt 的结算结果，客户端不计算；
 // 飘动方向只用本地表现随机（调用方注入随机源），不读任何服务端随机数。
 import config from "../render-config.json";
+import { floaterOffset } from "./overhead-layout";
 
 export type FloaterKind = "hit" | "crit" | "dot" | "taken" | "shield" | "heal";
 
@@ -61,6 +62,28 @@ export function floatersOf(fact: DamageFact, selfId: bigint | null): readonly Fl
 export function healFloatersOf(fact: HealFact): readonly FloaterSpec[] {
   if (fact.amount <= 0n) return [];
   return [{ kind: "heal", text: `+${fact.amount.toString()}${fact.critical ? "!" : ""}` }];
+}
+
+/** 斜飘方向（总指挥 2026-12-26 伤害数字二改）：往远离参照点的一侧，1 右、-1 左；重合时取右。 */
+export function floatSide(targetSx: number, refSx: number): 1 | -1 {
+  return targetSx >= refSx ? 1 : -1;
+}
+
+/** 各类数字的字号：暴击大一档，自己受到的小一档。 */
+export function fontPxOf(kind: FloaterKind): number {
+  if (kind === "crit") return cfg.critFontPx;
+  return kind === "taken" ? cfg.takenFontPx : cfg.fontPx;
+}
+
+/** 起跳点：目标胸口（脚底往上 chestFraction 个身高，世界像素，y 向下）。 */
+export function chestY(footSy: number, bodyPx: number): number {
+  return footSy - bodyPx * cfg.chestFraction;
+}
+
+/** 第 seq 个数字的起跳点：胸口，连击按 floaterOffset 逐个抬高，横向只往 side 一侧错开（偏移乘界面系数）。 */
+export function floaterStart(foot: { readonly sx: number; readonly sy: number }, bodyPx: number, side: 1 | -1, seq: number, uiScale: number): { x: number; y: number } {
+  const off = floaterOffset(seq);
+  return { x: foot.sx + side * Math.abs(off.dx) * uiScale, y: chestY(foot.sy, bodyPx) + off.dy * uiScale };
 }
 
 /** 横向漂移像素，范围 [-driftPx, driftPx)；方向由调用方给的本地随机源决定。 */

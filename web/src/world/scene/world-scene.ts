@@ -74,7 +74,8 @@ export interface WorldScene {
 
 /** 图层从下到上的顺序。预警在角色、怪物、伤害数字之上（04_ux/01：预警不被角色遮住）。 */
 /** 头顶名字与血条在预警之上的名字层（总指挥 2026-12-26：名字压在红色预警下看不清）；身体仍在预警之下。 */
-export const LAYER_ORDER = ["ground", "objects", "units", "fx", "damage", "telegraph", "labels", "debug"] as const;
+// 伤害数字层在名字层之上（总指挥 2026-12-26 伤害数字二改）。
+export const LAYER_ORDER = ["ground", "objects", "units", "fx", "telegraph", "labels", "damage", "debug"] as const;
 
 export function makeLayers(world: Container): WorldLayers {
   // 名字层只改绘制顺序：挂上来的头顶名字条仍是角色节点的子级，位置、显隐跟着角色。
@@ -89,14 +90,15 @@ export function makeLayers(world: Container): WorldLayers {
     world.addChild(c);
     return c;
   };
+  // 按 LAYER_ORDER 的顺序挂上（对象字面量按书写顺序求值）。
   return {
     ground: make("ground"),
     objects: make("objects"),
     units: make("units"),
     fx: make("fx"),
-    damage: make("damage"),
     telegraph: make("telegraph"),
     labels: makeLabels(),
+    damage: make("damage"),
     debug: make("debug"),
   };
 }

@@ -1,10 +1,10 @@
-// 伤害数字的 PixiJS 绘制（P1-C11）：文本对象池，数字出现在受击者头顶，向上飘并渐隐。
+// 伤害数字的 PixiJS 绘制（P1-C11）：文本对象池，数字从受击者胸口起跳，向上并往一侧斜飘、渐隐（总指挥 2026-12-26 二改，不跟名字条挂钩）。
 // 起点在 spawn 时按受击者当时的世界位置定下；之后只做屏幕空间的飘动。
 import { Text, type Container } from "pixi.js";
 import { worldToScreen } from "../projection";
 import config from "../render-config.json";
-import { driftOf, floaterPose, type FloaterKind, type FloaterSpec } from "./damage-floaters";
-import { createStackTracker, floaterOffset, floaterOriginY } from "./overhead-layout";
+import { floaterPose, floaterStart, fontPxOf, type FloaterKind, type FloaterSpec } from "./damage-floaters";
+import { BODY_HEIGHT_PX, createStackTracker } from "./overhead-layout";
 import type { DamagePalette } from "./palette";
 
 const cfg = config.damageNumbers;
@@ -19,9 +19,9 @@ interface Live {
 }
 
 export interface DamageLayer {
-  /** 在受击者世界位置（米）的头顶（名字与血条之上）生成一批数字；同一目标短时间内的数字按序号错开。 */
-  /** bodyPx：受击者实际身高（世界像素，名字条在它之上）；不知道时为 null，按 1.75 米。 */
-  spawn(targetId: bigint, specs: readonly FloaterSpec[], at: { readonly x: number; readonly y: number }, nowMs: number, bodyPx?: number | null): void;
+  /** 在受击者世界位置（米）的胸口生成一批数字，往 side 一侧斜飘；同一目标短时间内的数字按序号错开。 */
+  /** bodyPx：受击者实际身高（世界像素）；不知道时为 null，按 1.75 米。 */
+  spawn(targetId: bigint, specs: readonly FloaterSpec[], at: { readonly x: number; readonly y: number }, nowMs: number, bodyPx: number | null, side: 1 | -1): void;
   /** 界面系数（世界缩放的倒数）：数字的字号、偏移与飘动都乘它，屏幕上大小固定（P1 v0.1）。 */
   setUiScale(k: number): void;
   frame(nowMs: number): void;
@@ -29,7 +29,7 @@ export interface DamageLayer {
   destroy(): void;
 }
 
-export function createDamageLayer(parent: Container, colors: DamagePalette, rand: () => number = Math.random, strokeColor: number | null = null): DamageLayer {
+export function createDamageLayer(parent: Container, colors: DamagePalette, strokeColor: number | null = null): DamageLayer {
   const live: Live[] = [];
   let uiScale = 1;
   const pool: Text[] = [];
@@ -53,20 +53,19 @@ export function createDamageLayer(parent: Container, colors: DamagePalette, rand
   };
 
   return {
-    spawn(targetId, specs, at, nowMs, bodyPx) {
+    spawn(targetId, specs, at, nowMs, bodyPx, side) {
       const foot = worldToScreen({ x: at.x, y: at.y });
-      const originY = floaterOriginY(foot.sy, uiScale, bodyPx ?? undefined);
       for (const spec of specs) {
-        const off = floaterOffset(stacks.next(targetId, nowMs));
+        const start = floaterStart(foot, bodyPx ?? BODY_HEIGHT_PX, side, stacks.next(targetId, nowMs), uiScale);
         while (live.length >= cfg.maxActive) {
           const oldest = live.shift();
           if (oldest) release(oldest);
         }
         const node = take();
         node.text = spec.text;
-        node.style.fontSize = spec.kind === "crit" ? cfg.critFontPx : cfg.fontPx;
+        node.style.fontSize = fontPxOf(spec.kind);
         node.style.fill = colors[spec.kind];
-        live.push({ node, kind: spec.kind, bornMs: nowMs, originX: foot.sx + off.dx * uiScale, originY: originY + off.dy * uiScale, drift: driftOf(rand, cfg.driftPx) });
+        live.push({ node, kind: spec.kind, bornMs: nowMs, originX: start.x, originY: start.y, drift: side * cfg.slantPx });
       }
     },
     setUiScale(k) {

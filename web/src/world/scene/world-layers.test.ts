@@ -3,13 +3,14 @@ import { describe, expect, it } from "vitest";
 import { LAYER_ORDER, makeLayers } from "./world-scene";
 
 describe("世界图层顺序", () => {
-  it("预警层高于单位（角色、怪物）与伤害数字层", () => {
+  // 总指挥 2026-12-26 伤害数字二改：数字层画在名字层之上（名字层又在预警之上），所以数字也在预警之上。
+  it("预警层高于单位（角色、怪物）；伤害数字层高于名字层、低于调试层", () => {
     const world = new Container();
     const layers = makeLayers(world);
     const index = (c: Container): number => world.children.indexOf(c);
     expect(index(layers.telegraph)).toBeGreaterThan(index(layers.units));
-    expect(index(layers.telegraph)).toBeGreaterThan(index(layers.damage));
-    expect(index(layers.damage)).toBeGreaterThan(index(layers.units));
+    expect(index(layers.damage)).toBeGreaterThan(index(layers.labels));
+    expect(index(layers.damage)).toBeLessThan(index(layers.debug));
   });
 
   it("预警层也高于技能特效层（P2-C15：队友特效不能把预警完全盖住；地面预警 GroundWarning 同画在预警层）", () => {

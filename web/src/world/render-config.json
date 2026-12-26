@@ -324,7 +324,11 @@
     "stackWindowMs": 600,
     "stackStepXPx": 48,
     "stackStepYPx": 12,
-    "stackColumns": 3
+    "stackColumns": 3,
+    "slantNote": "伤害数字二改（总指挥 2026-12-26）：不跟名字条挂钩，从目标脚底往上 chestFraction 个身高（胸口）起跳，向上 risePx 并往远离参照点的一侧斜飘 slantPx（打出去的参照点是自己，自己受到的参照点是打自己的那个）；连击错开只往飘的那一侧排；自己受到的字号 takenFontPx 小一档",
+    "chestFraction": 0.55,
+    "slantPx": 36,
+    "takenFontPx": 20
   },
   "maxAspect": {
     "width": 21,

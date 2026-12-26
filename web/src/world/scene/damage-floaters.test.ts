@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import config from "../render-config.json";
-import { driftOf, floaterPose, floatersOf, healFloatersOf, type DamageFact, type HealFact } from "./damage-floaters";
+import { chestY, driftOf, floaterPose, floaterStart, floatersOf, floatSide, fontPxOf, healFloatersOf, type DamageFact, type HealFact } from "./damage-floaters";
 
 const SELF = 1n;
 const fact = (over: Partial<DamageFact> = {}): DamageFact => ({
@@ -96,5 +96,49 @@ describe("治疗数字（P2-C12）：只显示服务端结算的实际回复量"
   it("治疗数字的动画与普通命中一样：向上飘、到时间消失", () => {
     expect(floaterPose("heal", 0, 0)).not.toBeNull();
     expect(floaterPose("heal", config.damageNumbers.lifetimeMs, 0)).toBeNull();
+  });
+});
+
+const cfg = config.damageNumbers;
+
+// 总指挥 2026-12-26 伤害数字二改：不跟名字条挂钩，从目标胸口起跳，向上并往远离参照点的一侧斜飘；
+// 打出去的参照点是自己（目标在左往左上、在右往右上），自己受到的参照点是打自己的那个（往另一侧）。
+describe("伤害数字斜飘", () => {
+  it("飘向远离参照点的一侧；重合时取右", () => {
+    expect(floatSide(100, 50)).toBe(1);
+    expect(floatSide(10, 50)).toBe(-1);
+    expect(floatSide(50, 50)).toBe(1);
+  });
+
+  it("斜飘：结束时横向走到 side × slantPx，同时向上", () => {
+    const end = floaterPose("hit", cfg.lifetimeMs - 1, -cfg.slantPx)!;
+    expect(end.dx).toBeCloseTo(-cfg.slantPx, 0);
+    expect(end.dy).toBeLessThan(0);
+    expect(cfg.slantPx).toBeGreaterThan(0);
+  });
+
+  it("自己受到的数字比打出去的小一档", () => {
+    expect(cfg.takenFontPx).toBeLessThan(cfg.fontPx);
+    expect(fontPxOf("taken")).toBe(cfg.takenFontPx);
+    expect(fontPxOf("hit")).toBe(cfg.fontPx);
+    expect(fontPxOf("crit")).toBe(cfg.critFontPx);
+  });
+
+  it("起点在目标胸口：脚底往上 chestFraction 个身高", () => {
+    expect(cfg.chestFraction).toBeGreaterThan(0.4);
+    expect(cfg.chestFraction).toBeLessThan(0.7);
+    expect(chestY(500, 100)).toBeCloseTo(500 - 100 * cfg.chestFraction, 9);
+  });
+});
+
+describe("起跳点与连击错开", () => {
+  it("第一个在胸口正上；连击只往飘的那一侧错开、逐个抬高", () => {
+    const first = floaterStart({ sx: 100, sy: 500 }, 100, -1, 0, 1);
+    expect(first).toEqual({ x: 100, y: chestY(500, 100) });
+    const second = floaterStart({ sx: 100, sy: 500 }, 100, -1, 1, 1);
+    expect(second.x).toBeLessThan(100);
+    expect(second.y).toBeLessThan(first.y);
+    const third = floaterStart({ sx: 100, sy: 500 }, 100, 1, 2, 1);
+    expect(third.x).toBeGreaterThan(100);
   });
 });

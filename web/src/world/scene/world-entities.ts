@@ -403,8 +403,8 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
       if (!isSelf && caster?.kind === EntityKind.MONSTER && !drawsGroundTelegraph({ heavy: fact.heavy === true, windupMs: fact.windupMs, casterRank: caster.rank, hostile: true })) anims.flash(fact.casterId, nowMs);
     },
     bodyHeightOf(id) {
-      // 伤害数字贴着目标自己的名字条之上起跳（总指挥 2026-12-26 手感裁定④：贴近目标头顶），不再抬到整簇名字条之上。
-      return store.get().self?.entityId === id ? selfActor.overheadTopPx() : (sync.get(id)?.actor.overheadTopPx() ?? null);
+      // 伤害数字从目标胸口起跳（总指挥 2026-12-26 二改，不跟名字条挂钩）：取精灵实际身高。
+      return store.get().self?.entityId === id ? selfActor.heightPx : (sync.get(id)?.actor.heightPx ?? null);
     },
     setHovered(id) {
       hovered = id;

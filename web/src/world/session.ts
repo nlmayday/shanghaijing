@@ -40,7 +40,7 @@ import { createAtlasGroundSource, sliceAtlas } from "./scene/atlas-ground";
 import { transitionKey } from "./scene/ground-transition";
 import type { DamagePalette, LootPalette, Palette } from "./scene/palette";
 import { createDamageLayer } from "./scene/damage-layer";
-import { floatersOf, healFloatersOf, type DamageFact, type HealFact } from "./scene/damage-floaters";
+import { floatSide, floatersOf, healFloatersOf, type DamageFact, type HealFact } from "./scene/damage-floaters";
 import { createTelegraphLayer, type TelegraphDraw } from "./scene/telegraph-layer";
 import { createLootLayer, type LootLabelCopy, type LootLayer, type LootPointer } from "./scene/loot-layer";
 import type { GroundLoot } from "./scene/loot-labels";
@@ -299,7 +299,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
   const aimLayer = createAimPreviewLayer(scene.layers.objects, palette);
   const clickMark = createClickMark(scene.layers.objects, palette);
   const telegraphLayer = createTelegraphLayer(scene.layers.telegraph, palette, deps.renderQuality ?? "high");
-  const damageLayer = createDamageLayer(scene.layers.damage, deps.damagePalette, Math.random, palette.bg);
+  const damageLayer = createDamageLayer(scene.layers.damage, deps.damagePalette, palette.bg);
   const telegraphs = createTelegraphTracker();
   let danger: DangerPrompt | null = null;
   const lootLayer = createSessionLoot(scene, deps.loot, palette.bg);
@@ -358,7 +358,8 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
     if (shouldAttackOnSelect(autoAttackOnSelect, true)) controller.combat.attackKey();
   };
   // 伤害数字：下行到达时只记事实，下一帧按受击者当时的位置生成。
-  const pendingDamage: (DamageFact | (HealFact & { readonly heal: true }))[] = [];
+  /** 待画的伤害与治疗数字；sourceId 是出手者（斜飘方向用，治疗没有）。 */
+  const pendingDamage: ((DamageFact & { readonly sourceId: bigint }) | (HealFact & { readonly heal: true }))[] = [];
   const offDamage = feed.subscribeDownlink((m) => {
     const { payload } = m.envelope;
     if (payload.case !== "worldTickUpdate") return;
@@ -374,7 +375,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
       }
       if (ev.event.case !== "damageDealt") continue;
       const d = ev.event.value;
-      pendingDamage.push({ targetId: d.targetEntityId, critical: d.critical, damageType: d.damageType, shieldAbsorbed: d.shieldAbsorbed, hpDamage: d.hpDamage });
+      pendingDamage.push({ sourceId: d.sourceEntityId, targetId: d.targetEntityId, critical: d.critical, damageType: d.damageType, shieldAbsorbed: d.shieldAbsorbed, hpDamage: d.hpDamage });
       selectAttacker(d.sourceEntityId, d.targetEntityId);
       if (isSelfHpHit(d, feed.store.get().self?.entityId ?? null)) hooks.onSelfHit?.();
     }
@@ -566,7 +567,13 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
     for (const fact of pendingDamage.splice(0)) {
       if (!damageOn) continue;
       const at = positionOf(fact.targetId, t);
-      if (at !== null) damageLayer.spawn(fact.targetId, "heal" in fact ? healFloatersOf(fact) : floatersOf(fact, state.self?.entityId ?? null), at, t, entities.bodyHeightOf(fact.targetId));
+      if (at === null) continue;
+      const selfId = state.self?.entityId ?? null;
+      // 斜飘方向（伤害数字二改）：打出去的往远离自己的一侧，自己受到的往远离出手者的一侧。
+      const refId = fact.targetId === selfId && !("heal" in fact) ? fact.sourceId : selfId;
+      const ref = refId === null ? null : positionOf(refId, t);
+      const side = ref === null ? 1 : floatSide(worldToScreen(at).sx, worldToScreen(ref).sx);
+      damageLayer.spawn(fact.targetId, "heal" in fact ? healFloatersOf(fact) : floatersOf(fact, selfId), at, t, entities.bodyHeightOf(fact.targetId), side);
     }
     damageLayer.frame(t);
   };
