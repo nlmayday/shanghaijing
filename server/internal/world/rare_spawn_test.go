@@ -11,8 +11,10 @@ import (
 // P2-A10 on the formal configuration: the qingqiu rare pool patrols the
 // w01 route rare_qh_m106 (03_content/10 §5.1 稀有巡游: alive 1, return
 // 25 m off the route; respawn.rare window), and its m106 spawns on a
-// route vertex with one affix from the node-1 legal pool (10 §6: never
-// siphon).
+// route vertex at its spawn node 3 (spawn_node, 总指挥 2026-12-26) with
+// one affix from that node's legal pool (10 §6). siphon is banned only at
+// node 1 (newbie_node_1), so it is legal here; the node-1 ban is covered by
+// world/spawn TestRare* and world/affix.
 func TestQingqiuRarePatrolsWithAffix(t *testing.T) {
 	rt := formalRuntime(t, Options{})
 	var p spawn.Pool
@@ -45,8 +47,8 @@ func TestQingqiuRarePatrolsWithAffix(t *testing.T) {
 		if !slices.Contains(route, m.Move.Pos()) || len(m.Mob.Patrol) != len(route) || m.Mob.Affix == nil {
 			t.Fatalf("seed %d: rare at %v patrol %d affix %v", seed, m.Move.Pos(), len(m.Mob.Patrol), m.Mob.Affix)
 		}
-		if m.Mob.Affix.ID == "siphon" {
-			t.Fatalf("seed %d: node-1 rare drew siphon", seed)
+		if n := m.Attrs.Anchors().Node; n != 3 || p.Node != 3 {
+			t.Fatalf("seed %d: rare at node %d, pool spawn node %d, want 3", seed, n, p.Node)
 		}
 	}
 }
