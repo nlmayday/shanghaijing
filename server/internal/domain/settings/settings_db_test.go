@@ -23,7 +23,7 @@ func TestFormalRules(t *testing.T) {
 	if len(r.Defs) != 9 || len(r.Order) != 9 || r.Order[0] != "click_move" {
 		t.Errorf("defs %d order %v", len(r.Defs), r.Order)
 	}
-	if d := r.Defs["auto_attack"]; d.Type != settings.TypeBool || d.Default.GetBoolValue() || d.NeverOff || d.Accessibility {
+	if d := r.Defs["auto_attack"]; d.Type != settings.TypeBool || !d.Default.GetBoolValue() || d.NeverOff || d.Accessibility {
 		t.Errorf("auto_attack %+v", d)
 	}
 	if d := r.Defs["auto_pickup_min_quality"]; d.Type != settings.TypeQuality || d.Default.GetStringValue() != "fan" {
@@ -53,10 +53,10 @@ func TestSettingsCrossDevice(t *testing.T) {
 		!proto.Equal(valueOf(before, "auto_pickup_min_quality"), strV("auto_pickup_min_quality", "fan")) {
 		t.Fatalf("defaults %v", before)
 	}
-	w := &pb.SettingsWrite{Values: []*pb.SettingValue{boolV("auto_attack", true), strV("auto_pickup_min_quality", "ling")}}
+	w := &pb.SettingsWrite{Values: []*pb.SettingValue{boolV("auto_attack", false), strV("auto_pickup_min_quality", "ling")}}
 	r := v.writeSettings(t, "s1", w, expect(settings.TargetSettings, 0))
 	wantResult(t, "write", r, 0)
-	if got := r.GetViews().GetSettings(); got.GetVersion() != 1 || !proto.Equal(valueOf(got, "auto_attack"), boolV("auto_attack", true)) {
+	if got := r.GetViews().GetSettings(); got.GetVersion() != 1 || !proto.Equal(valueOf(got, "auto_attack"), boolV("auto_attack", false)) {
 		t.Errorf("result view %v", got)
 	}
 	a, b := v.view(t, char, kindSettings), v.view(t, other)
@@ -76,7 +76,7 @@ func TestSettingsCrossDevice(t *testing.T) {
 	}
 	wantResult(t, "reset", v.writeSettings(t, "s2", &pb.SettingsWrite{ResetKeys: []string{"auto_attack"}}, nil), 0)
 	got := v.view(t, other, kindSettings).GetSettings()
-	if got.GetVersion() != 2 || !proto.Equal(valueOf(got, "auto_attack"), boolV("auto_attack", false)) ||
+	if got.GetVersion() != 2 || !proto.Equal(valueOf(got, "auto_attack"), boolV("auto_attack", true)) ||
 		v.int(t, `SELECT count(*) FROM settings WHERE account_id = $1`, acct) != 1 {
 		t.Errorf("after reset %v", got)
 	}
