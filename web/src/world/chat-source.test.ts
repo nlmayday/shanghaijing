@@ -90,8 +90,9 @@ describe("聊天框本地消息（DEC-2026-167）：只取服务端事件，不�
     expect(feed.get().at(-1)?.body).toEqual({ kind: "cultivation_full" });
   });
 
-  // RewardGrant.capped（后端 2026-12-26）：整笔被上限截掉时 amount 0、capped true，这一行不显示成“×0”。
-  it("整笔被截掉的奖励行不显示；部分截掉的照实际数显示", () => {
+  // RewardGrant.capped（后端 2026-12-26）：整笔被上限截掉时 amount 0、capped true，这一行不显示成“×0”，
+  // 另写一行告诉玩家原因（总指挥 2026-12-26）；结果只有被截掉的行时不再写“操作已完成”。
+  it("整笔被截掉的奖励行不显示、改写“已达上限”说明；部分截掉的照实际数显示", () => {
     const { feed, push } = setup();
     const grants = [{ nameKey: "loc.ui.hud.exp.label", amount: 0n, capped: true }, { nameKey: "cfg.item.herb", amount: 2n }];
     push(create(EnvelopeSchema, { payload: { case: "assetCommandResult", value: create(AssetCommandResultSchema, { result: AssetResult.SUCCESS, operation: AssetOperation.QUEST_SUBMIT, grants }) } }));
@@ -99,7 +100,8 @@ describe("聊天框本地消息（DEC-2026-167）：只取服务端事件，不�
     push(create(EnvelopeSchema, { payload: { case: "assetCommandResult", value: create(AssetCommandResultSchema, { result: AssetResult.SUCCESS, operation: AssetOperation.QUEST_SUBMIT, grants: [{ nameKey: "cfg.item.herb", amount: 3n, capped: true }] }) } }));
     expect(feed.get().map((m) => m.body)).toEqual([
       { kind: "obtained", items: [{ name: "cfg.item.herb", amount: 2 }] },
-      { kind: "asset_ok" },
+      { kind: "grant_capped", names: ["修为"] },
+      { kind: "grant_capped", names: ["修为"] },
       { kind: "obtained", items: [{ name: "cfg.item.herb", amount: 3 }] },
     ]);
   });

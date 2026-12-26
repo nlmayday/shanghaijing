@@ -27,6 +27,12 @@ describe("聊天框资产消息文案（总指挥 2026-12-14：写具体内容�
   });
 
   // 总指挥 2026-12-15：钱包只写变了的币种与变化量，币种用中文名（02_requirements/11 的货币 ID 对照）。
+  // 总指挥 2026-12-26：奖励被上限整笔截掉时说明原因，名字已由来源解出；多项用顿号隔开。
+  it("被截：修为已达上限，本次未获得", () => {
+    expect(chatText({ kind: "grant_capped", names: ["修为"] })).toBe("修为已达上限，本次未获得");
+    expect(chatText({ kind: "grant_capped", names: ["修为", "灵粹"] })).toBe("修为、灵粹已达上限，本次未获得");
+  });
+
   it("钱包：获得 灵石 +5；减少写 灵石 -10；五种货币都有中文名", () => {
     expect(chatText({ kind: "wallet", currencyId: "spirit_stone", delta: 5 })).toBe("获得 灵石 +5");
     expect(chatText({ kind: "wallet", currencyId: "spirit_stone", delta: -10 })).toBe("消耗 灵石 -10");

@@ -46,6 +46,8 @@ export function chatText(body: ChatBody): string {
       return th("loc.ui.hud.chat.msg.unequipped", { name: body.name });
     case "obtained":
       return th("loc.ui.hud.chat.msg.obtained", { items: itemsText(body.items) });
+    case "grant_capped":
+      return th("loc.ui.hud.chat.msg.grant_capped", { names: body.names.join(th("loc.ui.hud.chat.grant_sep")) });
     case "asset_failed":
       return th("loc.ui.hud.chat.msg.asset_failed", { reason: reasonText(body.reasonKey) });
     case "wallet":

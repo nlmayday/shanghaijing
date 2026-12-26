@@ -100,6 +100,7 @@ function cultivationEntries(
 
 /** 整笔被上限截掉的行（amount 0、capped）不显示成“×0”（RewardGrant.capped，后端 2026-12-26）。 */
 const shownGrants = (grants: readonly RewardGrant[]): readonly RewardGrant[] => grants.filter((g) => !(g.capped && g.amount === 0n));
+const cappedNames = (grants: readonly RewardGrant[]): readonly string[] => grants.filter((g) => g.capped && g.amount === 0n).map((g) => grantName(g.refId, g.nameKey));
 const grantsOf = (grants: readonly RewardGrant[]) => shownGrants(grants).map((g) => ({ name: grantName(g.refId, g.nameKey), amount: Number(g.amount) }));
 
 /** 穿脱：结果视图里落到目标位置的那件（换装时旧件回背包，不取它）。 */
@@ -121,19 +122,23 @@ function equipBody(r: AssetCommandResult): ChatBody | null {
 }
 
 /** 成功结果按操作写具体内容；名字与数量只取服务端的结果（到手清单、变动视图），不自拟。 */
-function successBody(r: AssetCommandResult): ChatBody {
+function successBody(r: AssetCommandResult): ChatBody | null {
   const equip = equipBody(r);
   if (equip !== null) return equip;
   if (r.operation === AssetOperation.SHOP_BUY && r.grants.length > 0) return { kind: "bought", items: grantsOf(r.grants) };
   if (r.operation === AssetOperation.SHOP_BUY_UNDO) return { kind: "buy_undone", refund: grantsOf(r.grants) };
   if (shownGrants(r.grants).length > 0) return { kind: "obtained", items: grantsOf(r.grants) };
-  return { kind: "asset_ok" };
+  // 只有被上限整笔截掉的行：下面的“已达上限”说明已经交代了结果，不再写“操作已完成”。
+  return cappedNames(r.grants).length > 0 ? null : { kind: "asset_ok" };
 }
 
-function assetEntry(r: AssetCommandResult): Entry | null {
-  if (r.result === AssetResult.SUCCESS) return ["system", successBody(r)];
-  if (r.result === AssetResult.UNSPECIFIED) return null;
-  return ["system", { kind: "asset_failed", reasonKey: describeError(r.errorCode).copyKey }];
+/** 成功结果：内容一行，有整笔被截掉的奖励再加一行说明原因（总指挥 2026-12-26）。 */
+function assetEntries(r: AssetCommandResult): readonly Entry[] {
+  if (r.result === AssetResult.UNSPECIFIED) return [];
+  if (r.result !== AssetResult.SUCCESS) return [["system", { kind: "asset_failed", reasonKey: describeError(r.errorCode).copyKey }]];
+  const body = successBody(r);
+  const capped = cappedNames(r.grants);
+  return [...(body === null ? [] : [["system", body] as Entry]), ...(capped.length === 0 ? [] : [["system", { kind: "grant_capped", names: capped }] as Entry])];
 }
 
 /** 已知余额（币种 → 余额）；第一次看到的余额只记作基准，不出消息。 */
@@ -173,8 +178,7 @@ function entriesOf(message: DownlinkMessage, state: WorldState, s: Stateful): re
       return tickEntries(state, payload.value.events, s);
     case "assetCommandResult": {
       s.result(payload.value.rootEventId);
-      const e = assetEntry(payload.value);
-      return e === null ? [] : [e];
+      return assetEntries(payload.value);
     }
     case "assetViewSync":
       // 只有服务端主动推送的余额变化写消息；对视图请求的整份回复只更新基准。
