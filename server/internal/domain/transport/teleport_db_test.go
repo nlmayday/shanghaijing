@@ -110,6 +110,12 @@ func TestTeleportCommitsFeeAndPosition(t *testing.T) {
 	if cs := res.GetCosts(); len(cs) != 1 || !proto.Equal(cs[0], want) {
 		t.Errorf("costs %v, want %v", cs, want)
 	}
+	// P2-C12b: the fee's ledger row is the result's wallet entry.
+	if es := res.GetViews().GetWalletEntries(); len(es) != 1 || es[0].GetAmount() != 200 ||
+		es[0].GetReason() != pb.WalletEntryReason_WALLET_ENTRY_REASON_TELEPORT_FEE ||
+		es[0].GetDirection() != pb.WalletDirection_WALLET_DIRECTION_LOSS || es[0].GetBalanceAfter() != 800 {
+		t.Errorf("wallet_entries %v, want the 200 teleport fee", es)
+	}
 }
 
 // NS-13: from any camp back to the city the fee is ceil(50 × 1) = 50,

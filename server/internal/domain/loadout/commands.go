@@ -206,6 +206,7 @@ func (d Deps) switchManual(ctx context.Context, w *tx.Work) (tx.Outcome, error) 
 	}
 	done := tx.Success(views)
 	done.Costs = d.Ledger.Grants(posted)
+	done.WalletEntries = wallet.EntryViews(posted)
 	done.LoadoutRemoved = ids(removed)
 	return done, nil
 }

@@ -107,6 +107,7 @@ func (h handler) undo(ctx context.Context, w *tx.Work) (tx.Outcome, error) {
 	if posted != nil {
 		w.AfterCommit(func() { h.d.Ledger.Announce([]wallet.Posted{*posted}) })
 		out.Grants = h.d.Ledger.Grants([]wallet.Posted{*posted})
+		out.WalletEntries = wallet.EntryViews([]wallet.Posted{*posted})
 	}
 	out.Costs = h.recalled(o, items)
 	return out, nil

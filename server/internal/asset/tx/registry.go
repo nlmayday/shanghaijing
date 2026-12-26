@@ -172,6 +172,11 @@ type Outcome struct {
 	// LoadoutRemoved are the skills a successful MANUAL_SWITCH took off the
 	// bar, in slot order (ISS-351); stored and replayed like QuestSlotFull.
 	LoadoutRemoved []string
+	// WalletEntries are the ledger rows a successful command wrote
+	// (wallet.EntryViews, P2-C12b): result() puts them in
+	// views.wallet_entries, one per row in ledger order; stored and
+	// replayed with the result.
+	WalletEntries []*pb.WalletEntryView
 }
 
 // Success is a committed outcome with the views it changed.

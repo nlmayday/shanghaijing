@@ -246,6 +246,7 @@ func (h handler) deliver(ctx context.Context, p *purchase, st *itemdb.Store, bag
 		IconAssetId: o.IconAssetID}
 	out := tx.Success(views, grant)
 	out.Costs = h.d.Ledger.Grants(posted)
+	out.WalletEntries = wallet.EntryViews(posted)
 	return out, nil
 }
 

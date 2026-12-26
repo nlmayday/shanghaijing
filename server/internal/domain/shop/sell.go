@@ -177,6 +177,7 @@ func (h handler) commitSale(ctx context.Context, s *sale) (tx.Outcome, error) {
 	}
 	out := tx.Success(views)
 	out.BuybackEvicted = uint32(evicted)
+	out.WalletEntries = wallet.EntryViews(s.posted)
 	return out, nil
 }
 

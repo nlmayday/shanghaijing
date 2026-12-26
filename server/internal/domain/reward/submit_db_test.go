@@ -283,3 +283,29 @@ func TestSubmitUncappedCultivationLine(t *testing.T) {
 		}
 	}
 }
+
+// P2-C12b: the spirit stone of a quest reward reaches the client as one
+// wallet_entries row: the ledger row's ID, reason QUEST_REWARD, the quest
+// name key frozen at accept; a resend replays it unchanged.
+func TestSubmitWalletEntryLine(t *testing.T) {
+	v := newEnv(t, capBag)
+	v.completable(t, char, 500, "q_pot", "rb_pot")
+	r := v.submit(t, char, "s1", "q_pot")
+	ok(t, r)
+	es := r.GetViews().GetWalletEntries()
+	if len(es) != 1 {
+		t.Fatalf("wallet_entries %v, want the one spirit stone row", es)
+	}
+	e := es[0]
+	id := v.int(t, `SELECT entry_id FROM wallet_entries WHERE source_class = 'QUEST' AND root_event_id = $1`, settleL)
+	if e.GetEntryId() != id || e.GetReason() != pb.WalletEntryReason_WALLET_ENTRY_REASON_QUEST_REWARD ||
+		e.GetDirection() != pb.WalletDirection_WALLET_DIRECTION_GAIN || e.GetAmount() != pkg(t, "QR-L").SpiritStone ||
+		e.GetBalanceAfter() != v.stone(t, char) || e.GetSourceClass() != pb.SourceClass_SOURCE_CLASS_QUEST ||
+		e.GetSourceNameKey() != "loc.q" || e.GetCounterpartyRef() != "" || e.GetRequestId() != "s1" {
+		t.Fatalf("wallet entry %v (ledger row %d)", e, id)
+	}
+	again := v.submit(t, char, "s1", "q_pot")
+	if es := again.GetViews().GetWalletEntries(); len(es) != 1 || es[0].GetEntryId() != id {
+		t.Errorf("replayed wallet_entries %v", es)
+	}
+}

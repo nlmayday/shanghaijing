@@ -76,6 +76,7 @@ func (h handler) run(ctx context.Context, w *tx.Work) (tx.Outcome, error) {
 	w.Emit(tripEvent(w, r, fee, test))
 	done := tx.Success(views)
 	done.Costs = h.d.Ledger.Grants(posted) // the fee line (P2-B11b)
+	done.WalletEntries = wallet.EntryViews(posted)
 	return done, nil
 }
 

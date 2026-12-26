@@ -95,6 +95,11 @@ func TestManualSwitchFees(t *testing.T) {
 	if v.balance(t) != 850 || len(r.GetCosts()) != 1 || r.GetCosts()[0].GetAmount() != 150 {
 		t.Fatalf("lianqi fee: balance %d costs %v", v.balance(t), r.GetCosts())
 	}
+	// P2-C12b: the fee's ledger row is the result's wallet entry.
+	if es := r.GetViews().GetWalletEntries(); len(es) != 1 || es[0].GetAmount() != 150 ||
+		es[0].GetReason() != pb.WalletEntryReason_WALLET_ENTRY_REASON_MANUAL_SWITCH_FEE {
+		t.Fatalf("wallet_entries %v, want the 150 switch fee", es)
+	}
 	if n := v.int(t, `SELECT count(*) FROM wallet_entries WHERE request_id = 'm3' AND source_class = 'SINK'
 		AND sink_subclass = 'MANUAL_SWITCH' AND direction = 'DEBIT' AND amount = 150`); n != 1 {
 		t.Fatalf("%d fee entries", n)

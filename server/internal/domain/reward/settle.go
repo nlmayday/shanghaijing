@@ -29,6 +29,7 @@ type origin struct {
 	business      string // business_type of the ledger rows
 	counterparty  string // wallet counterparty
 	questID       string // "" for a tutorial
+	nameKey       string // the quest's name key frozen at accept; "" for a tutorial
 	questInstance int64  // 0 for a tutorial
 	rewardVersion string
 }
@@ -36,7 +37,7 @@ type origin struct {
 // questOrigin is the origin of a quest instance's reward.
 func questOrigin(in questdb.Instance) origin {
 	return origin{sourceType: sourceType, sourceID: strconv.FormatInt(in.ID, 10), business: businessType,
-		counterparty: "quest:" + in.QuestID, questID: in.QuestID, questInstance: in.ID, rewardVersion: in.RewardVersion}
+		counterparty: "quest:" + in.QuestID, questID: in.QuestID, nameKey: in.TitleKey, questInstance: in.ID, rewardVersion: in.RewardVersion}
 }
 
 // settle is one reward settlement inside its command's transaction.
@@ -191,7 +192,19 @@ func (s *settle) finish(ctx context.Context) (tx.Outcome, error) {
 	if err != nil {
 		return tx.Outcome{}, err
 	}
-	return tx.Success(v, s.grants...), nil
+	out := tx.Success(v, s.grants...)
+	out.WalletEntries = s.walletEntries()
+	return out, nil
+}
+
+// walletEntries are the views of the reward's ledger rows (P2-C12b); a
+// quest reward names its quest.
+func (s *settle) walletEntries() []*pb.WalletEntryView {
+	es := wallet.EntryViews(s.posted)
+	for _, e := range es {
+		e.SourceNameKey = s.in.nameKey
+	}
+	return es
 }
 
 func (s *settle) claimedEvent() telemetry.Event {

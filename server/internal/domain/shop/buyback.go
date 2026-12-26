@@ -127,6 +127,7 @@ func (h handler) restore(ctx context.Context, w *tx.Work, st *itemdb.Store, e bu
 	if posted != nil {
 		w.AfterCommit(func() { h.d.Ledger.Announce([]wallet.Posted{*posted}) })
 		out.Costs = h.d.Ledger.Grants([]wallet.Posted{*posted})
+		out.WalletEntries = wallet.EntryViews([]wallet.Posted{*posted})
 	}
 	w.Emit(buybackEvent(w, e, test))
 	return out, nil

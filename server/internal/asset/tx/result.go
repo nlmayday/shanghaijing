@@ -28,6 +28,14 @@ func (e *Executor) result(cmd Command, out Outcome, root string, at time.Time) *
 	if out.Views != nil {
 		r.Views = proto.Clone(out.Views).(*pb.AssetViewSync)
 	}
+	if out.Status == StatusSuccess && len(out.WalletEntries) > 0 {
+		if r.Views == nil {
+			r.Views = &pb.AssetViewSync{}
+		}
+		for _, e := range out.WalletEntries {
+			r.Views.WalletEntries = append(r.Views.WalletEntries, proto.Clone(e).(*pb.WalletEntryView))
+		}
+	}
 	if out.Status == StatusSuccess {
 		r.ErrorCode, r.CommittedAtUnixMs, r.RootEventId = pb.ErrorCode_ERROR_CODE_UNSPECIFIED, at.UnixMilli(), root
 	}
