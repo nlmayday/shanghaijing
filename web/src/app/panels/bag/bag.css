@@ -168,13 +168,16 @@
 /* 工具条下一行的细筛（P2-C03）：品阶、阶数、绑定三个下拉框。 */
 .bag__filters {
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
   gap: var(--sp-2);
   padding: var(--sp-1) 0;
 }
 
 .bag__filter-select {
-  flex: 1 1 0;
-  min-width: 0;
+  /* 按文字定宽、放不下就换行（2026-12-27 加了等级筛选后，一行五个控件把“绑定与未绑定”截断）。 */
+  flex: 1 1 auto;
+  min-width: max-content;
   min-height: calc(26 * var(--u));
   padding: 0 var(--sp-1);
   border: var(--border-hairline) solid var(--c-border);
