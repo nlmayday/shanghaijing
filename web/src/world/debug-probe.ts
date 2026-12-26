@@ -74,6 +74,7 @@ export interface ProbeOverlays {
   readonly serverNowMs: number;
   readonly stun: readonly string[];
   readonly armor: readonly string[];
+  readonly bounds: readonly string[];
 }
 
 export interface ProbeCorrectionView {
