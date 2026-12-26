@@ -60,6 +60,7 @@ func runCombat(cmd string, args []string, stdout, stderr io.Writer) int {
 	workers := fs.Int("workers", 0, "parallel workers (0 = number of CPUs)")
 	jsonOut := fs.String("json", "", "also write the JSON report to this file")
 	mdOut := fs.String("out", "", "write the Markdown report to this file instead of stdout")
+	cpuProf := fs.String("cpuprofile", "", "write a CPU profile of the run to this file")
 	var overrides multi
 	fs.Var(&overrides, "override", "key=value parameter override for this run only (repeatable)")
 	var duel *duelOpts
@@ -93,6 +94,12 @@ func runCombat(cmd string, args []string, stdout, stderr io.Writer) int {
 	if *schemaDir == "" {
 		*schemaDir = filepath.Join(filepath.Dir(*configDir), "schema")
 	}
+	stop, err := startCPUProfile(*cpuProf, stderr)
+	if err != nil {
+		fmt.Fprintf(stderr, "shj-sim %s: %v\n", cmd, err)
+		return exitUsage
+	}
+	defer stop()
 	env, err := loadEnv(*configDir, *schemaDir, overrides)
 	if err == nil && env.Snapshot == nil {
 		err = fmt.Errorf("no snapshot loaded")

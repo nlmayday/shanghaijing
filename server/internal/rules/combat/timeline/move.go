@@ -41,7 +41,7 @@ func (r *runState) defaultIntent(u *unit, t num.Millis) MoveIntent {
 	if tgt == nil {
 		return MoveIntent{Kind: MoveStop}
 	}
-	for _, c := range candidates(u.c) {
+	for _, c := range u.cands {
 		if r.ready(u, c, t) {
 			if !geometric(c) || castRange(c) == 0 && !c.LineOfSight {
 				return MoveIntent{Kind: MoveStop} // castable at any distance (ISS-163, ISS-174)

@@ -118,7 +118,7 @@ func (r *runState) ehp(u *unit) int64 {
 }
 
 func (u *unit) displacement(id build.SkillID) num.Millimetres {
-	all := append(slices.Clone(u.c.SkillBar), u.c.SoulAbilities...)
+	all := u.skills
 	if i := slices.IndexFunc(all, func(c skill.Contract) bool { return c.SkillID == id }); i >= 0 {
 		return all[i].Displacement
 	}

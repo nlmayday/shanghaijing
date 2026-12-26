@@ -112,7 +112,9 @@ type unit struct {
 	dots       []dotState            // DOT instances on this unit
 	bd         Breakdown
 	dead       bool
-	body       // position and movement (Space only, P1-A21)
+	skills     []skill.Contract // skill bar then soul abilities, fixed for the run
+	cands      []skill.Contract // candidates(c), fixed for the run
+	body                        // position and movement (Space only, P1-A21)
 }
 
 func snapshotOf(pn attr.Panel) attr.Snapshot {
@@ -155,6 +157,9 @@ func newUnit(p Params, sc Scenario, c *Combatant) (*unit, error) {
 	}
 	u := &unit{c: c, snap: snap, base: base, plain: snap, defs: defs, cooldowns: map[build.SkillID]num.Millis{}, nodeFired: map[string]num.Millis{},
 		commits: map[build.SkillID]num.Millis{}, cdrFired: map[int]num.Millis{}, windowUsed: map[string]bool{}}
+	// The skill lists depend only on the combatant, which a run never
+	// changes: build them once instead of every step (the duel hot path).
+	u.skills, u.cands = allSkills(c), candidates(c)
 	u.hp = stat(&u.snap, attr.StatHPMax)
 	if u.hp <= 0 {
 		return nil, fmt.Errorf("%w: combatant %s without HP", ErrInvalid, c.ID)
@@ -426,7 +431,7 @@ func (r *runState) ready(u *unit, c skill.Contract, t num.Millis) bool {
 
 // candidates lists the active skills in policy order.
 func candidates(c *Combatant) []skill.Contract {
-	all := append(slices.Clone(c.SkillBar), c.SoulAbilities...)
+	all := allSkills(c)
 	if c.Policy.Kind != PolicyPriority || len(c.Policy.Priority) == 0 {
 		return all
 	}
@@ -437,6 +442,11 @@ func candidates(c *Combatant) []skill.Contract {
 		}
 	}
 	return out
+}
+
+// allSkills is the skill bar followed by the soul abilities, in a new slice.
+func allSkills(c *Combatant) []skill.Contract {
+	return append(slices.Clone(c.SkillBar), c.SoulAbilities...)
 }
 
 func (u *unit) casting(id build.SkillID) bool {
@@ -469,7 +479,7 @@ func (r *runState) choose(u *unit, t num.Millis) {
 	if !free && len(u.casts) > 0 && !recovering {
 		return
 	}
-	for _, c := range candidates(u.c) {
+	for _, c := range u.cands {
 		if (free && u.casting(c.SkillID)) || !r.ready(u, c, t) || !r.castable(u, c, tgt) {
 			continue
 		}
