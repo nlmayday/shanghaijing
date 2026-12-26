@@ -153,6 +153,8 @@ enum ErrorCode {
   ERROR_CODE_WORLD_INTERACT_DISABLED = 1064;
   // 交互条件不满足：角色没有正在进行、等待这个交互点的任务目标（或目标已完成）。资产：不变。
   ERROR_CODE_WORLD_INTERACT_CONDITION_UNMET = 1065;
+  // 按顺序交互组（P2-A19）为 REFUSE 模式时，点了还没轮到的交互点：顺序不对，已完成的步骤保留（回执带 group）。资产：不变。
+  ERROR_CODE_WORLD_INTERACT_WRONG_ORDER = 1066;
 
   // ── 账号与会话（B 线）──
   // 账号或密码不正确；不区分账号不存在还是密码错（P1-B03）。再次验证身份（ReverifyIdentity）密码错也回本码。

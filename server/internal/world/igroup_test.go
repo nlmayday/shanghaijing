@@ -145,8 +145,8 @@ func TestOrderedGroupRefuseModeKeepsSteps(t *testing.T) {
 	r.interact("g-1", "grp_marsh_a")
 	rec := r.interact("g-2", "grp_marsh_c")
 	wantStep(t, "c early", rec, false, false, false, "grp_marsh_a")
-	if rec.GetErrorCode() != pb.ErrorCode_ERROR_CODE_WORLD_INTERACT_CONDITION_UNMET {
-		t.Fatalf("refused code %v", rec.GetErrorCode())
+	if rec.GetErrorCode() != pb.ErrorCode_ERROR_CODE_WORLD_INTERACT_WRONG_ORDER {
+		t.Fatalf("refused code %v, want WORLD_INTERACT_WRONG_ORDER", rec.GetErrorCode())
 	}
 	r.interact("g-3", "grp_marsh_b")
 	wantStep(t, "c", r.interact("g-4", "grp_marsh_c"), true, false, true, "grp_marsh_a", "grp_marsh_b", "grp_marsh_c")

@@ -124,7 +124,7 @@ func (s *Scene) groupStep(t zone.Tick, e *entity.Entity, q InteractRequest, g ig
 	p, out := g.Step(e.Ordered[g.ID], q.Marker)
 	q.Group = g.ID
 	if out == igroup.Refused {
-		s.interactReceipt(t, e, q, pb.ErrorCode_ERROR_CODE_WORLD_INTERACT_CONDITION_UNMET, groupProgress(g, p, false))
+		s.interactReceipt(t, e, q, pb.ErrorCode_ERROR_CODE_WORLD_INTERACT_WRONG_ORDER, groupProgress(g, p, false))
 		return
 	}
 	if e.Ordered == nil {

@@ -42,7 +42,7 @@ message InteractRequest {
 // P2-A19：交互点属于按顺序交互组（quest/interact_groups）且角色有等待该组机制事件的目标时，回执带 group。
 // 组内中途的单步不提交任务事实，accepted 为 true 只表示这一步被接受；顺序错误按组配置重置（accepted 为 true、
 // group.order_reset 为 true、done_marker_ids 为空，客户端把本组交互物外观全部回初始）或拒绝（accepted 为 false、
-// WORLD_INTERACT_CONDITION_UNMET，已完成的步骤保留）。最后一步在机制事实提交后才回执（completed 为 true），
+// WORLD_INTERACT_WRONG_ORDER，已完成的步骤保留）。最后一步在机制事实提交后才回执（completed 为 true），
 // 提交失败回 UNAVAILABLE，重试同组任一交互点即可（同一角色同一组的根事件固定，只计一次）。
 // 组状态只属于该角色、只在当前地图：离图、断线后清空，重新进图时全部按未完成显示。
 message InteractReceipt {

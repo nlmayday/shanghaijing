@@ -215,6 +215,10 @@
         "number": 1065
       },
       {
+        "name": "ERROR_CODE_WORLD_INTERACT_WRONG_ORDER",
+        "number": 1066
+      },
+      {
         "name": "ERROR_CODE_AUTH_INVALID_CREDENTIALS",
         "number": 2001
       },
@@ -1928,6 +1932,13 @@
       "type": "shj.v1.ErrorReply",
       "json": {
         "code": "ERROR_CODE_WORLD_INTERACT_CONDITION_UNMET"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_WORLD_INTERACT_WRONG_ORDER",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_WORLD_INTERACT_WRONG_ORDER"
       }
     },
     {
