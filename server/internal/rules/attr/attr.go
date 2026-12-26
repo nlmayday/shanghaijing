@@ -115,11 +115,12 @@ type SourceDetail struct {
 	CapVersion string
 	Conditions []ConditionTag // shown in the panel (§2.4)
 	Active     bool           // conditions held
-	// Contribution and Share are the source's part of the stat in the
-	// stat's unit (a ratio source's part of the accumulated base included),
-	// before and after the caps; filled only with Context.Attribute
-	// (attribution.go). Over a stat's rows the shares plus the stat's
-	// Adjustment add up to Effective and Contribution − Share to Overflow.
+	// Contribution is the source's original part of the uncapped stat in
+	// the stat's unit (a ratio source's part of the accumulated base
+	// included); filled only with Context.Attribute (attribution.go).
+	// Share equals it: the cap cut is not spread over the sources (ISS-323
+	// ruling C). Over a stat's rows the shares minus the stat's Overflow
+	// plus its Adjustment add up to Effective.
 	Contribution int64
 	Share        int64
 }
@@ -130,7 +131,7 @@ type StatValue struct {
 	Effective int64
 	Cap       int64 // resolved cap of the layer; meaningful when HasCap
 	HasCap    bool
-	Overflow  int64
+	Overflow  int64 // cut by the caps: uncapped minus capped (one row in the character window)
 	Sources   []SourceDetail
 	// PermanentCap and CombatCap are the resolved caps of both scopes
 	// (§10): HasPermanentCap is false for a stat without a cap row or
@@ -142,7 +143,8 @@ type StatValue struct {
 	HasCombatCap    bool
 	// Adjustment is the effective value minus the capped sum of the
 	// sources: the stat floor (§10.2 最低), the attack interval shaped from
-	// its average and kept non-negative (§3.2, §10.1).
+	// its average and kept non-negative (§3.2, §10.1). It applies after
+	// the caps.
 	Adjustment int64
 }
 

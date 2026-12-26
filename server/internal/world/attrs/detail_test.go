@@ -32,8 +32,11 @@ func TestDetailFromTheSameAggregation(t *testing.T) {
 		if v.Effective != e.Stats.Values[i] || w.Effective != v.Effective || w.Adjustment != v.Adjustment {
 			t.Fatalf("%s: refresh %d on demand %d panel %d", id, v.Effective, w.Effective, e.Stats.Values[i])
 		}
-		sum := v.Adjustment
+		sum := v.Adjustment - v.Overflow // the cap row (ISS-323 ruling C)
 		for _, s := range v.Sources {
+			if s.Share != s.Contribution {
+				t.Fatalf("%s/%s: contribution %d share %d", id, s.SourceID, s.Contribution, s.Share)
+			}
 			sum += s.Share
 			if _, ok := d.Owners[s.SourceID]; !ok {
 				t.Fatalf("%s/%s: no provider", id, s.SourceID)

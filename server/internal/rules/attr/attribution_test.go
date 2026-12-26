@@ -2,10 +2,14 @@ package attr
 
 import "testing"
 
-// Attribution (UI-CHAR-002, 02_requirements/05 §10.5): with
-// Context.Attribute the aggregation also splits each stat's value over its
-// sources in stat units, so the shares add up to the effective value and the
-// cut parts add up to the overflow, from the same accumulation as the value.
+// Attribution (UI-CHAR-002, 02_requirements/05 §10.5; ISS-323 ruling C,
+// 2026-12-26): with Context.Attribute every source shows its original
+// contribution in stat units (fixed: raw; ratio: accumulated base × ratio;
+// independent multiplier: value entering the zone × (factor − 1)), rounded
+// by largest remainder to the floored pre-cap value. The cap cut is one
+// row of its own (StatValue.Overflow), never spread over the sources; the
+// floor and the attack interval are the Adjustment. Sources − Overflow +
+// Adjustment add up to the effective value.
 
 // lcg is a fixed-seed generator for the property test (no math/rand in rules).
 type lcg struct{ x uint64 }
@@ -25,31 +29,163 @@ func ratioSrc(id string, stat StatID, layer Layer, bps int64) Source {
 	return Source{ID: SourceID(id), Group: "pct", Stat: stat, Kind: KindRatio, Layer: layer, Raw: bps}
 }
 
-func shareSum(v StatValue) (share, cut int64) {
+func shareSum(v StatValue) int64 {
+	var share int64
 	for _, d := range v.Sources {
 		share += d.Share
-		cut += d.Contribution - d.Share
 	}
-	return share, cut
+	return share
 }
 
 func checkSums(t *testing.T, panel Panel) {
 	t.Helper()
 	for _, id := range AllStats() {
 		v := panel.Stats[id]
-		share, cut := shareSum(v)
-		if share+v.Adjustment != v.Effective {
-			t.Errorf("%s: shares %d + adjustment %d != value %d", id, share, v.Adjustment, v.Effective)
+		share := shareSum(v)
+		if share-v.Overflow+v.Adjustment != v.Effective {
+			t.Errorf("%s: shares %d - cap cut %d + adjustment %d != value %d", id, share, v.Overflow, v.Adjustment, v.Effective)
 		}
-		if cut != v.Overflow {
-			t.Errorf("%s: cut parts %d != overflow %d", id, cut, v.Overflow)
+		if v.Overflow < 0 {
+			t.Errorf("%s: negative cap cut %d", id, v.Overflow)
 		}
 		for _, d := range v.Sources {
-			if d.Contribution-d.Share < 0 {
-				t.Errorf("%s/%s: negative overflow %d", id, d.SourceID, d.Contribution-d.Share)
+			if d.Contribution != d.Share {
+				t.Errorf("%s/%s: contribution %d share %d: a source row carries no cut", id, d.SourceID, d.Contribution, d.Share)
 			}
 		}
 	}
+}
+
+// wantRows checks the stat's source rows (contribution = share), cap cut,
+// adjustment and value.
+func wantRows(t *testing.T, v StatValue, rows map[SourceID]int64, cut, adjust, value int64) {
+	t.Helper()
+	if len(v.Sources) != len(rows) {
+		t.Errorf("%s: %d source rows, want %d", v.Stat, len(v.Sources), len(rows))
+	}
+	for _, d := range v.Sources {
+		if w, ok := rows[d.SourceID]; !ok || d.Contribution != w || d.Share != w {
+			t.Errorf("%s/%s: contribution %d share %d, want %d", v.Stat, d.SourceID, d.Contribution, d.Share, w)
+		}
+	}
+	if v.Overflow != cut || v.Adjustment != adjust || v.Effective != value {
+		t.Errorf("%s: cap cut %d adjustment %d value %d, want %d %d %d", v.Stat, v.Overflow, v.Adjustment, v.Effective, cut, adjust, value)
+	}
+}
+
+func multSrc(id string, stat StatID, layer Layer, group Group, bps int64) Source {
+	return Source{ID: SourceID(id), Group: group, Stat: stat, Kind: KindIndependentMultiplier, Layer: layer, Raw: bps}
+}
+
+func attribute(t *testing.T, p Params, layer Layer, in []Source) Panel {
+	t.Helper()
+	got, err := Aggregate(p, layer, in, Context{Attribute: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	checkSums(t, got.Panel)
+	return got.Panel
+}
+
+// ISS-323 worked example: base 100, weapon +40, +20%, ×1.10, cap 180.
+// Uncapped 140 × 1.2 × 1.1 = 184.8 → 184; rows 100 / 40 / 28 / 16 and the
+// cap row −4: 180.
+func TestAttributionISS323WorkedExample(t *testing.T) {
+	p := attrParams(StatCap{Stat: StatHPMax, Basis: CapAbsolute, Permanent: 180, Combat: 180})
+	p.AuthorisedMultipliers = []Group{"m1"}
+	in := []Source{
+		src("base", StatHPMax, LayerPermanent, 100),
+		src("weapon", StatHPMax, LayerPermanent, 40),
+		ratioSrc("pct", StatHPMax, LayerPermanent, 2000),
+		multSrc("zone", StatHPMax, LayerPermanent, "m1", 1000),
+	}
+	rows := map[SourceID]int64{"base": 100, "weapon": 40, "pct": 28, "zone": 16}
+	for _, layer := range []Layer{LayerPermanent, LayerCombat} {
+		wantRows(t, attribute(t, p, layer, in).Stats[StatHPMax], rows, 4, 0, 180)
+	}
+	// No cut, no cap row: the same rows add up to 184.
+	noCap := attrParams()
+	noCap.AuthorisedMultipliers = p.AuthorisedMultipliers
+	wantRows(t, attribute(t, noCap, LayerCombat, in).Stats[StatHPMax], rows, 0, 0, 184)
+}
+
+// The rounding residue goes to the largest remainders: 10 × (1 + 15% +
+// 17% + 18%) = 15 from 10 / 1.5 / 1.7 / 1.8 → 10 / 1 / 2 / 2.
+func TestAttributionLargestRemainder(t *testing.T) {
+	in := []Source{
+		src("a", StatHPMax, LayerPermanent, 10),
+		ratioSrc("b", StatHPMax, LayerPermanent, 1500),
+		ratioSrc("c", StatHPMax, LayerPermanent, 1700),
+		ratioSrc("d", StatHPMax, LayerPermanent, 1800),
+	}
+	wantRows(t, attribute(t, attrParams(), LayerCombat, in).Stats[StatHPMax],
+		map[SourceID]int64{"a": 10, "b": 1, "c": 2, "d": 2}, 0, 0, 15)
+}
+
+// Negative sources keep their negative contribution; the cap cut is still
+// one row: (200 − 50) × (1 + 10% − 20%) = 135, capped at 120.
+func TestAttributionNegativeSources(t *testing.T) {
+	p := attrParams(StatCap{Stat: StatDef, Basis: CapAbsolute, Permanent: 120, Combat: 120})
+	in := []Source{
+		src("body", StatDef, LayerPermanent, 200),
+		src("curse", StatDef, LayerPermanent, -50),
+		ratioSrc("up", StatDef, LayerPermanent, 1000),
+		ratioSrc("down", StatDef, LayerPermanent, -2000),
+	}
+	wantRows(t, attribute(t, p, LayerCombat, in).Stats[StatDef],
+		map[SourceID]int64{"body": 200, "curse": -50, "up": 15, "down": -30}, 15, 0, 120)
+	// A ratio sum below −100% clamps the factor at zero: the ratio row
+	// takes exactly the base away.
+	clamp := []Source{src("body", StatDef, LayerPermanent, 100), ratioSrc("down", StatDef, LayerPermanent, -15000)}
+	wantRows(t, attribute(t, attrParams(), LayerCombat, clamp).Stats[StatDef],
+		map[SourceID]int64{"body": 100, "down": -100}, 0, 0, 0)
+}
+
+// Independent multipliers chain in group order: each zone shows the value
+// entering it × (factor − 1). 100 × 1.5 × 1.2 = 180: 100 / 50 / 30.
+func TestAttributionMultiplierZones(t *testing.T) {
+	p := attrParams()
+	p.AuthorisedMultipliers = []Group{"m1", "m2"}
+	in := []Source{
+		src("a", StatHPMax, LayerPermanent, 100),
+		multSrc("x", StatHPMax, LayerPermanent, "m1", 5000),
+		multSrc("y", StatHPMax, LayerCombat, "m2", 2000),
+	}
+	wantRows(t, attribute(t, p, LayerCombat, in).Stats[StatHPMax], map[SourceID]int64{"a": 100, "x": 50, "y": 30}, 0, 0, 180)
+}
+
+// A permanent ratio also applies to combat fixed sources in the combat
+// layer: (1000 + 500) × (1 + 10% + 20%) = 1950 from 1000 / 150 / 500 / 300.
+func TestAttributionRatioAcrossLayers(t *testing.T) {
+	in := []Source{
+		src("a", StatHPMax, LayerPermanent, 1000),
+		ratioSrc("b", StatHPMax, LayerPermanent, 1000),
+		src("c", StatHPMax, LayerCombat, 500),
+		ratioSrc("d", StatHPMax, LayerCombat, 2000),
+	}
+	wantRows(t, attribute(t, attrParams(), LayerCombat, in).Stats[StatHPMax],
+		map[SourceID]int64{"a": 1000, "b": 150, "c": 500, "d": 300}, 0, 0, 1950)
+	// The permanent layer leaves combat sources out: 1100.
+	wantRows(t, attribute(t, attrParams(), LayerPermanent, in).Stats[StatHPMax],
+		map[SourceID]int64{"a": 1000, "b": 100}, 0, 0, 1100)
+}
+
+// Cap first, then the floor: a floor above the cap (a config the cap table
+// does not forbid) shows both rows, the cut and then the raise.
+func TestAttributionCapThenFloor(t *testing.T) {
+	p := attrParams(StatCap{Stat: StatCritMult, Basis: CapAbsolute, Permanent: 15000, Combat: 15000, Min: 20000})
+	wantRows(t, attribute(t, p, LayerCombat, []Source{src("w", StatCritMult, LayerPermanent, 18000)}).Stats[StatCritMult],
+		map[SourceID]int64{"w": 18000}, 3000, 5000, 20000)
+}
+
+// The attack interval capped by its average (§10.1) and then shaped from
+// it (§3.2): 200 / 200 capped to 150 / 150, shaped to 135 / 165.
+func TestAttributionAttackCapAndSpread(t *testing.T) {
+	p := attrParams(StatCap{Stat: StatAtkAverage, Basis: CapAbsolute, Permanent: 150, Combat: 150})
+	p.AttackSpread = 1000
+	panel := attribute(t, p, LayerCombat, []Source{src("w", StatAtkAverage, LayerPermanent, 200)})
+	wantRows(t, panel.Stats[StatAtkMin], map[SourceID]int64{"w": 200}, 50, -15, 135)
+	wantRows(t, panel.Stats[StatAtkMax], map[SourceID]int64{"w": 200}, 50, 15, 165)
 }
 
 // CollectOwned gives the same sources as Collect and the provider of each.
@@ -72,33 +208,20 @@ func TestCollectOwned(t *testing.T) {
 	}
 }
 
-// Permanent sources share the permanent cut, combat sources the cut of the
-// combat increment, in proportion, by largest remainder.
-func TestAttributionSplitsCutsByLayer(t *testing.T) {
+// The cut of both scopes is one cap row (Overflow), never spread over
+// the sources: 3000 + 4000 capped at 5000, + 4000 capped at 7500.
+func TestAttributionCutIsOneRow(t *testing.T) {
 	p := attrParams(StatCap{Stat: StatCritChance, Basis: CapAbsolute, Permanent: 5000, Combat: 7500})
 	in := []Source{
 		src("a", StatCritChance, LayerPermanent, 3000),
 		src("b", StatCritChance, LayerPermanent, 4000),
 		src("c", StatCritChance, LayerCombat, 4000),
 	}
-	got, err := Aggregate(p, LayerCombat, in, Context{Attribute: true})
-	if err != nil {
-		t.Fatal(err)
-	}
-	v := got.Panel.Stats[StatCritChance]
-	if v.Effective != 7500 || v.Overflow != 3500 {
-		t.Fatalf("value %d overflow %d", v.Effective, v.Overflow)
-	}
-	want := map[SourceID][2]int64{"a": {3000, 2143}, "b": {4000, 2857}, "c": {4000, 2500}}
-	for _, d := range v.Sources {
-		if w := want[d.SourceID]; d.Contribution != w[0] || d.Share != w[1] {
-			t.Errorf("%s: contribution %d share %d, want %v", d.SourceID, d.Contribution, d.Share, w)
-		}
-	}
+	v := attribute(t, p, LayerCombat, in).Stats[StatCritChance]
+	wantRows(t, v, map[SourceID]int64{"a": 3000, "b": 4000, "c": 4000}, 3500, 0, 7500)
 	if !v.HasPermanentCap || v.PermanentCap != 5000 || !v.HasCombatCap || v.CombatCap != 7500 {
 		t.Fatalf("caps %+v", v)
 	}
-	checkSums(t, got.Panel)
 }
 
 // Ratio sources are worth their share of the accumulated base, in stat units;
@@ -194,6 +317,13 @@ func TestAttributionSumsProperty(t *testing.T) {
 			t.Fatalf("round %d: %v", round, err)
 		}
 		checkSums(t, got.Panel)
+		for _, id := range stats {
+			// No floor above zero here: a positive value needs no
+			// adjustment, so the rounding never gave up.
+			if v := got.Panel.Stats[id]; v.Effective > 0 && v.Adjustment != 0 {
+				t.Errorf("%s: adjustment %d on value %d", id, v.Adjustment, v.Effective)
+			}
+		}
 		rev := make([]Source, len(in))
 		for i, s := range in {
 			rev[len(in)-1-i] = s

@@ -46,10 +46,14 @@ var rowGroup = map[attr.ProviderKind]pb.AttributeSourceGroup{
 }
 
 // Source IDs of the rows that are not a provider's: the stat floor and the
-// attack interval shaped from its average (attr.StatValue.Adjustment).
+// attack interval shaped from its average (attr.StatValue.Adjustment), and
+// the cut of the realm caps (attr.StatValue.Overflow; ISS-323 ruling C:
+// one row "超出本境界上限 −N", raw 0, the overflow on it, absent without a
+// cut). Source rows carry no overflow.
 const (
 	adjustFloorID  = "rule:stat_floor"
 	adjustAttackID = "rule:attack_spread"
+	capCutID       = "rule:stat_cap"
 )
 
 // attrDetailCommand handles AttributeDetailRequest; it reports whether cmd
@@ -132,7 +136,7 @@ func detailView(e *entity.Entity, d attrs.Detail) *pb.AttributeDetailView {
 }
 
 // detailRows sums one stat's attributed sources per (group, source_id) and
-// adds the adjustment row.
+// adds the cap row and the adjustment row.
 func detailRows(id attr.StatID, v attr.StatValue, d attrs.Detail) []*pb.AttributeSource {
 	var rows []*pb.AttributeSource
 	add := func(g pb.AttributeSourceGroup, sid string, raw, eff int64) {
@@ -151,6 +155,9 @@ func detailRows(id attr.StatID, v attr.StatValue, d attrs.Detail) []*pb.Attribut
 		}
 		g, sid := sourceGroup(d.Owners[sd.SourceID], sd.SourceID)
 		add(g, sid, sd.Contribution, sd.Share)
+	}
+	if v.Overflow > 0 {
+		add(pb.AttributeSourceGroup_ATTRIBUTE_SOURCE_GROUP_OTHER, capCutID, 0, -v.Overflow)
 	}
 	if v.Adjustment != 0 {
 		sid := adjustFloorID

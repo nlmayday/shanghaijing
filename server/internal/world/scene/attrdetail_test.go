@@ -2,6 +2,7 @@ package scene_test
 
 import (
 	"cmp"
+	"slices"
 	"testing"
 
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
@@ -102,6 +103,10 @@ func checkView(t *testing.T, v *pb.AttributeDetailView, e *entity.Entity) {
 			over += s.GetOverflow()
 			if s.GetOverflow() != s.GetRawValue()-s.GetEffectiveValue() || s.GetOverflow() < 0 {
 				t.Errorf("%s/%s: raw %d effective %d overflow %d", ids[i], s.GetSourceId(), s.GetRawValue(), s.GetEffectiveValue(), s.GetOverflow())
+			}
+			// ISS-323 ruling C: only the cap row carries overflow.
+			if capRow := s.GetSourceId() == "rule:stat_cap"; capRow != (s.GetOverflow() != 0) || (capRow && s.GetRawValue() != 0) {
+				t.Errorf("%s/%s: raw %d overflow %d", ids[i], s.GetSourceId(), s.GetRawValue(), s.GetOverflow())
 			}
 			if s.GetGroup() == pb.AttributeSourceGroup_ATTRIBUTE_SOURCE_GROUP_UNSPECIFIED || s.GetCapVersion() == "" {
 				t.Errorf("%s/%s: group %v cap version %q", ids[i], s.GetSourceId(), s.GetGroup(), s.GetCapVersion())
@@ -267,5 +272,76 @@ func TestAttrDetailNotInMap(t *testing.T) {
 	wantError(t, r.tick(detailReq("d1", true)), "d1", pb.ErrorCode_ERROR_CODE_WORLD_NOT_IN_MAP)
 	if got := answers(r.tick(detailReq("d2", false)), "d2"); len(got) != 0 {
 		t.Fatalf("unsubscribe answered: %v", got)
+	}
+}
+
+type wantRow struct {
+	id            string
+	raw, eff, ovf int64
+}
+
+// viewRows aggregates in with p and returns stat's view rows as
+// (source_id, raw, effective, overflow); unowned sources are OTHER.
+func viewRows(t *testing.T, p attr.Params, in []attr.Source, stat attr.StatID) []wantRow {
+	t.Helper()
+	got, err := attr.Aggregate(p, attr.LayerCombat, in, attr.Context{Attribute: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out []wantRow
+	for _, r := range scene.DetailRowsForTest(stat, got.Panel.Stats[stat], attrs.Detail{Panel: got.Panel}) {
+		if r.GetGroup() != pb.AttributeSourceGroup_ATTRIBUTE_SOURCE_GROUP_OTHER {
+			t.Fatalf("%s: group %v", r.GetSourceId(), r.GetGroup())
+		}
+		out = append(out, wantRow{r.GetSourceId(), r.GetRawValue(), r.GetEffectiveValue(), r.GetOverflow()})
+	}
+	return out
+}
+
+func fixedSrc(id string, stat attr.StatID, raw int64) attr.Source {
+	return attr.Source{ID: attr.SourceID(id), Group: "flat", Stat: stat, Kind: attr.KindFixed, Layer: attr.LayerPermanent, Raw: raw}
+}
+
+// ISS-323 ruling C (总指挥 2026-12-26): source rows show their original
+// contribution with no overflow; the cap cut is one OTHER row
+// rule:stat_cap (raw 0, effective −N, overflow N), absent without a cut;
+// the floor and attack-interval rows stay, after the cap.
+func TestAttrDetailCapRow(t *testing.T) {
+	p := attr.Params{FormulaVersion: "f", CapVersion: "c", AuthorisedMultipliers: []attr.Group{"m1"}}
+	example := []attr.Source{
+		fixedSrc("base", attr.StatHPMax, 100), fixedSrc("weapon", attr.StatHPMax, 40),
+		{ID: "pct", Group: "pct", Stat: attr.StatHPMax, Kind: attr.KindRatio, Layer: attr.LayerPermanent, Raw: 2000},
+		{ID: "zone", Group: "m1", Stat: attr.StatHPMax, Kind: attr.KindIndependentMultiplier, Layer: attr.LayerPermanent, Raw: 1000},
+	}
+	capped := p
+	capped.Caps = []attr.StatCap{{Stat: attr.StatHPMax, Basis: attr.CapAbsolute, Permanent: 180, Combat: 180}}
+	crit := p
+	crit.Caps = []attr.StatCap{{Stat: attr.StatCritMult, Basis: attr.CapAbsolute, Permanent: 15000, Combat: 15000, Min: 20000}}
+	atk := p
+	atk.AttackSpread = 1000
+	atk.Caps = []attr.StatCap{{Stat: attr.StatAtkAverage, Basis: attr.CapAbsolute, Permanent: 150, Combat: 150}}
+	weapon := []attr.Source{fixedSrc("w", attr.StatAtkAverage, 200)}
+	cases := []struct {
+		name string
+		p    attr.Params
+		in   []attr.Source
+		stat attr.StatID
+		want []wantRow
+	}{
+		{"worked example", capped, example, attr.StatHPMax, []wantRow{
+			{"base", 100, 100, 0}, {"pct", 28, 28, 0}, {"rule:stat_cap", 0, -4, 4}, {"weapon", 40, 40, 0}, {"zone", 16, 16, 0}}},
+		{"no cut", p, example, attr.StatHPMax, []wantRow{
+			{"base", 100, 100, 0}, {"pct", 28, 28, 0}, {"weapon", 40, 40, 0}, {"zone", 16, 16, 0}}},
+		{"cap then floor", crit, []attr.Source{fixedSrc("w", attr.StatCritMult, 18000)}, attr.StatCritMult, []wantRow{
+			{"rule:stat_cap", 0, -3000, 3000}, {"rule:stat_floor", 5000, 5000, 0}, {"w", 18000, 18000, 0}}},
+		{"attack min", atk, weapon, attr.StatAtkMin, []wantRow{
+			{"rule:attack_spread", -15, -15, 0}, {"rule:stat_cap", 0, -50, 50}, {"w", 200, 200, 0}}},
+		{"attack max", atk, weapon, attr.StatAtkMax, []wantRow{
+			{"rule:attack_spread", 15, 15, 0}, {"rule:stat_cap", 0, -50, 50}, {"w", 200, 200, 0}}},
+	}
+	for _, c := range cases {
+		if got := viewRows(t, c.p, c.in, c.stat); !slices.Equal(got, c.want) {
+			t.Errorf("%s: rows %v, want %v", c.name, got, c.want)
+		}
 	}
 }

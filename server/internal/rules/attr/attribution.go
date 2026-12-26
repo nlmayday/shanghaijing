@@ -3,37 +3,39 @@ package attr
 import (
 	"math/big"
 	"slices"
+	"strings"
 
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 )
 
 // Attribution splits each stat's value over its sources in the stat's unit
-// for the character window (UI-CHAR-002, 02_requirements/05 §10.5). It is
-// not a second formula: the values come from compute; attribution re-runs
-// the same accumulation (accumulate) and only divides the computed totals.
+// for the character window (UI-CHAR-002, 02_requirements/05 §10.5; ISS-323
+// ruling C, 2026-12-26). It is not a second formula: the values come from
+// compute; attribution re-reads the same sources and rounds their exact
+// parts to the computed totals.
 //
-//   - Contribution: permanent sources share the uncapped permanent value,
-//     combat sources the uncapped combat increment (combined minus
-//     permanent), in proportion to their weight in the accumulator: a fixed
-//     source its raw value, a ratio source accumulated base × ratio, an
-//     authorised multiplier (base × (1 + ratios)) × multiplier.
-//   - Share: the permanent cut (uncapped − capped permanent) is taken from
-//     the positive permanent contributions in proportion, the combat cut
-//     from the positive combat contributions (§10: permanent caps first,
-//     then the combat cap on the sum). Negative sources are never cut.
+//   - Contribution: every source shows its original part of the uncapped
+//     value: a fixed source its raw value, a ratio source the accumulated
+//     fixed sum × ratio, an authorised multiplier the value entering its
+//     zone × (factor − 1); zones chain in group order. A factor clamped at
+//     zero (a sum below −100%) splits exactly −100% over the zone's
+//     sources by raw. The exact parts add up to the exact uncapped value.
+//   - Layers: permanent sources' parts in the permanent layer are rounded
+//     to the floored permanent value; in the combat layer what every source
+//     adds on top (a permanent ratio applies to combat fixed sources too)
+//     is rounded to the combat increment (combined minus permanent).
+//   - The cap cut is never spread over the sources: it is the stat's
+//     Overflow, one row of its own (rule:stat_cap in the view). Share
+//     equals Contribution, so a source row has no overflow.
 //
-// Every split is exact on integers by largest remainder (ties go to the
-// earlier source in the aggregation's sorted order), so the shares plus
-// the stat's Adjustment add up to the effective value and the cut parts to
-// the overflow.
+// Rounding is largest remainder on exact rationals (ties go to the earlier
+// source in the aggregation's sorted order), so the shares minus the
+// Overflow plus the Adjustment (floor, attack interval) add up to the
+// effective value.
 
 // attribute fills Contribution and Share of the panel rows; rows[i] holds
 // the rows of stat i in the order of src, as panel builds them.
 func (p Params) attribute(layer Layer, src []Source, conds []ConditionTag, res *[NumStats]result, rows *[NumStats][]SourceDetail) {
-	accs, err := accumulate(layer, src, conds)
-	if err != nil {
-		return // compute accumulated the same sources without error
-	}
 	var bySt [NumStats][]Source
 	for _, s := range src {
 		if s.Layer == LayerCombat && layer == LayerPermanent {
@@ -46,119 +48,142 @@ func (p Params) attribute(layer Layer, src []Source, conds []ConditionTag, res *
 		}
 	}
 	for i := range bySt {
-		r := &res[i]
-		split(bySt[i], rows[i], conds, LayerPermanent, accs[i].perm, r.permU, r.permU-r.permC)
-		if layer != LayerCombat {
-			continue
-		}
-		all, err := accs[i].perm.merged(accs[i].comb)
-		if err != nil {
-			continue
-		}
-		inc := r.combU - r.permU
-		split(bySt[i], rows[i], conds, LayerCombat, all, inc, r.permC+inc-r.combC)
+		attributeStat(layer, bySt[i], conds, &res[i], rows[i])
 	}
 }
 
-// split attributes target over the active sources of layer l and takes cut
-// from their positive contributions.
-func split(src []Source, rows []SourceDetail, conds []ConditionTag, l Layer, a acc, target, cut int64) {
-	var idx []int
-	var w []*big.Rat
-	for k, s := range src {
-		if s.Layer == l && holds(s.Conditions, conds) {
-			idx = append(idx, k)
-			w = append(w, weight(s, a))
-		}
-	}
-	if len(idx) == 0 {
+// attributeStat attributes one stat's uncapped value over its rows.
+func attributeStat(layer Layer, src []Source, conds []ConditionTag, r *result, rows []SourceDetail) {
+	if len(src) == 0 {
 		return
 	}
-	c, ok := apportion(target, w)
+	permUse := make([]bool, len(src))
+	allUse := make([]bool, len(src))
+	for k, s := range src {
+		allUse[k] = holds(s.Conditions, conds)
+		permUse[k] = allUse[k] && s.Layer == LayerPermanent
+	}
+	permParts := parts(src, permUse)
+	out, ok := roundTo(r.permU, permParts)
 	if !ok {
-		return // weights cancel out: the stat's Adjustment carries target
+		return // the stat's Adjustment carries the value
 	}
-	cuts := make([]int64, len(c))
-	if cut > 0 {
-		pos := make([]*big.Rat, len(c))
-		var sum int64
-		for k, v := range c {
-			pos[k] = big.NewRat(max(v, 0), 1)
-			sum += max(v, 0)
+	if layer == LayerCombat {
+		allParts := parts(src, allUse)
+		for k := range allParts {
+			allParts[k].Sub(allParts[k], permParts[k])
 		}
-		if cut <= sum {
-			cuts, _ = apportion(cut, pos)
+		inc, ok := roundTo(r.combU-r.permU, allParts)
+		if !ok {
+			return
+		}
+		for k := range out {
+			out[k] += inc[k]
 		}
 	}
-	for k, row := range idx {
-		rows[row].Contribution = c[k]
-		rows[row].Share = c[k] - cuts[k]
+	for k, v := range out {
+		rows[k].Contribution, rows[k].Share = v, v
 	}
 }
 
-// weight is a source's part of its accumulator (see the package comment).
-func weight(s Source, a acc) *big.Rat {
-	scale := big.NewRat(num.BPSScale, 1)
-	switch s.Kind {
-	case KindRatio:
-		w := new(big.Rat).Mul(big.NewRat(a.fixed, 1), big.NewRat(s.Raw, 1))
-		return w.Quo(w, scale)
-	case KindIndependentMultiplier:
-		f, err := factor(a.ratio)
-		if err != nil {
-			return new(big.Rat)
+// parts returns the exact original part of every used source of src (zero
+// for the others); the parts add up to the exact value of the used sources
+// (eval before its floor).
+func parts(src []Source, use []bool) []*big.Rat {
+	out := make([]*big.Rat, len(src))
+	var fixed, ratio int64
+	var groups []Group
+	for k, s := range src {
+		out[k] = new(big.Rat)
+		if !use[k] {
+			continue
 		}
-		w := new(big.Rat).Mul(big.NewRat(a.fixed, 1), big.NewRat(f, 1))
-		w.Mul(w, big.NewRat(s.Raw, 1))
-		return w.Quo(w, scale.Mul(scale, scale))
+		switch s.Kind {
+		case KindFixed:
+			fixed += s.Raw
+			out[k].SetInt64(s.Raw)
+		case KindRatio:
+			ratio += s.Raw
+		case KindIndependentMultiplier:
+			if !slices.Contains(groups, s.Group) {
+				groups = append(groups, s.Group)
+			}
+		}
 	}
-	return big.NewRat(s.Raw, 1)
+	value := big.NewRat(fixed, 1)
+	zone(src, use, out, value, func(s Source) bool { return s.Kind == KindRatio }, ratio)
+	slices.SortFunc(groups, func(a, b Group) int { return strings.Compare(string(a), string(b)) })
+	for _, g := range groups {
+		in := func(s Source) bool { return s.Kind == KindIndependentMultiplier && s.Group == g }
+		var bps int64
+		for k, s := range src {
+			if use[k] && in(s) {
+				bps += s.Raw
+			}
+		}
+		zone(src, use, out, value, in, bps)
+	}
+	return out
 }
 
-// apportion splits target over w in proportion, exactly, by largest
-// remainder; ok is false when the weights sum to zero and target does not.
-func apportion(target int64, w []*big.Rat) ([]int64, bool) {
-	out := make([]int64, len(w))
-	total := new(big.Rat)
-	for _, x := range w {
-		total.Add(total, x)
+// zone adds the parts of the used sources in one multiplicative zone (the
+// ratio sum or one multiplier group, summing to bps) entering at value,
+// and multiplies value by the zone's factor (never below zero, as eval).
+func zone(src []Source, use []bool, out []*big.Rat, value *big.Rat, in func(Source) bool, bps int64) {
+	clamped := num.BPSScale+bps < 0
+	div := big.NewRat(num.BPSScale, 1)
+	if clamped {
+		div = big.NewRat(-bps, 1) // the zone takes exactly value away
 	}
-	if total.Sign() == 0 {
-		return out, target == 0
+	for k, s := range src {
+		if !use[k] || !in(s) {
+			continue
+		}
+		part := new(big.Rat).Mul(value, big.NewRat(s.Raw, 1))
+		out[k].Add(out[k], part.Quo(part, div))
 	}
-	t := big.NewRat(target, 1)
-	rems := make([]*big.Rat, len(w))
+	value.Mul(value, big.NewRat(max(num.BPSScale+bps, 0), num.BPSScale))
+}
+
+// roundTo rounds the exact parts to integers adding up to target, by
+// largest remainder; ok is false when target is out of the parts' reach
+// (more than one unit per part above their floors, or below them).
+func roundTo(target int64, parts []*big.Rat) ([]int64, bool) {
+	out := make([]int64, len(parts))
+	rems := make([]*big.Rat, len(parts))
 	left := target
-	for k, x := range w {
-		q := new(big.Rat).Mul(t, x)
-		q.Quo(q, total)
-		fl := new(big.Int).Div(q.Num(), q.Denom()) // Euclidean: floor, the denominator is positive
+	for k, x := range parts {
+		fl := new(big.Int).Div(x.Num(), x.Denom()) // Euclidean: floor, the denominator is positive
 		if !fl.IsInt64() {
-			return make([]int64, len(w)), false
+			return nil, false
 		}
 		out[k] = fl.Int64()
 		left -= out[k]
-		rems[k] = q.Sub(q, new(big.Rat).SetInt(fl))
+		rems[k] = new(big.Rat).Sub(x, new(big.Rat).SetInt(fl))
 	}
-	order := make([]int, len(w))
+	if left < 0 || left > int64(len(parts)) {
+		return nil, false
+	}
+	order := make([]int, len(parts))
 	for k := range order {
 		order[k] = k
 	}
 	slices.SortStableFunc(order, func(a, b int) int { return rems[b].Cmp(rems[a]) })
-	for k := 0; left > 0 && k < len(order); k++ {
+	for k := 0; left > 0; k++ {
 		out[order[k]]++
 		left--
 	}
 	return out, true
 }
 
-// withAdjustment sets v's Adjustment to the effective value minus the
-// shares, so the rows always add up even where a split had to give up.
+// withAdjustment sets v's Adjustment to what the source rows and the cap
+// row (−Overflow) leave of the effective value: the floor and the attack
+// interval, or the whole value where a rounding had to give up.
 func withAdjustment(v StatValue) StatValue {
 	sum := int64(0)
 	for _, d := range v.Sources {
 		sum += d.Share
 	}
-	v.Adjustment = v.Effective - sum
+	v.Adjustment = v.Effective + v.Overflow - sum
 	return v
 }
