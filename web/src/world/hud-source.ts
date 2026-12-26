@@ -36,6 +36,7 @@ import type { BakedMap } from "./predict";
 import { orderStatuses } from "./status-order";
 import { controlOf } from "./control-state";
 import bossBarConfig from "./boss-bar-config.json";
+import { escortHudOf } from "./escort-hud";
 import { interactPointsOf } from "./interact/interact-model";
 
 /** 连接状态加往返时延分四态：在线且延迟不到阈值正常，达到阈值弱网；连接中、重连中算重连；其余断开。 */
@@ -315,6 +316,7 @@ export function readHudView(state: WorldState, selected: bigint | null, self: Me
     self: me,
     target: picked ? targetOf(picked, self) : null,
     bossBar: bossBarOf(state, self),
+    escort: escortHudOf(state.escort, ext.serverUnixMs),
     net,
     selfPos,
     selfFacingMdeg,

@@ -4,7 +4,7 @@ import type { EntityKind } from "../../gen/shj/v1/common_types_pb";
 import type { CastStarted, EffectState, LifeState, SkillDisplay, GroundWarning } from "../../gen/shj/v1/world_combat_pb";
 import type { CorrectionReason, MonsterRank, MoveLockReason, MoveState, SnapshotReason } from "../../gen/shj/v1/world_pb";
 import type { GroundDrop, GroundDropRemoveReason, RegionBossState } from "../../gen/shj/v1/world_loot_pb";
-import type { ChannelInterruptReason, ChannelKind, ChannelStarted, QuestTrack, TutorialStepUpdate } from "../../gen/shj/v1/world_progress_pb";
+import type { ChannelInterruptReason, ChannelKind, ChannelStarted, EscortEnd, EscortState, QuestTrack, TutorialStepUpdate } from "../../gen/shj/v1/world_progress_pb";
 
 export interface PositionMm {
   readonly xMm: number;
@@ -40,6 +40,8 @@ export interface WorldEntity {
   readonly returning: boolean;
   /** 怪物战斗中（P2-S07g，EntityFlag.IN_COMBAT）：进入追击即置上，开始回位或死亡时清掉；玩家恒为假。 */
   readonly inCombat: boolean;
+  /** 护送分身（P2-A18，EntityFlag.ESCORT）：只对护送者可见，没有血量，只画名字。 */
+  readonly escort: boolean;
   /** 首领各阶段的触发血线（万分比，如 [7000, 3500]）与当前阶段（从 1 开始）；没有阶段的怪物为空与 0。 */
   readonly phaseThresholdsBps: readonly number[];
   readonly phaseIndex: number;
@@ -199,6 +201,22 @@ export interface WorldState {
   readonly contribution: Contribution | null;
   /** 妖王刷新窗口，按 pool_id（P2-A11：快照整表、事件逐条替换）；不带坐标，地图只显示窗口。 */
   readonly regionBossWindows: ReadonlyMap<string, RegionBossWindowView>;
+  /** 本人正在进行或刚结束的护送（P2-A18 私发 EscortStateChanged，整条替换）；没有为 null，换地图实例时清掉。 */
+  readonly escort: EscortView | null;
+}
+
+export interface EscortView {
+  readonly escortEntityId: bigint;
+  readonly escortId: string;
+  readonly mechanicEventId: string;
+  readonly state: EscortState;
+  /** 离得太远时的放弃时刻（服务端 Unix 毫秒）；在半径内为 0。 */
+  readonly abandonAtUnixMs: number;
+  readonly endReason: EscortEnd;
+  readonly checkpointsReached: number;
+  readonly checkpointCount: number;
+  /** 收到这条状态的服务端时刻（Unix 毫秒）；结束提示显示多久按它算。 */
+  readonly atUnixMs: number;
 }
 
 export interface BossPhase {

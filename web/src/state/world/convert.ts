@@ -1,12 +1,12 @@
 // 协议消息 → 状态层数据。只做字段搬运与类型收窄（bigint → number），不做任何玩法计算。
-import type { TutorialStepUpdate } from "../../gen/shj/v1/world_progress_pb";
+import type { EscortStateChanged, TutorialStepUpdate } from "../../gen/shj/v1/world_progress_pb";
 import type { EntityMove } from "../../gen/shj/v1/world_pb";
 import type { EntityAppearance, SelfState, WorldSnapshot } from "../../gen/shj/v1/world_pb";
 import { LifeState } from "../../gen/shj/v1/world_combat_pb";
 import { EntityKind } from "../../gen/shj/v1/common_types_pb";
 import { EntityFlag, MoveState } from "../../gen/shj/v1/world_pb";
 import type { PoseSample } from "./interpolation";
-import type { CultivationProgress, PositionMm, RegionBossWindowView, SelfStatus, WorldEntity, WorldState } from "./types";
+import type { CultivationProgress, EscortView, PositionMm, RegionBossWindowView, SelfStatus, WorldEntity, WorldState } from "./types";
 import type { RegionBossWindow } from "../../gen/shj/v1/world_loot_pb";
 import type { CultivationState } from "../../gen/shj/v1/world_progress_pb";
 
@@ -41,6 +41,7 @@ export function entityFromAppearance(a: EntityAppearance): WorldEntity | null {
     inSafeZone: a.inSafeZone || a.flags.includes(EntityFlag.IN_SAFE_ZONE),
     returning: a.flags.includes(EntityFlag.RETURNING),
     inCombat: a.flags.includes(EntityFlag.IN_COMBAT),
+    escort: a.flags.includes(EntityFlag.ESCORT),
     phaseThresholdsBps: a.phaseThresholdsBps,
     phaseIndex: a.phaseIndex,
     rank: a.rank,
@@ -139,7 +140,14 @@ export function stateFromSnapshot(snap: WorldSnapshot, tick: number): WorldState
     bossPhases: new Map(),
     contribution: null,
     regionBossWindows: new Map(snap.regionBossWindows.map((w) => [w.poolId, regionBossWindowOf(w)])),
+    escort: null,
   };
+}
+
+/** 护送状态：时间换成数字毫秒（P2-A18 EscortStateChanged，整条替换）。 */
+export function escortOf(v: EscortStateChanged, atUnixMs: number): EscortView {
+  const { escortEntityId, escortId, mechanicEventId, state, endReason, checkpointsReached, checkpointCount } = v;
+  return { escortEntityId, escortId, mechanicEventId, state, abandonAtUnixMs: Number(v.abandonAtUnixMs), endReason, checkpointsReached, checkpointCount, atUnixMs };
 }
 
 /** 妖王刷新窗口：时间换成数字毫秒（快照与 RegionBossWindow 事件共用）。 */

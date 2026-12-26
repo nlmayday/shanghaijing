@@ -164,6 +164,19 @@ export interface HudExp {
   readonly full?: boolean;
 }
 
+export type EscortPhase = "following" | "too_far" | "waiting" | "recovering" | "ended";
+export type EscortEndKind = "success" | "abandoned_too_far" | "escorter_died" | "objective_gone";
+
+/** 护送提示（P2-A18）：阶段、检查点进度、离太远时的剩余秒数、结束原因。 */
+export interface HudEscort {
+  readonly phase: EscortPhase;
+  readonly reached: number;
+  readonly count: number;
+  /** 离太远时距放弃还剩几秒（向上取整）；其他阶段为 0。 */
+  readonly leftS: number;
+  readonly end: EscortEndKind | null;
+}
+
 export interface HudView {
   readonly phase: HudPhase;
   readonly self: HudSelf | null;
@@ -172,6 +185,8 @@ export interface HudView {
   readonly questPoints?: readonly { readonly x: number; readonly y: number }[];
   /** 首领条；没有战斗中的首领时为 null（样例与旧视图可省略）。 */
   readonly bossBar?: HudBossBar | null;
+  /** 护送提示（P2-A18）；没有护送时为 null（样例与旧视图可省略）。 */
+  readonly escort?: HudEscort | null;
   readonly net: NetLevel;
   readonly selfPos: { readonly x: number; readonly y: number };
   /** 自身朝向（毫度，0 朝东、逆时针为正），小地图箭头用。 */

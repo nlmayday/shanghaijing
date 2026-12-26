@@ -4,7 +4,7 @@ import type { GroundWarning } from "../../gen/shj/v1/world_combat_pb";
 import type { SelfSkillsChanged, WorldEvent } from "../../gen/shj/v1/world_pb";
 import { LifeState, type CastStarted, type EffectState, type SkillDamageSync } from "../../gen/shj/v1/world_combat_pb";
 import { EntityFlag, MoveState } from "../../gen/shj/v1/world_pb";
-import { cultivationOf, poseSample, regionBossWindowOf, toPosition, tutorialOf } from "./convert";
+import { cultivationOf, escortOf, poseSample, regionBossWindowOf, toPosition, tutorialOf } from "./convert";
 import type { PoseOp } from "./ops";
 import type { ChannelEnd, DeathKiller, SelfStatus, WorldEntity, WorldState } from "./types";
 import { ChannelInterruptReason, ChannelKind, type QuestTrack, type QuestTrackerUpdate } from "../../gen/shj/v1/world_progress_pb";
@@ -203,6 +203,8 @@ function applyOne(state: WorldState, ev: WorldEvent, tick: number, atUnixMs: num
     }
     case "regionBossWindow":
       return none({ ...state, regionBossWindows: new Map(state.regionBossWindows).set(body.value.poolId, regionBossWindowOf(body.value)) });
+    case "escortStateChanged":
+      return none({ ...state, escort: escortOf(body.value, atUnixMs) });
     case "groundDropRemoved":
       return none(removeDrop(state, body.value.dropId, body.value.reason, tick));
     default:

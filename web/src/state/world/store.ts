@@ -56,6 +56,7 @@ const EMPTY_STATE: WorldState = Object.freeze({
   bossPhases: new Map(),
   contribution: null,
   regionBossWindows: new Map(),
+  escort: null,
 });
 
 export function createWorldStore(params: WorldParams): WorldStore {
@@ -82,7 +83,9 @@ export function createWorldStore(params: WorldParams): WorldStore {
     // 整表替换：旧实体与旧插值历史一并丢弃。
     buffers.clear();
     clock.reset({ tick, unixMs: Number(snap.serverTimeUnixMs), localMs: localNowMs, tickHz: snap.tickHz });
-    const next = stateFromSnapshot(snap, tick);
+    const fresh = stateFromSnapshot(snap, tick);
+    // 护送状态只在变化时私发，同一地图实例的重连快照沿用；换了实例（换图）清掉，服务端不发离图事件（P2-A18）。
+    const next = fresh.mapInstanceId === state.mapInstanceId && state.escort !== null ? { ...fresh, escort: state.escort } : fresh;
     const ops: PoseOp[] = [...next.entities.values()].map((e) => ({ kind: "push", id: e.id, sample: poseSample(tick, e) }));
     commit(next, ops);
     drainPending();

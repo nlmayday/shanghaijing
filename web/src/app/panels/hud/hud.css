@@ -1015,6 +1015,47 @@
   animation: hud-danger-pulse var(--dur-slow) ease-in-out infinite alternate;
 }
 
+/* 护送提示（P2-A18）：屏幕上方居中一条，在关键提示之上；离太远时警示色，结束时按成败着色。 */
+.hud-escort {
+  position: absolute;
+  top: 20%;
+  left: 50%;
+  z-index: var(--z-toast);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-1) var(--sp-3);
+  border: var(--border-hairline) solid var(--c-gold-line);
+  border-radius: var(--r-sm);
+  background: var(--c-scrim);
+  color: var(--c-text);
+  font-size: var(--fs-body);
+  text-shadow: var(--sh-text);
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.hud-escort__progress {
+  color: var(--c-text-dim);
+  font-variant-numeric: tabular-nums;
+}
+
+.hud-escort[data-phase="too_far"] {
+  border-color: var(--c-warn);
+  color: var(--c-warn);
+}
+
+.hud-escort[data-end="success"] {
+  border-color: var(--c-success);
+  color: var(--c-success);
+}
+
+.hud-escort[data-end="abandoned_too_far"],
+.hud-escort[data-end="escorter_died"] {
+  border-color: var(--c-danger);
+  color: var(--c-danger);
+}
+
 /* 样张页里就地显示。 */
 .hud-danger--inline {
   position: relative;
