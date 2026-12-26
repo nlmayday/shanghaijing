@@ -123,11 +123,15 @@ func (m *Machine) Submit(w World, e *entity.Entity, r Request, now num.Millis) p
 	if code := m.ready(w, e, en, r, now); code != 0 {
 		return code
 	}
-	if offensive(en) && w.InSafeZone(e.Move.Pos()) {
+	inSafe := w.InSafeZone(e.Move.Pos())
+	if inSafe && offensive(en) && !supportive(en) {
 		return pb.ErrorCode_ERROR_CODE_SKILL_IN_SAFE_ZONE
 	}
 	tgt, code := m.aim(w, e, en, r)
 	if code != 0 {
+		return code
+	}
+	if code := safeTarget(w, e, en, tgt, inSafe); code != 0 {
 		return code
 	}
 	if g, ok := w.(Gate); ok {

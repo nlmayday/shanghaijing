@@ -3,6 +3,8 @@ package protocontract
 import (
 	"testing"
 
+	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
+
 	"google.golang.org/protobuf/reflect/protoreflect"
 )
 
@@ -160,4 +162,14 @@ func TestP2C12Documented(t *testing.T) {
 		"→")
 	wantMentions(t, "GroundAreaStance", commentOf(t, "world_combat.proto", "enum GroundAreaStance {"),
 		"观察者", "服务端")
+}
+
+// 总指挥 2026-12-26: an ally or self skill cast from a safe zone at a
+// target outside it is refused with its own code, next in the SKILL_ range.
+func TestP2C12TargetNotInSafeZoneCode(t *testing.T) {
+	if n, ok := pb.ErrorCode_value["ERROR_CODE_SKILL_TARGET_NOT_IN_SAFE_ZONE"]; !ok || n != 1023 {
+		t.Fatalf("ERROR_CODE_SKILL_TARGET_NOT_IN_SAFE_ZONE = %d (present %v), want 1023", n, ok)
+	}
+	wantMentions(t, "SKILL_TARGET_NOT_IN_SAFE_ZONE", commentOf(t, "errors.proto", "ERROR_CODE_SKILL_TARGET_NOT_IN_SAFE_ZONE"),
+		"安全区", "资产：不变")
 }
