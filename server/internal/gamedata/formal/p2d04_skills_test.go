@@ -10,7 +10,7 @@ import (
 // ISS-295 ruling (2026-12-14): elite and boss skills without a written
 // recovery 0.6 s; P01 windup 0.9 s with a 6 m × 1.5 m rectangle warning from
 // the windup start; E02 warning circle radius 3 m 0.6 s before it lands, then
-// one tick a second for 5 ticks; W01's 160% fan as E01 (120°/4 m, 5 targets)
+// one tick a second for 5 ticks; W01's 160% fan as E01 (90°/4 m, 5 targets)
 // with windup 0.9 s; W02's 180% tide 8 m × 2 m, 8 targets, windup 1.1 s,
 // line warning; fans, lines and charges without a cap 5 targets, circles 8.
 // Step 4 adds the ISS-299 ruling (2026-12-14): E02 cast range 6 m (as N02);
@@ -37,14 +37,14 @@ var p2d04Skills = []p2d04Skill{
 	{"n01_bite_m202", "m202", 10000, 2000, 350, 350, 0, "SINGLE", -1, -1, -1, -1, 1, "fx_telegraph_circle", "ON_COMMIT"},
 	{"n01_slash_m203", "m203", 10000, 2000, 350, 350, 0, "SINGLE", -1, -1, -1, -1, 1, "fx_telegraph_circle", "ON_COMMIT"},
 	{"n02_bolt_m206", "m206", 8000, 6000, 450, 400, 0, "SINGLE", -1, -1, -1, -1, 1, "fx_telegraph_circle", "ON_COMMIT"},
-	// E01 220%, CD 8 s, windup 0.9 s, 120°/4 m, 5 targets; recovery 0.6 s (ISS-295①).
-	{"e01_m104", "m104", 22000, 4000, 900, 600, 8000, "SECTOR", 4000, 120, -1, -1, 5, "fx_telegraph_sector", "ON_COMMIT"},
-	{"e01_m204", "m204", 22000, 4000, 900, 600, 8000, "SECTOR", 4000, 120, -1, -1, 5, "fx_telegraph_sector", "ON_COMMIT"},
+	// E01 220%, CD 8 s, windup 0.9 s, 90°/4 m（ISS-348 由 120° 改 90°）, 5 targets; recovery 0.6 s (ISS-295①).
+	{"e01_m104", "m104", 22000, 4000, 900, 600, 8000, "SECTOR", 4000, 90, -1, -1, 5, "fx_telegraph_sector", "ON_COMMIT"},
+	{"e01_m204", "m204", 22000, 4000, 900, 600, 8000, "SECTOR", 4000, 90, -1, -1, 5, "fx_telegraph_sector", "ON_COMMIT"},
 	// E02 35%/s × 5 (in the effect), CD 12 s, radius 3 m, 8 per tick; warning 0.6 s (ISS-295③); cast range 6 m (ISS-299①).
 	{"e02_m105", "m105", 0, 6000, 600, 600, 12000, "CIRCLE", 3000, -1, -1, -1, 8, "fx_telegraph_zone_poison", "PER_TICK"},
 	{"e02_m205", "m205", 0, 6000, 600, 600, 12000, "CIRCLE", 3000, -1, -1, -1, 8, "fx_telegraph_zone_poison", "PER_TICK"},
 	// W01 phase 1: 160% fan, CD 9 s (10 §5), geometry and windup per ISS-295④.
-	{"w01_fan_m108", "m108", 16000, 4000, 900, 600, 9000, "SECTOR", 4000, 120, -1, -1, 5, "fx_telegraph_sector", "ON_COMMIT"},
+	{"w01_fan_m108", "m108", 16000, 4000, 900, 600, 9000, "SECTOR", 4000, 90, -1, -1, 5, "fx_telegraph_sector", "ON_COMMIT"},
 	// W01 phase 2: 2 harmless phantoms, 4 s, CD 18 s (10 §5); windup 0.6 s, no damage (ISS-299②); recovery 0.6 s
 	// (10 §4 boss default). No hit area, so no shape, targets or warning.
 	{"w01_phantom_m108", "m108", 0, 0, 600, 600, 18000, "NONE", -1, -1, -1, -1, -1, "fx_telegraph_circle", "ON_COMMIT"},

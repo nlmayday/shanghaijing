@@ -3050,7 +3050,8 @@ rows:
   display_name_key: loc.skill.e01_m104.name
   # E01 扇形重击（10§4 技能表）是重击：受击重档，CastStarted.heavy，躲开它计“躲开重击”（P2-S07e，ISS-329、ISS-335）。
   tags: [feel.hit_heavy]
-  change_id: CHG-P2-D04
+  content_version: 2
+  change_id: CHG-P2-D04B
   skill_id: e01_m104
   class_owner: null
   monster_owner: m104
@@ -3079,7 +3080,7 @@ rows:
   radius: 4
   length: null
   width: null
-  angle: 120
+  angle: 90 # 总指挥裁定 2026-12-26（ISS-348）：120° 在 0.9 秒前摇内侧移躲不开
   max_targets: 5
   collision: NONE
   line_of_sight: true
@@ -3115,7 +3116,8 @@ rows:
   display_name_key: loc.skill.e01_m204.name
   # E01 扇形重击（10§4 技能表）是重击：受击重档，CastStarted.heavy，躲开它计“躲开重击”（P2-S07e，ISS-329、ISS-335）。
   tags: [feel.hit_heavy]
-  change_id: CHG-P2-D04
+  content_version: 2
+  change_id: CHG-P2-D04B
   skill_id: e01_m204
   class_owner: null
   monster_owner: m204
@@ -3144,7 +3146,7 @@ rows:
   radius: 4
   length: null
   width: null
-  angle: 120
+  angle: 90 # 总指挥裁定 2026-12-26（ISS-348）：120° 在 0.9 秒前摇内侧移躲不开
   max_targets: 5
   collision: NONE
   line_of_sight: true
@@ -3313,7 +3315,8 @@ rows:
 - id: w01_fan_m108
   display_name_key: loc.skill.w01_fan_m108.name
   tags: [feel.hit_heavy] # 重击：总指挥 2026-12-26（ISS-337②）
-  change_id: CHG-P2-D04
+  content_version: 2
+  change_id: CHG-P2-D04B
   skill_id: w01_fan_m108
   class_owner: null
   monster_owner: m108
@@ -3342,7 +3345,7 @@ rows:
   radius: 4 # 总指挥定，待设计复核（ISS-295）
   length: null
   width: null
-  angle: 120 # 总指挥定，待设计复核（ISS-295）
+  angle: 90 # 总指挥裁定 2026-12-26（ISS-348）：120° 在 0.9 秒前摇内侧移躲不开
   max_targets: 5 # 总指挥定，待设计复核（ISS-295）
   collision: NONE
   line_of_sight: true
