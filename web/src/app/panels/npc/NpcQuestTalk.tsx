@@ -1,6 +1,6 @@
 // NPC 任务对白（P2-C08）：在 NPC 窗口里逐屏显示接取或交付对白，最后一屏给“接受任务 / 交付任务”按钮。
 // 只报意图（onConfirm），命令由调用方发；按钮状态（处理中、错误原因）由调用方按命令表给出。
-import { useState, type ReactElement } from "react";
+import { useEffect, useState, type ReactElement } from "react";
 import { tn } from "../../../i18n/npc-menu";
 import { Button } from "../../../ui";
 import type { ButtonStateProps } from "../../../state/asset/control";
@@ -16,10 +16,18 @@ export interface NpcQuestTalkProps {
   /** choose：最后一屏的选项（已取好文案）与选择回调。 */
   readonly options?: readonly { readonly optionId: string; readonly label: string }[];
   readonly onChoose?: (optionId: string) => void;
+  /** 某一屏出现（埋点 dialogue.line.presented 用），参数是屏的下标；同一屏只报一次。 */
+  readonly onLinePresented?: (index: number) => void;
 }
 
-export function NpcQuestTalk({ lines, action, button, onConfirm, onBack, options = [], onChoose }: NpcQuestTalkProps): ReactElement {
+export function NpcQuestTalk({ lines, action, button, onConfirm, onBack, options = [], onChoose, onLinePresented }: NpcQuestTalkProps): ReactElement {
   const [index, setIndex] = useState(0);
+  const hasLine = lines[index] !== undefined;
+  useEffect(() => {
+    if (hasLine) onLinePresented?.(index);
+    // 只按屏的下标报：回调换了引用不重报同一屏。
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [index, hasLine]);
   const line = lines[index];
   const last = index >= lines.length - 1;
   return (

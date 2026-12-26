@@ -65,6 +65,15 @@ describe("任务对白", () => {
     expect(onConfirm).toHaveBeenCalledTimes(1);
   });
 
+  // 埋点 dialogue.line.presented（C.md 接线清单第 5 组）：每屏出现时报一次下标，同一屏不重复报。
+  it("每屏出现时报一次下标", () => {
+    const onLinePresented = vi.fn();
+    talk({ onLinePresented });
+    expect(onLinePresented.mock.calls).toEqual([[0]]);
+    fireEvent.click(screen.getByRole("button", { name: tn("loc.ui.npc.quest.next") }));
+    expect(onLinePresented.mock.calls).toEqual([[0], [1]]);
+  });
+
   it("没有对白直接给按钮；接取用“接受任务”；可以返回菜单", () => {
     const { onBack } = talk({ lines: [], action: "accept" });
     expect(screen.getByRole("button", { name: tn("loc.ui.npc.quest.accept") })).toBeTruthy();

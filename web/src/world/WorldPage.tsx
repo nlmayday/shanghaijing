@@ -618,6 +618,7 @@ export default function WorldPage(): ReactElement {
               initial={npcMenuAt(npcFlow.phase, sessionRef.current)}
               assets={assets?.session ?? null}
               selfNode={feedRef.current?.store.get().self?.realmNode ?? null}
+              telemetry={telemetry}
             />
           </Suspense>
         </div>

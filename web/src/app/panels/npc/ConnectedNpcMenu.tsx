@@ -17,6 +17,8 @@ import { NpcMenuWindow, type NpcMenuWindowProps } from "./NpcMenuWindow";
 import { questRows, type NpcQuestRow } from "./npc-quest-model";
 import { questRowViews } from "./npc-quest-view";
 import { NpcQuestTalk } from "./NpcQuestTalk";
+import { noopTelemetry, type UiTelemetry } from "../../../telemetry/ui-events";
+import { dialogueLineEvent } from "./npc-dialogue-telemetry";
 
 export interface ConnectedNpcMenuProps {
   readonly phase: NpcPhase;
@@ -31,6 +33,8 @@ export interface ConnectedNpcMenuProps {
   readonly assets?: AssetSession | null;
   /** 角色当前境界节点（只用来提前提示门槛）；未知为 null。 */
   readonly selfNode?: number | null;
+  /** 埋点出口（对白每屏出现报 dialogue.line.presented）；不给时不报。 */
+  readonly telemetry?: UiTelemetry;
 }
 
 const specOf = (row: NpcQuestRow, npcEntityId: bigint): AssetCommandSpec => {
@@ -40,7 +44,16 @@ const specOf = (row: NpcQuestRow, npcEntityId: bigint): AssetCommandSpec => {
 };
 
 /** 接取、交付或对白选择：命令成功后接取与交付关窗，对白选择重开菜单（这一条变成可交付）；任务日志由服务端同步。 */
-function QuestTalk({ session, row, npcEntityId, onBack, onDone }: { readonly session: AssetSession; readonly row: NpcQuestRow; readonly npcEntityId: bigint; readonly onBack: () => void; readonly onDone: () => void }): ReactElement {
+interface QuestTalkProps {
+  readonly session: AssetSession;
+  readonly row: NpcQuestRow;
+  readonly npcEntityId: bigint;
+  readonly onBack: () => void;
+  readonly onDone: () => void;
+  readonly telemetry: UiTelemetry;
+}
+
+function QuestTalk({ session, row, npcEntityId, onBack, onDone, telemetry }: QuestTalkProps): ReactElement {
   // 对白选择的按钮状态按命令键（对白 ID）取，选项只在提交时带上。
   const [spec] = useState(() => specOf(row, npcEntityId));
   const command = useAssetCommand(session, spec);
@@ -61,13 +74,17 @@ function QuestTalk({ session, row, npcEntityId, onBack, onDone }: { readonly ses
     dismiss();
     void session.submit(dialogueChooseSpec(npcEntityId, row.choice?.dialogueId ?? "", optionId));
   };
-  return <NpcQuestTalk lines={lines} action={row.action} button={command.button} onConfirm={command.submit} onBack={back} options={options} onChoose={choose} />;
+  const presented = (index: number): void => {
+    const l = row.lines[index];
+    if (l !== undefined) telemetry.emit(dialogueLineEvent(l));
+  };
+  return <NpcQuestTalk lines={lines} action={row.action} button={command.button} onConfirm={command.submit} onBack={back} options={options} onChoose={choose} onLinePresented={presented} />;
 }
 
 /** 招呼语：配置里有台词用台词，没有用通用一句。 */
 const greetingOf = (npcId: string): string => npcGreeting(npcId) || tn("loc.ui.npc.greet");
 
-export default function ConnectedNpcMenu({ phase, npcId, supports, onChoose, onRetry, onClose, initial, assets = null, selfNode = null }: ConnectedNpcMenuProps): ReactElement | null {
+export default function ConnectedNpcMenu({ phase, npcId, supports, onChoose, onRetry, onClose, initial, assets = null, selfNode = null, telemetry = noopTelemetry }: ConnectedNpcMenuProps): ReactElement | null {
   const [picked, setPicked] = useState<string | null>(null);
   if (!npcMenuShown(phase)) return null;
   const common = { initial, onClose, onChoose: () => undefined, rows: [], greeting: greetingOf(npcId), bust: npcBustId(npcId) } as const;
@@ -82,7 +99,7 @@ export default function ConnectedNpcMenu({ phase, npcId, supports, onChoose, onR
   const views = rowViews(rows, { block: blockCopy, soon: NPC_SOON() });
   const quests = assets === null ? [] : questRows(menu, selfNode);
   const row = quests.find((q) => q.questId === picked);
-  const talk = assets === null || row === undefined ? undefined : <QuestTalk key={`${row.questId}:${row.action}`} session={assets} row={row} npcEntityId={menu.npcEntityId} onBack={() => setPicked(null)} onDone={row.action === "choose" ? () => { setPicked(null); onRetry(); } : onClose} />;
+  const talk = assets === null || row === undefined ? undefined : <QuestTalk key={`${row.questId}:${row.action}`} session={assets} row={row} npcEntityId={menu.npcEntityId} onBack={() => setPicked(null)} onDone={row.action === "choose" ? () => { setPicked(null); onRetry(); } : onClose} telemetry={telemetry} />;
   return (
     <NpcMenuWindow
       {...common}
