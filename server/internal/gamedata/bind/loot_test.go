@@ -245,11 +245,13 @@ func checkEconLedger(t *testing.T, p econ.Params) {
 		p.RVector != (econ.RVectorParams{CultivationShare: 7500, Minutes: 10, StoneR: 100, MaterialMilli: 5000, EquipmentMilli: 500}) {
 		t.Errorf("realms %+v, R vector %+v", p.Realms, p.RVector)
 	}
-	// 25 §1: QR-L/S/E/F as shares of R_i (P2-B14).
-	if len(p.QuestPackages) != 4 ||
+	// 25 §1: QR-L/S/E/F as shares of R_i (P2-B14); 25 §3.1: QS-A/B/C (P2-D17).
+	if len(p.QuestPackages) != 7 ||
 		!slices.Contains(p.QuestPackages, econ.QuestPackage{ID: "QR-L", CultivationBPS: 1500, StoneBPS: 1500, MaterialBPS: 1500}) ||
 		!slices.Contains(p.QuestPackages, econ.QuestPackage{ID: "QR-E", CultivationBPS: 1000, StoneBPS: 1000}) ||
-		!slices.Contains(p.QuestPackages, econ.QuestPackage{ID: "QR-F", CultivationBPS: 2500, StoneBPS: 2500, MaterialBPS: 2500}) {
+		!slices.Contains(p.QuestPackages, econ.QuestPackage{ID: "QR-F", CultivationBPS: 2500, StoneBPS: 2500, MaterialBPS: 2500}) ||
+		!slices.Contains(p.QuestPackages, econ.QuestPackage{ID: "QS-A", CultivationBPS: 1200, StoneBPS: 1200}) ||
+		!slices.Contains(p.QuestPackages, econ.QuestPackage{ID: "QS-C", CultivationBPS: 800, StoneBPS: 800}) {
 		t.Errorf("quest packages %+v", p.QuestPackages)
 	}
 	c := p.Cycle

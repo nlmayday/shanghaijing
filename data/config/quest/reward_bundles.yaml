@@ -243,3 +243,62 @@ rows:
   expected_claim_rate: 7500
   budget_vector: {cultivation: 63000, spirit_stone: 25000, material: 1250, equipment: 0}
   change_id: CHG-P2-D07
+# ---- P2-D17 青丘支线奖励包（25§1.2 QS 行、§3.1；03_content/08§1、§2；ISS-343）----
+# package_id QS-x 与 node：修为、灵石按 rules/econ 的包公式算（quest_package.qs_*，青丘炼气 QS-A 30/12、QS-C 20/8），绑定时核对；
+# node 只用来取支线所在区域的大境界（S_i、r_i 不随接取者境界变化），青丘取节点 1。SQ103、SQ104 不发材料（25§3.1 材料列 0），
+# 支线材料份额为 0，不进主线章节材料累计。预算：BUD-QUEST/CULT-QUEST · QUEST-SIDE，source_id = <quest_id>.<包小写>
+# （原文 side_quest_id:QS-x，冒号不合 id 写法，同主线），每角色一次，领取率 0.70，发布批次账号数开发服按 1000 占位。
+# 绑定价值：修为绑定、灵石按奖励域口径不绑定，按各分量占 R_i 的比例各占一半，满足“至少 50% 价值绑定”（08§1）。
+# 没有对应系统的固定附加（称号进度、九宗剧情声望、图鉴）记 entitlements，提交时记 AWAITING_SYSTEM 资格，系统上线后发放；
+# 声望数额按 25§3.1 档位固定（QS-A +120），由声望系统按引用的档位发放。
+# SQ103 驿卒的第二封信（QS-C）：称号进度“守信之人”。
+- id: bundle_sq103
+  display_name_key: loc.quest.reward.bundle_sq103
+  package_id: QS-C
+  node: 1
+  cultivation_new: 20
+  spirit_stone_new: 8
+  material_new: 0
+  equipment_expected_value: 0
+  rare_asset_count: 0
+  item_grants: []
+  equipment_grants: []
+  entitlements:
+  - {entitlement_kind: TITLE, entitlement_ref: TITLE_PROGRESS_SHOUXIN}
+  bound_policy: BOUND
+  choice_groups: []
+  source_class: QUEST
+  budget_id: BUD-QUEST/CULT-QUEST
+  quest_sub_budget_id: QUEST-SIDE
+  source_id: sq103.qs_c
+  period: CHARACTER_LIFETIME
+  expected_eligible_accounts: 1000
+  expected_claim_rate: 7000
+  budget_vector: {cultivation: 20000, spirit_stone: 8000, material: 0, equipment: 0}
+  change_id: CHG-P2-D17
+# SQ104 狐火迁路（QS-A）：万灵声望条目（QS-A 档）、狐火图鉴。
+- id: bundle_sq104
+  display_name_key: loc.quest.reward.bundle_sq104
+  package_id: QS-A
+  node: 1
+  cultivation_new: 30
+  spirit_stone_new: 12
+  material_new: 0
+  equipment_expected_value: 0
+  rare_asset_count: 0
+  item_grants: []
+  equipment_grants: []
+  entitlements:
+  - {entitlement_kind: REPUTATION, entitlement_ref: REP_WANLING_QS_A}
+  - {entitlement_kind: CODEX, entitlement_ref: CODEX_QH_HUHUO}
+  bound_policy: BOUND
+  choice_groups: []
+  source_class: QUEST
+  budget_id: BUD-QUEST/CULT-QUEST
+  quest_sub_budget_id: QUEST-SIDE
+  source_id: sq104.qs_a
+  period: CHARACTER_LIFETIME
+  expected_eligible_accounts: 1000
+  expected_claim_rate: 7000
+  budget_vector: {cultivation: 30000, spirit_stone: 12000, material: 0, equipment: 0}
+  change_id: CHG-P2-D17

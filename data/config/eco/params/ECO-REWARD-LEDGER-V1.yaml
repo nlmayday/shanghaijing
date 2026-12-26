@@ -122,3 +122,15 @@ params:
   quest_package.qr_f.cultivation_bps: {type: _bps, value: 2500}
   quest_package.qr_f.stone_bps: {type: _bps, value: 2500}
   quest_package.qr_f.material_bps: {type: _bps, value: 2500}
+  # 支线三档（25§3.1，P2-D17）：修为 ceil(份额×0.75S_i/6)、灵石 ceil(份额×100r_i)，QS-A 0.12、QS-B 0.10、QS-C 0.08
+  # （青丘 30/12、25/10、20/8）。支线材料不是份额：08 号写明材料的给 1 份本区域境界绑定材料（逐条写在奖励包 item_grants），
+  # 所以 material_bps 为 0，不进章节材料累计。S_i、r_i 取支线所在区域的大境界（奖励包 node 取该区域的节点）。
+  quest_package.qs_a.cultivation_bps: {type: _bps, value: 1200}
+  quest_package.qs_a.stone_bps: {type: _bps, value: 1200}
+  quest_package.qs_a.material_bps: {type: _bps, value: 0}
+  quest_package.qs_b.cultivation_bps: {type: _bps, value: 1000}
+  quest_package.qs_b.stone_bps: {type: _bps, value: 1000}
+  quest_package.qs_b.material_bps: {type: _bps, value: 0}
+  quest_package.qs_c.cultivation_bps: {type: _bps, value: 800}
+  quest_package.qs_c.stone_bps: {type: _bps, value: 800}
+  quest_package.qs_c.material_bps: {type: _bps, value: 0}

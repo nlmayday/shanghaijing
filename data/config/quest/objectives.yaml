@@ -56,3 +56,29 @@ rows:
   order: 2, map_id: w01, interact_marker_id: int_qh_mq106_2, alternative_for: EVT_QH_FOX_KING, hint_key: loc.dialogue.mq106.m01}
 - {id: obj_mq106_alt_3, display_name_key: loc.quest.obj.obj_mq106_alt_3, event_type: INTERACT, count: 1, share_rule: PERSONAL,
   order: 3, map_id: w01, interact_marker_id: int_qh_mq106_3, alternative_for: EVT_QH_FOX_KING, hint_key: loc.dialogue.mq106.m02}
+# ---- P2-D17 青丘支线（03_content/08§2 目标链；14§5；ISS-343）：交互点在 w01（坐标与摆放规则见地图源注释）。----
+# 目标不按顺序门控（P2-A19 之前），order 只是显示顺序。描述键 loc.quest.obj.<目标 id>。
+# SQ103：找回 3 页信纸 → 送到月祠界碑（NP-QH-2）→ 回程鹤处确认回执（代读或保持封缄，11§7.1 O01/O02，只改变回应）。
+- {id: obj_sq103_letter_1, display_name_key: loc.quest.obj.obj_sq103_letter_1, event_type: INTERACT, count: 1, share_rule: PERSONAL,
+  order: 1, map_id: w01, interact_marker_id: int_qh_sq103_letter_1, change_id: CHG-P2-D17}
+- {id: obj_sq103_letter_2, display_name_key: loc.quest.obj.obj_sq103_letter_2, event_type: INTERACT, count: 1, share_rule: PERSONAL,
+  order: 2, map_id: w01, interact_marker_id: int_qh_sq103_letter_2, change_id: CHG-P2-D17}
+- {id: obj_sq103_letter_3, display_name_key: loc.quest.obj.obj_sq103_letter_3, event_type: INTERACT, count: 1, share_rule: PERSONAL,
+  order: 3, map_id: w01, interact_marker_id: int_qh_sq103_letter_3, change_id: CHG-P2-D17}
+- {id: obj_sq103_deliver, display_name_key: loc.quest.obj.obj_sq103_deliver, event_type: INTERACT, count: 1, share_rule: PERSONAL,
+  order: 4, map_id: w01, interact_marker_id: int_qh_sq103_stele, change_id: CHG-P2-D17}
+- {id: obj_sq103_receipt, display_name_key: loc.quest.obj.obj_sq103_receipt, event_type: CHOICE, count: 1, share_rule: PERSONAL,
+  order: 5, dialogue_id: dlg_sq103_m01, change_id: CHG-P2-D17,
+  options: [{option_id: sq103_read, text_key: loc.dialogue.sq103.o01, affects_outcome: false},
+    {option_id: sq103_sealed, text_key: loc.dialogue.sq103.o02, affects_outcome: false}]}
+# SQ104：记录 3 群狐火（狐火迁徙三点旁的静态交互点）→ 击败阻路 M102×4 → 标出安全兽道。M01（鹿青崖）作兽道目标的提示。
+- {id: obj_sq104_fox_1, display_name_key: loc.quest.obj.obj_sq104_fox_1, event_type: INTERACT, count: 1, share_rule: PERSONAL,
+  order: 1, map_id: w01, interact_marker_id: int_qh_sq104_fox_1, change_id: CHG-P2-D17}
+- {id: obj_sq104_fox_2, display_name_key: loc.quest.obj.obj_sq104_fox_2, event_type: INTERACT, count: 1, share_rule: PERSONAL,
+  order: 2, map_id: w01, interact_marker_id: int_qh_sq104_fox_2, change_id: CHG-P2-D17}
+- {id: obj_sq104_fox_3, display_name_key: loc.quest.obj.obj_sq104_fox_3, event_type: INTERACT, count: 1, share_rule: PERSONAL,
+  order: 3, map_id: w01, interact_marker_id: int_qh_sq104_fox_3, change_id: CHG-P2-D17}
+- {id: obj_sq104_kill, display_name_key: loc.quest.obj.obj_sq104_kill, event_type: KILL, count: 4, share_rule: PERSONAL,
+  order: 4, monster_ids: [m102], requires_reward_eligibility: true, change_id: CHG-P2-D17}
+- {id: obj_sq104_trail, display_name_key: loc.quest.obj.obj_sq104_trail, event_type: INTERACT, count: 1, share_rule: PERSONAL,
+  order: 5, map_id: w01, interact_marker_id: int_qh_sq104_trail, hint_key: loc.dialogue.sq104.m01, change_id: CHG-P2-D17}

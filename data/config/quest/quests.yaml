@@ -58,3 +58,27 @@ rows:
   accept_npc_id: npc_qh_01, submit_npc_id: npc_qh_01, accept_dialogue_id: dlg_mq106_a01, submit_dialogue_id: dlg_mq106_c01,
   dialogue_keys: [loc.dialogue.mq106.a01, loc.dialogue.mq106.m01, loc.dialogue.mq106.m02, loc.dialogue.mq106.c01],
   world_state_effects: [NAV_UNLOCK_HEISHUI], party_share_rule: PERSONAL, migration_rule: KEEP_PROGRESS}
+# ---- P2-D17 青丘支线第一批（ISS-343，总指挥 2026-12-26；03_content/08§1、§2 SQ103、SQ104 两行，03_content/11§1、§2、§7.1，25§3.1）----
+# 只用服务端已有的目标来源（INTERACT、KILL、CHOICE）。目标之间不按顺序门控（顺序交互待 P2-A19），全部完成即可交付。
+# 接取与交付都在接取人处：SQ103 驿卒程鹤 npc_qh_05，SQ104 鹿青崖 npc_wl_02（两人都有 QUEST 服务，CFG-X-QUEST-NPC-SERVICE）。
+# dialogue_keys 每条四个基础键 A01、M01、C01、P01，SQ103 另有 O01/O02、R01/R02（11§1、§7.1）。P01（完成后世界状态）
+# 服务端暂无触发器，只登记键。中文在客户端文案表（键名清单见 docs/tasks/P2/C.md 他方请求）。
+# 表现类世界结果（SQ104“只用于导航的短路径标记”）先只记在任务完成里，不做表现（ISS-343）；SQ103 的选择只改变程鹤回应。
+# SQ103：前置 MQ103（08§2）。
+- {id: sq103, display_name_key: loc.quest.sq103.name, quest_id: sq103, version: 1, type: SIDE, repeat: NONE, required_node: null,
+  prerequisites: [mq103], accept_sources: [NPC_DIALOGUE],
+  objective_ids: [obj_sq103_letter_1, obj_sq103_letter_2, obj_sq103_letter_3, obj_sq103_deliver, obj_sq103_receipt],
+  choice_ids: [], completion: ALL_OBJECTIVES, failure: NONE, abandon: ALLOWED, retry: ALWAYS, reward_bundle_id: bundle_sq103,
+  accept_npc_id: npc_qh_05, submit_npc_id: npc_qh_05, accept_dialogue_id: dlg_sq103_a01, submit_dialogue_id: dlg_sq103_c01,
+  dialogue_keys: [loc.dialogue.sq103.a01, loc.dialogue.sq103.m01, loc.dialogue.sq103.c01, loc.dialogue.sq103.p01,
+    loc.dialogue.sq103.o01, loc.dialogue.sq103.o02, loc.dialogue.sq103.r01, loc.dialogue.sq103.r02],
+  world_state_effects: [], party_share_rule: PERSONAL, migration_rule: KEEP_PROGRESS, change_id: CHG-P2-D17}
+# SQ104：设计前置“发现狐火林”是地标前置，prerequisites 只能写任务 ID，由 P2-B20 补。
+# 临时口径（待总指挥确认，ISS-343）：P2-B20 之前不设前置，只挂鹿青崖接取；B20 落地后补上地标前置。
+- {id: sq104, display_name_key: loc.quest.sq104.name, quest_id: sq104, version: 1, type: SIDE, repeat: NONE, required_node: null,
+  prerequisites: [], accept_sources: [NPC_DIALOGUE],
+  objective_ids: [obj_sq104_fox_1, obj_sq104_fox_2, obj_sq104_fox_3, obj_sq104_kill, obj_sq104_trail],
+  choice_ids: [], completion: ALL_OBJECTIVES, failure: NONE, abandon: ALLOWED, retry: ALWAYS, reward_bundle_id: bundle_sq104,
+  accept_npc_id: npc_wl_02, submit_npc_id: npc_wl_02, accept_dialogue_id: dlg_sq104_a01, submit_dialogue_id: dlg_sq104_c01,
+  dialogue_keys: [loc.dialogue.sq104.a01, loc.dialogue.sq104.m01, loc.dialogue.sq104.c01, loc.dialogue.sq104.p01],
+  world_state_effects: [], party_share_rule: PERSONAL, migration_rule: KEEP_PROGRESS, change_id: CHG-P2-D17}

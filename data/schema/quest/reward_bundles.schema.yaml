@@ -58,16 +58,16 @@ properties:
   # P2-B14：主线奖励包档位与任务节点（25§8 main_quest_reward 的 node、package_id）。写了 package_id 的包，修为、灵石、
   # 材料额度按 ECO-REWARD-LEDGER-V1 的 quest_package 份额与该节点 R_i 由 rules/econ 算出，cultivation_new、
   # spirit_stone_new 必须等于算出的值（绑定时核对）；材料按章节累计后发该节点大境界的炼器材料（prod/refine_material）。
-  # 两项同写或同不写。
+  # 两项同写或同不写。P2-D17：支线三档 QS-A/QS-B/QS-C（25§3.1）同样按份额算修为、灵石，材料份额为 0（不进章节累计）。
   package_id:
     oneOf:
       - {type: "null"}
-      - {enum: [QR-L, QR-S, QR-E, QR-F]}
+      - {enum: [QR-L, QR-S, QR-E, QR-F, QS-A, QS-B, QS-C]}
   node:
     oneOf:
       - {type: "null"}
       - {type: integer, minimum: 1}
-  # 对应系统晚于本阶段的奖励（本命魂、图鉴、外观、称号）只记资格，系统上线后发放（P2-S00 待裁决项、P2-B14）。
+  # 对应系统晚于本阶段的奖励（本命魂、图鉴、外观、称号与称号进度、九宗剧情声望 REPUTATION，P2-D17）只记资格，系统上线后发放（P2-S00 待裁决项、P2-B14）。
   entitlements:
     type: array
     items:
@@ -75,7 +75,7 @@ properties:
       additionalProperties: false
       required: [entitlement_kind, entitlement_ref]
       properties:
-        entitlement_kind: {enum: [NATAL_SOUL, CODEX, COSMETIC, TITLE]}
+        entitlement_kind: {enum: [NATAL_SOUL, CODEX, COSMETIC, TITLE, REPUTATION]}
         entitlement_ref: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
   bound_policy: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
   choice_groups:

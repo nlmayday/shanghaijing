@@ -473,6 +473,11 @@ func TestP2D07DialogueKeys(t *testing.T) {
 		t.Errorf("chapter 1 has %d dialogue keys, want 24", total)
 	}
 	for id, d := range dialogues {
+		// The copy list covers chapter 1 only; side quests (P2-D17) keep
+		// their own key test (p2d17_test.go).
+		if !strings.HasPrefix(id, "dlg_mq") {
+			continue
+		}
 		for _, k := range append([]string{str(d["text_key"])}, p2d07ChoiceKeys(d)...) {
 			if _, ok := copyText[k]; !ok {
 				t.Errorf("dialogue %s key %s has no line in the copy list", id, k)

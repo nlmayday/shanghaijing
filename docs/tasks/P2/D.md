@@ -232,18 +232,19 @@
     - [ ] 部署脚本可选上传对象存储，地址与密钥只走环境变量，`.env.example` 写示例
   - 完成标准：狐灵定稿移入 `art/sprites/` 后 `make assets` 产出带帧表的 atlas 条目，游戏里不会被当成 Flare 格式的精灵；清单字段与帧表格式发给前端
 
-- [ ] **P2-D17 青丘支线第一批：SQ103、SQ104 录入（只用现有目标来源）**（M；依赖 P2-D07；ISS-343，总指挥 2026-12-26 裁定提前到 P2：三道门槛期要有事可做；现在就做，不等事件源）
+- [x] **P2-D17 青丘支线第一批：SQ103、SQ104 录入（只用现有目标来源）**（M；依赖 P2-D07；ISS-343，总指挥 2026-12-26 裁定提前到 P2：三道门槛期要有事可做；现在就做，不等事件源）
   - 依据：`03_content/08`§1、§2 SQ103、SQ104 两行；`03_content/11`§1、§2 两行、§7.1 SQ103 行（O01、O02 与 R01、R02）；`03_content/10`§3.1（任务 NPC 站位、叙事点 NP-QH-2、狐火迁徙三点）；`02_requirements/14`§5、§9；`02_requirements/25`§3.1（SQ103 QS-C、SQ104 QS-A）；`00`§3.4 QUEST-SIDE
   - 分类（ISS-343）：SQ103 = 交互 ×3（信纸）+ 交互（月祠界碑 NP-QH-2）+ 对话选择（程鹤，O01/O02）；SQ104 = 交互 ×3（狐火三点，静态交互点，不做动态迁徙事件）+ 击败 M102 ×4 + 交互（标出兽道）。目标都只用 KILL、INTERACT、CHOICE。SQ104 的接取前置“发现狐火林”是地标前置，`quest/quests.prerequisites` 只能写任务 ID，由 P2-B20 补；B20 之前 SQ104 临时只挂鹿青崖接取、不设地标前置（临时口径，待总指挥确认，B20 落地后补上前置）。SQ104 的“只用于导航的短路径标记”与 SQ103 的称号进度、SQ104 的万灵声望与图鉴记待发资格（同主线 AWAITING_SYSTEM 做法），不做表现
   - 测试先行：
-    - [ ] 两条任务的前置（SQ103 = MQ103 后；SQ104 见上，临时无前置）、kind SIDE、目标链与设计表一致，每条至少两种目标类型（`02_requirements/14`§9）
-    - [ ] 每个目标引用的地图、交互点、NPC、怪物存在（CFG-CHK-001、CFG-CHK-008）；交互点在 w01 可走到、不在阻挡里
-    - [ ] 两个奖励包取 QS-C、QS-A 档（数值取 `25`§3.1，按 `rules/econ` 核对），预算账户为 QUEST-SIDE 子账，至少 50% 价值绑定（`03_content/08`§1）
-    - [ ] 对白键 A01、M01、C01、P01 与 SQ103 的 O01/O02、R01/R02 齐全，全局唯一（`03_content/11`§7.1 自动检查的子集）
+    - [x] 两条任务的前置（SQ103 = MQ103 后；SQ104 见上，临时无前置）、kind SIDE、目标链与设计表一致，每条至少两种目标类型（`02_requirements/14`§9）
+    - [x] 每个目标引用的地图、交互点、NPC、怪物存在（CFG-CHK-001、CFG-CHK-008）；交互点在 w01 可走到、不在阻挡里
+    - [x] 两个奖励包取 QS-C、QS-A 档（数值取 `25`§3.1，按 `rules/econ` 核对），预算账户为 QUEST-SIDE 子账，至少 50% 价值绑定（`03_content/08`§1）
+    - [x] 对白键 A01、M01、C01、P01 与 SQ103 的 O01/O02、R01/R02 齐全，全局唯一（`03_content/11`§7.1 自动检查的子集）
   - 实现：
-    - [ ] `quest/quests`、`objectives`、`dialogue_refs`、两个奖励包；w01 地图源加交互点（信纸三处、狐火三点、兽道标记点；改 w01 哈希按 `docs/architecture/world-projection.md` 走）
-    - [ ] 文案键请前端补中文（只登记键名，`docs/tasks/P2/C.md` 他方请求）
+    - [x] `quest/quests`、`objectives`、`dialogue_refs`、两个奖励包；w01 地图源加交互点（信纸三处、狐火三点、兽道标记点；改 w01 哈希按 `docs/architecture/world-projection.md` 走）
+    - [x] 文案键请前端补中文（只登记键名，`docs/tasks/P2/C.md` 他方请求）
   - 完成标准：`make data-check` 通过；开发机 w01 能从程鹤、鹿青崖接取并完成两条支线，交付后背包、钱包、修为条都更新
+  - 进度（2026-12-26）：两条支线录入 `quest/quests`（SIDE）、`objectives`、`dialogue_refs`、`reward_bundles`（`bundle_sq103` QS-C 20/8、`bundle_sq104` QS-A 30/12，QUEST-SIDE，按 `rules/econ` 绑定时核对；`ECO-REWARD-LEDGER-V1` 加 `quest_package.qs_a/qs_b/qs_c`，材料份额 0；Schema `package_id` 加 QS-A/B/C、待发资格加 `REPUTATION`）。待发资格：SQ103 `TITLE`（守信之人进度），SQ104 `REPUTATION`（万灵 QS-A 档）、`CODEX`（狐火图鉴）。w01 加 8 个交互点（信纸 3、月祠界碑、狐火 3、兽道），按 ISS-333⑧ 同一套摆放规则并从出生点可达（`mapbake` `w01_sidequest_test`），标记不是几何，navmesh_version 不变，哈希已更新。阶段范围清单 `quests` 加 sq103、sq104。SQ104 临时无前置（待总指挥确认，B20 补地标前置）。测试：`formal/p2d17_test.go`、`mapbake/w01_sidequest_test.go`、`cmd/shj-gameserver/sidequest_test.go`（开发库端到端两条走通，修为、灵石入账有 QUEST 分录，待发资格记 AWAITING_SYSTEM）。文案键已登记 `C.md` 他方请求
   - 后续（事件源落地后另起任务录入）：SQ101（等 P2-A18 护送）、SQ102（等 P2-A19 顺序交互）、SQ105（等 P2-A20、P2-A21）、SQ106（等 P2-A20 弱化妖卫、P2-B19 门派解释句；侧移避开扇形重击用现有 `mech_heavy_hit_dodged`）、SQ107（等 P2-A19、P2-B20）
 
 ## 他方请求

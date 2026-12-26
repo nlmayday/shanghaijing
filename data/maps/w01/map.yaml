@@ -283,6 +283,18 @@ markers:
   - {id: int_qh_mq106_1, marker_type: INTERACT, x_m: 180, y_m: 140, radius_m: 2.5, enabled: true}
   - {id: int_qh_mq106_2, marker_type: INTERACT, x_m: 191, y_m: 140, radius_m: 2.5, enabled: true}
   - {id: int_qh_mq106_3, marker_type: INTERACT, x_m: 184, y_m: 160, radius_m: 2.5, enabled: true}
+  # 青丘支线交互点（P2-D17，ISS-343）：设计没给坐标，按 ISS-333⑧ 同一套摆放规则（mapbake w01_sidequest_test）：
+  # 离最近主环路 3–8 米、不压固定刷怪点与刷怪带中心、离故事点 20 米内、离其他交互点 ≥6 米、从出生点可走到。
+  # SQ103 三页信纸沿草谷环路（驿路方向）散落，第三页在旧猎道叙事点 np_qh_1 旁；送信点在月祠界碑 np_qh_2 旁、靠古祠环路一侧。
+  # SQ104 狐火三点是狐火迁徙三点 ev_qh_foxfire_1–3 旁的静态交互点（不做动态迁徙事件），与 MQ102 的狐火痕迹分开；兽道标记点在狐火林旁。
+  - {id: int_qh_sq103_letter_1, marker_type: INTERACT, x_m: 60, y_m: 38, radius_m: 2.5, enabled: true}
+  - {id: int_qh_sq103_letter_2, marker_type: INTERACT, x_m: 98, y_m: 38, radius_m: 2.5, enabled: true}
+  - {id: int_qh_sq103_letter_3, marker_type: INTERACT, x_m: 109, y_m: 43, radius_m: 2.5, enabled: true}
+  - {id: int_qh_sq103_stele, marker_type: INTERACT, x_m: 148, y_m: 90, radius_m: 2.5, enabled: true}
+  - {id: int_qh_sq104_fox_1, marker_type: INTERACT, x_m: 67, y_m: 116, radius_m: 2.5, enabled: true}
+  - {id: int_qh_sq104_fox_2, marker_type: INTERACT, x_m: 103, y_m: 158, radius_m: 2.5, enabled: true}
+  - {id: int_qh_sq104_fox_3, marker_type: INTERACT, x_m: 136, y_m: 138, radius_m: 2.5, enabled: true}
+  - {id: int_qh_sq104_trail, marker_type: INTERACT, x_m: 84, y_m: 154, radius_m: 2.5, enabled: true}
 # 摆件（data/maps/README.md §2.6；DEC-173 总指挥 2026-12-17）：只有画面、没有玩法意义；营地构件按 §2.7 占地表阻挡（P2-D18），其余不阻挡。
 # 占地按 art/map_landmarks/BATCH.md 的美术规格（东×北），mirror 时两轴互换；mapbake 的 w01_props_test 检查：
 # 不压道路（石面、土路）与刷怪圈；营地件离 NPC 站位、出生点、复活点、四个路口 ≥3 米；服务 NPC 面前与驿棚门前（南侧）6×6 米空地不放东西；

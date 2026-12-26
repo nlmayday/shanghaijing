@@ -25,7 +25,8 @@ maps:
     # 2026-12-25 P2-B15 第 3 步（总指挥选 A）：青丘驿标记 lm_qh_yi_rest（教学第 3 步脱战引导；标记不是几何，navmesh_version 不变）。后端按授权自行更新哈希。
     # 2026-12-26 P2-A11：区域妖王三个刷怪圆（妖王场地内，刷怪圆不是几何，navmesh_version 不变）。后端按授权自行更新哈希。
     # 2026-12-26 ISS-337⑥（总指挥）：妖王场地标记 boss_qh 启用（BOSS_ARENA 不占地；标记不是几何，navmesh_version 不变）。后端按授权自行更新哈希。
-    bake_content_hash: 74787b3d80a406ce28627d0f0475f903d982df6234445c1f90963f58b8b9e6e5
+    # 2026-12-26 P2-D17（ISS-343）：青丘支线 SQ103、SQ104 八个交互点 int_qh_sq103_*、int_qh_sq104_*（启用；标记不是几何，navmesh_version 不变）。后端按授权自行更新哈希。
+    bake_content_hash: 4d65f4754bd31aac76cd8e502ae6117aaaabadf90e8b1a7e6a528a3ebaf5343e
   # DEC-173（总指挥 2026-12-16）：黑水泽 w02、山海城 town01 白盒；用户 2026-12-16 批准哈希。
   - id: w02
     navmesh_version: 2
@@ -58,7 +59,8 @@ maps:
 # 2026-12-25 总指挥：赤炎山普通怪 m301–m303 进本阶段（w03 三个普通带）。
 # 2026-12-25 P2-A10：青丘狐灵·异种 m106 进本阶段（w01 稀有巡线 rare_qh_m106，qingqiu_rare 池启用）。
 # 2026-12-25 P2-D07：主线第一章六节进本阶段（CFG-CHK-008 只数清单内的任务，30 主线 / 35 支线总数报“尚无数据”）。
-quests: [mq101, mq102, mq103, mq104, mq105, mq106]
+# 2026-12-26 P2-D17（ISS-343，总指挥裁定提前到 P2）：青丘支线 SQ103、SQ104 进本阶段。
+quests: [mq101, mq102, mq103, mq104, mq105, mq106, sq103, sq104]
 # 2026-12-25 ISS-330（总指挥）：教学狐灵 m101_tut 进本阶段（w01 教学点 qingqiu_tutorial）。
 # 2026-12-26 P2-A11：区域妖王 m108（w01 qingqiu_region_boss）、m208（w02 heishui_region_boss）进本阶段，连同各自普攻与三阶段技能。
 monsters: [m101, m101_tut, m102, m103, m104, m106, m108, m201, m202, m203, m208, m301, m302, m303]
