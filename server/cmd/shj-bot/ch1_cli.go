@@ -47,6 +47,8 @@ type ch1Output struct {
 	// counts rests, their interruptions and potions.
 	KillSplits []ch1KillSplit `json:"kill_splits,omitempty"`
 	Rest       ch1RestStats   `json:"rest"`
+	// Policy is the healing policy the run used.
+	Policy ch1Policy `json:"policy"`
 }
 
 type ch1Flags struct {
@@ -58,6 +60,15 @@ type ch1Flags struct {
 	// restBelow and resumeAt are HP shares in percent: rest below the
 	// first, resume at the second.
 	restBelow, resumeAt int
+	// potionBelow: drink below this HP share; potionFirst: drink instead
+	// of resting while a potion is ready; potionStock: restock target.
+	potionBelow, potionStock int
+	potionFirst              bool
+}
+
+// policy is the healing policy the flags select.
+func (f *ch1Flags) policy() ch1Policy {
+	return ch1Policy{PotionBelowPct: f.potionBelow, PotionFirst: f.potionFirst, RestBelowPct: f.restBelow, ResumeAtPct: f.resumeAt, PotionStock: f.potionStock}
 }
 
 // validate checks the chapter flags (on top of the common ones).
@@ -70,6 +81,12 @@ func (f *ch1Flags) validate() error {
 	}
 	if f.resumeAt < f.restBelow || f.resumeAt > 100 {
 		return fmt.Errorf("-resume-at-pct 要在 -rest-below-pct（%d）到 100 之间，现在是 %d", f.restBelow, f.resumeAt)
+	}
+	if f.potionBelow < 1 || f.potionBelow > 100 {
+		return fmt.Errorf("-potion-below-pct 要在 1–100 之间，现在是 %d", f.potionBelow)
+	}
+	if f.potionStock < 1 {
+		return fmt.Errorf("-potion-stock 至少 1，现在是 %d", f.potionStock)
 	}
 	return nil
 }
@@ -87,6 +104,9 @@ func newCh1FlagSet(f *ch1Flags, errOut io.Writer, getenv func(string) string) *f
 	fs.BoolVar(&f.verbose, "v", false, "调试日志")
 	fs.IntVar(&f.restBelow, "rest-below-pct", defaultRestBelowPct, "血量低于这个百分比时，打完手上这只就站着等脱战回血")
 	fs.IntVar(&f.resumeAt, "resume-at-pct", defaultResumeAtPct, "回血到这个百分比再继续")
+	fs.IntVar(&f.potionBelow, "potion-below-pct", potionBelowPct, "血量低于这个百分比且药的冷却好了就喝药")
+	fs.BoolVar(&f.potionFirst, "potion-first", false, "血量低于休息线时，有药且冷却好了先喝药，没药或冷却中才休息")
+	fs.IntVar(&f.potionStock, "potion-stock", potionStock, "药铺补货补到这么多瓶（少于 2 瓶时去买）")
 	return fs
 }
 
@@ -154,16 +174,18 @@ func runChapter1(ctx context.Context, f ch1Flags, log *slog.Logger) (ch1Output, 
 	b := newCh1Bot(e, d, s, c, rec, log, start)
 	b.br.basicInterval = e.basicInterval[s.st.classID]
 	b.restBelow, b.restUntil = int64(f.restBelow), int64(f.resumeAt)
-	o.RestBelowPct, o.ResumeAtPct = f.restBelow, f.resumeAt
+	b.potionBelow, b.potionStock, b.potionFirst = int64(f.potionBelow), int64(f.potionStock), f.potionFirst
+	o.RestBelowPct, o.ResumeAtPct, o.Policy = f.restBelow, f.resumeAt, f.policy()
 	finish := func(exit string) ch1Output {
 		o.Finished = b.done[d.final]
 		o.Elapsed = time.Since(start)
 		o.TotalS = o.Elapsed.Seconds()
 		o.Node, o.Phases, o.Counters, o.Exit = c.node, rec.phases, st.summary(), exit
 		o.Interruptions = b.interruptions
-		o.Table = ch1TableHeader(f.restBelow, f.resumeAt) + rec.restMarkdown(d.potion != nil) + rec.markdown(chainIDs(d), time.Now()) + rec.extraMarkdown()
+		o.Table = ch1TableHeader(f.policy()) + rec.restMarkdown(d.potion != nil, o.Elapsed) + rec.markdown(chainIDs(d), time.Now()) + rec.extraMarkdown()
 		o.KillTimes, o.Deaths, o.DeathSources = rec.killTimes(), rec.deathReports(), rec.deathSourceTotals()
 		o.KillSplits, o.Rest = rec.killSplits(), rec.rest
+		o.Rest.RestSharePct = restSharePct(o.Rest.RestTime, o.Elapsed)
 		if b.stalled != nil {
 			o.Stalls = append(o.Stalls, *b.stalled)
 		}

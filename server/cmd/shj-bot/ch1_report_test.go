@@ -178,8 +178,35 @@ func TestCh1OutputRecordsRestThresholds(t *testing.T) {
 	if m["rest_below_pct"] != float64(60) || m["resume_at_pct"] != float64(90) {
 		t.Fatalf("%s", buf.String())
 	}
-	h := ch1TableHeader(60, 90)
-	if !strings.Contains(h, "60%") || !strings.Contains(h, "90%") {
-		t.Fatal(h)
+	h := ch1TableHeader(ch1Policy{PotionBelowPct: 50, PotionFirst: false, RestBelowPct: 60, ResumeAtPct: 90, PotionStock: 5})
+	for _, want := range []string{"60%", "90%", "50%", "先吃药：关", "5 瓶"} {
+		if !strings.Contains(h, want) {
+			t.Fatalf("header lacks %q: %s", want, h)
+		}
+	}
+	h = ch1TableHeader(ch1Policy{PotionBelowPct: 60, PotionFirst: true, RestBelowPct: 40, ResumeAtPct: 80, PotionStock: 8})
+	for _, want := range []string{"40%", "80%", "60%", "先吃药：开", "8 瓶"} {
+		if !strings.Contains(h, want) {
+			t.Fatalf("header lacks %q: %s", want, h)
+		}
+	}
+}
+
+func TestCh1PolicyFlags(t *testing.T) {
+	f, err := ch1TestFlags(t, "-base", "http://x")
+	if err != nil || f.potionBelow != 50 || f.potionFirst || f.potionStock != 5 {
+		t.Fatalf("defaults: %+v err %v", f, err)
+	}
+	f, err = ch1TestFlags(t, "-base", "http://x", "-potion-below-pct", "60", "-potion-first", "-potion-stock", "8", "-rest-below-pct", "40", "-resume-at-pct", "80")
+	if err != nil || f.potionBelow != 60 || !f.potionFirst || f.potionStock != 8 {
+		t.Fatalf("set: %+v err %v", f, err)
+	}
+	if p := f.policy(); p.PotionBelowPct != 60 || !p.PotionFirst || p.RestBelowPct != 40 || p.ResumeAtPct != 80 || p.PotionStock != 8 {
+		t.Fatalf("policy: %+v", p)
+	}
+	for _, bad := range [][]string{{"-potion-below-pct", "0"}, {"-potion-below-pct", "101"}, {"-potion-stock", "0"}} {
+		if _, err := ch1TestFlags(t, append([]string{"-base", "http://x"}, bad...)...); err == nil {
+			t.Fatalf("%v should be rejected", bad)
+		}
 	}
 }

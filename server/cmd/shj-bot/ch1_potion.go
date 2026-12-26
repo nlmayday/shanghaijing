@@ -9,10 +9,11 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/world/mapdata"
 )
 
-// Potion policy (test-tool values, not gameplay numbers): drink an HP
-// potion below potionBelowPct when the consumable cooldown allows, and
-// while grinding top the bag up to potionStock at the map's potion shop
-// once fewer than potionRestockAt are left and the wallet affords one.
+// Potion policy (test-tool values, not gameplay numbers; the first two are
+// the defaults of -potion-below-pct and -potion-stock): drink an HP potion
+// below potionBelowPct when the consumable cooldown allows, and while
+// grinding top the bag up to potionStock at the map's potion shop once
+// fewer than potionRestockAt are left and the wallet affords one.
 const (
 	potionBelowPct  = 50
 	potionStock     = 5
@@ -90,6 +91,23 @@ func shouldDrink(hp, hpMax, belowPct int64, have bool, readyAtMs, nowMs int64, p
 	return hpMax > 0 && hp*100 < hpMax*belowPct && have && readyAtMs <= nowMs && !pending
 }
 
+// drinkThreshold is the HP share below which the bot drinks: with
+// potion-first it drinks up to the rest threshold too, so a potion is
+// taken before the bot ever starts resting.
+func drinkThreshold(potionBelow, restBelow int64, first bool) int64 {
+	if first {
+		return max(potionBelow, restBelow)
+	}
+	return potionBelow
+}
+
+// potionHandlesLow reports that a potion deals with low HP, so the bot
+// should not start resting: potion-first is on and a potion is in the bag
+// with its cooldown ready (or a use is already in flight).
+func potionHandlesLow(first, have bool, readyAtMs, nowMs int64, pending bool) bool {
+	return first && have && (pending || readyAtMs <= nowMs)
+}
+
 // buyQuantity tops have up to stock within the server's cap and what the
 // wallet affords at unit.
 func buyQuantity(have, stock int64, maxQty uint32, wallet, unit int64) int64 {
@@ -136,7 +154,7 @@ func (b *ch1Bot) drinkPotion(now time.Time) {
 		return
 	}
 	st, _ := b.c.potionStack(b.d.hpPotions)
-	if !shouldDrink(b.s.st.hp, b.c.hpMax, potionBelowPct, st != nil, b.s.st.readyAt[b.d.potionGroup], b.s.serverNowMs(), b.assetBusy(now)) {
+	if !shouldDrink(b.s.st.hp, b.c.hpMax, drinkThreshold(b.potionBelow, b.restBelow, b.potionFirst), st != nil, b.s.st.readyAt[b.d.potionGroup], b.s.serverNowMs(), b.assetBusy(now)) {
 		return
 	}
 	ac := &pb.AssetCommand{RequestId: requestID(), Operation: pb.AssetOperation_ASSET_OPERATION_ITEM_USE,
@@ -158,7 +176,7 @@ func (b *ch1Bot) restock(now time.Time) bool {
 		return false
 	}
 	_, have := b.c.potionStack(b.d.hpPotions)
-	if have >= potionStock || (!b.shopping && have >= potionRestockAt) {
+	if have >= b.potionStock || (!b.shopping && have >= potionRestockAt) {
 		b.shopping = false
 		return false
 	}
@@ -212,7 +230,7 @@ func (b *ch1Bot) shopStep(ent uint64, have, wallet int64, now time.Time) bool {
 		b.giveUpShop(now, "药铺不卖："+codeName(view.GetPurchaseBlockedReason())+" "+codeName(offer.GetUnavailableErrorCode()))
 		return false
 	}
-	qty := buyQuantity(have, potionStock, offer.GetMaxQuantity(), wallet, offer.GetUnitPrice())
+	qty := buyQuantity(have, b.potionStock, offer.GetMaxQuantity(), wallet, offer.GetUnitPrice())
 	if qty <= 0 {
 		b.giveUpShop(now, "药铺买不了：上限或灵石不够")
 		return false

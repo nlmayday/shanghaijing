@@ -217,6 +217,10 @@ func (b *ch1Bot) rest(now time.Time) bool {
 	}
 	was := b.resting
 	b.resting = restDecision(hp, hpMax, b.restBelow, b.restUntil, b.resting)
+	if b.resting && !was && b.potionHandlesLow(now) {
+		b.resting = false // potion first: the drink in this think step stands in for the rest
+		return false
+	}
 	switch {
 	case b.resting && !was:
 		b.rec.restBegan(now)
@@ -277,4 +281,13 @@ func (b *ch1Bot) livingMonsters() []monsterSeen {
 		}
 	}
 	return out
+}
+
+// potionHandlesLow: with potion-first a ready potion replaces starting a rest.
+func (b *ch1Bot) potionHandlesLow(now time.Time) bool {
+	if len(b.d.hpPotions) == 0 {
+		return false
+	}
+	st, _ := b.c.potionStack(b.d.hpPotions)
+	return potionHandlesLow(b.potionFirst, st != nil, b.s.st.readyAt[b.d.potionGroup], b.s.serverNowMs(), b.assetBusy(now))
 }

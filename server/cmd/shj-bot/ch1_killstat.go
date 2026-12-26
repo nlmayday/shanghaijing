@@ -113,6 +113,7 @@ func (r *ch1Recorder) killSplitMarkdown() string {
 type ch1RestStats struct {
 	Rests         int           `json:"rests"`
 	RestTime      time.Duration `json:"rest_ns"`
+	RestSharePct  float64       `json:"rest_share_pct"`
 	Interruptions int           `json:"rest_interruptions"`
 	PotionsUsed   int           `json:"potions_used"`
 	PotionsBought int64         `json:"potions_bought"`
@@ -139,11 +140,19 @@ func (r *ch1Recorder) potionBought(qty, cost int64) {
 	r.rest.StonesSpent += cost
 }
 
+// restSharePct is the share of the run spent resting, in percent.
+func restSharePct(rest, total time.Duration) float64 {
+	if total <= 0 {
+		return 0
+	}
+	return float64(rest) * 100 / float64(total)
+}
+
 // restMarkdown is the rest line and the potion line (or that the run had
 // no potion to use).
-func (r *ch1Recorder) restMarkdown(havePotion bool) string {
+func (r *ch1Recorder) restMarkdown(havePotion bool, total time.Duration) string {
 	s := r.rest
-	out := fmt.Sprintf("休息 %d 次，共 %s，被打断 %d 次（休息时挨打、还手）\n\n", s.Rests, mmss(s.RestTime), s.Interruptions)
+	out := fmt.Sprintf("休息 %d 次，共 %s（占总时间 %.1f%%），被打断 %d 次（休息时挨打、还手）\n\n", s.Rests, mmss(s.RestTime), restSharePct(s.RestTime, total), s.Interruptions)
 	if !havePotion {
 		return out + "药品：新手期没有可用的回血药（配置里本图没有出售归血散的商店）\n\n"
 	}

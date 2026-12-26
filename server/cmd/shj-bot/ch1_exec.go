@@ -84,12 +84,17 @@ type ch1Bot struct {
 	// set while topping potions up.
 	drinkRetry, shopRetryAt time.Time
 	shopping                bool
+	// healing policy: potion threshold in percent, drink before resting,
+	// restock target count.
+	potionBelow, potionStock int64
+	potionFirst              bool
 }
 
 func newCh1Bot(e *env, d *ch1Data, s *session, c *ch1State, rec *ch1Recorder, log *slog.Logger, now time.Time) *ch1Bot {
 	br := &brain{behavior: "hunt", nv: e.nv} // the chapter plans its own goals; only pacing and the mover are used
 	return &ch1Bot{e: e, d: d, s: s, c: c, rec: rec, log: log, br: br, done: map[string]bool{}, progAt: now, lastThink: now,
-		restBelow: defaultRestBelowPct, restUntil: defaultResumeAtPct, pendingAsset: map[string]menuCmd{}, skillReq: map[string]string{}, skillWait: map[string]time.Time{}}
+		restBelow: defaultRestBelowPct, restUntil: defaultResumeAtPct,
+		potionBelow: potionBelowPct, potionStock: potionStock, pendingAsset: map[string]menuCmd{}, skillReq: map[string]string{}, skillWait: map[string]time.Time{}}
 }
 
 // think is one decision step; it returns true when the chain is done.

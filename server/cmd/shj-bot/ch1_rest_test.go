@@ -93,13 +93,13 @@ func TestRestHazardsUseEachTemplatesAggro(t *testing.T) {
 }
 
 func TestGrindAvoidsDevAndTutorialSpawns(t *testing.T) {
-	d := &ch1Data{avoidTemplates: map[string]bool{"m_dev": true}, avoidZones: []hazard{{at: geom.Pt{X: 28000, Y: 68000}, reach: 11000}}}
+	d := &ch1Data{avoidTemplates: map[string]bool{"m_dev": true}, avoidZones: []hazard{{at: geom.Pt{X: 28000, Y: 80000}, reach: 11000}}}
 	cases := []struct {
 		tmpl string
 		at   geom.Pt
 		want bool
 	}{
-		{"m101", geom.Pt{X: 28000, Y: 62000}, true}, // the dev training point's m101
+		{"m101", geom.Pt{X: 28000, Y: 80000}, true}, // the dev training point's m101
 		{"m101", geom.Pt{X: 70000, Y: 50000}, false},
 		{"m_dev", geom.Pt{X: 0, Y: 0}, true},
 	}
@@ -128,6 +128,59 @@ func TestShouldDrink(t *testing.T) {
 		if got := shouldDrink(c.hp, c.hpMax, potionBelowPct, c.have, c.readyAt, c.nowMs, c.pending); got != c.expect {
 			t.Errorf("%+v: got %v", c, got)
 		}
+	}
+}
+
+func TestPotionHandlesLow(t *testing.T) {
+	cases := []struct {
+		name            string
+		first, have     bool
+		readyAt, nowMs  int64
+		pending, expect bool
+	}{
+		{"flag off keeps resting", false, true, 0, 1000, false, false},
+		{"potion ready", true, true, 0, 1000, false, true},
+		{"no potion in the bag", true, false, 0, 1000, false, false},
+		{"cooldown running", true, true, 2000, 1000, false, false},
+		{"use in flight counts as handled", true, true, 2000, 1000, true, true},
+		{"cooldown just ended", true, true, 1000, 1000, false, true},
+	}
+	for _, c := range cases {
+		if got := potionHandlesLow(c.first, c.have, c.readyAt, c.nowMs, c.pending); got != c.expect {
+			t.Errorf("%s: got %v", c.name, got)
+		}
+	}
+}
+
+func TestDrinkThreshold(t *testing.T) {
+	// potion-first drinks up to the rest threshold when it is higher
+	if got := drinkThreshold(50, 60, true); got != 60 {
+		t.Errorf("first, rest 60: %d", got)
+	}
+	if got := drinkThreshold(60, 40, true); got != 60 {
+		t.Errorf("first, potion 60 rest 40: %d", got)
+	}
+	if got := drinkThreshold(50, 60, false); got != 50 {
+		t.Errorf("flag off: %d", got)
+	}
+	// custom threshold through shouldDrink
+	if !shouldDrink(59, 100, 60, true, 0, 1000, false) || shouldDrink(60, 100, 60, true, 0, 1000, false) {
+		t.Error("threshold 60")
+	}
+}
+
+func TestRestShare(t *testing.T) {
+	r := newCh1Recorder(time.Unix(1000, 0))
+	r.rest.RestTime = 30 * time.Second
+	if got := restSharePct(r.rest.RestTime, 120*time.Second); got != 25 {
+		t.Errorf("share %v", got)
+	}
+	if restSharePct(time.Second, 0) != 0 {
+		t.Error("zero total")
+	}
+	md := r.restMarkdown(true, 120*time.Second)
+	if !strings.Contains(md, "占总时间 25.0%") {
+		t.Errorf("markdown lacks share: %s", md)
 	}
 }
 
@@ -216,13 +269,13 @@ func TestRecorderRestPotionAndKillBreakdown(t *testing.T) {
 	for i, d := range []time.Duration{4, 5, 6, 20} {
 		r.record(ch1Event{at: now, kill: "m101", killDur: d * time.Second, timed: true, chase: time.Duration(i) * time.Second, attackers: 1 + i/3})
 	}
-	md := r.restMarkdown(true) + r.extraMarkdown()
+	md := r.restMarkdown(true, time.Minute) + r.extraMarkdown()
 	for _, want := range []string{"休息 2 次", "0:30", "被打断 1 次", "用药 1 瓶", "买药 5 瓶", "花灵石 50", "击杀用时拆分", "m101"} {
 		if !strings.Contains(md, want) {
 			t.Errorf("markdown lacks %q:\n%s", want, md)
 		}
 	}
-	if !strings.Contains(r.restMarkdown(false), "没有可用的回血药") {
+	if !strings.Contains(r.restMarkdown(false, time.Minute), "没有可用的回血药") {
 		t.Error("no-potion run must say so")
 	}
 }
@@ -248,7 +301,7 @@ func TestBindCh1DataRestAndPotion(t *testing.T) {
 	if !d.avoidTemplates["m_dev_brute"] || d.avoidTemplates["m101"] {
 		t.Fatalf("avoid templates: %v", d.avoidTemplates)
 	}
-	if !d.grindAvoided("m101", geom.Pt{X: 28000, Y: 62000}) || d.grindAvoided("m101", geom.Pt{X: 75000, Y: 58500}) {
+	if !d.grindAvoided("m101", geom.Pt{X: 28000, Y: 80000}) || d.grindAvoided("m101", geom.Pt{X: 75000, Y: 58500}) {
 		t.Fatal("the dev training point must be avoided, the normal band not")
 	}
 	if !d.avoidCircle["sp_qh_train"] || !d.avoidCircle["sp_qh_tut_fox"] || d.avoidCircle["sp_qh_a_01"] {
@@ -264,7 +317,7 @@ func TestBindCh1DataRestAndPotion(t *testing.T) {
 	// Measured: how far a resting bot walks out of every spawn point's aggro
 	// from the training point and from the centre of band A.
 	hz := restHazards(d, nil, e.nv.m.SpawnCircles())
-	for _, from := range []geom.Pt{{X: 28000, Y: 62000}, {X: 75000, Y: 58500}} {
+	for _, from := range []geom.Pt{{X: 28000, Y: 80000}, {X: 75000, Y: 58500}} {
 		spot, ok := restSpot(from, hz, e.nv.m.Standable)
 		if !ok {
 			t.Fatalf("no rest spot from %v", from)

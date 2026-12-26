@@ -157,9 +157,23 @@ func (r *ch1Recorder) deathSourceTotals() []ch1StageTotal {
 	return out
 }
 
-// ch1TableHeader opens the markdown with the heal thresholds used.
-func ch1TableHeader(below, resume int) string {
-	return fmt.Sprintf("回血阈值：血量低于 %d%% 时休息，回到 %d%% 继续\n\n", below, resume)
+// ch1Policy is the healing policy of a run (also written to the JSON).
+type ch1Policy struct {
+	PotionBelowPct int  `json:"potion_below_pct"`
+	PotionFirst    bool `json:"potion_first"`
+	RestBelowPct   int  `json:"rest_below_pct"`
+	ResumeAtPct    int  `json:"resume_at_pct"`
+	PotionStock    int  `json:"potion_stock"`
+}
+
+// ch1TableHeader opens the markdown with the healing policy used.
+func ch1TableHeader(p ch1Policy) string {
+	first := "关"
+	if p.PotionFirst {
+		first = "开"
+	}
+	return fmt.Sprintf("回血策略：血量低于 %d%% 时喝药；先吃药：%s；血量低于 %d%% 时休息，回到 %d%% 继续；药品补货到 %d 瓶\n\n",
+		p.PotionBelowPct, first, p.RestBelowPct, p.ResumeAtPct, p.PotionStock)
 }
 
 // extraMarkdown is the kill-time table and the death-source tables.
