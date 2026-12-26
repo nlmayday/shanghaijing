@@ -31,6 +31,7 @@ const keyOf = (s: AttributeSource): string => `${s.group}:${s.sourceId}`;
 
 const RULES: ReadonlyMap<string, AttrSourceRule> = new Map([
   ["rule:attack_spread", "attack_spread"],
+  ["rule:stat_cap", "stat_cap"],
   ["rule:stat_floor", "stat_floor"],
   ["gm", "gm"],
 ]);
@@ -53,6 +54,13 @@ function sourceOf(s: AttributeSource, nameOf: SourceNamer, upper: AttributeSourc
   };
 }
 
+/** 攻击区间：只在上端出现的来源（如只有上端被截断的 rule:stat_cap）补成下端 0 的一行，免得丢掉。 */
+function upperOnly(d: AttributeDetail, upper: AttributeDetail | undefined, nameOf: SourceNamer): AttrSource[] {
+  if (upper === undefined) return [];
+  const lowers = new Set(d.sources.map(keyOf));
+  return upper.sources.filter((s) => !lowers.has(keyOf(s))).map((s) => ({ ...sourceOf(s, nameOf, s), effective: 0 }));
+}
+
 function merge(row: AttrRow, d: AttributeDetail, upper: AttributeDetail | undefined, nameOf: SourceNamer): AttrRow {
   const uppers = new Map((upper?.sources ?? []).map((s) => [keyOf(s), s]));
   return {
@@ -60,7 +68,7 @@ function merge(row: AttrRow, d: AttributeDetail, upper: AttributeDetail | undefi
     cap: d.permanentCap === undefined ? null : Number(d.permanentCap),
     combatCap: d.combatCap === undefined ? null : Number(d.combatCap),
     overflow: Number(d.overflow),
-    sources: d.sources.map((s) => sourceOf(s, nameOf, uppers.get(keyOf(s)))),
+    sources: [...d.sources.map((s) => sourceOf(s, nameOf, uppers.get(keyOf(s)))), ...upperOnly(d, upper, nameOf)],
   };
 }
 

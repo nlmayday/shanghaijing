@@ -47,6 +47,28 @@ describe("属性明细并进面板行（UI-CHAR-002）：上限、溢出、来�
     expect(withAttrDetail(ROWS, other("gm"), names)[2]?.sources?.[0]?.rule).toBe("gm");
     expect(withAttrDetail(ROWS, other("rule:new_thing"), names)[2]?.sources?.[0]?.rule).toBeUndefined();
   });
+  // ISS-323 方案 C：上限截断单列一行 rule:stat_cap（分组其他，生效 −N、溢出 N），各来源行显示原始贡献，加起来等于有效值。
+  it("上限截断行认作 stat_cap；攻击只有上端被截断时也列出这一行（下端记 0）", () => {
+    const capped = create(AttributeDetailViewSchema, {
+      attributes: [
+        { statId: "HP_MAX", value: 180n, sources: [
+          { group: AttributeSourceGroup.BASE, sourceId: "node_3", rawValue: 100n, effectiveValue: 100n },
+          { group: AttributeSourceGroup.OTHER, sourceId: "rule:stat_cap", rawValue: 0n, effectiveValue: -4n, overflow: 4n },
+        ] },
+        { statId: "ATK_MIN", value: 40n, sources: [{ group: AttributeSourceGroup.EQUIPMENT, sourceId: "eq-1", rawValue: 40n, effectiveValue: 40n }] },
+        { statId: "ATK_MAX", value: 56n, sources: [
+          { group: AttributeSourceGroup.EQUIPMENT, sourceId: "eq-1", rawValue: 60n, effectiveValue: 60n },
+          { group: AttributeSourceGroup.OTHER, sourceId: "rule:stat_cap", rawValue: 0n, effectiveValue: -4n, overflow: 4n },
+        ] },
+      ],
+    });
+    const rows = withAttrDetail(ROWS, capped, names);
+    expect(rows[0]?.sources?.[1]).toMatchObject({ group: "other", rule: "stat_cap", effective: -4, overflow: 4 });
+    expect(rows[1]?.sources).toEqual([
+      { group: "equipment", name: "月痕青锋", effective: 40, max: 60, overflow: 0, capVersion: "" },
+      { group: "other", name: null, rule: "stat_cap", effective: 0, max: -4, overflow: 4, capVersion: "" },
+    ]);
+  });
   it("没有明细时行原样返回（不显示来源）", () => {
     expect(withAttrDetail(ROWS, null, names)).toBe(ROWS);
   });

@@ -187,6 +187,18 @@ describe("属性详情 UI-CHAR-002：点属性行展开来源明细（服务端�
     const row = within(screen.getByTestId("char-attr-attack-detail")).getByTestId("char-attr-source");
     expect(row.textContent).toBe(`${tc("loc.ui.char.source.rule.attack_spread")}${tc("loc.ui.char.range", { min: "-6", max: "+6" })}`);
   });
+  it("上限截断行：写“超出本境界上限”和负值，不再另写溢出，悬停说明继续提升暂时无效", () => {
+    const HP = { id: "hp_max" as const, effective: 180, cap: 180, overflow: 4, unit: "flat" as const, sources: [
+      { group: "base" as const, name: null, effective: 100, overflow: 0, capVersion: "" },
+      { group: "other" as const, name: null, rule: "stat_cap" as const, effective: -4, overflow: 4, capVersion: "" },
+    ] };
+    open({ character: { ...VIEW, attrs: [HP] } });
+    fireEvent.click(screen.getByRole("button", { name: new RegExp(tc("loc.ui.char.attr.hp_max")) }));
+    const rows = within(screen.getByTestId("char-attr-hp_max-detail")).getAllByTestId("char-attr-source");
+    expect(rows[1]?.textContent).toBe(`${tc("loc.ui.char.source.rule.stat_cap")}-4`);
+    expect(rows[1]?.getAttribute("title")).toBe(tc("loc.ui.char.source.rule.stat_cap_hint"));
+    expect(rows[1]?.getAttribute("data-rule")).toBe("stat_cap");
+  });
   it("没有来源明细的行不可点开", () => {
     open();
     expect(screen.queryByRole("button", { name: new RegExp(tc("loc.ui.char.attr.attack")) })).toBeNull();

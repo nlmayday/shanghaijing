@@ -50,8 +50,8 @@ export interface AttrRow {
 /** 来源分组，同服务端 AttributeSourceGroup；不认识的值按 other。 */
 export type AttrSourceGroup = "base" | "equipment" | "manual" | "soul" | "realm" | "set" | "temporary" | "other";
 
-/** 服务端“其他”分组里的规则差额行（后端 2026-12-25：rule:attack_spread、rule:stat_floor、gm）。 */
-export type AttrSourceRule = "attack_spread" | "stat_floor" | "gm";
+/** 服务端“其他”分组里的规则差额行（后端 2026-12-25：rule:attack_spread、rule:stat_floor、gm；ISS-323 方案 C 加 rule:stat_cap 上限截断）。 */
+export type AttrSourceRule = "attack_spread" | "stat_cap" | "stat_floor" | "gm";
 
 export interface AttrSource {
   readonly group: AttrSourceGroup;

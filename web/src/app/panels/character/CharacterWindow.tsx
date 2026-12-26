@@ -154,11 +154,13 @@ const sourceName = (source: AttrSource): string => {
 };
 
 function SourceRow({ source, unit }: { readonly source: AttrSource; readonly unit: AttrRow["unit"] }): ReactElement {
+  // 上限截断行（ISS-323 方案 C）：负值本身就是被截掉的量，不再另写溢出；悬停说明继续提升暂时无效。
+  const capRow = source.rule === "stat_cap";
   return (
-    <li className="char__source" data-testid="char-attr-source">
+    <li className="char__source" data-testid="char-attr-source" data-rule={source.rule} title={capRow ? tc("loc.ui.char.source.rule.stat_cap_hint") : undefined}>
       <span className="char__source-name">{sourceName(source)}</span>
       <span className="char__source-value">{rangeText(source.effective, source.max, unit)}</span>
-      {source.overflow > 0 ? <span className="char__source-overflow">{tc("loc.ui.char.overflow", { value: formatAttr(source.overflow, unit) })}</span> : null}
+      {source.overflow > 0 && !capRow ? <span className="char__source-overflow">{tc("loc.ui.char.overflow", { value: formatAttr(source.overflow, unit) })}</span> : null}
     </li>
   );
 }

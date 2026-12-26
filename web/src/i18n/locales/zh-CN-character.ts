@@ -21,6 +21,8 @@ export const zhCNCharacter = {
   "loc.ui.char.source.named": "{group} · {name}",
   "loc.ui.char.source.rule.attack_spread": "攻击区间修正",
   "loc.ui.char.source.rule.stat_floor": "保底补足",
+  "loc.ui.char.source.rule.stat_cap": "超出本境界上限",
+  "loc.ui.char.source.rule.stat_cap_hint": "已达本境界上限，继续提升此属性暂时无效",
   "loc.ui.char.source.rule.gm": "GM 调整",
   "loc.ui.char.combat_cap": "战斗上限 {value}",
   "loc.ui.char.stage_cap": "本境界上限 {value}",
