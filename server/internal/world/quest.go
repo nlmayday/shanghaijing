@@ -99,9 +99,13 @@ func interactEvent(q scene.InteractRequest) port.QuestEvent {
 
 // factEvent is the quest event of a loop fact: its root names the kind,
 // map, tick time, cast root and character (P2-S07e).
+// A fact with its own root (an escort checkpoint, P2-A18) keeps it.
 func factEvent(f scene.QuestFact) port.QuestEvent {
-	return port.QuestEvent{Character: f.Character, Kind: f.Kind, Ref: f.Ref, MapID: f.Map,
-		RootEventID: fmt.Sprintf("%s:%s:%d:%d:%d", f.Kind, f.Map, int64(f.At), f.Root, f.Character)}
+	root := f.RootID
+	if root == "" {
+		root = fmt.Sprintf("%s:%s:%d:%d:%d", f.Kind, f.Map, int64(f.At), f.Root, f.Character)
+	}
+	return port.QuestEvent{Character: f.Character, Kind: f.Kind, Ref: f.Ref, MapID: f.Map, RootEventID: root}
 }
 
 // recordFact records a loop fact (the heavy-hit dodge) for the quest

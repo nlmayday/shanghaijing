@@ -29,3 +29,7 @@ markers:
   - {id: grp_marsh_a, marker_type: INTERACT, x_m: 14, y_m: 54, radius_m: 3}
   - {id: grp_marsh_b, marker_type: INTERACT, x_m: 15, y_m: 54, radius_m: 3}
   - {id: grp_marsh_c, marker_type: INTERACT, x_m: 16, y_m: 54, radius_m: 3}
+  # P2-A18：护送夹具（护送与 NPC 配置在 escort_test.go 的夹具行）：护送 NPC 站位与两个检查点，沿 y = 10 m 一条直线。
+  - {id: npc_marsh_escort_stand, marker_type: NPC, x_m: 12, y_m: 10, radius_m: 1, enabled: true}
+  - {id: esc_marsh_cp1, marker_type: EVENT, x_m: 20, y_m: 10, radius_m: 1}
+  - {id: esc_marsh_cp2, marker_type: EVENT, x_m: 28, y_m: 10, radius_m: 1}

@@ -29,6 +29,10 @@ type Object struct {
 	Pos geom.Pt
 	// Observer: the entity has a view (players).
 	Observer bool
+	// Only, when set, is the one observer that sees the entity (a
+	// personal escort NPC, P2-A18); Hide, when set, is the one observer
+	// that does not (the stand NPC its escort stands in for).
+	Only, Hide ID
 }
 
 // Event is one change of a view: Target entered or left Observer's view.
@@ -136,7 +140,7 @@ func (a *AOI) observe(objs []Object, i int) {
 // sees decides whether o sees t: within the enter radius, or still within
 // the leave radius of a target it already saw.
 func (a *AOI) sees(o, t Object, was []ID) bool {
-	if t.ID == o.ID {
+	if t.ID == o.ID || (t.Only != 0 && t.Only != o.ID) || t.Hide == o.ID {
 		return false
 	}
 	d := geom.Dist2(o.Pos, t.Pos)

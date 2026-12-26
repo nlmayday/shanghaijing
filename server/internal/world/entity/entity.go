@@ -286,6 +286,10 @@ type Entity struct {
 	// groups by group ID (P2-A19, scene/interact.go). Memory only, gone
 	// when the entity leaves the map.
 	Ordered map[string]igroup.Progress
+	// OnlyFor, when set, is the one player that sees this entity (a
+	// personal escort NPC, P2-A18); HiddenFrom, when set, is the one player
+	// that does not (the stand NPC that player's escort stands in for).
+	OnlyFor, HiddenFrom ID
 	// EffectView is the effective status set as observers last heard it
 	// (SelfState.effects, EntityAppearance.effects; EffectApplied and
 	// EffectRemoved, P2-S07g), built by the scene; replaced whole, never

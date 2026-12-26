@@ -56,6 +56,7 @@ func (s *Scene) npcCommand(t zone.Tick, cmd *port.Command, e *entity.Entity) boo
 			ServerTick: t.Seq, Payload: &pb.Envelope_NpcServiceMenu{NpcServiceMenu: menu}})
 	}
 	s.tutorialTalk(e, menu.GetNpcId())
+	s.escortStart(t, e, entity.ID(in.GetNpcEntityId()))
 	return true
 }
 

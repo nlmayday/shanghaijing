@@ -25,6 +25,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/session"
 	"github.com/nlmayday/shanghaijing/server/internal/world/death"
 	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
+	"github.com/nlmayday/shanghaijing/server/internal/world/escort"
 	"github.com/nlmayday/shanghaijing/server/internal/world/igroup"
 	"github.com/nlmayday/shanghaijing/server/internal/world/loot"
 	"github.com/nlmayday/shanghaijing/server/internal/world/move"
@@ -189,6 +190,11 @@ type Config struct {
 	// InteractGroups are the ordered interaction groups (P2-A19,
 	// quest/interact_groups); the scene looks up its own map's. nil: none.
 	InteractGroups *igroup.Set
+	// Escorts are this map's escorts with their checkpoints resolved
+	// (P2-A18, quest/escorts, escort.go); Pather walks the escort NPCs on
+	// the map's navmesh (nil: straight lines).
+	Escorts []escort.Route
+	Pather  ai.Pather
 	// Teleports are the landings of the teleport routes leaving this map,
 	// by route ID (npc/transport, P2-A15).
 	Teleports map[string]Destination
@@ -292,6 +298,8 @@ type Scene struct {
 	deathErrs uint64
 	// npcs are the service NPCs by entity (P2-A17).
 	npcs map[entity.ID]npc.Stand
+	// escorts are the escorts in progress (P2-A18, escort.go).
+	escorts []*escortRun
 	// channelSeq numbers the channels of this map instance (P2-A15).
 	channelSeq uint64
 	// handoffSeq numbers the cross-map handoffs of this map instance
@@ -577,6 +585,7 @@ func (s *Scene) Phase(t zone.Tick, p zone.Phase) {
 	case zone.PhaseMovement:
 		s.refresh(t)
 		s.movement(t)
+		s.escortsStep(t)
 		s.exits(t)
 		s.hazards(t)
 		s.areaAuras(t)
@@ -616,7 +625,8 @@ func (s *Scene) sync(t zone.Tick) {
 	if s.views != nil {
 		s.objs = s.objs[:0]
 		for _, e := range s.ents.All() {
-			s.objs = append(s.objs, aoi.Object{ID: aoi.ID(e.ID), Pos: e.Move.Pos(), Observer: e.Kind == entity.Player})
+			s.objs = append(s.objs, aoi.Object{ID: aoi.ID(e.ID), Pos: e.Move.Pos(), Observer: e.Kind == entity.Player,
+				Only: aoi.ID(e.OnlyFor), Hide: aoi.ID(e.HiddenFrom)})
 		}
 		s.changes = s.views.Update(s.objs)
 	}

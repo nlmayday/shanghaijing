@@ -48,6 +48,9 @@ type QuestFact struct {
 	Map       string
 	At        num.Millis
 	Root      uint64
+	// RootID, when set, is the root event ID itself: a fact whose root is
+	// fixed by what it is (an escort checkpoint, P2-A18), not by when.
+	RootID string
 }
 
 // questFact hands fact f of e out when e's objectives wait for it.

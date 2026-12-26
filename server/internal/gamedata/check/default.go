@@ -58,6 +58,9 @@ func Default() *Registry {
 	for _, c := range interactGroupBatch() {
 		r.Register(c)
 	}
+	for _, c := range escortBatch() {
+		r.Register(c)
+	}
 	return r
 }
 

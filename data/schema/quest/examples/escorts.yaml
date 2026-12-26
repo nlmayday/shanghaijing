@@ -1,0 +1,23 @@
+# 合法样例（P2-A18）：结构示范，取值不是正式数据。
+table: escorts
+sources: [02_requirements/14§5, 03_content/08§2]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-12-26T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - {id: esc_example_hunter, display_name_key: loc.quest.escort.example_hunter, escort_id: esc_example_hunter, map_id: w01,
+    npc_id: npc_qq_guard, checkpoint_marker_ids: [ev_example_trail_1, ev_example_trail_2, ev_example_shrine],
+    mechanic_event_id: mech_example_escort, move_speed_mm_s: 3000, escort_radius_m: 12, start_radius_m: 4,
+    wait_after_ms: 3000, abandon_after_ms: 60000, stuck_window_ms: 5000, stuck_min_move_m: 1}
+  - {id: esc_example_porter, display_name_key: loc.quest.escort.example_porter, escort_id: esc_example_porter, map_id: w01,
+    npc_id: npc_example_porter, checkpoint_marker_ids: [ev_example_gate], mechanic_event_id: mech_example_porter,
+    move_speed_mm_s: 2500, escort_radius_m: 10, start_radius_m: 3, wait_after_ms: 0, abandon_after_ms: 30000,
+    stuck_window_ms: 4000, stuck_min_move_m: 0.5}

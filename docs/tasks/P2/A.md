@@ -391,17 +391,18 @@
 
 > 排期：四条都排在随机流核对（另一路登记的 ISS-345 起的那项核对任务）之后，按 A18 → A21 顺序做。分类见 ISSUES.md ISS-343：SQ103、SQ104 只用现有目标来源，D 线先录（P2-D17）；下面四条是 SQ101、SQ102、SQ105、SQ106、SQ107 缺的世界侧来源。录数据的部分在 P2-D17 的后续里补。
 
-- [ ] **P2-A18 护送目标的世界事件源（ESCORT）**（M；依赖随机流核对、P2-A17、P2-B13；SQ101 用）
+- [x] **P2-A18 护送目标的世界事件源（ESCORT）**（M；依赖随机流核对、P2-A17、P2-B13；SQ101 用）
   - 依据：`02_requirements/14`§5 护送行（NPC 到达检查点、在护送半径内计贡献时间、卡住自动回最近检查点）；`03_content/08`§2 SQ101；`data/schema/quest/objectives.schema.yaml` 的 ESCORT 分支（`npc_id`、`checkpoint_count`）
   - 测试先行：
-    - [ ] `scene`：接了护送目标的角色在护送 NPC 旁触发后，NPC 沿配置路线逐点移动，每到一个检查点交出一条 ESCORT 世界事实（根事件为该次护送 ID + 检查点序号），同一检查点重复到达只交一次
-    - [ ] 护送者离开护送半径超过配置时长，NPC 停下等待；回到半径内继续；离线或离图则护送结束、NPC 回出发点，已到的检查点保留
-    - [ ] NPC 卡住（配置时长内位移不足）自动回最近已到检查点，不计失败
-    - [ ] 护送 NPC 不可被玩家攻击、不进仇恨；同一 NPC 同时只为一名角色护送，其他角色看到的是站位原处的 NPC
+    - [x] `scene`：接了护送目标的角色在护送 NPC 旁触发后，NPC 沿配置路线逐点移动，每到一个检查点交出一条 ESCORT 世界事实（根事件为该次护送 ID + 检查点序号），同一检查点重复到达只交一次
+    - [x] 护送者离开护送半径超过配置时长，NPC 停下等待；回到半径内继续；离线或离图则护送结束、NPC 回出发点，已到的检查点保留
+    - [x] NPC 卡住（配置时长内位移不足）自动回最近已到检查点，不计失败
+    - [x] 护送 NPC 不可被玩家攻击、不进仇恨；同一 NPC 同时只为一名角色护送，其他角色看到的是站位原处的 NPC
   - 实现：
-    - [ ] 护送状态只在地图循环内，路线点取地图标记；数值（半径、等待、卡住判定时长）走配置
-    - [ ] B 线 `quest.Apply` 已有的根事件去重照用，世界只交事实
+    - [x] 护送状态只在地图循环内，路线点取地图标记；数值（半径、等待、卡住判定时长）走配置
+    - [x] B 线 `quest.Apply` 已有的根事件去重照用，世界只交事实
   - 完成标准：测试通过；SQ101 第三段在开发机 w01 可从顾长林护送到旧祠外
+  - 完成（2026-12-26）：表 `quest/escorts`（`escort_id`、`map_id`、`npc_id`、按顺序的 `checkpoint_marker_ids`（x-map-ref markers/EVENT，最后一个是终点）、`mechanic_event_id`、`move_speed_mm_s`、`escort_radius_m`、`start_radius_m`、`wait_after_ms`、`abandon_after_ms`、`stuck_window_ms`、`stuck_min_move_m`），运行时 `world/escort`（纯状态 `Run`）与 `scene/escort.go`。服务端任务域没有实现 ESCORT 目标类型（`domain/quest` implemented 不含它），照 P2-A19 走 MECHANIC：每到一个检查点交出一条 MECHANIC 事实（ref 为该行 `mechanic_event_id`，根事件 `escort:<角色>:<地图>:<护送>:<检查点序号>`），由 count 等于检查点数的 MECHANIC 目标计数；每次到达把已到的检查点一并重交（同根只计一次，补记失败的那条）。触发：有等待该事件目标的角色在 `start_radius_m` 内打开护送 NPC 的菜单。分身 NPC（kind NPC，不可攻击、不进仇恨）只有护送者看得见（`entity.OnlyFor`，AOI `Only`），站位 NPC 只对护送者隐藏（`HiddenFrom`/`Hide`），其他角色照常看到站位原处的 NPC；同一 NPC、同一角色同时只一场。离半径 `wait_after_ms` 停下、回来继续、`abandon_after_ms` 结束；离图、断线、死亡、目标不再等待该事件都结束（分身消失、已到检查点保留，可重新开始，从出发点走）；卡住回最近已到检查点。data-check `CFG-X-ESCORT`（NPC 站在本图、一名 NPC 一行、机制事件不与别的护送或交互组共用、放弃不早于等待、计数目标 count = 检查点数）。不改协议。正式 SQ101 数据（顾长林、旧祠外检查点 EVENT 标记、MECHANIC 目标）由 D 线录，口径见 ISS-343
 
 - [x] **P2-A19 按顺序交互组与错序重置**（S；依赖随机流核对、P2-A18；SQ102 点灯、SQ107 转镜用）
   - 依据：`03_content/08`§2 SQ102（按月牙由缺至圆点亮 4 盏灯）、SQ107（旋转 3 面铜镜，错序只重置镜面不刷怪）；`02_requirements/14`§5 交互行、机制行（必须记录机制事件 ID）

@@ -123,7 +123,8 @@ func (s *Scene) admitView(e *entity.Entity) {
 		if o.ID == e.ID || (s.syncer != nil && !s.syncer.Known(o.ID)) {
 			continue
 		}
-		objs = append(objs, aoi.Object{ID: aoi.ID(o.ID), Pos: o.Move.Pos(), Observer: o.Kind == entity.Player})
+		objs = append(objs, aoi.Object{ID: aoi.ID(o.ID), Pos: o.Move.Pos(), Observer: o.Kind == entity.Player,
+			Only: aoi.ID(o.OnlyFor), Hide: aoi.ID(o.HiddenFrom)})
 	}
 	s.views.Admit(aoi.Object{ID: aoi.ID(e.ID), Pos: e.Move.Pos(), Observer: true}, objs)
 }

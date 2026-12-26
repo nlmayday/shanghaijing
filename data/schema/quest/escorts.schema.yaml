@@ -1,0 +1,37 @@
+# quest/escorts：护送（P2-A18；02_requirements/14§5 护送行：NPC 到达检查点、在护送半径内贡献时间、卡住自动回最近检查点；
+# 03_content/08§2 SQ101）。06_data/04 没有本表，表结构由后端按 P2-A18 任务定（ISS-343 拆分），数据由 D 线录入。
+# 接了等待本行机制事件的任务目标的角色，在护送 NPC（npc_id，站位在本行 map_id）start_radius_m 内打开它的菜单即开始护送：
+# 一个只有护送者看得见的 NPC 分身从站位出发，按 checkpoint_marker_ids 的顺序沿导航网格逐点走（速度 move_speed_mm_s），
+# 进入检查点标记的圈即算到达；最后一个检查点是终点。站位上的 NPC 对其他角色不动；同一 NPC 同时只为一名角色护送。
+# 每到一个检查点交出一条机制事实（MECHANIC，ref 为 mechanic_event_id，根事件按角色、地图、护送、检查点序号），
+# 由 event_type MECHANIC、mechanic_event_id 相同、count 等于检查点数的任务目标计数（CFG-X-ESCORT 查 count）。
+# 护送者离开 escort_radius_m 超过 wait_after_ms：分身停下等待，回到半径内继续；超过 abandon_after_ms：护送结束。
+# 护送者离图、断线、死亡，或不再有等待该事件的目标：护送结束，分身消失（等于回到出发点），已到的检查点保留（已计入任务）。
+# 卡住：行进中每 stuck_window_ms 位移不足 stuck_min_move_m，分身回到最近已到的检查点（还没到过回出发点）继续走，不算失败。
+# 护送 NPC 不可被攻击、不进仇恨（与服务 NPC 相同），没有生命值。护送状态只在地图循环内存，服务重启后清空。
+# 校验：checkpoint_marker_ids 按本行 map_id 的地图源解析（x-map-ref，CFG-X-MAP-REFS）；
+# NPC 站在本图、一名 NPC 最多一行、机制事件不与别的护送或按顺序交互组共用、abandon_after_ms ≥ wait_after_ms、
+# 计数该事件的 MECHANIC 目标 count 等于检查点数（CFG-X-ESCORT）。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [02_requirements/14§5, 03_content/08§2]
+x-primary: escort_id
+required: [escort_id, map_id, npc_id, checkpoint_marker_ids, mechanic_event_id, move_speed_mm_s, escort_radius_m,
+  start_radius_m, wait_after_ms, abandon_after_ms, stuck_window_ms, stuck_min_move_m]
+properties:
+  escort_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+  map_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: world/maps}
+  npc_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: npc/npcs}
+  # 路线上的检查点，按行进顺序；最后一个是终点。至少 1 个，不重复。
+  checkpoint_marker_ids: {$ref: ../_common/types.schema.yaml#/$defs/object_ids, minItems: 1, uniqueItems: true,
+    x-map-ref: markers/EVENT}
+  mechanic_event_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+  move_speed_mm_s: {$ref: ../_common/types.schema.yaml#/$defs/mm_s, minimum: 1}
+  escort_radius_m: {$ref: ../_common/types.schema.yaml#/$defs/m, exclusiveMinimum: 0}
+  start_radius_m: {$ref: ../_common/types.schema.yaml#/$defs/m, exclusiveMinimum: 0}
+  wait_after_ms: {$ref: ../_common/types.schema.yaml#/$defs/ms}
+  abandon_after_ms: {$ref: ../_common/types.schema.yaml#/$defs/ms, minimum: 1}
+  stuck_window_ms: {$ref: ../_common/types.schema.yaml#/$defs/ms, minimum: 1}
+  stuck_min_move_m: {$ref: ../_common/types.schema.yaml#/$defs/m, exclusiveMinimum: 0}
+unevaluatedProperties: false
