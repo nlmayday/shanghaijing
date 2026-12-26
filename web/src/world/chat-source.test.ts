@@ -76,13 +76,32 @@ describe("聊天框本地消息（DEC-2026-167）：只取服务端事件，不�
     expect(feed.get()).toEqual([]);
   });
 
-  // 任务奖励的修为已在交任务结果的奖励行里写过（“获得 修为 ×N”）；后端 2026-12-26 起另推 CultivationChanged（source_class QUEST），不再重复写“修为增加”。
-  it("任务来源的修为变化不再写“修为增加”，封顶提示照常", () => {
+  // 任务奖励的修为：玩家自己交任务时结果的奖励行已写“获得 修为 ×N”，随后的 CultivationChanged（QUEST，root_event_id 与该结果相同）不再写“修为增加”；
+  // 自动交付没有结果，root_event_id 对不上任何结果，照写（后端 2026-12-26）。
+  it("任务来源的修为：对得上最近结果的 root_event_id 才不写；对不上（自动交付）照写；封顶提示照常", () => {
     const { feed, push } = setup();
-    push(events({ event: { case: "cultivationChanged", value: create(CultivationChangedSchema, { delta: 25n, sourceClass: SourceClass.QUEST }) } }));
-    expect(feed.get()).toEqual([]);
-    push(events({ event: { case: "cultivationChanged", value: create(CultivationChangedSchema, { delta: 5n, sourceClass: SourceClass.QUEST, capped: true, state: { realmNode: 1, cultivationFull: true } }) } }));
-    expect(feed.get().map((m) => m.body)).toEqual([{ kind: "cultivation_full" }]);
+    push(create(EnvelopeSchema, { payload: { case: "assetCommandResult", value: create(AssetCommandResultSchema, { result: AssetResult.SUCCESS, operation: AssetOperation.QUEST_SUBMIT, rootEventId: "ev-submit" }) } }));
+    const before = feed.get().length;
+    push(events({ event: { case: "cultivationChanged", value: create(CultivationChangedSchema, { delta: 25n, sourceClass: SourceClass.QUEST, rootEventId: "ev-submit" }) } }));
+    expect(feed.get()).toHaveLength(before);
+    push(events({ event: { case: "cultivationChanged", value: create(CultivationChangedSchema, { delta: 40n, sourceClass: SourceClass.QUEST, rootEventId: "ev-auto" }) } }));
+    expect(feed.get().at(-1)?.body).toEqual({ kind: "cultivation", amount: 40 });
+    push(events({ event: { case: "cultivationChanged", value: create(CultivationChangedSchema, { delta: 0n, sourceClass: SourceClass.QUEST, rootEventId: "ev-submit", capped: true, state: { realmNode: 1, cultivationFull: true } }) } }));
+    expect(feed.get().at(-1)?.body).toEqual({ kind: "cultivation_full" });
+  });
+
+  // RewardGrant.capped（后端 2026-12-26）：整笔被上限截掉时 amount 0、capped true，这一行不显示成“×0”。
+  it("整笔被截掉的奖励行不显示；部分截掉的照实际数显示", () => {
+    const { feed, push } = setup();
+    const grants = [{ nameKey: "loc.ui.hud.exp.label", amount: 0n, capped: true }, { nameKey: "cfg.item.herb", amount: 2n }];
+    push(create(EnvelopeSchema, { payload: { case: "assetCommandResult", value: create(AssetCommandResultSchema, { result: AssetResult.SUCCESS, operation: AssetOperation.QUEST_SUBMIT, grants }) } }));
+    push(create(EnvelopeSchema, { payload: { case: "assetCommandResult", value: create(AssetCommandResultSchema, { result: AssetResult.SUCCESS, operation: AssetOperation.QUEST_SUBMIT, grants: [{ nameKey: "loc.ui.hud.exp.label", amount: 0n, capped: true }] }) } }));
+    push(create(EnvelopeSchema, { payload: { case: "assetCommandResult", value: create(AssetCommandResultSchema, { result: AssetResult.SUCCESS, operation: AssetOperation.QUEST_SUBMIT, grants: [{ nameKey: "cfg.item.herb", amount: 3n, capped: true }] }) } }));
+    expect(feed.get().map((m) => m.body)).toEqual([
+      { kind: "obtained", items: [{ name: "cfg.item.herb", amount: 2 }] },
+      { kind: "asset_ok" },
+      { kind: "obtained", items: [{ name: "cfg.item.herb", amount: 3 }] },
+    ]);
   });
 
   it("修为变化、资产结果、钱包变动进系统类", () => {

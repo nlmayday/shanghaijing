@@ -82,16 +82,25 @@ function fullNoticeDue(last: FullNotice | null, node: number, nowMs: number, int
  * 修为入账（P2-B09c）：delta 是实际到账，大于 0 才写“修为增加”；被封顶截掉（capped）时按节流提示“修为已满，需突破”。
  * 返回要写的消息与新的节流状态。
  */
-function cultivationEntries(c: CultivationChanged, last: FullNotice | null, nowMs: number, intervalMs: number): { readonly entries: readonly Entry[]; readonly last: FullNotice | null } {
+function cultivationEntries(
+  c: CultivationChanged,
+  last: FullNotice | null,
+  nowMs: number,
+  intervalMs: number,
+  seenResult: (rootEventId: string) => boolean,
+): { readonly entries: readonly Entry[]; readonly last: FullNotice | null } {
   const amount = Number(c.delta);
-  // 任务奖励的修为已在交任务结果的奖励行里写过，这里不重复（source_class QUEST，后端 2026-12-26）。
-  const entries: Entry[] = amount > 0 && c.sourceClass !== SourceClass.QUEST ? [["system", { kind: "cultivation", amount }]] : [];
+  // 玩家自己交任务：结果的奖励行已写“获得 修为 ×N”，同一 root_event_id 的修为变化不重复；自动交付没有结果，照写（后端 2026-12-26）。
+  const covered = c.sourceClass === SourceClass.QUEST && c.rootEventId !== "" && seenResult(c.rootEventId);
+  const entries: Entry[] = amount > 0 && !covered ? [["system", { kind: "cultivation", amount }]] : [];
   const node = c.state?.realmNode ?? 0;
   if (!c.capped || !fullNoticeDue(last, node, nowMs, intervalMs)) return { entries, last };
   return { entries: [...entries, ["system", { kind: "cultivation_full" }]], last: { node, atMs: nowMs } };
 }
 
-const grantsOf = (grants: readonly RewardGrant[]) => grants.map((g) => ({ name: grantName(g.refId, g.nameKey), amount: Number(g.amount) }));
+/** 整笔被上限截掉的行（amount 0、capped）不显示成“×0”（RewardGrant.capped，后端 2026-12-26）。 */
+const shownGrants = (grants: readonly RewardGrant[]): readonly RewardGrant[] => grants.filter((g) => !(g.capped && g.amount === 0n));
+const grantsOf = (grants: readonly RewardGrant[]) => shownGrants(grants).map((g) => ({ name: grantName(g.refId, g.nameKey), amount: Number(g.amount) }));
 
 /** 穿脱：结果视图里落到目标位置的那件（换装时旧件回背包，不取它）。 */
 function movedName(r: AssetCommandResult, to: ItemLocation): string | null {
@@ -117,7 +126,7 @@ function successBody(r: AssetCommandResult): ChatBody {
   if (equip !== null) return equip;
   if (r.operation === AssetOperation.SHOP_BUY && r.grants.length > 0) return { kind: "bought", items: grantsOf(r.grants) };
   if (r.operation === AssetOperation.SHOP_BUY_UNDO) return { kind: "buy_undone", refund: grantsOf(r.grants) };
-  if (r.grants.length > 0) return { kind: "obtained", items: grantsOf(r.grants) };
+  if (shownGrants(r.grants).length > 0) return { kind: "obtained", items: grantsOf(r.grants) };
   return { kind: "asset_ok" };
 }
 
@@ -144,6 +153,8 @@ function walletEntries(v: AssetViewSync, known: Balances): { readonly entries: r
 interface Stateful {
   readonly wallet: (v: AssetViewSync, report: boolean) => readonly Entry[];
   readonly cultivation: (c: CultivationChanged) => readonly Entry[];
+  /** 记下收到的命令结果的 root_event_id（任务修为去重用）。 */
+  readonly result: (rootEventId: string) => void;
 }
 
 function tickEntries(state: WorldState, events: readonly WorldEvent[], s: Stateful): readonly Entry[] {
@@ -161,6 +172,7 @@ function entriesOf(message: DownlinkMessage, state: WorldState, s: Stateful): re
     case "worldTickUpdate":
       return tickEntries(state, payload.value.events, s);
     case "assetCommandResult": {
+      s.result(payload.value.rootEventId);
       const e = assetEntry(payload.value);
       return e === null ? [] : [e];
     }
@@ -171,6 +183,9 @@ function entriesOf(message: DownlinkMessage, state: WorldState, s: Stateful): re
       return [];
   }
 }
+
+/** 记住最近多少条命令结果的 root_event_id：修为变化紧跟在结果之后到，留几十条足够（只影响聊天框去重）。 */
+const RECENT_RESULTS = 32;
 
 export function createChatFeed(deps: ChatFeedDeps): ChatFeed {
   let messages: readonly HudChatMessage[] = [];
@@ -183,13 +198,17 @@ export function createChatFeed(deps: ChatFeedDeps): ChatFeed {
     return report ? r.entries : [];
   };
   let fullNotice: FullNotice | null = null;
+  let recentResults: readonly string[] = [];
+  const result = (rootEventId: string): void => {
+    if (rootEventId !== "") recentResults = [...recentResults, rootEventId].slice(-RECENT_RESULTS);
+  };
   const cultivation = (c: CultivationChanged): readonly Entry[] => {
-    const r = cultivationEntries(c, fullNotice, deps.now(), deps.fullIntervalMs);
+    const r = cultivationEntries(c, fullNotice, deps.now(), deps.fullIntervalMs, (id) => recentResults.includes(id));
     fullNotice = r.last;
     return r.entries;
   };
   const off = deps.subscribeDownlink((message) => {
-    const entries = entriesOf(message, deps.readState(), { wallet, cultivation });
+    const entries = entriesOf(message, deps.readState(), { wallet, cultivation, result });
     if (entries.length === 0) return;
     const added = entries.map(([channel, body]): HudChatMessage => {
       seq += 1;
