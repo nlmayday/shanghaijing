@@ -61,7 +61,8 @@ type current struct {
 }
 
 // load locks the character's loadout and reads its class and node; a
-// character with no row has its class's first manual.
+// character with no row has its class's first manual and the default bar
+// the world fills on entering (rules/skill.DefaultBar, ISS-351).
 func (d Deps) load(ctx context.Context, w *tx.Work) (current, error) {
 	class, err := loadoutdb.Class(ctx, w.Tx, w.Cmd.Actor)
 	if err != nil {
@@ -82,6 +83,7 @@ func (d Deps) load(ctx context.Context, w *tx.Work) (current, error) {
 			return current{}, fmt.Errorf("loadout: class %q of %d has no manual", class, w.Cmd.Actor)
 		}
 		c.row.Manual = string(m)
+		c.row.Bar = ids(skill.DefaultBar(d.Rules.Skill, c.class, m, c.node)) // what the world filled (ISS-351)
 	}
 	return c, nil
 }
@@ -191,7 +193,8 @@ func (d Deps) switchManual(ctx context.Context, w *tx.Work) (tx.Outcome, error) 
 	if refused != 0 || err != nil {
 		return tx.Reject(refused), err
 	}
-	if err := loadoutdb.Save(ctx, w.Tx, w.Cmd.Actor, d.Rules.switched(c, to, res.State), w.Now); err != nil {
+	next, removed := d.Rules.switched(c, to, res.State)
+	if err := loadoutdb.Save(ctx, w.Tx, w.Cmd.Actor, next, w.Now); err != nil {
 		return tx.Outcome{}, err
 	}
 	views, err := assetview.Wallets(ctx, w.Tx, w.Cmd.Actor, w.Cmd.Account)
@@ -203,6 +206,7 @@ func (d Deps) switchManual(ctx context.Context, w *tx.Work) (tx.Outcome, error) 
 	}
 	done := tx.Success(views)
 	done.Costs = d.Ledger.Grants(posted)
+	done.LoadoutRemoved = ids(removed)
 	return done, nil
 }
 
@@ -220,16 +224,18 @@ func (r Rules) switchCode(c current, to build.ManualID) pb.ErrorCode {
 	return pb.ErrorCode_ERROR_CODE_UNSPECIFIED
 }
 
-// switched is c's row after switching to manual to: the bar fitted to it,
-// the switch record st (trial, free realm, cooldown end).
-func (r Rules) switched(c current, to build.ManualID, st rrealm.SwitchState) loadoutdb.Row {
+// switched is c's row after switching to manual to: the bar fitted to it
+// (the skills still legal stay in their slots, ISS-351), the switch record
+// st (trial, free realm, cooldown end); removed are the skills the fit
+// took off, in slot order.
+func (r Rules) switched(c current, to build.ManualID, st rrealm.SwitchState) (loadoutdb.Row, []build.SkillID) {
 	bar := make([]build.SkillID, 0, len(c.row.Bar))
 	for _, id := range c.row.Bar {
 		bar = append(bar, build.SkillID(id))
 	}
 	fit := skill.FitBar(r.Skill, build.Loadout{Node: c.node, Class: c.class, Manual: to, SkillBar: bar})
 	return loadoutdb.Row{Manual: string(to), Bar: ids(fit), TrialUsed: st.TrialUsed, FreeRealm: string(st.FreeUsedRealm),
-		CooldownUntil: st.CooldownUntil.UTC(), Version: c.row.Version + 1}
+		CooldownUntil: st.CooldownUntil.UTC(), Version: c.row.Version + 1}, skill.RemovedSkills(bar, fit)
 }
 
 // charge debits the fee in w's transaction; refused is WALLET_INSUFFICIENT

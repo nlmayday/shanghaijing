@@ -196,8 +196,11 @@ func (s *Scene) cooldownTotal(e *entity.Entity, id string, remaining num.Millis)
 	return max(skill.FinalCooldown(bk.Skill(), en.Contract, num.BPS(cdr)), remaining)
 }
 
-// fillBar equips the longest prefix of the skills e may equip that the bar
-// rules accept, when e has no bar and no saved loadout (P2-A09).
+// fillBar equips the default bar (rules/skill.DefaultBar: the longest
+// prefix of the class skills unlocked at e's node that the bar rules
+// accept) when e has no bar and no saved loadout (P2-A09). The loadout
+// domain starts a never-saved character's bar from the same rule, so a
+// manual switch fits the bar the player sees (ISS-351).
 func (s *Scene) fillBar(e *entity.Entity) {
 	if s.cfg.Skills == nil {
 		return
@@ -206,11 +209,9 @@ func (s *Scene) fillBar(e *entity.Entity) {
 		e.SkillView = s.skillView(e)
 		return
 	}
-	ids := s.cfg.Skills.UnlockedSkills(s, e)
-	for n := len(ids); n > 0; n-- {
-		if s.cfg.Skills.Equip(s, e, slices.Clone(ids[:n])) == 0 {
-			break
-		}
+	bar := skill.DefaultBar(s.cfg.Skills.Book().Skill(), e.Skills.Class, s.cfg.Skills.Manual(e), e.Skills.Node)
+	if len(bar) > 0 {
+		s.cfg.Skills.Equip(s, e, bar)
 	}
 	e.SkillView = s.skillView(e)
 }

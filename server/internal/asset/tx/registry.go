@@ -169,6 +169,9 @@ type Outcome struct {
 	// LoadoutRejected is the bar rule a SKILL_LOADOUT_SET refused with
 	// (P2-A09b); stored and replayed like QuestSlotFull.
 	LoadoutRejected *pb.LoadoutRejected
+	// LoadoutRemoved are the skills a successful MANUAL_SWITCH took off the
+	// bar, in slot order (ISS-351); stored and replayed like QuestSlotFull.
+	LoadoutRemoved []string
 }
 
 // Success is a committed outcome with the views it changed.

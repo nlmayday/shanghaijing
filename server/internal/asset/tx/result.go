@@ -23,6 +23,7 @@ func (e *Executor) result(cmd Command, out Outcome, root string, at time.Time) *
 		QuestSlotFull: out.QuestSlotFull, LoadoutRejected: out.LoadoutRejected}
 	if out.Status == StatusSuccess {
 		r.Costs = out.Costs // what a command took is only a success's (P2-B11b)
+		r.LoadoutRemovedSkillIds = out.LoadoutRemoved
 	}
 	if out.Views != nil {
 		r.Views = proto.Clone(out.Views).(*pb.AssetViewSync)
