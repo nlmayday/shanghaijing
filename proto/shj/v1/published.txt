@@ -783,6 +783,7 @@ F shj.v1.AssetCommandResult 11 costs repeated shj.v1.RewardGrant -
 F shj.v1.AssetCommandResult 12 sell_preview optional shj.v1.ShopSellPreview -
 F shj.v1.AssetCommandResult 13 quest_slot_full optional shj.v1.QuestSlotFull -
 F shj.v1.AssetCommandResult 14 loadout_rejected optional shj.v1.LoadoutRejected -
+F shj.v1.AssetCommandResult 15 loadout_removed_skill_ids repeated string -
 F shj.v1.AssetCommandResult 2 operation optional shj.v1.AssetOperation -
 F shj.v1.AssetCommandResult 3 result optional shj.v1.AssetResult -
 F shj.v1.AssetCommandResult 4 error_code optional shj.v1.ErrorCode -

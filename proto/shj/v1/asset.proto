@@ -155,6 +155,9 @@ message AssetCommandResult {
   // 技能装配（operation = SKILL_LOADOUT_SET）因 SKILL_LOADOUT_INVALID 被拒时违反的是哪条规则（P2-A09b），
   // 客户端据此说明；其余结果不带。
   LoadoutRejected loadout_rejected = 14;
+  // 切换功法（operation = MANUAL_SWITCH）成功时因新功法下不合法而被卸下的技能，按原槽位顺序（ISS-351）；
+  // 新功法下仍合法的技能留在原槽位。没有卸下时为空；未成功为空。同一 request_id 重发或查询得到的原结果同样带它。
+  repeated string loadout_removed_skill_ids = 15;
 }
 
 // 同类任务同时进行已达上限（ISS-325②）。
