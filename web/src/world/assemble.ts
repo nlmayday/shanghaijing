@@ -30,7 +30,7 @@ import {
   type Predictor,
 } from "./predict";
 
-export type ControllerNotice = "unreachable" | "path-failed";
+export type ControllerNotice = "unreachable" | "path-failed" | "target-too-far";
 
 export interface WorldControllerDeps {
   readonly store: WorldStore;
@@ -211,6 +211,7 @@ export function createWorldController(deps: WorldControllerDeps): WorldControlle
       sendIntent({ case: "autoAttack", value: create(AutoAttackSchema, { targetEntityId: 0n, on: false }) });
     },
     onChange: deps.onCombatChange,
+    notify: deps.notify,
   });
 
   const skills = createSkillInput({

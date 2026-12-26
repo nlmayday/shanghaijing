@@ -12,7 +12,12 @@ export interface Targetable {
   readonly kind: EntityKind;
   readonly lifeState: LifeState;
   readonly position: PositionMm;
+  /** 怪物脱战回位中（服务端 ENTITY_FLAG_RETURNING）：不追、不打，已在追的停下（ISS-359）。 */
+  readonly returning?: boolean;
 }
+
+/** 追击自己停下时给玩家的提示。 */
+export type CombatNotice = "target-too-far";
 
 export interface AttackIntent {
   readonly skillId: string;
@@ -24,6 +29,8 @@ export interface CombatInputConfig {
   readonly repathDistanceMm: number;
   /** PC（P1-C18）：左键点怪一次即选中并追击、持续普攻；为 false 时第一次只选中、再点才追击（手机，P9）。 */
   readonly clickToAttack: boolean;
+  /** 一段自动追击（含走近再放）自己最多走这么远，超出停下并提示目标太远；走进射程后重新计（ISS-359）。 */
+  readonly autoChaseMaxMm: number;
 }
 
 export interface CombatInputDeps {
@@ -44,6 +51,7 @@ export interface CombatInputDeps {
   /** 关闭持续普攻（AutoAttack off）。 */
   readonly stopAttack: () => void;
   readonly onChange: (state: CombatInputState) => void;
+  readonly notify: (notice: CombatNotice) => void;
 }
 
 export interface CombatInputState {
@@ -89,6 +97,8 @@ export function createCombatInput(deps: CombatInputDeps): CombatInput {
   let pendingCast: { readonly rangeMm: number; readonly cast: () => void; readonly resume: boolean } | null = null;
   /** 方向键打断追击时的目标；松开后对它恢复。换目标、取消、目标消失时清掉。 */
   let resumeTarget: bigint | null = null;
+  /** 这一段自动追击自己已经走了多远（毫米）与上一次的位置；进入射程、开始新的追击时清零。 */
+  let leg = { traveledMm: 0, last: null as PositionMm | null };
 
   const snapshot = (): CombatInputState => ({ selected, chasing });
   const publish = (): void => deps.onChange(snapshot());
@@ -99,11 +109,17 @@ export function createCombatInput(deps: CombatInputDeps): CombatInput {
     return e && e.lifeState === deps.aliveState && e.kind !== deps.npcKind ? e : null;
   };
 
+  const chaseable = (e: Targetable | null): e is Targetable => e !== null && e.kind === deps.monsterKind && e.returning !== true;
+  const resetLeg = (): void => {
+    leg = { traveledMm: 0, last: null };
+  };
+
   const startChase = (): void => {
-    if (targetOf(selected)?.kind !== deps.monsterKind) return;
+    if (!chaseable(targetOf(selected))) return;
     chasing = true;
     goal = null;
     engaged = false;
+    resetLeg();
     publish();
   };
 
@@ -120,6 +136,14 @@ export function createCombatInput(deps: CombatInputDeps): CombatInput {
 
   const dist = (a: PositionMm, b: PositionMm): number => Math.hypot(a.xMm - b.xMm, a.yMm - b.yMm);
 
+  /** 记这一段追击自己走的路；超过上限返回 true。 */
+  const overLeg = (): boolean => {
+    const at = deps.selfPosition();
+    if (leg.last !== null) leg = { traveledMm: leg.traveledMm + dist(leg.last, at), last: at };
+    else leg = { traveledMm: 0, last: at };
+    return leg.traveledMm > deps.config.autoChaseMaxMm;
+  };
+
   /** 走近再放的一步：到了技能射程就停步施放，按 resume 决定接着追击普攻还是结束。 */
   const castStep = (e: Targetable, p: NonNullable<typeof pendingCast>): void => {
     if (dist(deps.selfPosition(), e.position) > p.rangeMm) {
@@ -130,6 +154,7 @@ export function createCombatInput(deps: CombatInputDeps): CombatInput {
       return;
     }
     pendingCast = null;
+    resetLeg();
     if (goal) {
       deps.stopMove();
       goal = null;
@@ -148,6 +173,7 @@ export function createCombatInput(deps: CombatInputDeps): CombatInput {
     }
     const skillId = deps.basicAttackSkillId();
     if (dist(deps.selfPosition(), e.position) <= deps.attackRangeMm(skillId)) {
+      resetLeg();
       if (goal) {
         deps.stopMove();
         goal = null;
@@ -191,7 +217,7 @@ export function createCombatInput(deps: CombatInputDeps): CombatInput {
     attackKey: startChase,
     approachThen(rangeMm, cast) {
       const e = targetOf(selected);
-      if (e === null || e.kind !== deps.monsterKind) return "none";
+      if (!chaseable(e)) return "none";
       if (dist(deps.selfPosition(), e.position) <= rangeMm) {
         cast();
         return "now";
@@ -201,6 +227,7 @@ export function createCombatInput(deps: CombatInputDeps): CombatInput {
       engaged = false;
       chasing = true;
       goal = null;
+      resetLeg();
       pendingCast = { rangeMm, cast, resume };
       publish();
       return "approach";
@@ -235,7 +262,20 @@ export function createCombatInput(deps: CombatInputDeps): CombatInput {
         publish();
         return;
       }
-      if (chasing) chaseStep(e, selected);
+      if (!chasing) return;
+      if (e.returning === true) {
+        // 怪物脱战回位（ISS-359）：停下普攻与追击，保留选中；回位结束后不自动恢复，要玩家再按攻击。
+        endChase(true);
+        publish();
+        return;
+      }
+      if (overLeg()) {
+        endChase(true);
+        publish();
+        deps.notify("target-too-far");
+        return;
+      }
+      chaseStep(e, selected);
     },
     autoAttackStopped(reason) {
       engaged = false;

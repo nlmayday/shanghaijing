@@ -21,6 +21,7 @@ export const zhCNWorld = {
   "loc.ui.world.map_mismatch": "地图数据版本与服务器不一致，请刷新页面。",
   "loc.ui.world.unreachable": "无法到达该位置",
   "loc.ui.world.path_failed": "前方无路可走，已停止寻路",
+  "loc.ui.world.target_too_far": "目标太远，已停止追击",
   "loc.world.respawn.respawn_qh": "青丘驿",
   "loc.world.respawn.respawn_bs": "泽畔寨",
   "loc.world.respawn.respawn_sh": "归命阵",

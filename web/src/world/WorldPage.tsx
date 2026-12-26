@@ -147,6 +147,7 @@ const BACK_TO_LOGIN_HASH = SESSION_ENDED_HASH;
 const NOTICE_COPY = {
   unreachable: "loc.ui.world.unreachable",
   "path-failed": "loc.ui.world.path_failed",
+  "target-too-far": "loc.ui.world.target_too_far",
   "map-mismatch": "loc.ui.world.map_mismatch",
 } as const satisfies Record<SessionNotice, string>;
 

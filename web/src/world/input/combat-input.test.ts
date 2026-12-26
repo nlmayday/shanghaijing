@@ -8,8 +8,11 @@ const MON = 10n;
 const OTHER = 11n;
 const RANGE = 2000;
 
+const CHASE_MAX = 15000;
+
 function setup(over: { clickToAttack?: boolean } = {}) {
   const entities = new Map<bigint, Targetable>();
+  const notices: string[] = [];
   const put = (id: bigint, kind: EntityKind, x: number, life = LifeState.ALIVE): void => {
     entities.set(id, { id, kind, lifeState: life, position: { xMm: x, yMm: 0 } });
   };
@@ -22,7 +25,7 @@ function setup(over: { clickToAttack?: boolean } = {}) {
   const states: CombatInputState[] = [];
   let stops = 0;
   const input = createCombatInput({
-    config: { repathDistanceMm: 1000, clickToAttack: over.clickToAttack ?? false },
+    config: { repathDistanceMm: 1000, clickToAttack: over.clickToAttack ?? false, autoChaseMaxMm: CHASE_MAX },
     entities: () => entities,
     selfPosition: () => self,
     basicAttackSkillId: () => "basic",
@@ -35,9 +38,10 @@ function setup(over: { clickToAttack?: boolean } = {}) {
     attack: (a) => attacks.push(a),
     stopAttack: () => (attackStops += 1),
     onChange: (s) => states.push(s),
+    notify: (n) => notices.push(n),
   });
   return {
-    input, entities, moves, attacks, states, put,
+    input, entities, moves, attacks, states, put, notices,
     attackStops: () => attackStops,
     stops: () => stops,
     setSelf: (p: PositionMm) => (self = p),
@@ -453,5 +457,137 @@ describe("松开方向键后恢复自动攻击", () => {
     s.input.cancelTarget();
     s.input.directMoveEnd();
     expect(s.input.state().chasing).toBe(false);
+  });
+});
+
+describe("怪物回位时停止自动攻击与追击（ISS-359，总指挥 2026-12-27）", () => {
+  const returning = (s: ReturnType<typeof setup>, on: boolean, x = 3000): void => {
+    s.entities.set(MON, { id: MON, kind: EntityKind.MONSTER, lifeState: LifeState.ALIVE, position: { xMm: x, yMm: 0 }, returning: on });
+  };
+
+  it("追击普攻中目标开始回位：发停止普攻、停步、结束追击，目标保留选中", () => {
+    const s = setup({ clickToAttack: true });
+    returning(s, false, 1000);
+    s.input.clickEntity(MON);
+    s.input.tick(0);
+    expect(s.attacks).toHaveLength(1);
+    returning(s, true, 1000);
+    s.input.tick(16);
+    expect(s.attackStops()).toBe(1);
+    expect(s.stops()).toBeGreaterThan(0);
+    expect(s.input.state()).toEqual({ selected: MON, chasing: false });
+  });
+
+  it("回位结束后不自动恢复：目标再走开、回来都不追，要再按攻击键", () => {
+    const s = setup({ clickToAttack: true });
+    returning(s, false, 1000);
+    s.input.clickEntity(MON);
+    s.input.tick(0);
+    returning(s, true, 6000);
+    s.input.tick(16);
+    returning(s, false, 6000);
+    s.input.tick(32);
+    expect(s.input.state().chasing).toBe(false);
+    expect(s.moves).toHaveLength(0);
+    s.input.attackKey();
+    s.input.tick(48);
+    expect(s.input.state().chasing).toBe(true);
+    expect(s.moves).toHaveLength(1);
+  });
+
+  it("目标回位中：按攻击键、点它、走近再放都不追击", () => {
+    const s = setup({ clickToAttack: true });
+    returning(s, true, 6000);
+    s.input.clickEntity(MON);
+    s.input.attackKey();
+    s.input.tick(0);
+    expect(s.input.state()).toEqual({ selected: MON, chasing: false });
+    expect(s.input.approachThen(RANGE, () => undefined)).toBe("none");
+    expect(s.moves).toHaveLength(0);
+  });
+
+  it("方向键松开时目标正在回位：不恢复追击", () => {
+    const s = setup({ clickToAttack: true });
+    returning(s, false, 6000);
+    s.input.clickEntity(MON);
+    s.input.tick(0);
+    s.input.directMove();
+    returning(s, true, 6000);
+    s.input.directMoveEnd();
+    s.input.tick(16);
+    expect(s.input.state().chasing).toBe(false);
+  });
+});
+
+describe("自动追击距离上限（ISS-359）", () => {
+  const far = (s: ReturnType<typeof setup>, x: number): void => s.put(MON, EntityKind.MONSTER, x);
+
+  it("一段追击自己走超过上限就停下、提示目标太远，目标保留选中", () => {
+    const s = setup({ clickToAttack: true });
+    far(s, 40000);
+    s.input.clickEntity(MON);
+    for (let x = 0; x <= 15000; x += 1000) {
+      s.setSelf({ xMm: x, yMm: 0 });
+      s.input.tick(x);
+    }
+    expect(s.input.state().chasing).toBe(true);
+    s.setSelf({ xMm: 16000, yMm: 0 });
+    s.input.tick(16000);
+    expect(s.input.state()).toEqual({ selected: MON, chasing: false });
+    expect(s.notices).toEqual(["target-too-far"]);
+    expect(s.stops()).toBeGreaterThan(0);
+  });
+
+  it("走进射程开打后重新计数：两段各 10 米的追击不触发上限", () => {
+    const s = setup({ clickToAttack: true });
+    far(s, 12000);
+    s.input.clickEntity(MON);
+    for (let x = 0; x <= 10000; x += 1000) {
+      s.setSelf({ xMm: x, yMm: 0 });
+      s.input.tick(x);
+    }
+    expect(s.attacks).toHaveLength(1);
+    far(s, 22000);
+    for (let x = 10000; x <= 20000; x += 1000) {
+      s.setSelf({ xMm: x, yMm: 0 });
+      s.input.tick(20000 + x);
+    }
+    expect(s.input.state().chasing).toBe(true);
+    expect(s.notices).toHaveLength(0);
+    expect(s.attacks).toHaveLength(2);
+  });
+
+  it("走近再放同样受上限约束，超出就不放", () => {
+    const s = setup();
+    far(s, 40000);
+    s.input.select(MON);
+    let cast = 0;
+    expect(s.input.approachThen(RANGE, () => (cast += 1))).toBe("approach");
+    for (let x = 0; x <= 16000; x += 1000) {
+      s.setSelf({ xMm: x, yMm: 0 });
+      s.input.tick(x);
+    }
+    expect(cast).toBe(0);
+    expect(s.input.state().chasing).toBe(false);
+    expect(s.notices).toEqual(["target-too-far"]);
+  });
+
+  it("手动移动不计入：直接移动打断后再按攻击键，从零计", () => {
+    const s = setup({ clickToAttack: true });
+    far(s, 40000);
+    s.input.clickEntity(MON);
+    for (let x = 0; x <= 10000; x += 1000) {
+      s.setSelf({ xMm: x, yMm: 0 });
+      s.input.tick(x);
+    }
+    s.input.directMove();
+    s.setSelf({ xMm: 14000, yMm: 0 });
+    s.input.attackKey();
+    for (let x = 14000; x <= 26000; x += 1000) {
+      s.setSelf({ xMm: x, yMm: 0 });
+      s.input.tick(x);
+    }
+    expect(s.input.state().chasing).toBe(true);
+    expect(s.notices).toHaveLength(0);
   });
 });
