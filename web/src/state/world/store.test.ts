@@ -10,6 +10,9 @@ import {
   HealDoneSchema,
   SkillDamageSyncSchema,
   SelfCombatStateSchema,
+  EffectAppliedSchema,
+  EffectStateSchema,
+  ShieldChangedSchema,
 } from "../../gen/shj/v1/world_combat_pb";
 import {
   CorrectionReason,
@@ -224,6 +227,27 @@ describe("增量批量", () => {
     );
     expect(store.get().entities.get(7n)?.hp).toBe(65);
     expect(store.get().self?.hp).toBe(90);
+  });
+
+  // P2-C12 护盾条：护盾吸收与增减只走 ShieldChanged（P2-S07g 下发节流，护盾吸收不再单独发 EffectApplied），
+  // 宿主护盾总量与该护盾效果的剩余量都取服务端给的值。
+  it("护盾变化（ShieldChanged）：宿主护盾总量与该护盾效果的剩余量取服务端值，本人与别的实体都一样", () => {
+    const store = createWorldStore(TEST_PARAMS);
+    store.applyEnvelope(snapshotEnvelope(100, [appearance(7n)]), 0);
+    const shield = create(EffectStateSchema, { instanceId: 31n, targetEntityId: SELF_ID, statusId: "st_shield", shieldRemaining: 50n });
+    store.applyEnvelope(
+      updateEnvelope(101, {
+        events: [
+          ev({ event: { case: "effectApplied", value: create(EffectAppliedSchema, { effect: shield }) } }),
+          ev({ event: { case: "shieldChanged", value: create(ShieldChangedSchema, { entityId: SELF_ID, effectInstanceId: 31n, delta: -20n, shieldRemaining: 30n, shieldTotal: 30n }) } }),
+          ev({ event: { case: "shieldChanged", value: create(ShieldChangedSchema, { entityId: 7n, effectInstanceId: 40n, delta: 12n, shieldRemaining: 12n, shieldTotal: 12n }) } }),
+        ],
+      }),
+      50,
+    );
+    expect(store.get().self?.shieldTotal).toBe(30);
+    expect(store.get().self?.effects.find((e) => e.instanceId === 31n)?.shieldRemaining).toBe(30n);
+    expect(store.get().entities.get(7n)?.shieldTotal).toBe(12);
   });
 
   it("事件：伤害后生命、死亡、资源与冷却同步、属性按面板版本取新", () => {

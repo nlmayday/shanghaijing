@@ -135,6 +135,7 @@ export function SkillKey({ skill, state, icon, cancelRect, onCast, onAim, onPhas
       ) : null}
       {state.kind === "pending" ? <span className="hud-skill__wait" aria-hidden="true" /> : null}
       {state.kind === "locked" ? <span className="hud-skill__lock" aria-hidden="true" /> : null}
+      {state.kind === "controlled" ? <span className="hud-skill__ctl">{state.reason}</span> : null}
       <KeyLabel slot={skill.slot} />
     </button>
   );

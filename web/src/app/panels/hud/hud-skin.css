@@ -274,6 +274,26 @@
   text-shadow: var(--sh-text), 0 0 calc(6 * var(--u)) var(--c-ink);
 }
 
+/* 被控（P2-C12）：键面压暗，中央写“被控”，危险色描边（不只靠颜色，有字）。 */
+.hud-skill[data-state="controlled"] {
+  border-color: var(--c-danger);
+  box-shadow: var(--sh-hud), inset 0 0 calc(10 * var(--u)) var(--c-ink);
+}
+
+.hud-skill__ctl {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  background: var(--c-shadow);
+  color: var(--c-danger);
+  font-size: var(--fs-hud-number);
+  font-weight: 700;
+  text-shadow: var(--sh-text), 0 0 calc(6 * var(--u)) var(--c-ink);
+  pointer-events: none;
+}
+
 /* 未解锁：虚线环、去色，中央锁形（不只靠颜色）。 */
 .hud-skill[data-state="locked"] {
   border-style: dashed;

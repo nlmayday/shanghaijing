@@ -4,11 +4,12 @@ import { AssetCommandResultSchema, AssetResult, AssetViewSyncSchema } from "../g
 import { SourceClass } from "../gen/shj/v1/asset_types_pb";
 import { EnvelopeSchema, type Envelope } from "../gen/shj/v1/common_pb";
 import { ErrorCode } from "../gen/shj/v1/errors_pb";
-import { DamageDealtSchema, EntityDiedSchema, LifeState } from "../gen/shj/v1/world_combat_pb";
+import { DamageDealtSchema, EffectAppliedSchema, EffectRemovedSchema, EffectRemoveReason, EntityDiedSchema, LifeState } from "../gen/shj/v1/world_combat_pb";
 import { ManualDisplaySchema, SelfSkillsChangedSchema, SelfStateSchema, WorldEventSchema } from "../gen/shj/v1/world_pb";
 import { CultivationChangedSchema, RealmNodeChangedSchema } from "../gen/shj/v1/world_progress_pb";
 import type { DownlinkMessage } from "../net";
 import { describeError } from "../net";
+import { lookupCopy } from "../i18n";
 import { createWorldStore } from "../state/world";
 import { appearance, SELF_ID, snapshotEnvelope, TEST_PARAMS, updateEnvelope } from "../state/world/testing/fixtures";
 import "../i18n/hud"; // 世界里 HUD 分包先于聊天消息加载，HUD 文案表（如“修为”）此时已登记进主表。
@@ -36,7 +37,7 @@ function setup(max = 10) {
   const advance = (ms: number): void => {
     nowMs += ms;
   };
-  return { feed, push, listeners, advance };
+  return { feed, push, listeners, advance, store };
 }
 
 const cultivated = (delta: bigint, capped: boolean, realmNode = 4) =>
@@ -69,6 +70,27 @@ describe("聊天框本地消息（DEC-2026-167）：只取服务端事件，不�
     const { feed, push } = setup();
     push(events({ event: { case: "realmNodeChanged", value: create(RealmNodeChangedSchema, { fromNode: 1, toNode: 2 }) } }));
     expect(feed.get().map((m) => [m.channel, m.body])).toEqual([["system", { kind: "realm_up", node: 2 }]]);
+  });
+
+  // P2-C12 被净化提示：自己身上的状态被驱散或解除（EffectRemoved 的 DISPELLED）写一条战斗类消息，名字取状态文案表；
+  // 到期、替换、打空等别的原因不写；别人身上的不写。世界状态可能先于聊天把效果去掉，名字从之前见过的效果里找。
+  it("自己身上的状态被驱散写“已被驱散”；到期不写；别人的不写；世界状态先去掉效果也认得名字", () => {
+    const { feed, push, store } = setup();
+    const applied = events(
+      { event: { case: "effectApplied", value: create(EffectAppliedSchema, { effect: { instanceId: 11n, targetEntityId: SELF_ID, statusId: "stun" } }) } },
+      { event: { case: "effectApplied", value: create(EffectAppliedSchema, { effect: { instanceId: 12n, targetEntityId: SELF_ID, statusId: "fear" } }) } },
+      { event: { case: "effectApplied", value: create(EffectAppliedSchema, { effect: { instanceId: 13n, targetEntityId: 7n, statusId: "stun" } }) } },
+    );
+    store.applyEnvelope(applied, 10);
+    push(applied);
+    const removed = events(
+      { event: { case: "effectRemoved", value: create(EffectRemovedSchema, { instanceId: 11n, targetEntityId: SELF_ID, reason: EffectRemoveReason.DISPELLED }) } },
+      { event: { case: "effectRemoved", value: create(EffectRemovedSchema, { instanceId: 12n, targetEntityId: SELF_ID, reason: EffectRemoveReason.EXPIRED }) } },
+      { event: { case: "effectRemoved", value: create(EffectRemovedSchema, { instanceId: 13n, targetEntityId: 7n, reason: EffectRemoveReason.DISPELLED }) } },
+    );
+    store.applyEnvelope(removed, 20);
+    push(removed);
+    expect(feed.get().map((m) => [m.channel, m.body])).toEqual([["combat", { kind: "dispelled", name: lookupCopy("loc.status.stun.name") }]]);
   });
 
   it("节点下降或不变不写境界提升", () => {

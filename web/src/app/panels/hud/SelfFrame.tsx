@@ -71,7 +71,7 @@ export function SelfFrame({ view, icon }: { readonly view: HudView; readonly ico
             </span>
           )}
         </div>
-        <HudBar kind="hp" label={th("loc.ui.hud.self.hp")} value={self.hp} max={self.hpMax} {...(self.shield > 0 ? { shieldText: th("loc.ui.hud.self.shield", { value: self.shield }) } : {})} />
+        <HudBar kind="hp" label={th("loc.ui.hud.self.hp")} value={self.hp} max={self.hpMax} shield={self.shield} {...(self.shield > 0 ? { shieldText: th("loc.ui.hud.self.shield", { value: self.shield }) } : {})} />
         <HudBar kind="mp" label={th("loc.ui.hud.self.mp")} value={self.mp} max={self.mpMax} />
       </div>
     </div>

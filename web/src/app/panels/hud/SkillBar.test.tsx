@@ -171,6 +171,19 @@ describe("UI-HUD-003 技能区：按钮与状态", () => {
     expect(key("qmj_a1").getAttribute("data-state")).toBe("ready");
     expect(h.casts).toEqual([]);
   });
+  // P2-C12：被控时技能键显示“被控”，点它显示原因、不提交；沉默时普攻照常。
+  it("被沉默：技能键标“被控”并在键面写出，点它显示原因不提交；普攻照常；控制解除后恢复", () => {
+    const h = show({ control: "silence" });
+    expect(key("qmj_a1").getAttribute("data-state")).toBe("controlled");
+    expect(key("qmj_a1").textContent).toContain(th("loc.ui.hud.skill.controlled"));
+    expect(key("qmj_a0").getAttribute("data-state")).toBe("ready");
+    pointer(key("qmj_a1"), "pointerdown", 1, 1);
+    pointer(key("qmj_a1"), "pointerup", 1, 1);
+    expect(screen.getByTestId("hud-reason").textContent).toBe(th("loc.ui.hud.skill.controlled"));
+    expect(h.casts).toEqual([]);
+    h.update({ control: null });
+    expect(key("qmj_a1").getAttribute("data-state")).toBe("ready");
+  });
 });
 
 describe("UI-HUD-003 技能区：按下、拖拽指向与取消区", () => {

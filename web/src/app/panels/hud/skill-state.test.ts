@@ -68,6 +68,24 @@ describe("技能键状态（UI-HUD-003）", () => {
     expect(skillKeyState(SKILL, { ...CTX, inSafeZone: true }).reason).toBe(th("loc.ui.hud.skill.safe_zone"));
   });
 
+  // P2-C12：被控时技能键显示“被控”（控制种类取服务端状态，见 world/control-state.ts）。硬控所有键都被控；
+  // 沉默只禁技能键，普攻照常；缴械只禁普攻；定身、击退不影响出手。
+  it("被控：硬控全部键、沉默只禁技能、缴械只禁普攻，原因写“被控”；定身与击退不禁", () => {
+    const basic: HudSkill = { ...SKILL, skillId: "qmj_basic", slot: "basic" };
+    const reason = th("loc.ui.hud.skill.controlled");
+    expect(skillKeyState(SKILL, { ...CTX, control: "hard" })).toEqual({ kind: "controlled", reason });
+    expect(skillKeyState(basic, { ...CTX, control: "hard" }).kind).toBe("controlled");
+    expect(skillKeyState(SKILL, { ...CTX, control: "silence" }).kind).toBe("controlled");
+    expect(skillKeyState(basic, { ...CTX, control: "silence" }).kind).toBe("ready");
+    expect(skillKeyState(basic, { ...CTX, control: "disarm" }).kind).toBe("controlled");
+    expect(skillKeyState(SKILL, { ...CTX, control: "disarm" }).kind).toBe("ready");
+    expect(skillKeyState(SKILL, { ...CTX, control: "root" }).kind).toBe("ready");
+    expect(skillKeyState(SKILL, { ...CTX, control: "knockback" }).kind).toBe("ready");
+    // 倒下优先于被控；被控优先于安全区、冷却等。
+    expect(skillKeyState(SKILL, { ...CTX, control: "hard", alive: false }).kind).toBe("dead");
+    expect(skillKeyState({ ...SKILL, cooldownLeftMs: 3000 }, { ...CTX, control: "hard", inSafeZone: true }).kind).toBe("controlled");
+  });
+
   it("多个限制同时存在时，按未解锁、网络、倒下、安全区、等待、动作锁定、冷却、缺目标、超距、资源的顺序给原因", () => {
     const all: HudSkill = { ...SKILL, unlocked: false, cooldownLeftMs: 1000, resourceShort: true, outOfRange: true, noTarget: true };
     expect(skillKeyState(all, { ...CTX, net: "down", casting: true, alive: false }).kind).toBe("locked");

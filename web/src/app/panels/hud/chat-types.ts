@@ -42,6 +42,8 @@ export type ChatBody =
   | { readonly kind: "done"; readonly what: ChatDone }
   /** 切换功法后新功法下不合规、被卸下的技能（AssetCommandResult.loadout_removed_skill_ids，按原槽位顺序）；names 已按文案表解出。 */
   | { readonly kind: "loadout_removed"; readonly names: readonly string[] }
+  /** 自己身上的状态被驱散或解除（P2-C12 被净化提示）；name 是状态名。 */
+  | { readonly kind: "dispelled"; readonly name: string }
   | { readonly kind: "unequipped"; readonly name: string }
   /** reasonKey：主文案表里的错误文案键（net/errors 的 describeError）。 */
   | { readonly kind: "asset_failed"; readonly reasonKey: string }

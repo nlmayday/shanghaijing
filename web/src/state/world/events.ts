@@ -126,6 +126,14 @@ function applyOne(state: WorldState, ev: WorldEvent, tick: number, atUnixMs: num
       const effects = cur.effects.filter((x) => x.instanceId !== body.value.instanceId);
       return none(patch(state, body.value.targetEntityId, { effects }));
     }
+    case "shieldChanged": {
+      // 护盾吸收与增减（P2-C12 护盾条）：宿主总量与该护盾效果的剩余量都取服务端值。
+      const { entityId, effectInstanceId, shieldRemaining, shieldTotal } = body.value;
+      const cur = combatantOf(state, entityId);
+      if (!cur) return none(state);
+      const effects = cur.effects.map((x) => (x.instanceId === effectInstanceId ? { ...x, shieldRemaining } : x));
+      return none(patch(state, entityId, { shieldTotal: Number(shieldTotal), effects }));
+    }
     case "resourceSync":
       return none(resourceSync(state, body.value));
     case "cooldownSync": {

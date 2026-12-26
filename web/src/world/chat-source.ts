@@ -8,7 +8,7 @@ import type { RewardGrant } from "../gen/shj/v1/common_types_pb";
 import { grantName, itemName } from "./world-assets";
 import { SourceClass } from "../gen/shj/v1/asset_types_pb";
 import { EntityKind } from "../gen/shj/v1/common_types_pb";
-import type { DamageDealt, EntityDied } from "../gen/shj/v1/world_combat_pb";
+import { EffectRemoveReason, type DamageDealt, type EntityDied } from "../gen/shj/v1/world_combat_pb";
 import type { SelfSkillsChanged, WorldEvent } from "../gen/shj/v1/world_pb";
 import { hasCopy, lookupCopy } from "../i18n";
 import type { CultivationChanged } from "../gen/shj/v1/world_progress_pb";
@@ -192,6 +192,14 @@ interface Stateful {
   readonly result: (rootEventId: string) => void;
   /** 技能与功法变化：功法变了返回“已切换为”一条。 */
   readonly skills: (e: SelfSkillsChanged) => readonly Entry[];
+  /** 自己身上的效果挂上与移除：被驱散时返回一条（P2-C12 被净化提示）。 */
+  readonly effect: (selfId: bigint, ev: WorldEvent) => readonly Entry[];
+}
+
+/** 状态名：状态文案表；没有文案时退回状态 ID。 */
+function statusName(id: string): string {
+  const key = `loc.status.${id}.name`;
+  return hasCopy(key) ? lookupCopy(key) : id;
 }
 
 /** 技能名：技能文案表（世界后加载表，进世界即登记）；没有文案时退回技能 ID。 */
@@ -211,6 +219,7 @@ function tickEntries(state: WorldState, events: readonly WorldEvent[], s: Statef
   return events.flatMap((ev): readonly Entry[] => {
     if (ev.event.case === "cultivationChanged") return s.cultivation(ev.event.value);
     if (ev.event.case === "selfSkillsChanged") return s.skills(ev.event.value);
+    if (ev.event.case === "effectApplied" || ev.event.case === "effectRemoved") return s.effect(state.self?.entityId ?? 0n, ev);
     const e = worldEntry(state, ev);
     return e === null ? [] : [e];
   });
@@ -263,10 +272,24 @@ export function createChatFeed(deps: ChatFeedDeps): ChatFeed {
     manual = e.manualId;
     return prev === null || prev === "" || e.manualId === "" || prev === e.manualId ? [] : [["system", { kind: "manual_switched", name: manualName(e) }]];
   };
+  // 自己身上效果的状态 ID（实例 → 状态）：世界状态可能先于聊天把被移除的效果去掉，名字从这里找。
+  const selfEffects = new Map<bigint, string>();
+  const effect = (selfId: bigint, ev: WorldEvent): readonly Entry[] => {
+    if (ev.event.case === "effectApplied") {
+      const fx = ev.event.value.effect;
+      if (fx !== undefined && fx.targetEntityId === selfId) selfEffects.set(fx.instanceId, fx.statusId);
+      return [];
+    }
+    if (ev.event.case !== "effectRemoved" || ev.event.value.targetEntityId !== selfId) return [];
+    const statusId = selfEffects.get(ev.event.value.instanceId);
+    selfEffects.delete(ev.event.value.instanceId);
+    return ev.event.value.reason === EffectRemoveReason.DISPELLED && statusId !== undefined ? [["combat", { kind: "dispelled", name: statusName(statusId) }]] : [];
+  };
   const off = deps.subscribeDownlink((message) => {
     const state = deps.readState();
     if (manual === null && state.self !== null) manual = state.self.manualId;
-    const entries = entriesOf(message, state, { wallet, cultivation, result, skills });
+    for (const fx of state.self?.effects ?? []) selfEffects.set(fx.instanceId, fx.statusId);
+    const entries = entriesOf(message, state, { wallet, cultivation, result, skills, effect });
     if (entries.length === 0) return;
     const added = entries.map(([channel, body]): HudChatMessage => {
       seq += 1;

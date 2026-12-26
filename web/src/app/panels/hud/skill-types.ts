@@ -82,6 +82,7 @@ export const EMPTY_SKILL_BAR: HudSkillBar = { skills: [], casting: false, pendin
 /** 技能键的状态，每种禁用状态都带原因文案。 */
 export type SkillKeyKind =
   | "ready"
+  | "controlled"
   | "pending"
   | "cooldown"
   | "no-resource"

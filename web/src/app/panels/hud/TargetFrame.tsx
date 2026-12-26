@@ -116,6 +116,7 @@ export function TargetFrame({
           label={th("loc.ui.hud.target.hp")}
           value={target.hp}
           max={target.hpMax}
+          shield={target.shield}
           {...(target.shield > 0
             ? {
                 shieldText: th("loc.ui.hud.target.shield", {

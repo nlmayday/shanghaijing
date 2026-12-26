@@ -57,6 +57,8 @@ export function chatText(body: ChatBody): string {
       return th(DONE_KEY[body.what]);
     case "manual_switched":
       return th("loc.ui.hud.chat.msg.manual_switched", { name: body.name });
+    case "dispelled":
+      return th("loc.ui.hud.chat.msg.dispelled", { name: body.name });
     case "loadout_removed":
       return th("loc.ui.hud.chat.msg.loadout_removed", { names: body.names.join(th("loc.ui.hud.chat.grant_sep")) });
     case "equipped":
