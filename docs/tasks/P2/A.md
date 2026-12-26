@@ -154,6 +154,7 @@
     - [x] 进入世界时从只读视图恢复装配与功法
   - 完成标准：测试通过；试玩清单“切换功法与装配技能”一步可完成
   - 交前端：SelfState 37、SelfSkillsChanged 6 新增 `ManualSwitchState`（冷却到期时刻、下次费用、是否免费、货币、试修节点）；新错误码 `WORLD_NOT_IN_SAFE_ZONE`（1067）、`REALM_MANUAL_SWITCH_COOLDOWN`（2223），文案键 `loc.err.world_not_in_safe_zone`、`loc.err.realm_manual_switch_cooldown`。试玩清单那一步等前端的功法与装配界面接上。
+  - [x] P2-A09b 功法页与装配拒绝理由下发（总指挥 2026-12-26）：SkillDisplay 的 unlock_node、manual_id、is_finisher；SelfState 与 SelfSkillsChanged 的 manuals（本门派功法，配置顺序，被动带 `PassiveEffectDisplay` 显示数值）与 slot_unlock_nodes；SKILL_LOADOUT_SET 被拒时 AssetCommandResult.loadout_rejected（按槽位顺序第一处违反，rules/skill 返回带类别的 `*Violation`），同一 `request_id` 重发带同样的理由。
 
 - [ ] **P2-A10 精英、稀有巡游与异种词缀**（M；依赖 P2-A02、P2-A04、P2-D04）
   - 依据：`02_requirements/10`§2、§3.1、§3.2、§4 的 E01、E02 两行与仇恨段落、§6、§7；`03_content/10`§5.1；`02_requirements/09`§3.3；FR-MOB-001、FR-MOB-002、FR-SPAWN-001、FR-CBT-003
