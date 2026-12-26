@@ -239,6 +239,16 @@ describe("功法页 UI-ART-001（P2 界面骨架）", () => {
     expect(screen.queryByRole("dialog", { name: tr("loc.ui.art.confirm.title") })).toBeNull();
   });
 
+  // 通用按钮按下后要等状态变化才解锁；打开确认框不是命令，取消后切换按钮必须还能再按。
+  it("取消切换确认后，切换按钮还能再次打开确认框", () => {
+    open({ initialTab: "arts" });
+    const switchButton = () => screen.getByRole("button", { name: tr("loc.ui.art.switch") });
+    fireEvent.click(switchButton());
+    fireEvent.click(screen.getByRole("button", { name: /取消/u }));
+    fireEvent.click(switchButton());
+    expect(screen.getByRole("dialog", { name: tr("loc.ui.art.confirm.title") })).toBeTruthy();
+  });
+
   // P2-A09：切换命令的进行状态与服务端拒绝原因（文案已按错误码解好）。
   it("切换进行中：切换按钮不可用；被拒：显示服务端原因", () => {
     open({ initialTab: "arts", switchState: { pending: true, error: null } });

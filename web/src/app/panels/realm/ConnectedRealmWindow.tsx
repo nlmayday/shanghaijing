@@ -11,12 +11,13 @@ import type { AssetCommandSpec } from "../../../state/asset/command";
 import { buttonStateOf, commandControl } from "../../../state/asset/control";
 import { breakthroughSpec, manualSwitchSpec, skillLoadoutSpec } from "../../../state/asset/realm-commands";
 import type { AssetSnapshot } from "../../../state/asset/table";
+import type { UiTelemetry } from "../../../telemetry/ui-events";
 import type { NodeUp } from "../../../state/world/types";
 import type { AttrRow } from "../character/character-model";
 import { artsViewOf, type ArtsSource } from "./arts-assets";
 import { loadoutViolationText } from "./arts-violation";
 import { nodeUpOf, realmViewOf, type RealmCultivation } from "./realm-assets";
-import type { ArtsView, NodeUpView } from "./realm-model";
+import { REALM_SCREEN, type ArtsView, type NodeUpView } from "./realm-model";
 import { RealmWindow, type BreakthroughState, type RealmWindowProps } from "./RealmWindow";
 
 /** 境界窗口要的自己状态（世界状态层的子集）。 */
@@ -40,9 +41,25 @@ export interface ConnectedRealmWindowProps {
   readonly initial: RealmWindowProps["initial"];
   readonly inline?: boolean;
   readonly onClose: () => void;
+  /** 切换确认框的决定发 ui.confirm.decided（06_data/03 §9）。 */
+  readonly telemetry?: UiTelemetry | undefined;
 }
 
-const noop = (): void => undefined;
+const SWITCH_CONFIRM_TYPE = "manual_switch";
+
+/** 切换确认框的决定；费用取服务端下发的下一次费用，免费或未下发记 0。 */
+function emitSwitchDecision(telemetry: UiTelemetry | undefined, arts: ArtsView | null, decision: "confirm" | "cancel"): void {
+  if (telemetry === undefined || arts === null) return;
+  telemetry.emit({
+    name: "ui.confirm.decided",
+    screen_id: REALM_SCREEN.arts,
+    confirm_type: SWITCH_CONFIRM_TYPE,
+    risk_items: "",
+    cost: arts.switchCost.free ? 0 : (arts.switchCost.amount ?? 0),
+    accepted: decision === "confirm",
+    ...(decision === "cancel" ? { cancel_reason: "cancel" } : {}),
+  });
+}
 
 /** 节点提升提示：lastNodeUp 换了（按 tick）就用提升前记下的属性与现在比；关掉后同一次不再出。 */
 function useNodeUp(up: NodeUp | null, attrs: readonly AttrRow[], skillName: (id: string) => string, attrLabel: (id: string) => string): readonly [NodeUpView | null, () => void] {
@@ -115,7 +132,7 @@ function useArts(session: AssetSession, snapshot: AssetSnapshot, source: ArtsSou
   };
 }
 
-export function ConnectedRealmWindow({ session, live, attrs, skillName, attrLabel, initial, inline, onClose }: ConnectedRealmWindowProps): ReactElement {
+export function ConnectedRealmWindow({ session, live, attrs, skillName, attrLabel, initial, inline, onClose, telemetry }: ConnectedRealmWindowProps): ReactElement {
   const snapshot = useAssetSnapshot(session);
   const realm = realmViewOf(live, snapshot.assets, skillName);
   const spec = useMemo(() => breakthroughSpec(live.realmNode + 1), [live.realmNode]);
@@ -140,7 +157,7 @@ export function ConnectedRealmWindow({ session, live, attrs, skillName, attrLabe
       onBreakthrough={cmd.submit}
       onDismissNodeUp={dismissNodeUp}
       onConfirmSwitch={arts.onConfirmSwitch}
-      onDecision={noop}
+      onDecision={(d) => emitSwitchDecision(telemetry, arts.arts, d)}
       onDraftLoadout={arts.onDraftLoadout}
       onSubmitLoadout={arts.onSubmitLoadout}
     />

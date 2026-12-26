@@ -43,14 +43,17 @@ function blockText(block: SwitchBlock, seconds: number): string {
 export function ArtsTab(props: ArtsTabProps): ReactElement {
   const { arts } = props;
   const [confirming, setConfirming] = useState<ManualView | null>(null);
+  // 通用按钮按下后要等状态变化才解锁；打开确认框不是命令，关框后按次数重建功法列，切换按钮才能再按。
+  const [closed, setClosed] = useState(0);
   const decide = (decision: ConfirmDecision): void => {
     props.onDecision(decision);
     if (decision === "confirm" && confirming !== null) props.onConfirmSwitch(confirming.id);
     setConfirming(null);
+    setClosed((n) => n + 1);
   };
   return (
     <div className="arts" data-screen={REALM_SCREEN.arts} data-arts-state={arts.manuals.length === 0 ? "empty" : "ready"}>
-      <ManualColumn {...props} onPick={setConfirming} />
+      <ManualColumn key={closed} {...props} onPick={setConfirming} />
       <LoadoutColumn arts={arts} nowMs={props.nowMs} inCombat={props.inCombat} onDraftLoadout={props.onDraftLoadout} onSubmitLoadout={props.onSubmitLoadout} />
       {confirming === null ? null : <SwitchConfirm manual={confirming} arts={arts} inline={props.inline} onDecide={decide} />}
     </div>

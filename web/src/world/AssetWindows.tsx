@@ -87,7 +87,7 @@ export function AssetWindows({ state, assets, npc, at, telemetry }: AssetWindows
           onClose={() => state.close("shop")}
         />
       ) : null}
-      {shows("realm") ? <LiveRealmWindow assets={assets} initial={at("realm")} onClose={() => state.close("realm")} /> : null}
+      {shows("realm") ? <LiveRealmWindow assets={assets} initial={at("realm")} onClose={() => state.close("realm")} telemetry={telemetry} /> : null}
       {shows("quest") ? <LiveQuestWindow assets={assets} initial={at("quest")} onClose={() => state.close("quest")} /> : null}
       {shows("teleport") && teleportNpc !== null ? (
         <ConnectedTeleportWindow key={String(teleportNpc)} session={session} store={assets.teleport} npcEntityId={teleportNpc} initial={at("teleport")} onClose={() => state.close("teleport")} telemetry={telemetry} />
@@ -118,10 +118,10 @@ const attrLabel = (id: string): string => {
 };
 
 /** 境界窗口跟着自己状态刷新：修为、节点与提升提示随世界推送更新；属性面板用于提升前后对比。 */
-function LiveRealmWindow({ assets, initial, onClose }: { readonly assets: WorldAssets; readonly initial: ReturnType<AssetWindowsProps["at"]>; readonly onClose: () => void }): ReactElement {
+function LiveRealmWindow({ assets, initial, onClose, telemetry }: { readonly assets: WorldAssets; readonly initial: ReturnType<AssetWindowsProps["at"]>; readonly onClose: () => void; readonly telemetry: UiTelemetry | undefined }): ReactElement {
   const live = useSyncExternalStore(assets.subscribeIdentity, assets.realmLive);
   const identity = useSyncExternalStore(assets.subscribeIdentity, assets.identity);
-  return <ConnectedRealmWindow session={assets.session} live={live} attrs={identity.attrs} skillName={skillName} attrLabel={attrLabel} initial={initial} onClose={onClose} />;
+  return <ConnectedRealmWindow session={assets.session} live={live} attrs={identity.attrs} skillName={skillName} attrLabel={attrLabel} initial={initial} onClose={onClose} telemetry={telemetry} />;
 }
 
 /** 任务窗口跟着自己状态刷新：任务列表随世界推送更新。 */

@@ -18,6 +18,7 @@ import { createFakeClock } from "../../../net/testing/fake-clock";
 import { createAssetSession } from "../../../state/asset";
 import { createFakeAssetNet } from "../../../state/asset/testing/fake-net";
 import { result, resultPayload, sync, syncPayload } from "../../../state/asset/testing/fixtures";
+import { createBufferedTelemetry, type UiTelemetry } from "../../../telemetry/ui-events";
 import { ConnectedRealmWindow, type RealmLive } from "./ConnectedRealmWindow";
 
 afterEach(cleanup);
@@ -31,12 +32,12 @@ const LIVE: RealmLive = {
   arts: null,
 };
 
-function setup(live: RealmLive = LIVE) {
+function setup(live: RealmLive = LIVE, telemetry?: UiTelemetry) {
   const net = createFakeAssetNet();
   const session = createAssetSession({ net, clock: createFakeClock(0), requestIds: sequentialRequestIds("a"), clientBuild: "test" });
   session.start();
   act(() => net.deliver(syncPayload(sync({ full: true, configHash: "cfg-1" })), net.sentOf("assetViewRequest")[0]?.requestId));
-  const view = render(<ConnectedRealmWindow session={session} live={live} attrs={[]} skillName={(id) => `技:${id}`} attrLabel={(id) => id} inline initial={{ x: 0, y: 0 }} onClose={vi.fn()} />);
+  const view = render(<ConnectedRealmWindow session={session} live={live} attrs={[]} skillName={(id) => `技:${id}`} attrLabel={(id) => id} inline initial={{ x: 0, y: 0 }} onClose={vi.fn()} telemetry={telemetry} />);
   return { net, view };
 }
 
@@ -85,8 +86,8 @@ describe("ConnectedRealmWindow 功法页", () => {
     cooldowns: new Map(),
     manualSwitch: { readyAtUnixMs: 0, nextCost: 0, nextFree: true, currencyId: "spirit_stone", unlockNode: 3 },
   };
-  const openArts = () => {
-    const r = setup({ ...LIVE, arts: ARTS });
+  const openArts = (telemetry?: UiTelemetry, arts: ArtsSource = ARTS) => {
+    const r = setup({ ...LIVE, arts }, telemetry);
     fireEvent.click(screen.getByRole("tab", { name: tr("loc.ui.realm.tab.arts") }));
     return r;
   };
@@ -118,5 +119,19 @@ describe("ConnectedRealmWindow 功法页", () => {
     expect(screen.getByTestId("art-violation").textContent).toBe(expected);
     fireEvent.click(screen.getAllByTestId("art-skill").find((b) => b.dataset["skillId"] === "qmj_q2")!);
     expect(screen.queryByTestId("art-violation")).toBeNull();
+  });
+
+  it("切换确认框的决定发 ui.confirm.decided（confirm_type manual_switch，费用取服务端下发；免费记 0）", () => {
+    const telemetry = createBufferedTelemetry();
+    openArts(telemetry, { ...ARTS, manualSwitch: { readyAtUnixMs: 0, nextCost: 1200, nextFree: false, currencyId: "spirit_stone", unlockNode: 3 } });
+    const open = () => fireEvent.click(screen.getByRole("button", { name: tr("loc.ui.art.switch") }));
+    open();
+    fireEvent.click(screen.getByRole("button", { name: /取消/u }));
+    open();
+    fireEvent.click(screen.getByRole("button", { name: tr("loc.ui.art.confirm.ok") }));
+    expect(telemetry.recent().filter((e) => e.name === "ui.confirm.decided")).toEqual([
+      { name: "ui.confirm.decided", screen_id: "UI-ART-001", confirm_type: "manual_switch", risk_items: "", cost: 1200, accepted: false, cancel_reason: "cancel" },
+      { name: "ui.confirm.decided", screen_id: "UI-ART-001", confirm_type: "manual_switch", risk_items: "", cost: 1200, accepted: true },
+    ]);
   });
 });
