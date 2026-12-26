@@ -23,7 +23,7 @@ export interface TelegraphDraw {
   readonly edge?: ZoneEdge;
 }
 
-function strokeOutline(g: Graphics, pts: readonly ScreenPt[], closed: boolean, edge: ZoneEdge, width: number, color: number): void {
+function strokeOutline(g: Graphics, pts: readonly ScreenPt[], closed: boolean, edge: ZoneEdge, width: number, color: number, k: number): void {
   const strokes = closed ? edgeStrokes(pts, edge) : { paths: [{ points: pts, closed: false }], dots: [] };
   for (const path of strokes.paths) {
     g.moveTo(path.points[0]?.sx ?? 0, path.points[0]?.sy ?? 0);
@@ -31,7 +31,7 @@ function strokeOutline(g: Graphics, pts: readonly ScreenPt[], closed: boolean, e
     if (path.closed) g.closePath();
   }
   if (strokes.paths.length > 0) g.stroke({ width, color, alpha: 1 });
-  for (const d of strokes.dots) g.circle(d.sx, d.sy, edgeConfig.dotRadiusPx).fill({ color, alpha: 1 });
+  for (const d of strokes.dots) g.circle(d.sx, d.sy, edgeConfig.dotRadiusPx * k).fill({ color, alpha: 1 });
 }
 
 function fillCountdown(g: Graphics, geometry: AimGeometry | null | undefined, color: number): void {
@@ -46,6 +46,8 @@ export interface TelegraphLayer {
   /** 每帧调用：清掉上一帧，画出当前全部预警。 */
   show(draws: readonly TelegraphDraw[]): void;
   setQuality(quality: RenderQuality): void;
+  /** 线宽、斜纹间距的系数（滚轮拉近时按 1 / 拉近系数，屏幕上的线不跟着变粗）；默认 1。 */
+  setStrokeScale(k: number): void;
   destroy(): void;
 }
 
@@ -54,6 +56,7 @@ export function createTelegraphLayer(parent: Container, palette: Palette, initia
   g.label = "telegraph";
   parent.addChild(g);
   let quality = initial;
+  let k = 1;
   return {
     show(draws) {
       g.clear();
@@ -67,14 +70,17 @@ export function createTelegraphLayer(parent: Container, palette: Palette, initia
         if (d.geometry.closed) g.closePath().fill({ color, alpha: style.fillAlpha });
         fillCountdown(g, d.countdown, color);
         if (style.hatch && d.geometry.closed) {
-          for (const s of hatchSegments(pts, config.telegraph.hatchSpacingPx)) g.moveTo(s.a.sx, s.a.sy).lineTo(s.b.sx, s.b.sy);
-          g.stroke({ width: config.telegraph.hatchWidthPx, color, alpha: config.telegraph.hatchAlpha });
+          for (const s of hatchSegments(pts, config.telegraph.hatchSpacingPx * k)) g.moveTo(s.a.sx, s.a.sy).lineTo(s.b.sx, s.b.sy);
+          g.stroke({ width: config.telegraph.hatchWidthPx * k, color, alpha: config.telegraph.hatchAlpha });
         }
-        strokeOutline(g, pts, d.geometry.closed, d.edge ?? "solid", style.lineWidthPx, color);
+        strokeOutline(g, pts, d.geometry.closed, d.edge ?? "solid", style.lineWidthPx * k, color, k);
       }
     },
     setQuality(next) {
       quality = next;
+    },
+    setStrokeScale(next) {
+      k = next;
     },
     destroy() {
       g.destroy();

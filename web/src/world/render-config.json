@@ -83,6 +83,8 @@
   "overheadScreenNote": "P1 v0.1 起头顶名字、生命条与伤害数字按屏幕像素固定大小（上面 labelFontPx、hpBar*、overheadGapPx 与 damageNumbers 的像素都是屏幕像素），不随镜头档位与窗口缩放变化；uiScaleMin/Max 是界面系数的夹取范围",
   "uiScaleMin": 0.25,
   "uiScaleMax": 4,
+  "userZoom": { "levels": [1, 1.15, 1.3, 1.45, 1.6], "wheelStepDelta": 100 },
+  "userZoomNote": "滚轮拉近（总指挥 2026-12-27）：只能拉近，系数乘在场景镜头系数上，第 0 档 = 场景配置的视野，不能更远；一格鼠标滚轮（deltaY 100）换一档，触控板小步累积够一格才换；过渡沿用 sceneZoomTransitionMs",
   "groundNote": "程序化地面（地表图集到之前的占位，P1 v0.1）：按格坐标哈希，确定性；按材质画（材质名与烘焙地表层一致：grass、dirt、stone、shallow_water，不认识的按 grass）。cellM 色块格边长（米）；patchM 明暗斑块的噪声尺度；materials 每种材质的明暗档调色板键（tokens 的 --world-*，由暗到亮）、点缀概率（每平方米）与点缀种类占比、是否画石缝；demoDirtM、demoDirtBand 是没有烘焙地表数据时演示分布里的泥路（脊状噪声，取值离 0.5 小于 band 的成带）；chunkM 分块边长，只显示镜头附近的块；seed 种子",
   "ground": {
     "cellM": 1,

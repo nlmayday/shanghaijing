@@ -6,6 +6,9 @@ import { lookupCopy } from "../i18n";
 import type { ControlResistReason } from "../gen/shj/v1/world_combat_pb";
 import { createWorldController, type ControllerNotice } from "./assemble";
 import { createZoomController, sceneZoomAt } from "./camera-zoom";
+import { bindWheelZoom } from "./input/bind-wheel-zoom";
+import { browserStorage } from "../app/device-prefs";
+import { combinedZoom, readUserZoomLevel, stepZoomLevel, userZoomFactor, writeUserZoomLevel } from "./user-zoom";
 import protoConfig from "./data/proto-config.json";
 import type { WorldFeed } from "./feed";
 import { pickCycleTarget } from "./hud-source";
@@ -509,6 +512,13 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
   host.addEventListener("pointerdown", onLootDown, { capture: true });
 
   const zoom = createZoomController(renderConfig.sceneZoomTransitionMs);
+  // 滚轮拉近（总指挥 2026-12-27）：档位读本地设置（换图保留），只认画布上的滚轮。
+  const zoomStorage = browserStorage();
+  let zoomLevel = readUserZoomLevel(zoomStorage);
+  const offWheelZoom = bindWheelZoom(scene.app.canvas, renderConfig.userZoom.wheelStepDelta, (direction) => {
+    zoomLevel = stepZoomLevel(zoomLevel, direction);
+    writeUserZoomLevel(zoomStorage, zoomLevel);
+  });
 
   let mismatchReported = false;
 
@@ -635,7 +645,10 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
     interactRings.frame(points, nearestPointId(points, position, INTERACT_NEAR_M), t, motion(t));
     entities.frame(feel.present(t), view, controller.combat.state().selected);
     presentCombatFx(state, t);
-    zoom.setTarget(sceneZoomAt(map, position));
+    const factor = userZoomFactor(zoomLevel);
+    zoom.setTarget(combinedZoom(sceneZoomAt(map, position), factor));
+    telegraphLayer.setStrokeScale(1 / factor);
+    areaLayer.setStrokeScale(1 / factor);
     zoom.tick(dt);
     const shake = feel.shake(t);
     scene.setShake(shake.dx, shake.dy);
@@ -692,6 +705,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
     destroy() {
       alive = false;
       offProbe();
+      offWheelZoom();
       unbind();
       host.removeEventListener("pointermove", onPointerMove);
       host.removeEventListener("pointerdown", onLootDown, { capture: true });
