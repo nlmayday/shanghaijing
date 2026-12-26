@@ -1,7 +1,8 @@
 import { create, type MessageInitShape } from "@bufbuild/protobuf";
 import { describe, expect, it } from "vitest";
 import { AttributesSyncSchema, CastStartedSchema } from "../../gen/shj/v1/world_combat_pb";
-import { CorrectionReason, MoveLockReason, MoveLockSyncSchema, PositionCorrectionSchema, WorldEventSchema } from "../../gen/shj/v1/world_pb";
+import { CorrectionReason, MoveLockReason, MoveLockSyncSchema, PositionCorrectionSchema, SelfStateSchema, WorldEventSchema } from "../../gen/shj/v1/world_pb";
+import { LifeState } from "../../gen/shj/v1/world_combat_pb";
 import { createWorldStore } from "../../state/world";
 import { SELF_ID, snapshotEnvelope, TEST_PARAMS, updateEnvelope } from "../../state/world/testing/fixtures";
 import { bindPredictor } from "./bind";
@@ -112,5 +113,45 @@ describe("预测器接状态层", () => {
     expect(s.locked()).toBe(true);
     store.applyEnvelope(updateEnvelope(102, { events: [sync([])] }), 20);
     expect(s.locked()).toBe(false);
+  });
+
+  // 服务端收到移动意图会先放掉进行中的普攻（scene/feel.go moved → cast.Machine.Release，只收普攻），再判锁；
+  // 所以普攻的施法锁不压移动，压了服务端收不到移动、要等普攻打完才动（躲技能起步慢，总指挥 2026-12-26）。
+  // 技能的施法锁、控制锁照旧锁住（服务端会拒并以 ACTION_LOCKED 拉回）。
+  describe("普攻的施法锁不压移动", () => {
+    const BASIC = "qmj_a0";
+    const setup = () => {
+      const store = createWorldStore(TEST_PARAMS);
+      const s = spy();
+      bindPredictor(store, s.p, () => 0);
+      store.applyEnvelope(snapshotEnvelope(100, [], { self: create(SelfStateSchema, { entityId: SELF_ID, lifeState: LifeState.ALIVE, basicAttackSkillId: BASIC, position: { xMm: 0, yMm: 0 } }) }), 0);
+      return { store, s };
+    };
+    const cast = (skillId: string) => ev({ event: { case: "castStarted", value: create(CastStartedSchema, { rootEventId: 7n, casterEntityId: SELF_ID, skillId, windupMs: 100 }) } });
+    const sync = (reasons: MoveLockReason[]) => ev({ event: { case: "moveLockSync", value: create(MoveLockSyncSchema, { reasons }) } });
+
+    it("自己的普攻、只有 CASTING 锁：不锁预测", () => {
+      const { store, s } = setup();
+      store.applyEnvelope(updateEnvelope(101, { events: [cast(BASIC), sync([MoveLockReason.CASTING])] }), 10);
+      expect(s.locked()).toBe(false);
+    });
+
+    it("技能施法的 CASTING 锁：照旧锁住", () => {
+      const { store, s } = setup();
+      store.applyEnvelope(updateEnvelope(101, { events: [cast("qmj_s1"), sync([MoveLockReason.CASTING])] }), 10);
+      expect(s.locked()).toBe(true);
+    });
+
+    it("普攻期间同时有控制锁：照旧锁住", () => {
+      const { store, s } = setup();
+      store.applyEnvelope(updateEnvelope(101, { events: [cast(BASIC), sync([MoveLockReason.CASTING, MoveLockReason.HARD_CONTROL])] }), 10);
+      expect(s.locked()).toBe(true);
+    });
+
+    it("CASTING 锁但没有施法记录（施法开始还没到）：照旧锁住", () => {
+      const { store, s } = setup();
+      store.applyEnvelope(updateEnvelope(101, { events: [sync([MoveLockReason.CASTING])] }), 10);
+      expect(s.locked()).toBe(true);
+    });
   });
 });

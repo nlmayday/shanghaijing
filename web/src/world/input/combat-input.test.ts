@@ -394,3 +394,64 @@ describe("走近再放", () => {
     expect(casts).toBe(0);
   });
 });
+
+// 方向键躲技能（总指挥 2026-12-26）：按方向键立即中断追击；松开后，目标还在、还是怪、期间没有手动换目标或取消，就恢复自动攻击。
+describe("松开方向键后恢复自动攻击", () => {
+  const engagedSetup = () => {
+    const s = setup();
+    s.setSelf({ xMm: 9000, yMm: 0 });
+    s.input.clickEntity(MON);
+    s.input.attackKey();
+    s.input.tick(0);
+    expect(s.attacks).toHaveLength(1);
+    s.input.directMove();
+    s.input.autoAttackStopped("moved");
+    expect(s.input.state().chasing).toBe(false);
+    return s;
+  };
+
+  it("松开后恢复追击，回到射程重新开普攻", () => {
+    const s = engagedSetup();
+    s.input.directMoveEnd();
+    expect(s.input.state().chasing).toBe(true);
+    s.input.tick(100);
+    expect(s.attacks).toHaveLength(2);
+  });
+
+  it("按方向键前没有在追击：松开后不开打", () => {
+    const s = setup();
+    s.input.clickEntity(MON);
+    s.input.directMove();
+    s.input.directMoveEnd();
+    expect(s.input.state().chasing).toBe(false);
+  });
+
+  it("期间目标死了：不恢复", () => {
+    const s = engagedSetup();
+    s.put(MON, EntityKind.MONSTER, 10000, LifeState.DYING_LOCKED);
+    s.input.tick(50);
+    s.input.directMoveEnd();
+    expect(s.input.state().chasing).toBe(false);
+    expect(s.attacks).toHaveLength(1);
+  });
+
+  it("期间取消目标或换了目标：不恢复", () => {
+    const a = engagedSetup();
+    a.input.cancelTarget();
+    a.input.directMoveEnd();
+    expect(a.input.state().chasing).toBe(false);
+    const b = engagedSetup();
+    b.input.select(OTHER);
+    b.input.directMoveEnd();
+    expect(b.input.state().chasing).toBe(false);
+  });
+
+  it("只恢复一次：再松一次不重复开启", () => {
+    const s = engagedSetup();
+    s.input.directMoveEnd();
+    s.input.directMove();
+    s.input.cancelTarget();
+    s.input.directMoveEnd();
+    expect(s.input.state().chasing).toBe(false);
+  });
+});

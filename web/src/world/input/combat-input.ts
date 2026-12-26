@@ -63,6 +63,11 @@ export interface CombatInput {
   cancelTarget(): boolean;
   /** 玩家做了直接移动输入（摇杆、键盘、点地）：取消追击，保留选中。 */
   directMove(): void;
+  /**
+   * 方向键（摇杆）全部松开（总指挥 2026-12-26）：按下前在追击、目标还在、还是怪、期间没有换目标或取消，就恢复追击与自动攻击。
+   * 点地移动没有“松开”，不调用。
+   */
+  directMoveEnd(): void;
   /** 服务端停止了持续普攻：moved 表示因自己移动（追击中照常，回到射程再开启）；ended 表示目标死亡、无效、取消、切换或自己倒下。 */
   autoAttackStopped(reason: "moved" | "ended"): void;
   /**
@@ -82,6 +87,8 @@ export function createCombatInput(deps: CombatInputDeps): CombatInput {
   let engaged = false;
   /** 走近再放：进入 rangeMm 后施放一次；resume 为施放后是否接着追击普攻。 */
   let pendingCast: { readonly rangeMm: number; readonly cast: () => void; readonly resume: boolean } | null = null;
+  /** 方向键打断追击时的目标；松开后对它恢复。换目标、取消、目标消失时清掉。 */
+  let resumeTarget: bigint | null = null;
 
   const snapshot = (): CombatInputState => ({ selected, chasing });
   const publish = (): void => deps.onChange(snapshot());
@@ -102,6 +109,7 @@ export function createCombatInput(deps: CombatInputDeps): CombatInput {
 
   const endChase = (stop: boolean): void => {
     pendingCast = null;
+    resumeTarget = null;
     if (!chasing) return;
     chasing = false;
     goal = null;
@@ -206,8 +214,16 @@ export function createCombatInput(deps: CombatInputDeps): CombatInput {
     },
     directMove() {
       if (!chasing) return;
+      const target = selected;
       endChase(false);
+      resumeTarget = target;
       publish();
+    },
+    directMoveEnd() {
+      const target = resumeTarget;
+      resumeTarget = null;
+      if (target === null || target !== selected || chasing) return;
+      startChase();
     },
     tick() {
       if (selected === null) return;

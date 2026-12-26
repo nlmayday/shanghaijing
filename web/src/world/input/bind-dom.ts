@@ -39,6 +39,8 @@ export interface CombatBindings {
   readonly cancelKeys: readonly string[];
   /** 任何直接移动输入发生时调用（取消追击）。 */
   readonly directMove: () => void;
+  /** 方向键与摇杆全部松开时调用一次（恢复被方向键打断的自动攻击，总指挥 2026-12-26）。 */
+  readonly directMoveEnd: () => void;
   /** 右键：对鼠标位置（或当前目标）放当前技能。 */
   readonly rightCast: (pointer: { readonly x: number; readonly y: number }) => void;
   /** 鼠标在画面上移动时报告窗口位置（点技能图标释放时取它朝鼠标放，2026-12-15）。 */
@@ -137,6 +139,16 @@ export function bindDom({ host, input, joystick, toWorld, onJoystick, combat, ho
     }
   };
 
+  // 按住的方向键：全部松开那一刻报一次 directMoveEnd。
+  const heldMoveKeys = new Set<string>();
+  const trackMoveKey = (down: boolean, code: string): void => {
+    if (down) {
+      heldMoveKeys.add(code);
+      return;
+    }
+    if (heldMoveKeys.delete(code) && heldMoveKeys.size === 0) combat?.directMoveEnd();
+  };
+
   const up = (e: PointerEvent): void => {
     if (e.pointerType === "mouse") {
       if (e.button === 0 || e.type === "pointercancel") {
@@ -151,6 +163,7 @@ export function bindDom({ host, input, joystick, toWorld, onJoystick, combat, ho
     if (wasActive && !joystick.state().active) {
       input.joystick(null);
       onJoystick(joystick.state());
+      combat?.directMoveEnd();
     }
   };
 
@@ -188,6 +201,7 @@ export function bindDom({ host, input, joystick, toWorld, onJoystick, combat, ho
       return;
     }
     if (combat && e.type === "keydown" && isMoveKey(e.code)) combat.directMove();
+    if (isMoveKey(e.code)) trackMoveKey(e.type === "keydown", e.code);
     if (e.repeat || !isMoveKey(e.code)) return;
     e.preventDefault();
     if (e.type === "keydown") input.keyDown(e.code);
@@ -198,6 +212,10 @@ export function bindDom({ host, input, joystick, toWorld, onJoystick, combat, ho
 
   // 失焦、切后台、指针锁丢失时浏览器不会再送松键与松开左键：主动全部释放并停步，否则角色会一直走。
   const releaseAll = (): void => {
+    if (heldMoveKeys.size > 0) {
+      heldMoveKeys.clear();
+      combat?.directMoveEnd();
+    }
     mouseLeft = false;
     stopHold();
     input.releaseAll();

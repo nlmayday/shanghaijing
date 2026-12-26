@@ -20,6 +20,7 @@ function setup(pick: bigint | null, clickMove = true, recallKey?: (code: string)
     cancelTarget: () => calls.push("cancel"),
     cancelKeys: ["Escape"],
     directMove: () => calls.push("direct"),
+    directMoveEnd: () => calls.push("direct-end"),
     rightCast: (pointer) => calls.push(`right:${pointer.x},${pointer.y}`),
     hover: (id) => calls.push(`hover:${id === null ? "none" : id}`),
     clickMove: () => clickMove,
@@ -284,3 +285,29 @@ describe("改键（UI-SET-002）：每次按键读当前键位，改了立即生
   });
 });
 
+
+// 方向键躲技能（总指挥 2026-12-26）：方向键全部松开才报一次 direct-end（调用方据此恢复自动攻击）；只松一个不报；失焦释放也报。
+describe("方向键松开", () => {
+  const key = (type: "keydown" | "keyup", code: string) => window.dispatchEvent(new KeyboardEvent(type, { code, key: code, bubbles: true, cancelable: true }));
+
+  it("两个方向键都松开才报一次", () => {
+    const s = setup(null);
+    key("keydown", "KeyW");
+    key("keydown", "KeyD");
+    key("keyup", "KeyW");
+    expect(s.calls.filter((c) => c === "direct-end")).toHaveLength(0);
+    key("keyup", "KeyD");
+    expect(s.calls.filter((c) => c === "direct-end")).toHaveLength(1);
+    s.unbind();
+  });
+
+  it("没按方向键时松开别的键不报；失焦时还按着方向键也报", () => {
+    const s = setup(null);
+    key("keyup", "KeyQ");
+    expect(s.calls).not.toContain("direct-end");
+    key("keydown", "KeyA");
+    window.dispatchEvent(new Event("blur"));
+    expect(s.calls.filter((c) => c === "direct-end")).toHaveLength(1);
+    s.unbind();
+  });
+});

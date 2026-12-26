@@ -468,6 +468,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
         npc.cancel();
         controller.combat.directMove();
       },
+      directMoveEnd: () => controller.combat.directMoveEnd(),
       // 右键放“当前技能”：最近一次用快捷键放过的技能位，默认第一个门派技能（P1-C18）。
       rightCast: (pointer) => void castSkillAt(armedIndex, pointer),
       trackPointer: (pointer) => {
