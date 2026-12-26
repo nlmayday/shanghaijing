@@ -102,6 +102,8 @@ export interface HitInfo {
 export interface WorldEntities {
   /** 每帧调用：同步实体表、更新位置、动作与排序。nowMs 是表现时间（顿帧时停住）。 */
   frame(nowMs: number, self: SelfView | null, selected: bigint | null): void;
+  /** 调试用（开发构建的 __shjDebug）：此刻画着眩晕灵光环与霸体光晕的实体。 */
+  overlays(): { readonly stun: readonly string[]; readonly armor: readonly string[] };
   /** 实体头顶名字条底边的高度（世界像素，身高加名字条错开的抬高量）；伤害数字起点据此抬高。不在画面里为 null。 */
   bodyHeightOf(id: bigint): number | null;
   /** 受击反馈：目标播受击、闪白抖动并沿受击方向推开后仰；实体不在显示中则忽略。 */
@@ -458,6 +460,9 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
     bodyHeightOf(id) {
       // 伤害数字从目标胸口起跳（总指挥 2026-12-26 二改，不跟名字条挂钩）：取精灵实际身高。
       return store.get().self?.entityId === id ? selfActor.heightPx : (sync.get(id)?.actor.heightPx ?? null);
+    },
+    overlays() {
+      return { stun: [...stunRings.keys()].map(String), armor: [...armorGlows.keys()].map(String) };
     },
     setHovered(id) {
       hovered = id;

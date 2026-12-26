@@ -1,6 +1,6 @@
 // 把只读调试对象挂到 window.__shjDebug（P1-C14 e2e 用）。只在开发与 devhost 构建里调用（session.ts 用
 // __SHJ_DEV_PAGES__ 判断，正式构建里这段连同本文件被摇掉）；世界会话销毁时摘下。
-import { createDebugProbe, type DebugProbe, type ProbeCorrection, type ProbeSend } from "./debug-probe";
+import { createDebugProbe, type DebugProbe, type ProbeCorrection, type ProbeOverlays, type ProbeSend } from "./debug-probe";
 import type { WorldFeed } from "./feed";
 
 declare global {
@@ -22,6 +22,7 @@ export interface ProbeExtras {
   readonly corrections?: () => readonly ProbeCorrection[];
   readonly sends?: () => readonly ProbeSend[];
   readonly predicted?: () => { readonly x: number; readonly y: number } | null;
+  readonly overlays?: () => ProbeOverlays;
 }
 
 export function attachDebugProbe(feed: WorldFeed, extras: ProbeExtras = {}): () => void {

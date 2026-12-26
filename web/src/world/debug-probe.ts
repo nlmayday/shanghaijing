@@ -65,6 +65,15 @@ export interface ProbeSource {
   readonly sends?: () => readonly ProbeSend[];
   /** 本地预测的实时位置（米，画面上的位置）；没有自身时为 null。 */
   readonly predicted?: () => { readonly x: number; readonly y: number } | null;
+  /** 头顶表现排查（E01）：本人身上的状态、此刻服务端时间、画着的灵光环与霸体光晕。 */
+  readonly overlays?: () => ProbeOverlays;
+}
+
+export interface ProbeOverlays {
+  readonly effects: readonly { readonly statusId: string; readonly category: number; readonly expiresAtUnixMs: number }[];
+  readonly serverNowMs: number;
+  readonly stun: readonly string[];
+  readonly armor: readonly string[];
 }
 
 export interface ProbeCorrectionView {
@@ -169,6 +178,7 @@ export interface DebugProbe {
   recordResource(r: ProbeResource): void;
   /** 本人最近收到的资源同步（第 11 步灵力不涨时交给后端）。 */
   resourceSyncs(): readonly ProbeResourceView[];
+  overlays(): ProbeOverlays | null;
 }
 
 const kindOf = (k: EntityKind): ProbeEntityView["kind"] => (k === EntityKind.PLAYER ? "player" : k === EntityKind.MONSTER ? "monster" : "other");
@@ -200,6 +210,7 @@ export function createDebugProbe(src: ProbeSource): DebugProbe {
       resources = [...resources, { tick: r.tick, hp: r.hp, mp: r.mp, mpMax: r.mpMax }].slice(-RESOURCE_LOG_SIZE);
     },
     resourceSyncs: () => resources.map((r) => ({ ...r })),
+    overlays: () => src.overlays?.() ?? null,
     recordHit(hit) {
       const self = src.self();
       if (self === null || hit.targetId !== self.entityId) return;
