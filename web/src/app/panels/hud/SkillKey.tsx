@@ -2,6 +2,8 @@ import { useRef, type PointerEvent as ReactPointerEvent, type ReactElement } fro
 import { cssNumbers } from "../../../ui/css-vars";
 import config from "./hud-config.json";
 import { manualIconId } from "./hud-model";
+import { th } from "../../../i18n/hud";
+import { isCastable } from "./skill-state";
 import { KeyLabel } from "./KeyLabel";
 import type { HudIconRenderer } from "./hud-types";
 import { createDragTracker, type DragPhase, type DragTracker } from "./skill-drag";
@@ -44,10 +46,12 @@ interface Press {
 export function SkillKey({ skill, state, icon, cancelRect, onCast, onAim, onPhase, onBlocked }: SkillKeyProps): ReactElement {
   const press = useRef<Press | null>(null);
   const aimable = skill.aimKind === "direction" || skill.aimKind === "ground";
-  const ready = state.kind === "ready";
+  const ready = isCastable(state);
   const left = Math.ceil(skill.cooldownLeftMs / MS_PER_S);
   // 冷却读数与遮罩只看服务端下发的剩余冷却，不看键的状态：动作锁定、等回执等更优先的状态叠在冷却上时照常显示（总指挥 2026-12-18）。
-  const cooling = skill.unlocked && skill.cooldownLeftMs > 0;
+  // 例外是二段窗口开着（P2-C12）：这一段的冷却从窗口结束才算，窗口里不显示冷却。
+  const recasting = state.kind === "recast";
+  const cooling = skill.unlocked && skill.cooldownLeftMs > 0 && !recasting;
   const ratio = skill.cooldownTotalMs > 0 ? Math.min(1, skill.cooldownLeftMs / skill.cooldownTotalMs) : 0;
 
   const vectorOf = (p: Press, x: number, y: number): Omit<AimPreview, "skillId" | "cancel"> => {
@@ -136,6 +140,12 @@ export function SkillKey({ skill, state, icon, cancelRect, onCast, onAim, onPhas
       {state.kind === "pending" ? <span className="hud-skill__wait" aria-hidden="true" /> : null}
       {state.kind === "locked" ? <span className="hud-skill__lock" aria-hidden="true" /> : null}
       {state.kind === "controlled" ? <span className="hud-skill__ctl">{state.reason}</span> : null}
+      {recasting ? (
+        <span className="hud-skill__recast" data-testid={`skill-recast-${skill.skillId}`} title={state.reason}>
+          <small>{th("loc.ui.hud.skill.recast_short")}</small>
+          {Math.ceil((skill.recastLeftMs ?? 0) / MS_PER_S)}
+        </span>
+      ) : null}
       <KeyLabel slot={skill.slot} />
     </button>
   );

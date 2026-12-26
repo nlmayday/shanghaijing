@@ -107,6 +107,33 @@ describe("技能输入：提交意图", () => {
     expect(g.input.ui().failure?.text).toBe("无目标");
   });
 
+  // P2-C12 客户端预备：施放时带哪个目标、用哪一段的指向，与技能键同一份事实（world/skill-facts.ts）。
+  it("友方或自己的技能没选中友方：带自己为目标（与技能键的默认对自己一致）", () => {
+    const h = setup({ stageFor: () => ({ aimKind: "target", rangeM: 5, targetId: 1n }) });
+    h.input.cast("qmj_s2", { dir: null, fraction: 0 });
+    expect(h.submit()[0]?.targetEntityId).toBe(1n);
+  });
+
+  it("友方技能没有友方目标：不发送，提示用细分原因", () => {
+    const h = setup({ stageFor: () => ({ aimKind: "target", rangeM: 5, targetId: null, blockText: "需要友方目标" }) });
+    expect(h.input.cast("qmj_s2", { dir: null, fraction: 0 })).toBe(false);
+    expect(h.sent).toHaveLength(0);
+    expect(h.input.ui().failure?.text).toBe("需要友方目标");
+  });
+
+  it("二段窗口开着：按第二段的指向提交同一个技能 ID（第一段是方向，第二段指定目标）", () => {
+    const h = setup({ stageFor: () => ({ aimKind: "target", rangeM: 8, targetId: 7n }) });
+    h.input.cast("qmj_a1", { dir: null, fraction: 0 });
+    expect(h.submit()[0]).toMatchObject({ skillId: "qmj_a1", targetEntityId: 7n });
+    expect(h.submit()[0]?.facing).toBeUndefined();
+  });
+
+  it("没有给 stageFor 或它返回 null：照现在按技能显示数据提交", () => {
+    const h = setup({ stageFor: () => null });
+    h.input.cast("qmj_s2", { dir: null, fraction: 0 });
+    expect(h.submit()[0]?.targetEntityId).toBe(7n);
+  });
+
   it("地面技能：拖拽时落点 = 自己 + 方向 × 距离 × 拖拽比例（毫米整数）", () => {
     const h = setup();
     h.input.cast("qmj_q2", { dir: { x: 1, y: 0 }, fraction: 0.5 });

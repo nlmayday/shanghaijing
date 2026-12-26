@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ErrorCode } from "../gen/shj/v1/errors_pb";
-import { lookupCopy } from "../i18n";
+import { hasCopy, lookupCopy } from "../i18n";
 import { skillErrorText } from "./skill-failure";
 
 describe("技能被拒的原因文案", () => {
@@ -18,5 +18,14 @@ describe("技能被拒的原因文案", () => {
     expect(skillErrorText(ErrorCode.SKILL_CONDITION_UNMET)).toBe(lookupCopy("loc.err.skill_condition_unmet"));
     expect(skillErrorText(ErrorCode.SKILL_INVALID_TARGET)).toBe("无法对该目标施放。");
     expect(skillErrorText(ErrorCode.SKILL_CONDITION_UNMET)).not.toBe(skillErrorText(ErrorCode.SKILL_INVALID_TARGET));
+  });
+
+  it("C12：施放者在安全区内、目标在区外（SKILL_TARGET_NOT_IN_SAFE_ZONE = 1023，后端 2026-12-26 定名，生成代码到了再接错误码）先备好文案", () => {
+    expect(hasCopy("loc.err.skill_target_not_in_safe_zone")).toBe(true);
+    expect(lookupCopy("loc.err.skill_target_not_in_safe_zone")).toBe("你在安全区内，不能对区外目标施放。");
+  });
+
+  it("C12：视线被挡沿用 SKILL_NO_LINE_OF_SIGHT（1018）的文案", () => {
+    expect(skillErrorText(ErrorCode.SKILL_NO_LINE_OF_SIGHT)).toBe("视线被阻挡。");
   });
 });

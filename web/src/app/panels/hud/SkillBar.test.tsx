@@ -186,6 +186,36 @@ describe("UI-HUD-003 技能区：按钮与状态", () => {
   });
 });
 
+// P2-C12 客户端预备：二段释放与条件技能的键面（字段按草案，生成代码到了只做接线）。
+describe("UI-HUD-003 技能区：二段释放与条件技能（P2-C12）", () => {
+  it("二段窗口开着：键面写“再放”和剩余秒数，可以按，点一下提交同一个技能；不显示冷却遮罩", () => {
+    const h = show({ bar: { ...BAR, skills: [BAR.skills[0]!, base({ recastLeftMs: 2300, recastTotalMs: 4000, cooldownLeftMs: 3000, cooldownTotalMs: 5000 })] } });
+    expect(key("qmj_a1").getAttribute("data-state")).toBe("recast");
+    expect(key("qmj_a1").getAttribute("aria-disabled")).toBe("false");
+    expect(screen.getByTestId("skill-recast-qmj_a1").textContent).toBe(`${th("loc.ui.hud.skill.recast_short")}3`);
+    expect(screen.queryByTestId("skill-cd-qmj_a1")).toBeNull();
+    pointer(key("qmj_a1"), "pointerdown", 10, 10);
+    pointer(key("qmj_a1"), "pointerup", 10, 10);
+    expect(h.casts).toEqual([{ skillId: "qmj_a1", aim: { kind: "quick" } }]);
+  });
+
+  it("二段窗口关了：冷却从这时才开始，键面回到冷却", () => {
+    const h = show({ bar: { ...BAR, skills: [BAR.skills[0]!, base({ recastLeftMs: 1000, recastTotalMs: 4000 })] } });
+    h.update({ bar: { ...BAR, skills: [BAR.skills[0]!, base({ recastLeftMs: 0, cooldownLeftMs: 5000, cooldownTotalMs: 5000 })] } });
+    expect(key("qmj_a1").getAttribute("data-state")).toBe("cooldown");
+    expect(screen.queryByTestId("skill-recast-qmj_a1")).toBeNull();
+  });
+
+  it("条件没满足：键禁用，点它显示条件原因，不提交", () => {
+    const h = show({ bar: { ...BAR, skills: [BAR.skills[0]!, base({ conditionReason: "需要目标带有破绽（1 层）" })] } });
+    expect(key("qmj_a1").getAttribute("data-state")).toBe("condition");
+    pointer(key("qmj_a1"), "pointerdown", 10, 10);
+    pointer(key("qmj_a1"), "pointerup", 10, 10);
+    expect(screen.getByTestId("hud-reason").textContent).toBe("需要目标带有破绽（1 层）");
+    expect(h.casts).toEqual([]);
+  });
+});
+
 describe("UI-HUD-003 技能区：按下、拖拽指向与取消区", () => {
   it("点一下（没拖出 24 像素）：提交默认指向的意图，一次只提交一次", () => {
     const h = show();

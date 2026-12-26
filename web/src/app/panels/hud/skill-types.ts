@@ -59,6 +59,14 @@ export interface HudSkill {
   /** 攻击技能（服务端口径），安全区内禁用。 */
   readonly offensive: boolean;
   readonly tip: SkillTipInfo;
+  /** 二段释放窗口还剩多少毫秒（P2-C12，按 100 毫秒取整）；不给或 0 为窗口没开。 */
+  readonly recastLeftMs?: number;
+  /** 二段释放窗口总长（毫秒），画进度用。 */
+  readonly recastTotalMs?: number;
+  /** 条件技能没满足时的原因（世界侧按状态名表拼好的文案，P2-C12）；满足或没有条件不给。 */
+  readonly conditionReason?: string | null;
+  /** 没有目标的细分原因（P2-C12 目标规则）：友方技能缺友方目标、敌方技能选中了友方。不给按“请先选中目标”。 */
+  readonly targetBlock?: "need_ally" | "need_enemy";
 }
 
 /** 服务端拒绝一次施放后的原因（已是玩家文案）；n 每次递增，同样的原因再来一次也要重新显示。 */
@@ -82,6 +90,9 @@ export const EMPTY_SKILL_BAR: HudSkillBar = { skills: [], casting: false, pendin
 /** 技能键的状态，每种禁用状态都带原因文案。 */
 export type SkillKeyKind =
   | "ready"
+  /** 二段释放窗口开着，可以再按一次（P2-C12）。 */
+  | "recast"
+  | "condition"
   | "controlled"
   | "pending"
   | "cooldown"
@@ -96,7 +107,7 @@ export type SkillKeyKind =
 
 export interface SkillKeyState {
   readonly kind: SkillKeyKind;
-  /** 不可用时的原因；ready 与 pending 没有。 */
+  /** 不可用时的原因；ready 与 pending 没有；recast 写剩余秒数。 */
   readonly reason?: string;
 }
 

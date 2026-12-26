@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { th } from "../../../i18n/hud";
-import { skillKeyState, type SkillStateContext } from "./skill-state";
+import { isCastable, skillKeyState, type SkillStateContext } from "./skill-state";
 import { NO_SKILL_TIP, type HudSkill } from "./skill-types";
 
 const SKILL: HudSkill = {
@@ -97,5 +97,42 @@ describe("技能键状态（UI-HUD-003）", () => {
     expect(skillKeyState({ ...all, unlocked: true, cooldownLeftMs: 0 }, CTX).kind).toBe("no-target");
     expect(skillKeyState({ ...all, unlocked: true, cooldownLeftMs: 0, noTarget: false }, CTX).kind).toBe("out-of-range");
     expect(skillKeyState({ ...all, unlocked: true, cooldownLeftMs: 0, noTarget: false, outOfRange: false }, CTX).kind).toBe("no-resource");
+  });
+});
+
+// C12 客户端预备（总指挥 2026-12-26）：二段释放、条件技能、友方目标（字段按草案，生成代码到了只做接线）。
+describe("技能键状态：C12 二段释放、条件、友方目标", () => {
+  it("二段窗口开着：可再次释放（能按），原因写剩余秒数；冷却从窗口结束才算，窗口开着时不显示冷却", () => {
+    const s = skillKeyState({ ...SKILL, recastLeftMs: 2300, recastTotalMs: 4000, cooldownLeftMs: 3000 }, CTX);
+    expect(s.kind).toBe("recast");
+    expect(s.reason).toBe(th("loc.ui.hud.skill.recast", { seconds: 3 }));
+    expect(isCastable(s)).toBe(true);
+  });
+
+  it("二段窗口开着但被控、倒下、动作锁定：照旧不可用（这些优先）", () => {
+    const open = { ...SKILL, recastLeftMs: 2000, recastTotalMs: 4000 };
+    expect(skillKeyState(open, { ...CTX, control: "hard" }).kind).toBe("controlled");
+    expect(skillKeyState(open, { ...CTX, alive: false }).kind).toBe("dead");
+    expect(skillKeyState(open, { ...CTX, casting: true }).kind).toBe("action-locked");
+  });
+
+  it("条件不满足：禁用，原因用世界侧拼好的文案；冷却、没有目标、超距优先", () => {
+    const need = { ...SKILL, conditionReason: "需要目标带有破绽（1 层）" };
+    expect(skillKeyState(need, CTX)).toEqual({ kind: "condition", reason: "需要目标带有破绽（1 层）" });
+    expect(skillKeyState({ ...need, cooldownLeftMs: 1000 }, CTX).kind).toBe("cooldown");
+    expect(skillKeyState({ ...need, outOfRange: true }, CTX).kind).toBe("out-of-range");
+    expect(skillKeyState({ ...need, resourceShort: true }, CTX).kind).toBe("condition");
+    expect(isCastable(skillKeyState(need, CTX))).toBe(false);
+  });
+
+  it("友方技能没有友方目标：原因写需要友方目标；敌方技能选中友方：需要敌方目标", () => {
+    expect(skillKeyState({ ...SKILL, noTarget: true, targetBlock: "need_ally" }, CTX)).toEqual({ kind: "no-target", reason: th("loc.ui.hud.skill.need_ally") });
+    expect(skillKeyState({ ...SKILL, noTarget: true, targetBlock: "need_enemy" }, CTX)).toEqual({ kind: "no-target", reason: th("loc.ui.hud.skill.need_enemy") });
+  });
+
+  it("ready 与 recast 可按，其余不可按", () => {
+    expect(isCastable({ kind: "ready" })).toBe(true);
+    expect(isCastable({ kind: "cooldown", reason: "x" })).toBe(false);
+    expect(isCastable({ kind: "pending" })).toBe(false);
   });
 });

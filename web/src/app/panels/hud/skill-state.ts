@@ -26,6 +26,15 @@ function blockedByControl(skill: HudSkill, control: HudControlKind | null | unde
 
 const MS_PER_S = 1000;
 
+const TARGET_BLOCK_KEY = {
+  none: "loc.ui.hud.skill.no_target",
+  need_ally: "loc.ui.hud.skill.need_ally",
+  need_enemy: "loc.ui.hud.skill.need_enemy",
+} as const;
+
+/** 这个状态下按键会提交施放：就绪，或二段窗口开着。 */
+export const isCastable = (s: SkillKeyState): boolean => s.kind === "ready" || s.kind === "recast";
+
 export function skillKeyState(skill: HudSkill, ctx: SkillStateContext): SkillKeyState {
   if (!skill.unlocked) return { kind: "locked", reason: th("loc.ui.hud.skill.locked") };
   const net = skillLockReason(ctx.net);
@@ -35,11 +44,15 @@ export function skillKeyState(skill: HudSkill, ctx: SkillStateContext): SkillKey
   if (ctx.inSafeZone && skill.offensive) return { kind: "safe-zone", reason: th("loc.ui.hud.skill.safe_zone") };
   if (ctx.pendingSkillId === skill.skillId) return { kind: "pending" };
   if (ctx.casting) return { kind: "action-locked", reason: th("loc.ui.hud.skill.action_locked") };
+  // 二段窗口开着时可再次释放；这一段的冷却从窗口结束才算，窗口开着不显示冷却（P2-C12）。
+  const recast = skill.recastLeftMs ?? 0;
+  if (recast > 0) return { kind: "recast", reason: th("loc.ui.hud.skill.recast", { seconds: Math.ceil(recast / MS_PER_S) }) };
   if (skill.cooldownLeftMs > 0) {
     return { kind: "cooldown", reason: th("loc.ui.hud.skill.cooldown", { seconds: Math.ceil(skill.cooldownLeftMs / MS_PER_S) }) };
   }
-  if (skill.noTarget) return { kind: "no-target", reason: th("loc.ui.hud.skill.no_target") };
+  if (skill.noTarget) return { kind: "no-target", reason: th(TARGET_BLOCK_KEY[skill.targetBlock ?? "none"]) };
   if (skill.outOfRange) return { kind: "out-of-range", reason: th("loc.ui.hud.skill.out_of_range") };
+  if (skill.conditionReason) return { kind: "condition", reason: skill.conditionReason };
   if (skill.resourceShort) return { kind: "no-resource", reason: th("loc.ui.hud.skill.no_resource") };
   return { kind: "ready" };
 }

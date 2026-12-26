@@ -39,6 +39,20 @@ export interface SkillInputDeps {
   readonly interruptedText: () => string;
   readonly schedule: (fn: () => void, ms: number) => () => void;
   readonly onChange: () => void;
+  /**
+   * 这次施放用哪一段的指向、带哪个目标（P2-C12：目标规则、默认对自己、二段释放），与技能键同一份事实（world/skill-facts.ts）。
+   * 不给或返回 null：照技能显示数据与选中目标提交（旧口径）。
+   */
+  readonly stageFor?: (skillId: string) => SkillStage | null;
+}
+
+export interface SkillStage {
+  readonly aimKind: SkillDisplay["aimKind"];
+  readonly rangeM: number;
+  /** 指定目标类技能带的目标（可能是自己）；缺目标为 null。 */
+  readonly targetId: bigint | null;
+  /** 缺目标时的细分提示（需要友方目标等）；不给用通用的没有目标。 */
+  readonly blockText?: string;
 }
 
 export interface SkillInput {
@@ -172,11 +186,19 @@ export function createSkillInput(deps: SkillInputDeps): SkillInput {
     }
   };
 
+  /** 按 stageFor 的事实提交：指定目标类带它给的目标，其余按这一段的指向与距离照旧算。 */
+  const stagedFields = (d: SkillDisplay, stage: SkillStage, aim: WorldAimInput): SubmitFields | null => {
+    if (stage.aimKind === "target") return stage.targetId === null ? null : { targetEntityId: stage.targetId };
+    return fieldsFor({ ...d, aimKind: stage.aimKind, rangeM: stage.rangeM }, aim);
+  };
+
   return {
     cast(skillId, aim) {
-      const fields = fieldsFor(deps.display(skillId), aim);
+      const d = deps.display(skillId);
+      const stage = deps.stageFor?.(skillId) ?? null;
+      const fields = stage === null ? fieldsFor(d, aim) : stagedFields(d, stage, aim);
       if (fields === null) {
-        fail(skillId, deps.noTargetText());
+        fail(skillId, stage?.blockText ?? deps.noTargetText());
         deps.onChange();
         return false;
       }

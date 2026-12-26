@@ -295,6 +295,31 @@
 }
 
 /* 未解锁：虚线环、去色，中央锁形（不只靠颜色）。 */
+/* 二段释放窗口开着（P2-C12）：亮金外框加光晕，键面写“再放”和剩余秒数；可以按，不压暗。 */
+.hud-skill[data-state="recast"] {
+  border-color: var(--c-gold-bright);
+  box-shadow: var(--sh-hud), var(--sh-glow), 0 0 0 calc(2 * var(--u)) var(--c-gold-line), inset 0 0 calc(8 * var(--u)) var(--c-ink);
+}
+
+.hud-skill__recast {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  color: var(--c-gold-bright);
+  font-size: var(--fs-hud-number);
+  font-weight: 700;
+  line-height: 1;
+  text-shadow: var(--sh-text), 0 0 calc(6 * var(--u)) var(--c-ink);
+  pointer-events: none;
+}
+
+.hud-skill__recast small {
+  font-size: var(--fs-hud-key);
+}
+
 .hud-skill[data-state="locked"] {
   border-style: dashed;
   border-color: var(--c-border-strong);
