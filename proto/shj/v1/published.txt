@@ -383,6 +383,19 @@ E shj.v1.EscortState 4 ESCORT_STATE_ENDED
 E shj.v1.ExpansionKind 0 EXPANSION_KIND_UNSPECIFIED
 E shj.v1.ExpansionKind 1 EXPANSION_KIND_REALM_BREAKTHROUGH
 E shj.v1.ExpansionKind 2 EXPANSION_KIND_PAID_CONVENIENCE
+E shj.v1.GroundAreaKind 0 GROUND_AREA_KIND_UNSPECIFIED
+E shj.v1.GroundAreaKind 1 GROUND_AREA_KIND_DAMAGE
+E shj.v1.GroundAreaKind 2 GROUND_AREA_KIND_HEAL
+E shj.v1.GroundAreaKind 3 GROUND_AREA_KIND_STATUS
+E shj.v1.GroundAreaKind 4 GROUND_AREA_KIND_SLOW
+E shj.v1.GroundAreaRemoveReason 0 GROUND_AREA_REMOVE_REASON_UNSPECIFIED
+E shj.v1.GroundAreaRemoveReason 1 GROUND_AREA_REMOVE_REASON_EXPIRED
+E shj.v1.GroundAreaRemoveReason 2 GROUND_AREA_REMOVE_REASON_CANCELLED
+E shj.v1.GroundAreaRemoveReason 3 GROUND_AREA_REMOVE_REASON_OUT_OF_RANGE
+E shj.v1.GroundAreaStance 0 GROUND_AREA_STANCE_UNSPECIFIED
+E shj.v1.GroundAreaStance 1 GROUND_AREA_STANCE_HOSTILE
+E shj.v1.GroundAreaStance 2 GROUND_AREA_STANCE_FRIENDLY
+E shj.v1.GroundAreaStance 3 GROUND_AREA_STANCE_NEUTRAL
 E shj.v1.GroundDropOwnerKind 0 GROUND_DROP_OWNER_KIND_UNSPECIFIED
 E shj.v1.GroundDropOwnerKind 1 GROUND_DROP_OWNER_KIND_NONE
 E shj.v1.GroundDropOwnerKind 2 GROUND_DROP_OWNER_KIND_ENTITY
@@ -643,11 +656,22 @@ E shj.v1.SkillAimKind 1 SKILL_AIM_KIND_TARGET
 E shj.v1.SkillAimKind 2 SKILL_AIM_KIND_DIRECTION
 E shj.v1.SkillAimKind 3 SKILL_AIM_KIND_GROUND
 E shj.v1.SkillAimKind 4 SKILL_AIM_KIND_SELF
+E shj.v1.SkillConditionHolder 0 SKILL_CONDITION_HOLDER_UNSPECIFIED
+E shj.v1.SkillConditionHolder 1 SKILL_CONDITION_HOLDER_TARGET
+E shj.v1.SkillConditionHolder 2 SKILL_CONDITION_HOLDER_SELF
 E shj.v1.SkillMovement 0 SKILL_MOVEMENT_UNSPECIFIED
 E shj.v1.SkillMovement 1 SKILL_MOVEMENT_NONE
 E shj.v1.SkillMovement 2 SKILL_MOVEMENT_DASH
 E shj.v1.SkillMovement 3 SKILL_MOVEMENT_DASH_TO_TARGET
 E shj.v1.SkillMovement 4 SKILL_MOVEMENT_RETURN_POINT
+E shj.v1.SkillTargetRule 0 SKILL_TARGET_RULE_UNSPECIFIED
+E shj.v1.SkillTargetRule 1 SKILL_TARGET_RULE_ENEMY
+E shj.v1.SkillTargetRule 2 SKILL_TARGET_RULE_ALLY
+E shj.v1.SkillTargetRule 3 SKILL_TARGET_RULE_ALLY_OR_SELF
+E shj.v1.SkillTargetRule 4 SKILL_TARGET_RULE_DIRECTION
+E shj.v1.SkillTargetRule 5 SKILL_TARGET_RULE_GROUND_POINT
+E shj.v1.SkillTargetRule 6 SKILL_TARGET_RULE_SELF
+E shj.v1.SkillTargetRule 7 SKILL_TARGET_RULE_SELF_AREA
 E shj.v1.SnapshotReason 0 SNAPSHOT_REASON_UNSPECIFIED
 E shj.v1.SnapshotReason 1 SNAPSHOT_REASON_ENTER
 E shj.v1.SnapshotReason 2 SNAPSHOT_REASON_RESUME
@@ -1354,6 +1378,7 @@ F shj.v1.EntityAppearance 21 affix_name_key optional string -
 F shj.v1.EntityAppearance 22 phantom_source_entity_id optional uint64 -
 F shj.v1.EntityAppearance 23 phase_thresholds_bps repeated uint32 -
 F shj.v1.EntityAppearance 24 phase_index optional uint32 -
+F shj.v1.EntityAppearance 25 stance optional shj.v1.GroundAreaStance -
 F shj.v1.EntityAppearance 3 name optional string -
 F shj.v1.EntityAppearance 4 class_id optional string -
 F shj.v1.EntityAppearance 5 template_id optional string -
@@ -1577,6 +1602,19 @@ F shj.v1.GrottoCollateral 3 min_soul_quality_id optional string -
 F shj.v1.GrottoCollateral 4 collateral_amount optional int64 -
 F shj.v1.GrottoCollateral 5 soul_drop_rate_bps optional int32 -
 F shj.v1.GrottoCollateral 6 expected_loss_micro optional int64 -
+F shj.v1.GroundArea 1 area_id optional uint64 -
+F shj.v1.GroundArea 10 root_event_id optional uint64 -
+F shj.v1.GroundArea 11 tick_interval_ms optional uint32 -
+F shj.v1.GroundArea 2 caster_entity_id optional uint64 -
+F shj.v1.GroundArea 3 skill_id optional string -
+F shj.v1.GroundArea 4 effect_id optional string -
+F shj.v1.GroundArea 5 shape optional shj.v1.WarningShape -
+F shj.v1.GroundArea 6 started_at_unix_ms optional int64 -
+F shj.v1.GroundArea 7 expires_at_unix_ms optional int64 -
+F shj.v1.GroundArea 8 kind optional shj.v1.GroundAreaKind -
+F shj.v1.GroundArea 9 stance optional shj.v1.GroundAreaStance -
+F shj.v1.GroundAreaRemoved 1 area_id optional uint64 -
+F shj.v1.GroundAreaRemoved 2 reason optional shj.v1.GroundAreaRemoveReason -
 F shj.v1.GroundDrop 1 drop_id optional string -
 F shj.v1.GroundDrop 10 owned_by_you optional bool -
 F shj.v1.GroundDrop 11 amount optional int64 -
@@ -2156,6 +2194,7 @@ F shj.v1.SelfState 37 manual_switch optional shj.v1.ManualSwitchState -
 F shj.v1.SelfState 38 manuals repeated shj.v1.ManualDisplay -
 F shj.v1.SelfState 39 slot_unlock_nodes repeated uint32 -
 F shj.v1.SelfState 4 class_id optional string -
+F shj.v1.SelfState 40 recast_windows repeated shj.v1.SkillRecastWindow -
 F shj.v1.SelfState 5 manual_id optional string -
 F shj.v1.SelfState 6 realm_node optional uint32 -
 F shj.v1.SelfState 7 position optional shj.v1.Vec2 -
@@ -2362,6 +2401,10 @@ F shj.v1.SinGain 3 realm_gap_bonus_bps optional int32 -
 F shj.v1.SinGain 4 kill_sin optional int32 -
 F shj.v1.SinGain 5 total optional int32 -
 F shj.v1.SkillCancel 1 cast_seq optional uint32 -
+F shj.v1.SkillCondition 1 holder optional shj.v1.SkillConditionHolder -
+F shj.v1.SkillCondition 2 status_id optional string -
+F shj.v1.SkillCondition 3 min_stacks optional uint32 -
+F shj.v1.SkillCondition 4 category optional shj.v1.StatusCategory -
 F shj.v1.SkillCost 1 skill_id optional string -
 F shj.v1.SkillCost 10 budget_exception_ids repeated string -
 F shj.v1.SkillCost 2 cooldown_ms optional int64 -
@@ -2393,6 +2436,9 @@ F shj.v1.SkillDisplay 20 damage_max optional int64 -
 F shj.v1.SkillDisplay 21 unlock_node optional uint32 -
 F shj.v1.SkillDisplay 22 manual_id optional string -
 F shj.v1.SkillDisplay 23 is_finisher optional bool -
+F shj.v1.SkillDisplay 24 target_rule optional shj.v1.SkillTargetRule -
+F shj.v1.SkillDisplay 25 recast optional shj.v1.SkillRecast -
+F shj.v1.SkillDisplay 26 conditions repeated shj.v1.SkillCondition -
 F shj.v1.SkillDisplay 3 icon_id optional string -
 F shj.v1.SkillDisplay 4 aim_kind optional shj.v1.SkillAimKind -
 F shj.v1.SkillDisplay 5 movement optional shj.v1.SkillMovement -
@@ -2401,6 +2447,13 @@ F shj.v1.SkillDisplay 7 shape optional shj.v1.ShapeKind -
 F shj.v1.SkillDisplay 8 radius_mm optional uint32 -
 F shj.v1.SkillDisplay 9 length_mm optional uint32 -
 F shj.v1.SkillLoadoutSet 1 equipped_skill_ids repeated string -
+F shj.v1.SkillRecast 1 window_ms optional uint32 -
+F shj.v1.SkillRecast 2 stage2_skill_id optional string -
+F shj.v1.SkillRecast 3 stage2_target_rule optional shj.v1.SkillTargetRule -
+F shj.v1.SkillRecast 4 stage2_aim_kind optional shj.v1.SkillAimKind -
+F shj.v1.SkillRecast 5 stage2_range_mm optional uint32 -
+F shj.v1.SkillRecastWindow 1 skill_id optional string -
+F shj.v1.SkillRecastWindow 2 expires_at_unix_ms optional int64 -
 F shj.v1.SkillResolved 1 root_event_id optional uint64 -
 F shj.v1.SkillResolved 2 caster_entity_id optional uint64 -
 F shj.v1.SkillResolved 3 skill_id optional string -
@@ -2633,6 +2686,9 @@ F shj.v1.WorldEvent 30 self_combat_state optional shj.v1.SelfCombatState event
 F shj.v1.WorldEvent 31 region_boss_window optional shj.v1.RegionBossWindow event
 F shj.v1.WorldEvent 32 escort_state_changed optional shj.v1.EscortStateChanged event
 F shj.v1.WorldEvent 33 control_resisted optional shj.v1.ControlResisted event
+F shj.v1.WorldEvent 34 ground_area_upsert optional shj.v1.GroundArea event
+F shj.v1.WorldEvent 35 ground_area_removed optional shj.v1.GroundAreaRemoved event
+F shj.v1.WorldEvent 36 skill_recast_window optional shj.v1.SkillRecastWindow event
 F shj.v1.WorldEvent 4 effect_applied optional shj.v1.EffectApplied event
 F shj.v1.WorldEvent 5 effect_removed optional shj.v1.EffectRemoved event
 F shj.v1.WorldEvent 6 cooldown_sync optional shj.v1.CooldownSync event
@@ -2644,6 +2700,7 @@ F shj.v1.WorldSnapshot 10 pickup_range_mm optional uint32 -
 F shj.v1.WorldSnapshot 11 discovered_region_ids repeated string -
 F shj.v1.WorldSnapshot 12 discovered_map_ids repeated string -
 F shj.v1.WorldSnapshot 13 region_boss_windows repeated shj.v1.RegionBossWindow -
+F shj.v1.WorldSnapshot 14 ground_areas repeated shj.v1.GroundArea -
 F shj.v1.WorldSnapshot 2 map_id optional string -
 F shj.v1.WorldSnapshot 3 map_instance_id optional string -
 F shj.v1.WorldSnapshot 4 map_content_hash optional string -
@@ -2852,6 +2909,11 @@ T shj.v1.GrantStackSpec gm.proto
 T shj.v1.GrantTestItemsRequest gm.proto
 T shj.v1.GrantTestItemsResponse gm.proto
 T shj.v1.GrottoCollateral gm_calc_sim.proto
+T shj.v1.GroundArea world_combat.proto
+T shj.v1.GroundAreaKind world_combat.proto
+T shj.v1.GroundAreaRemoveReason world_combat.proto
+T shj.v1.GroundAreaRemoved world_combat.proto
+T shj.v1.GroundAreaStance world_combat.proto
 T shj.v1.GroundDrop world_loot.proto
 T shj.v1.GroundDropOwner world_loot.proto
 T shj.v1.GroundDropOwnerKind world_loot.proto
@@ -3081,14 +3143,19 @@ T shj.v1.SinEventInput gm_calc_sim.proto
 T shj.v1.SinGain gm_calc_sim.proto
 T shj.v1.SkillAimKind world_combat.proto
 T shj.v1.SkillCancel world_combat.proto
+T shj.v1.SkillCondition world_combat.proto
+T shj.v1.SkillConditionHolder world_combat.proto
 T shj.v1.SkillCost gm_calc_combat.proto
 T shj.v1.SkillDamageRange world_combat.proto
 T shj.v1.SkillDamageSync world_combat.proto
 T shj.v1.SkillDisplay world_combat.proto
 T shj.v1.SkillLoadoutSet asset_commands.proto
 T shj.v1.SkillMovement world_combat.proto
+T shj.v1.SkillRecast world_combat.proto
+T shj.v1.SkillRecastWindow world_combat.proto
 T shj.v1.SkillResolved world_combat.proto
 T shj.v1.SkillSubmit world_combat.proto
+T shj.v1.SkillTargetRule world_combat.proto
 T shj.v1.SlotCompletion gm_calc_sim.proto
 T shj.v1.SnapshotReason world.proto
 T shj.v1.SoulParent gm_calc_item.proto

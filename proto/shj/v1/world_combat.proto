@@ -469,6 +469,84 @@ message SkillDisplay {
   string manual_id = 22;
   // 终式（配置 is_finisher）：只能在 manual_id 对应的功法下装配。
   bool is_finisher = 23;
+  // ── P2-C12 起（技能指向数据，总指挥 2026-12-26）──
+  // 原始目标规则（配置 target_rule，一一对应）。aim_kind 仍是它的归并值；客户端用它区分敌方、友方、
+  // 可对自己的目标技能（没选中友方时默认对自己）。判定仍以服务端为准。只增字段。
+  SkillTargetRule target_rule = 24;
+  // 二段释放的第二段；没有第二段（单段技能）不填。只增字段。
+  SkillRecast recast = 25;
+  // 施放条件（只用于显示，见 SkillCondition）；没有条件为空。条件按本人当前功法与境界的门派机制给出，
+  // 功法切换或境界变化后随 SelfSkillsChanged 更新。只增字段。
+  repeated SkillCondition conditions = 26;
+}
+
+// 技能配置 target_rule 的原值（skill/skills.target_rule，取值一一对应）。
+enum SkillTargetRule {
+  SKILL_TARGET_RULE_UNSPECIFIED = 0;
+  // 敌方目标。
+  SKILL_TARGET_RULE_ENEMY = 1;
+  // 友方目标（不含自己）。
+  SKILL_TARGET_RULE_ALLY = 2;
+  // 友方目标或自己。
+  SKILL_TARGET_RULE_ALLY_OR_SELF = 3;
+  // 朝一个方向。
+  SKILL_TARGET_RULE_DIRECTION = 4;
+  // 落在地面一点。
+  SKILL_TARGET_RULE_GROUND_POINT = 5;
+  // 只作用于自己。
+  SKILL_TARGET_RULE_SELF = 6;
+  // 以自己为中心的范围。
+  SKILL_TARGET_RULE_SELF_AREA = 7;
+}
+
+// 二段释放技能的第二段（P2-C12，SkillDisplay.recast）。第一段施放后窗口打开，窗口内再按可施放第二段；
+// 窗口的绝对到期时刻走 SkillRecastWindow。冷却在窗口结束时开始（施放第二段或窗口到期，以先到者为准；
+// 总指挥 2026-12-26，二段释放的行为由 P2-F04 实现）。值取技能与效果配置：目前只有乘风返影（wly_f2），
+// 第二段是同一技能 ID 再按一次，窗口时长取它的回到记录点效果（handler return_point）的 duration_ms。
+message SkillRecast {
+  // 窗口时长（毫秒），只用于显示；实际到期以 SkillRecastWindow.expires_at_unix_ms 为准。
+  uint32 window_ms = 1;
+  // 第二段的技能 ID（可以与第一段相同）。
+  string stage2_skill_id = 2;
+  // 第二段的目标规则、指向方式与合法距离（毫米，0 为不限或未配置），含义同 SkillDisplay 的同名字段。
+  SkillTargetRule stage2_target_rule = 3;
+  SkillAimKind stage2_aim_kind = 4;
+  uint32 stage2_range_mm = 5;
+}
+
+// 服务端 → 客户端（WorldTickUpdate.events 的 skill_recast_window，与 SelfState.recast_windows）：
+// 只发给本人。二段释放技能的第二段窗口打开的那个 tick 发一次（expires_at_unix_ms 为窗口到期的绝对时刻），
+// 关闭（施放第二段、到期或被打断）的那个 tick 再发一次，expires_at_unix_ms 为 0 表示已关闭。
+// 重连与换图的快照在 SelfState.recast_windows 里列出仍打开的窗口。
+// 本合同任务只定义字段：窗口由 P2-F04 的二段释放行为产生，在那之前服务端不发。
+message SkillRecastWindow {
+  string skill_id = 1;
+  // 窗口到期的服务端 Unix 毫秒；0 表示已关闭。
+  int64 expires_at_unix_ms = 2;
+}
+
+// 条件的持有者：状态在目标身上还是施放者自己身上。
+enum SkillConditionHolder {
+  SKILL_CONDITION_HOLDER_UNSPECIFIED = 0;
+  // 当前目标身上（由施放者挂上的那份）。
+  SKILL_CONDITION_HOLDER_TARGET = 1;
+  // 施放者自己身上。
+  SKILL_CONDITION_HOLDER_SELF = 2;
+}
+
+// 技能的一个施放条件（P2-C12，SkillDisplay.conditions），只用于显示：客户端据此在条件不满足时把技能键
+// 压暗并说明原因，最终仍由服务端判定，不满足时回 SKILL_CONDITION_UNMET。
+// 判定规则：同一条里 status_id 不为空时按状态 ID 判（category 只用于显示）；status_id 为空时按 category
+// 判（持有者身上有该分类的任一状态）；全部条目都满足才可施放。
+// 值取门派机制配置中该技能必需的资源消耗（如青冥剑诀破军斩需要目标身上有 1 层破绽）。
+message SkillCondition {
+  SkillConditionHolder holder = 1;
+  // 所需状态 ID（skill/status 行 id）；为空表示按 category 判定。
+  string status_id = 2;
+  // 所需最少层数，至少为 1。
+  uint32 min_stacks = 3;
+  // 该状态的分类（status.category）。
+  StatusCategory category = 4;
 }
 
 // 一个技能的预计伤害范围（SkillDamageSync 的条目）。damage_min、damage_max 都为 0 表示该技能
@@ -676,4 +754,79 @@ message EntityRespawned {
   Direction facing = 3;
   int64 hp = 4;
   int64 hp_max = 5;
+}
+
+// ───────────────────────── 持续地面区域（P2-C12） ─────────────────────────
+
+// 地面区域的种类（与服务端区域种类一一对应，scene 的地面区域）。
+enum GroundAreaKind {
+  GROUND_AREA_KIND_UNSPECIFIED = 0;
+  // 每跳对区域内敌方造成伤害（毒雾、剑阵一类）。
+  GROUND_AREA_KIND_DAMAGE = 1;
+  // 每跳治疗区域内友方（生息阵一类）。
+  GROUND_AREA_KIND_HEAL = 2;
+  // 每跳给区域内目标挂一个状态。
+  GROUND_AREA_KIND_STATUS = 3;
+  // 站在区域内持有减速，离开即解除（风缚场一类）。
+  GROUND_AREA_KIND_SLOW = 4;
+}
+
+// 敌我关系，相对观察者（收到这条消息的玩家）计算，由服务端按同一条规则给出：地面区域与可见实体
+// （EntityAppearance.stance）共用。地面区域：治疗类且来源与观察者是友方为 FRIENDLY；其他种类且来源能攻击
+// 观察者为 HOSTILE；否则 NEUTRAL。实体：友方 FRIENDLY（自己也是），敌方 HOSTILE，否则 NEUTRAL。
+// 客户端只用于默认目标、特效调淡与提示；施放、命中与治疗对象仍由服务端判定。
+enum GroundAreaStance {
+  GROUND_AREA_STANCE_UNSPECIFIED = 0;
+  GROUND_AREA_STANCE_HOSTILE = 1;
+  GROUND_AREA_STANCE_FRIENDLY = 2;
+  GROUND_AREA_STANCE_NEUTRAL = 3;
+}
+
+// 服务端 → 客户端（WorldTickUpdate.events 的 ground_area_upsert，与 WorldSnapshot.ground_areas）：
+// 一个持续地面区域（毒雾、生息阵、风缚场、青冥剑阵等），只发给能看见它的玩家本人（每名观察者单独一条，
+// stance 按观察者算）。能看见：区域形状中心到观察者不超过可见范围的离开半径（同 GroundWarning）。
+// 发送时机：区域生成、进入观察者可见范围、相对观察者的敌我变化时各发一条（客户端按 area_id 整体替换）；
+// 进入世界、重连、换图的快照在 WorldSnapshot.ground_areas 里给出当时能看见的全部区域。
+// 一个技能生成几个区域就有几条（如风缚场是伤害区与减速区两条，共用 root_event_id）。
+// 范围、时刻都取服务端值，客户端照原样画，不按配置自己推算。area_id 与 GroundWarning.warning_id 同一编号空间。
+message GroundArea {
+  // 区域 ID，本地图实例内唯一，与 GroundWarning.warning_id 同一编号空间（有预警的区域两者相同）。
+  uint64 area_id = 1;
+  // 来源实体（施放者）；可能已不在视野里。
+  uint64 caster_entity_id = 2;
+  // 来源技能 ID（skill/skills 行 id）；非技能来源为空。
+  string skill_id = 3;
+  // 区域的效果行 ID（skill/effects 行 id）。
+  string effect_id = 4;
+  // 区域形状与尺寸，与服务端判定的形状完全相同；表现资源键在 shape.cue_id（空则用默认表现）。
+  WarningShape shape = 5;
+  // 生成与到期的绝对时刻（服务端 Unix 毫秒）。
+  int64 started_at_unix_ms = 6;
+  int64 expires_at_unix_ms = 7;
+  GroundAreaKind kind = 8;
+  // 相对本观察者的敌我。
+  GroundAreaStance stance = 9;
+  // 生成它的那次施法的根事件 ID（同 CastStarted.root_event_id）；非施法来源为 0。
+  uint64 root_event_id = 10;
+  // 跳动间隔（毫秒）；减速区没有跳动为 0。
+  uint32 tick_interval_ms = 11;
+}
+
+// 地面区域对某名观察者消失的原因。
+enum GroundAreaRemoveReason {
+  GROUND_AREA_REMOVE_REASON_UNSPECIFIED = 0;
+  // 到期（最后一跳结算后，或减速区到期）。
+  GROUND_AREA_REMOVE_REASON_EXPIRED = 1;
+  // 提前结束：来源离开地图或下线（按效果配置 end_on_caster_leave，缺省结束），或来源死亡
+  // （end_on_caster_death，缺省不结束）。
+  GROUND_AREA_REMOVE_REASON_CANCELLED = 2;
+  // 区域离开了观察者的可见范围（区域仍在）。
+  GROUND_AREA_REMOVE_REASON_OUT_OF_RANGE = 3;
+}
+
+// 服务端 → 客户端（WorldTickUpdate.events 的 ground_area_removed）：只发给之前收到过该区域的玩家本人，
+// 区域到期、提前结束或离开其可见范围的那个 tick 发一条。
+message GroundAreaRemoved {
+  uint64 area_id = 1;
+  GroundAreaRemoveReason reason = 2;
 }

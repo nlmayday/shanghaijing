@@ -114,6 +114,10 @@ message SelfState {
   repeated ManualDisplay manuals = 38;
   // 主动槽：每个槽一项，值为该槽开放的成长节点（04 §2.2），数组长度即主动槽数量。
   repeated uint32 slot_unlock_nodes = 39;
+  // ── P2-C12 起 ──
+  // 仍打开的二段释放窗口（见 SkillRecastWindow）；之后的变化走 WorldEvent.skill_recast_window。
+  // 窗口由 P2-F04 产生，在那之前恒为空。只增字段。
+  repeated SkillRecastWindow recast_windows = 40;
 }
 
 // 功法切换状态（P2-A09；06 §11）：只发给本人，随 SelfState 与 SelfSkillsChanged 下发。
@@ -165,6 +169,9 @@ message WorldSnapshot {
   // 本地图区域妖王的刷新窗口（P2-A11，02_requirements/09 §6 第 5 条“妖王窗口公开，精确点位只在出现后显示”），
   // 按 pool_id 字典序；本地图没有妖王池为空。之后的变化走 WorldEvent.region_boss_window。只增字段。
   repeated RegionBossWindow region_boss_windows = 13;
+  // 当前能看见的持续地面区域（P2-C12，world_combat.proto GroundArea），stance 按本人算；
+  // 之后的变化走 ground_area_upsert / ground_area_removed。只增字段。
+  repeated GroundArea ground_areas = 14;
 }
 
 // 客户端 → 服务端：收到 WorldSnapshot 并完成替换后发送（15 §4 重连顺序的“客户端确认”）。
@@ -410,6 +417,11 @@ message EntityAppearance {
   // 当前阶段，从 1 起（进视野时的值；之后阶段变化走 BossPhaseChanged）。脱战回位后回到 1。
   // phase_thresholds_bps 为空的实体为 0。只增字段。
   uint32 phase_index = 24;
+  // 相对观察者的敌我（P2-C12，规则见 GroundAreaStance，与地面区域同一条规则；自己为 FRIENDLY）。
+  // 按观察者分别计算。敌我关系变化时（以后的组队、攻击模式、红名、宗门），服务端把该实体的完整外观
+  // 再放进 WorldTickUpdate.entered 发给受影响的观察者，客户端按 entity_id 覆盖。只用于默认目标、
+  // 特效调淡与提示，施放仍由服务端判定。只增字段。
+  GroundAreaStance stance = 25;
 }
 
 // 可见实体的状态位。可同时有多个；客户端按它选表现，判定以服务端为准。
@@ -513,6 +525,13 @@ message WorldEvent {
     EscortStateChanged escort_state_changed = 32;
     // 控制被抵抗（P2-S07j，world_combat.proto ControlResisted），发给目标及其可见者。
     ControlResisted control_resisted = 33;
+    // ── P2-C12 起 ──
+    // 持续地面区域进入视野、生成或敌我变化（world_combat.proto GroundArea，只发给该观察者）。
+    GroundArea ground_area_upsert = 34;
+    // 持续地面区域到期、提前结束或离开视野（只发给之前收到过它的观察者）。
+    GroundAreaRemoved ground_area_removed = 35;
+    // 二段释放窗口打开或关闭（world_combat.proto SkillRecastWindow，只发给本人；P2-F04 起产生）。
+    SkillRecastWindow skill_recast_window = 36;
   }
 }
 
