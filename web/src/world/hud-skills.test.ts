@@ -1,11 +1,12 @@
 import { create } from "@bufbuild/protobuf";
 import { describe, expect, it } from "vitest";
-import { CastStartedSchema, LifeState, ShapeKind, SkillAimKind, SkillDisplaySchema, SkillMovement } from "../gen/shj/v1/world_combat_pb";
-import { SelfStateSchema, WorldEventSchema } from "../gen/shj/v1/world_pb";
+import { CastStartedSchema, GroundAreaStance, LifeState, ShapeKind, SkillAimKind, SkillDisplaySchema, SkillMovement, SkillRecastSchema, SkillTargetRule } from "../gen/shj/v1/world_combat_pb";
+import { EntityAppearanceSchema, SelfStateSchema, WorldEventSchema } from "../gen/shj/v1/world_pb";
 import { CooldownSyncSchema } from "../gen/shj/v1/world_combat_pb";
 import { createWorldStore } from "../state/world";
 import { appearance, snapshotEnvelope, TEST_PARAMS, updateEnvelope } from "../state/world/testing/fixtures";
-import { classSkillIdAt, readSkillBar, type SkillBarInput } from "./hud-skills";
+import { classSkillIdAt, readSkillBar, skillStageOf, type SkillBarInput } from "./hud-skills";
+import { lookupCopy } from "../i18n";
 import { attackRangeMmOf } from "./skill-display";
 
 // 服务端在 SelfState.skills 下发的技能显示数据（DEC-2026-121、ISS-159）。
@@ -22,6 +23,7 @@ interface SelfOver {
   readonly life?: LifeState;
   readonly cooldowns?: readonly { skillId: string; readyAtUnixMs: bigint; totalMs: number }[];
   readonly skills?: typeof SKILLS;
+  readonly recastWindows?: readonly { skillId: string; expiresAtUnixMs: bigint }[];
 }
 
 function build(over: SelfOver = {}, monsters = [appearance(7n, 6500, 6000)]) {
@@ -44,6 +46,7 @@ function build(over: SelfOver = {}, monsters = [appearance(7n, 6500, 6000)]) {
         unlockedSkillIds: ["qmj_a0", "qmj_a1", "qmj_s2"],
         skills: [...(over.skills ?? SKILLS)],
         cooldowns: over.cooldowns ? [...over.cooldowns] : [{ skillId: "qmj_a1", readyAtUnixMs: 1_003_000n, totalMs: 5000 }],
+        recastWindows: over.recastWindows ? [...over.recastWindows] : [],
         casting: over.casting ? create(CastStartedSchema, { rootEventId: 1n, casterEntityId: 1n, skillId: "qmj_a3", castSeq: 1 }) : undefined,
       }),
     }),
@@ -219,5 +222,60 @@ describe("技能区展示数据（世界侧）", () => {
 
   it("没有自身状态时技能区为空", () => {
     expect(readSkillBar(createWorldStore(TEST_PARAMS).get(), INPUT).skills).toEqual([]);
+  });
+});
+
+// P2-C12 接线：技能区直接取世界状态里的二段窗口（SelfState.recast_windows）与实体敌我（EntityAppearance.stance）。
+describe("C12：目标规则、实体敌我与二段窗口", () => {
+  const withRule = (skillId: string, targetRule: SkillTargetRule, extra: Record<string, unknown> = {}) =>
+    SKILLS.map((d) => (d.skillId === skillId ? create(SkillDisplaySchema, { ...d, targetRule, ...extra }) : d));
+  const s2Of = (bar: ReturnType<typeof readSkillBar>) => bar.skills.find((s) => s.skillId === "qmj_s2");
+  const ally = create(EntityAppearanceSchema, { ...appearance(8n, 6000, 6000), stance: GroundAreaStance.FRIENDLY });
+
+  it("友方或自己的技能没选中目标时不算缺目标（默认对自己），也不是攻击技能", () => {
+    const bar = readSkillBar(build({ skills: withRule("qmj_s2", SkillTargetRule.ALLY_OR_SELF) }).get(), INPUT);
+    expect(s2Of(bar)).toMatchObject({ noTarget: false, offensive: false });
+  });
+
+  it("敌方技能选中友方：按实体敌我判为需要敌方目标", () => {
+    const store = build({ skills: withRule("qmj_s2", SkillTargetRule.ENEMY) }, [appearance(7n, 6500, 6000), ally]);
+    const bar = readSkillBar(store.get(), { ...INPUT, selected: 8n });
+    expect(s2Of(bar)).toMatchObject({ noTarget: true, targetBlock: "need_enemy" });
+  });
+
+  it("世界状态里开着的二段窗口进键面：剩余时间与窗口总长", () => {
+    const recast = create(SkillRecastSchema, { windowMs: 4000, stage2SkillId: "qmj_s2", stage2TargetRule: SkillTargetRule.SELF, stage2AimKind: SkillAimKind.SELF });
+    const store = build({ skills: withRule("qmj_s2", SkillTargetRule.ENEMY, { recast }), recastWindows: [{ skillId: "qmj_s2", expiresAtUnixMs: 1_003_050n }] });
+    const bar = readSkillBar(store.get(), INPUT);
+    expect(s2Of(bar)).toMatchObject({ recastLeftMs: 2100, recastTotalMs: 4000, noTarget: false });
+  });
+});
+
+// P2-C12 接线：施放时用哪一段、带哪个目标，与键面同一份事实（skill-input 的 stageFor）。
+describe("C12：施放段", () => {
+  const withRule = (skillId: string, targetRule: SkillTargetRule, extra: Record<string, unknown> = {}) =>
+    SKILLS.map((d) => (d.skillId === skillId ? create(SkillDisplaySchema, { ...d, targetRule, ...extra }) : d));
+
+  it("友方或自己的技能没选中友方：带自己的实体 ID", () => {
+    const store = build({ skills: withRule("qmj_s2", SkillTargetRule.ALLY_OR_SELF) });
+    expect(skillStageOf(store.get(), INPUT, "qmj_s2")).toMatchObject({ aimKind: "target", targetId: 1n });
+  });
+
+  it("敌方技能选中友方：缺目标，带需要敌方目标的提示", () => {
+    const ally = create(EntityAppearanceSchema, { ...appearance(8n, 6000, 6000), stance: GroundAreaStance.FRIENDLY });
+    const store = build({ skills: withRule("qmj_s2", SkillTargetRule.ENEMY) }, [ally]);
+    const stage = skillStageOf(store.get(), { ...INPUT, selected: 8n }, "qmj_s2");
+    expect(stage?.targetId).toBeNull();
+    expect(stage?.blockText).toBe(lookupCopy("loc.ui.hud.skill.need_enemy"));
+  });
+
+  it("二段窗口开着：用第二段的指向与距离", () => {
+    const recast = create(SkillRecastSchema, { windowMs: 4000, stage2TargetRule: SkillTargetRule.GROUND_POINT, stage2AimKind: SkillAimKind.GROUND, stage2RangeMm: 9000 });
+    const store = build({ skills: withRule("qmj_s2", SkillTargetRule.ENEMY, { recast }), recastWindows: [{ skillId: "qmj_s2", expiresAtUnixMs: 1_003_000n }] });
+    expect(skillStageOf(store.get(), INPUT, "qmj_s2")).toMatchObject({ aimKind: "ground", rangeM: 9 });
+  });
+
+  it("旧服务端（没有目标规则、没有二段）：null，照旧口径提交", () => {
+    expect(skillStageOf(build().get(), INPUT, "qmj_s2")).toBeNull();
   });
 });

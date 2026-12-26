@@ -53,6 +53,7 @@ export function entityFromAppearance(a: EntityAppearance): WorldEntity | null {
     rank: a.rank,
     affixId: a.affixId,
     affixNameKey: a.affixNameKey,
+    stance: a.stance,
   };
 }
 
@@ -94,6 +95,7 @@ export function selfFromProto(s: SelfState): SelfStatus {
     effectiveMoveSpeedMmS: Number(s.effectiveMoveSpeedMmS),
     panelVersion: Number(s.panelVersion),
     cooldowns: new Map(s.cooldowns.map((c) => [c.skillId, { readyAtUnixMs: Number(c.readyAtUnixMs), totalMs: c.totalMs }])),
+    recastWindows: new Map(s.recastWindows.filter((w) => w.expiresAtUnixMs > 0n).map((w) => [w.skillId, Number(w.expiresAtUnixMs)])),
     equippedSkillIds: s.equippedSkillIds,
     basicAttackSkillId: s.basicAttackSkillId,
     unlockedSkillIds: s.unlockedSkillIds,
@@ -149,6 +151,7 @@ export function stateFromSnapshot(snap: WorldSnapshot, tick: number): WorldState
     bossPhases: new Map(),
     contribution: null,
     regionBossWindows: new Map(snap.regionBossWindows.map((w) => [w.poolId, regionBossWindowOf(w)])),
+    groundAreas: new Map(snap.groundAreas.map((a) => [a.areaId, a])),
     escort: null,
   };
 }

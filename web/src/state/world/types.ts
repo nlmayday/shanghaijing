@@ -1,7 +1,7 @@
 // 世界状态层的数据形状。实体表只存服务端下发的权威数据；坐标是整数毫米，方向是千分之一度。
 // 本文件不含逻辑。插值得到的位置（RenderPose）是表现层结果，不回写实体表。
 import type { EntityKind } from "../../gen/shj/v1/common_types_pb";
-import type { CastStarted, EffectState, LifeState, SkillDisplay, GroundWarning } from "../../gen/shj/v1/world_combat_pb";
+import type { CastStarted, EffectState, LifeState, SkillDisplay, GroundArea, GroundAreaStance, GroundWarning } from "../../gen/shj/v1/world_combat_pb";
 import type { CorrectionReason, ManualDisplay, MonsterRank, MoveLockReason, MoveState, SnapshotReason } from "../../gen/shj/v1/world_pb";
 import type { GroundDrop, GroundDropRemoveReason, RegionBossState } from "../../gen/shj/v1/world_loot_pb";
 import type { ChannelInterruptReason, ChannelKind, ChannelStarted, EscortEnd, EscortState, QuestTrack, TutorialStepUpdate } from "../../gen/shj/v1/world_progress_pb";
@@ -50,6 +50,8 @@ export interface WorldEntity {
   /** 异种词缀 ID 与名称文案键（P2-C24，S07d）；没有词缀为空串。 */
   readonly affixId: string;
   readonly affixNameKey: string;
+  /** 相对自己的敌我（P2-C12，EntityAppearance.stance，服务端按观察者算；关系变化时整条外观重发）；旧服务端为 UNSPECIFIED。 */
+  readonly stance: GroundAreaStance;
 }
 
 export interface CooldownState {
@@ -100,6 +102,8 @@ export interface SelfStatus {
   readonly effectiveMoveSpeedMmS: number;
   readonly panelVersion: number;
   readonly cooldowns: ReadonlyMap<string, CooldownState>;
+  /** 仍开着的二段释放窗口：技能 ID → 到期的服务端 Unix 毫秒（P2-C12，SelfState.recast_windows 与事件 36；到期时刻 0 即关闭、去掉）。 */
+  readonly recastWindows: ReadonlyMap<string, number>;
   readonly equippedSkillIds: readonly string[];
   readonly basicAttackSkillId: string;
   readonly unlockedSkillIds: readonly string[];
@@ -216,6 +220,8 @@ export interface WorldState {
   readonly contribution: Contribution | null;
   /** 妖王刷新窗口，按 pool_id（P2-A11：快照整表、事件逐条替换）；不带坐标，地图只显示窗口。 */
   readonly regionBossWindows: ReadonlyMap<string, RegionBossWindowView>;
+  /** 能看见的持续地面区域，按 area_id（P2-C12：快照整表替换，upsert 覆盖、removed 去掉；stance 服务端按本人算）。 */
+  readonly groundAreas: ReadonlyMap<bigint, GroundArea>;
   /** 本人正在进行或刚结束的护送（P2-A18 私发 EscortStateChanged，整条替换）；没有为 null，换地图实例时清掉。 */
   readonly escort: EscortView | null;
 }

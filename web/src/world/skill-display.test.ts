@@ -1,6 +1,6 @@
 import { create } from "@bufbuild/protobuf";
 import { describe, expect, it } from "vitest";
-import { ShapeKind, SkillAimKind, SkillDisplaySchema } from "../gen/shj/v1/world_combat_pb";
+import { ShapeKind, SkillAimKind, SkillConditionHolder, SkillConditionSchema, SkillDisplaySchema, SkillRecastSchema, SkillTargetRule, StatusCategory } from "../gen/shj/v1/world_combat_pb";
 import { attackRangeMmOf, skillDisplayOf } from "./skill-display";
 
 const selfWith = (rangeMm: number) => ({ skills: new Map([["s1", create(SkillDisplaySchema, { skillId: "s1", rangeMm })]]) });
@@ -36,5 +36,38 @@ describe("攻击技能（安全区禁用口径，与服务端一致：形状不�
 
   it("没有该技能的数据时按攻击技能处理（安全区里先禁用，以服务端为准）", () => {
     expect(skillDisplayOf(null, "s1").offensive).toBe(true);
+  });
+});
+
+// P2-C12 接线（proto 6aa8da07）：目标规则、施放条件、二段释放换成技能事实要的形状。
+describe("C12 指向数据", () => {
+  const withInit = (init: Record<string, unknown>) => ({ skills: new Map([["s1", create(SkillDisplaySchema, { skillId: "s1", ...init })]]) });
+
+  it("目标规则一一换成客户端规则；旧服务端（UNSPECIFIED）为 unspecified", () => {
+    expect(skillDisplayOf(withInit({ targetRule: SkillTargetRule.ALLY_OR_SELF }), "s1").targetRule).toBe("ally_or_self");
+    expect(skillDisplayOf(withInit({ targetRule: SkillTargetRule.SELF_AREA }), "s1").targetRule).toBe("self_area");
+    expect(skillDisplayOf(withInit({ targetRule: SkillTargetRule.GROUND_POINT }), "s1").targetRule).toBe("ground_point");
+    expect(skillDisplayOf(withInit({}), "s1").targetRule).toBe("unspecified");
+    expect(skillDisplayOf(null, "s1").targetRule).toBe("unspecified");
+  });
+
+  it("施放条件：持有者、状态 ID、层数、分类照搬", () => {
+    const conditions = [create(SkillConditionSchema, { holder: SkillConditionHolder.TARGET, statusId: "st_flaw", minStacks: 2, category: StatusCategory.MARK }), create(SkillConditionSchema, { holder: SkillConditionHolder.SELF, category: StatusCategory.SCHOOL_RESOURCE })];
+    expect(skillDisplayOf(withInit({ conditions }), "s1").conditions).toEqual([
+      { holder: "target", statusId: "st_flaw", minStacks: 2, category: StatusCategory.MARK },
+      { holder: "self", statusId: "", minStacks: 0, category: StatusCategory.SCHOOL_RESOURCE },
+    ]);
+    expect(skillDisplayOf(withInit({}), "s1").conditions).toEqual([]);
+  });
+
+  it("二段释放：窗口时长、第二段规则、指向与距离（米）；单段技能为 null", () => {
+    const recast = create(SkillRecastSchema, { windowMs: 4000, stage2SkillId: "s1", stage2TargetRule: SkillTargetRule.GROUND_POINT, stage2AimKind: SkillAimKind.GROUND, stage2RangeMm: 12000 });
+    expect(skillDisplayOf(withInit({ recast }), "s1").recast).toEqual({ windowMs: 4000, stage2TargetRule: "ground_point", stage2AimKind: "ground", stage2RangeM: 12 });
+    expect(skillDisplayOf(withInit({}), "s1").recast).toBeNull();
+  });
+
+  it("第二段距离 0 为不限", () => {
+    const recast = create(SkillRecastSchema, { windowMs: 4000, stage2TargetRule: SkillTargetRule.SELF, stage2AimKind: SkillAimKind.SELF, stage2RangeMm: 0 });
+    expect(skillDisplayOf(withInit({ recast }), "s1").recast?.stage2RangeM).toBe(Number.POSITIVE_INFINITY);
   });
 });

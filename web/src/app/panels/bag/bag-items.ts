@@ -49,7 +49,7 @@ export const iconOf = (raw: string): { readonly iconId?: ResourceId } => (isReso
 function fromInstance(i: ItemInstanceView, slot: number, catalog: BagCatalog, pending: boolean, tips: ItemTips | undefined): BagItem {
   const category: BagCategory = i.itemClass === ItemClass.BEAST_SOUL ? "soul" : "equipment";
   const named = nameOf(instanceNameKey(i), catalog);
-  return { instanceId: i.instanceId, slot, ...named, quality: knownQuality(i.qualityId), category, count: 1, bound: isBound(i.binding), locked: i.locked, pending, ...iconOf(i.iconAssetId), ...(tips === undefined ? {} : { tip: tips.instance(i, named.name) }) };
+  return { instanceId: i.instanceId, slot, ...named, quality: knownQuality(i.qualityId), category, count: 1, bound: isBound(i.binding), locked: i.locked, ...(i.realmTier > 0 ? { tier: i.realmTier } : {}), ...(i.requiredRealmNode > 0 ? { requiredNode: i.requiredRealmNode } : {}), pending, ...iconOf(i.iconAssetId), ...(tips === undefined ? {} : { tip: tips.instance(i, named.name) }) };
 }
 
 /** 提示里的堆叠名：先按模板 ID 查物品文案（loc.item.<模板>.name），查不到用格子上的名字（name_key 或兜底名）。 */

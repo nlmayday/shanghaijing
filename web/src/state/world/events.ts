@@ -211,6 +211,12 @@ function applyOne(state: WorldState, ev: WorldEvent, tick: number, atUnixMs: num
     }
     case "regionBossWindow":
       return none({ ...state, regionBossWindows: new Map(state.regionBossWindows).set(body.value.poolId, regionBossWindowOf(body.value)) });
+    case "groundAreaUpsert":
+      return none({ ...state, groundAreas: new Map(state.groundAreas).set(body.value.areaId, body.value) });
+    case "groundAreaRemoved":
+      return none(withoutGroundArea(state, body.value.areaId));
+    case "skillRecastWindow":
+      return none(state.self ? { ...state, self: withRecastWindow(state.self, body.value.skillId, Number(body.value.expiresAtUnixMs)) } : state);
     case "escortStateChanged":
       return none({ ...state, escort: escortOf(body.value, atUnixMs) });
     case "groundDropRemoved":
@@ -218,6 +224,22 @@ function applyOne(state: WorldState, ev: WorldEvent, tick: number, atUnixMs: num
     default:
       return none(state);
   }
+}
+
+/** 地面区域到期、提前结束或离开视野：去掉；没有这块区域原样返回。 */
+function withoutGroundArea(state: WorldState, areaId: bigint): WorldState {
+  if (!state.groundAreas.has(areaId)) return state;
+  const groundAreas = new Map(state.groundAreas);
+  groundAreas.delete(areaId);
+  return { ...state, groundAreas };
+}
+
+/** 二段释放窗口：到期时刻大于 0 为打开（覆盖），0 为关闭（去掉）。 */
+function withRecastWindow(self: SelfStatus, skillId: string, expiresAtUnixMs: number): SelfStatus {
+  const recastWindows = new Map(self.recastWindows);
+  if (expiresAtUnixMs > 0) recastWindows.set(skillId, expiresAtUnixMs);
+  else recastWindows.delete(skillId);
+  return { ...self, recastWindows };
 }
 
 /** 预计伤害同步：按 skill_id 替换 SkillDisplay 的伤害上下限；比已有面板版本旧的整条丢弃，没有显示数据的技能忽略。 */

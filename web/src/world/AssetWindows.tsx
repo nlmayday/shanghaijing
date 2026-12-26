@@ -38,6 +38,8 @@ export function AssetWindows({ state, assets, npc, at, telemetry }: AssetWindows
   const [warehouseKind, setWarehouseKind] = useState<WarehouseKind>("character");
   const shows = (id: "bag" | "character" | "warehouse" | "shop" | "teleport" | "realm" | "quest"): boolean => flags[id] && open.has(id);
   const { session, catalog } = assets;
+  // 背包“只看能穿的”按自己当前境界节点（ISS-357），随自己状态更新。
+  const identity = useSyncExternalStore(assets.subscribeIdentity, assets.identity);
   const shop = npc.context.shop;
   const teleportNpc = npc.context.teleport;
   const sellAt = goSellRequest(shop);
@@ -51,6 +53,7 @@ export function AssetWindows({ state, assets, npc, at, telemetry }: AssetWindows
           cooldownOf={assets.cooldownOf}
           compare={assets.compare}
           initial={at("bag")}
+          selfNode={identity.realmNode}
           onClose={() => state.close("bag")}
           onGoWarehouse={() => state.show("warehouse")}
           goWarehouseBlocked={!npc.warehouseFromNpc}

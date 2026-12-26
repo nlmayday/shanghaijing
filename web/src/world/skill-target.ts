@@ -2,12 +2,23 @@
 // 字段按与后端商定的草案：SkillDisplay.target_rule（SkillTargetRule）、EntityAppearance.stance（GroundAreaStance，
 // 服务端按观察者算，自己为 FRIENDLY）。生成代码到了以后只在转换处把枚举换成这里的字符串，逻辑不动。
 // 这些只是界面预判，能不能放、对谁放最终由服务端校验。
+import { GroundAreaStance } from "../gen/shj/v1/world_combat_pb";
 
 /** SkillTargetRule：UNSPECIFIED 为旧服务端（没下发规则），照现在的口径。 */
 export type SkillTargetRule = "unspecified" | "enemy" | "ally" | "ally_or_self" | "direction" | "ground_point" | "self" | "self_area";
 
 /** 实体对自己的敌我（GroundAreaStance）；服务端没给为 unknown。 */
 export type Stance = "unknown" | "hostile" | "friendly" | "neutral";
+
+const STANCES: Readonly<Record<GroundAreaStance, Stance>> = {
+  [GroundAreaStance.UNSPECIFIED]: "unknown",
+  [GroundAreaStance.HOSTILE]: "hostile",
+  [GroundAreaStance.FRIENDLY]: "friendly",
+  [GroundAreaStance.NEUTRAL]: "neutral",
+};
+
+/** 协议的敌我（EntityAppearance.stance、GroundArea.stance）→ 客户端敌我；没见过的新值按未知。 */
+export const stanceFromProto = (s: GroundAreaStance): Stance => STANCES[s] ?? "unknown";
 
 export interface TargetCandidate {
   readonly id: bigint;
@@ -41,4 +52,10 @@ export function allyOfStance(stance: Stance): boolean | null {
   if (stance === "friendly") return true;
   if (stance === "hostile") return false;
   return null;
+}
+
+/** 特效调淡按实体外观的敌我（EntityAppearance.stance）：友方 true、敌方 false，未知与不在视野 null。 */
+export function allyOfEntity(entities: ReadonlyMap<bigint, { readonly stance: GroundAreaStance }>, id: bigint): boolean | null {
+  const e = entities.get(id);
+  return e === undefined ? null : allyOfStance(stanceFromProto(e.stance));
 }

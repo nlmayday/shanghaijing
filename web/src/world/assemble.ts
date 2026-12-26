@@ -11,6 +11,7 @@ import combatConfig from "./input/combat-config.json";
 import { createCombatInput, type CombatInput, type CombatInputState } from "./input/combat-input";
 import { createSkillInput, type SkillInput } from "./input/skill-input";
 import { attackRangeMmOf, skillDisplayOf } from "./skill-display";
+import { skillStageOf } from "./hud-skills";
 import { skillErrorText } from "./skill-failure";
 import { lookupCopy } from "../i18n";
 import { createMoveInput, type MoveInput, type MoveIntent } from "./input/move-input";
@@ -225,6 +226,10 @@ export function createWorldController(deps: WorldControllerDeps): WorldControlle
       return e === undefined ? null : { id: e.id, position: e.position };
     },
     display: (skillId) => skillDisplayOf(store.get().self, skillId),
+    stageFor: (skillId) => {
+      const at = predictor.view(deps.now()).position;
+      return skillStageOf(store.get(), { selected: combat.state().selected, self: { x: at.xMm / MM_PER_M, y: at.yMm / MM_PER_M }, serverUnixMs: store.serverUnixMs(deps.now()) }, skillId);
+    },
     copyOfError: skillErrorText,
     timeoutText: () => lookupCopy("loc.err.timeout"),
     noTargetText: () => lookupCopy("loc.err.skill_invalid_target"),

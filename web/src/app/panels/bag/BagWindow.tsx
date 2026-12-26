@@ -45,6 +45,8 @@ export interface BagWindowProps {
   readonly onCategorySeen?: (category: BagCategory) => void;
   /** 灵石余额（底部货币栏，服务端钱包视图）；不给不显示。 */
   readonly lingshi?: bigint;
+  /** 自己当前的境界节点（“只看能穿的”筛选用，ISS-357）；不知道时不给，按 0。 */
+  readonly selfNode?: number | null | undefined;
 }
 
 const AMOUNT = new Intl.NumberFormat("zh-CN");
@@ -78,6 +80,7 @@ export function BagWindow(props: BagWindowProps): ReactElement {
         ops={props.ops}
         onItemSeen={props.onItemSeen}
         onCategorySeen={props.onCategorySeen}
+        selfNode={props.selfNode ?? 0}
       />
       {props.lingshi === undefined ? null : (
         <p className="bag__wallet" data-testid="bag-wallet">
@@ -100,6 +103,7 @@ interface BodyProps {
   readonly ops: BagOps | undefined;
   readonly onItemSeen: ((instanceId: string) => void) | undefined;
   readonly onCategorySeen: ((category: BagCategory) => void) | undefined;
+  readonly selfNode: number;
 }
 
 function BagBody(props: BodyProps): ReactElement {
@@ -117,7 +121,7 @@ function BagBody(props: BodyProps): ReactElement {
   return <BagContent {...props} />;
 }
 
-function BagContent({ bag, onGoWarehouse, goWarehouseBlocked, onGoSell, goSellBlocked, onInspect, onItemHover, staging, ops, onItemSeen, onCategorySeen }: BodyProps): ReactElement {
+function BagContent({ bag, onGoWarehouse, goWarehouseBlocked, onGoSell, goSellBlocked, onInspect, onItemHover, staging, ops, onItemSeen, onCategorySeen, selfNode }: BodyProps): ReactElement {
   const [filter, setFilter] = useState<BagFilter>(NO_FILTER);
   const firstEmpty = bag.items.length === 0;
   const actions = useBagActions(bag, ops, onInspect);
@@ -147,7 +151,7 @@ function BagContent({ bag, onGoWarehouse, goWarehouseBlocked, onGoSell, goSellBl
           {tb("loc.ui.bag.first_empty")}
         </p>
       ) : null}
-      <Grid bag={bag} filter={filter} actions={actions} onClear={() => setFilter(NO_FILTER)} onItemSeen={onItemSeen} onItemHover={onItemHover} />
+      <Grid bag={bag} filter={filter} selfNode={selfNode} actions={actions} onClear={() => setFilter(NO_FILTER)} onItemSeen={onItemSeen} onItemHover={onItemHover} />
       {actions.overlay}
     </div>
   );
@@ -177,6 +181,7 @@ function FullNotice({ onGoWarehouse, goWarehouseBlocked, onGoSell, goSellBlocked
 interface GridProps {
   readonly bag: BagView;
   readonly filter: BagFilter;
+  readonly selfNode: number;
   readonly actions: BagActions;
   readonly onClear: () => void;
   readonly onItemSeen: ((instanceId: string) => void) | undefined;
@@ -196,11 +201,11 @@ function hoverOf(item: BagItem, onItemSeen: GridProps["onItemSeen"], onItemHover
   };
 }
 
-function Grid({ bag, filter, actions, onClear, onItemSeen, onItemHover }: GridProps): ReactElement {
+function Grid({ bag, filter, selfNode, actions, onClear, onItemSeen, onItemHover }: GridProps): ReactElement {
   // 单击只选中（高亮），看详情靠悬停提示、操作靠右键菜单（总指挥 2026-12-16）。
   const [selected, setSelected] = useState<string | null>(null);
   const filtering = isFiltering(filter);
-  const shown = filterBag(bag.items, filter);
+  const shown = filterBag(bag.items, filter, selfNode);
   if (filtering && shown.length === 0) {
     return (
       <div className="bag__filter-empty" data-testid="bag-filter-empty">

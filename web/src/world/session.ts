@@ -34,6 +34,7 @@ import type { FitLookup } from "./scene/landmark-art";
 import { Container, Texture } from "pixi.js";
 import { setCameraPreset } from "./camera-frame";
 import { dimmedAsAlly, type WorldDisplayTarget } from "./display-settings";
+import { allyOfEntity } from "./skill-target";
 import { shouldAttackOnSelect, type WorldControlsTarget } from "./world-controls";
 import { EntityKind } from "../gen/shj/v1/common_types_pb";
 import { atlasFor, tileMetersOf } from "./scene/atlas-layout";
@@ -51,6 +52,10 @@ import { countdownShape, telegraphGeometry } from "./scene/telegraph-geometry";
 import { zoneEdgeOf } from "./scene/telegraph-edge";
 import { createTelegraphTracker, type CastSource } from "./scene/telegraph-tracker";
 import { groundWarningViews } from "./scene/ground-warnings";
+import { createGroundAreaLayer } from "./scene/ground-area-layer";
+import { groundAreaDraws } from "./scene/ground-area-draws";
+import { readDocumentAreaPalette } from "./scene/ground-area-style";
+import { groundAreaViewsOf } from "./ground-areas";
 import { telegraphVisibleEvent } from "./telegraph-report";
 import { dangerPromptOf, drawsGroundTelegraph, promptWorthy, type DangerPrompt, type DangerSource } from "./danger-prompt";
 import { MonsterRank } from "../gen/shj/v1/world_pb";
@@ -85,7 +90,6 @@ function heapMb(): number | null {
 const MM_PER_M = 1000;
 
 /** 还没有队伍与敌我关系数据：敌我未知（null），别的玩家的非关键表现按队友特效调淡（总指挥 2026-12-26 裁定，按 P2-C12 原文默认降低）。 */
-const NO_ALLY_DATA = (): boolean | null => null;
 
 
 /** 动效开关（设置里的“减少动态效果”与系统减弱动效）：每秒重读一次，设置改了不用重进地图。 */
@@ -301,6 +305,8 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
   const aimLayer = createAimPreviewLayer(scene.layers.objects, palette);
   const clickMark = createClickMark(scene.layers.objects, palette);
   const telegraphLayer = createTelegraphLayer(scene.layers.telegraph, palette, deps.renderQuality ?? "high");
+  const areaLayer = createGroundAreaLayer(scene.layers.telegraph);
+  const areaPalette = readDocumentAreaPalette();
   const damageLayer = createDamageLayer(scene.layers.damage, deps.damagePalette, palette.bg);
   const telegraphs = createTelegraphTracker();
   let danger: DangerPrompt | null = null;
@@ -538,7 +544,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
       const out = cueBuilder.onEvent(ev, m.envelope.serverTick);
       const state = feed.store.get();
       const selfId = state.self?.entityId ?? null;
-      for (const cue of out.cues) void fxPlayer.play(cue, dimmedAsAlly(cue, selfId, state.entities, NO_ALLY_DATA) ? allyStage : fxStage);
+      for (const cue of out.cues) void fxPlayer.play(cue, dimmedAsAlly(cue, selfId, state.entities, (id) => allyOfEntity(state.entities, id)) ? allyStage : fxStage);
       feel.apply(out, now());
     }
   });
@@ -571,6 +577,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
       dangers.push({ hostile: true, worthy: false, geometry, targetId: 0n, remainingMs: g.remainingMs });
     }
     telegraphLayer.show(draws);
+    areaLayer.show(groundAreaDraws(groundAreaViewsOf(state.groundAreas, feed.store.serverUnixMs(t)), areaPalette));
     danger = dangerPromptOf(dangers, state.self?.entityId ?? null, position);
     for (const end of update.ended) deps.telemetry.emit(telegraphVisibleEvent(end, scene.app.ticker.FPS));
     for (const fact of pendingDamage.splice(0)) {
@@ -696,6 +703,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
       fxStage.destroy();
       allyStage.destroy();
       telegraphLayer.destroy();
+      areaLayer.destroy();
       damageLayer.destroy();
       lootLayer?.destroy();
       interactRings.destroy();

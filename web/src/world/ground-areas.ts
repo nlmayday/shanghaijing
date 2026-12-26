@@ -2,8 +2,9 @@
 // area_id 与 GroundWarning.warning_id 同一 ID 空间；按 area_id 覆盖（敌我变化服务端重发 upsert）；随可见范围增删；
 // 施放者离图或下线时提前以 CANCELLED 结束，死亡不提前结束。生成代码到了以后，只把 GroundAreaUpsert、GroundAreaRemoved、
 // WorldSnapshot.ground_areas 换成这里的类型接进世界状态。表一律不原地修改，每次返回新表。
-import type { WarningShape } from "../gen/shj/v1/world_combat_pb";
-import type { Stance } from "./skill-target";
+import { create } from "@bufbuild/protobuf";
+import { GroundAreaKind as ProtoKind, WarningShapeSchema, type GroundArea as ProtoGroundArea, type WarningShape } from "../gen/shj/v1/world_combat_pb";
+import { stanceFromProto, type Stance } from "./skill-target";
 
 export type GroundAreaKind = "unspecified" | "damage" | "heal" | "status" | "slow";
 
@@ -75,4 +76,37 @@ export function groundAreaViews(table: GroundAreaTable, serverNowMs: number | nu
         remainingMs: a.expiresAtUnixMs - serverNowMs,
       };
     });
+}
+
+const KINDS: Readonly<Record<ProtoKind, GroundAreaKind>> = {
+  [ProtoKind.UNSPECIFIED]: "unspecified",
+  [ProtoKind.DAMAGE]: "damage",
+  [ProtoKind.HEAL]: "heal",
+  [ProtoKind.STATUS]: "status",
+  [ProtoKind.SLOW]: "slow",
+};
+
+const EMPTY_SHAPE = create(WarningShapeSchema, {});
+
+/** 世界状态里的协议 GroundArea → 客户端形状；没见过的种类按 unspecified、敌我按 unknown。 */
+export function groundAreaFromProto(p: ProtoGroundArea): GroundArea {
+  return {
+    areaId: p.areaId,
+    casterEntityId: p.casterEntityId,
+    skillId: p.skillId,
+    effectId: p.effectId,
+    shape: p.shape ?? EMPTY_SHAPE,
+    startedAtUnixMs: Number(p.startedAtUnixMs),
+    expiresAtUnixMs: Number(p.expiresAtUnixMs),
+    kind: KINDS[p.kind] ?? "unspecified",
+    stance: stanceFromProto(p.stance),
+    rootEventId: p.rootEventId,
+    tickIntervalMs: p.tickIntervalMs,
+  };
+}
+
+/** 世界状态的协议表直接取当前该画的区域（每帧调用；区域数量很少）。 */
+export function groundAreaViewsOf(table: ReadonlyMap<bigint, ProtoGroundArea>, serverNowMs: number | null): GroundAreaView[] {
+  if (serverNowMs === null || table.size === 0) return [];
+  return groundAreaViews(new Map([...table].map(([id, p]) => [id, groundAreaFromProto(p)])), serverNowMs);
 }

@@ -112,6 +112,34 @@ describe("背包 UI-BAG-001（窗口规格）", () => {
     expect(screen.getByTestId("bag-grid").querySelectorAll(".ui-slot")).toHaveLength(70);
   });
 
+  // ISS-357 总指挥裁定（2026-12-27）：“等级”按穿戴所需境界节点，选项显示成境界名；快捷开关“只看能穿的”按当前节点。
+  it("按等级（境界名）筛选；只看能穿的按当前节点；为空时写出这两项，清除后复位", () => {
+    const bag: BagView = { ...BAG, items: [...BAG.items, item("w2", { name: "铁剑", category: "equipment", requiredNode: 2 }), item("w9", { name: "玄剑", category: "equipment", requiredNode: 9 })] };
+    open({ bag, selfNode: 4 });
+    const grid = (): HTMLElement => screen.getByTestId("bag-grid");
+    const level = screen.getByRole("combobox", { name: tb("loc.ui.bag.filter.level") });
+    expect([...level.querySelectorAll("option")].map((o) => [o.value, o.textContent])).toEqual([
+      ["all", tb("loc.ui.bag.filter.level_all")],
+      ["2", realmNodeLabel(2)],
+      ["9", realmNodeLabel(9)],
+    ]);
+    fireEvent.change(level, { target: { value: "9" } });
+    expect(within(grid()).getByRole("button", { name: /玄剑/u })).toBeTruthy();
+    expect(grid().querySelectorAll(".ui-slot")).toHaveLength(1);
+    fireEvent.change(level, { target: { value: "all" } });
+    const wearable = screen.getByRole("checkbox", { name: tb("loc.ui.bag.filter.wearable") });
+    fireEvent.click(wearable);
+    expect(grid().querySelectorAll(".ui-slot")).toHaveLength(1);
+    expect(within(grid()).getByRole("button", { name: /铁剑/u })).toBeTruthy();
+    fireEvent.change(level, { target: { value: "9" } });
+    const empty = screen.getByTestId("bag-filter-empty");
+    expect(empty.textContent).toContain(realmNodeLabel(9));
+    expect(empty.textContent).toContain(tb("loc.ui.bag.filter.wearable"));
+    fireEvent.click(within(empty).getByRole("button", { name: tb("loc.ui.bag.clear_filter") }));
+    expect(grid().querySelectorAll(".ui-slot")).toHaveLength(70);
+    expect(screen.getByRole("checkbox", { name: tb("loc.ui.bag.filter.wearable") }).getAttribute("aria-checked")).toBe("false");
+  });
+
   // P2-C03：工具条下一行按品阶、阶数、绑定筛选；阶数选项取背包里实际有的阶。
   it("按品阶、阶数、绑定筛选；为空时写出全部当前筛选，清除后三项一起复位", () => {
     const bag: BagView = { ...BAG, items: [...BAG.items, item("4", { name: "妖骨", tier: 2, bound: true })] };

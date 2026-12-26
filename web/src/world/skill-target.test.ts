@@ -1,7 +1,8 @@
 // C12 客户端预备（总指挥 2026-12-26）：按技能的目标规则（SkillDisplay.target_rule，草案字段 24）和实体敌我
 // （EntityAppearance.stance，草案字段 25，服务端按观察者算）决定施放时带哪个目标。只是界面预判，最终由服务端校验。
 import { describe, expect, it } from "vitest";
-import { allyOfStance, resolveSkillTarget, type TargetCandidate } from "./skill-target";
+import { GroundAreaStance } from "../gen/shj/v1/world_combat_pb";
+import { allyOfEntity, allyOfStance, resolveSkillTarget, type TargetCandidate } from "./skill-target";
 
 const SELF = 1n;
 const friend: TargetCandidate = { id: 7n, stance: "friendly" };
@@ -54,5 +55,17 @@ describe("敌我 → 特效调淡的三态", () => {
     expect(allyOfStance("hostile")).toBe(false);
     expect(allyOfStance("neutral")).toBeNull();
     expect(allyOfStance("unknown")).toBeNull();
+  });
+});
+
+// P2-C12 接线：特效调淡按实体外观的敌我（EntityAppearance.stance）。
+describe("实体 → 特效调淡的三态", () => {
+  const entities = new Map([
+    [1n, { stance: GroundAreaStance.FRIENDLY }],
+    [2n, { stance: GroundAreaStance.HOSTILE }],
+    [3n, { stance: GroundAreaStance.UNSPECIFIED }],
+  ]);
+  it("友方 true、敌方 false、未知与不在视野 null", () => {
+    expect([1n, 2n, 3n, 9n].map((id) => allyOfEntity(entities, id))).toEqual([true, false, null, null]);
   });
 });

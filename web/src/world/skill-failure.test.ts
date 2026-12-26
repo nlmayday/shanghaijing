@@ -25,6 +25,10 @@ describe("技能被拒的原因文案", () => {
     expect(lookupCopy("loc.err.skill_target_not_in_safe_zone")).toBe("你在安全区内，不能对区外目标施放。");
   });
 
+  it("C12：错误码 1023 接到这条文案", () => {
+    expect(skillErrorText(ErrorCode.SKILL_TARGET_NOT_IN_SAFE_ZONE)).toBe("你在安全区内，不能对区外目标施放。");
+  });
+
   it("C12：视线被挡沿用 SKILL_NO_LINE_OF_SIGHT（1018）的文案", () => {
     expect(skillErrorText(ErrorCode.SKILL_NO_LINE_OF_SIGHT)).toBe("视线被阻挡。");
   });

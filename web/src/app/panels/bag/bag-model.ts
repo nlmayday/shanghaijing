@@ -16,8 +16,10 @@ export interface BagItem {
   readonly quality: QualityId | null;
   /** 名称拿不到、显示“未鉴定物品”兜底名（总指挥 2026-12-08）。 */
   readonly unnamed?: boolean;
-  /** 阶数（StackView.realm_tier，0 即无阶时不给）。 */
+  /** 阶数（StackView.realm_tier、ItemInstanceView.realm_tier，0 即无阶时不给）。 */
   readonly tier?: number;
+  /** 穿戴所需境界节点（ItemInstanceView.required_realm_node，ISS-357）；非装备或 0 时不给。 */
+  readonly requiredNode?: number;
   readonly category: BagCategory;
   /** 堆叠的模板 ID（快捷栏按模板认物品）；装备与兽魂实例不给。 */
   readonly templateId?: string;
@@ -79,17 +81,25 @@ export interface BagFilter {
   readonly quality?: QualityId | "all";
   /** 阶数（BagItem.tier）；不给或 "all" 不筛。 */
   readonly tier?: number | "all";
+  /** 等级：穿戴所需境界节点（BagItem.requiredNode，ISS-357）；不给或 "all" 不筛。 */
+  readonly level?: number | "all";
+  /** 只看能穿的：所需节点不高于当前节点（ISS-357）。 */
+  readonly wearableOnly?: boolean;
   /** 绑定：只看绑定、只看未绑定；不给或 "all" 不筛。 */
   readonly bound?: "all" | "bound" | "unbound";
 }
 
-export const NO_FILTER: BagFilter = { category: "all", search: "", quality: "all", tier: "all", bound: "all" };
+export const NO_FILTER: BagFilter = { category: "all", search: "", quality: "all", tier: "all", level: "all", wearableOnly: false, bound: "all" };
 
 const on = <T,>(v: T | "all" | undefined): v is T => v !== undefined && v !== "all";
 
-export const isFiltering = (f: BagFilter): boolean => f.category !== "all" || f.search.trim() !== "" || on(f.quality) || on(f.tier) || on(f.bound);
+export const isFiltering = (f: BagFilter): boolean => f.category !== "all" || f.search.trim() !== "" || on(f.quality) || on(f.tier) || on(f.level) || f.wearableOnly === true || on(f.bound);
 
-export function filterBag<T extends BagItem>(items: readonly T[], f: BagFilter): readonly T[] {
+/** 能穿：带所需节点且不高于当前节点（门派限制仍由服务端判）。 */
+const wearable = (i: BagItem, selfNode: number): boolean => i.requiredNode !== undefined && i.requiredNode <= selfNode;
+
+/** selfNode：自己当前的境界节点，只给“只看能穿的”用；不知道时按 0（什么都穿不了）。 */
+export function filterBag<T extends BagItem>(items: readonly T[], f: BagFilter, selfNode = 0): readonly T[] {
   const text = f.search.trim();
   return items.filter(
     (i) =>
@@ -97,6 +107,8 @@ export function filterBag<T extends BagItem>(items: readonly T[], f: BagFilter):
       (text === "" || i.name.includes(text)) &&
       (!on(f.quality) || i.quality === f.quality) &&
       (!on(f.tier) || i.tier === f.tier) &&
+      (!on(f.level) || i.requiredNode === f.level) &&
+      (f.wearableOnly !== true || wearable(i, selfNode)) &&
       (!on(f.bound) || i.bound === (f.bound === "bound")),
   );
 }
@@ -107,3 +119,8 @@ export function tiersOf(items: readonly BagItem[]): number[] {
 }
 
 export const isFull = (c: BagCapacity): boolean => c.used >= c.total;
+
+/** 等级筛选的选项：背包里实际有的穿戴所需节点，从小到大（ISS-357）。 */
+export function levelsOf(items: readonly BagItem[]): number[] {
+  return [...new Set(items.flatMap((i) => (i.requiredNode === undefined ? [] : [i.requiredNode])))].sort((a, b) => a - b);
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filterBag, isFiltering, NO_FILTER, tiersOf, type BagItem } from "./bag-model";
+import { filterBag, isFiltering, levelsOf, NO_FILTER, tiersOf, type BagItem } from "./bag-model";
 
 const item = (over: Partial<BagItem> & Pick<BagItem, "instanceId">): BagItem => ({
   name: "物品",
@@ -65,5 +65,34 @@ describe("背包筛选（只筛选服务端下发的视图，不改位置）", (
 
   it("阶数选项取背包里实际有的阶，从小到大", () => {
     expect(tiersOf(ITEMS)).toEqual([1, 2]);
+  });
+});
+
+// ISS-357 总指挥裁定（2026-12-27）：“等级”按穿戴所需境界节点（ItemInstanceView.required_realm_node）筛，显示成境界名；
+// 快捷开关“只看能穿的”（所需节点不高于当前节点）；装备的阶数取 realm_tier，从此参与阶数筛选。
+describe("等级与只看能穿的", () => {
+  const GEAR: readonly BagItem[] = [
+    item({ instanceId: "w1", category: "equipment", requiredNode: 1, tier: 1 }),
+    item({ instanceId: "w4", category: "equipment", requiredNode: 4, tier: 1 }),
+    item({ instanceId: "w9", category: "equipment", requiredNode: 9, tier: 2 }),
+    item({ instanceId: "pill", category: "consumable" }),
+  ];
+
+  it("等级选项：背包里实际有的所需节点，从小到大", () => {
+    expect(levelsOf(GEAR)).toEqual([1, 4, 9]);
+  });
+
+  it("按所需节点筛，不带节点的物品不出现", () => {
+    expect(filterBag(GEAR, { ...NO_FILTER, level: 4 }).map((i) => i.instanceId)).toEqual(["w4"]);
+    expect(isFiltering({ ...NO_FILTER, level: 4 })).toBe(true);
+  });
+
+  it("只看能穿的：所需节点不高于当前节点的装备；非装备不出现", () => {
+    expect(filterBag(GEAR, { ...NO_FILTER, wearableOnly: true }, 4).map((i) => i.instanceId)).toEqual(["w1", "w4"]);
+    expect(isFiltering({ ...NO_FILTER, wearableOnly: true })).toBe(true);
+  });
+
+  it("装备按 realm_tier 参与阶数筛选", () => {
+    expect(filterBag(GEAR, { ...NO_FILTER, tier: 2 }).map((i) => i.instanceId)).toEqual(["w9"]);
   });
 });

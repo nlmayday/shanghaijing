@@ -93,6 +93,18 @@ describe("背包视图由资产状态层填充（P2-C01 接线）", () => {
     ]);
   });
 
+  it("装备实例的阶数（realm_tier）与穿戴所需节点（required_realm_node）取自视图，0 时不给（ISS-357，后端 662ad7f1）", () => {
+    const assets = applyAssetViewSync(
+      EMPTY_ASSETS,
+      sync({ full: true, containers: [container(ContainerKind.BAG, "bag", 30, ["eq-1", "eq-2"])], items: [instance("eq-1", { realmTier: 2, requiredRealmNode: 7 }), instance("eq-2", {})] }),
+    );
+    const bag = bagViewFromAssets(assets, CATALOG, notBusy);
+    expect(bag?.items.map((i) => [i.instanceId, i.tier ?? null, i.requiredNode ?? null])).toEqual([
+      ["eq-1", 2, 7],
+      ["eq-2", null, null],
+    ]);
+  });
+
   // 总指挥 2026-12-08：物品模板（item_templates）录入前堆叠没有 name_key 与品阶。名称不显示模板 ID，显示“未鉴定物品”
   // 并加淡灰角标；拿不到品阶时不画品阶色框。
   // 总指挥 2026-12-14：装备名由客户端用模板 ID 查文案表，服务端不必下发 name_key。

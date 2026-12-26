@@ -56,6 +56,7 @@ const EMPTY_STATE: WorldState = Object.freeze({
   bossPhases: new Map(),
   contribution: null,
   regionBossWindows: new Map(),
+  groundAreas: new Map(),
   escort: null,
 });
 

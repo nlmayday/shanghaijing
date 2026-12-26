@@ -5,8 +5,9 @@ import { EMPTY_SKILL_BAR, type SkillFailure } from "../app/panels/hud/skill-type
 import { hasCopy, lookupCopy } from "../i18n";
 import type { SelfStatus, WorldState } from "../state/world";
 import { skillDisplayOf, type SkillDisplay } from "./skill-display";
-import { skillFacts, type FactsCandidate } from "./skill-facts";
-import type { Stance } from "./skill-target";
+import type { SkillStage } from "./input/skill-input";
+import { skillFacts, type FactsCandidate, type SkillFacts } from "./skill-facts";
+import { stanceFromProto } from "./skill-target";
 
 /** 技能输入层的界面状态（world/input/skill-input.ts 维护）。 */
 export interface SkillUi {
@@ -21,10 +22,6 @@ export interface SkillBarInput {
   /** 服务端 Unix 毫秒的估计；未知为 null（冷却按已就绪算）。 */
   readonly serverUnixMs: number | null;
   readonly ui: SkillUi;
-  /** 二段释放窗口：技能 ID → 到期时刻（服务端 Unix 毫秒）。P2-C12 草案 SelfState.recast_windows，生成代码到了接上；不给为都没开。 */
-  readonly recastWindows?: ReadonlyMap<string, number>;
-  /** 实体对自己的敌我（P2-C12 草案 EntityAppearance.stance）；不给为未知。 */
-  readonly stanceOf?: (id: bigint) => Stance;
 }
 
 const MS_PER_M = 1000;
@@ -43,16 +40,37 @@ function resourceOf(self: SelfStatus, resourceId: string): number {
   return resourceId === "mp" ? self.mp : (self.resources.get(resourceId)?.value ?? 0);
 }
 
-function skillOf(state: WorldState, self: SelfStatus, skillId: string, slot: SkillSlot, input: SkillBarInput): HudSkill {
-  const d = skillDisplayOf(self, skillId);
-  const cd = cooldownLeft(self, skillId, input.serverUnixMs);
-  const f = skillFacts(d, {
+type StageInput = Pick<SkillBarInput, "selected" | "self" | "serverUnixMs">;
+
+function factsOf(state: WorldState, self: SelfStatus, d: SkillDisplay, input: StageInput): SkillFacts {
+  return skillFacts(d, {
     selfId: self.entityId,
     selected: candidateOf(state, input),
     selfEffects: self.effects,
-    recastExpiresAtUnixMs: input.recastWindows?.get(skillId),
+    recastExpiresAtUnixMs: self.recastWindows.get(d.skillId),
     serverUnixMs: input.serverUnixMs,
   });
+}
+
+const BLOCK_KEY = { need_ally: "loc.ui.hud.skill.need_ally", need_enemy: "loc.ui.hud.skill.need_enemy" } as const;
+
+/**
+ * 施放时用哪一段、带哪个目标（skill-input 的 stageFor，P2-C12），与键面同一份事实。
+ * 旧服务端（没有目标规则）且二段窗口没开：null，照技能显示数据与选中目标提交（旧口径）。
+ */
+export function skillStageOf(state: WorldState, input: StageInput, skillId: string): SkillStage | null {
+  const self = state.self;
+  if (self === null) return null;
+  const d = skillDisplayOf(self, skillId);
+  const f = factsOf(state, self, d, input);
+  if (d.targetRule === "unspecified" && f.recastLeftMs === 0) return null;
+  return { aimKind: f.aimKind, rangeM: f.rangeM, targetId: f.targetId, ...(f.targetBlock !== undefined ? { blockText: lookupCopy(BLOCK_KEY[f.targetBlock]) } : {}) };
+}
+
+function skillOf(state: WorldState, self: SelfStatus, skillId: string, slot: SkillSlot, input: SkillBarInput): HudSkill {
+  const d = skillDisplayOf(self, skillId);
+  const cd = cooldownLeft(self, skillId, input.serverUnixMs);
+  const f = factsOf(state, self, d, input);
   return {
     skillId,
     slot,
@@ -76,11 +94,11 @@ function skillOf(state: WorldState, self: SelfStatus, skillId: string, slot: Ski
 }
 
 /** 选中的实体换成判目标用的候选（距离按米）；没选中或已不在视野为 null。 */
-function candidateOf(state: WorldState, input: SkillBarInput): FactsCandidate | null {
+function candidateOf(state: WorldState, input: StageInput): FactsCandidate | null {
   const target = input.selected === null ? undefined : state.entities.get(input.selected);
   if (target === undefined) return null;
   const distM = Math.hypot(target.position.xMm / MS_PER_M - input.self.x, target.position.yMm / MS_PER_M - input.self.y);
-  return { id: target.id, stance: input.stanceOf?.(target.id) ?? "unknown", distM, effects: target.effects };
+  return { id: target.id, stance: stanceFromProto(target.stance), distM, effects: target.effects };
 }
 
 /** 文案键为空或文案表里还没有（其他门派的键先下发、中文后补）：当作没有，不显示键名。 */
