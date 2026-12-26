@@ -29,13 +29,21 @@ const clamp = (v: number, lo: number, hi: number): number => Math.min(Math.max(v
  */
 export function viewBoxOf(w: number, h: number, self: { readonly x: number; readonly y: number }, zoom: number, variant: MiniMapVariant = "region"): string {
   const z = Math.max(1, zoom);
-  const vw = w / z;
-  const vh = h / z;
+  const base = hudBaseSpan(w, h, variant);
+  const vw = base.w / z;
+  const vh = base.h / z;
   const x = self.x - vw / 2;
   const y = h - self.y - vh / 2;
   if (variant === "hud") return `${x} ${y} ${vw} ${vh}`;
   if (z === 1) return `0 0 ${w} ${h}`;
   return `${clamp(x, 0, w - vw)} ${clamp(y, 0, h - vh)} ${vw} ${vh}`;
+}
+
+/** 底档取景（米）：区域地图与小区域取整张图；HUD 小地图在大区域取以自己为中心的局部正方形（P2-C10）。 */
+function hudBaseSpan(w: number, h: number, variant: MiniMapVariant): { readonly w: number; readonly h: number } {
+  if (variant !== "hud" || Math.max(w, h) <= config.minimapLocalFromM) return { w, h };
+  const side = 2 * config.minimapLocalRadiusM;
+  return { w: side, h: side };
 }
 
 type Point = readonly [number, number];
@@ -164,7 +172,8 @@ function Legend({ marks, variant }: { readonly marks: readonly HudMapMark[]; rea
 export function MiniMap({ shape, self, facingMdeg, dots, marks = [], questPoints = [], variant = "hud", zoom = 1 }: MiniMapProps): ReactElement {
   const { widthM: w, heightM: h } = shape;
   // 标记按取景框大小定，放大后屏幕上的标记大小不变。
-  const long = Math.max(w, h) / Math.max(1, zoom);
+  const base = hudBaseSpan(w, h, variant);
+  const long = Math.max(base.w, base.h) / Math.max(1, zoom);
   const size = long * config.markRatio;
   const arrowLen = long * config.arrowRatio;
   const deg = -facingMdeg / MDEG_PER_DEG;

@@ -77,6 +77,9 @@
   ],
   "minimapDefaultLevelNote": "小地图默认档位（minimapZoomLevels 的下标）：默认 2 倍看身边，整张图交给 M 键区域地图（总指挥 2026-12-08）",
   "minimapDefaultLevel": 1,
+  "minimapLocalNote": "大区域局部视图（P2-C10，总指挥 2026-12-02）：区域长边超过 minimapLocalFromM（米）时，HUD 小地图底档改为以自己为中心、边长 2 × minimapLocalRadiusM 的正方形（各档再按 minimapZoomLevels 缩放），整张图只在区域地图里看。半径取 110 米，与 220×220 的青丘外围整图档同一比例。表现参数。",
+  "minimapLocalFromM": 250,
+  "minimapLocalRadiusM": 110,
   "keyLabelsNote": "技能栏格子角上显示的快捷键（P1-C18；与 world/input/combat-config.json 的 attackKeys、skillKeys 一致，改键在设置面板做之前先固定）；recall：回城键（与 world/input/combat-config.json 的 recallKeys 一致，P2-C10 占位 H）；map：地图键（与 panels/panel-keys.json 的 map 一致，P2-C10 世界接线，小地图按钮名里显示）",
   "minimapMinSpawnRadiusNote": "小地图只把半径不小于这个值（米）的刷怪圆画成怪物区域。w01 普通带改成半径 1 米的固定刷怪点后（ISS-305④），一个个点画出来只是散点，看不出区域；练功点半径 3 米照画。表现参数。",
   "minimapMinSpawnRadiusM": 2

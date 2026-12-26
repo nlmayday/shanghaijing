@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import hudConfig from "./hud-config.json";
 import { th } from "../../../i18n/hud";
 import { MiniMap } from "./MiniMap";
 import type { HudMapShape } from "./hud-types";
@@ -135,6 +136,23 @@ describe("取景：HUD 小地图始终以自己为中心（站在地图角上也
     cleanup();
     render(<MiniMap shape={SHAPE} self={corner} facingMdeg={0} dots={[]} zoom={1} />);
     expect(map().getAttribute("viewBox")).toBe("-45 35 100 80");
+  });
+
+  // P2-C10（总指挥 2026-12-02 待办）：区域边长超过 minimapLocalFromM 时 HUD 小地图改为以自己为中心的局部视图，
+  // 底档取景是边长 2 × minimapLocalRadiusM 的正方形（再按档位缩放）；整张图只在区域地图里看。
+  it("大区域：HUD 小地图只取自己周围的局部，区域地图仍看整张", () => {
+    const big: HudMapShape = { ...SHAPE, widthM: 600, heightM: 400 };
+    const me = { x: 300, y: 200 };
+    const r = hudConfig.minimapLocalRadiusM;
+    expect(big.widthM).toBeGreaterThan(hudConfig.minimapLocalFromM);
+    render(<MiniMap shape={big} self={me} facingMdeg={0} dots={[]} zoom={1} />);
+    expect(map().getAttribute("viewBox")).toBe(`${300 - r} ${200 - r} ${2 * r} ${2 * r}`);
+    cleanup();
+    render(<MiniMap shape={big} self={me} facingMdeg={0} dots={[]} zoom={2} />);
+    expect(map().getAttribute("viewBox")).toBe(`${300 - r / 2} ${200 - r / 2} ${r} ${r}`);
+    cleanup();
+    render(<MiniMap shape={big} self={me} facingMdeg={0} dots={[]} zoom={1} variant="region" />);
+    expect(map().getAttribute("viewBox")).toBe("0 0 600 400");
   });
 
   it("区域地图仍不出地图边界", () => {
