@@ -72,11 +72,10 @@ function commandStateOf(snapshot: AssetSnapshot, spec: AssetCommandSpec | null):
   return spec === null ? IDLE : breakthroughOf(buttonStateOf(commandControl(snapshot, spec)));
 }
 
-// 效果名键照配置 display_name_key 的写法（effects.yaml）。被动效果名的文案还没写（loc.effect.* 在文案表里一条都没有），
-// 文案表里没有时略去，由节点通用说明兜底；补上文案后自动显示，不用改这里。
-const EFFECT_KEY_PREFIX = "loc.effect.";
+// 效果名键照配置 display_name_key 的写法（effects.yaml）；被动效果名覆盖由 i18n/passive-names.test.ts 检查，
+// 文案表里没有时略去，由节点通用说明兜底。
 const effectName = (id: string): string => {
-  const key = EFFECT_KEY_PREFIX + id + ".name";
+  const key = `loc.effect.${id}.name`;
   return hasCopy(key) ? lookupCopy(key) : "";
 };
 const passiveFallback = (node: number): string => tr("loc.ui.art.node_passive", { node: realmNodeLabel(node) });
