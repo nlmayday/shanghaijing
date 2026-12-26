@@ -26,7 +26,8 @@ maps:
     # 2026-12-26 P2-A11：区域妖王三个刷怪圆（妖王场地内，刷怪圆不是几何，navmesh_version 不变）。后端按授权自行更新哈希。
     # 2026-12-26 ISS-337⑥（总指挥）：妖王场地标记 boss_qh 启用（BOSS_ARENA 不占地；标记不是几何，navmesh_version 不变）。后端按授权自行更新哈希。
     # 2026-12-26 P2-D17（ISS-343）：青丘支线 SQ103、SQ104 八个交互点 int_qh_sq103_*、int_qh_sq104_*（启用；标记不是几何，navmesh_version 不变）。后端按授权自行更新哈希。
-    bake_content_hash: 4d65f4754bd31aac76cd8e502ae6117aaaabadf90e8b1a7e6a528a3ebaf5343e
+    # 2026-12-26 总指挥批准：开发练功点 sp_qh_train 从 (28,68) 挪到 (28,80)，主环路留足余量（刷怪圆不是几何，navmesh_version 不变）。
+    bake_content_hash: 533eef235f8fc5b364cebbb5067bb8816a40f5c6dcbc7cb056186b2ce9142771
   # DEC-173（总指挥 2026-12-16）：黑水泽 w02、山海城 town01 白盒；用户 2026-12-16 批准哈希。
   - id: w02
     navmesh_version: 2

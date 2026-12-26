@@ -175,9 +175,10 @@ spawn_circles:
   - {id: sc_boss_qh_a, x_m: 184, y_m: 170, radius_m: 1}
   - {id: sc_boss_qh_b, x_m: 178, y_m: 166, radius_m: 1}
   - {id: sc_boss_qh_c, x_m: 190, y_m: 166, radius_m: 1}
-  # 开发练功点（用户试玩：进图马上能找到怪）：营地北面，圈边离安全区边缘 19 米（≥18 米，ISS-304）、离主环路 14 米以上，
-  # 离西崖阻挡约 6.7 米；只在 dev/test 加载（spawn_groups.qingqiu_train_dev）。原坐标 (56, 28)，2026-12-15 挪到 (28, 68)。
-  - {id: sp_qh_train, x_m: 28, y_m: 68, radius_m: 3, dev_only: true}
+  # 开发练功点（用户试玩：进图马上能找到怪）：营地北面，圈边离安全区边缘 31 米（≥18 米，ISS-304）、离主环路中心线约 20 米
+  # （仇恨触及 11 米后离路边仍有 8 米以上）；只在 dev/test 加载（spawn_groups.qingqiu_train_dev）。
+  # 原坐标 (56, 28)，2026-12-15 挪到 (28, 68)；2026-12-26 再从 (28, 68) 挪到 (28, 80)：仇恨触及 11 米后离主环路路边只剩约 1 米。
+  - {id: sp_qh_train, x_m: 28, y_m: 80, radius_m: 3, dev_only: true}
   # 开发训练怪 m_dev_brute 的刷新圆（前端 e2e“站着让怪打死”）：营地安全区外约 29 米、离练功点约 70 米、离普通刷怪点 25 米以上，
   # 8 米仇恨半径够不到它们；只在 dev/test 加载（spawn_groups.qingqiu_brute_dev）。
   - {id: sp_qh_brute, x_m: 72, y_m: 12, radius_m: 3, dev_only: true}

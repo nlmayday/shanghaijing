@@ -378,6 +378,35 @@ func TestW01PoolsKeepFromTheCamp(t *testing.T) {
 	}
 }
 
+// The dev training spot's aggro reach (circle radius + the group's 8 m aggro
+// range) must clear every dirt road by at least 5 m so pulled monsters never
+// reach the main loop (controller 2026-12-26). Margin = centre-to-centreline
+// distance - road half width - circle radius - aggro range.
+func TestW01TrainingSpotAggroClearsRoads(t *testing.T) {
+	const aggroMM, marginMM = 8000, 5000
+	m := mustParse(t, string(readFile(t, filepath.Join(w01Dir, "map.yaml"))))
+	if m.Ground == nil {
+		t.Fatal("w01 has no ground layer")
+	}
+	for _, sc := range m.SpawnCircles {
+		if sc.ID != "sp_qh_train" {
+			continue
+		}
+		for i, pa := range m.Ground.Paths {
+			for j := 0; j+1 < len(pa.Points); j++ {
+				a, b := pa.Points[j], pa.Points[j+1]
+				d := segDist(sc.Circle.C, a, b)
+				margin := float64(d) - float64(pa.Width)/2 - float64(sc.Circle.R) - aggroMM
+				if margin < marginMM {
+					t.Errorf("sp_qh_train aggro reach is %.0f mm from path %d segment %d edge, need %d", margin, i, j, marginMM)
+				}
+			}
+		}
+		return
+	}
+	t.Fatal("w01 has no sp_qh_train")
+}
+
 func TestW01ConfigRowsResolve(t *testing.T) {
 	snap := repoSnapshot(t)
 	var row map[string]any
