@@ -266,12 +266,13 @@
   - 说明：“新”由客户端判断（获得时间晚于本机记录的上次打开背包时间），跨设备不一致可接受
   - 完成标准：`make gen` 两端编译通过；前端接角标
 
-- [ ] **P2-S07j 控制被抵抗事件 ControlResisted**（S；依赖 P2-S07g；排在 P2-A09 之前；总指挥 2026-12-26，前端霸体“免控”飘字用）
+- [x] **P2-S07j 控制被抵抗事件 ControlResisted**（S；依赖 P2-S07g；排在 P2-A09 之前；总指挥 2026-12-26，前端霸体“免控”飘字用）
   - 依据：`02_requirements/05`§7.1（霸体、递减免疫、击退窗口）；`rules/combat/control.go` `ApplyControl` 已返回原因 SUPER_ARMOR、DR_IMMUNE、KNOCKBACK_WINDOW
   - 测试先行：
-    - [ ] 契约测试：只增事件 `ControlResisted {target_entity_id, source_entity_id, effect_id, reason}`，reason 枚举 SUPER_ARMOR / DR_IMMUNE / KNOCKBACK_WINDOW，`published.txt` 只追加
-    - [ ] 控制被抵抗的那一下发一次，发给目标与可见者；没被抵抗不发；热路径不为每 tick 分配
+    - [x] 契约测试：只增事件 `ControlResisted {target_entity_id, source_entity_id, effect_id, reason}`，reason 枚举 SUPER_ARMOR / DR_IMMUNE / KNOCKBACK_WINDOW，`published.txt` 只追加
+    - [x] 控制被抵抗的那一下发一次，发给目标与可见者；没被抵抗不发；热路径不为每 tick 分配
   - 完成标准：`make gen` 两端编译通过；字段登记到 `docs/tasks/P2/C.md` 他方请求，通知前端接“免控”飘字
+  - 实现：与前端约定把 `effect_id` 换成 `status_id` 加 `category`（StatusCategory），`WorldEvent.control_resisted = 33`，`ControlResistReason` 带 UNSPECIFIED 0；字段一览见 `C.md` 他方请求
 
 ## 阶段门禁
 

@@ -148,6 +148,10 @@ E shj.v1.ContainerKind 2 CONTAINER_KIND_QUEST_BAG
 E shj.v1.ContainerKind 3 CONTAINER_KIND_EQUIPPED
 E shj.v1.ContainerKind 4 CONTAINER_KIND_CHAR_WAREHOUSE
 E shj.v1.ContainerKind 5 CONTAINER_KIND_ACCOUNT_WAREHOUSE
+E shj.v1.ControlResistReason 0 CONTROL_RESIST_REASON_UNSPECIFIED
+E shj.v1.ControlResistReason 1 CONTROL_RESIST_REASON_SUPER_ARMOR
+E shj.v1.ControlResistReason 2 CONTROL_RESIST_REASON_DR_IMMUNE
+E shj.v1.ControlResistReason 3 CONTROL_RESIST_REASON_KNOCKBACK_WINDOW
 E shj.v1.CorrectionReason 0 CORRECTION_REASON_UNSPECIFIED
 E shj.v1.CorrectionReason 1 CORRECTION_REASON_BUDGET
 E shj.v1.CorrectionReason 10 CORRECTION_REASON_DISPLACEMENT
@@ -1179,6 +1183,11 @@ F shj.v1.ControlApplication 4 dr_factor_bps optional int32 -
 F shj.v1.ControlApplication 5 duration_ms optional int64 -
 F shj.v1.ControlApplication 6 immune optional bool -
 F shj.v1.ControlApplication 7 dr_reset_before optional bool -
+F shj.v1.ControlResisted 1 target_entity_id optional uint64 -
+F shj.v1.ControlResisted 2 source_entity_id optional uint64 -
+F shj.v1.ControlResisted 3 status_id optional string -
+F shj.v1.ControlResisted 4 category optional shj.v1.StatusCategory -
+F shj.v1.ControlResisted 5 reason optional shj.v1.ControlResistReason -
 F shj.v1.CooldownEntry 1 skill_id optional string -
 F shj.v1.CooldownEntry 2 ready_at_unix_ms optional int64 -
 F shj.v1.CooldownEntry 3 total_ms optional uint32 -
@@ -2571,6 +2580,7 @@ F shj.v1.WorldEvent 3 damage_dealt optional shj.v1.DamageDealt event
 F shj.v1.WorldEvent 30 self_combat_state optional shj.v1.SelfCombatState event
 F shj.v1.WorldEvent 31 region_boss_window optional shj.v1.RegionBossWindow event
 F shj.v1.WorldEvent 32 escort_state_changed optional shj.v1.EscortStateChanged event
+F shj.v1.WorldEvent 33 control_resisted optional shj.v1.ControlResisted event
 F shj.v1.WorldEvent 4 effect_applied optional shj.v1.EffectApplied event
 F shj.v1.WorldEvent 5 effect_removed optional shj.v1.EffectRemoved event
 F shj.v1.WorldEvent 6 cooldown_sync optional shj.v1.CooldownSync event
@@ -2697,6 +2707,8 @@ T shj.v1.ContainerSort asset_commands.proto
 T shj.v1.ContainerView asset.proto
 T shj.v1.ContributionHint world_loot.proto
 T shj.v1.ControlApplication gm_calc_combat.proto
+T shj.v1.ControlResistReason world_combat.proto
+T shj.v1.ControlResisted world_combat.proto
 T shj.v1.CooldownEntry world_combat.proto
 T shj.v1.CooldownSync world_combat.proto
 T shj.v1.CorrectionReason world.proto

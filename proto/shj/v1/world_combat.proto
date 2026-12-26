@@ -297,6 +297,30 @@ enum EffectChange {
   EFFECT_CHANGE_STACKS_CHANGED = 3;
 }
 
+// 服务端 → 客户端（WorldTickUpdate.events）：一次控制施加被抵抗（霸体、递减免疫、击退窗口内）
+// 的 tick 广播给目标及其可见者（P2-S07j，客户端显示“免控”飘字）。每次被抵抗的施加发一条；
+// 控制落地或不是控制类状态时不发。
+message ControlResisted {
+  uint64 target_entity_id = 1;
+  uint64 source_entity_id = 2;
+  // 被抵抗的状态 ID，取 skill/status 表行 id 原值。
+  string status_id = 3;
+  // 该状态的 status.category（与 EffectState.category 同一枚举）。
+  StatusCategory category = 4;
+  ControlResistReason reason = 5;
+}
+
+// 控制被抵抗的原因，与 02_requirements/05 §7.1 的三种免疫一一对应。
+enum ControlResistReason {
+  CONTROL_RESIST_REASON_UNSPECIFIED = 0;
+  // 目标有霸体，硬控与击退不生效。
+  CONTROL_RESIST_REASON_SUPER_ARMOR = 1;
+  // 同组控制递减到免疫。
+  CONTROL_RESIST_REASON_DR_IMMUNE = 2;
+  // 击退窗口内的再次击退。
+  CONTROL_RESIST_REASON_KNOCKBACK_WINDOW = 3;
+}
+
 // 服务端 → 客户端（WorldTickUpdate.events）：一次治疗结算完成的 tick 广播给来源、目标及其可见者
 // （P2-S01；治疗、吸血、持续治疗跳都发）。数值由服务端公式库算出，客户端只显示。
 message HealDone {

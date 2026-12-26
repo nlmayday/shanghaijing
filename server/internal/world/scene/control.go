@@ -50,6 +50,7 @@ func (s *Scene) applyControl(t zone.Tick, src, tgt *entity.Entity, sd combat.Sta
 	s.channelOnStatus(t, tgt, sd.ID)
 	switch {
 	case !r.Applied:
+		s.emitResisted(t, src, tgt, sd, r.Reason)
 		return nil
 	case sd.Category == combat.CategoryKnockback:
 		s.knockback(t, src, tgt, int64(r.Distance))
@@ -63,6 +64,31 @@ func (s *Scene) applyControl(t zone.Tick, src, tgt *entity.Entity, sd combat.Sta
 	}
 	s.emitApplied(t, src, tgt, inst.Effect, inst.Status, r.Duration, before, after, marked)
 	return nil
+}
+
+// emitResisted tells tgt and its viewers that control sd from src was
+// resisted for reason (P2-S07j ControlResisted): one event per resisted
+// application, nothing for a control that landed or one without a reason.
+func (s *Scene) emitResisted(t zone.Tick, src, tgt *entity.Entity, sd combat.StatusDef, reason string) {
+	why := resistReasonOf(reason)
+	if why == pb.ControlResistReason_CONTROL_RESIST_REASON_UNSPECIFIED {
+		return
+	}
+	s.Emit(t, wsync.Event{Subject: tgt.ID, Msg: &pb.WorldEvent{Event: &pb.WorldEvent_ControlResisted{ControlResisted: &pb.ControlResisted{
+		TargetEntityId: uint64(tgt.ID), SourceEntityId: uint64(src.ID), StatusId: sd.ID, Category: categoryOf(sd.Category), Reason: why}}}})
+}
+
+// resistReasonOf maps a combat.ApplyControl reason to the wire reason.
+func resistReasonOf(reason string) pb.ControlResistReason {
+	switch reason {
+	case combat.ReasonSuperArmor:
+		return pb.ControlResistReason_CONTROL_RESIST_REASON_SUPER_ARMOR
+	case combat.ReasonDRImmune:
+		return pb.ControlResistReason_CONTROL_RESIST_REASON_DR_IMMUNE
+	case combat.ReasonKnockbackWindow:
+		return pb.ControlResistReason_CONTROL_RESIST_REASON_KNOCKBACK_WINDOW
+	}
+	return pb.ControlResistReason_CONTROL_RESIST_REASON_UNSPECIFIED
 }
 
 // knockback pushes tgt dist away from src (05 §7.0.1 KNOCKBACK) through

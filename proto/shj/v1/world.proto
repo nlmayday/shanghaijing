@@ -428,6 +428,8 @@ message WorldEvent {
     RegionBossWindow region_boss_window = 31;
     // 护送状态变化（P2-A18，world_progress.proto EscortStateChanged，只发给护送者本人）。
     EscortStateChanged escort_state_changed = 32;
+    // 控制被抵抗（P2-S07j，world_combat.proto ControlResisted），发给目标及其可见者。
+    ControlResisted control_resisted = 33;
   }
 }
 
