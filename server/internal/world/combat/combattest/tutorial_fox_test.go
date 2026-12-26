@@ -24,8 +24,11 @@ const (
 	// of its maximum, the safety margin the controller asked for.
 	tutorialSafeHPBps = 5000
 	// fightCapMs bounds one fight; a new character that cannot kill a fox
-	// in this long fails the test.
-	fightCapMs num.Millis = 60_000
+	// in this long fails the test. 90 s since the normal-monster HP ×1.5
+	// ruling (ISS-350, controller 2026-12-26): m101_tut is NORMAL_MELEE and
+	// the slowest class (bcd, basic attack only) needs about 61 s for the
+	// four-fox wave.
+	fightCapMs num.Millis = 90_000
 	// pollMs is how often the test re-submits the basic attack (a refused
 	// submit while a cast is running is ignored).
 	pollMs num.Millis = 50

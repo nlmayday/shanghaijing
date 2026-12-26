@@ -12,8 +12,12 @@ import (
 // ISS-305①: the normal-tier kill-time regression (02_requirements/10 §2.1)
 // covers every node of the starter weapon's realm × the three normal tiers
 // × naked / starter weapon / G1 standard, for each class's first manual.
-// With the starter weapon at the starter node every class kills each normal
-// tier within its 10 §2.1 target band; the weapon never makes a kill slower.
+// The band is judged against the standard build of the node (G1 ruler): at
+// the starter node every class kills each normal tier within its 10 §2.1
+// target band. The starter weapon is below standard gear, so since the
+// normal-monster HP x1.5 ruling (ISS-350, controller 2026-12-26) it may run
+// above the band's upper limit at node 1, never below its floor; the weapon
+// never makes a kill slower than naked.
 func TestTTKStarterBands(t *testing.T) {
 	e := formalCombat(t)
 	r, err := TTK(e, CombatOptions{Seed: 1, Seeds: 20})
@@ -22,7 +26,7 @@ func TestTTKStarterBands(t *testing.T) {
 	}
 	s := section(t, r, "普通怪击杀时长")
 	node, tier, load, class := col(t, s, "node"), col(t, s, "tier"), col(t, s, "loadout"), col(t, s, "class")
-	p50, verdict := col(t, s, "ttk_p50_s"), col(t, s, "verdict")
+	p50, target := col(t, s, "ttk_p50_s"), col(t, s, "target_s")
 	if len(s.Rows) != 4*3*3*4 {
 		t.Fatalf("%d rows, want 144", len(s.Rows))
 	}
@@ -33,12 +37,17 @@ func TestTTKStarterBands(t *testing.T) {
 			t.Fatalf("row %v: p50 %q", row, row[p50])
 		}
 		key := row[node] + row[tier] + row[class]
+		lo, hi := bandOf(t, row[target])
 		switch row[load] {
 		case loadNaked:
 			naked[key] = v
+		case loadG1:
+			if row[node] == "1" && (v < lo || v > hi) {
+				t.Errorf("G1 standard node 1 %s %s: %ss, target %s s", row[class], row[tier], row[p50], row[target])
+			}
 		case loadStarter:
-			if row[node] == "1" && row[verdict] != "PASS" {
-				t.Errorf("starter weapon node 1 %s %s: %ss (%s)", row[class], row[tier], row[p50], row[verdict])
+			if row[node] == "1" && v < lo {
+				t.Errorf("starter weapon node 1 %s %s: %ss below target %s s", row[class], row[tier], row[p50], row[target])
 			}
 			if n, ok := naked[key]; ok && v > n {
 				t.Errorf("%s: starter weapon %ss slower than naked %ss", key, row[p50], strconv.FormatFloat(n, 'f', 2, 64))
@@ -126,4 +135,16 @@ func TestTTKMonsterG1Report(t *testing.T) {
 			t.Errorf("%s: %d rows, want none", id, seen[id])
 		}
 	}
+}
+
+// bandOf parses a target_s cell "lo–hi" in seconds.
+func bandOf(t *testing.T, cell string) (float64, float64) {
+	t.Helper()
+	lo, hi, ok := strings.Cut(cell, "–")
+	a, errA := strconv.ParseFloat(lo, 64)
+	b, errB := strconv.ParseFloat(hi, 64)
+	if !ok || errA != nil || errB != nil {
+		t.Fatalf("target %q", cell)
+	}
+	return a, b
 }

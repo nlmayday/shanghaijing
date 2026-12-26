@@ -230,8 +230,14 @@ func TestD10cMatrix(t *testing.T) {
 	if len(f.Tiers) != 8 {
 		t.Fatalf("fixture has %d tiers", len(f.Tiers))
 	}
+	// The fixture keeps the 10 §2 table; normal melee and ranged HP are ×1.5
+	// in configuration (ISS-350, controller 2026-12-26, TestISS350NormalMonsterHP).
+	hpOverride := map[string]int64{"NORMAL_MELEE": 48000, "NORMAL_RANGED": 39000}
 	for _, m := range f.Tiers {
 		k := "monster." + strings.ToLower(m.Tier)
+		if hp, ok := hpOverride[m.Tier]; ok {
+			m.HP = hp
+		}
 		wantInts(t, set, map[string]int64{k + ".hp_fp": m.HP, k + ".def_fp": m.Def, k + ".atk_fp": m.Atk,
 			k + ".interval_ms": m.IntervalM, k + ".util_bps": m.Util, k + ".players": m.Players})
 	}

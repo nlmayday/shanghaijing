@@ -5,7 +5,7 @@ sources: [02_requirements/10§2, 02_requirements/10§2.1, 02_requirements/04§3.
   05_technology/01§4.1, 02_requirements/04§9, 02_requirements/04§9.1]
 meta:
   schema_version: 1
-  content_version: 1
+  content_version: 2
   status: active
   owner_role: system_design
   effective_at: '2026-11-28T00:00:00Z'
@@ -13,18 +13,19 @@ meta:
   environment_scope: [dev, test, staging, production]
   server_scope: [all]
   tags: []
-  change_id: CHG-P0-D10C
+  change_id: CHG-ISS-350
   id: combat-matrix-v1
   display_name_key: loc.param.combat_matrix_v1.name
 params:
   # 怪物层级：生命、防御、平均攻击为节点攻击锚点的倍数，普攻周期，命中利用率与对应人数（10§2、§2.1）。
-  monster.normal_melee.hp_fp: {type: _fp, value: 32000}
+  # 普通近战、远程生命 ×1.5（3.2→4.8、2.6→3.9）：总指挥裁定 2026-12-26（ISS-350），待设计复核；重甲、稀有、精英与首领不变。
+  monster.normal_melee.hp_fp: {type: _fp, value: 48000}
   monster.normal_melee.def_fp: {type: _fp, value: 2500}
   monster.normal_melee.atk_fp: {type: _fp, value: 4500}
   monster.normal_melee.interval_ms: {type: _ms, value: 1600}
   monster.normal_melee.util_bps: {type: _bps, value: 9000}
   monster.normal_melee.players: {type: _count, value: 1}
-  monster.normal_ranged.hp_fp: {type: _fp, value: 26000}
+  monster.normal_ranged.hp_fp: {type: _fp, value: 39000}
   monster.normal_ranged.def_fp: {type: _fp, value: 2000}
   monster.normal_ranged.atk_fp: {type: _fp, value: 4000}
   monster.normal_ranged.interval_ms: {type: _ms, value: 1800}

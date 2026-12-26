@@ -154,7 +154,8 @@ func TestD10Monsters(t *testing.T) {
 		t.Fatalf("%d regional and %d raid templates, want 40 and 3", regional, raid)
 	}
 	// 10 §2 rank coefficients (×A): HP / DEF / ATK and attack interval.
-	want := map[string][4]int64{"normal_melee": {32000, 2500, 4500, 1600}, "normal_ranged": {26000, 2000, 4000, 1800},
+	// Normal melee and ranged HP ×1.5 (ISS-350, controller 2026-12-26).
+	want := map[string][4]int64{"normal_melee": {48000, 2500, 4500, 1600}, "normal_ranged": {39000, 2000, 4000, 1800},
 		"normal_heavy": {42000, 4000, 5000, 2000}, "rare": {110000, 3500, 6000, 1600}, "elite": {200000, 4500, 7500, 1800},
 		"cave_boss": {700000, 5000, 9000, 2000}, "region_boss": {2400000, 5000, 10500, 2000}, "team_boss": {6000000, 6000, 12000, 2000}}
 	for r, w := range want {
