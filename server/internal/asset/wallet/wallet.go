@@ -86,10 +86,14 @@ const (
 	// SinkNPCShop: an NPC shop purchase (ISS-300①, 总指挥 2026-12-14), kept
 	// apart from the service fees.
 	SinkNPCShop SinkSubclass = "NPC_SHOP"
+	// SinkManualSwitch: the manual switch fee (P2-A09, 06 §11; 00053).
+	SinkManualSwitch SinkSubclass = "MANUAL_SWITCH"
 )
 
 // Valid reports whether k is a known sink subclass.
-func (k SinkSubclass) Valid() bool { return k == SinkServiceFee || k == SinkNPCShop }
+func (k SinkSubclass) Valid() bool {
+	return k == SinkServiceFee || k == SinkNPCShop || k == SinkManualSwitch
+}
 
 // TestMarked reports whether s marks test assets (GM or TEST, the same rule
 // as items.test_marked, P2-S06).

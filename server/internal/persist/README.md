@@ -298,7 +298,7 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 | 00050 | `00050_ground_drops_tutorial.sql` | `ground_drops` 加 `source_kind`（`KILL`/`TUTORIAL`）、`entitlement_id`；`death_event_id`、`draw_seq` 改可空（教学武器没有）；约束 `ground_drops_source_shape`；守卫冻结新列 | B 线（ISS-331，总指挥 2026-12-25） | 已落地（§8.10.3 教学武器落地） |
 | 00051 | `00051_accounts_agreement.sql` | `accounts` 加 `agreement_version`、`agreement_accepted_at`（注册时接受的协议版本与时刻，成对有值或成对为空） | P2-B18 | 已落地（§8.17） |
 | 00052 | `00052_announcements.sql` | `announcements`（GM 发布的登录页公告；版本上升、撤回后冻结、不许删除） | P2-B18 | 已落地（§8.18） |
-| 00053 | `00053_character_skill_loadouts.sql` | `character_skill_loadouts` | B 线代 P2-A09 | 草案 §8.10.7 |
+| 00053 | `00053_character_skill_loadouts.sql` | `character_skill_loadouts`（功法、技能栏与功法切换记录）；`wallet_entries` 去向子类加 `MANUAL_SWITCH` | P2-A09 | 已落地（§8.10.7、§8.8） |
 
 编号连续是检查脚本的硬要求（§1）。00014 起的号是按任务依赖排的建议顺序：B 线某个任务先于排在它前面的任务合入时，取当时下一个空号，并在本表把后面的号顺延，不留空号；表名与归属任务不变。
 
@@ -473,6 +473,7 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 - 补偿（00017，P2-B03，DEC-2026-166）：加 `ticket_id text NULL`、`audit_ref text NULL`；约束 `wallet_entries_compensation_audit`：`source_class = 'COMPENSATION'` 时两者都非空（`NOT VALID`，只约束新行）。GM 向正式账号补发只走 `COMPENSATION`；`GM`、`TEST` 来源的入账只进测试账号钱包由账本保证（`wallet.ErrTestSourceLive`）。约束测试 `TestCompensationEntryNeedsTicketAndAudit`。
 - 去向分类（00025，P2-B12，ISS-280③ 总指挥 2026-12-09）：`06_data/03`§2 只列来源分类，消耗另设一类：`source_class` 加 `SINK`（共 13 值），加列 `sink_subclass text NULL CHECK IN ('SERVICE_FEE')`；约束 `wallet_entries_sink`：`SINK` 与子类非空互为充要，`SINK` 只能是 `DEBIT`（`NOT VALID`，只约束新行）。现有子类 `SERVICE_FEE`（NPC 服务费：区域传送费，以后的 NPC 服务费照用）。Go 侧 `wallet.SourceSink`、`wallet.SinkServiceFee`，`Posting.Validate` 同样校验。约束测试 `TestSinkEntryStoresSubclass`。
 - NPC 商店（00034，P2-B10b，ISS-300① 总指挥 2026-12-14）：子类加 `NPC_SHOP`（商店购买扣款，不与 `SERVICE_FEE` 混用）；`wallet_entries_sink` 改为 `SINK` 只能是 `DEBIT` 或冲正（`reverses_entry_id` 非空）。误购撤销是原扣款的冲正：同一分类与子类（`SINK`/`NPC_SHOP`）的入账，`reverses_entry_id` 引用原分录（原分录的 `request_id` 即购买请求号），`request_id` 为撤销命令自己的请求号，不算新产出，不用 `STORE` 来源。Go 侧 `wallet.SinkNPCShop`；`ReverseIn` 要求 `SINK` 分录只能以 `SINK` 冲正、非 `SINK` 分录不能以 `SINK` 冲正，子类沿用原分录。约束测试 `TestShopSinkAndItsReversal`。
+- 功法切换（00053，P2-A09）：子类加 `MANUAL_SWITCH`（功法切换费，06 §11），不与 `SERVICE_FEE`、`NPC_SHOP` 混用。Go 侧 `wallet.SinkManualSwitch`。
 - NPC 出售（00037，P2-B11b，ISS-306① 总指挥 2026-12-14）：出售所得记来源分类 `VENDOR_SALE`（共 14 值），加列 `origin_source_class text NULL`（被卖实例原来的来源分类，非空串，不能是 `SINK`、`VENDOR_SALE`）；约束 `wallet_entries_vendor_sale`：`VENDOR_SALE` 与 `origin_source_class` 非空互为充要，`VENDOR_SALE` 只能是 `CREDIT` 或冲正（`NOT VALID`，只约束新行）。回购是出售入账的冲正：同一分类、同一原来源分类的扣款，`reverses_entry_id` 引用原入账。`wallet.entry.posted` 埋点带 `origin_source_class`。
 - `leg` 约定：一笔业务对每个钱包一条腿，写成 `<角色或账号 ID>:<用途>`（如击杀结算给每个获得者一条 `char:<id>:kill`）。
 
@@ -559,6 +560,8 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 #### 8.10.7 `character_skill_loadouts`（B 线代 P2-A09）
 
 `character_id bigint PK REFERENCES characters`；`active_manual_id text NOT NULL`；`loadout jsonb NOT NULL`（槽位 → 技能 ID）；`free_switch_used boolean NOT NULL DEFAULT false`（第一次切换免费）；`version bigint`；`updated_at`。切换扣灵石时与 `wallet_entries` 同一事务。
+
+落地（P2-A09，00053）与草案的差别：`manual_id text NOT NULL`（非空串）代替 `active_manual_id`；技能栏是 `skill_bar text[] NOT NULL`（按槽位顺序，空槽为空串，末尾空槽不存；一维、不含 NULL，约束 `character_skill_loadouts_bar_ck`），不用 jsonb；切换记录按 06 §11 拆成三列：`trial_used boolean`（首次试修已用）、`free_switch_realm text NOT NULL DEFAULT ''`（已用掉“突破后第一次免费”的大境界，空串为没有）、`switch_cooldown_until timestamptz NULL`（冷却到期的绝对时刻，从未切换为空）；`version >= 1`。没有行等于门派第一条功法（`class/classes.manual_ids` 第一项）、技能栏从未设置、从未切换。守卫触发器 `shj_character_skill_loadouts_guard`：不许删除、角色不许改、每次更新 `version` 上升（`restrict_violation`）。槽数、解锁与跨功法规则由服务端按配置校验（`rules/skill.ValidateSlots`），不进 `CHECK`。资产命令 `SKILL_LOADOUT_SET` 只写本表；`MANUAL_SWITCH` 在同一事务里写本表与扣费分录（`SINK` / `MANUAL_SWITCH`，`leg = char:<id>:manual_switch`，免费切换不写分录）。SQL 在 `persist/loadoutdb`，命令在 `domain/loadout`；约束测试 `TestCharacterSkillLoadoutsSchemaConstraints`。
 
 #### 8.10.8 `shop_orders`（P2-B10）
 

@@ -106,6 +106,23 @@ message SelfState {
   // 预计脱战的绝对时刻（服务端 Unix 毫秒），与 in_combat 一起在重连、换图的快照里给出，客户端据此接着
   // 倒计时；不在战斗中为 0。之后的变化走 WorldEvent.self_combat_state（SelfCombatState）。
   int64 leaves_combat_at_unix_ms = 36;
+  // ── P2-A09 起 ──
+  // 功法切换的冷却与下一次切换的费用（服务端按 06 §11 算好，客户端只显示）；之后的变化走 SelfSkillsChanged.manual_switch。
+  ManualSwitchState manual_switch = 37;
+}
+
+// 功法切换状态（P2-A09；06 §11）：只发给本人，随 SelfState 与 SelfSkillsChanged 下发。
+message ManualSwitchState {
+  // 冷却到期的绝对时刻（服务端 Unix 毫秒）；从未切换过或已到期为 0 或不大于当前时刻。
+  int64 ready_at_unix_ms = 1;
+  // 冷却结束后下一次切换要扣的金额（按当前境界算好）；免费时为 0。
+  int64 next_cost = 2;
+  // 下一次切换免费（首次试修，或大境界突破后的第一次）。
+  bool next_free = 3;
+  // 扣费的货币（eco/currencies 行 id，灵石为 spirit_stone）。
+  string currency_id = 4;
+  // 可以切换功法的最低境界节点（功法浅层主动的解锁节点，04 §2.2 的“功法试修”）；节点低于它时切换回 REALM_MANUAL_LOCKED。
+  uint32 unlock_node = 5;
 }
 
 // 服务端 → 客户端：进入世界、重连恢复或切换地图实例时的第一条世界下行（P1-A07）。
@@ -256,6 +273,8 @@ message SelfSkillsChanged {
   string basic_attack_skill_id = 3;
   repeated string unlocked_skill_ids = 4;
   string manual_id = 5;
+  // 功法切换的冷却与下一次费用（P2-A09，同 SelfState.manual_switch）。
+  ManualSwitchState manual_switch = 6;
 }
 
 // 移动状态。

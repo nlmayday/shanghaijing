@@ -155,6 +155,9 @@ enum ErrorCode {
   ERROR_CODE_WORLD_INTERACT_CONDITION_UNMET = 1065;
   // 按顺序交互组（P2-A19）为 REFUSE 模式时，点了还没轮到的交互点：顺序不对，已完成的步骤保留（回执带 group）。资产：不变。
   ERROR_CODE_WORLD_INTERACT_WRONG_ORDER = 1066;
+  // 换技能装配（SKILL_LOADOUT_SET）与切换功法（MANUAL_SWITCH）只能在安全区内进行（04 §2.2，功法 switch_rule.precondition
+  // safe_zone；P2-A09），角色不在安全区内时世界前置检查拒绝。装配与功法不变。资产：不变。
+  ERROR_CODE_WORLD_NOT_IN_SAFE_ZONE = 1067;
 
   // ── 账号与会话（B 线）──
   // 账号或密码不正确；不区分账号不存在还是密码错（P1-B03）。再次验证身份（ReverifyIdentity）密码错也回本码。
@@ -375,6 +378,9 @@ enum ErrorCode {
   ERROR_CODE_REALM_BREAKTHROUGH_DISABLED = 2221;
   // 功法未解锁，不能切换。资产：不变。
   ERROR_CODE_REALM_MANUAL_LOCKED = 2222;
+  // 功法切换冷却未结束（06 §11，P2-A09）：冷却到期时刻见 SelfState.manual_switch.ready_at_unix_ms。功法、装配、灵石不变。
+  // 资产：不变。
+  ERROR_CODE_REALM_MANUAL_SWITCH_COOLDOWN = 2223;
   // 设置键不存在或不是账号同步项。资产：不变。
   ERROR_CODE_SETTINGS_KEY_UNKNOWN = 2240;
   // 设置值越界或类型不符。资产：不变。

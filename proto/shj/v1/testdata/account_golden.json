@@ -219,6 +219,10 @@
         "number": 1066
       },
       {
+        "name": "ERROR_CODE_WORLD_NOT_IN_SAFE_ZONE",
+        "number": 1067
+      },
+      {
         "name": "ERROR_CODE_AUTH_INVALID_CREDENTIALS",
         "number": 2001
       },
@@ -609,6 +613,10 @@
       {
         "name": "ERROR_CODE_REALM_MANUAL_LOCKED",
         "number": 2222
+      },
+      {
+        "name": "ERROR_CODE_REALM_MANUAL_SWITCH_COOLDOWN",
+        "number": 2223
       },
       {
         "name": "ERROR_CODE_SETTINGS_KEY_UNKNOWN",
@@ -1942,6 +1950,13 @@
       }
     },
     {
+      "name": "ErrorReply/code/ERROR_CODE_WORLD_NOT_IN_SAFE_ZONE",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_WORLD_NOT_IN_SAFE_ZONE"
+      }
+    },
+    {
       "name": "ErrorReply/code/ERROR_CODE_AUTH_INVALID_CREDENTIALS",
       "type": "shj.v1.ErrorReply",
       "json": {
@@ -2625,6 +2640,13 @@
       "type": "shj.v1.ErrorReply",
       "json": {
         "code": "ERROR_CODE_REALM_MANUAL_LOCKED"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_REALM_MANUAL_SWITCH_COOLDOWN",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_REALM_MANUAL_SWITCH_COOLDOWN"
       }
     },
     {

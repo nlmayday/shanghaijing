@@ -245,6 +245,7 @@ E shj.v1.ErrorCode 1063 ERROR_CODE_WORLD_INTERACT_OUT_OF_RANGE
 E shj.v1.ErrorCode 1064 ERROR_CODE_WORLD_INTERACT_DISABLED
 E shj.v1.ErrorCode 1065 ERROR_CODE_WORLD_INTERACT_CONDITION_UNMET
 E shj.v1.ErrorCode 1066 ERROR_CODE_WORLD_INTERACT_WRONG_ORDER
+E shj.v1.ErrorCode 1067 ERROR_CODE_WORLD_NOT_IN_SAFE_ZONE
 E shj.v1.ErrorCode 11 ERROR_CODE_FRAME_TOO_LARGE
 E shj.v1.ErrorCode 12 ERROR_CODE_RATE_ABUSE_DISCONNECTED
 E shj.v1.ErrorCode 13 ERROR_CODE_REQUEST_ID_REUSED
@@ -348,6 +349,7 @@ E shj.v1.ErrorCode 2208 ERROR_CODE_QUEST_NODE_INSUFFICIENT
 E shj.v1.ErrorCode 2220 ERROR_CODE_REALM_CULTIVATION_INSUFFICIENT
 E shj.v1.ErrorCode 2221 ERROR_CODE_REALM_BREAKTHROUGH_DISABLED
 E shj.v1.ErrorCode 2222 ERROR_CODE_REALM_MANUAL_LOCKED
+E shj.v1.ErrorCode 2223 ERROR_CODE_REALM_MANUAL_SWITCH_COOLDOWN
 E shj.v1.ErrorCode 2240 ERROR_CODE_SETTINGS_KEY_UNKNOWN
 E shj.v1.ErrorCode 2241 ERROR_CODE_SETTINGS_VALUE_INVALID
 E shj.v1.ErrorCode 2242 ERROR_CODE_SETTINGS_HOTBAR_SLOT_INVALID
@@ -1805,6 +1807,11 @@ F shj.v1.ManualSustain 2 mp_spend_per_second_micro optional int64 -
 F shj.v1.ManualSustain 3 mp_regen_per_second_micro optional int64 -
 F shj.v1.ManualSustain 4 depletion_ms optional int64 -
 F shj.v1.ManualSwitch 1 manual_id optional string -
+F shj.v1.ManualSwitchState 1 ready_at_unix_ms optional int64 -
+F shj.v1.ManualSwitchState 2 next_cost optional int64 -
+F shj.v1.ManualSwitchState 3 next_free optional bool -
+F shj.v1.ManualSwitchState 4 currency_id optional string -
+F shj.v1.ManualSwitchState 5 unlock_node optional uint32 -
 F shj.v1.MapTransferNotice 1 reason optional shj.v1.MapTransferReason -
 F shj.v1.MapTransferNotice 2 target_map_id optional string -
 F shj.v1.MatrixCell 1 cell_id optional string -
@@ -2076,6 +2083,7 @@ F shj.v1.SelfSkillsChanged 2 equipped_skill_ids repeated string -
 F shj.v1.SelfSkillsChanged 3 basic_attack_skill_id optional string -
 F shj.v1.SelfSkillsChanged 4 unlocked_skill_ids repeated string -
 F shj.v1.SelfSkillsChanged 5 manual_id optional string -
+F shj.v1.SelfSkillsChanged 6 manual_switch optional shj.v1.ManualSwitchState -
 F shj.v1.SelfState 1 entity_id optional uint64 -
 F shj.v1.SelfState 10 respawnable_at_unix_ms optional int64 -
 F shj.v1.SelfState 11 hp optional int64 -
@@ -2106,6 +2114,7 @@ F shj.v1.SelfState 33 cultivation optional shj.v1.CultivationState -
 F shj.v1.SelfState 34 quests repeated shj.v1.QuestTrack -
 F shj.v1.SelfState 35 tutorial optional shj.v1.TutorialStepUpdate -
 F shj.v1.SelfState 36 leaves_combat_at_unix_ms optional int64 -
+F shj.v1.SelfState 37 manual_switch optional shj.v1.ManualSwitchState -
 F shj.v1.SelfState 4 class_id optional string -
 F shj.v1.SelfState 5 manual_id optional string -
 F shj.v1.SelfState 6 realm_node optional uint32 -
@@ -2877,6 +2886,7 @@ T shj.v1.LuckComparison gm_calc_item.proto
 T shj.v1.ManualOutput gm_calc_combat.proto
 T shj.v1.ManualSustain gm_calc_combat.proto
 T shj.v1.ManualSwitch asset_commands.proto
+T shj.v1.ManualSwitchState world.proto
 T shj.v1.MapTransferNotice world_progress.proto
 T shj.v1.MapTransferReason world_progress.proto
 T shj.v1.MatrixCell gm_calc_sim.proto
