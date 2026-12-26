@@ -57,6 +57,8 @@
     "leanPx": 6,
     "leanTiltDeg": 7,
     "leanBackMs": 150,
+    "chargeNote": "怪物前摇的程序表现（总指挥 2026-12-26 E01 裁定②）：前摇期间身体按进度逐渐提亮到 chargeWhitePeak（白度，与受击闪白取大），提交那一刻短前倾（leanPx、leanTiltDeg，leanBackMs 回正）；时长跟服务端下发的前摇一致",
+    "chargeWhitePeak": 0.5,
     "fallbacks": {
       "swing": ["swing", "cast", "shoot"],
       "cast": ["cast", "swing", "shoot"],
@@ -74,6 +76,10 @@
     "catchUpRate": 0.5,
     "critShake": { "px": 5, "ms": 200, "hz": 32 }
   },
+  "stunNote": "被硬控时的表现（总指挥 2026-12-26 E01 裁定③）：头顶灵光环（半径 ringRadiusPx、线宽 linePx，orbs 颗光点每 orbitMs 绕一圈），人物变暗 dim、左右轻晃 swayPx（swayHz 次每秒）；控制短于 minShowMs 时标记至少显示 minShowMs；HUD 失控条照旧",
+  "stun": { "minShowMs": 600, "dim": 0.3, "swayPx": 2, "swayHz": 3, "ringRadiusPx": 16, "linePx": 2, "orbs": 3, "orbPx": 3, "orbitMs": 900, "ringAlpha": 0.8, "headGapPx": 6 },
+  "armorNote": "霸体期间人物身上的金色光晕（总指挥 2026-12-26 E01 裁定⑤）：包住身体的竖椭圆，横向为身宽的 widthScale 倍、纵向为身高的 heightScale 倍；描边 linePx，透明度在 alphaLow 到 alphaHigh 之间按 pulseMs 呼吸，填充 fillAlpha",
+  "armor": { "widthScale": 1.5, "heightScale": 0.62, "linePx": 3, "alphaLow": 0.45, "alphaHigh": 0.9, "pulseMs": 700, "fillAlpha": 0.1 },
   "deathNote": "怪物死亡表现（总指挥 2026-12-26 手感裁定③，没有死亡动作帧前的程序表现）：fallMs 内朝背离击杀者的一侧倒到 fallTiltRad，之后到 totalMs 淡出到全透明；只影响画面",
   "death": { "fallMs": 180, "totalMs": 500, "fallTiltRad": 1.1 }
 }

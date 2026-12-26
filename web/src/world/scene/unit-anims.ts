@@ -46,8 +46,10 @@ export interface UnitAnims {
   cast(fact: Extract<CastFact, { kind: "start" }>, nowMs: number, isPlayer: boolean, toLocal?: (unixMs: number) => number): void;
   cancel(casterId: bigint): void;
   hit(targetId: bigint, strength: HitStrength, feel: HitFeel, dir: ScreenDir, nowMs: number): void;
-  /** 出手前倾的程度（0 到 1，手感裁定⑨）：只给玩家，起手到提交升到 1，提交后 leanBackMs 内回到 0。 */
+  /** 出手前倾的程度（0 到 1）：玩家起手到提交升到 1（手感裁定⑨）；怪物前摇不倾、提交那一刻到 1（E01 裁定②）；提交后 leanBackMs 内回到 0。 */
   leanOf(id: bigint, nowMs: number): number;
+  /** 怪物蓄力程度（0 到 1，E01 裁定②）：前摇期间随进度升到 1，提交后为 0；玩家恒为 0。 */
+  chargeOf(id: bigint, nowMs: number): number;
   /** 出手闪（手感裁定⑧）：不画地面红圈的小怪普攻出手时只闪白，不抖不推。 */
   flash(id: bigint, nowMs: number): void;
   /** 每帧报告生死：活转死记死亡时刻，死转活清掉。 */
@@ -100,10 +102,17 @@ export function createUnitAnims(): UnitAnims {
     leanOf(id, nowMs) {
       const c = anims.get(id);
       const cast = c?.cast;
-      if (!c?.castByPlayer || !cast || nowMs < cast.startMs) return 0;
+      if (!c || !cast || nowMs < cast.startMs) return 0;
+      if (nowMs < cast.commitMs && !c.castByPlayer) return 0;
       if (nowMs <= cast.commitMs) return cast.commitMs > cast.startMs ? (nowMs - cast.startMs) / (cast.commitMs - cast.startMs) : 1;
       const back = (nowMs - cast.commitMs) / fxConfig.actions.leanBackMs;
       return back >= 1 ? 0 : 1 - back;
+    },
+    chargeOf(id, nowMs) {
+      const c = anims.get(id);
+      const cast = c?.cast;
+      if (!c || c.castByPlayer || !cast || nowMs < cast.startMs || nowMs > cast.commitMs || cast.commitMs <= cast.startMs) return 0;
+      return (nowMs - cast.startMs) / (cast.commitMs - cast.startMs);
     },
     flash(id, nowMs) {
       of(id).flashAtMs = nowMs;

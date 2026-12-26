@@ -348,6 +348,7 @@ exports[`tokens 清单 > 清单快照 1`] = `
   "--world-stone-dark",
   "--world-stone-light",
   "--world-stone-seam",
+  "--world-super-armor",
   "--world-tuft",
   "--world-unit",
   "--world-veil",

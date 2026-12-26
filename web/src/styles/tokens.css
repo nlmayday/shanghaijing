@@ -404,6 +404,8 @@
   --world-hp-back: #1a1512;
   --world-label: var(--c-text);
   --world-select: #ffe27a;
+  /* 霸体期间人物身上的金色光晕（总指挥 2026-12-26 E01 裁定⑤）。 */
+  --world-super-armor: var(--c-gold-bright);
   /* 程序化地面（P1 v0.1，地表图集到之前）：草地明暗四档、泥地带、小草与碎石点缀 */
   --world-ground-dark: #1d2722;
   --world-ground-light: #2b392e;

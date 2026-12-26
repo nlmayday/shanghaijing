@@ -63,6 +63,7 @@ export const PALETTE_KEYS = [
   "fx-sword",
   "veil",
   "quest",
+  "super-armor",
 ] as const;
 
 export type PaletteKey = (typeof PALETTE_KEYS)[number];

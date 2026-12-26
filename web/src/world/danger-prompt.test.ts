@@ -40,17 +40,17 @@ describe("中央提示只给重的（总指挥 2026-12-25：普通怪的普通�
     expect(promptWorthy({ heavy: false, windupMs: DANGER_PROMPT_MIN_WINDUP_MS - 1, casterRank: NORMAL })).toBe(false);
     expect(DANGER_PROMPT_MIN_WINDUP_MS).toBe(800);
   });
-  it("施法者是精英或首领：弹；稀有巡游、普通重甲不算", () => {
-    for (const r of [MonsterRank.ELITE, MonsterRank.CAVE_BOSS, MonsterRank.REGION_BOSS]) expect(promptWorthy({ heavy: false, windupMs: 300, casterRank: r })).toBe(true);
-    for (const r of [MonsterRank.RARE, MonsterRank.NORMAL_HEAVY, MonsterRank.UNSPECIFIED]) expect(promptWorthy({ heavy: false, windupMs: 300, casterRank: r })).toBe(false);
+  // 总指挥 2026-12-26 E01 裁定①：中央提示不看怪物品阶，替代 12-25 的“精英、首领一律弹”。
+  it("不看品阶：精英、首领的短前摇非重型技能也不弹", () => {
+    for (const r of [MonsterRank.ELITE, MonsterRank.CAVE_BOSS, MonsterRank.REGION_BOSS, MonsterRank.RARE, MonsterRank.NORMAL_HEAVY, MonsterRank.UNSPECIFIED]) expect(promptWorthy({ heavy: false, windupMs: 300, casterRank: r })).toBe(false);
   });
   it("不够重的预警即使站在里面也不提示", () => {
     expect(dangerPromptOf([src({ worthy: false })], SELF, { x: 0, y: 0 })).toBeNull();
   });
 });
 
-// 总指挥 2026-12-26 手感裁定⑧：普通怪、前摇短于门槛（render-config telegraph.groundMinWindupMs，400 毫秒）的非重型技能不画地面红圈，
-// 只在怪身上做出手闪；精英、首领与重型技能一律画；自己与玩家的预警照常画。客户端显示层规则，服务端数据不动。
+// 总指挥 2026-12-26 手感裁定⑧，E01 裁定①修订：怪物前摇短于门槛（render-config telegraph.groundMinWindupMs，400 毫秒）的非重型技能不画地面红圈，
+// 只在怪身上做出手闪；首领的技能与重型技能一律画；精英、稀有按普通怪处理；自己与玩家的预警照常画。客户端显示层规则，服务端数据不动。
 describe("地面预警画不画", () => {
   const base = { heavy: false, windupMs: 200, casterRank: MonsterRank.NORMAL_MELEE, hostile: true };
 
@@ -61,10 +61,11 @@ describe("地面预警画不画", () => {
     expect(drawsGroundTelegraph({ ...base, windupMs: GROUND_MIN_WINDUP_MS })).toBe(true);
   });
 
-  it("精英、首领、稀有、重型一律画；玩家（不是怪）照常画", () => {
-    expect(drawsGroundTelegraph({ ...base, casterRank: MonsterRank.ELITE })).toBe(true);
-    expect(drawsGroundTelegraph({ ...base, casterRank: MonsterRank.REGION_BOSS })).toBe(true);
-    expect(drawsGroundTelegraph({ ...base, casterRank: MonsterRank.RARE })).toBe(true);
+  it("精英、稀有按普通怪；首领与重型一律画；玩家（不是怪）照常画", () => {
+    expect(drawsGroundTelegraph({ ...base, casterRank: MonsterRank.ELITE })).toBe(false);
+    expect(drawsGroundTelegraph({ ...base, casterRank: MonsterRank.RARE })).toBe(false);
+    expect(drawsGroundTelegraph({ ...base, casterRank: MonsterRank.ELITE, windupMs: GROUND_MIN_WINDUP_MS })).toBe(true);
+    for (const r of [MonsterRank.CAVE_BOSS, MonsterRank.REGION_BOSS, MonsterRank.TEAM_BOSS]) expect(drawsGroundTelegraph({ ...base, casterRank: r })).toBe(true);
     expect(drawsGroundTelegraph({ ...base, heavy: true })).toBe(true);
     expect(drawsGroundTelegraph({ ...base, casterRank: MonsterRank.UNSPECIFIED })).toBe(true);
     expect(drawsGroundTelegraph({ ...base, hostile: false })).toBe(true);

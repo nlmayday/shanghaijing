@@ -33,8 +33,9 @@ function labelStyle(fill: number, palette: Palette): TextStyleOptions {
 }
 
 /** 把颜色向白色混合 white（0 到 1）的 5×4 颜色矩阵，透明度不变。 */
-function whiteMatrix(white: number): ColorMatrixFilter["matrix"] {
-  const k = 1 - white;
+/** 受击闪白与被控变暗合在一个颜色矩阵里：先按 dim 变暗，再按 white 向白色靠（E01 裁定③）。 */
+export function tintMatrix(white: number, dim: number): ColorMatrixFilter["matrix"] {
+  const k = (1 - white) * (1 - dim);
   return [k, 0, 0, 0, white, 0, k, 0, 0, white, 0, 0, k, 0, white, 0, 0, 0, 1, 0];
 }
 
@@ -65,7 +66,8 @@ export interface Actor {
   /** 界面系数（世界缩放的倒数）：头顶名字与生命条乘它，屏幕上大小固定。 */
   setUiScale(k: number): void;
   /** 受击反馈：white 为向白色混合的比例，dx、dy 为身体的表现位移，tilt 为后仰角（弧度）；全 0 恢复原样。 */
-  react(white: number, dxPx: number, dyPx?: number, tilt?: number): void;
+  /** dim：被控变暗（0 到 1，E01 裁定③）。 */
+  react(white: number, dxPx: number, dyPx?: number, tilt?: number, dim?: number): void;
   /** 朝向某个屏幕方向（出招时朝目标），不移动。 */
   face(screenDir: { x: number; y: number }): void;
   /** 取帧：frame 为空时按是否在走播跑动或站立。 */
@@ -348,15 +350,15 @@ export function createActor(label: string, loader: AssetLoader<LoadedSprite>, pa
     setUiScale(k) {
       overhead.root.scale.set(k);
     },
-    react(white, dxPx, dyPx = 0, tilt = 0) {
+    react(white, dxPx, dyPx = 0, tilt = 0, dim = 0) {
       body.position.set(dxPx, dyPx);
       body.rotation = tilt;
-      if (white <= 0) {
+      if (white <= 0 && dim <= 0) {
         body.filters = [];
         return;
       }
       whiteFilter ??= new ColorMatrixFilter();
-      whiteFilter.matrix = whiteMatrix(white);
+      whiteFilter.matrix = tintMatrix(white, dim);
       body.filters = [whiteFilter];
     },
     face(screenDir) {

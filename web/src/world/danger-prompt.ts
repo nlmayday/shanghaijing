@@ -7,19 +7,18 @@ import type { AimGeometry, Pt } from "./scene/aim-geometry";
 /** 中央提示的前摇门槛（毫秒，render-config telegraph.promptMinWindupMs）。 */
 export const DANGER_PROMPT_MIN_WINDUP_MS: number = config.telegraph.promptMinWindupMs;
 
-const PROMINENT_RANKS: ReadonlySet<MonsterRank> = new Set([MonsterRank.ELITE, MonsterRank.CAVE_BOSS, MonsterRank.REGION_BOSS]);
+/** 首领：技能一律画地面预警（E01 裁定①）。 */
+const BOSS_RANKS: ReadonlySet<MonsterRank> = new Set([MonsterRank.CAVE_BOSS, MonsterRank.REGION_BOSS, MonsterRank.TEAM_BOSS]);
 
 /** 地面红圈的前摇门槛（毫秒，render-config telegraph.groundMinWindupMs，手感裁定⑧）。 */
 export const GROUND_MIN_WINDUP_MS: number = config.telegraph.groundMinWindupMs;
 
-const NORMAL_RANKS: ReadonlySet<MonsterRank> = new Set([MonsterRank.NORMAL_MELEE, MonsterRank.NORMAL_RANGED, MonsterRank.NORMAL_HEAVY]);
-
 /**
- * 这次施法画不画地面预警（总指挥 2026-12-26 手感裁定⑧）：普通怪、前摇短于门槛的非重型技能不画（只在怪身上做出手闪）；
- * 精英、首领、稀有、重型与玩家的一律画。客户端显示层规则。
+ * 这次施法画不画地面预警（总指挥 2026-12-26 手感裁定⑧，E01 裁定①修订）：怪物前摇短于门槛的非重型技能不画（只在怪身上做出手闪），
+ * 精英、稀有按普通怪处理；首领的技能、重型技能、玩家（品阶 UNSPECIFIED）与自己的一律画。客户端显示层规则。
  */
 export function drawsGroundTelegraph(w: PromptWorthiness & { readonly hostile: boolean }): boolean {
-  if (!w.hostile || w.heavy || !NORMAL_RANKS.has(w.casterRank)) return true;
+  if (!w.hostile || w.heavy || w.casterRank === MonsterRank.UNSPECIFIED || BOSS_RANKS.has(w.casterRank)) return true;
   return w.windupMs >= GROUND_MIN_WINDUP_MS;
 }
 
@@ -31,9 +30,9 @@ export interface PromptWorthiness {
   readonly casterRank: MonsterRank;
 }
 
-/** 这次施法值不值得弹中央提示：重型、前摇达到门槛、或施法者是精英与首领，三者有一即可（总指挥 2026-12-25）。 */
+/** 这次施法值不值得弹中央提示：带重型标记、或前摇达到门槛，不看怪物品阶（总指挥 2026-12-26 E01 裁定①，替代 12-25 的精英首领一律弹）。 */
 export function promptWorthy(w: PromptWorthiness): boolean {
-  return w.heavy || w.windupMs >= DANGER_PROMPT_MIN_WINDUP_MS || PROMINENT_RANKS.has(w.casterRank);
+  return w.heavy || w.windupMs >= DANGER_PROMPT_MIN_WINDUP_MS;
 }
 
 export interface DangerSource {

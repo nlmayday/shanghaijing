@@ -3,7 +3,7 @@
 // P1 v0.1：动作（出招、受击、死亡）由服务端事件驱动，受击推开与后仰只是身体的表现偏移，不改实体位置；
 // 头顶内容按界面系数保持屏幕大小；悬停与选中各有标记，选中更强。
 import { overheadShown } from "./overhead-rule";
-import type { Container, RenderLayer } from "pixi.js";
+import type { Container, Graphics, RenderLayer } from "pixi.js";
 import type { AssetLoader } from "../../assets/loader";
 import type { ResourceId } from "../../assets/manifest";
 import { EntityKind } from "../../gen/shj/v1/common_types_pb";
@@ -17,6 +17,10 @@ import type { CastFact } from "../fx/cues";
 import fxConfig from "../fx/fx-config.json";
 import { deathPose } from "../fx/death-pose";
 import { selfWhite } from "../fx/self-hit";
+import { createStunMarks, createStunRing, drawStunRing, stunSway, type StunShow } from "../fx/stun-mark";
+import { controlOf, hasSuperArmor } from "../control-state";
+import { createArmorGlow, drawArmorGlow } from "../fx/armor-glow";
+import type { EffectState } from "../../gen/shj/v1/world_combat_pb";
 import { drawsGroundTelegraph } from "../danger-prompt";
 import { hitFeel, type HitFeel } from "../fx/hit-feel";
 import type { PickCandidate } from "../input/pick";
@@ -253,6 +257,11 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
   const feet = new Map<bigint, ScreenPt>();
   /** 每个单位最后的朝向（出手前倾在没有目标时按它）。 */
   const faceDirs = new Map<bigint, ScreenDir>();
+  /** 被硬控的灵光环（E01 裁定③）：显示时长记录、每个实体一个图形、这一帧显示中的。 */
+  const stunMarks = createStunMarks();
+  const stunRings = new Map<bigint, Graphics>();
+  const stunShown = new Set<bigint>();
+  const armorGlows = new Map<bigint, Graphics>();
   /** 名字条错开量的缓动（手感裁定⑥：击杀时其余名字条不瞬跳）。 */
   const plateEase = createPlateEase();
   const plateIds = new Set<bigint>();
@@ -284,6 +293,43 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
   });
 
   /** 一个单位这一帧的动作、受击偏移与朝向。 */
+  const effectsOf = (id: bigint): readonly EffectState[] => {
+    const state = store.get();
+    return (state.self?.entityId === id ? state.self.effects : state.entities.get(id)?.effects) ?? [];
+  };
+  /** 此刻是否被硬控（服务端下发的状态归类为 hard，E01 裁定③）。 */
+  const hardControlled = (id: bigint, nowMs: number): boolean => controlOf(effectsOf(id), store.serverUnixMs(nowMs))?.kind === "hard";
+  /** 霸体光晕（E01 裁定⑤）：有霸体分类的状态时画在身体后面，没有时收掉。 */
+  const showArmorGlow = (id: bigint, actor: Actor, alive: boolean, nowMs: number): void => {
+    const on = alive && hasSuperArmor(effectsOf(id), store.serverUnixMs(nowMs));
+    let g = armorGlows.get(id);
+    if (!on) {
+      if (g !== undefined) {
+        g.destroy();
+        armorGlows.delete(id);
+      }
+      return;
+    }
+    if (g === undefined || g.destroyed) {
+      g = createArmorGlow(actor.node);
+      armorGlows.set(id, g);
+    }
+    drawArmorGlow(g, actor.halfWidthPx, actor.heightPx, nowMs, palette["super-armor"]);
+  };
+  /** 显示或收起头顶灵光环；这一帧显示中的记进 stunShown，帧末收掉其余的。 */
+  const showStunRing = (id: bigint, actor: Actor, stun: StunShow | null, k: number): void => {
+    if (stun === null) return;
+    stunShown.add(id);
+    let g = stunRings.get(id);
+    if (g === undefined || g.destroyed) {
+      g = createStunRing(actor.node);
+      stunRings.set(id, g);
+    }
+    g.position.set(0, -actor.heightPx - fxConfig.stun.headGapPx * k);
+    g.scale.set(k);
+    drawStunRing(g, stun.ageMs, palette["fx-sword"]);
+  };
+
   const animate = (id: bigint, actor: Actor, foot: ScreenPt, alive: boolean, moving: { x: number; y: number } | null, nowMs: number, speedMmPerS = 0, minCycleMs = 0): void => {
     anims.life(id, alive, nowMs);
     feet.set(id, foot);
@@ -299,7 +345,14 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
     const leanDx = facing.x * lean * fxConfig.actions.leanPx;
     const leanDy = facing.y * lean * fxConfig.actions.leanPx;
     const leanTilt = (facing.x >= 0 ? 1 : -1) * lean * fxConfig.actions.leanTiltDeg * (Math.PI / 180);
-    actor.react(selfWhite(r?.white ?? 0, actor === selfActor), (r?.dx ?? 0) + leanDx, (r?.dy ?? 0) + leanDy, (r?.tilt ?? 0) + leanTilt);
+    // 怪物前摇蓄力（E01 裁定②）：按前摇进度提亮，与受击闪白取大。
+    const white = Math.max(r?.white ?? 0, anims.chargeOf(id, nowMs) * fxConfig.actions.chargeWhitePeak);
+    // 被硬控（E01 裁定③）：头顶灵光环，人物略暗、左右轻晃；至少显示 minShowMs。
+    const stun = stunMarks.update(id, alive && hardControlled(id, nowMs), nowMs);
+    const sway = stun === null ? 0 : stunSway(stun.ageMs);
+    showStunRing(id, actor, stun, uiScale);
+    showArmorGlow(id, actor, alive, nowMs);
+    actor.react(selfWhite(white, actor === selfActor), (r?.dx ?? 0) + leanDx + sway, (r?.dy ?? 0) + leanDy, (r?.tilt ?? 0) + leanTilt, stun === null ? 0 : fxConfig.stun.dim);
     actor.node.alpha = alive ? 1 : fxConfig.actions.deadAlpha;
     actor.pose(nowMs, alive ? moving : null, { ...anims.frameOf(id, nowMs, alive && moving !== null), speedMmPerS, minCycleMs });
   };
@@ -436,6 +489,13 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
         p.actor.setOverheadLift(plateEase.step(p.id, lifts.get(p.id) ?? 0, nowMs));
       }
       plateEase.retain(plateIds);
+      for (const [id, g] of stunRings) {
+        if (stunShown.has(id)) continue;
+        g.destroy();
+        stunRings.delete(id);
+      }
+      stunMarks.retain(stunShown);
+      stunShown.clear();
       showMarks(selected);
       const state = store.get();
       for (const id of feet.keys()) if (id !== state.self?.entityId && !state.entities.has(id)) feet.delete(id);

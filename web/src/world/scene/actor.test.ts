@@ -5,7 +5,7 @@ import { createAssetLoader, type AssetLoader } from "../../assets/loader";
 import { rid } from "../../assets/manifest";
 import config from "../render-config.json";
 import type { LoadedSprite } from "../sprites/sprite-loader";
-import { createActor, recolorMatrix } from "./actor";
+import { createActor, recolorMatrix, tintMatrix } from "./actor";
 import { PALETTE_KEYS, type Palette } from "./palette";
 
 // jsdom 没有画布实现：滤镜构造只探测精度，返回 null 即可，避免“未实现”噪声。
@@ -197,5 +197,17 @@ describe("头顶名字画在名字层（预警之上）", () => {
   it("没给名字层：照旧随角色节点绘制", () => {
     const overhead = make().node.children.find((c) => c.label === "overhead");
     expect(overhead?.parentRenderLayer ?? null).toBeNull();
+  });
+});
+
+// E01 裁定③：被硬控时人物略暗；与受击闪白叠加在同一个颜色矩阵里。
+describe("人物颜色矩阵", () => {
+  it("不闪白不变暗时是单位矩阵；变暗时 RGB 按比例缩小；闪白时向白色靠", () => {
+    expect(tintMatrix(0, 0).slice(0, 5)).toEqual([1, 0, 0, 0, 0]);
+    expect(tintMatrix(0, 0.3)[0]).toBeCloseTo(0.7, 9);
+    expect(tintMatrix(0, 0.3)[4]).toBe(0);
+    expect(tintMatrix(1, 0)[0]).toBe(0);
+    expect(tintMatrix(1, 0)[4]).toBe(1);
+    expect(tintMatrix(0.5, 0.3)[0]).toBeCloseTo(0.35, 9);
   });
 });

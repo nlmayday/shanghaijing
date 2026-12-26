@@ -76,9 +76,23 @@ describe("出手前倾", () => {
     expect(a.leanOf(1n, 1300 + fxConfig.actions.leanBackMs)).toBe(0);
   });
 
-  it("怪物出招不前倾（只给玩家）", () => {
+  // 总指挥 2026-12-26 E01 裁定②：怪物前摇期间身体逐渐提亮（蓄力），提交那一刻短前倾，时长跟服务端前摇一致。
+  it("怪物前摇不前倾；提交那一刻前倾到最大，leanBackMs 内回正", () => {
     const a = createUnitAnims();
     a.cast(start(2n, "m101_a0", 300), 1000, false);
-    expect(a.leanOf(2n, 1300)).toBe(0);
+    expect(a.leanOf(2n, 1150)).toBe(0);
+    expect(a.leanOf(2n, 1300)).toBeCloseTo(1, 5);
+    expect(a.leanOf(2n, 1300 + fxConfig.actions.leanBackMs)).toBe(0);
+  });
+
+  it("怪物蓄力：起手为 0，随前摇进度升到 1，提交后为 0；玩家没有", () => {
+    const a = createUnitAnims();
+    a.cast(start(2n, "e01_m104", 900), 1000, false);
+    expect(a.chargeOf(2n, 1000)).toBeCloseTo(0, 5);
+    expect(a.chargeOf(2n, 1450)).toBeCloseTo(0.5, 5);
+    expect(a.chargeOf(2n, 1899)).toBeGreaterThan(0.99);
+    expect(a.chargeOf(2n, 1901)).toBe(0);
+    a.cast(start(1n, "qmj_a1", 300), 1000, true);
+    expect(a.chargeOf(1n, 1150)).toBe(0);
   });
 });

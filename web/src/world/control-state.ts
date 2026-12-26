@@ -1,7 +1,7 @@
 // 控制状态（P2-A02 接线，UI-HUD-003 技能区“被控、沉默”与 UI-HUD-005 关键提示）：服务端把眩晕、沉默等放进实体的
 // 状态列表（EffectState），客户端只按状态 ID 归类显示，不判断能不能放技能、能不能走（那由服务端决定）。
 // 分类照 data/config/skill/status.yaml 的 category：HARD_CC、BEHAVIOR_LIMIT（沉默、缴械）、ROOT、KNOCKBACK。
-import type { EffectState } from "../gen/shj/v1/world_combat_pb";
+import { StatusCategory, type EffectState } from "../gen/shj/v1/world_combat_pb";
 import { CONTROL_KIND_BY_STATUS } from "../app/panels/hud/control-ids";
 import type { HudControlKind } from "../app/panels/hud/hud-types";
 
@@ -30,6 +30,11 @@ export function controlRankOf(statusId: string): number {
 }
 
 const expiryOf = (e: EffectState): number => Number(e.expiresAtUnixMs);
+
+/** 身上是否有未到期的霸体（状态分类 SUPER_ARMOR，E01 裁定⑤）；到期时刻为 0 表示没有到期时间。 */
+export function hasSuperArmor(effects: readonly EffectState[], serverNowMs: number | null): boolean {
+  return effects.some((e) => e.category === StatusCategory.SUPER_ARMOR && (serverNowMs === null || expiryOf(e) === 0 || expiryOf(e) > serverNowMs));
+}
 
 /** 身上最重的控制；同一状态多份取最晚到期。已到期的不算（服务端撤掉前的一两帧）。 */
 export function controlOf(effects: readonly EffectState[], serverNowMs: number | null): ControlNow | null {
