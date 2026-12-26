@@ -4,12 +4,17 @@
 // 截图写到 reports/e2e/（不进 git）。
 import { expect, test, type Page } from "@playwright/test";
 import { shot, VIEWPORTS } from "./shots";
+import { LOCAL_DIST_LAUNCH_ARGS, localDistDir, serveLocalDist } from "./local-dist";
 import { webBaseURL } from "./targets";
-import { ensureCharacter, enterWorld } from "./world-entry";
+import { enterFreshWorld, FRESH_HUD_ROLE } from "./tutorial-run";
 
-test.use({ baseURL: webBaseURL() });
+// 还没部署的前端改动：设 SHJ_LOCAL_DIST=web/dist（先 pnpm run build:devhost），见 local-dist.ts。
+test.use({ baseURL: webBaseURL(), ...(localDistDir() === null ? {} : { launchOptions: { args: [...LOCAL_DIST_LAUNCH_ARGS] } }) });
+// 还没部署的前端改动用本机构建（SHJ_LOCAL_DIST），新号走教学要读带 tutorial() 的调试对象。
+test.beforeEach(async ({ context }) => serveLocalDist(context));
 
-const ROLE = "wire";
+// 每次运行新注册、走完教学的号（总指挥 2026-12-26）：共用号“wire”停在教学第 1 步（没有目标框、小地图），又站在怪堆旁会被打死。
+const ROLE = FRESH_HUD_ROLE;
 const ENTRIES = 10;
 /** 信封（common.proto Envelope）负载里的世界数据：world_snapshot = 200，world_tick_update = 201。 */
 const WORLD_SNAPSHOT = 200;
@@ -67,13 +72,13 @@ function watchFirstWorldFrame(page: Page): () => number | null {
 
 test("进图后第一帧世界数据是快照：连续进图 10 次", async ({ browser, request }) => {
   test.setTimeout(ENTRIES * 60_000);
-  await ensureCharacter(request, ROLE);
   const firsts: (number | null)[] = [];
   for (let n = 0; n < ENTRIES; n += 1) {
     const context = await browser.newContext({ baseURL: webBaseURL() });
+    await serveLocalDist(context);
     const page = await context.newPage();
     const first = watchFirstWorldFrame(page);
-    await enterWorld(page, request, ROLE, { openDebug: false });
+    await enterFreshWorld(page, request, ROLE);
     await expect.poll(first, { timeout: 10_000 }).not.toBeNull();
     firsts.push(first());
     await context.close();
@@ -97,8 +102,7 @@ for (const vp of VIEWPORTS) {
   test(`Tab 切换目标：选中一只怪，再 Tab 换一只（${vp.tag}）`, async ({ page, request }) => {
     test.setTimeout(120_000);
     await page.setViewportSize(vp.size);
-    await ensureCharacter(request, ROLE);
-    await enterWorld(page, request, ROLE, { openDebug: false });
+    await enterFreshWorld(page, request, ROLE);
     await hold(page, TOWARD_SPOT, WALK_MS);
     const target = page.getByTestId("hud-slot-target");
     // 方案 C 的 HUD（d0b62023）没选中目标时不显示目标框，Tab 选中后才出现。

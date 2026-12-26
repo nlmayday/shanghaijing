@@ -5,12 +5,16 @@
 import { expect, test, type Page } from "@playwright/test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { SHOT_DIR, VIEWPORTS } from "./shots";
+import { LOCAL_DIST_LAUNCH_ARGS, localDistDir, serveLocalDist } from "./local-dist";
 import { webBaseURL } from "./targets";
-import { ensureCharacter, enterWorld } from "./world-entry";
+import { enterFreshWorld, FRESH_HUD_ROLE } from "./tutorial-run";
 
-test.use({ baseURL: webBaseURL() });
+test.use({ baseURL: webBaseURL(), ...(localDistDir() === null ? {} : { launchOptions: { args: [...LOCAL_DIST_LAUNCH_ARGS] } }) });
+// 还没部署的前端改动用本机构建（SHJ_LOCAL_DIST），新号走教学要读带 tutorial() 的调试对象。
+test.beforeEach(async ({ context }) => serveLocalDist(context));
 
-const ROLE = "wire";
+// 每次运行新注册、走完教学的号（总指挥 2026-12-26）：共用号“wire”停在教学第 1 步（没有目标框、小地图），又站在怪堆旁会被打死。
+const ROLE = FRESH_HUD_ROLE;
 const RUN_MS = 8_000;
 const WARMUP_MS = 600;
 
@@ -101,14 +105,13 @@ for (const vp of VIEWPORTS) {
   test(`跑动平滑度：按住方向键跑 8 秒（${vp.tag}）`, async ({ page, request }) => {
     test.setTimeout(120_000);
     await page.setViewportSize(vp.size);
-    await ensureCharacter(request, ROLE);
     const latency = Number(process.env["SHJ_RUN_LATENCY_MS"] ?? "0");
     if (latency > 0) {
       const cdp = await page.context().newCDPSession(page);
       await cdp.send("Network.enable");
       await cdp.send("Network.emulateNetworkConditions", { offline: false, latency, downloadThroughput: -1, uploadThroughput: -1 });
     }
-    await enterWorld(page, request, ROLE, { openDebug: false });
+    await enterFreshWorld(page, request, ROLE);
     await expect.poll(() => page.evaluate(() => (window as unknown as { __shjDebug?: unknown }).__shjDebug !== undefined)).toBe(true);
     const before = await page.evaluate(() => (window as unknown as { __shjDebug: { corrections(): Corr[] } }).__shjDebug.corrections().length);
     // 先往练功点方向跑，再原路跑回来，两段都采样。

@@ -23,6 +23,7 @@ export interface ProbeExtras {
   readonly sends?: () => readonly ProbeSend[];
   readonly predicted?: () => { readonly x: number; readonly y: number } | null;
   readonly overlays?: () => ProbeOverlays;
+  readonly screenAt?: (x: number, y: number) => { readonly x: number; readonly y: number };
 }
 
 export function attachDebugProbe(feed: WorldFeed, extras: ProbeExtras = {}): () => void {

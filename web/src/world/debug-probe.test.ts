@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { EntityKind } from "../gen/shj/v1/common_types_pb";
 import { LifeState } from "../gen/shj/v1/world_combat_pb";
+import { create } from "@bufbuild/protobuf";
+import { TutorialStepUpdateSchema } from "../gen/shj/v1/world_progress_pb";
 import { createDebugProbe, type ProbeSource } from "./debug-probe";
 
 // P1-C14：e2e 断言读页面上的只读调试对象（实体表、自身、连接、死亡 tick），不比截图。只在开发/devhost 构建里挂到 window。
@@ -20,6 +22,23 @@ function source(over: Partial<ProbeSource> = {}): ProbeSource {
 describe("调试对象（只读）", () => {
   it("自身：位置（米）、生命、是否存活", () => {
     expect(createDebugProbe(source()).self()).toEqual({ id: "1", name: "甲", x: 5, y: 6, hp: 80, hpMax: 100, alive: true });
+  });
+
+  // e2e 用新号自己走完教学（总指挥 2026-12-26：用例不依赖共用号的历史状态）：读当前一步与世界标记的坐标（米）。
+  it("教学：当前一步的编号、序号与世界标记坐标；没有教学时为 null", () => {
+    const tutorial = create(TutorialStepUpdateSchema, {
+      flowId: "tut_forced",
+      step: { flowId: "tut_forced", stepId: "tut_forced_move", index: 1, total: 5, highlights: [{ target: { case: "move", value: {} } }, { target: { case: "world", value: { markerId: "lm_a", position: { xMm: 12500, yMm: 3000 } } } }] },
+    });
+    const withStep = source({ self: () => ({ entityId: 1n, name: "甲", position: { xMm: 0, yMm: 0 }, hp: 1, hpMax: 1, lifeState: LifeState.ALIVE, tutorial }) });
+    expect(createDebugProbe(withStep).tutorial()).toEqual({ stepId: "tut_forced_move", index: 1, total: 5, markers: [{ id: "lm_a", x: 12.5, y: 3 }] });
+    expect(createDebugProbe(source()).tutorial()).toBeNull();
+  });
+
+  it("世界坐标（米）换成页面坐标：给了换算就用，没给为 null", () => {
+    const withScreen = source({ screenAt: (x, y) => ({ x: x * 10, y: y * 20 }) });
+    expect(createDebugProbe(withScreen).screenAt(2, 3)).toEqual({ x: 20, y: 60 });
+    expect(createDebugProbe(source()).screenAt(2, 3)).toBeNull();
   });
 
   it("实体表：ID 用字符串、位置换成米、种类与是否存活", () => {

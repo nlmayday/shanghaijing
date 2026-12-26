@@ -22,6 +22,8 @@ export interface ReuseProbe {
 
 interface Entry extends Credentials {
   readonly reuse?: ReuseProbe;
+  /** 哪一次运行（SHJ_E2E_RUN，global-setup.ts 设）把这个号备好了（新注册并走完教学，tutorial-run.ts）。 */
+  readonly preparedRun?: string;
 }
 
 type Store = Record<string, Entry>;
@@ -41,6 +43,17 @@ function save(store: Store): void {
   writeFileSync(FILE, `${JSON.stringify(store, null, 2)}\n`, { mode: 0o600 });
 }
 
+/** 这个用途的号是不是本次运行备好的：worker 在用例失败后会重启、内存清空，所以记在账号文件里。 */
+export function preparedIn(role: string, run: string): boolean {
+  return load()[role]?.preparedRun === run;
+}
+
+export function markPrepared(role: string, run: string): void {
+  const store = load();
+  const entry = store[role];
+  if (entry !== undefined) save({ ...store, [role]: { ...entry, preparedRun: run } });
+}
+
 export async function call(request: APIRequestContext, method: string, body: object, token = ""): Promise<{ status: number; json: Record<string, unknown> }> {
   const res = await request.post(ACCOUNT_API + method, {
     data: body,
@@ -53,6 +66,15 @@ export async function call(request: APIRequestContext, method: string, body: obj
 export async function account(request: APIRequestContext, role: string): Promise<Credentials> {
   const known = load()[role];
   if (known !== undefined) return known;
+  return freshAccount(request, role);
+}
+
+/**
+ * 每次注册一个新号并替换这个用途记着的号：用例不依赖共用号的历史状态（背包被走查的掉落塞满等，总指挥 2026-12-26）。
+ * 注册按 IP 限次（ACCOUNT-AUTH-RATE-V1：每小时 10 个），只给依赖干净状态的用例用，其余照旧复用固定账号。
+ * 走玩家注册建的号不带 is_test，产出的资产不算测试资产：不要用它测“测试资产不能进市场、交易”这类拦截（后端 2026-12-26）。
+ */
+export async function freshAccount(request: APIRequestContext, role: string): Promise<Credentials> {
   const fresh = { accountName: `e2e_${randomBytes(5).toString("hex")}`, password: randomBytes(12).toString("base64url") };
   // P2-B18：注册要带当前协议版本，先向服务端取（e2e 账号同样走同意协议的流程）。
   const agreement = await call(request, "GetRegistrationAgreement", {});

@@ -3,6 +3,7 @@
 import { EntityKind } from "../gen/shj/v1/common_types_pb";
 import { LifeState } from "../gen/shj/v1/world_combat_pb";
 import { CorrectionReason } from "../gen/shj/v1/world_pb";
+import type { TutorialStepUpdate } from "../gen/shj/v1/world_progress_pb";
 
 const MM_PER_M = 1000;
 
@@ -18,6 +19,16 @@ export interface ProbeSelf {
   readonly hp: number;
   readonly hpMax: number;
   readonly lifeState: LifeState;
+  /** 当前教学（SelfState.tutorial 与 TutorialStepUpdate），没有时为 null 或不填。 */
+  readonly tutorial?: TutorialStepUpdate | null;
+}
+
+/** 教学当前一步（e2e 用新号自己走完教学用）：世界标记坐标为米。 */
+export interface ProbeTutorialView {
+  readonly stepId: string;
+  readonly index: number;
+  readonly total: number;
+  readonly markers: readonly { readonly id: string; readonly x: number; readonly y: number }[];
 }
 
 export interface ProbeEntity {
@@ -67,6 +78,8 @@ export interface ProbeSource {
   readonly predicted?: () => { readonly x: number; readonly y: number } | null;
   /** 头顶表现排查（E01）：本人身上的状态、此刻服务端时间、画着的灵光环与霸体光晕。 */
   readonly overlays?: () => ProbeOverlays;
+  /** 世界坐标（米，地面高度）换成页面坐标（像素）：e2e 点 NPC、点怪用。 */
+  readonly screenAt?: (x: number, y: number) => { readonly x: number; readonly y: number };
 }
 
 export interface ProbeOverlays {
@@ -180,6 +193,21 @@ export interface DebugProbe {
   /** 本人最近收到的资源同步（第 11 步灵力不涨时交给后端）。 */
   resourceSyncs(): readonly ProbeResourceView[];
   overlays(): ProbeOverlays | null;
+  /** 当前教学的一步与世界标记；没有教学时为 null。 */
+  tutorial(): ProbeTutorialView | null;
+  /** 世界坐标（米）在页面上的位置（像素）；会话没给换算时为 null。 */
+  screenAt(x: number, y: number): { readonly x: number; readonly y: number } | null;
+}
+
+function tutorialView(update: TutorialStepUpdate | null | undefined): ProbeTutorialView | null {
+  const step = update?.step;
+  if (step === undefined) return null;
+  const markers = step.highlights.flatMap((h) => {
+    if (h.target.case !== "world") return [];
+    const p = h.target.value.position;
+    return [{ id: h.target.value.markerId, x: (p?.xMm ?? 0) / MM_PER_M, y: (p?.yMm ?? 0) / MM_PER_M }];
+  });
+  return { stepId: step.stepId, index: step.index, total: step.total, markers };
 }
 
 const kindOf = (k: EntityKind): ProbeEntityView["kind"] => (k === EntityKind.PLAYER ? "player" : k === EntityKind.MONSTER ? "monster" : "other");
@@ -212,6 +240,11 @@ export function createDebugProbe(src: ProbeSource): DebugProbe {
     },
     resourceSyncs: () => resources.map((r) => ({ ...r })),
     overlays: () => src.overlays?.() ?? null,
+    tutorial: () => tutorialView(src.self()?.tutorial),
+    screenAt(x, y) {
+      const p = src.screenAt?.(x, y) ?? null;
+      return p === null ? null : { x: p.x, y: p.y };
+    },
     recordHit(hit) {
       const self = src.self();
       if (self === null || hit.targetId !== self.entityId) return;

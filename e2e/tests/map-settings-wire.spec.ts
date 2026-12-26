@@ -5,12 +5,16 @@ import { expect, test, type Page } from "@playwright/test";
 import { CAMP, CAMP_RADIUS_M } from "../p1/w01";
 import { dist, position, walkTo } from "../p1/world";
 import { shot, VIEWPORTS } from "./shots";
+import { LOCAL_DIST_LAUNCH_ARGS, localDistDir, serveLocalDist } from "./local-dist";
 import { webBaseURL } from "./targets";
-import { ensureCharacter, enterWorld } from "./world-entry";
+import { enterFreshWorld, FRESH_HUD_ROLE } from "./tutorial-run";
 
-test.use({ baseURL: webBaseURL() });
+test.use({ baseURL: webBaseURL(), ...(localDistDir() === null ? {} : { launchOptions: { args: [...LOCAL_DIST_LAUNCH_ARGS] } }) });
+// 还没部署的前端改动用本机构建（SHJ_LOCAL_DIST），新号走教学要读带 tutorial() 的调试对象。
+test.beforeEach(async ({ context }) => serveLocalDist(context));
 
-const ROLE = "wire";
+// 每次运行新注册、走完教学的号（总指挥 2026-12-26）：共用号“wire”停在教学第 1 步（没有目标框、小地图），又站在怪堆旁会被打死。
+const ROLE = FRESH_HUD_ROLE;
 /** 收尾时站进营地安全区：离圆心不超过这么远（米），留出余量。 */
 const CAMP_SAFE_M = CAMP_RADIUS_M - 6;
 
@@ -24,9 +28,8 @@ async function backToCamp(page: Page): Promise<void> {
 
 test("按 M 打开地图、再按 M 关闭；点小地图也能打开；区域地图与世界地图两页", async ({ page, request }) => {
   test.setTimeout(150_000);
-  await ensureCharacter(request, ROLE);
   await page.setViewportSize(VIEWPORTS[0].size);
-  await enterWorld(page, request, ROLE, { openDebug: false });
+  await enterFreshWorld(page, request, ROLE);
   try {
     await page.keyboard.press("KeyM");
     await expect(mapWindow(page)).toBeVisible();
@@ -55,9 +58,8 @@ test("按 M 打开地图、再按 M 关闭；点小地图也能打开；区域�
 
 test("设置：系统菜单进设置；切镜头远近后画框立即变化；焦点在下拉框里时 M 不开地图", async ({ page, request }) => {
   test.setTimeout(150_000);
-  await ensureCharacter(request, ROLE);
   await page.setViewportSize(VIEWPORTS[0].size);
-  await enterWorld(page, request, ROLE, { openDebug: false });
+  await enterFreshWorld(page, request, ROLE);
   try {
     for (const vp of VIEWPORTS) {
       await page.setViewportSize(vp.size);

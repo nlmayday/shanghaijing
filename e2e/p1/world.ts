@@ -45,6 +45,17 @@ interface ShjDebug {
   predicted?(): Pos | null;
   /** 本人最近 30 条资源同步（部署了带它的版本才有）。 */
   resourceSyncs?(): readonly { tick: number; hp: number; mp: number; mpMax: number }[];
+  /** 当前教学的一步与世界标记坐标（米）；没有教学时为 null（部署了带它的版本才有）。 */
+  tutorial?(): DebugTutorial | null;
+  /** 世界坐标（米）在页面上的位置（像素）（部署了带它的版本才有）。 */
+  screenAt?(x: number, y: number): Pos | null;
+}
+
+export interface DebugTutorial {
+  readonly stepId: string;
+  readonly index: number;
+  readonly total: number;
+  readonly markers: readonly (Pos & { readonly id: string })[];
 }
 
 export interface HitTaken {
