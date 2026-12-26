@@ -243,3 +243,16 @@ func TestDelivererSubmitsNPCLessQuests(t *testing.T) {
 		t.Errorf("cultivation %d", got)
 	}
 }
+
+// Claim-all with an empty stash is a no-op success, not BAG_FULL: nothing
+// was refused for lack of space (总指挥 2026-12-26; 05_technology/02 §邮件
+// 与暂存只规定放不下的条目保留，空暂存没有可拒绝的条目).
+func TestTakeAllOnEmptyStashSucceeds(t *testing.T) {
+	v := newEnv(t, 4)
+	r := v.take(t, char, "t-empty")
+	want(t, r, pb.AssetResult_ASSET_RESULT_SUCCESS, pb.ErrorCode_ERROR_CODE_UNSPECIFIED)
+	if r.GetViews() == nil {
+		t.Errorf("no views on the empty claim-all")
+	}
+	ok(t, v.take(t, char, "t-empty"))
+}

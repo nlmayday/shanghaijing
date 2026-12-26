@@ -17,7 +17,8 @@ import (
 // take is PENDING_CLAIM_TAKE: the named AVAILABLE entries (none named: all
 // of them, in order) are claimed whole when all their items fit the bag
 // and quest bag; an entry that does not fit stays. Nothing fitting is
-// BAG_FULL; a named entry that is not AVAILABLE is ASSET_NOT_FOUND. Then
+// BAG_FULL; a named entry that is not AVAILABLE is ASSET_NOT_FOUND; claim
+// all with nothing AVAILABLE is a no-op success (总指挥 2026-12-26). Then
 // queued (DELIVERING) entries move up in order while the stash has room.
 func (h handler) take(ctx context.Context, w *tx.Work) (tx.Outcome, error) {
 	b := w.Cmd.Body.GetPendingClaimTake()
@@ -41,7 +42,7 @@ func (h handler) take(ctx context.Context, w *tx.Work) (tx.Outcome, error) {
 	if err != nil {
 		return failed(err)
 	}
-	if claimed == 0 {
+	if claimed == 0 && len(targets) > 0 {
 		return tx.Reject(pb.ErrorCode_ERROR_CODE_BAG_FULL), nil
 	}
 	if err := promote(ctx, w, rules.Capacity()); err != nil {
