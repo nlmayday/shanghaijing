@@ -64,8 +64,12 @@ export function healFloatersOf(fact: HealFact): readonly FloaterSpec[] {
   return [{ kind: "heal", text: `+${fact.amount.toString()}${fact.critical ? "!" : ""}` }];
 }
 
-/** 出字的抵抗原因与文案键（E01 裁定⑤：霸体挡控出“免控”）；递减免疫、击退窗口的表现未裁定，不出字。 */
-const RESIST_KEYS: ReadonlyMap<ControlResistReason, string> = new Map([[ControlResistReason.SUPER_ARMOR, "loc.ui.world.resist.super_armor"]]);
+/** 出字的抵抗原因与文案键：霸体挡控出“免控”（E01 裁定⑤），递减免疫、击退窗口出“免疫”（总指挥 2026-12-26 验收裁定）。 */
+const RESIST_KEYS: ReadonlyMap<ControlResistReason, string> = new Map([
+  [ControlResistReason.SUPER_ARMOR, "loc.ui.world.resist.super_armor"],
+  [ControlResistReason.DR_IMMUNE, "loc.ui.world.resist.immune"],
+  [ControlResistReason.KNOCKBACK_WINDOW, "loc.ui.world.resist.immune"],
+]);
 
 /** 控制被抵抗（服务端 ControlResisted，P2-S07j）：按原因出一个文字飘字；文案走文案表。 */
 export function resistFloatersOf(reason: ControlResistReason, copy: (key: string) => string): readonly FloaterSpec[] {
@@ -90,6 +94,7 @@ export function floatSide(targetSx: number, refSx: number): 1 | -1 {
 /** 各类数字的字号：暴击大一档，自己受到的小一档。 */
 export function fontPxOf(kind: FloaterKind): number {
   if (kind === "crit") return cfg.critFontPx;
+  if (kind === "resist") return cfg.resistFontPx;
   return kind === "taken" ? cfg.takenFontPx : cfg.fontPx;
 }
 

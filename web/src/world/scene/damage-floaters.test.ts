@@ -159,17 +159,19 @@ describe("起跳行：避开仍在飘的数字", () => {
 });
 
 // 总指挥 2026-12-26 E01 裁定⑤：霸体挡掉控制时在人物身上飘“免控”（服务端 ControlResisted，P2-S07j）。
-// 递减免疫、击退窗口这两种原因的表现没有裁定，暂不出字。
+// 总指挥 2026-12-26 验收裁定：递减免疫、击退窗口挡掉的飘“免疫”，同一样式，字号比伤害数字小一档；目标与可见者都显示。
 describe("控制被抵抗", () => {
   const copy = (key: string): string => `[${key}]`;
   it("霸体：出一个“免控”字样，样式 resist", () => {
     expect(resistFloatersOf(ControlResistReason.SUPER_ARMOR, copy)).toEqual([{ kind: "resist", text: "[loc.ui.world.resist.super_armor]" }]);
   });
-  it("递减免疫、击退窗口、未标明：不出字", () => {
-    for (const r of [ControlResistReason.DR_IMMUNE, ControlResistReason.KNOCKBACK_WINDOW, ControlResistReason.UNSPECIFIED]) expect(resistFloatersOf(r, copy)).toEqual([]);
+  it("递减免疫、击退窗口：出“免疫”，同一样式；未标明：不出字", () => {
+    for (const r of [ControlResistReason.DR_IMMUNE, ControlResistReason.KNOCKBACK_WINDOW]) expect(resistFloatersOf(r, copy)).toEqual([{ kind: "resist", text: "[loc.ui.world.resist.immune]" }]);
+    expect(resistFloatersOf(ControlResistReason.UNSPECIFIED, copy)).toEqual([]);
   });
-  it("字号与普通数字同档；中文按整字宽估算", () => {
-    expect(fontPxOf("resist")).toBe(config.damageNumbers.fontPx);
+  it("字号比普通伤害数字小一档（render-config resistFontPx）；中文按整字宽估算", () => {
+    expect(fontPxOf("resist")).toBe(config.damageNumbers.resistFontPx);
+    expect(config.damageNumbers.resistFontPx).toBeLessThan(config.damageNumbers.fontPx);
     expect(textWidthEm("免控")).toBe(2);
     expect(textWidthEm("123")).toBeCloseTo(1.8, 9);
   });

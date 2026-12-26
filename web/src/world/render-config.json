@@ -329,6 +329,8 @@
     "chestFraction": 0.55,
     "slantPx": 72,
     "takenFontPx": 20,
+    "resistNote": "控制被抵抗的文字飘字（“免控”“免疫”，总指挥 2026-12-26）字号，比普通伤害数字 fontPx 小一档",
+    "resistFontPx": 22,
     "rowNote": "连击避让（实测叠字后改）：新数字从胸口那一行起往下找第一行与这只目标仍在飘的数字都不相交的位置，行距 rowStepPx、最多 rows 行，都占满回到第一行",
     "rowStepPx": 28,
     "rows": 4
