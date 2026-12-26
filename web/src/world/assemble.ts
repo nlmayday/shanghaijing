@@ -46,7 +46,8 @@ export interface WorldControllerDeps {
   readonly notify: (notice: ControllerNotice) => void;
   readonly onCombatChange: (state: CombatInputState) => void;
   /** 一段寻路走路结束：arrived 到达，failed 被挡且重算到上限后停下（NPC 交互据此再发打开请求，P2-C14）。 */
-  readonly onWalkEnd?: (reason: "arrived" | "failed") => void;
+  /** walkTo 发起的走路结束：到达、走不过去、途中被手动移动打断；replans 是这段走路里的重算次数。 */
+  readonly onWalkEnd?: (reason: "arrived" | "failed" | "interrupted", replans: number) => void;
 }
 
 export interface SelfView {
@@ -112,6 +113,14 @@ export function createWorldController(deps: WorldControllerDeps): WorldControlle
   };
   let lastTarget: { x: number; y: number } | null = null;
   let replans = 0;
+  /** 在途的走路是 walkTo 发起的（走向 NPC、任务导航）；只有它结束时才通知 onWalkEnd。 */
+  let routed = false;
+  /** walkTo 的走路结束：通知一次并清掉标记。 */
+  const endRoute = (reason: "arrived" | "failed" | "interrupted"): void => {
+    if (!routed) return;
+    routed = false;
+    deps.onWalkEnd?.(reason, replans);
+  };
 
   const predictor: Predictor = createPredictor({
     map: deps.bake,
@@ -137,6 +146,7 @@ export function createWorldController(deps: WorldControllerDeps): WorldControlle
 
   function onMoveIntent(intent: MoveIntent): void {
     const now = deps.now();
+    if (intent.kind !== "stop" || intent.reason !== "lost-focus") endRoute("interrupted");
     if (intent.kind === "target") {
       replans = 0;
       plan(intent.x, intent.y);
@@ -159,9 +169,9 @@ export function createWorldController(deps: WorldControllerDeps): WorldControlle
   function onPredictNotice(n: "arrived" | "blocked"): void {
     if (n === "arrived") {
       lastTarget = null;
-      replans = 0;
       moveInput.clearTarget();
-      deps.onWalkEnd?.("arrived");
+      endRoute("arrived");
+      replans = 0;
       return;
     }
     // 路径被边表挡住：重算，连续失败到上限就停下并提示。
@@ -171,10 +181,10 @@ export function createWorldController(deps: WorldControllerDeps): WorldControlle
       return;
     }
     lastTarget = null;
-    replans = 0;
     moveInput.clearTarget();
     deps.notify("path-failed");
-    deps.onWalkEnd?.("failed");
+    endRoute("failed");
+    replans = 0;
   }
 
   const combat = createCombatInput({
@@ -245,6 +255,7 @@ export function createWorldController(deps: WorldControllerDeps): WorldControlle
       replans = 0;
       if (!planner.moveTo(x, y)) return false;
       lastTarget = { x, y };
+      routed = true;
       return true;
     },
     frame(dtMs, nowMs) {
@@ -262,6 +273,7 @@ export function createWorldController(deps: WorldControllerDeps): WorldControlle
     halt() {
       if (halted) return;
       halted = true;
+      routed = false;
       lastTarget = null;
       replans = 0;
       moveInput.clearTarget();

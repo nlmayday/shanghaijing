@@ -44,7 +44,7 @@
    - [x] P2-C11 删除前再次验证身份：`ReverifyIdentity` 得 `reverify_token`，删除命令带上；`AUTH_REVERIFY_REQUIRED` 时回到输入口令一步。已接（957fa9d0、dbf685c6：口令换令牌后删除带上）
    - [x] 回位状态位：`EntityAppearance.flags` 的 `ENTITY_FLAG_RETURNING`（怪物脱战回位，ISS-179），世界层名牌或目标框显示“回位中”，回位中不可选为攻击目标的提示按服务端结果（2026-12-08：外观 flags 与 EntityFlagsChanged 接上，目标框显示“回位中”；同一事件的 IN_SAFE_ZONE 更新本人与他人的安全区状态）
 5. 埋点（各外壳只报回调，由调用方发）
-   - [~] `ui.confirm.decided`（功法切换、传送确认）、`ui.flow.progressed`（教学，flow_id、elapsed_ms、exit_reason、resume 的来源）、`dialogue.line.presented`、`navigation.route.result`（任务）。2026-12-26 核对：传送确认（d326ed06）、ui.flow.progressed（教学，90014d2a）、dialogue.line.presented（NPC 任务对白每屏，本批）已发；功法切换确认等 P2-A09；navigation.route.result 的 deviation_s 没有定义（偏离路线怎么计秒），先不发，已问总指挥
+   - [~] `ui.confirm.decided`（功法切换、传送确认）、`ui.flow.progressed`（教学，flow_id、elapsed_ms、exit_reason、resume 的来源）、`dialogue.line.presented`、`navigation.route.result`（任务）。2026-12-26 核对：传送确认（d326ed06）、ui.flow.progressed（教学，90014d2a）、dialogue.line.presented（NPC 任务对白每屏，本批）已发；功法切换确认等 P2-A09；navigation.route.result 已发（任务追踪导航：到达、失败、被换任务或离开世界时报 interrupted；deviation_s 按总指挥 2026-12-26 临时口径＝导航中手动打断并走离路线的累计秒数）
 6. 生成枚举：要在 `web/src/protocol/enums.ts` 用 S07 的新枚举时，把 `asset_views.proto` 加进 `web/scripts/gen-proto-enums.ts` 的 SOURCES 再生成（`make gen`）
 
 ## 任务

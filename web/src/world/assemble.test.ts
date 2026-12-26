@@ -248,6 +248,25 @@ describe("走向 NPC（P2-C14）：与点地移动同一条路，走路结束通
     expect(walkEnds).toEqual(["arrived"]);
   });
 
+  // 任务导航埋点（navigation.route.result 的 deviation_s，总指挥 2026-12-26）：走向目标途中玩家手动移动算打断，通知 interrupted 一次。
+  it("walkTo 途中按方向键或点别处：通知 interrupted；普通点地移动中再点地不通知", () => {
+    const keyed = setup([]);
+    keyed.c.walkTo({ xMm: 7000, yMm: 6000 });
+    keyed.step(16);
+    keyed.c.moveInput.keyDown("KeyD");
+    keyed.step(16);
+    expect(keyed.walkEnds).toEqual(["interrupted"]);
+    keyed.c.moveInput.releaseAll();
+    const clicked = setup([]);
+    clicked.c.walkTo({ xMm: 7000, yMm: 6000 });
+    clicked.step(16);
+    clicked.c.moveInput.pointerDown("left", { x: 5, y: 8 });
+    expect(clicked.walkEnds).toEqual(["interrupted"]);
+    clicked.c.moveInput.pointerUp("left");
+    clicked.c.moveInput.pointerDown("left", { x: 6, y: 7 });
+    expect(clicked.walkEnds).toEqual(["interrupted"]);
+  });
+
   it("走不过去：walkTo 返回 false，不发移动意图", () => {
     const { c, sent, walkEnds } = setup([]);
     expect(c.walkTo({ xMm: 10000, yMm: 7000 })).toBe(false);

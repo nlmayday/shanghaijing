@@ -105,3 +105,57 @@ describe("可提交：寻路到交付人", () => {
     expect(nav.get()).toEqual({ navigatingId: "mq102", failed: true, completed: true });
   });
 });
+
+// 埋点 navigation.route.result（06_data/03：target、result、recalc_count、deviation_s）。deviation_s 按总指挥 2026-12-26 临时口径：
+// 导航中玩家手动打断、并走离路线的累计秒数——手动移动打断时暂停这次导航，再点同一条目接着走，中间的时间计入；
+// 到达、失败时报；去导航别的任务或会话结束时，没走完的那次报 interrupted。重算次数取移动控制器每段走路报来的次数之和。
+describe("任务导航埋点", () => {
+  function tracked(quests: QuestTrack[], walkOk = true) {
+    let nowMs = 1_000;
+    const results: unknown[] = [];
+    const walkTo = vi.fn<(p: PositionMm) => boolean>(() => walkOk);
+    const nav = createQuestNav({ walkTo, quests: () => quests, mapId: () => "w01", now: () => nowMs, onResult: (r) => results.push(r) });
+    return { nav, results, advance: (ms: number) => void (nowMs += ms) };
+  }
+  const q1 = () => quest("mq102", [obj("o1", false, { x: 57, y: 120 })]);
+  const q2 = () => quest("sq104", [obj("o1", false, { x: 67, y: 116 })]);
+
+  it("一路走到：result arrived，重算次数累加，没有偏离", () => {
+    const { nav, results } = tracked([q1()]);
+    nav.navigate("mq102");
+    nav.walkEnded("arrived", 2);
+    expect(results).toEqual([{ target: "mq102", result: "arrived", recalc_count: 2, deviation_s: 0 }]);
+  });
+
+  it("手动打断后再点同一条目接着走：中间的秒数计入偏离；打断时追踪栏不再显示寻路中", () => {
+    const { nav, results, advance } = tracked([q1()]);
+    nav.navigate("mq102");
+    nav.walkEnded("interrupted", 1);
+    expect(nav.get()).toEqual({ navigatingId: null, failed: false });
+    advance(4_500);
+    nav.navigate("mq102");
+    nav.walkEnded("arrived", 0);
+    expect(results).toEqual([{ target: "mq102", result: "arrived", recalc_count: 1, deviation_s: 4.5 }]);
+  });
+
+  it("走不过去：result failed；一开始就没有路：同样 failed", () => {
+    const later = tracked([q1()]);
+    later.nav.navigate("mq102");
+    later.nav.walkEnded("failed", 3);
+    expect(later.results).toEqual([{ target: "mq102", result: "failed", recalc_count: 3, deviation_s: 0 }]);
+    const none = tracked([q1()], false);
+    none.nav.navigate("mq102");
+    expect(none.results).toEqual([{ target: "mq102", result: "failed", recalc_count: 0, deviation_s: 0 }]);
+  });
+
+  it("打断后去导航别的任务：没走完的那次报 interrupted（偏离算到换任务为止）；会话结束同样报", () => {
+    const { nav, results, advance } = tracked([q1(), q2()]);
+    nav.navigate("mq102");
+    nav.walkEnded("interrupted", 0);
+    advance(2_000);
+    nav.navigate("sq104");
+    expect(results).toEqual([{ target: "mq102", result: "interrupted", recalc_count: 0, deviation_s: 2 }]);
+    nav.dispose();
+    expect(results[1]).toEqual({ target: "sq104", result: "interrupted", recalc_count: 0, deviation_s: 0 });
+  });
+});
