@@ -17,11 +17,6 @@ const (
 )
 
 func TestW02BakesDeepMarshSlowZones(t *testing.T) {
-	src := readFile(t, filepath.Join(mapsRoot, "w02", "map.yaml"))
-	res, err := Bake(src, formalRules(t))
-	if err != nil {
-		t.Fatal(err)
-	}
 	var b struct {
 		Navmesh   int64 `json:"navmesh_version"`
 		SlowZones []struct {
@@ -29,7 +24,7 @@ func TestW02BakesDeepMarshSlowZones(t *testing.T) {
 			HazardID string `json:"hazard_id"`
 		} `json:"slow_zones"`
 	}
-	if err := json.Unmarshal(res.Bake, &b); err != nil {
+	if err := json.Unmarshal(bakeRepoMapJSON(t, "w02"), &b); err != nil {
 		t.Fatal(err)
 	}
 	if b.Navmesh != 2 {

@@ -164,8 +164,27 @@ func Bake(src []byte, rules Rules) (*Result, error) {
 	if err := addPropBlockers(m, rules.Footprints); err != nil {
 		return nil, err
 	}
-	if issues := Check(m, rules); len(issues) > 0 {
+	l := &layout{m: m}
+	if issues := check(l, rules); len(issues) > 0 {
 		return nil, &IssuesError{MapID: m.ID, Issues: issues}
 	}
-	return &Result{Map: m, Bake: Product(m), Probes: Probes(m), Debug: DebugSVG(m)}, nil
+	return &Result{Map: m, Bake: product(l), Probes: Probes(m), Debug: debugSVG(l)}, nil
+}
+
+// layout is a map's blocker geometry and walkability grid, built on first
+// use and shared by the check, the product and the debug picture of one
+// bake: the grid tests every cell against every blocker, the costliest step
+// of a bake, and the map does not change between the three.
+type layout struct {
+	m  *Map
+	g  *geom
+	gr *grid
+}
+
+func (l *layout) geomGrid() (*geom, *grid) {
+	if l.g == nil {
+		l.g = newGeom(l.m)
+		l.gr = newGrid(l.m, l.g)
+	}
+	return l.g, l.gr
 }

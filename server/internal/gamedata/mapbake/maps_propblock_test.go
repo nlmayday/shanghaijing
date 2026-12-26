@@ -82,7 +82,7 @@ var repoFP struct {
 	err  error
 }
 
-func repoFootprints(t *testing.T) Footprints {
+func repoFootprints(t testing.TB) Footprints {
 	t.Helper()
 	repoFP.once.Do(func() {
 		repoFP.fp, repoFP.err = ParseFootprints(readFile(t, filepath.Join(mapsRoot, mapsrc.FootprintsFile)))

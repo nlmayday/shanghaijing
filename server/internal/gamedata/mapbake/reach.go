@@ -11,16 +11,18 @@ func (gr *grid) components() []int {
 		label[i] = -1
 	}
 	next := 0
+	var queue []int
+	nbs := make([]int, 0, 8)
 	for start, w := range gr.walk {
 		if !w || label[start] >= 0 {
 			continue
 		}
 		label[start] = next
-		queue := []int{start}
-		for len(queue) > 0 {
-			cur := queue[0]
-			queue = queue[1:]
-			for _, nb := range gr.neighbours(cur) {
+		queue = append(queue[:0], start)
+		for head := 0; head < len(queue); head++ {
+			cur := queue[head]
+			nbs = gr.neighbours(nbs[:0], cur)
+			for _, nb := range nbs {
 				if label[nb] < 0 {
 					label[nb] = next
 					queue = append(queue, nb)
@@ -36,9 +38,11 @@ func (gr *grid) ok(c, r int) bool {
 	return c >= 0 && r >= 0 && c < gr.cols && r < gr.rows && gr.walk[r*gr.cols+c]
 }
 
-func (gr *grid) neighbours(i int) []int {
+// neighbours appends the cells one step from i to out and returns it; callers
+// pass a reused buffer so the searches over ~200 000 cells do not allocate a
+// slice per cell.
+func (gr *grid) neighbours(out []int, i int) []int {
 	c, r := i%gr.cols, i/gr.cols
-	var out []int
 	for dr := -1; dr <= 1; dr++ {
 		for dc := -1; dc <= 1; dc++ {
 			if (dc == 0 && dr == 0) || !gr.ok(c+dc, r+dr) {

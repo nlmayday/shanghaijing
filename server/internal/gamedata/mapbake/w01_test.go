@@ -2,9 +2,7 @@ package mapbake
 
 import (
 	"bytes"
-	"container/heap"
 	"encoding/json"
-	"fmt"
 	"math"
 	"os"
 	"path/filepath"
@@ -52,7 +50,7 @@ var repoSnap struct {
 	err  error
 }
 
-func repoSnapshot(t *testing.T) *gamedata.Snapshot {
+func repoSnapshot(t testing.TB) *gamedata.Snapshot {
 	t.Helper()
 	repoSnap.once.Do(func() {
 		reg, err := schema.Load(repoSchema)
@@ -117,39 +115,10 @@ type baked struct {
 	ContentHash   string            `json:"content_hash"`
 }
 
-// w01Baked caches the w01 bake: every w01 test reads the same product, and
-// baking a 220 m map with the walking-time rules is slow under -race.
-var w01Baked struct {
-	once sync.Once
-	b    baked
-	err  error
-}
-
+// bakeW01 is the shared w01 bake (bakeRepoMap).
 func bakeW01(t *testing.T) baked {
 	t.Helper()
-	rules := formalRules(t)
-	w01Baked.once.Do(func() {
-		src, err := os.ReadFile(filepath.Join(w01Dir, "map.yaml"))
-		if err != nil {
-			w01Baked.err = err
-			return
-		}
-		res, err := Bake(src, rules)
-		if err != nil {
-			w01Baked.err = err
-			return
-		}
-		again, err := Bake(src, rules)
-		if err != nil || !bytes.Equal(res.Bake, again.Bake) {
-			w01Baked.err = fmt.Errorf("w01 does not bake reproducibly: %v", err)
-			return
-		}
-		w01Baked.err = json.Unmarshal(res.Bake, &w01Baked.b)
-	})
-	if w01Baked.err != nil {
-		t.Fatal(w01Baked.err)
-	}
-	return w01Baked.b
+	return bakeRepoMap(t, "w01")
 }
 
 func TestW01BakesWithDistanceRules(t *testing.T) {
@@ -188,13 +157,8 @@ func TestW01RespawnPointNameKey(t *testing.T) {
 // DEC-2026-149: w01 records a ground layer: stone under the camp, a 3 m dirt
 // track along the main loop routes, grass elsewhere, no water.
 func TestW01HasGroundLayer(t *testing.T) {
-	src := readFile(t, filepath.Join(w01Dir, "map.yaml"))
-	res, err := Bake(src, formalRules(t))
-	if err != nil {
-		t.Fatal(err)
-	}
 	var p groundProduct
-	if err := json.Unmarshal(res.Bake, &p); err != nil {
+	if err := json.Unmarshal(bakeRepoMapJSON(t, "w01"), &p); err != nil {
 		t.Fatal(err)
 	}
 	if p.Ground == nil || p.Ground.Default != "grass" {
@@ -361,14 +325,22 @@ func TestW01WalkingTimeLimits(t *testing.T) {
 	if limit := lim.campToPoolMS * lim.speedMMPerS / 1000; nearest > limit {
 		t.Errorf("camp to nearest pool: %d mm walk, limit %d mm (%d ms)", nearest, limit, lim.campToPoolMS)
 	}
+	// The grid walk is symmetric (equal step costs both ways, a diagonal step
+	// needs the same two orthogonal cells either way), so each pool's walk to
+	// an extraction point is read off one search per extraction point rather
+	// than one search per pool (some 70 pools; under -race each search costs
+	// seconds).
+	var fromExtract [][]int64
+	for _, m := range b.Markers {
+		if m.Type == "EXTRACTION" {
+			fromExtract = append(fromExtract, g.distances(m.X, m.Y))
+		}
+	}
 	for _, pool := range b.SpawnCircles {
-		pd := g.distances(pool.X, pool.Y)
 		best := int64(math.MaxInt64)
-		for _, m := range b.Markers {
-			if m.Type == "EXTRACTION" {
-				if v := g.at(pd, m.X, m.Y); v < best {
-					best = v
-				}
+		for _, ed := range fromExtract {
+			if v := g.at(ed, pool.X, pool.Y); v < best {
+				best = v
 			}
 		}
 		if limit := lim.poolToExtractMS * lim.speedMMPerS / 1000; best > limit {
@@ -453,23 +425,6 @@ func (g *walkGrid) index(x, y int64) int { return int(y/g.cell)*g.cols + int(x/g
 
 func (g *walkGrid) at(d []int64, x, y int64) int64 { return d[g.index(x, y)] }
 
-type node struct {
-	i int
-	d int64
-}
-type nodeHeap []node
-
-func (p nodeHeap) Len() int           { return len(p) }
-func (p nodeHeap) Less(a, b int) bool { return p[a].d < p[b].d }
-func (p nodeHeap) Swap(a, b int)      { p[a], p[b] = p[b], p[a] }
-func (p *nodeHeap) Push(x any)        { *p = append(*p, x.(node)) }
-func (p *nodeHeap) Pop() any {
-	o := *p
-	x := o[len(o)-1]
-	*p = o[:len(o)-1]
-	return x
-}
-
 // distances returns the walking distance in mm from the cell holding (x, y)
 // to every cell, math.MaxInt64 when unreachable.
 func (g *walkGrid) distances(x, y int64) []int64 {
@@ -482,9 +437,9 @@ func (g *walkGrid) distances(x, y int64) []int64 {
 		return d
 	}
 	d[start] = 0
-	h := &nodeHeap{{start, 0}}
-	for h.Len() > 0 {
-		cur := heap.Pop(h).(node)
+	h := walkHeap{{start, 0}}
+	for len(h) > 0 {
+		cur := h.pop()
 		if cur.d > d[cur.i] {
 			continue
 		}
@@ -504,7 +459,7 @@ func (g *walkGrid) distances(x, y int64) []int64 {
 				}
 				if nd := cur.d + step; nd < d[nr*g.cols+nc] {
 					d[nr*g.cols+nc] = nd
-					heap.Push(h, node{nr*g.cols + nc, nd})
+					h.push(walkNode{nr*g.cols + nc, nd})
 				}
 			}
 		}

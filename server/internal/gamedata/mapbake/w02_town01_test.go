@@ -20,13 +20,28 @@ var bakedMaps sync.Map // map_id → *bakeOnce
 
 type bakeOnce struct {
 	once sync.Once
+	raw  []byte // map.bake.json
 	b    baked
 	err  error
 }
 
 // bakeRepoMap bakes data/maps/<id>/map.yaml with the formal rules, once per
-// test binary, and checks the bake is reproducible.
+// test binary, and checks the bake is reproducible. Every test of a repo map
+// shares this bake: a 220 m map with the walking-time rules takes tens of
+// seconds under -race on a loaded machine.
 func bakeRepoMap(t *testing.T, id string) baked {
+	t.Helper()
+	return repoBake(t, id).b
+}
+
+// bakeRepoMapJSON is bakeRepoMap's map.bake.json, for tests that read keys
+// baked does not carry.
+func bakeRepoMapJSON(t *testing.T, id string) []byte {
+	t.Helper()
+	return repoBake(t, id).raw
+}
+
+func repoBake(t *testing.T, id string) *bakeOnce {
 	t.Helper()
 	rules := formalRules(t)
 	v, _ := bakedMaps.LoadOrStore(id, &bakeOnce{})
@@ -47,12 +62,13 @@ func bakeRepoMap(t *testing.T, id string) baked {
 			o.err = fmt.Errorf("%s does not bake reproducibly: %v", id, err)
 			return
 		}
+		o.raw = res.Bake
 		o.err = json.Unmarshal(res.Bake, &o.b)
 	})
 	if o.err != nil {
 		t.Fatal(o.err)
 	}
-	return o.b
+	return o
 }
 
 func TestW02AndTown01BakeWithDistanceRules(t *testing.T) {

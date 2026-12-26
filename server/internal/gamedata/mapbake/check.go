@@ -14,18 +14,19 @@ const minZoomHundredths = 60
 
 // Check runs every check a map must pass before it is baked. Geometry
 // problems stop the later checks, which assume valid polygons.
-func Check(m *Map, r Rules) []Issue {
-	c := &checker{m: m}
+func Check(m *Map, r Rules) []Issue { return check(&layout{m: m}, r) }
+
+func check(l *layout, r Rules) []Issue {
+	c := &checker{m: l.m}
 	c.geometry()
 	c.camera()
 	c.probeNames()
 	if len(c.issues) > 0 {
 		return c.issues
 	}
-	g := newGeom(m)
+	g, gr := l.geomGrid()
 	c.points(g)
 	c.footprints()
-	gr := newGrid(m, g)
 	c.reach(g, gr)
 	if r.Distance {
 		c.spawnSafeGap(r.SpawnSafeGapMM, r.TutorialSpawnSafeGapMM)

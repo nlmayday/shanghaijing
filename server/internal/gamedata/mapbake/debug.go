@@ -22,9 +22,11 @@ const (
 
 // DebugSVG draws the grid, blockers, safe zones, spawn circles, routes,
 // points and camera zones with north up (P1-D02 white-box walkthrough).
-func DebugSVG(m *Map) []byte {
-	g := newGeom(m)
-	gr := newGrid(m, g)
+func DebugSVG(m *Map) []byte { return debugSVG(&layout{m: m}) }
+
+func debugSVG(l *layout) []byte {
+	m := l.m
+	_, gr := l.geomGrid()
 	d := &svg{h: m.Size.Y}
 	w, h := px(m.Size.X), px(m.Size.Y)
 	fmt.Fprintf(&d.b, `<svg xmlns="http://www.w3.org/2000/svg" width="%s" height="%s" viewBox="0 0 %s %s">`+"\n", w, h, w, h)

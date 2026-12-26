@@ -52,9 +52,11 @@ func (gr *grid) rowStrings() []any {
 }
 
 // Product is the canonical map.bake.json of README §4, one trailing newline.
-func Product(m *Map) []byte {
-	g := newGeom(m)
-	gr := newGrid(m, g)
+func Product(m *Map) []byte { return product(&layout{m: m}) }
+
+func product(l *layout) []byte {
+	m := l.m
+	_, gr := l.geomGrid()
 	zoom := m.CameraZoom
 	if zoom == nil {
 		zoom = int64(defaultZoom)

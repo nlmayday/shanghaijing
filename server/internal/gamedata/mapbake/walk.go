@@ -1,9 +1,6 @@
 package mapbake
 
-import (
-	"container/heap"
-	"math"
-)
+import "math"
 
 // Walking-time limits of 02_requirements/09§3.1 as bake rules: the walk is
 // measured on the navigation grid (eight neighbours, no corner cutting, the
@@ -24,25 +21,27 @@ func (gr *grid) walkFrom(g *geom, p Pt) []int64 {
 	for i := range d {
 		d[i] = unreachable
 	}
-	h := &walkHeap{}
+	var h walkHeap
 	for _, i := range gr.entryCells(g, p) {
 		d[i] = 0
-		heap.Push(h, walkNode{i, 0})
+		h.push(walkNode{i, 0})
 	}
-	for h.Len() > 0 {
-		cur := heap.Pop(h).(walkNode)
+	nbs := make([]int, 0, 8)
+	for len(h) > 0 {
+		cur := h.pop()
 		if cur.d > d[cur.i] {
 			continue
 		}
 		c, r := cur.i%gr.cols, cur.i/gr.cols
-		for _, nb := range gr.neighbours(cur.i) {
+		nbs = gr.neighbours(nbs[:0], cur.i)
+		for _, nb := range nbs {
 			step := int64(cellMM)
 			if nb%gr.cols != c && nb/gr.cols != r {
 				step = diagStepMM
 			}
 			if nd := cur.d + step; nd < d[nb] {
 				d[nb] = nd
-				heap.Push(h, walkNode{nb, nd})
+				h.push(walkNode{nb, nd})
 			}
 		}
 	}
@@ -63,17 +62,44 @@ type walkNode struct {
 	d int64
 }
 
+// walkHeap is a binary min-heap on d, the container/heap algorithm written
+// for walkNode so a push or pop does not box the node into an interface
+// (one allocation per step of a search over ~200 000 cells).
 type walkHeap []walkNode
 
-func (h walkHeap) Len() int           { return len(h) }
-func (h walkHeap) Less(a, b int) bool { return h[a].d < h[b].d }
-func (h walkHeap) Swap(a, b int)      { h[a], h[b] = h[b], h[a] }
-func (h *walkHeap) Push(x any)        { *h = append(*h, x.(walkNode)) }
-func (h *walkHeap) Pop() any {
-	old := *h
-	x := old[len(old)-1]
-	*h = old[:len(old)-1]
-	return x
+func (h *walkHeap) push(n walkNode) {
+	*h = append(*h, n)
+	q := *h
+	for j := len(q) - 1; j > 0; {
+		i := (j - 1) / 2
+		if q[i].d <= q[j].d {
+			break
+		}
+		q[i], q[j] = q[j], q[i]
+		j = i
+	}
+}
+
+func (h *walkHeap) pop() walkNode {
+	q := *h
+	n := len(q) - 1
+	q[0], q[n] = q[n], q[0]
+	for i := 0; ; {
+		j := 2*i + 1
+		if j >= n {
+			break
+		}
+		if k := j + 1; k < n && q[k].d < q[j].d {
+			j = k
+		}
+		if q[j].d >= q[i].d {
+			break
+		}
+		q[i], q[j] = q[j], q[i]
+		i = j
+	}
+	*h = q[:n]
+	return q[n]
 }
 
 type walkTarget struct {
@@ -112,25 +138,53 @@ func (c *checker) walkTimes(g *geom, gr *grid, r Rules) {
 			extracts = append(extracts, walkTarget{mk.ID, mk.Circle.C})
 		}
 	}
-	measure := func(check string, from walkTarget, to []walkTarget, limitMS int64) {
-		id, dist := gr.nearest(g, gr.walkFrom(g, from.p), to)
+	report := func(check, from string, to int, id string, dist, limitMS int64) {
 		switch {
 		case dist == unreachable:
-			c.add(check, from.id, "no walkable path to any of %d target(s)", len(to))
+			c.add(check, from, "no walkable path to any of %d target(s)", to)
 		case !withinWalk(dist, limitMS, r.WalkSpeedMMPerS):
-			c.add(check, from.id, "nearest %s is a %d mm walk, over %d ms at %d mm/s", id, dist, limitMS, r.WalkSpeedMMPerS)
+			c.add(check, from, "nearest %s is a %d mm walk, over %d ms at %d mm/s", id, dist, limitMS, r.WalkSpeedMMPerS)
 		}
 	}
 	if len(pools) > 0 {
 		for _, s := range c.m.SpawnPoints {
 			if g.standable(s.Circle.C) {
-				measure(CheckCampWalk, walkTarget{s.ID, s.Circle.C}, pools, r.CampToPoolWalkMS)
+				id, dist := gr.nearest(g, gr.walkFrom(g, s.Circle.C), pools)
+				report(CheckCampWalk, s.ID, len(pools), id, dist, r.CampToPoolWalkMS)
 			}
 		}
 	}
-	if len(extracts) > 0 {
+	if len(extracts) > 0 && len(pools) > 0 {
+		fields := gr.fieldsFrom(g, extracts)
 		for _, p := range pools {
-			measure(CheckExtractWalk, p, extracts, r.PoolToExtractWalkMS)
+			id, dist := gr.nearestBack(g, fields, extracts, p.p)
+			report(CheckExtractWalk, p.id, len(extracts), id, dist, r.PoolToExtractWalkMS)
 		}
 	}
+}
+
+// fieldsFrom is walkFrom of every target. Walking distance on the grid is
+// symmetric (equal step costs both ways, and a diagonal step needs the same
+// two orthogonal cells in either direction; entry cells seed the start and
+// end the walk alike), so the walk from a pool to an extraction point equals
+// the walk back. A map has a few extraction points and some 70 pools: one
+// search per extraction point instead of one per pool.
+func (gr *grid) fieldsFrom(g *geom, targets []walkTarget) [][]int64 {
+	fields := make([][]int64, len(targets))
+	for k, t := range targets {
+		fields[k] = gr.walkFrom(g, t.p)
+	}
+	return fields
+}
+
+// nearestBack is nearest for the walk from p, read off the targets' own
+// fields; ties go to the earlier target, as in nearest.
+func (gr *grid) nearestBack(g *geom, fields [][]int64, targets []walkTarget, p Pt) (string, int64) {
+	id, best := "", int64(unreachable)
+	for k, t := range targets {
+		if v := gr.walkTo(g, fields[k], p); v < best {
+			id, best = t.id, v
+		}
+	}
+	return id, best
 }

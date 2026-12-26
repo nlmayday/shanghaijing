@@ -18,7 +18,7 @@ var (
 	repoSchema = filepath.Join("..", "..", "..", "..", "data", "schema")
 )
 
-func readFile(t *testing.T, p string) []byte {
+func readFile(t testing.TB, p string) []byte {
 	t.Helper()
 	b, err := os.ReadFile(p)
 	if err != nil {
@@ -76,7 +76,7 @@ func TestSampleFailsWithDistanceRules(t *testing.T) {
 	}
 }
 
-func formalRules(t *testing.T) Rules {
+func formalRules(t testing.TB) Rules {
 	t.Helper()
 	snap := repoSnapshot(t)
 	ps, ok := snap.ParamSet(RulesParamSet)
