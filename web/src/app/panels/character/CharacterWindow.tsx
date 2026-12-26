@@ -1,10 +1,10 @@
 // 角色总览窗口（UI-CHAR-001，04_ux/02 §4.3、§5.2；窗口规格 2–6）：两栏——左列角色与八个装备槽，右列属性
-// （当前有效值 / 上限，溢出行）。看装备详情靠悬停提示；右键或双击已穿戴的装备卸下（总指挥 2026-12-16 去掉详情栏）。
+// （只显示当前有效值，本境界上限在悬停提示里，总指挥 2026-12-26；溢出行）。看装备详情靠悬停提示；右键或双击已穿戴的装备卸下（总指挥 2026-12-16 去掉详情栏）。
 import { useEffect, useRef, useState, type ReactElement } from "react";
 import { hasCopy, lookupCopy } from "../../../i18n";
 import { tc } from "../../../i18n/character";
 import { realmNodeLabel } from "../../../i18n/realm";
-import { ArtImage, Button, ItemHoverTip, ItemSlot, Window, type WindowProps } from "../../../ui";
+import { ArtImage, Button, ItemHoverTip, ItemSlot, Tooltip, Window, type WindowProps } from "../../../ui";
 import { sectArt } from "../roster/sect-art";
 import { WINDOW_SIZE } from "../window-layout";
 import { formatAttr, SLOT_SIDES, type AttrRow, type AttrSource, type CharacterView, type EquipSlot, type EquippedItem } from "./character-model";
@@ -195,7 +195,9 @@ function Attr({ attr }: { readonly attr: AttrRow }): ReactElement {
             </button>
           )}
         </dt>
-        <dd data-change={change ?? undefined}>{attr.cap === null ? value : `${value} / ${formatAttr(attr.cap, attr.unit)}`}</dd>
+        <dd data-change={change ?? undefined}>
+          {attr.cap === null ? value : <Tooltip content={tc("loc.ui.char.stage_cap", { value: formatAttr(attr.cap, attr.unit) })}>{value}</Tooltip>}
+        </dd>
       </div>
       {attr.overflow > 0 ? (
         <div className="char__attr char__attr--overflow" data-testid={`char-attr-${attr.id}-overflow`}>

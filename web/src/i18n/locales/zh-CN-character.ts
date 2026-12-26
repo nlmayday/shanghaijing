@@ -23,6 +23,7 @@ export const zhCNCharacter = {
   "loc.ui.char.source.rule.stat_floor": "保底补足",
   "loc.ui.char.source.rule.gm": "GM 调整",
   "loc.ui.char.combat_cap": "战斗上限 {value}",
+  "loc.ui.char.stage_cap": "本境界上限 {value}",
   "loc.ui.char.detail_hint": "点开看来源明细",
   "loc.ui.char.attr.hp_max": "生命上限",
   "loc.ui.char.attr.mp_max": "灵力上限",

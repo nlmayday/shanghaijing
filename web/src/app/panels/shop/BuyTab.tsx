@@ -37,11 +37,12 @@ export function BuyTab(props: BuyTabProps): ReactElement {
     props.onDismiss?.();
   };
   const select = (id: string): void => {
-    if (id === selectedId) return;
+    if (id === (selected?.offerId ?? null)) return;
     setSelectedId(id);
     setQuantity(1);
   };
-  const selected = view.offers.find((o) => o.offerId === selectedId) ?? null;
+  // 没选过（或选中的商品下架了）时默认第一件，详情栏不空着（总指挥 2026-12-26）。
+  const selected = view.offers.find((o) => o.offerId === selectedId) ?? view.offers[0] ?? null;
   // 价格版本变了（服务端刷新了新价），旧价的确认框作废。
   const confirming = target === null ? null : (view.offers.find((o) => o.offerId === target.offerId && o.version === target.version) ?? null);
   const firstEmpty = view.offers.length === 0;
@@ -61,7 +62,7 @@ export function BuyTab(props: BuyTabProps): ReactElement {
         <div className="shop__columns">
           <OfferList
             view={view}
-            selectedId={selectedId}
+            selectedId={selected?.offerId ?? null}
             onSelect={select}
             onQuickBuy={(o) => {
               // 右键商店物品直接购买一件（窗口规格 7）；现在买不了的只选中，让右侧详情说明原因。

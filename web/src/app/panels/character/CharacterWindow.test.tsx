@@ -47,14 +47,23 @@ describe("角色总览 UI-CHAR-001 外壳（P2 界面骨架）", () => {
     expect(within(screen.getByTestId("char-slots")).getByRole("img", { name: "青锋剑" })).toBeTruthy();
   });
 
-  it("属性显示“当前有效值 / 上限”；被截断的部分显示为溢出行；没有上限只显示当前值", () => {
-    open();
-    const crit = screen.getByTestId("char-attr-crit_rate");
-    expect(crit.textContent).toContain("30.0%");
-    expect(crit.textContent).toContain("/");
-    expect(screen.getByTestId("char-attr-crit_rate-overflow").textContent).toContain("4.5%");
-    expect(screen.getByTestId("char-attr-attack").textContent).not.toContain("/");
-    expect(screen.queryByTestId("char-attr-attack-overflow")).toBeNull();
+  // 总指挥 2026-12-26：属性表只显示当前值（写成“856 / 3139”玩家会当成当前值 / 最大值）；本境界上限放到悬停提示里。
+  it("属性只显示当前有效值；有上限的悬停提示“本境界上限”；被截断的部分显示为溢出行", () => {
+    vi.useFakeTimers();
+    try {
+      open();
+      const crit = screen.getByTestId("char-attr-crit_rate");
+      expect(crit.textContent).toContain("30.0%");
+      expect(crit.textContent).not.toContain("/");
+      fireEvent.pointerEnter(within(crit).getByText("30.0%"));
+      act(() => void vi.advanceTimersByTime(2000));
+      expect(screen.getByRole("tooltip").textContent).toBe(tc("loc.ui.char.stage_cap", { value: "30.0%" }));
+      expect(screen.getByTestId("char-attr-crit_rate-overflow").textContent).toContain("4.5%");
+      expect(screen.getByTestId("char-attr-attack").textContent).not.toContain("/");
+      expect(screen.queryByTestId("char-attr-attack-overflow")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("攻击是区间时显示“最小–最大”（服务端 ATK_MIN 与 ATK_MAX）", () => {

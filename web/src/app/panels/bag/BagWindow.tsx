@@ -1,5 +1,5 @@
 // 背包窗口（UI-BAG-001，04_ux/02 §4.4、§7；窗口规格 2–6）：一行工具条（容量 | 分类筛选 | 搜索、整理），
-// 8 列格子区，满格提示与两个合法下一步。只显示服务端视图；移动、拆分、使用等走资产命令（P2-C03）。
+// 10 列格子区，满格提示与两个合法下一步。只显示服务端视图；移动、拆分、使用等走资产命令（P2-C03）。
 import { useState, type ReactElement, type ReactNode } from "react";
 import { tb } from "../../../i18n/bag";
 import { Button, IconButton, ItemHoverTip, ItemSlot, SlotGrid, Window, type SlotItem, type WindowProps } from "../../../ui";

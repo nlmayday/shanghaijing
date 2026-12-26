@@ -45,6 +45,21 @@ const startBuy = (id: string): void => {
 };
 
 describe("NPC 商店 UI-SHOP-001 购买页（P2 界面骨架）", () => {
+  // 总指挥 2026-12-26：没选商品时详情栏空了一大块；打开时默认选中第一件，显示它的详情。
+  it("打开时默认选中第一件商品，详情栏显示它；点别的就换成别的", () => {
+    open();
+    const first = BUY.offers[0];
+    const second = BUY.offers[1];
+    expect(first).toBeDefined();
+    expect(row(first?.offerId ?? "").dataset["selected"]).toBe("true");
+    expect(screen.getByTestId("shop-detail").textContent).toContain(first?.name ?? "?");
+    expect(screen.getByTestId("shop-detail").textContent).not.toContain(tsp("loc.ui.shop.pick_hint"));
+    if (second === undefined) return;
+    fireEvent.click(row(second.offerId));
+    expect(row(first?.offerId ?? "").dataset["selected"]).toBeUndefined();
+    expect(screen.getByTestId("shop-detail").textContent).toContain(second.name);
+  });
+
   it("一个窗口三个标签页：购买是 UI-SHOP-001，出售与回购是 UI-SHOP-002；切换时报告调用方", () => {
     const onTabChange = vi.fn();
     open({ onTabChange });

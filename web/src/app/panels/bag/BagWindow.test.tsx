@@ -72,11 +72,11 @@ describe("背包 UI-BAG-001（窗口规格）", () => {
     expect(screen.queryByTestId("bag-detail")).toBeNull();
   });
 
-  it("格子区 8 列（窗口规格 5），窗口宽度按列数算死", () => {
+  it("格子区 10 列 × 7 行可见（列数整除各档容量，总指挥 2026-12-26），窗口宽度按列数算死", () => {
     open();
     const grid = screen.getByTestId("bag-grid").querySelector(".ui-slot-grid") as HTMLElement;
-    expect(grid.style.getPropertyValue("--grid-cols")).toBe("8");
-    expect(grid.style.getPropertyValue("--grid-rows")).toBe("9");
+    expect(grid.style.getPropertyValue("--grid-cols")).toBe("10");
+    expect(grid.style.getPropertyValue("--grid-rows")).toBe("7");
   });
 
   it("格子数等于总容量：物品按服务端位置排在前面，其余是空格", () => {
