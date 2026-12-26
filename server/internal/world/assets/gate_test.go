@@ -548,3 +548,40 @@ func TestPrecheckRefusesBeforeMarking(t *testing.T) {
 		t.Errorf("refusal with a busy kernel: %v", got)
 	}
 }
+
+// 总指挥 2026-12-27：full 与 kinds_included 的组合语义钉死。服务端经循环发出的每条
+// full = true 同步，kinds_included 都非空（客户端把空列表当“全部种类”整份替换，钱包会清零）；
+// 只带账本行的推送一律 full = false。内核即便回了 full = true 且种类为空的视图，循环也补上
+// PENDING_MARKS，所以客户端只替换待处理标记，不动钱包与容器。
+func TestFullSyncNeverHasEmptyKindsIncluded(t *testing.T) {
+	f := newFx(t)
+	f.g.Handle(1, viewReq(connA))
+	f.k.views[0].done(port.AssetReply{View: &pb.AssetViewSync{Full: true}})
+	f.g.Drain(1)
+	rows := []*pb.WalletEntryView{{EntryId: 9, Amount: 2}}
+	f.g.Refresh(charA, []pb.AssetViewKind{pb.AssetViewKind_ASSET_VIEW_KIND_BUYBACK}, rows...)
+	f.k.views[1].done(port.AssetReply{View: &pb.AssetViewSync{Full: true}})
+	f.g.Drain(2)
+	f.g.Refresh(charA, []pb.AssetViewKind{pb.AssetViewKind_ASSET_VIEW_KIND_WALLETS}, rows...)
+	f.k.views[2].done(port.AssetReply{Err: errors.New("db down")})
+	f.g.Drain(3)
+	got := f.d.take(connA)
+	if len(got) == 0 {
+		t.Fatal("no pushes")
+	}
+	for i, e := range got {
+		v := e.GetAssetViewSync()
+		if v == nil {
+			continue
+		}
+		if v.GetFull() && len(v.GetKindsIncluded()) == 0 {
+			t.Errorf("push %d: full = true with empty kinds_included: %v", i, v)
+		}
+		if len(v.GetWalletEntries()) > 0 && v.GetFull() {
+			t.Errorf("push %d: ledger rows in a full sync: %v", i, v)
+		}
+		if !v.GetFull() && len(v.GetKindsIncluded()) > 0 {
+			t.Errorf("push %d: kinds_included on an incremental sync: %v", i, v)
+		}
+	}
+}

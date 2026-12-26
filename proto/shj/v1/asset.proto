@@ -254,7 +254,14 @@ message AssetViewRequest {
 // 清除规则（P2-S07c）：任何终态结果（SUCCESS、REJECTED、FAILED_RETRYABLE、FAILED_FINAL）的 views 都含
 // 本命令 request_id 的 pending_cleared，无其他视图时也一样；UNKNOWN 不清除。详见 AssetCommandResult。
 message AssetViewSync {
-  // true：kinds_included 列出的种类整体替换客户端已有内容；false：增量，按 ID 覆盖。
+  // full 与 kinds_included 的组合语义（总指挥 2026-12-27 钉死，服务端测试 TestFullSyncNeverHasEmptyKindsIncluded）：
+  // - full = true：只有 kinds_included 列出的种类整体替换客户端已有内容（列出了但内容为空 = 该种类确实为空）；
+  //   未列出的种类保持不变。服务端保证 full = true 时 kinds_included 非空；客户端收到空列表应按“不变”处理并告警，
+  //   不得当作“全部种类”整份替换。
+  // - full = false：增量。带了的条目按 ID 覆盖；没带的字段与种类一律不变，不清空（wallets 为空不代表余额为 0）。
+  //   带了的 ContainerView 按 container_id 整个覆盖（含全部占用格）：原在该容器格里、新视图里不在的物品与堆叠
+  //   已离开该容器（喝掉最后一瓶药不另发 removed_item_ids）。
+  //   kinds_included 为空。只带 wallet_entries、pending_cleared 或 pending 的推送都是 full = false。
   bool full = 1;
   repeated ContainerView containers = 2;
   // 容器里出现的装备实例详情与堆叠（按 ID 覆盖）。
@@ -271,7 +278,7 @@ message AssetViewSync {
   string config_hash = 11;
   // 已结束命令的 request_id：客户端删掉对应的待处理标记（P2-S07b）。pending 只加不删，清除只走这里。
   repeated string pending_cleared = 12;
-  // full = true 时本消息整体替换的视图种类（P2-S07b）；full = false 时为空。
+  // full = true 时本消息整体替换的视图种类（P2-S07b），非空；full = false 时为空。语义见 full。
   repeated AssetViewKind kinds_included = 13;
   // 本角色的快捷栏布局（P2-B16）；kinds_included 含 HOTBAR 时整体替换。
   HotbarView hotbar = 14;
