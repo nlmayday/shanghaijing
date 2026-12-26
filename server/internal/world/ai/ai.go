@@ -120,6 +120,9 @@ type Host interface {
 	All() []*entity.Entity
 	Entity(id entity.ID) (*entity.Entity, bool)
 	InSafeZone(p geom.Pt) bool
+	// SightBlocked reports whether a map blocker cuts the sight line a→b,
+	// the cast machine's line-of-sight test (units never block).
+	SightBlocked(a, b geom.Pt) bool
 	// SkillInfo is what the AI reads of a monster skill to choose it.
 	SkillInfo(id build.SkillID) (SkillInfo, bool)
 	// Cast submits a monster's skill on target through the cast state

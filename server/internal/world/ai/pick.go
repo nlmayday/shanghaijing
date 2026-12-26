@@ -41,6 +41,11 @@ type SkillInfo struct {
 	// Phase is the boss phase of an ai_tags boss_phase.N skill; 0 = every
 	// phase.
 	Phase uint8
+	// Sight: the cast machine refuses the skill while a map blocker cuts
+	// the line from the monster to its target (cast.MonsterSight: a ranged
+	// skill with line_of_sight; 总指挥 2026-12-27, ISS-358). Such a skill
+	// is not within reach behind a wall.
+	Sight bool
 }
 
 // MaxPhaseThresholds bounds the boss phase HP thresholds.
@@ -180,8 +185,10 @@ func offCooldown(e *entity.Entity, id string, now num.Millis) bool {
 // of its best candidate to walk to, otherwise of its best skill of the
 // phase still cooling down. Skills of unlimited reach (range 0: a self
 // skill without an area) say nothing about where to stand and are left
-// out; false when no skill of the phase has a reach (review M4).
-func (b *Brain) skillRange(h Host, e *entity.Entity, at geom.Pt, now num.Millis) (num.Millimetres, bool) {
+// out; false when no skill of the phase has a reach (review M4). clear is
+// whether the sight line to the target is clear: a Sight skill behind a
+// wall is not within reach (ISS-358).
+func (b *Brain) skillRange(h Host, e *entity.Entity, at geom.Pt, clear bool, now num.Millis) (SkillInfo, bool) {
 	phase := b.phase(h, e)
 	var near, far SkillInfo
 	haveNear, haveFar, farReady := false, false, false
@@ -191,7 +198,7 @@ func (b *Brain) skillRange(h Host, e *entity.Entity, at geom.Pt, now num.Millis)
 			continue
 		}
 		ready := offCooldown(e, string(id), now)
-		if ready && within(e.Move.Pos(), at, in.Range) &&
+		if ready && reaches(e, at, in, clear) &&
 			(!haveNear || in.Priority > near.Priority || (in.Priority == near.Priority && in.Range < near.Range)) {
 			near, haveNear = in, true
 		}
@@ -201,9 +208,15 @@ func (b *Brain) skillRange(h Host, e *entity.Entity, at geom.Pt, now num.Millis)
 		}
 	}
 	if haveNear {
-		return near.Range, true
+		return near, true
 	}
-	return far.Range, haveFar
+	return far, haveFar
+}
+
+// reaches: a target at at is inside the skill's range and, for a skill
+// with the sight rule, the line to it is clear (clear).
+func reaches(e *entity.Entity, at geom.Pt, in SkillInfo, clear bool) bool {
+	return within(e.Move.Pos(), at, in.Range) && (clear || !in.Sight)
 }
 
 // skillRefusal reports a cast machine refusal about the skill itself (its
@@ -225,15 +238,16 @@ func skillRefusal(c pb.ErrorCode) bool {
 // whether a cast started. Nothing is tried (and nothing drawn) before the
 // rank attack interval has passed or while the monster is not free to act
 // (a control state); a refusal about the skill tries the next best, any
-// other refusal ends the attempt.
-func (b *Brain) castBest(h Host, e, tgt *entity.Entity, now num.Millis) bool {
+// other refusal ends the attempt. clear is whether the sight line to tgt
+// is clear (a Sight skill is not tried behind a wall).
+func (b *Brain) castBest(h Host, e, tgt *entity.Entity, clear bool, now num.Millis) bool {
 	if now < e.BasicReady || e.Action != entity.ActionFree {
 		return false
 	}
 	phase := b.phase(h, e)
 	var tried uint64
 	for range min(len(e.Mob.Skills), maxPickSkills) {
-		i, ok := b.pickSkill(h, e, tgt.Move.Pos(), phase, tried, now)
+		i, ok := b.pickSkill(h, e, tgt.Move.Pos(), clear, phase, tried, now)
 		if !ok {
 			return false
 		}
@@ -251,7 +265,7 @@ func (b *Brain) castBest(h Host, e, tgt *entity.Entity, now num.Millis) bool {
 
 // pickSkill is the index of the skill to cast among the untried candidates
 // within reach: the highest priority, equal ones drawn by weight.
-func (b *Brain) pickSkill(h Host, e *entity.Entity, at geom.Pt, phase uint8, tried uint64, now num.Millis) (int, bool) {
+func (b *Brain) pickSkill(h Host, e *entity.Entity, at geom.Pt, clear bool, phase uint8, tried uint64, now num.Millis) (int, bool) {
 	b.cands, b.weights = b.cands[:0], b.weights[:0]
 	var top int64
 	for i, id := range e.Mob.Skills {
@@ -259,7 +273,7 @@ func (b *Brain) pickSkill(h Host, e *entity.Entity, at geom.Pt, phase uint8, tri
 			continue
 		}
 		in, ok := h.SkillInfo(id)
-		if !ok || (in.Phase != 0 && in.Phase != phase) || !offCooldown(e, string(id), now) || !within(e.Move.Pos(), at, in.Range) {
+		if !ok || (in.Phase != 0 && in.Phase != phase) || !offCooldown(e, string(id), now) || !reaches(e, at, in, clear) {
 			continue
 		}
 		if len(b.cands) > 0 && in.Priority < top {

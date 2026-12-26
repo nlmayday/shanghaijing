@@ -43,6 +43,7 @@ func (h host) PhaseEntered(_ *entity.Entity, phase, count uint8, threshold num.B
 func (h host) All() []*entity.Entity                      { return h.ents.All() }
 func (h host) Entity(id entity.ID) (*entity.Entity, bool) { return h.ents.Get(id) }
 func (host) InSafeZone(geom.Pt) bool                      { return false }
+func (host) SightBlocked(_, _ geom.Pt) bool               { return false }
 func (host) SkillInfo(build.SkillID) (ai.SkillInfo, bool) {
 	return ai.SkillInfo{Range: 2000, Weight: 1}, true
 }

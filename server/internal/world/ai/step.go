@@ -127,19 +127,24 @@ func (b *Brain) chase(h Host, e *entity.Entity, now num.Millis) {
 		b.still(e, now)
 		return
 	}
-	rng, finite := b.skillRange(h, e, tgt.Move.Pos(), now)
-	inReach := finite && within(e.Move.Pos(), tgt.Move.Pos(), rng)
+	// A ranged skill behind a wall is out of reach like one out of range
+	// (ISS-358): the monster walks its path towards the target and strikes
+	// once the line is clear. The path leads round the blocker, so every
+	// step makes progress; a standable slot always sees the target.
+	clear := !h.SightBlocked(e.Move.Pos(), tgt.Move.Pos())
+	in, finite := b.skillRange(h, e, tgt.Move.Pos(), clear, now)
+	inReach := finite && reaches(e, tgt.Move.Pos(), in, clear)
 	goal, slotted := tgt.Move.Pos(), false
 	if inReach && b.rules.Spread.Slots > 0 {
-		goal, slotted = b.spreadGoal(h, e, tgt, rng)
+		goal, slotted = b.spreadGoal(h, e, tgt, in.Range)
 	}
 	if inReach && !slotted {
-		b.strike(h, e, tgt, now)
+		b.strike(h, e, tgt, clear, now)
 		return
 	}
 	// Out of every reach: only a skill of unlimited reach can start; the
 	// monster stops for it once it started, and otherwise keeps walking.
-	if !inReach && b.castBest(h, e, tgt, now) {
+	if !inReach && b.castBest(h, e, tgt, clear, now) {
 		b.halt(e)
 		b.still(e, now)
 		return
@@ -150,7 +155,7 @@ func (b *Brain) chase(h Host, e *entity.Entity, now num.Millis) {
 	}
 	if !b.follow(e, goal, now) {
 		if slotted { // the slot cannot be reached: strike from here
-			b.strike(h, e, tgt, now)
+			b.strike(h, e, tgt, clear, now)
 			return
 		}
 		b.goHome(h, e, now, true)
@@ -163,11 +168,11 @@ func (b *Brain) chase(h Host, e *entity.Entity, now num.Millis) {
 
 // strike stops and, once the rank attack interval has passed (10 §2,
 // recorded by the cast machine), casts its chosen skill on tgt.
-func (b *Brain) strike(h Host, e, tgt *entity.Entity, now num.Millis) {
+func (b *Brain) strike(h Host, e, tgt *entity.Entity, clear bool, now num.Millis) {
 	b.halt(e)
 	b.still(e, now)
 	e.Mob.SlotWalk = false
-	b.castBest(h, e, tgt, now)
+	b.castBest(h, e, tgt, clear, now)
 }
 
 // spreadGoal is where a monster inside its range goes: its slot when it is

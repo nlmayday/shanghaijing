@@ -17,8 +17,8 @@ var _ ai.Host = (*Scene)(nil)
 func (s *Scene) now() zone.Tick { return zone.Tick{Seq: s.tick, At: s.at} }
 
 // SkillInfo implements ai.Host: the skill's reach (range_m; a
-// self-centred area skill without one reaches its radius) and its AI
-// choice fields.
+// self-centred area skill without one reaches its radius), whether the
+// cast machine checks its line of sight, and its AI choice fields.
 func (s *Scene) SkillInfo(id build.SkillID) (ai.SkillInfo, bool) {
 	if s.cfg.Skills == nil {
 		return ai.SkillInfo{}, false
@@ -32,7 +32,8 @@ func (s *Scene) SkillInfo(id build.SkillID) (ai.SkillInfo, bool) {
 	if r == 0 && en.Display.GetAimKind() == pb.SkillAimKind_SKILL_AIM_KIND_SELF {
 		r = k.Radius
 	}
-	return ai.SkillInfo{Range: r, Priority: en.AI.Priority, Weight: en.AI.Weight, Phase: en.AI.Phase}, true
+	return ai.SkillInfo{Range: r, Priority: en.AI.Priority, Weight: en.AI.Weight, Phase: en.AI.Phase,
+		Sight: cast.MonsterSight(k)}, true
 }
 
 // Cast implements ai.Host: a monster's skill goes through the same cast
