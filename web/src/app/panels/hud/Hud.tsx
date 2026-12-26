@@ -1,4 +1,5 @@
-import { useSyncExternalStore, type ReactElement, type ReactNode } from "react";
+import { useEffect, useSyncExternalStore, type ReactElement, type ReactNode } from "react";
+import { prefetchItemTipCard } from "../../../ui/LazyItemHoverTip";
 import { th } from "../../../i18n/hud";
 import type { UiTelemetry } from "../../../telemetry/ui-events";
 import config from "./hud-config.json";
@@ -263,6 +264,8 @@ export default function Hud(props: HudProps): ReactElement {
   const { read, subscribe, map, renderIcon, telemetry, now, questTracker, visibleElements, mapMarks, onRecall, onOpenMap, loot, systemHandlers } = props;
   const view = useHudView(read, config.pollMs, subscribe);
   useHudTelemetry(telemetry, now, view);
+  // 快捷栏物品提示的卡片单独成包（HUD 分包减重）：HUD 挂上就预取，第一次悬停与原来一样立即出。
+  useEffect(() => void prefetchItemTipCard(), []);
   const shows: Shows = (el) => hudShows(visibleElements, el);
   return (
     <div className="hud" data-viewport="hud-pc" data-testid="hud" role="group" aria-label={th("loc.ui.hud.label")}>

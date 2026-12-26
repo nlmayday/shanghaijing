@@ -22,6 +22,12 @@
       "note": "世界后加载文案表（游戏内错误码、技能说明等，总指挥 2026-12-25 世界分包预算）：进世界后、会话开始前异步加载，不计入世界模块；16 KB 为工程初值"
     },
     {
+      "id": "item-card",
+      "match": ["src/ui/ItemTipCard.tsx"],
+      "limitGzipBytes": 16384,
+      "note": "物品提示卡片（ItemTooltip、StackTooltip、ComparePanel 与物品提示文案表）：HUD 快捷栏懒加载、HUD 挂上后预取（总指挥 2026-12-26 HUD 分包减重）；背包等面板静态引用时随面板计。16 KB 为工程初值，实测 4.2 KB"
+    },
+    {
       "id": "world",
       "match": [
         "src/world/"

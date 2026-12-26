@@ -3,7 +3,7 @@
 import type { ReactElement } from "react";
 import { th } from "../../../i18n/hud";
 import { ItemSlot } from "../../../ui/ItemSlot";
-import { ItemHoverTip } from "../../../ui/ItemHoverTip";
+import { LazyItemHoverTip } from "../../../ui/LazyItemHoverTip";
 import type { ItemDragPayload } from "../../../ui/item-drag";
 import { skillCellId } from "./hud-layout";
 import { Slot } from "./HudSlot";
@@ -70,7 +70,7 @@ function ItemCell(props: HotbarCellProps & { readonly cell: HudHotbarCell }): Re
   );
   return (
     <Slot id={skillCellId(keyName)}>
-      <ItemHoverTip tip={cell.tip} extra={tip} suppressed={reason !== null}>
+      <LazyItemHoverTip tip={cell.tip} extra={tip} suppressed={reason !== null}>
         <div
           className="hud-hotbar-cell"
           data-testid={`hotbar-cell-${keyName.toLowerCase()}`}
@@ -98,7 +98,7 @@ function ItemCell(props: HotbarCellProps & { readonly cell: HudHotbarCell }): Re
             {th("loc.ui.hud.hotbar.count", { count: cell.count })}
           </span>
         </div>
-      </ItemHoverTip>
+      </LazyItemHoverTip>
       <ReasonBar text={reason} />
     </Slot>
   );

@@ -1,13 +1,18 @@
 // @vitest-environment jsdom
 // 快捷栏物品格悬停：与背包同一个物品提示（堆叠详情），下面接按键、数量与清除说明。
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { th } from "../../../i18n/hud";
 import type { ItemTip } from "../../../ui/ItemHoverTip";
+import { prefetchItemTipCard } from "../../../ui/LazyItemHoverTip";
 import { HotbarCell } from "./HotbarCell";
 import type { HudHotbarCell } from "./hotbar-types";
 
 afterEach(cleanup);
+// 物品卡片懒加载（HUD 分包减重）：HUD 挂上后会预取，这里先预取，悬停即出与原来一致。
+beforeAll(async () => {
+  await prefetchItemTipCard();
+});
 
 const TIP: ItemTip = { kind: "stack", detail: { name: "一阶归血散", quality: "fan", categoryText: "消耗品", amount: 8, bound: false } };
 const noop = (): void => undefined;
