@@ -1,6 +1,6 @@
 import { create } from "@bufbuild/protobuf";
 import { describe, expect, it } from "vitest";
-import { AssetCommandResultSchema, AssetResult, AssetViewSyncSchema } from "../gen/shj/v1/asset_pb";
+import { AssetCommandResultSchema, AssetResult, AssetViewSyncSchema, WalletDirection, WalletEntryReason, WalletEntryViewSchema } from "../gen/shj/v1/asset_pb";
 import { SourceClass } from "../gen/shj/v1/asset_types_pb";
 import { EnvelopeSchema, type Envelope } from "../gen/shj/v1/common_pb";
 import { ErrorCode } from "../gen/shj/v1/errors_pb";
@@ -42,6 +42,11 @@ function setup(max = 10) {
 
 const cultivated = (delta: bigint, capped: boolean, realmNode = 4) =>
   events({ event: { case: "cultivationChanged", value: create(CultivationChangedSchema, { delta, capped, state: { realmNode, cultivation: 3500n, cultivationRequired: 3500n, cultivationFull: capped } }) } });
+
+const sync = (v: Parameters<typeof create<typeof AssetViewSyncSchema>>[1]) => create(EnvelopeSchema, { payload: { case: "assetViewSync", value: create(AssetViewSyncSchema, v) } });
+
+const ledger = (entryId: bigint, direction: WalletDirection, amount: bigint, reason: WalletEntryReason, extra: { counterpartyRef?: string; sourceNameKey?: string } = {}) =>
+  create(WalletEntryViewSchema, { entryId, currencyId: "spirit_stone", direction, amount, reason, ...extra });
 
 const events = (...list: Parameters<typeof create<typeof WorldEventSchema>>[1][]) => updateEnvelope(101, { events: list.map((e) => create(WorldEventSchema, e)) });
 
@@ -134,28 +139,66 @@ describe("聊天框本地消息（DEC-2026-167）：只取服务端事件，不�
     push(events({ event: { case: "cultivationChanged", value: create(CultivationChangedSchema, { delta: 30n }) } }));
     push(create(EnvelopeSchema, { payload: { case: "assetCommandResult", value: create(AssetCommandResultSchema, { result: AssetResult.SUCCESS }) } }));
     push(create(EnvelopeSchema, { payload: { case: "assetCommandResult", value: create(AssetCommandResultSchema, { result: AssetResult.REJECTED, errorCode: ErrorCode.INTERNAL }) } }));
-    push(create(EnvelopeSchema, { payload: { case: "assetViewSync", value: create(AssetViewSyncSchema, { wallets: [{ currencyId: "spirit_stone", balance: 120n }] }) } }));
-    push(create(EnvelopeSchema, { payload: { case: "assetViewSync", value: create(AssetViewSyncSchema, { wallets: [{ currencyId: "spirit_stone", balance: 125n }] }) } }));
+    push(create(EnvelopeSchema, { payload: { case: "assetViewSync", value: create(AssetViewSyncSchema, { walletEntries: [ledger(1n, WalletDirection.GAIN, 5n, WalletEntryReason.KILL, { counterpartyRef: "mon_test" })] }) } }));
     expect(feed.get().map((m) => [m.channel, m.body])).toEqual([
       ["system", { kind: "cultivation", amount: 30 }],
       ["system", { kind: "asset_ok" }],
       ["system", { kind: "asset_failed", reasonKey: describeError(ErrorCode.INTERNAL).copyKey }],
-      ["system", { kind: "wallet", currencyId: "spirit_stone", delta: 5 }],
+      ["system", { kind: "wallet", currencyId: "spirit_stone", delta: 5, reason: "kill", monster: { kind: "monster", name: "", templateId: "mon_test" } }],
     ]);
   });
 
-  // 总指挥 2026-12-15：每次变动把所有币种余额列一遍是刷屏。只写这次变了的币种和变化量；第一次看到的余额只记作基准。
-  it("钱包：只写变化了的币种与变化量，没变的（包括余额为 0 的）不写", () => {
+  // P2-C12b（后端 fde00320）：货币行一律读账本行 wallet_entries，一行一条；余额变化不再自己相减。
+  it("钱包：余额推送本身不写消息，只按账本行写；方向决定正负，原因与来源跟着走", () => {
     const { feed, push } = setup();
-    const wallets = (w: Record<string, bigint>) =>
-      push(create(EnvelopeSchema, { payload: { case: "assetViewSync", value: create(AssetViewSyncSchema, { wallets: Object.entries(w).map(([currencyId, balance]) => ({ currencyId, balance })) }) } }));
-    wallets({ spirit_stone: 100n, guild_contribution: 0n, soul_essence: 0n });
+    push(sync({ wallets: [{ currencyId: "spirit_stone", balance: 100n }] }));
+    push(sync({ wallets: [{ currencyId: "spirit_stone", balance: 105n }] }));
     expect(feed.get()).toEqual([]);
-    wallets({ spirit_stone: 105n, guild_contribution: 0n, soul_essence: 0n });
-    wallets({ spirit_stone: 95n, guild_contribution: 0n, soul_essence: 0n });
+    push(sync({ walletEntries: [
+      ledger(10n, WalletDirection.GAIN, 8n, WalletEntryReason.QUEST_REWARD, { sourceNameKey: "loc.no_such.quest" }),
+      ledger(11n, WalletDirection.LOSS, 3n, WalletEntryReason.TELEPORT_FEE),
+      ledger(12n, WalletDirection.GAIN, 2n, WalletEntryReason.UNSPECIFIED),
+    ] }));
     expect(feed.get().map((m) => m.body)).toEqual([
-      { kind: "wallet", currencyId: "spirit_stone", delta: 5 },
-      { kind: "wallet", currencyId: "spirit_stone", delta: -10 },
+      { kind: "wallet", currencyId: "spirit_stone", delta: 8, reason: "quest_reward" },
+      { kind: "wallet", currencyId: "spirit_stone", delta: -3, reason: "teleport_fee" },
+      { kind: "wallet", currencyId: "spirit_stone", delta: 2 },
+    ]);
+  });
+
+  it("钱包：任务名取 source_name_key 的文案；查得到才带名字", () => {
+    const { feed, push } = setup();
+    push(sync({ walletEntries: [ledger(1n, WalletDirection.GAIN, 8n, WalletEntryReason.QUEST_REWARD, { sourceNameKey: "loc.ui.hud.chat.currency.spirit_stone" })] }));
+    expect(feed.get().map((m) => m.body)).toEqual([{ kind: "wallet", currencyId: "spirit_stone", delta: 8, reason: "quest_reward", questName: lookupCopy("loc.ui.hud.chat.currency.spirit_stone") }]);
+  });
+
+  it("钱包：同一 entry_id 只写一次（命令结果、重发、结果查询、推送都可能带同一行）", () => {
+    const { feed, push } = setup();
+    const row = ledger(7n, WalletDirection.LOSS, 10n, WalletEntryReason.SHOP_BUY);
+    push(create(EnvelopeSchema, { payload: { case: "assetCommandResult", value: create(AssetCommandResultSchema, { result: AssetResult.SUCCESS, operation: AssetOperation.SHOP_BUY, grants: [{ refId: "hp_1", nameKey: "cfg.item.hp", amount: 1n }], views: create(AssetViewSyncSchema, { walletEntries: [row] }) }) } }));
+    push(create(EnvelopeSchema, { payload: { case: "assetCommandResult", value: create(AssetCommandResultSchema, { result: AssetResult.SUCCESS, operation: AssetOperation.SHOP_BUY, grants: [{ refId: "hp_1", nameKey: "cfg.item.hp", amount: 1n }], views: create(AssetViewSyncSchema, { walletEntries: [row] }) }) } }), "response");
+    push(sync({ walletEntries: [row] }));
+    expect(feed.get().map((m) => m.body)).toEqual([
+      { kind: "bought", items: [{ name: "cfg.item.hp", amount: 1 }] },
+      { kind: "wallet", currencyId: "spirit_stone", delta: -10, reason: "shop_buy" },
+      { kind: "bought", items: [{ name: "cfg.item.hp", amount: 1 }] },
+    ]);
+  });
+
+  it("到手清单里的货币行不再显示（由账本行写）；只剩货币时不写笼统句", () => {
+    const { feed, push } = setup();
+    push(sync({ wallets: [{ currencyId: "spirit_stone", balance: 100n }] }));
+    const ok = (operation: AssetOperation, grants: { refId: string; nameKey: string; amount: bigint }[], rows: ReturnType<typeof ledger>[]) =>
+      push(create(EnvelopeSchema, { payload: { case: "assetCommandResult", value: create(AssetCommandResultSchema, { result: AssetResult.SUCCESS, operation, grants, views: create(AssetViewSyncSchema, { walletEntries: rows }) }) } }));
+    ok(AssetOperation.QUEST_SUBMIT, [{ refId: "spirit_stone", nameKey: "loc.currency.lingshi", amount: 20n }, { refId: "", nameKey: "cfg.item.herb", amount: 2n }], [ledger(1n, WalletDirection.GAIN, 20n, WalletEntryReason.QUEST_REWARD)]);
+    ok(AssetOperation.SHOP_SELL, [{ refId: "spirit_stone", nameKey: "loc.currency.lingshi", amount: 5n }], [ledger(2n, WalletDirection.GAIN, 5n, WalletEntryReason.SHOP_SELL)]);
+    ok(AssetOperation.SHOP_BUY_UNDO, [{ refId: "spirit_stone", nameKey: "loc.currency.lingshi", amount: 10n }], [ledger(3n, WalletDirection.GAIN, 10n, WalletEntryReason.SHOP_BUY_UNDO)]);
+    expect(feed.get().map((m) => m.body)).toEqual([
+      { kind: "obtained", items: [{ name: "cfg.item.herb", amount: 2 }] },
+      { kind: "wallet", currencyId: "spirit_stone", delta: 20, reason: "quest_reward" },
+      { kind: "wallet", currencyId: "spirit_stone", delta: 5, reason: "shop_sell" },
+      { kind: "buy_undone", refund: [] },
+      { kind: "wallet", currencyId: "spirit_stone", delta: 10, reason: "shop_buy_undo" },
     ]);
   });
 
@@ -165,12 +208,12 @@ describe("聊天框本地消息（DEC-2026-167）：只取服务端事件，不�
     const ok = (operation: AssetOperation, grants: { nameKey: string; amount: bigint }[]) =>
       push(create(EnvelopeSchema, { payload: { case: "assetCommandResult", value: create(AssetCommandResultSchema, { result: AssetResult.SUCCESS, operation, grants }) } }));
     ok(AssetOperation.SHOP_BUY, [{ nameKey: "cfg.item.hp", amount: 1n }]);
-    ok(AssetOperation.SHOP_BUY_UNDO, [{ nameKey: "loc.currency.lingshi", amount: 10n }]);
+    ok(AssetOperation.SHOP_BUY_UNDO, [{ nameKey: "cfg.item.hp", amount: 1n }]);
     ok(AssetOperation.PICKUP, [{ nameKey: "cfg.item.herb", amount: 2n }]);
     ok(AssetOperation.QUEST_ABANDON, []);
     expect(feed.get().map((m) => m.body)).toEqual([
       { kind: "bought", items: [{ name: "cfg.item.hp", amount: 1 }] },
-      { kind: "buy_undone", refund: [{ name: "loc.currency.lingshi", amount: 10 }] },
+      { kind: "buy_undone", refund: [{ name: "cfg.item.hp", amount: 1 }] },
       { kind: "obtained", items: [{ name: "cfg.item.herb", amount: 2 }] },
       { kind: "asset_ok" },
     ]);

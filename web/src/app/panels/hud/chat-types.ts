@@ -47,8 +47,26 @@ export type ChatBody =
   | { readonly kind: "unequipped"; readonly name: string }
   /** reasonKey：主文案表里的错误文案键（net/errors 的 describeError）。 */
   | { readonly kind: "asset_failed"; readonly reasonKey: string }
-  /** 钱包变动：只写变了的币种与变化量（正为获得，负为消耗）。 */
-  | { readonly kind: "wallet"; readonly currencyId: string; readonly delta: number };
+  /**
+   * 钱包变动：一行账本一条（AssetViewSync.wallet_entries，P2-C12b）；delta 正为获得、负为消耗。
+   * reason 是账本原因（没有时只写获得或消耗）；击杀带怪物（模板 ID），任务奖励带解出的任务名（查不到文案时没有）。
+   */
+  | { readonly kind: "wallet"; readonly currencyId: string; readonly delta: number; readonly reason?: ChatWalletReason; readonly monster?: ChatActor; readonly questName?: string };
+
+/** 钱包账本行的原因（WalletEntryReason，P2-C12b）。 */
+export type ChatWalletReason =
+  | "kill"
+  | "quest_reward"
+  | "tutorial_reward"
+  | "shop_buy"
+  | "shop_buy_undo"
+  | "shop_sell"
+  | "shop_buyback"
+  | "teleport_fee"
+  | "manual_switch_fee"
+  | "gm_grant"
+  | "reversal"
+  | "compensation";
 
 export interface HudChatMessage {
   /** 递增序号（列表的 key）。 */

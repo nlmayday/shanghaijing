@@ -40,4 +40,29 @@ describe("聊天框资产消息文案（总指挥 2026-12-14：写具体内容�
       expect(chatText({ kind: "wallet", currencyId: id ?? "", delta: 1 })).toBe(`获得 ${name ?? ""} +1`);
     }
   });
+
+  // P2-C12b：账本行带原因，写“为什么”；击杀带怪物名，任务奖励带任务名（没有任务名写通用的“任务奖励”）。
+  it("钱包账本行：原因在前，击杀写怪物名，任务写任务名", () => {
+    expect(chatText({ kind: "wallet", currencyId: "spirit_stone", delta: 3, reason: "kill", monster: { kind: "monster", name: "", templateId: "m101" } })).toBe(
+      th("loc.ui.hud.chat.msg.wallet_gain_for", { reason: th("loc.ui.hud.chat.wallet_reason.kill", { name: "青丘狐灵" }), currency: "灵石", amount: 3 }),
+    );
+    expect(chatText({ kind: "wallet", currencyId: "spirit_stone", delta: 20, reason: "quest_reward", questName: "初入青丘" })).toBe(
+      th("loc.ui.hud.chat.msg.wallet_gain_for", { reason: th("loc.ui.hud.chat.wallet_reason.quest_reward", { name: "初入青丘" }), currency: "灵石", amount: 20 }),
+    );
+    expect(chatText({ kind: "wallet", currencyId: "spirit_stone", delta: 20, reason: "quest_reward" })).toBe(
+      th("loc.ui.hud.chat.msg.wallet_gain_for", { reason: th("loc.ui.hud.chat.wallet_reason.quest_reward_plain"), currency: "灵石", amount: 20 }),
+    );
+    expect(chatText({ kind: "wallet", currencyId: "spirit_stone", delta: -5, reason: "teleport_fee" })).toBe(
+      th("loc.ui.hud.chat.msg.wallet_spend_for", { reason: th("loc.ui.hud.chat.wallet_reason.teleport_fee"), currency: "灵石", amount: 5 }),
+    );
+  });
+
+  it("钱包账本行：每种原因都有文案（不露文案键）", () => {
+    const reasons = ["kill", "quest_reward", "tutorial_reward", "shop_buy", "shop_buy_undo", "shop_sell", "shop_buyback", "teleport_fee", "manual_switch_fee", "gm_grant", "reversal", "compensation"] as const;
+    for (const reason of reasons) {
+      const text = chatText({ kind: "wallet", currencyId: "spirit_stone", delta: 1, reason });
+      expect(text, reason).not.toMatch(/loc\./u);
+      expect(text, reason).toContain("灵石 +1");
+    }
+  });
 });

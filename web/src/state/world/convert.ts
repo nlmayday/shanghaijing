@@ -169,5 +169,5 @@ export function regionBossWindowOf(w: RegionBossWindow): RegionBossWindowView {
 
 /** 修为状态整体替换（快照、CultivationChanged、RealmNodeChanged 共用）。 */
 export function cultivationOf(c: CultivationState): CultivationProgress {
-  return { current: Number(c.cultivation), required: Number(c.cultivationRequired), breakthroughReady: c.breakthroughReady, nodeNameKey: c.nodeNameKey, breakthroughEnabled: c.breakthroughEnabled, nextUnlockIds: [...c.nextUnlockIds], full: c.cultivationFull };
+  return { current: Number(c.cultivation), required: Number(c.cultivationRequired), breakthroughReady: c.breakthroughReady, nodeNameKey: c.nodeNameKey, breakthroughEnabled: c.breakthroughEnabled, nextUnlockIds: [...c.nextUnlockIds], full: c.cultivationFull, nextNode: c.nextNode };
 }

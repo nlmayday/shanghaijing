@@ -72,8 +72,26 @@ export function chatText(body: ChatBody): string {
     case "asset_failed":
       return th("loc.ui.hud.chat.msg.asset_failed", { reason: reasonText(body.reasonKey) });
     case "wallet":
-      return body.delta >= 0
-        ? th("loc.ui.hud.chat.msg.wallet_gain", { currency: currencyName(body.currencyId), amount: body.delta })
-        : th("loc.ui.hud.chat.msg.wallet_spend", { currency: currencyName(body.currencyId), amount: -body.delta });
+      return walletText(body);
   }
+}
+
+type WalletBody = Extract<ChatBody, { kind: "wallet" }>;
+
+/** 账本行的原因短语：击杀带怪物名，任务奖励带任务名（没有任务名用通用短语）；没有原因返回 null。 */
+function walletReasonText(body: WalletBody): string | null {
+  if (body.reason === undefined) return null;
+  if (body.reason === "kill") return th("loc.ui.hud.chat.wallet_reason.kill", { name: actorName(body.monster ?? null) });
+  if (body.reason === "quest_reward") return body.questName === undefined ? th("loc.ui.hud.chat.wallet_reason.quest_reward_plain") : th("loc.ui.hud.chat.wallet_reason.quest_reward", { name: body.questName });
+  return th(`loc.ui.hud.chat.wallet_reason.${body.reason}`);
+}
+
+/** 钱包一行：有原因写“原因，获得 灵石 +N”，没有只写“获得 灵石 +N”（消耗同理）。 */
+function walletText(body: WalletBody): string {
+  const currency = currencyName(body.currencyId);
+  const amount = Math.abs(body.delta);
+  const reason = walletReasonText(body);
+  const gain = body.delta >= 0;
+  if (reason === null) return th(gain ? "loc.ui.hud.chat.msg.wallet_gain" : "loc.ui.hud.chat.msg.wallet_spend", { currency, amount });
+  return th(gain ? "loc.ui.hud.chat.msg.wallet_gain_for" : "loc.ui.hud.chat.msg.wallet_spend_for", { reason, currency, amount });
 }

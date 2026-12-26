@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { realmLiveReader, type RealmLiveSelf } from "./realm-live";
 
-const cultivation = { current: 1, required: 10, breakthroughReady: false, nodeNameKey: "", breakthroughEnabled: false, nextUnlockIds: [], full: false };
+const cultivation = { current: 1, required: 10, breakthroughReady: false, nodeNameKey: "", breakthroughEnabled: false, nextUnlockIds: [], full: false, nextNode: 4 };
 const base: RealmLiveSelf = {
   realmNode: 3,
   cultivation,

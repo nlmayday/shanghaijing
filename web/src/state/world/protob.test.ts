@@ -103,11 +103,11 @@ describe("协议任务 b 字段进状态层", () => {
 
   it("修为：快照给初值，CultivationChanged 整体替换（经验条，DEC-2026-167）", () => {
     const store = withSelf({ cultivation: { realmNode: 3, cultivation: 100n, cultivationRequired: 1000n, nodeNameKey: "loc.realm.node.3" } });
-    expect(store.get().self?.cultivation).toEqual({ current: 100, required: 1000, breakthroughReady: false, nodeNameKey: "loc.realm.node.3", breakthroughEnabled: false, nextUnlockIds: [], full: false });
+    expect(store.get().self?.cultivation).toEqual({ current: 100, required: 1000, breakthroughReady: false, nodeNameKey: "loc.realm.node.3", breakthroughEnabled: false, nextUnlockIds: [], full: false, nextNode: 0 });
     const changed = create(CultivationChangedSchema, { state: { realmNode: 3, cultivation: 1000n, cultivationRequired: 1000n, breakthroughReady: true, nodeNameKey: "loc.realm.node.3", breakthroughEnabled: true, nextUnlockIds: ["zyw_a2"], cultivationFull: true }, delta: 30n });
     store.applyEnvelope(updateEnvelope(101, { events: [ev({ event: { case: "cultivationChanged", value: changed } })] }), 10);
     // B09 字段 6、7：突破开关与下一节点解锁的技能，原样带到境界页；字段 8：节点内已满（服务端算好）。
-    expect(store.get().self?.cultivation).toEqual({ current: 1000, required: 1000, breakthroughReady: true, nodeNameKey: "loc.realm.node.3", breakthroughEnabled: true, nextUnlockIds: ["zyw_a2"], full: true });
+    expect(store.get().self?.cultivation).toEqual({ current: 1000, required: 1000, breakthroughReady: true, nodeNameKey: "loc.realm.node.3", breakthroughEnabled: true, nextUnlockIds: ["zyw_a2"], full: true, nextNode: 0 });
   });
 
   // P2-B09c：突破入口关着时 breakthrough_ready 为假，但节点内已满照样由服务端 cultivation_full 告诉客户端。
@@ -123,7 +123,7 @@ describe("协议任务 b 字段进状态层", () => {
     store.applyEnvelope(updateEnvelope(101, { events: [ev({ event: { case: "realmNodeChanged", value: up } })] }), 10);
     const self = store.get().self;
     expect(self?.realmNode).toBe(4);
-    expect(self?.cultivation).toEqual({ current: 0, required: 2000, breakthroughReady: false, nodeNameKey: "loc.realm.node.4", breakthroughEnabled: false, nextUnlockIds: [], full: false });
+    expect(self?.cultivation).toEqual({ current: 0, required: 2000, breakthroughReady: false, nodeNameKey: "loc.realm.node.4", breakthroughEnabled: false, nextUnlockIds: [], full: false, nextNode: 0 });
     expect(self?.lastNodeUp).toEqual({ fromNode: 3, toNode: 4, unlockIds: ["unlock_bag_10"], nameKey: "loc.realm.node.4", tick: 101 });
   });
 

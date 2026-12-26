@@ -7,7 +7,7 @@ import { nodeUpOf, realmViewOf } from "./realm-assets";
 const name = (id: string) => `技:${id}`;
 
 describe("境界页视图取自服务端（B09 CultivationState + 背包与仓库的下一次扩容）", () => {
-  const cult = { current: 300, required: 1000, breakthroughReady: false, nodeNameKey: "loc.realm.node.3", breakthroughEnabled: false, nextUnlockIds: [], full: false };
+  const cult = { current: 300, required: 1000, breakthroughReady: false, nodeNameKey: "loc.realm.node.3", breakthroughEnabled: false, nextUnlockIds: [], full: false, nextNode: 4 };
 
   it("当前节点、修为进度、下一节点；没有扩容信息与解锁时为空", () => {
     expect(realmViewOf({ realmNode: 3, cultivation: cult }, EMPTY_ASSETS, name)).toEqual({
@@ -19,6 +19,12 @@ describe("境界页视图取自服务端（B09 CultivationState + 背包与仓�
       nextFreeExpand: null,
       breakthroughEntry: null,
     });
+  });
+
+  // P2-C12b：下一节点取服务端 CultivationState.next_node（不再按当前节点 +1 推算）；最后节点为 0，显示满级。
+  it("下一节点取服务端 next_node；为 0（最后节点）时没有下一节点", () => {
+    expect(realmViewOf({ realmNode: 3, cultivation: { ...cult, nextNode: 7 } }, EMPTY_ASSETS, name)?.nextNode).toBe(7);
+    expect(realmViewOf({ realmNode: 20, cultivation: { ...cult, nextNode: 0 } }, EMPTY_ASSETS, name)?.nextNode).toBeNull();
   });
 
   it("没有修为状态时为空（窗口显示加载中）", () => {

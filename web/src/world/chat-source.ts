@@ -1,7 +1,7 @@
 // 聊天框的本地消息源（DEC-2026-167）：P2 还没有聊天协议，只把服务端下行里与自己有关的结果整理成消息：
-// 自己造成或受到的伤害、击杀与被击败（战斗类），修为入账、资产命令结果、钱包余额推送（系统类）。
+// 自己造成或受到的伤害、击杀与被击败（战斗类），修为入账、资产命令结果、钱包账本行（系统类，P2-C12b）。
 // 数字全是服务端给的原值，这里不算任何数值；文案由 HUD 按种类套用。
-import { AssetResult, type AssetCommandResult, type AssetViewSync } from "../gen/shj/v1/asset_pb";
+import { AssetResult, WalletDirection, WalletEntryReason, type AssetCommandResult, type AssetViewSync, type WalletEntryView } from "../gen/shj/v1/asset_pb";
 import { AssetOperation, ItemLocation } from "../gen/shj/v1/asset_types_pb";
 import { instanceNameKey } from "../app/panels/bag/bag-items";
 import type { RewardGrant } from "../gen/shj/v1/common_types_pb";
@@ -12,7 +12,7 @@ import { EffectRemoveReason, type DamageDealt, type EntityDied } from "../gen/sh
 import type { SelfSkillsChanged, WorldEvent } from "../gen/shj/v1/world_pb";
 import { hasCopy, lookupCopy } from "../i18n";
 import type { CultivationChanged } from "../gen/shj/v1/world_progress_pb";
-import type { ChatActor, ChatBody, ChatChannel, ChatDone, HudChatFeed, HudChatMessage } from "../app/panels/hud/chat-types";
+import type { ChatActor, ChatBody, ChatChannel, ChatDone, ChatWalletReason, HudChatFeed, HudChatMessage } from "../app/panels/hud/chat-types";
 import { describeError, type DownlinkMessage } from "../net";
 import type { WorldState } from "../state/world";
 
@@ -145,8 +145,8 @@ const DONE_OF: ReadonlyMap<AssetOperation, ChatDone> = new Map([
   [AssetOperation.SHOP_SELL, "sold"],
 ]);
 
-/** 成功结果按操作写具体内容；名字与数量只取服务端的结果（到手清单、变动视图），不自拟。 */
-function successBody(r: AssetCommandResult): ChatBody | null {
+/** 成功结果按操作写具体内容；名字与数量只取服务端的结果（到手清单、变动视图），不自拟。货币行已从 r.grants 里去掉（见 assetEntries）。 */
+function successBody(r: AssetCommandResult, droppedMoney: boolean): ChatBody | null {
   // 切换功法：结果不带功法，由随后的 SelfSkillsChanged（manual_id 变化）写“已切换为{功法}”；
   // 结果里只写新功法下被卸下的技能（loadout_removed_skill_ids，后端 8a1cf006），没卸下就不写。
   if (r.operation === AssetOperation.MANUAL_SWITCH) return r.loadoutRemovedSkillIds.length === 0 ? null : { kind: "loadout_removed", names: r.loadoutRemovedSkillIds.map(skillName) };
@@ -156,37 +156,60 @@ function successBody(r: AssetCommandResult): ChatBody | null {
   if (r.operation === AssetOperation.SHOP_BUY && r.grants.length > 0) return { kind: "bought", items: grantsOf(r.grants) };
   if (r.operation === AssetOperation.SHOP_BUY_UNDO) return { kind: "buy_undone", refund: grantsOf(r.grants) };
   if (shownGrants(r.grants).length > 0) return { kind: "obtained", items: grantsOf(r.grants) };
-  // 只有被上限整笔截掉的行：下面的“已达上限”说明已经交代了结果，不再写“操作已完成”。
-  if (cappedNames(r.grants).length > 0) return null;
+  // 只有被上限整笔截掉的行：下面的“已达上限”说明已经交代了结果，不再写“操作已完成”；只有货币行时账本行已经交代。
+  if (cappedNames(r.grants).length > 0 || droppedMoney) return null;
   const what = DONE_OF.get(r.operation);
   return what === undefined ? { kind: "asset_ok" } : { kind: "done", what };
 }
 
-/** 成功结果：内容一行，有整笔被截掉的奖励再加一行说明原因（总指挥 2026-12-26）。 */
-function assetEntries(r: AssetCommandResult): readonly Entry[] {
-  if (r.result === AssetResult.UNSPECIFIED) return [];
-  if (r.result !== AssetResult.SUCCESS) return [["system", { kind: "asset_failed", reasonKey: describeError(r.errorCode).copyKey }]];
-  const body = successBody(r);
+/**
+ * 成功结果：内容一行，有整笔被截掉的奖励再加一行说明原因（总指挥 2026-12-26）。
+ * 到手清单里的货币行不显示：货币一律由账本行写（P2-C12b 客户端合同），否则重复。
+ */
+function assetEntries(result: AssetCommandResult, isCurrency: (id: string) => boolean): readonly Entry[] {
+  if (result.result === AssetResult.UNSPECIFIED) return [];
+  if (result.result !== AssetResult.SUCCESS) return [["system", { kind: "asset_failed", reasonKey: describeError(result.errorCode).copyKey }]];
+  const grants = result.grants.filter((g) => !isCurrency(g.refId));
+  const r = { ...result, grants };
+  const body = successBody(r, grants.length === 0 && result.grants.length > 0);
   const capped = cappedNames(r.grants);
   return [...(body === null ? [] : [["system", body] as Entry]), ...(capped.length === 0 ? [] : [["system", { kind: "grant_capped", names: capped }] as Entry])];
 }
 
-/** 已知余额（币种 → 余额）；第一次看到的余额只记作基准，不出消息。 */
-type Balances = ReadonlyMap<string, bigint>;
+const REASONS: ReadonlyMap<WalletEntryReason, ChatWalletReason> = new Map([
+  [WalletEntryReason.KILL, "kill"],
+  [WalletEntryReason.QUEST_REWARD, "quest_reward"],
+  [WalletEntryReason.TUTORIAL_REWARD, "tutorial_reward"],
+  [WalletEntryReason.SHOP_BUY, "shop_buy"],
+  [WalletEntryReason.SHOP_BUY_UNDO, "shop_buy_undo"],
+  [WalletEntryReason.SHOP_SELL, "shop_sell"],
+  [WalletEntryReason.SHOP_BUYBACK, "shop_buyback"],
+  [WalletEntryReason.TELEPORT_FEE, "teleport_fee"],
+  [WalletEntryReason.MANUAL_SWITCH_FEE, "manual_switch_fee"],
+  [WalletEntryReason.GM_GRANT, "gm_grant"],
+  [WalletEntryReason.REVERSAL, "reversal"],
+  [WalletEntryReason.COMPENSATION, "compensation"],
+]);
 
-function walletEntries(v: AssetViewSync, known: Balances): { readonly entries: readonly Entry[]; readonly known: Balances } {
-  const next = new Map(known);
-  const entries = v.wallets.flatMap((w): Entry[] => {
-    const before = known.get(w.currencyId);
-    next.set(w.currencyId, w.balance);
-    if (before === undefined || before === w.balance) return [];
-    return [["system", { kind: "wallet", currencyId: w.currencyId, delta: Number(w.balance - before) }]];
-  });
-  return { entries, known: next };
+/** 一行账本一条消息：方向定正负，原因与来源（击杀的怪物、任务名）跟着走；数额是服务端原值。 */
+function ledgerBody(e: WalletEntryView): ChatBody {
+  const amount = Number(e.amount);
+  const reason = REASONS.get(e.reason);
+  const questName = e.sourceNameKey !== "" && hasCopy(e.sourceNameKey) ? lookupCopy(e.sourceNameKey) : undefined;
+  return {
+    kind: "wallet",
+    currencyId: e.currencyId,
+    delta: e.direction === WalletDirection.LOSS ? -amount : amount,
+    ...(reason === undefined ? {} : { reason }),
+    ...(e.reason === WalletEntryReason.KILL && e.counterpartyRef !== "" ? { monster: { kind: "monster", name: "", templateId: e.counterpartyRef } } : {}),
+    ...(e.reason === WalletEntryReason.QUEST_REWARD && questName !== undefined ? { questName } : {}),
+  };
 }
 
 interface Stateful {
-  readonly wallet: (v: AssetViewSync, report: boolean) => readonly Entry[];
+  /** 视图同步（推送、整体回复或命令结果里带的）：记下币种，账本行按 entry_id 去重后各写一条。 */
+  readonly wallet: (v: AssetViewSync | undefined) => readonly Entry[];
+  readonly isCurrency: (id: string) => boolean;
   readonly cultivation: (c: CultivationChanged) => readonly Entry[];
   /** 记下收到的命令结果的 root_event_id（任务修为去重用）。 */
   readonly result: (rootEventId: string) => void;
@@ -232,11 +255,12 @@ function entriesOf(message: DownlinkMessage, state: WorldState, s: Stateful): re
       return tickEntries(state, payload.value.events, s);
     case "assetCommandResult": {
       s.result(payload.value.rootEventId);
-      return assetEntries(payload.value);
+      const ledger = s.wallet(payload.value.views);
+      return [...assetEntries(payload.value, s.isCurrency), ...ledger];
     }
     case "assetViewSync":
-      // 只有服务端主动推送的余额变化写消息；对视图请求的整份回复只更新基准。
-      return s.wallet(payload.value, message.kind === "push");
+      // 货币行只来自账本行（P2-C12b）；整体同步不带账本行，只记下币种。
+      return s.wallet(payload.value);
     default:
       return [];
   }
@@ -244,17 +268,26 @@ function entriesOf(message: DownlinkMessage, state: WorldState, s: Stateful): re
 
 /** 记住最近多少条命令结果的 root_event_id：修为变化紧跟在结果之后到，留几十条足够（只影响聊天框去重）。 */
 const RECENT_RESULTS = 32;
+/** 去重记住最近多少条账本行：重发与结果查询只会重放最近的命令，几百条足够。 */
+const RECENT_LEDGER = 256;
 
 export function createChatFeed(deps: ChatFeedDeps): ChatFeed {
   let messages: readonly HudChatMessage[] = [];
   let seq = 0;
   const listeners = new Set<() => void>();
-  let balances: Balances = new Map();
-  const wallet = (v: AssetViewSync, report: boolean): readonly Entry[] => {
-    const r = walletEntries(v, balances);
-    balances = r.known;
-    return report ? r.entries : [];
+  const currencies = new Set<string>();
+  let seenEntries: readonly bigint[] = [];
+  const wallet = (v: AssetViewSync | undefined): readonly Entry[] => {
+    if (v === undefined) return [];
+    for (const w of v.wallets) currencies.add(w.currencyId);
+    return v.walletEntries.flatMap((e): Entry[] => {
+      currencies.add(e.currencyId);
+      if (seenEntries.includes(e.entryId)) return [];
+      seenEntries = [...seenEntries, e.entryId].slice(-RECENT_LEDGER);
+      return [["system", ledgerBody(e)]];
+    });
   };
+  const isCurrency = (id: string): boolean => id !== "" && currencies.has(id);
   let fullNotice: FullNotice | null = null;
   let recentResults: readonly string[] = [];
   const result = (rootEventId: string): void => {
@@ -289,7 +322,7 @@ export function createChatFeed(deps: ChatFeedDeps): ChatFeed {
     const state = deps.readState();
     if (manual === null && state.self !== null) manual = state.self.manualId;
     for (const fx of state.self?.effects ?? []) selfEffects.set(fx.instanceId, fx.statusId);
-    const entries = entriesOf(message, state, { wallet, cultivation, result, skills, effect });
+    const entries = entriesOf(message, state, { wallet, isCurrency, cultivation, result, skills, effect });
     if (entries.length === 0) return;
     const added = entries.map(([channel, body]): HudChatMessage => {
       seq += 1;
