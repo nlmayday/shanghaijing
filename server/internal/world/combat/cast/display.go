@@ -40,6 +40,10 @@ func displayOf(c skill.Contract, row map[string]any) (*pb.SkillDisplay, error) {
 	if !ok {
 		return nil, fmt.Errorf("unknown target_rule %q", c.TargetRule)
 	}
+	rule, ok := pb.SkillTargetRule_value["SKILL_TARGET_RULE_"+c.TargetRule]
+	if !ok {
+		return nil, fmt.Errorf("unknown target_rule %q", c.TargetRule)
+	}
 	shape, ok := pb.ShapeKind_value["SHAPE_KIND_"+c.Shape]
 	if !ok {
 		return nil, fmt.Errorf("unknown shape %q", c.Shape)
@@ -54,7 +58,7 @@ func displayOf(c skill.Contract, row map[string]any) (*pb.SkillDisplay, error) {
 	}
 	d := &pb.SkillDisplay{
 		SkillId: string(c.SkillID), NameKey: str(row["name_key"]), IconId: str(row["icon_id"]),
-		AimKind: aim, Movement: mv, RangeMm: uint32(c.Range),
+		AimKind: aim, TargetRule: pb.SkillTargetRule(rule), Movement: mv, RangeMm: uint32(c.Range),
 		Shape: pb.ShapeKind(shape), RadiusMm: uint32(c.Radius), LengthMm: uint32(c.Length), WidthMm: uint32(c.Width),
 		AngleMdeg: uint32(c.AngleDeg) * mdegPerDeg, ResourceId: c.ResourceID, Cost: c.Cost, CooldownMs: uint32(c.Cooldown),
 		// 技能详情 15–18: text keys from the row, damage type and windup

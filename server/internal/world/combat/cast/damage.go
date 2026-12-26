@@ -34,7 +34,14 @@ func (m *Machine) damageRange(e *entity.Entity, en *Entry) (lo, hi int64) {
 // never written).
 func (m *Machine) displayFor(e *entity.Entity, en *Entry) *pb.SkillDisplay {
 	lo, hi := m.damageRange(e, en)
-	return withRange(en.Display, lo, hi)
+	d := withRange(en.Display, lo, hi)
+	if conds := m.conditionsOf(e, en.Contract.SkillID); len(conds) > 0 { // P2-C12: the caster's own
+		if d == en.Display {
+			d = proto.CloneOf(d)
+		}
+		d.Conditions = conds
+	}
+	return d
 }
 
 func withRange(d *pb.SkillDisplay, lo, hi int64) *pb.SkillDisplay {
