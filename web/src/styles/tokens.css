@@ -227,6 +227,9 @@
   --dmg-shield-mark: var(--shape-hexagon);
   --dmg-taken: #ff6a5a;
   --dmg-taken-mark: var(--shape-triangle-down);
+  /* 控制被霸体挡掉时的“免控”飘字（总指挥 2026-12-26 E01 裁定⑤），与霸体光晕同色。 */
+  --dmg-resist: var(--c-gold-bright);
+  --dmg-resist-mark: var(--shape-diamond);
 
   /* —— 字号（正文最小 14，风险与金额 16） —— */
   --fs-body: calc(14 * var(--u) * var(--font-scale));

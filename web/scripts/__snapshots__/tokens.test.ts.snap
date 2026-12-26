@@ -76,6 +76,8 @@ exports[`tokens 清单 > 清单快照 1`] = `
   "--dmg-heal-mark",
   "--dmg-hit",
   "--dmg-hit-mark",
+  "--dmg-resist",
+  "--dmg-resist-mark",
   "--dmg-shield",
   "--dmg-shield-mark",
   "--dmg-taken",

@@ -2,6 +2,8 @@
 // 逻辑部分在 assemble.ts（不含 PixiJS，有单元测试）；这里只把它接到 PixiJS 场景与浏览器事件上。
 import { materialAtMetres } from "./predict/bake-ground";
 import { attachDebugProbe } from "./debug-attach";
+import { lookupCopy } from "../i18n";
+import type { ControlResistReason } from "../gen/shj/v1/world_combat_pb";
 import { createWorldController, type ControllerNotice } from "./assemble";
 import { createZoomController, sceneZoomAt } from "./camera-zoom";
 import protoConfig from "./data/proto-config.json";
@@ -40,7 +42,7 @@ import { createAtlasGroundSource, sliceAtlas } from "./scene/atlas-ground";
 import { transitionKey } from "./scene/ground-transition";
 import type { DamagePalette, LootPalette, Palette } from "./scene/palette";
 import { createDamageLayer } from "./scene/damage-layer";
-import { floatSide, floatersOf, healFloatersOf, type DamageFact, type HealFact } from "./scene/damage-floaters";
+import { floatSide, floatersOf, healFloatersOf, resistFloatersOf, type DamageFact, type HealFact } from "./scene/damage-floaters";
 import { createTelegraphLayer, type TelegraphDraw } from "./scene/telegraph-layer";
 import { createLootLayer, type LootLabelCopy, type LootLayer, type LootPointer } from "./scene/loot-layer";
 import type { GroundLoot } from "./scene/loot-labels";
@@ -359,7 +361,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
   };
   // 伤害数字：下行到达时只记事实，下一帧按受击者当时的位置生成。
   /** 待画的伤害与治疗数字；sourceId 是出手者（斜飘方向用，治疗没有）。 */
-  const pendingDamage: ((DamageFact & { readonly sourceId: bigint }) | (HealFact & { readonly heal: true }))[] = [];
+  const pendingDamage: ((DamageFact & { readonly sourceId: bigint }) | (HealFact & { readonly heal: true }) | { readonly resist: ControlResistReason; readonly targetId: bigint; readonly sourceId: bigint })[] = [];
   const offDamage = feed.subscribeDownlink((m) => {
     const { payload } = m.envelope;
     if (payload.case !== "worldTickUpdate") return;
@@ -367,6 +369,12 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
       if (ev.event.case === "healDone") {
         const h = ev.event.value;
         pendingDamage.push({ heal: true, targetId: h.targetEntityId, amount: h.amount, critical: h.critical });
+        continue;
+      }
+      if (ev.event.case === "controlResisted") {
+        // 控制被抵抗（P2-S07j）：霸体挡控时在目标身上飘“免控”（E01 裁定⑤）。
+        const r = ev.event.value;
+        pendingDamage.push({ resist: r.reason, targetId: r.targetEntityId, sourceId: r.sourceEntityId });
         continue;
       }
       if (ev.event.case === "entityDied") {
@@ -570,10 +578,11 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
       if (at === null) continue;
       const selfId = state.self?.entityId ?? null;
       // 斜飘方向（伤害数字二改）：打出去的往远离自己的一侧，自己受到的往远离出手者的一侧。
-      const refId = fact.targetId === selfId && !("heal" in fact) ? fact.sourceId : selfId;
+      const refId = fact.targetId === selfId && "sourceId" in fact ? fact.sourceId : selfId;
       const ref = refId === null ? null : positionOf(refId, t);
       const side = ref === null ? 1 : floatSide(worldToScreen(at).sx, worldToScreen(ref).sx);
-      damageLayer.spawn(fact.targetId, "heal" in fact ? healFloatersOf(fact) : floatersOf(fact, selfId), at, t, entities.bodyHeightOf(fact.targetId), side);
+      const specs = "heal" in fact ? healFloatersOf(fact) : "resist" in fact ? resistFloatersOf(fact.resist, lookupCopy) : floatersOf(fact, selfId);
+      damageLayer.spawn(fact.targetId, specs, at, t, entities.bodyHeightOf(fact.targetId), side);
     }
     damageLayer.frame(t);
   };

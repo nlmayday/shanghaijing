@@ -85,7 +85,7 @@ export type DamagePalette = Readonly<Record<FloaterKind, number>>;
 /** 伤害与治疗数字六种样式的颜色（tokens 的 --dmg-*）。 */
 export function readDamagePalette(read: (name: string) => string): DamagePalette {
   const color = (kind: FloaterKind): number => parseCssColor(read(`--dmg-${kind}`));
-  return { hit: color("hit"), crit: color("crit"), dot: color("dot"), taken: color("taken"), shield: color("shield"), heal: color("heal") };
+  return { hit: color("hit"), crit: color("crit"), dot: color("dot"), taken: color("taken"), shield: color("shield"), heal: color("heal"), resist: color("resist") };
 }
 
 export function readDocumentDamagePalette(): DamagePalette {

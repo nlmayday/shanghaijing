@@ -8,6 +8,7 @@ export const zhCNWorld = {
   "loc.ui.quality.shen": "神品",
 
   "loc.ui.world.fps": "帧率 {fps}",
+  "loc.ui.world.resist.super_armor": "免控",
   "loc.ui.world.units": "单位 {count}",
   "loc.ui.world.no_session": "尚未进入世界，请回到角色选择页点击进入。",
   "loc.ui.world.failed": "世界画面初始化失败，请确认浏览器支持 WebGL 后刷新。",

@@ -3,14 +3,12 @@
 import { Text, type Container } from "pixi.js";
 import { worldToScreen } from "../projection";
 import config from "../render-config.json";
-import { chestY, floaterPose, fontPxOf, freeRow, type FloaterBox, type FloaterKind, type FloaterSpec } from "./damage-floaters";
+import { chestY, floaterPose, fontPxOf, freeRow, textWidthEm, type FloaterBox, type FloaterKind, type FloaterSpec } from "./damage-floaters";
 import { BODY_HEIGHT_PX } from "./overhead-layout";
 import type { DamagePalette } from "./palette";
 
 const cfg = config.damageNumbers;
 
-/** 估算数字宽度用的字宽比例（数字与符号约为字号的 0.6）。 */
-const GLYPH_WIDTH = 0.6;
 
 interface Live {
   readonly node: Text;
@@ -75,7 +73,7 @@ export function createDamageLayer(parent: Container, colors: DamagePalette, stro
       const base = { x: foot.sx, y: chestY(foot.sy, bodyPx ?? BODY_HEIGHT_PX) };
       for (const spec of specs) {
         const font = fontPxOf(spec.kind) * uiScale;
-        const w = spec.text.length * font * GLYPH_WIDTH;
+        const w = textWidthEm(spec.text) * font;
         const row = freeRow(base, w, font, boxesOf(targetId, nowMs), uiScale);
         const start = { x: base.x, y: base.y + row * cfg.rowStepPx * uiScale };
         while (live.length >= cfg.maxActive) {

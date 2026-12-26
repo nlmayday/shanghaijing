@@ -1,8 +1,9 @@
 // 伤害数字的模型（P1-C11）：纯函数。数值只取服务端 DamageDealt 的结算结果，客户端不计算；
 // 飘动方向只用本地表现随机（调用方注入随机源），不读任何服务端随机数。
 import config from "../render-config.json";
+import { ControlResistReason } from "../../gen/shj/v1/world_combat_pb";
 
-export type FloaterKind = "hit" | "crit" | "dot" | "taken" | "shield" | "heal";
+export type FloaterKind = "hit" | "crit" | "dot" | "taken" | "shield" | "heal" | "resist";
 
 export interface DamageFact {
   readonly targetId: bigint;
@@ -61,6 +62,24 @@ export function floatersOf(fact: DamageFact, selfId: bigint | null): readonly Fl
 export function healFloatersOf(fact: HealFact): readonly FloaterSpec[] {
   if (fact.amount <= 0n) return [];
   return [{ kind: "heal", text: `+${fact.amount.toString()}${fact.critical ? "!" : ""}` }];
+}
+
+/** 出字的抵抗原因与文案键（E01 裁定⑤：霸体挡控出“免控”）；递减免疫、击退窗口的表现未裁定，不出字。 */
+const RESIST_KEYS: ReadonlyMap<ControlResistReason, string> = new Map([[ControlResistReason.SUPER_ARMOR, "loc.ui.world.resist.super_armor"]]);
+
+/** 控制被抵抗（服务端 ControlResisted，P2-S07j）：按原因出一个文字飘字；文案走文案表。 */
+export function resistFloatersOf(reason: ControlResistReason, copy: (key: string) => string): readonly FloaterSpec[] {
+  const key = RESIST_KEYS.get(reason);
+  return key === undefined ? [] : [{ kind: "resist", text: copy(key) }];
+}
+
+/** 数字与符号约 0.6 个字号宽，中文等全角字按 1 个字号宽（错行避让估算宽度用）。 */
+const NARROW_GLYPH_EM = 0.6;
+const ASCII_MAX = 0x7f;
+export function textWidthEm(text: string): number {
+  let em = 0;
+  for (const ch of text) em += (ch.codePointAt(0) ?? 0) > ASCII_MAX ? 1 : NARROW_GLYPH_EM;
+  return em;
 }
 
 /** 斜飘方向（总指挥 2026-12-26 伤害数字二改）：往远离参照点的一侧，1 右、-1 左；重合时取右。 */
