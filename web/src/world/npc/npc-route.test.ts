@@ -97,5 +97,11 @@ describe("从 NPC 打开的窗口什么时候关", () => {
   it("自己倒下：关", () => {
     expect(npcWindowsStale(stateWith(true, LifeState.DEATH_COMMITTED), NPC)).toBe(true);
   });
+
+  // P2-C05：仓库、商店、区域传送都要求不在战斗中（npc 服务 state_requirements 的 OUT_OF_COMBAT）：进战斗就关，与离开距离同一处理。
+  it("自己进入战斗：关", () => {
+    const s = stateWith(true);
+    expect(npcWindowsStale(s.self === null ? s : { ...s, self: { ...s.self, inCombat: true } }, NPC)).toBe(true);
+  });
 });
 

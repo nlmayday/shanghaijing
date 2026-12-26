@@ -1,5 +1,5 @@
 // 从 NPC 打开的资产窗口（P2-C14）：记下仓库、商店、区域传送各是从哪个 NPC 打开的（命令带它的实体 ID），
-// NPC 离开可见范围或自己倒下时关掉这些窗口。窗口本身的开关仍由 GameWindowsState 管（开关关着时不打开）。
+// NPC 离开可见范围、自己倒下或进入战斗时关掉这些窗口。窗口本身的开关仍由 GameWindowsState 管（开关关着时不打开）。
 import { useCallback, useState } from "react";
 import type { WorldState } from "../../state/world/types";
 import type { GameWindowsState } from "../GameWindows";
@@ -30,7 +30,7 @@ export interface NpcWindows {
   /** 仓库窗口开着且是从 NPC 打开的（背包“去仓库”据此可用）。 */
   readonly warehouseFromNpc: boolean;
   open(request: NpcWindowRequest): void;
-  /** 每次世界状态变化时调用：NPC 离开或自己倒下就关掉从它打开的窗口。 */
+  /** 每次世界状态变化时调用：NPC 离开、自己倒下或进入战斗就关掉从它打开的窗口。 */
   prune(state: WorldState): void;
 }
 

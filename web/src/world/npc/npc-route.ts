@@ -50,9 +50,11 @@ export function routeService(row: NpcMenuRow, menu: NpcServiceMenu): NpcWindowRe
   }
 }
 
-/** 从 NPC 打开的窗口该关了：NPC 离开可见范围，或自己倒下。 */
+/**
+ * 从 NPC 打开的窗口该关了：NPC 离开可见范围、自己倒下，或自己进入战斗（仓库、商店、区域传送的服务条件都有 OUT_OF_COMBAT，P2-C05）。
+ */
 export function npcWindowsStale(state: WorldState, npcEntityId: bigint): boolean {
   if (!state.entities.has(npcEntityId)) return true;
-  return state.self !== null && state.self.lifeState !== LifeState.ALIVE;
+  return state.self !== null && (state.self.lifeState !== LifeState.ALIVE || state.self.inCombat);
 }
 
