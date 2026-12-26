@@ -58,6 +58,17 @@ export interface WhiteboxMap {
   readonly cameraZones: readonly CameraZone[];
   readonly zonePolygons: readonly ZonePolygon[];
   readonly landmarks: readonly Landmark[];
+  /** 地点圈（P2-C14）：烘焙标记里启用的精英点、妖王场地、区域出口；白盒假数据没有。 */
+  readonly sites?: readonly Site[];
+}
+
+/** 地面上常显的地点圈（米）：精英点、妖王场地、区域出口。 */
+export interface Site {
+  readonly id: string;
+  readonly kind: "elite" | "boss" | "portal";
+  readonly x: number;
+  readonly y: number;
+  readonly r: number;
 }
 
 /** 场景镜头系数下限（world-projection.md §2）。 */

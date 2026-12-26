@@ -27,10 +27,10 @@ describe("烘焙产物读取", () => {
     expect(dev.spawnCircles.every((c) => c.devOnly)).toBe(true);
   });
 
-  it("读出地点标记（类型、位置、是否启用）与复活点（名称文案键可选）；没有这两项时为空（P2-C10 区域地图）", () => {
+  it("读出地点标记（类型、位置、半径、是否启用）与复活点（名称文案键可选）；没有这两项时为空（P2-C10 区域地图）", () => {
     expect(map.markers).toEqual([
-      { id: "extract_n", type: "EXTRACTION", xMm: 10000, yMm: 18000, enabled: true, artId: null },
-      { id: "elite_e", type: "ELITE", xMm: 17000, yMm: 18000, enabled: false, artId: null },
+      { id: "extract_n", type: "EXTRACTION", xMm: 10000, yMm: 18000, radiusMm: 1500, enabled: true, artId: null },
+      { id: "elite_e", type: "ELITE", xMm: 17000, yMm: 18000, radiusMm: 1500, enabled: false, artId: null },
     ]);
     expect(map.respawnPoints).toEqual([{ id: "respawn_camp", xMm: 4000, yMm: 2000, nameKey: null }]);
     const raw = readSampleJson("expected.bake.json") as Record<string, unknown>;

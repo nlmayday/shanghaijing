@@ -140,6 +140,23 @@ export function drawZones(map: WhiteboxMap, palette: Palette): Graphics {
   return g;
 }
 
+/**
+ * 地点圈（P2-C14）：精英点、妖王场地、区域出口在地面常显的圈，画在单位下面；妖王场地加一道内圈。
+ * 与 drawZones（调试色，可整体关掉）不同，这一层给玩家看，不随调试开关。
+ */
+export function drawSites(map: WhiteboxMap, palette: Palette): Graphics {
+  const g = new Graphics();
+  for (const s of map.sites ?? []) {
+    const style = config.sites[s.kind];
+    const c = worldToScreen(s);
+    const color = palette[ZONE_COLOR[s.kind]];
+    const { rx, ry } = worldCircleRadiiPx(s.r);
+    g.ellipse(c.sx, c.sy, rx, ry).fill({ color, alpha: style.fillAlpha }).stroke({ width: style.strokePx, color, alpha: style.strokeAlpha });
+    if (style.innerRatio > 0) g.ellipse(c.sx, c.sy, rx * style.innerRatio, ry * style.innerRatio).stroke({ width: style.strokePx, color, alpha: style.strokeAlpha });
+  }
+  return g;
+}
+
 /** 地标占地半边长（米）：白盒里一律画成 2×2 米的方柱。 */
 export const LANDMARK_HALF_M = 1;
 

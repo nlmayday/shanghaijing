@@ -7,7 +7,7 @@ import { type ArtFit, anchorFraction, artFootprint, artScale, boundsToSource, lo
 
 const MOON = "ENV_W01MOONSHRINE_DEFAULT_LANDMARK_V001";
 const CAMP = "ENV_W01HUNTERCAMP_DEFAULT_LANDMARK_V001";
-const marker = (id: string, xM: number, yM: number, type = "LANDMARK", artId: string | null = null): BakedMarker => ({ id, type, xMm: xM * 1000, yMm: yM * 1000, enabled: artId !== null, artId });
+const marker = (id: string, xM: number, yM: number, type = "LANDMARK", artId: string | null = null): BakedMarker => ({ id, type, xMm: xM * 1000, yMm: yM * 1000, radiusMm: 0, enabled: artId !== null, artId });
 // 与 w01 烘焙产物一致（后端 f71bdb1a）：只有古祠与旧营带 art_id。
 const W01 = [
   marker("lm_qh_duanwei", 70, 91),

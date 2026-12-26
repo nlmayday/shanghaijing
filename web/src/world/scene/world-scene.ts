@@ -18,7 +18,7 @@ const DEMO_PLAZA_M = 5;
 import type { Palette } from "./palette";
 import { createProceduralGroundSource } from "./procedural-ground";
 import { drawMapEdge } from "./map-edge";
-import { drawBlockers, drawZones, type BlockerArt } from "./whitebox";
+import { drawBlockers, drawSites, drawZones, type BlockerArt } from "./whitebox";
 import { createResolutionGovernor, initialResolution, type RenderClarity, type ResolutionConfig } from "../render-resolution";
 import renderConfig from "../render-config.json";
 
@@ -158,7 +158,8 @@ export async function createWorldScene(host: HTMLElement, map: WhiteboxMap, pale
   // 区域调试色贴地，画在单位下面（所以放在 objects 层，不放 debug 层）。
   const zones = drawZones(map, palette);
   zones.visible = ZONES_DEFAULT;
-  layers.objects.addChild(zones);
+  // 精英点、妖王场地、区域出口的地点圈：常显，同样贴地画在单位下面（P2-C14）。
+  layers.objects.addChild(drawSites(map, palette), zones);
   layers.units.sortableChildren = true;
 
   let zoom = map.cameraZoom;

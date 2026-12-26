@@ -42,6 +42,8 @@ export interface BakedMarker {
   readonly type: string;
   readonly xMm: number;
   readonly yMm: number;
+  /** 标记半径（毫米，烘焙键 radius_mm）；没写为 0。 */
+  readonly radiusMm: number;
   readonly enabled: boolean;
   /** 地标等标记的美术资源 ID（烘焙键 art_id）；没有美术为 null。 */
   readonly artId: string | null;

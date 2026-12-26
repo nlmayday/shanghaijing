@@ -1,8 +1,8 @@
 // 寻路数据源：把烘焙产物的阻挡边表还原成 P0 navgrid.ts 吃的多边形（米）。
 // 寻路只为生成意图；站立与穿越的最终判定仍是 bake-map.ts 的整数边表，路径要用 verifyPath 复核。
-import type { Shape, WhiteboxMap, Zone, ZoneKind } from "../map";
+import type { Shape, Site, WhiteboxMap, Zone, ZoneKind } from "../map";
 import { isSegmentBlocked } from "./bake-map";
-import type { BakedArea, BakedMap, BakedShape } from "./bake-types";
+import type { BakedArea, BakedMap, BakedMarker, BakedShape } from "./bake-types";
 
 const MM_PER_M = 1000;
 
@@ -18,7 +18,19 @@ export function whiteboxFromBake(map: BakedMap, spawnMm: { xMm: number; yMm: num
     cameraZones: map.cameraZones.map((z) => ({ id: z.id, zoom: z.zoom, shape: shapeM(z.shape) })),
     zonePolygons: map.safeZones.flatMap((z) => (z.shape.kind === "polygon" ? [{ id: z.id, kind: "safe" as const, polygon: polygonM(z.shape.pointsMm) }] : [])),
     landmarks: [],
+    sites: sitesOf(map.markers),
   };
+}
+
+/** 画成地点圈的标记类型（data/maps 的 marker_type → 圈的种类）。 */
+const SITE_KINDS: Readonly<Record<string, Site["kind"]>> = { ELITE: "elite", BOSS_ARENA: "boss", GATE: "portal" };
+
+/** 启用的精英点、妖王场地、区域出口标记 → 地点圈（米）；停用的、其他类型、没有半径的不画。 */
+export function sitesOf(markers: readonly BakedMarker[]): Site[] {
+  return markers.flatMap((m) => {
+    const kind = SITE_KINDS[m.type];
+    return kind === undefined || !m.enabled || m.radiusMm <= 0 ? [] : [{ id: m.id, kind, x: m.xMm / MM_PER_M, y: m.yMm / MM_PER_M, r: m.radiusMm / MM_PER_M }];
+  });
 }
 
 const polygonM = (pts: readonly (readonly [number, number])[]): (readonly [number, number])[] => pts.map(([x, y]) => [x / MM_PER_M, y / MM_PER_M] as const);

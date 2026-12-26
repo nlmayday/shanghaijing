@@ -94,6 +94,7 @@ function parseMarker(raw: unknown, i: number): BakedMarker {
     type: str(o["marker_type"], `${what}.marker_type`),
     xMm: int(o["x_mm"], `${what}.x_mm`),
     yMm: int(o["y_mm"], `${what}.y_mm`),
+    radiusMm: o["radius_mm"] === undefined ? 0 : int(o["radius_mm"], `${what}.radius_mm`),
     enabled: enabled !== false,
     artId: art === undefined ? null : str(art, `${what}.art_id`),
   };
