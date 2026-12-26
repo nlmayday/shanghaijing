@@ -1,11 +1,14 @@
 package scene
 
 import (
+	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/attr"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
 	"github.com/nlmayday/shanghaijing/server/internal/world/escort"
 	"github.com/nlmayday/shanghaijing/server/internal/world/move"
 	"github.com/nlmayday/shanghaijing/server/internal/world/port"
+	wsync "github.com/nlmayday/shanghaijing/server/internal/world/sync"
 	"github.com/nlmayday/shanghaijing/server/internal/world/zone"
 )
 
@@ -38,6 +41,24 @@ type escortRun struct {
 	stand     entity.ID
 	copy      entity.ID
 	seq       uint32
+	// told is the state last sent to the escorter (EscortStateChanged).
+	told escortTold
+}
+
+// escortTold is one EscortStateChanged as far as change goes.
+type escortTold struct {
+	state     pb.EscortState
+	abandonAt num.Millis
+	reached   int
+}
+
+// escortEnds maps the run's ends to the wire; LeftMap has no entry: the
+// escorter is not here to be told.
+var escortEnds = map[escort.End]pb.EscortEnd{
+	escort.Success:       pb.EscortEnd_ESCORT_END_SUCCESS,
+	escort.Abandoned:     pb.EscortEnd_ESCORT_END_ABANDONED_TOO_FAR,
+	escort.Died:          pb.EscortEnd_ESCORT_END_ESCORTER_DIED,
+	escort.ObjectiveGone: pb.EscortEnd_ESCORT_END_OBJECTIVE_GONE,
 }
 
 // escortStart starts the escort of the stand NPC id for player e when one
@@ -68,8 +89,10 @@ func (s *Scene) escortStart(t zone.Tick, e *entity.Entity, id entity.ID) {
 		return
 	}
 	n.HiddenFrom = e.ID
-	s.escorts = append(s.escorts, &escortRun{run: escort.NewRun(route, n.Move.Pos(), t.At), character: e.Character,
-		escorter: e.ID, stand: id, copy: added.ID})
+	r := &escortRun{run: escort.NewRun(route, n.Move.Pos(), t.At), character: e.Character,
+		escorter: e.ID, stand: id, copy: added.ID}
+	s.escorts = append(s.escorts, r)
+	s.escortTell(t, r, pb.EscortState_ESCORT_STATE_FOLLOWING, escort.None)
 }
 
 // escortRoute is the escort of NPC npc on this map.
@@ -111,30 +134,69 @@ func (s *Scene) escortStep(t zone.Tick, r *escortRun) bool {
 	if !ok {
 		return false
 	}
-	p, present := s.ents.Get(r.escorter)
-	present = present && p.Character == r.character && s.escorting(p, r.run.Route.Def)
-	o := escort.Observation{Now: t.At, Escort: c.Move.Pos(), Present: present}
-	if present {
-		o.Escorter = p.Move.Pos()
-	}
+	p, o := s.escortObserve(t, r, c)
 	v := r.run.Step(o)
 	if v.Arrived {
 		s.escortFacts(t, p, r)
 	}
 	if v.End != escort.None {
+		s.escortTell(t, r, pb.EscortState_ESCORT_STATE_ENDED, v.End)
 		return false
 	}
+	state := pb.EscortState_ESCORT_STATE_FOLLOWING
 	switch {
 	case v.Halt:
 		r.seq++
 		c.Move.Stop(r.seq, c.Move.Facing())
 	case v.Unstick:
 		c.Move.Place(r.run.Back())
+		state = pb.EscortState_ESCORT_STATE_RECOVERING
 	}
-	if !r.run.Waiting && !c.Move.Moving() {
+	if r.run.Waiting {
+		state = pb.EscortState_ESCORT_STATE_WAITING
+	} else if !c.Move.Moving() {
 		s.escortWalk(c, r)
 	}
+	s.escortTell(t, r, state, escort.None)
 	return true
+}
+
+// escortObserve is r's escorter (nil when not on the map) and the
+// observation of this tick.
+func (s *Scene) escortObserve(t zone.Tick, r *escortRun, c *entity.Entity) (*entity.Entity, escort.Observation) {
+	o := escort.Observation{Now: t.At, Escort: c.Move.Pos()}
+	p, here := s.ents.Get(r.escorter)
+	switch {
+	case !here || p.Character != r.character:
+		return nil, o // escort.LeftMap
+	case !p.Alive:
+		o.Why = escort.Died
+	case !s.escorting(p, r.run.Route.Def):
+		o.Why = escort.ObjectiveGone
+	default:
+		o.Present, o.Escorter = true, p.Move.Pos()
+	}
+	return p, o
+}
+
+// escortTell sends the escorter r's state when it changed (state,
+// checkpoints reached or abandon countdown), and the end once. Nothing is
+// built otherwise; an escorter no longer here is not told.
+func (s *Scene) escortTell(t zone.Tick, r *escortRun, state pb.EscortState, end escort.End) {
+	now := escortTold{state: state, abandonAt: r.run.AbandonAt(), reached: r.run.Reached}
+	if state == pb.EscortState_ESCORT_STATE_ENDED {
+		now.abandonAt = 0
+	}
+	reason, told := escortEnds[end]
+	if now == r.told || (end != escort.None && !told) {
+		return
+	}
+	r.told = now
+	d := r.run.Route.Def
+	s.Emit(t, wsync.Event{Subject: r.escorter, Private: true, Msg: &pb.WorldEvent{Event: &pb.WorldEvent_EscortStateChanged{
+		EscortStateChanged: &pb.EscortStateChanged{EscortEntityId: uint64(r.copy), EscortId: d.ID, MechanicEventId: d.Mechanic,
+			State: state, AbandonAtUnixMs: int64(now.abandonAt), EndReason: reason,
+			CheckpointsReached: uint32(now.reached), CheckpointCount: uint32(len(r.run.Route.Points))}}}})
 }
 
 // escortWalk sends the copy towards its next checkpoint.

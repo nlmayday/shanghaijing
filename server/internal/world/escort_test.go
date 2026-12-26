@@ -36,7 +36,6 @@ const (
 var (
 	escStand  = geom.Pt{X: 12_000, Y: 10_000}
 	escCP1    = geom.Pt{X: 20_000, Y: 10_000}
-	escCP2    = geom.Pt{X: 28_000, Y: 10_000}
 	escStart  = geom.Pt{X: 12_000, Y: 12_000} // within start_radius_m 4 of the stand
 	escFollow = geom.Pt{X: 20_000, Y: 13_000} // within escort_radius_m 12 of the whole route
 	escFar    = geom.Pt{X: 20_000, Y: 45_000}

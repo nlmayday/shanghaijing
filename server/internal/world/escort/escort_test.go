@@ -113,7 +113,7 @@ func TestRunWaitsOutsideTheRadiusAndResumes(t *testing.T) {
 		t.Fatalf("waits at once: %+v", v)
 	}
 	v := r.Step(obs(1100, start, far)) // out for 1000 ms = wait_after_ms
-	if !v.Halt || !r.Waiting || v.End != None {
+	if !v.Halt || !r.Waiting || v.End != None || r.AbandonAt() != 100+5000 {
 		t.Fatalf("after wait_after_ms: %+v waiting %v", v, r.Waiting)
 	}
 	// Standing still while waiting is not being stuck.
@@ -121,7 +121,7 @@ func TestRunWaitsOutsideTheRadiusAndResumes(t *testing.T) {
 		t.Fatalf("waiting: %+v", v)
 	}
 	v = r.Step(obs(4100, start, geom.Pt{X: 0, Y: 5000}))
-	if r.Waiting || v.Halt || v.End != None {
+	if r.Waiting || v.Halt || v.End != None || r.AbandonAt() != 0 {
 		t.Fatalf("back in the radius: %+v waiting %v", v, r.Waiting)
 	}
 }
@@ -141,8 +141,13 @@ func TestRunAbandonedAfterTooLongAway(t *testing.T) {
 func TestRunEndsWhenTheEscorterIsGone(t *testing.T) {
 	r := newRun(t)
 	r.Step(obs(100, cp1, cp1)) // cp1 reached
-	if v := r.Step(Observation{Now: 200, Escort: cp1}); v.End != Gone || r.Reached != 1 {
+	if v := r.Step(Observation{Now: 200, Escort: cp1}); v.End != LeftMap || r.Reached != 1 {
 		t.Fatalf("escorter gone: %+v reached %d", v, r.Reached)
+	}
+	for _, why := range []End{Died, ObjectiveGone} {
+		if v := r.Step(Observation{Now: 300, Escort: cp1, Why: why}); v.End != why {
+			t.Fatalf("escorter %v: %+v", why, v)
+		}
 	}
 }
 

@@ -13,12 +13,15 @@ const (
 	None End = iota
 	// Success: the last checkpoint was reached.
 	Success
-	// Gone: the escorter left the map, disconnected, died or no longer
-	// waits for the escort's event.
-	Gone
 	// Abandoned: the escorter stayed away from the radius for
 	// abandon_after_ms.
 	Abandoned
+	// LeftMap: the escorter left the map (a disconnect too).
+	LeftMap
+	// Died: the escorter died.
+	Died
+	// ObjectiveGone: the escorter no longer waits for the escort's event.
+	ObjectiveGone
 )
 
 // Run is one escort in progress: the checkpoints reached, whether the NPC
@@ -49,8 +52,10 @@ type Observation struct {
 	Escort   geom.Pt // the escort NPC
 	Escorter geom.Pt
 	// Present: the escorter is on the map, alive and still waits for the
-	// escort's event.
+	// escort's event; otherwise Why says which is not so (LeftMap, Died or
+	// ObjectiveGone; None reads as LeftMap).
 	Present bool
+	Why     End
 }
 
 // Verdict is what one step decided.
@@ -82,7 +87,10 @@ func (r *Run) Back() geom.Pt {
 // Step judges observation o.
 func (r *Run) Step(o Observation) Verdict {
 	if !o.Present {
-		return Verdict{End: Gone}
+		if o.Why == None {
+			return Verdict{End: LeftMap}
+		}
+		return Verdict{End: o.Why}
 	}
 	if p := r.Route.Points[r.Reached]; within(o.Escort, p.Center, p.Radius) {
 		r.Reached++
@@ -131,6 +139,15 @@ func (r *Run) distance(o Observation, v *Verdict) End {
 		r.Waiting, v.Halt = true, true
 	}
 	return None
+}
+
+// AbandonAt is when the escort ends if its escorter stays away: 0 while
+// the escorter is within the radius.
+func (r *Run) AbandonAt() num.Millis {
+	if !r.away {
+		return 0
+	}
+	return r.awaySince + r.Route.AbandonAfter
 }
 
 func (r *Run) resetStuck(now num.Millis, at geom.Pt) {
