@@ -305,6 +305,40 @@ message ManualPassiveNode {
   string realm_id = 1;
   // 被动效果 ID（skill/effects 行 id），客户端按效果的名称、描述文案键显示。
   repeated string effect_ids = 2;
+  // 各被动效果的显示数值（P2-A09b），与 effect_ids 同序一一对应。
+  repeated PassiveEffectDisplay effects = 3;
+}
+
+// 一条功法被动效果的显示数值（P2-A09b）：照抄 skill/effects 行的字段，配置里没有的字段为 0 或空串。
+// 服务端不替客户端拼文案，客户端据此组成“攻击 +5%”这类说明，不另写公式。
+message PassiveEffectDisplay {
+  // 效果 ID（skill/effects 行 id）与效果名文案键（配置 display_name_key）。
+  string effect_id = 1;
+  string name_key = 2;
+  // 配置 flat_value：固定数值，含义按效果而定（层数、万分比、点数等）。
+  int64 flat_value = 3;
+  // 配置 coefficient_fp：定点系数，刻度 10000（10000 = 1.0 = 100%，_common/types fp 的 x-scale）；
+  // 只有 STAT 效果可为负。
+  int32 coefficient_fp = 4;
+  // 配置 duration_ms：持续时间（毫秒）。
+  uint32 duration_ms = 5;
+  // 配置 status_id：施加或检查的状态（skill/status 行 id）。
+  string status_id = 6;
+  // 配置 trigger.event（HIT、CRIT、TAKE_HIT、KILL）与 trigger.condition（大写机器码，如 TARGET_HAS_FLAW）。
+  string trigger_event = 7;
+  string trigger_condition = 8;
+  // 配置 stat_id：STAT 类或 buff_stat 状态改的属性（02_requirements/05 §2.1 属性 ID，如 DAMAGE_REDUCTION）。
+  string stat_id = 9;
+  // 配置 max_hp_ratio_bps：按最大生命的比例（万分比，10000 = 100%），护盾、坚守这类效果用。
+  int32 max_hp_ratio_bps = 10;
+  // 配置 trigger.icd_ms：触发的内置冷却（毫秒）。
+  uint32 trigger_icd_ms = 11;
+  // 配置 trigger.chance_bps：触发几率（万分比）；0 表示没配（必定触发）。
+  int32 trigger_chance_bps = 12;
+  // 配置 tick_interval_ms：持续效果的跳动间隔（毫秒）。
+  uint32 tick_interval_ms = 13;
+  // 配置 pvp_self_effect_scale_ref 指向的参数值（万分比，如 5000 = PVP 中效果减半）；没配时为 0（不缩放）。
+  int32 pvp_self_effect_scale_bps = 14;
 }
 
 // 移动状态。

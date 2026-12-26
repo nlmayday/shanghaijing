@@ -1822,6 +1822,7 @@ F shj.v1.ManualOutput 6 target_max_bps optional int32 -
 F shj.v1.ManualOutput 7 within_target optional bool -
 F shj.v1.ManualPassiveNode 1 realm_id optional string -
 F shj.v1.ManualPassiveNode 2 effect_ids repeated string -
+F shj.v1.ManualPassiveNode 3 effects repeated shj.v1.PassiveEffectDisplay -
 F shj.v1.ManualSustain 1 manual_id optional string -
 F shj.v1.ManualSustain 2 mp_spend_per_second_micro optional int64 -
 F shj.v1.ManualSustain 3 mp_regen_per_second_micro optional int64 -
@@ -1897,6 +1898,20 @@ F shj.v1.OpenRangeResponse 1 map_instance_id optional string -
 F shj.v1.OpenRangeResponse 2 idle_expire_unix_ms optional int64 -
 F shj.v1.ParamOverride 1 key optional string -
 F shj.v1.ParamOverride 2 value optional string -
+F shj.v1.PassiveEffectDisplay 1 effect_id optional string -
+F shj.v1.PassiveEffectDisplay 10 max_hp_ratio_bps optional int32 -
+F shj.v1.PassiveEffectDisplay 11 trigger_icd_ms optional uint32 -
+F shj.v1.PassiveEffectDisplay 12 trigger_chance_bps optional int32 -
+F shj.v1.PassiveEffectDisplay 13 tick_interval_ms optional uint32 -
+F shj.v1.PassiveEffectDisplay 14 pvp_self_effect_scale_bps optional int32 -
+F shj.v1.PassiveEffectDisplay 2 name_key optional string -
+F shj.v1.PassiveEffectDisplay 3 flat_value optional int64 -
+F shj.v1.PassiveEffectDisplay 4 coefficient_fp optional int32 -
+F shj.v1.PassiveEffectDisplay 5 duration_ms optional uint32 -
+F shj.v1.PassiveEffectDisplay 6 status_id optional string -
+F shj.v1.PassiveEffectDisplay 7 trigger_event optional string -
+F shj.v1.PassiveEffectDisplay 8 trigger_condition optional string -
+F shj.v1.PassiveEffectDisplay 9 stat_id optional string -
 F shj.v1.PendingClaimEntry 1 pending_claim_id optional string -
 F shj.v1.PendingClaimEntry 2 grants repeated shj.v1.RewardGrant -
 F shj.v1.PendingClaimEntry 3 item_ids repeated string -
@@ -2944,6 +2959,7 @@ T shj.v1.OpenRangeResponse gm.proto
 T shj.v1.OpeningDistance gm_calc_sim.proto
 T shj.v1.ParamOverride gm_calc_types.proto
 T shj.v1.PartyMode gm_calc_sim.proto
+T shj.v1.PassiveEffectDisplay world.proto
 T shj.v1.PayloadClass common.proto
 T shj.v1.PendingClaimEntry asset.proto
 T shj.v1.PendingClaimTake asset_commands.proto
