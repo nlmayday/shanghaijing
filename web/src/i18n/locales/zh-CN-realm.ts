@@ -38,7 +38,7 @@ export const zhCNRealm = {
   "loc.ui.art.confirm.cost": "灵石 {amount}",
   "loc.ui.art.confirm.cost_free": "免费",
   "loc.ui.art.confirm.result": "生效功法改为{name}；之后需等冷却结束才能再次切换。",
-  "loc.ui.art.confirm.body": "切换功法不会刷新任何技能的冷却。",
+  "loc.ui.art.confirm.body": "切换功法不会刷新任何技能的冷却。已装配的技能里，新功法下不能用的（例如原功法的终式）会被卸下，其余保持原位。",
   "loc.ui.art.loadout": "技能装配",
   "loc.ui.art.slot_empty": "空槽",
   "loc.ui.art.slot_locked": "{node}解锁",

@@ -351,6 +351,7 @@ export const zhCNHud = {
   "loc.ui.hud.chat.msg.cultivation_full": "修为已满，需突破",
   "loc.ui.hud.chat.msg.asset_ok": "操作已完成",
   "loc.ui.hud.chat.msg.manual_switched": "已切换为{name}",
+  "loc.ui.hud.chat.msg.loadout_removed": "新功法下不能装配，已卸下：{names}",
   "loc.ui.hud.chat.msg.bought": "购买 {items}",
   "loc.ui.hud.chat.msg.buy_undone": "已撤销购买，退还{items}",
   "loc.ui.hud.chat.msg.buy_undone_plain": "已撤销购买",

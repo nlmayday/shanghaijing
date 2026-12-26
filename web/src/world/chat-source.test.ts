@@ -269,6 +269,17 @@ describe("切换功法", () => {
     expect(feed.get().map((m) => [m.channel, m.body])).toEqual([["system", { kind: "manual_switched", name: "血煞诀" }]]);
   });
 
+  // 后端 2026-12-26（8a1cf006）：切换成功的结果按原槽位顺序列出新功法下不合规、被卸下的技能（loadout_removed_skill_ids）。
+  it("切换成功卸下了技能：系统类写已卸下哪些（名字取文案，按原槽位顺序）；没卸下的不写", async () => {
+    await import("../i18n/world-copy-late");
+    const { feed, push } = setup();
+    const switched = (removed: readonly string[]) => create(EnvelopeSchema, { payload: { case: "assetCommandResult", value: create(AssetCommandResultSchema, { result: AssetResult.SUCCESS, operation: AssetOperation.MANUAL_SWITCH, loadoutRemovedSkillIds: [...removed] }) } });
+    push(switched([]));
+    expect(feed.get()).toEqual([]);
+    push(switched(["qmj_a2", "qmj_a1", "no_such_skill"]));
+    expect(feed.get().map((m) => [m.channel, m.body])).toEqual([["system", { kind: "loadout_removed", names: ["御剑突进", "破军斩", "no_such_skill"] }]]);
+  });
+
   it("切换命令的成功结果不再写“操作已完成”", () => {
     const { feed, push } = setup();
     push(create(EnvelopeSchema, { payload: { case: "assetCommandResult", value: create(AssetCommandResultSchema, { result: AssetResult.SUCCESS, operation: AssetOperation.MANUAL_SWITCH }) } }));

@@ -124,8 +124,9 @@ function equipBody(r: AssetCommandResult): ChatBody | null {
 
 /** 成功结果按操作写具体内容；名字与数量只取服务端的结果（到手清单、变动视图），不自拟。 */
 function successBody(r: AssetCommandResult): ChatBody | null {
-  // 切换功法：结果不带功法，由随后的 SelfSkillsChanged（manual_id 变化）写“已切换为{功法}”。
-  if (r.operation === AssetOperation.MANUAL_SWITCH) return null;
+  // 切换功法：结果不带功法，由随后的 SelfSkillsChanged（manual_id 变化）写“已切换为{功法}”；
+  // 结果里只写新功法下被卸下的技能（loadout_removed_skill_ids，后端 8a1cf006），没卸下就不写。
+  if (r.operation === AssetOperation.MANUAL_SWITCH) return r.loadoutRemovedSkillIds.length === 0 ? null : { kind: "loadout_removed", names: r.loadoutRemovedSkillIds.map(skillName) };
   const equip = equipBody(r);
   if (equip !== null) return equip;
   if (r.operation === AssetOperation.SHOP_BUY && r.grants.length > 0) return { kind: "bought", items: grantsOf(r.grants) };
@@ -165,6 +166,12 @@ interface Stateful {
   readonly result: (rootEventId: string) => void;
   /** 技能与功法变化：功法变了返回“已切换为”一条。 */
   readonly skills: (e: SelfSkillsChanged) => readonly Entry[];
+}
+
+/** 技能名：技能文案表（世界后加载表，进世界即登记）；没有文案时退回技能 ID。 */
+function skillName(id: string): string {
+  const key = `loc.skill.${id}.name`;
+  return hasCopy(key) ? lookupCopy(key) : id;
 }
 
 /** 功法名：取事件里功法列表的文案键，没有文案时退回功法 ID。 */

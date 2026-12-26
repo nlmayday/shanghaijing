@@ -36,6 +36,8 @@ export type ChatBody =
   | { readonly kind: "grant_capped"; readonly names: readonly string[] }
   | { readonly kind: "equipped"; readonly name: string }
   | { readonly kind: "manual_switched"; readonly name: string }
+  /** 切换功法后新功法下不合规、被卸下的技能（AssetCommandResult.loadout_removed_skill_ids，按原槽位顺序）；names 已按文案表解出。 */
+  | { readonly kind: "loadout_removed"; readonly names: readonly string[] }
   | { readonly kind: "unequipped"; readonly name: string }
   /** reasonKey：主文案表里的错误文案键（net/errors 的 describeError）。 */
   | { readonly kind: "asset_failed"; readonly reasonKey: string }
