@@ -10,6 +10,8 @@ import { pickCycleTarget } from "./hud-source";
 import { classSkillIdAt, type SkillUi } from "./hud-skills";
 import type { AimPreview, SkillCast } from "../app/panels/hud/skill-types";
 import { hudCastAim, keyboardAim, previewGeometry, toWorldAim } from "./input/skill-aim";
+import { castWithApproach } from "./input/approach-cast";
+import { attackerToSelect } from "./input/auto-target";
 import { createAimPreviewLayer } from "./scene/aim-preview";
 import { skillDisplayOf } from "./skill-display";
 import { bindDom } from "./input/bind-dom";
@@ -333,6 +335,22 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
       autoAttackOnSelect = on;
     },
   };
+  /** 最近打过自己的实体与时刻（Tab 里排前面，手感裁定②）。 */
+  const recentAttackers = new Map<bigint, number>();
+  const attackersNow = (): ReadonlySet<bigint> => {
+    const since = now() - combatConfig.cycleAttackerMemoryMs;
+    for (const [id, at] of recentAttackers) if (at < since) recentAttackers.delete(id);
+    return new Set(recentAttackers.keys());
+  };
+  /** 被怪打、自己没有目标：选中打自己的那只；开着“选中后自动普攻”时接着普攻（手感裁定①）。 */
+  const selectAttacker = (sourceId: bigint, targetId: bigint): void => {
+    const st = feed.store.get();
+    if (st.self === null) return;
+    if (targetId === st.self.entityId) recentAttackers.set(sourceId, now());
+    const id = attackerToSelect({ selfId: st.self.entityId, selected: controller.combat.state().selected, sourceId, targetId, kindOf: (e) => st.entities.get(e)?.kind });
+    if (id === null || !controller.combat.select(id)) return;
+    if (shouldAttackOnSelect(autoAttackOnSelect, true)) controller.combat.attackKey();
+  };
   // 伤害数字：下行到达时只记事实，下一帧按受击者当时的位置生成。
   const pendingDamage: (DamageFact | (HealFact & { readonly heal: true }))[] = [];
   const offDamage = feed.subscribeDownlink((m) => {
@@ -347,6 +365,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
       if (ev.event.case !== "damageDealt") continue;
       const d = ev.event.value;
       pendingDamage.push({ targetId: d.targetEntityId, critical: d.critical, damageType: d.damageType, shieldAbsorbed: d.shieldAbsorbed, hpDamage: d.hpDamage });
+      selectAttacker(d.sourceEntityId, d.targetEntityId);
     }
   });
   let position: { x: number; y: number; facingMdeg?: number } = { x: spawn.xMm / 1000, y: spawn.yMm / 1000 };
@@ -363,14 +382,15 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
     const self = feed.store.get().self;
     const id = self === null ? undefined : classSkillIdAt(self, index);
     if (self === null || id === undefined) return false;
-    const aim = keyboardAim(pointer === null ? null : toWorldPoint(pointer.x, pointer.y), position, skillDisplayOf(self, id).rangeM);
-    controller.skills.cast(id, aim);
+    const display = skillDisplayOf(self, id);
+    const aim = keyboardAim(pointer === null ? null : toWorldPoint(pointer.x, pointer.y), position, display.rangeM);
+    castWithApproach(display, controller.combat, (a) => controller.skills.cast(id, a), aim);
     return true;
   };
 
   /** Tab 或目标按钮切换目标；设置开了“选中后自动普攻”且选中的是怪物时立即普攻（左键点怪不经过这里）。 */
   const cycleTarget = (): void => {
-    const id = pickCycleTarget(feed.store.get(), position, controller.combat.state().selected);
+    const id = pickCycleTarget(feed.store.get(), position, controller.combat.state().selected, { attackers: attackersNow(), maxRangeMm: combatConfig.cycleRangeM * 1000 });
     if (id === null || !controller.combat.select(id)) return;
     const hostile = feed.store.get().entities.get(id)?.kind === EntityKind.MONSTER;
     if (shouldAttackOnSelect(autoAttackOnSelect, hostile)) controller.combat.attackKey();
@@ -597,7 +617,8 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
       if (cast.skillId === self.basicAttackSkillId) controller.combat.attackKey();
       else {
         const pointer = lastPointer === null ? null : toWorldPoint(lastPointer.x, lastPointer.y);
-        controller.skills.cast(cast.skillId, hudCastAim(cast.aim, pointer, position, skillDisplayOf(self, cast.skillId).rangeM));
+        const display = skillDisplayOf(self, cast.skillId);
+        castWithApproach(display, controller.combat, (a) => controller.skills.cast(cast.skillId, a), hudCastAim(cast.aim, pointer, position, display.rangeM));
       }
     },
     previewAim(preview) {

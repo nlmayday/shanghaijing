@@ -32,7 +32,7 @@ describe("仅本设备的设置写本地存储（照 quest-seen 的写法）", (
   it("账号同步的项不写本地存储", () => {
     const storage = memoryStorage();
     const store = createDeviceSettingsStore(storage);
-    store.set("auto_attack", true);
+    store.set("auto_attack", false);
     expect(store.get()["auto_attack"]).toBeUndefined();
     expect(storage.data.get(DEVICE_SETTINGS_KEY) ?? "").not.toContain("auto_attack");
   });
@@ -75,21 +75,21 @@ describe("账号项暂存本地", () => {
     const store = createLocalAccountSettingsStore(storage);
     expect(store.get()["auto_attack"]).toBe(defaultValues()["auto_attack"]);
     expect(store.get()["quality"]).toBeUndefined();
-    store.set("auto_attack", true);
+    store.set("auto_attack", false);
     store.set("quality", "low");
     const saved = Object.keys(JSON.parse(storage.data.get(ACCOUNT_LOCAL_SETTINGS_KEY) ?? "{}") as object);
     expect(saved).toContain("auto_attack");
     expect(saved).not.toContain("quality");
     expect(storage.data.has(DEVICE_SETTINGS_KEY)).toBe(false);
-    expect(createLocalAccountSettingsStore(storage).get()["auto_attack"]).toBe(true);
+    expect(createLocalAccountSettingsStore(storage).get()["auto_attack"]).toBe(false);
   });
 
   it("恢复默认只重置给出的项", () => {
     const store = createLocalAccountSettingsStore(memoryStorage());
-    store.set("auto_attack", true);
+    store.set("auto_attack", false);
     store.set("click_move", false);
     store.reset(["auto_attack"]);
-    expect(store.get()["auto_attack"]).toBe(false);
+    expect(store.get()["auto_attack"]).toBe(true);
     expect(store.get()["click_move"]).toBe(false);
   });
 });

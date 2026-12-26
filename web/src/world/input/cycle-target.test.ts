@@ -39,3 +39,25 @@ describe("目标切换：最近距离轮换", () => {
     expect(list.map((c) => c.id)).toEqual([1n, 2n]);
   });
 });
+
+// 总指挥 2026-12-26 手感裁定②：优先正在打自己的怪，其次按距离由近到远轮换；只在一定半径内选。
+describe("目标切换：打我的优先、半径内", () => {
+  const list = [at(1n, 2000), at(2n, 4000), at(3n, 6000), at(4n, 30000)];
+
+  it("没有选中：先选正在打我的（多只时选近的），没有才选最近的", () => {
+    expect(nextTargetId(list, SELF, null, { attackers: new Set([3n, 2n]) })).toBe(2n);
+    expect(nextTargetId(list, SELF, null, { attackers: new Set() })).toBe(1n);
+  });
+
+  it("轮换顺序：打我的由近到远，再其余由近到远", () => {
+    const o = { attackers: new Set([3n]) };
+    expect(nextTargetId(list, SELF, 3n, o)).toBe(1n);
+    expect(nextTargetId(list, SELF, 1n, o)).toBe(2n);
+    expect(nextTargetId(list, SELF, 2n, o)).toBe(4n);
+  });
+
+  it("超出半径的不选；全在半径外时没有目标", () => {
+    expect(nextTargetId(list, SELF, 3n, { maxRangeMm: 20000 })).toBe(1n);
+    expect(nextTargetId([at(4n, 30000)], SELF, null, { maxRangeMm: 20000 })).toBeNull();
+  });
+});

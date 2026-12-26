@@ -42,8 +42,8 @@ const stringValue = (key: string, s: string) => ({ key, value: { case: "stringVa
 
 describe("账号设置：服务端视图为准", () => {
   it("视图未到时读本地暂存；到了以后读服务端，缺的键与非法值退回默认", () => {
-    const { store, push } = harness(memory({ [ACCOUNT_LOCAL_SETTINGS_KEY]: JSON.stringify({ auto_attack: true }) }));
-    expect(store.get()["auto_attack"]).toBe(true);
+    const { store, push } = harness(memory({ [ACCOUNT_LOCAL_SETTINGS_KEY]: JSON.stringify({ auto_attack: false }) }));
+    expect(store.get()["auto_attack"]).toBe(false);
     push(view(3n, [boolValue("click_move", false), stringValue("auto_pickup_min_quality", "nope")]));
     expect(store.get()["click_move"]).toBe(false);
     expect(store.get()["auto_attack"]).toBe(DEFAULTS["auto_attack"]);
@@ -59,10 +59,10 @@ describe("账号设置：服务端视图为准", () => {
   it("改一项：发 SettingsWrite（按类型填值，带视图版本），本地显示不变，等服务端视图", () => {
     const { store, push, writes } = harness();
     push(view(5n));
-    store.set("auto_attack", true);
+    store.set("auto_attack", false);
     store.set("auto_pickup_min_quality", "ling");
     expect(writes).toEqual([
-      { values: [boolValue("auto_attack", true)], resetKeys: [], expectedVersion: 5n },
+      { values: [boolValue("auto_attack", false)], resetKeys: [], expectedVersion: 5n },
       { values: [stringValue("auto_pickup_min_quality", "ling")], resetKeys: [], expectedVersion: 5n },
     ]);
     expect(store.get()["auto_attack"]).toBe(DEFAULTS["auto_attack"]);
@@ -85,23 +85,23 @@ describe("账号设置：服务端视图为准", () => {
 
   it("视图未到时的改动先存本地（之后按迁移规则上传）", () => {
     const { store, writes, storage } = harness();
-    store.set("auto_attack", true);
+    store.set("auto_attack", false);
     expect(writes).toEqual([]);
-    expect(JSON.parse(storage.data.get(ACCOUNT_LOCAL_SETTINGS_KEY) ?? "{}")["auto_attack"]).toBe(true);
+    expect(JSON.parse(storage.data.get(ACCOUNT_LOCAL_SETTINGS_KEY) ?? "{}")["auto_attack"]).toBe(false);
   });
 });
 
 describe("账号设置：本地暂存迁移到服务端（一次）", () => {
   it("服务端从未写过（version 0）：把本地调过的值（与默认不同的）写上去一次", () => {
-    const { push, writes } = harness(memory({ [ACCOUNT_LOCAL_SETTINGS_KEY]: JSON.stringify({ auto_attack: true, click_move: DEFAULTS["click_move"] }) }));
+    const { push, writes } = harness(memory({ [ACCOUNT_LOCAL_SETTINGS_KEY]: JSON.stringify({ auto_attack: false, click_move: DEFAULTS["click_move"] }) }));
     push(view(0n));
-    expect(writes).toEqual([{ values: [boolValue("auto_attack", true)], resetKeys: [], expectedVersion: 0n }]);
+    expect(writes).toEqual([{ values: [boolValue("auto_attack", false)], resetKeys: [], expectedVersion: 0n }]);
     push(view(0n));
     expect(writes).toHaveLength(1);
   });
 
   it("服务端已有值（version > 0）：以服务端为准，不上传，之后也不再迁移", () => {
-    const storage = memory({ [ACCOUNT_LOCAL_SETTINGS_KEY]: JSON.stringify({ auto_attack: true }) });
+    const storage = memory({ [ACCOUNT_LOCAL_SETTINGS_KEY]: JSON.stringify({ auto_attack: false }) });
     const first = harness(storage);
     first.push(view(4n));
     expect(first.writes).toEqual([]);

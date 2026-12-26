@@ -15,7 +15,7 @@
     "vol_voice": 80,
     "vol_prompt": 80,
     "click_move": true,
-    "auto_attack": false,
+    "auto_attack": true,
     "confirm_hostile": true,
     "confirm_heavy_red": true,
     "auto_pickup_enabled": true,

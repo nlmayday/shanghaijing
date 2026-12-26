@@ -63,10 +63,10 @@ describe("设置窗口（UI-SET-001）", () => {
     }
   });
 
-  it("操作分类：点地移动、选中后自动普攻（默认关闭）；没有摇杆项（手机 P9）", () => {
+  it("操作分类：点地移动、选中后自动普攻（默认开启，总指挥 2026-12-26）；没有摇杆项（手机 P9）", () => {
     open({ initialTab: "controls" });
     expect(toggle("click_move").checked).toBe(true);
-    expect(toggle("auto_attack").checked).toBe(false);
+    expect(toggle("auto_attack").checked).toBe(true);
     expect(row("joystick")).toBeNull();
   });
 
@@ -95,8 +95,8 @@ describe("设置窗口（UI-SET-001）", () => {
   it("账号同步的项只报告意图，本地显示不变，等服务端给新值", () => {
     const p = open({ initialTab: "controls" });
     fireEvent.click(toggle("auto_attack"));
-    expect(p.onAccountChange).toHaveBeenCalledWith("auto_attack", true);
-    expect(toggle("auto_attack").checked).toBe(false);
+    expect(p.onAccountChange).toHaveBeenCalledWith("auto_attack", false);
+    expect(toggle("auto_attack").checked).toBe(true);
   });
 
   it("已提交未回执的账号项显示“同步中”；提交失败显示未保存与原因", () => {
@@ -189,7 +189,7 @@ describe("设置窗口（UI-SET-001）", () => {
     expect(row("auto_attack").querySelector("[data-scope]")?.textContent).not.toBe(tset("loc.ui.settings.scope.account"));
     expect(win().textContent).toContain(tset("loc.ui.settings.scope_legend_local"));
     fireEvent.click(toggle("auto_attack"));
-    expect(p.onAccountChange).toHaveBeenCalledWith("auto_attack", true);
+    expect(p.onAccountChange).toHaveBeenCalledWith("auto_attack", false);
     goTab("graphics");
     expect(row("quality").querySelector("[data-scope]")?.textContent).toBe(tset("loc.ui.settings.scope.device"));
   });

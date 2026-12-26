@@ -30,7 +30,7 @@ import { EntityKind } from "../gen/shj/v1/common_types_pb";
 import { LifeState, StatusCategory, type EffectState } from "../gen/shj/v1/world_combat_pb";
 import { MonsterRank } from "../gen/shj/v1/world_pb";
 import type { DeathKiller, SelfStatus, WorldEntity, WorldState } from "../state/world";
-import { nextTargetId, type CycleCandidate } from "./input/cycle-target";
+import { nextTargetId, type CycleCandidate, type CycleOptions } from "./input/cycle-target";
 import { readSkillBar, type SkillUi } from "./hud-skills";
 import type { BakedMap } from "./predict";
 import { orderStatuses } from "./status-order";
@@ -343,8 +343,8 @@ export function cycleCandidates(state: WorldState): readonly CycleCandidate[] {
 }
 
 /** 目标切换按钮：下一个要选的实体（离自己由近到远轮换）；没有可选目标返回 null。 */
-export function pickCycleTarget(state: WorldState, self: Metres, selected: bigint | null): bigint | null {
-  return nextTargetId(cycleCandidates(state), { xMm: self.x * MM_PER_M, yMm: self.y * MM_PER_M }, selected);
+export function pickCycleTarget(state: WorldState, self: Metres, selected: bigint | null, opts: CycleOptions = {}): bigint | null {
+  return nextTargetId(cycleCandidates(state), { xMm: self.x * MM_PER_M, yMm: self.y * MM_PER_M }, selected, opts);
 }
 
 /** showDevOnly：开发构建才标出只在 dev/test 加载的练功点（正式环境那里不刷怪）。 */

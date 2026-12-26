@@ -65,6 +65,11 @@ export interface CombatInput {
   directMove(): void;
   /** 服务端停止了持续普攻：moved 表示因自己移动（追击中照常，回到射程再开启）；ended 表示目标死亡、无效、取消、切换或自己倒下。 */
   autoAttackStopped(reason: "moved" | "ended"): void;
+  /**
+   * 走近再放（总指挥 2026-12-26 手感裁定①）：选中的是怪且在 rangeMm 内立即调用 cast（now）；在外先走近，
+   * 进入 rangeMm 那一帧停步再调用一次（approach）；没有选中怪返回 none，由调用方照常放。手动移动取消这次施放。
+   */
+  approachThen(rangeMm: number, cast: () => void): "now" | "approach" | "none";
   tick(nowMs: number): void;
   state(): CombatInputState;
 }
@@ -75,6 +80,8 @@ export function createCombatInput(deps: CombatInputDeps): CombatInput {
   let goal: PositionMm | null = null;
   /** 已开启持续普攻、服务端还没停止。 */
   let engaged = false;
+  /** 走近再放：进入 rangeMm 后施放一次；resume 为施放后是否接着追击普攻。 */
+  let pendingCast: { readonly rangeMm: number; readonly cast: () => void; readonly resume: boolean } | null = null;
 
   const snapshot = (): CombatInputState => ({ selected, chasing });
   const publish = (): void => deps.onChange(snapshot());
@@ -94,6 +101,7 @@ export function createCombatInput(deps: CombatInputDeps): CombatInput {
   };
 
   const endChase = (stop: boolean): void => {
+    pendingCast = null;
     if (!chasing) return;
     chasing = false;
     goal = null;
@@ -104,7 +112,32 @@ export function createCombatInput(deps: CombatInputDeps): CombatInput {
 
   const dist = (a: PositionMm, b: PositionMm): number => Math.hypot(a.xMm - b.xMm, a.yMm - b.yMm);
 
+  /** 走近再放的一步：到了技能射程就停步施放，按 resume 决定接着追击普攻还是结束。 */
+  const castStep = (e: Targetable, p: NonNullable<typeof pendingCast>): void => {
+    if (dist(deps.selfPosition(), e.position) > p.rangeMm) {
+      if (!goal || dist(goal, e.position) > deps.config.repathDistanceMm) {
+        goal = e.position;
+        deps.moveTo(e.position);
+      }
+      return;
+    }
+    pendingCast = null;
+    if (goal) {
+      deps.stopMove();
+      goal = null;
+    }
+    p.cast();
+    if (!p.resume) {
+      chasing = false;
+      publish();
+    }
+  };
+
   const chaseStep = (e: Targetable, id: bigint): void => {
+    if (pendingCast !== null) {
+      castStep(e, pendingCast);
+      return;
+    }
     const skillId = deps.basicAttackSkillId();
     if (dist(deps.selfPosition(), e.position) <= deps.attackRangeMm(skillId)) {
       if (goal) {
@@ -148,6 +181,22 @@ export function createCombatInput(deps: CombatInputDeps): CombatInput {
       return true;
     },
     attackKey: startChase,
+    approachThen(rangeMm, cast) {
+      const e = targetOf(selected);
+      if (e === null || e.kind !== deps.monsterKind) return "none";
+      if (dist(deps.selfPosition(), e.position) <= rangeMm) {
+        cast();
+        return "now";
+      }
+      const resume = chasing;
+      if (engaged) deps.stopAttack();
+      engaged = false;
+      chasing = true;
+      goal = null;
+      pendingCast = { rangeMm, cast, resume };
+      publish();
+      return "approach";
+    },
     cancelTarget() {
       const had = selected !== null;
       endChase(true);

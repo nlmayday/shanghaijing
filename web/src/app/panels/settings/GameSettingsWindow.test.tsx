@@ -32,8 +32,8 @@ describe("游戏页的设置窗口", () => {
     const box = within(row("auto_attack")).getByRole("checkbox") as HTMLInputElement;
     expect(box.disabled).toBe(false);
     fireEvent.click(box);
-    expect(s.account.get()["auto_attack"]).toBe(true);
-    expect((within(row("auto_attack")).getByRole("checkbox") as HTMLInputElement).checked).toBe(true);
+    expect(s.account.get()["auto_attack"]).toBe(false);
+    expect((within(row("auto_attack")).getByRole("checkbox") as HTMLInputElement).checked).toBe(false);
   });
 
   it("账号项恢复默认：确认后本地账号项回到默认值", () => {
@@ -43,7 +43,7 @@ describe("游戏页的设置窗口", () => {
     fireEvent.click(screen.getByRole("button", { name: tset("loc.ui.settings.reset") }));
     const dialog = screen.getByRole("dialog", { name: tset("loc.ui.settings.reset_title") });
     fireEvent.click(within(dialog).getByRole("button", { name: tset("loc.ui.settings.reset_ok") }));
-    expect(s.account.get()["auto_attack"]).toBe(false);
+    expect(s.account.get()["auto_attack"]).toBe(true);
   });
 
   it("设备项（镜头远近）写设备存储", () => {

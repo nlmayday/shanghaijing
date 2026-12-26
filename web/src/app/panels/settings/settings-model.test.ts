@@ -21,10 +21,10 @@ describe("设置项清单（UI-SET-001；02_requirements/15 §12.1）", () => {
     for (const def of SETTING_DEFS.filter((d) => d.category === "controls")) expect(def.scope, def.id).toBe("account");
   });
 
-  it("操作分类含点地移动、选中后自动普攻（默认关闭）、重新开启敌对确认与重度红名确认", () => {
+  it("操作分类含点地移动、选中后自动普攻（默认开启，总指挥 2026-12-26）、重新开启敌对确认与重度红名确认", () => {
     const ids = SETTING_DEFS.filter((d) => d.category === "controls").map((d) => d.id);
     expect(ids).toEqual(expect.arrayContaining(["click_move", "auto_attack", "confirm_hostile", "confirm_heavy_red"]));
-    expect(defaultValues()["auto_attack"]).toBe(false);
+    expect(defaultValues()["auto_attack"]).toBe(true);
   });
 
   it("摇杆固定或浮动是手机项（P9），PC 优先阶段不出现", () => {
@@ -37,7 +37,7 @@ describe("设置项清单（UI-SET-001；02_requirements/15 §12.1）", () => {
   });
 
   it("取值校验：类型不对、选项之外、越界的值退回默认值", () => {
-    expect(valueOf(settingDef("auto_attack"), "yes")).toBe(false);
+    expect(valueOf(settingDef("auto_attack"), "yes")).toBe(true);
     expect(valueOf(settingDef("quality"), "ultra")).toBe("high");
     expect(valueOf(settingDef("vol_master"), 999)).toBe(settingDef("vol_master").defaultValue);
     expect(valueOf(settingDef("vol_master"), 40)).toBe(40);

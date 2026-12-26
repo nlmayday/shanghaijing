@@ -333,3 +333,64 @@ describe("纯选中 select(id)", () => {
     expect(s.input.state().selected).toBe(MON);
   });
 });
+
+// 总指挥 2026-12-26 手感裁定①：按技能时目标在射程外，先沿寻路走近，进入该技能射程再发施法意图（判定照旧在服务端）。
+describe("走近再放", () => {
+  it("选中的怪在射程内：立即放，不走", () => {
+    const s = setup();
+    s.input.select(MON);
+    s.setSelf({ xMm: 8000, yMm: 0 });
+    let casts = 0;
+    expect(s.input.approachThen(3000, () => (casts += 1))).toBe("now");
+    expect(casts).toBe(1);
+    expect(s.moves).toHaveLength(0);
+  });
+
+  it("射程外：先走向怪，走进该技能射程那一帧停步并放一次；之后不重复放", () => {
+    const s = setup();
+    s.input.select(MON);
+    let casts = 0;
+    expect(s.input.approachThen(3000, () => (casts += 1))).toBe("approach");
+    s.input.tick(0);
+    expect(s.moves).toEqual([{ xMm: 10000, yMm: 0 }]);
+    expect(casts).toBe(0);
+    s.setSelf({ xMm: 7500, yMm: 0 });
+    s.input.tick(16);
+    expect(casts).toBe(1);
+    expect(s.stops()).toBeGreaterThan(0);
+    s.input.tick(32);
+    expect(casts).toBe(1);
+    expect(s.input.state().chasing).toBe(false);
+    expect(s.attacks).toHaveLength(0);
+  });
+
+  it("原来在追击普攻：走近放完技能后接着普攻", () => {
+    const s = setup();
+    s.input.select(MON);
+    s.input.attackKey();
+    let casts = 0;
+    s.input.approachThen(3000, () => (casts += 1));
+    s.setSelf({ xMm: 7500, yMm: 0 });
+    s.input.tick(0);
+    expect(casts).toBe(1);
+    expect(s.input.state().chasing).toBe(true);
+    s.setSelf({ xMm: 8500, yMm: 0 });
+    s.input.tick(16);
+    expect(s.attacks).toEqual([{ skillId: "basic", targetEntityId: MON }]);
+  });
+
+  it("没有选中敌对目标：不处理（调用方照常放）；走近途中手动移动取消这次施放", () => {
+    const s = setup();
+    expect(s.input.approachThen(3000, () => undefined)).toBe("none");
+    s.input.select(OTHER);
+    expect(s.input.approachThen(3000, () => undefined)).toBe("none");
+    s.input.select(MON);
+    let casts = 0;
+    s.input.approachThen(3000, () => (casts += 1));
+    s.input.tick(0);
+    s.input.directMove();
+    s.setSelf({ xMm: 7500, yMm: 0 });
+    s.input.tick(16);
+    expect(casts).toBe(0);
+  });
+});
