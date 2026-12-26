@@ -48,12 +48,8 @@ interface Snapshot {
 const snapshot = (page: Page): Promise<Snapshot> => page.evaluate(() => (window as unknown as { __shjAsset: { snapshot(): Snapshot } }).__shjAsset.snapshot());
 const log = (page: Page): Promise<readonly LogEntry[]> => page.evaluate(() => (window as unknown as { __shjAsset: { log(): readonly LogEntry[] } }).__shjAsset.log());
 
-/**
- * 终态：成功、业务拒绝或最终失败都算。这条用例验的是通道（待处理、终态、重发、查询、重连），不验领取本身的业务结果；
- * 2026-12-26 起新号空的奖励暂存领取回 REJECTED BAG_FULL（已报后端），照样是终态。
- */
-const TERMINAL_RESULTS = new Set(["SUCCESS", "REJECTED", "FAILED_FINAL"]);
-const isTerminal = (e: LogEntry): boolean => TERMINAL_RESULTS.has(e.result);
+/** 终态：新号的奖励暂存是空的，全部领取回 SUCCESS（领到 0 件；后端 ee9ee41e 起，之前误回 BAG_FULL）。 */
+const isTerminal = (e: LogEntry): boolean => e.result === "SUCCESS";
 
 async function sendCommand(page: Page): Promise<string> {
   await expect.poll(async () => (await snapshot(page)).link, { timeout: TERMINAL_MS }).toBe("online");
@@ -136,8 +132,8 @@ test("资产通道：视图、待处理与终态、同 ID 重发、结果查询�
   expect(pendingAt, "没收到带待处理标记的视图").toBeGreaterThanOrEqual(0);
   expect(pendingAt).toBeLessThanOrEqual(resultAt);
   expect(clearedAt, "终态没带 pending_cleared").toBeGreaterThanOrEqual(0);
-  expect(result !== undefined && isTerminal(result), `应收到终态（成功、拒绝或最终失败）：${JSON.stringify(result)}`).toBe(true);
-  await expect.poll(async () => (await snapshot(page)).commands.find((c) => c.requestId === id)?.phase).toMatch(/^(failed|success|rejected)$/u);
+  expect(result !== undefined && isTerminal(result), `空暂存全部领取应成功：${JSON.stringify(result)}`).toBe(true);
+  await expect.poll(async () => (await snapshot(page)).commands.find((c) => c.requestId === id)?.phase).toBe("success");
   expect((await snapshot(page)).pendingMarks).not.toContain(id);
 
   // 3. 同一个 request_id 原样重发：收到“处理中”（带待处理的视图）或原结果
@@ -159,7 +155,7 @@ test("资产通道：视图、待处理与终态、同 ID 重发、结果查询�
   });
   // 断线前命令没送到服务端，或服务端没留下结果（NOT_IMPLEMENTED 不落库）时，重连后的查询回 NOT_FOUND，命令转“可重试”；
   // 这时按原 request_id 再点一次（资产层不自动重发，DEC-2026-162），应得出终态。
-  await expect.poll(async () => (await snapshot(page)).commands.find((c) => c.requestId === id2)?.phase, { timeout: TERMINAL_MS }).toMatch(/^(failed|success|rejected|retryable)$/u);
+  await expect.poll(async () => (await snapshot(page)).commands.find((c) => c.requestId === id2)?.phase, { timeout: TERMINAL_MS }).toMatch(/^(success|retryable)$/u);
   const afterReconnect = (await snapshot(page)).commands.find((c) => c.requestId === id2);
   console.log("[asset] 重连后：", JSON.stringify(afterReconnect));
   const upBefore = upFrames;
@@ -168,7 +164,7 @@ test("资产通道：视图、待处理与终态、同 ID 重发、结果查询�
   console.log("[asset] 重发上行帧数：", upFrames - upBefore);
   await expect
     .poll(async () => (await snapshot(page)).commands.find((c) => c.requestId === id2)?.phase, { timeout: TERMINAL_MS })
-    .toMatch(/^(failed|success|rejected)$/u)
+    .toBe("success")
     .catch(async (e: unknown) => {
       console.log("[asset] 重连后未得出终态：", JSON.stringify((await log(page)).filter((x) => x.requestId === id2 || x.envelopeRequestId === id2 || x.pending.includes(id2))));
       throw e;
