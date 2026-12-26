@@ -431,3 +431,53 @@ message TutorialHelpEntry {
 message TutorialHelpList {
   repeated TutorialHelpEntry entries = 1;
 }
+
+// ───────────────────────── 护送（P2-A18） ─────────────────────────
+
+// 护送状态（EscortStateChanged.state）。
+enum EscortState {
+  ESCORT_STATE_UNSPECIFIED = 0;
+  // 护送 NPC 正在沿路线走（含护送者刚离开护送半径、还在等待时长内：此时 abandon_at_unix_ms 非 0）。
+  ESCORT_STATE_FOLLOWING = 1;
+  // 护送者离开护送半径超过 wait_after_ms，NPC 停下等待；回到半径内恢复 FOLLOWING。
+  ESCORT_STATE_WAITING = 2;
+  // NPC 卡住（stuck_window_ms 内位移不足），刚被放回最近已到的检查点（还没到过则回出发点）；下一次状态变化回到 FOLLOWING。
+  ESCORT_STATE_RECOVERING = 3;
+  // 护送结束，原因见 end_reason；护送 NPC 分身随即离开视野（DESPAWNED）。
+  ESCORT_STATE_ENDED = 4;
+}
+
+// 护送结束原因（EscortStateChanged.end_reason，state 为 ENDED 时填）。
+// 离图与断线也结束护送，但护送者已不在本图，收不到本事件：客户端换图时自行清掉护送显示。
+enum EscortEnd {
+  ESCORT_END_UNSPECIFIED = 0;
+  // 到达最后一个检查点（终点）。
+  ESCORT_END_SUCCESS = 1;
+  // 护送者离开护送半径超过 abandon_after_ms。
+  ESCORT_END_ABANDONED_TOO_FAR = 2;
+  // 护送者死亡。
+  ESCORT_END_ESCORTER_DIED = 3;
+  // 护送者不再有等待该护送机制事件的目标（放弃任务等）。
+  ESCORT_END_OBJECTIVE_GONE = 4;
+}
+
+// 服务端 → 客户端（WorldTickUpdate.events）：只发给护送者本人。开始护送时发一次 FOLLOWING，之后状态、
+// 已到检查点数或放弃倒计时变化的 tick 发送，结束时发一次 ENDED。按 escort_entity_id 覆盖。
+// 护送 NPC 分身在 EntityAppearance.flags 里带 ENTITY_FLAG_ESCORT（只有护送者看得见它，站位上的原 NPC
+// 对护送者隐藏、对其他人照常显示）。分身不可被攻击、没有生命值。已到的检查点由任务进度（QuestTrackerUpdate）计数。
+message EscortStateChanged {
+  // 护送 NPC 分身的实体 ID。
+  uint64 escort_entity_id = 1;
+  // quest/escorts 行的 escort_id。
+  string escort_id = 2;
+  // 护送计数的机制事件（任务目标 event_type MECHANIC 的 mechanic_event_id），客户端据此对应追踪栏里的目标。
+  string mechanic_event_id = 3;
+  EscortState state = 4;
+  // 护送者离开护送半径时，若一直不回来护送在这个时刻结束（服务端 Unix 毫秒，绝对时间）；在半径内为 0。
+  int64 abandon_at_unix_ms = 5;
+  // state 为 ENDED 时的原因；其他状态为 UNSPECIFIED。
+  EscortEnd end_reason = 6;
+  // 本次护送已到达的检查点数与检查点总数（最后一个是终点）。
+  uint32 checkpoints_reached = 7;
+  uint32 checkpoint_count = 8;
+}

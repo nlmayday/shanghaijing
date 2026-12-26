@@ -192,6 +192,7 @@ E shj.v1.EntityFlag 0 ENTITY_FLAG_UNSPECIFIED
 E shj.v1.EntityFlag 1 ENTITY_FLAG_RETURNING
 E shj.v1.EntityFlag 2 ENTITY_FLAG_IN_SAFE_ZONE
 E shj.v1.EntityFlag 3 ENTITY_FLAG_IN_COMBAT
+E shj.v1.EntityFlag 4 ENTITY_FLAG_ESCORT
 E shj.v1.EntityKind 0 ENTITY_KIND_UNSPECIFIED
 E shj.v1.EntityKind 1 ENTITY_KIND_PLAYER
 E shj.v1.EntityKind 2 ENTITY_KIND_MONSTER
@@ -363,6 +364,16 @@ E shj.v1.ErrorCode 6 ERROR_CODE_MAINTENANCE
 E shj.v1.ErrorCode 7 ERROR_CODE_TIMEOUT
 E shj.v1.ErrorCode 8 ERROR_CODE_RATE_LIMITED
 E shj.v1.ErrorCode 9 ERROR_CODE_PERMISSION_DENIED
+E shj.v1.EscortEnd 0 ESCORT_END_UNSPECIFIED
+E shj.v1.EscortEnd 1 ESCORT_END_SUCCESS
+E shj.v1.EscortEnd 2 ESCORT_END_ABANDONED_TOO_FAR
+E shj.v1.EscortEnd 3 ESCORT_END_ESCORTER_DIED
+E shj.v1.EscortEnd 4 ESCORT_END_OBJECTIVE_GONE
+E shj.v1.EscortState 0 ESCORT_STATE_UNSPECIFIED
+E shj.v1.EscortState 1 ESCORT_STATE_FOLLOWING
+E shj.v1.EscortState 2 ESCORT_STATE_WAITING
+E shj.v1.EscortState 3 ESCORT_STATE_RECOVERING
+E shj.v1.EscortState 4 ESCORT_STATE_ENDED
 E shj.v1.ExpansionKind 0 EXPANSION_KIND_UNSPECIFIED
 E shj.v1.ExpansionKind 1 EXPANSION_KIND_REALM_BREAKTHROUGH
 E shj.v1.ExpansionKind 2 EXPANSION_KIND_PAID_CONVENIENCE
@@ -1424,6 +1435,14 @@ F shj.v1.EquipmentPreview 9 affixes repeated shj.v1.AffixRoll -
 F shj.v1.ErrorReply 1 code optional shj.v1.ErrorCode -
 F shj.v1.ErrorReply 2 detail optional string -
 F shj.v1.ErrorReply 3 field_paths repeated string -
+F shj.v1.EscortStateChanged 1 escort_entity_id optional uint64 -
+F shj.v1.EscortStateChanged 2 escort_id optional string -
+F shj.v1.EscortStateChanged 3 mechanic_event_id optional string -
+F shj.v1.EscortStateChanged 4 state optional shj.v1.EscortState -
+F shj.v1.EscortStateChanged 5 abandon_at_unix_ms optional int64 -
+F shj.v1.EscortStateChanged 6 end_reason optional shj.v1.EscortEnd -
+F shj.v1.EscortStateChanged 7 checkpoints_reached optional uint32 -
+F shj.v1.EscortStateChanged 8 checkpoint_count optional uint32 -
 F shj.v1.ExpectedVersion 1 target_id optional string -
 F shj.v1.ExpectedVersion 2 version optional uint64 -
 F shj.v1.ExportRangeRecordRequest 1 map_instance_id optional string -
@@ -2549,6 +2568,7 @@ F shj.v1.WorldEvent 29 ground_warning optional shj.v1.GroundWarning event
 F shj.v1.WorldEvent 3 damage_dealt optional shj.v1.DamageDealt event
 F shj.v1.WorldEvent 30 self_combat_state optional shj.v1.SelfCombatState event
 F shj.v1.WorldEvent 31 region_boss_window optional shj.v1.RegionBossWindow event
+F shj.v1.WorldEvent 32 escort_state_changed optional shj.v1.EscortStateChanged event
 F shj.v1.WorldEvent 4 effect_applied optional shj.v1.EffectApplied event
 F shj.v1.WorldEvent 5 effect_removed optional shj.v1.EffectRemoved event
 F shj.v1.WorldEvent 6 cooldown_sync optional shj.v1.CooldownSync event
@@ -2729,6 +2749,9 @@ T shj.v1.EquipmentBudget gm_calc_item.proto
 T shj.v1.EquipmentPreview gm_calc_item.proto
 T shj.v1.ErrorCode errors.proto
 T shj.v1.ErrorReply errors.proto
+T shj.v1.EscortEnd world_progress.proto
+T shj.v1.EscortState world_progress.proto
+T shj.v1.EscortStateChanged world_progress.proto
 T shj.v1.ExpansionKind asset_types.proto
 T shj.v1.ExpectedVersion asset.proto
 T shj.v1.ExportRangeRecordRequest world_range.proto

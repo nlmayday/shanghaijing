@@ -342,6 +342,8 @@ enum EntityFlag {
   // 到脱战开始回位或死亡止；回位中不带。玩家不带（玩家本人的战斗状态走 SelfCombatState）。
   // 进入与离开时随 EntityFlagsChanged 发给可见者。
   ENTITY_FLAG_IN_COMBAT = 3;
+  // 护送 NPC 分身（P2-A18）：只有护送者看得见；状态走 EscortStateChanged。进视野时就带，之后不变。
+  ENTITY_FLAG_ESCORT = 4;
 }
 
 // 服务端 → 客户端（WorldTickUpdate.events）：可见实体的状态位集合变化的 tick 广播给可见者（ISS-179）。
@@ -424,6 +426,8 @@ message WorldEvent {
     SelfCombatState self_combat_state = 30;
     // 区域妖王刷新窗口变化（P2-A11，world_loot.proto RegionBossWindow），广播给本地图全部玩家。
     RegionBossWindow region_boss_window = 31;
+    // 护送状态变化（P2-A18，world_progress.proto EscortStateChanged，只发给护送者本人）。
+    EscortStateChanged escort_state_changed = 32;
   }
 }
 
