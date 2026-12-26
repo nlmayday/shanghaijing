@@ -2,7 +2,12 @@
 // 接到资产会话的境界窗口（P2-C06，B09）：境界页取世界状态的修为与节点；突破走资产命令，被拒写服务端错误码对应的文案。
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { AssetResult } from "../../../gen/shj/v1/asset_pb";
+import { create } from "@bufbuild/protobuf";
+import { AssetResult, LoadoutViolation } from "../../../gen/shj/v1/asset_pb";
+import { SkillDisplaySchema } from "../../../gen/shj/v1/world_combat_pb";
+import { ManualDisplaySchema } from "../../../gen/shj/v1/world_pb";
+import type { ArtsSource } from "./arts-assets";
+import { loadoutViolationText } from "./arts-violation";
 import { AssetOperation } from "../../../gen/shj/v1/asset_types_pb";
 import { ErrorCode } from "../../../gen/shj/v1/errors_pb";
 import { lookupCopy } from "../../../i18n";
@@ -23,6 +28,7 @@ const LIVE: RealmLive = {
   inCombat: false,
   inSafeZone: true,
   lastNodeUp: null,
+  arts: null,
 };
 
 function setup(live: RealmLive = LIVE) {
@@ -61,5 +67,56 @@ describe("ConnectedRealmWindow", () => {
     expect(screen.getByTestId("realm-node-up").textContent).toContain("技:qmj_a3");
     fireEvent.click(within(screen.getByTestId("realm-node-up")).getByRole("button"));
     expect(screen.queryByTestId("realm-node-up")).toBeNull();
+  });
+});
+
+// P2-A09、P2-A09b：功法页取世界状态的功法与技能栏；切换走 MANUAL_SWITCH，保存装配走 SKILL_LOADOUT_SET；被拒写服务端原因。
+describe("ConnectedRealmWindow 功法页", () => {
+  const skill = (skillId: string, manualId: string) => create(SkillDisplaySchema, { skillId, nameKey: "", manualId, unlockNode: 1 });
+  const ARTS: ArtsSource = {
+    manualId: "qmj_sha",
+    realmNode: 4,
+    manuals: [create(ManualDisplaySchema, { manualId: "qmj_sha", nameKey: "loc.manual.qmj_sha.name" }), create(ManualDisplaySchema, { manualId: "qmj_qing", nameKey: "loc.manual.qmj_qing.name" })],
+    slotUnlockNodes: [1, 1],
+    equippedSkillIds: ["qmj_s1", ""],
+    basicAttackSkillId: "qmj_a0",
+    unlockedSkillIds: ["qmj_s1", "qmj_q2"],
+    skills: new Map([skill("qmj_s1", "qmj_sha"), skill("qmj_q2", "qmj_qing")].map((d) => [d.skillId, d])),
+    cooldowns: new Map(),
+    manualSwitch: { readyAtUnixMs: 0, nextCost: 0, nextFree: true, currencyId: "spirit_stone", unlockNode: 3 },
+  };
+  const openArts = () => {
+    const r = setup({ ...LIVE, arts: ARTS });
+    fireEvent.click(screen.getByRole("tab", { name: tr("loc.ui.realm.tab.arts") }));
+    return r;
+  };
+
+  it("功法列表来自服务端，当前功法标生效中", () => {
+    openArts();
+    expect(screen.getAllByTestId("art-manual")).toHaveLength(2);
+    expect(screen.getAllByTestId("art-manual")[0]?.dataset["active"]).toBe("true");
+  });
+
+  it("确认切换发 MANUAL_SWITCH（功法 ID）；被拒时写错误码文案", () => {
+    const { net } = openArts();
+    fireEvent.click(screen.getByRole("button", { name: tr("loc.ui.art.switch") }));
+    fireEvent.click(screen.getByRole("button", { name: tr("loc.ui.art.confirm.ok") }));
+    const sent = net.sentOf("assetCommand")[0];
+    expect(sent?.payload.value).toMatchObject({ operation: AssetOperation.MANUAL_SWITCH, body: { case: "manualSwitch", value: { manualId: "qmj_qing" } } });
+    act(() => net.deliver(resultPayload(result(sent!.requestId, AssetResult.REJECTED, { operation: AssetOperation.MANUAL_SWITCH, errorCode: ErrorCode.REALM_MANUAL_SWITCH_COOLDOWN })), sent!.requestId));
+    expect(screen.getByTestId("art-switch-error").textContent).toBe(lookupCopy(errorCopyKey(ErrorCode.REALM_MANUAL_SWITCH_COOLDOWN)));
+  });
+
+  it("保存发 SKILL_LOADOUT_SET（空槽为空串）；违规被拒写明是哪条规则，改草稿后说明消失", () => {
+    const { net } = openArts();
+    fireEvent.click(screen.getByRole("button", { name: tr("loc.ui.art.submit") }));
+    const sent = net.sentOf("assetCommand")[0];
+    expect(sent?.payload.value).toMatchObject({ operation: AssetOperation.SKILL_LOADOUT_SET, body: { case: "skillLoadoutSet", value: { equippedSkillIds: ["qmj_s1", ""] } } });
+    const rejected = { violation: LoadoutViolation.FINISHER_WRONG_MANUAL, skillId: "qmj_q2", node: 0 };
+    act(() => net.deliver(resultPayload(result(sent!.requestId, AssetResult.REJECTED, { operation: AssetOperation.SKILL_LOADOUT_SET, errorCode: ErrorCode.SKILL_LOADOUT_INVALID, loadoutRejected: rejected })), sent!.requestId));
+    const expected = tr("loc.ui.art.violation", { rule: loadoutViolationText(rejected, (id) => `技:${id}`) ?? "" });
+    expect(screen.getByTestId("art-violation").textContent).toBe(expected);
+    fireEvent.click(screen.getAllByTestId("art-skill").find((b) => b.dataset["skillId"] === "qmj_q2")!);
+    expect(screen.queryByTestId("art-violation")).toBeNull();
   });
 });

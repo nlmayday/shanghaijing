@@ -24,6 +24,8 @@ export interface ArtsCallbacks {
 
 export interface ArtsTabProps extends ArtsCallbacks {
   readonly arts: ArtsView;
+  /** 切换命令进行中与被拒原因（P2-A09）。 */
+  readonly switchState: { readonly pending: boolean; readonly error: string | null };
   readonly nowMs: number;
   readonly inCombat: boolean;
   readonly outsideSafeZone: boolean;
@@ -67,7 +69,8 @@ function ManualColumn(props: ArtsTabProps & { readonly onPick: (m: ManualView) =
     );
   }
   const block = switchBlock({ inCombat: props.inCombat, outsideSafeZone: props.outsideSafeZone, readyAtMs: arts.switchReadyAtMs, nowMs: props.nowMs });
-  const reason = block === null ? null : blockText(block, remainingSeconds(arts.switchReadyAtMs, props.nowMs));
+  const blocked = block === null ? null : blockText(block, remainingSeconds(arts.switchReadyAtMs, props.nowMs));
+  const reason = blocked ?? (props.switchState.pending ? tr("loc.ui.art.switch_pending") : null);
   return (
     <section className="arts__col" aria-label={tr("loc.ui.art.manuals")}>
       <div className="arts__head">
@@ -76,9 +79,14 @@ function ManualColumn(props: ArtsTabProps & { readonly onPick: (m: ManualView) =
           {arts.switchCost.free ? tr("loc.ui.art.switch_free") : tr("loc.ui.art.switch_cost", { amount: arts.switchCost.amount ?? 0 })}
         </p>
       </div>
-      {reason === null ? null : (
+      {blocked === null ? null : (
         <p className="arts__block" data-testid="art-switch-block">
-          {reason}
+          {blocked}
+        </p>
+      )}
+      {props.switchState.error === null ? null : (
+        <p className="arts__block" data-testid="art-switch-error" role="alert">
+          {props.switchState.error}
         </p>
       )}
       {arts.manuals.map((m) => (

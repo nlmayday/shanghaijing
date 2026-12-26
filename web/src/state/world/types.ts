@@ -2,7 +2,7 @@
 // 本文件不含逻辑。插值得到的位置（RenderPose）是表现层结果，不回写实体表。
 import type { EntityKind } from "../../gen/shj/v1/common_types_pb";
 import type { CastStarted, EffectState, LifeState, SkillDisplay, GroundWarning } from "../../gen/shj/v1/world_combat_pb";
-import type { CorrectionReason, MonsterRank, MoveLockReason, MoveState, SnapshotReason } from "../../gen/shj/v1/world_pb";
+import type { CorrectionReason, ManualDisplay, MonsterRank, MoveLockReason, MoveState, SnapshotReason } from "../../gen/shj/v1/world_pb";
 import type { GroundDrop, GroundDropRemoveReason, RegionBossState } from "../../gen/shj/v1/world_loot_pb";
 import type { ChannelInterruptReason, ChannelKind, ChannelStarted, EscortEnd, EscortState, QuestTrack, TutorialStepUpdate } from "../../gen/shj/v1/world_progress_pb";
 
@@ -105,6 +105,10 @@ export interface SelfStatus {
   readonly unlockedSkillIds: readonly string[];
   /** 功法切换的冷却到期时刻、下一次费用与是否免费（P2-A09，服务端算好）；没下发为 null。 */
   readonly manualSwitch: ManualSwitchView | null;
+  /** 本门派可选的功法（P2-A09b，服务端只发本门派的）。 */
+  readonly manuals: readonly ManualDisplay[];
+  /** 主动槽各自的开放节点（P2-A09b），长度即槽数；没下发为空。 */
+  readonly slotUnlockNodes: readonly number[];
   readonly effects: readonly EffectState[];
   readonly casting: CastStarted | null;
   readonly inCombat: boolean;

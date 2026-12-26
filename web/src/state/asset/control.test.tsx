@@ -5,7 +5,7 @@ import type { ReactElement } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { ItemDiscardSchema, QuestAcceptSchema } from "../../gen/shj/v1/asset_commands_pb";
 import { QuestKind } from "../../gen/shj/v1/world_progress_pb";
-import { AssetResult } from "../../gen/shj/v1/asset_pb";
+import { AssetResult, LoadoutViolation } from "../../gen/shj/v1/asset_pb";
 import { AssetOperation } from "../../gen/shj/v1/asset_types_pb";
 import { ErrorCode } from "../../gen/shj/v1/errors_pb";
 import { lookupCopy, t } from "../../i18n";
@@ -15,6 +15,7 @@ import { createFakeClock } from "../../net/testing/fake-clock";
 import { Button } from "../../ui/Button";
 import { ConfirmDialog } from "../../ui/ConfirmDialog";
 import { assetCommandSpec } from "./command";
+import { skillLoadoutSpec } from "./realm-commands";
 import { buttonStateOf, commandControl, dialogStateOf } from "./control";
 import { useAssetCommand } from "./react";
 import { createAssetSession, type AssetSession } from "./session";
@@ -140,5 +141,16 @@ describe("任务栏已满（ISS-325）", () => {
     session.submit(accept());
     reject(net, QuestKind.UNSPECIFIED, 3);
     expect(buttonStateOf(commandControl(session.get(), accept()))).toEqual({ state: "error", errorText: lookupCopy(errorCopyKey(ErrorCode.QUEST_SLOT_FULL)) });
+  });
+});
+
+// P2-A09b：技能装配违反规则被拒（SKILL_LOADOUT_INVALID）时，结果带违规种类、技能与节点，进命令表条目，功法页按它写明是哪条规则。
+describe("技能装配被拒的违规原因（P2-A09b）", () => {
+  const save = () => skillLoadoutSpec(["qmj_s1", "qmj_q2"]);
+  it("结果带的违规原因进命令表条目；没带时没有", () => {
+    const { net, session } = setup();
+    session.submit(save());
+    net.deliver(resultPayload(result("a-1", AssetResult.REJECTED, { operation: AssetOperation.SKILL_LOADOUT_SET, errorCode: ErrorCode.SKILL_LOADOUT_INVALID, loadoutRejected: { violation: LoadoutViolation.FINISHER_WRONG_MANUAL, skillId: "qmj_q2", node: 0 } })));
+    expect(session.get().commands.get(save().key)?.loadoutRejected).toEqual({ violation: LoadoutViolation.FINISHER_WRONG_MANUAL, skillId: "qmj_q2", node: 0 });
   });
 });

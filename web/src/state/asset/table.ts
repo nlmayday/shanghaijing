@@ -23,6 +23,8 @@ export interface CommandEntry {
   readonly restored: boolean;
   /** 接取任务因同类已满被拒时服务端给的类别与上限（ISS-325②，QuestKind 数值）；其余没有。 */
   readonly slotFull?: { readonly kind: number; readonly cap: number };
+  /** 技能装配违反规则被拒时服务端给的违规种类（LoadoutViolation 数值）、技能与节点（P2-A09b）；其余没有。 */
+  readonly loadoutRejected?: { readonly violation: number; readonly skillId: string; readonly node: number };
 }
 
 /**

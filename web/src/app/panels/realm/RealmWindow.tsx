@@ -37,6 +37,8 @@ export interface RealmWindowProps extends ArtsCallbacks {
   readonly onDismissNodeUp: () => void;
   /** 突破命令的进行状态与服务端拒绝原因（文案已按错误码解好）；不给按空闲。 */
   readonly breakthrough?: BreakthroughState;
+  /** 功法切换命令的进行状态与服务端拒绝原因（P2-A09）；不给按空闲。 */
+  readonly switchState?: BreakthroughState;
 }
 
 export interface BreakthroughState {
@@ -77,7 +79,7 @@ function RealmBody(props: BodyProps): ReactElement {
           // 功法与装配协议上线前：境界页照常可用，功法页只写即将开放。
           <Unopened text={tr("loc.ui.realm.arts_soon")} testId="realm-arts-soon" />
         ) : (
-          <ArtsTab arts={props.arts} nowMs={props.nowMs} inCombat={props.inCombat} outsideSafeZone={props.outsideSafeZone} inline={props.inline ?? false} onConfirmSwitch={props.onConfirmSwitch} onDecision={props.onDecision} onDraftLoadout={props.onDraftLoadout} onSubmitLoadout={props.onSubmitLoadout} />
+          <ArtsTab arts={props.arts} switchState={props.switchState ?? IDLE} nowMs={props.nowMs} inCombat={props.inCombat} outsideSafeZone={props.outsideSafeZone} inline={props.inline ?? false} onConfirmSwitch={props.onConfirmSwitch} onDecision={props.onDecision} onDraftLoadout={props.onDraftLoadout} onSubmitLoadout={props.onSubmitLoadout} />
         )}
       </Tabs>
     </div>

@@ -137,7 +137,9 @@ export function createAssetSession(deps: AssetSessionDeps): AssetSession {
     cancelRequery(r.requestId);
     if (phase !== "retryable") s.payloads.delete(r.requestId);
     const slotFull = r.questSlotFull === undefined ? {} : { slotFull: { kind: r.questSlotFull.kind, cap: r.questSlotFull.cap } };
-    commit(assets, withEntry({ ...entry, phase, errorCode: r.errorCode, ...slotFull }));
+    const lr = r.loadoutRejected;
+    const loadout = lr === undefined ? {} : { loadoutRejected: { violation: lr.violation, skillId: lr.skillId, node: lr.node } };
+    commit(assets, withEntry({ ...entry, phase, errorCode: r.errorCode, ...slotFull, ...loadout }));
   };
 
   const onQueryReply = (reply: AssetResultQueryReply): void => {

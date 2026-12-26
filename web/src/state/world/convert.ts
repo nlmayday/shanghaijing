@@ -98,6 +98,8 @@ export function selfFromProto(s: SelfState): SelfStatus {
     basicAttackSkillId: s.basicAttackSkillId,
     unlockedSkillIds: s.unlockedSkillIds,
     manualSwitch: manualSwitchOf(s.manualSwitch),
+    manuals: s.manuals,
+    slotUnlockNodes: s.slotUnlockNodes,
     effects: s.effects,
     casting: s.casting ?? null,
     inCombat: s.inCombat,

@@ -10,6 +10,7 @@ import {
   MoveLockSyncSchema,
   PositionCorrectionSchema,
   RespawnResultSchema,
+  ManualDisplaySchema,
   ManualSwitchStateSchema,
   SelfSkillsChangedSchema,
   SelfStateSchema,
@@ -213,5 +214,21 @@ describe("功法切换状态（ManualSwitchState）", () => {
     expect(store.get().self?.manualSwitch).toMatchObject({ readyAtUnixMs: 9000, nextCost: 800, nextFree: false });
     store.applyEnvelope(updateEnvelope(102, { events: [ev({ event: { case: "selfSkillsChanged", value: create(SelfSkillsChangedSchema, {}) } })] }), 20);
     expect(store.get().self?.manualSwitch?.readyAtUnixMs).toBe(9000);
+  });
+});
+
+// P2-A09b：本门派功法列表与主动槽开放节点，快照与 SelfSkillsChanged 都带完整值（整体替换）。
+describe("功法列表与槽位开放节点（P2-A09b）", () => {
+  const manual = (manualId: string) => create(ManualDisplaySchema, { manualId, nameKey: `loc.manual.${manualId}.name`, shallowSkillId: `${manualId}_1`, finisherSkillId: `${manualId}_2` });
+  it("快照带的进自身状态", () => {
+    const store = withSelf({ manuals: [manual("qmj_sha"), manual("qmj_qing")], slotUnlockNodes: [1, 1, 3, 5] });
+    expect(store.get().self?.manuals.map((m) => m.manualId)).toEqual(["qmj_sha", "qmj_qing"]);
+    expect(store.get().self?.slotUnlockNodes).toEqual([1, 1, 3, 5]);
+  });
+  it("SelfSkillsChanged 整体替换", () => {
+    const store = withSelf({ manuals: [manual("qmj_sha")], slotUnlockNodes: [1] });
+    store.applyEnvelope(updateEnvelope(101, { events: [ev({ event: { case: "selfSkillsChanged", value: create(SelfSkillsChangedSchema, { manuals: [manual("qmj_qing")], slotUnlockNodes: [1, 2] }) } })] }), 10);
+    expect(store.get().self?.manuals.map((m) => m.manualId)).toEqual(["qmj_qing"]);
+    expect(store.get().self?.slotUnlockNodes).toEqual([1, 2]);
   });
 });

@@ -233,6 +233,8 @@ function selfWithSkills(self: SelfStatus, c: SelfSkillsChanged): SelfStatus {
     unlockedSkillIds: c.unlockedSkillIds,
     skills: new Map(c.skills.map((d) => [d.skillId, d])),
     manualSwitch: c.manualSwitch === undefined ? self.manualSwitch : manualSwitchOf(c.manualSwitch),
+    manuals: c.manuals,
+    slotUnlockNodes: c.slotUnlockNodes,
   };
 }
 

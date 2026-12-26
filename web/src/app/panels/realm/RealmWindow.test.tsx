@@ -239,6 +239,15 @@ describe("功法页 UI-ART-001（P2 界面骨架）", () => {
     expect(screen.queryByRole("dialog", { name: tr("loc.ui.art.confirm.title") })).toBeNull();
   });
 
+  // P2-A09：切换命令的进行状态与服务端拒绝原因（文案已按错误码解好）。
+  it("切换进行中：切换按钮不可用；被拒：显示服务端原因", () => {
+    open({ initialTab: "arts", switchState: { pending: true, error: null } });
+    expect(screen.getByRole("button", { name: tr("loc.ui.art.switch") }).getAttribute("aria-disabled")).toBe("true");
+    cleanup();
+    open({ initialTab: "arts", switchState: { pending: false, error: "功法切换还在冷却" } });
+    expect(screen.getByTestId("art-switch-error").textContent).toBe("功法切换还在冷却");
+  });
+
   it("战斗中与安全区外：切换按钮禁用并说明原因", () => {
     open({ initialTab: "arts", inCombat: true });
     expect(screen.getByTestId("art-switch-block").textContent).toBe(tr("loc.ui.art.block.combat"));

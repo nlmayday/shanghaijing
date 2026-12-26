@@ -32,7 +32,7 @@ const OFF: AssetWindowFlags = { bag: true, character: true, warehouse: false, sh
 
 /** 商店窗口懒加载，冷启动的模块导入在满载机器上会超过 findBy 默认的 1 秒。 */
 const LAZY_MS = 5000;
-const REALM_LIVE = { realmNode: 0, cultivation: null, inCombat: false, inSafeZone: true, lastNodeUp: null };
+const REALM_LIVE = { realmNode: 0, cultivation: null, inCombat: false, inSafeZone: true, lastNodeUp: null, arts: null };
 const QUEST_LIVE = { log: { entries: [], trackLimit: 8 }, tracker: { phase: "ready" as const, entries: [], navigatingId: null, navigationFailed: false }, pins: [] };
 const IDENTITY = { name: "", classId: "", realmNode: 0, attrs: [] };
 function worldWith(npcVisible: boolean): WorldState {
