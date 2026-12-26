@@ -166,6 +166,9 @@ type Outcome struct {
 	// QUEST_SLOT_FULL answers with (ISS-325②). Like every result field it
 	// is in the stored result, so a resend replays it.
 	QuestSlotFull *pb.QuestSlotFull
+	// LoadoutRejected is the bar rule a SKILL_LOADOUT_SET refused with
+	// (P2-A09b); stored and replayed like QuestSlotFull.
+	LoadoutRejected *pb.LoadoutRejected
 }
 
 // Success is a committed outcome with the views it changed.

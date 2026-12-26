@@ -20,7 +20,7 @@ import (
 func (e *Executor) result(cmd Command, out Outcome, root string, at time.Time) *pb.AssetCommandResult {
 	r := &pb.AssetCommandResult{RequestId: cmd.RequestID, Operation: cmd.Operation, Result: out.Status.Proto(),
 		ErrorCode: out.Code, Grants: out.Grants, BuybackEvicted: out.BuybackEvicted, SellPreview: out.SellPreview,
-		QuestSlotFull: out.QuestSlotFull}
+		QuestSlotFull: out.QuestSlotFull, LoadoutRejected: out.LoadoutRejected}
 	if out.Status == StatusSuccess {
 		r.Costs = out.Costs // what a command took is only a success's (P2-B11b)
 	}

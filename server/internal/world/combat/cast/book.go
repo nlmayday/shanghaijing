@@ -156,6 +156,10 @@ type Book struct {
 	passives map[build.ManualID][][]string
 	// runtime is WORLD-RUNTIME-V1 (body radii of displacement landings).
 	runtime bind.WorldRuntime
+	// manuals are each class's ManualDisplay list and slotNodes the class
+	// active slots' unlock nodes (P2-A09b), shared by every skill view.
+	manuals   map[build.ClassID][]*pb.ManualDisplay
+	slotNodes []uint32
 }
 
 // NewBook builds the book from the configuration: b must have bound attr,
@@ -196,6 +200,10 @@ func NewBook(src bind.Source, b bind.Bundle, kit bind.TimelineKit) (*Book, error
 	if bk.passives, err = passiveNodes(src, kit.Realms, bk.effects); err != nil {
 		return nil, err
 	}
+	if bk.manuals, err = manualDisplays(src, effects); err != nil {
+		return nil, err
+	}
+	bk.slotNodes = slotNodes(bk.skill.SlotUnlockNodes)
 	if bk.runtime, err = bind.BindWorldRuntime(src); err != nil {
 		return nil, fmt.Errorf("cast: book: %w", err)
 	}

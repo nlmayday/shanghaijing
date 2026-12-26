@@ -168,6 +168,8 @@ func (s *Scene) skillView(e *entity.Entity) *pb.SelfSkillsChanged {
 		v.UnlockedSkillIds = append(v.UnlockedSkillIds, string(id))
 	}
 	v.ManualSwitch = s.manualSwitch(e)
+	// 功法页 (P2-A09b): the book's shared lists, built once at load.
+	v.Manuals, v.SlotUnlockNodes = m.Book().Manuals(e.Skills.Class), m.Book().SlotUnlockNodes()
 	return v
 }
 

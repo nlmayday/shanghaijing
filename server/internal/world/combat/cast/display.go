@@ -40,7 +40,7 @@ func displayOf(c skill.Contract, row map[string]any) (*pb.SkillDisplay, error) {
 		}
 		mv = pb.SkillMovement(v)
 	}
-	return &pb.SkillDisplay{
+	d := &pb.SkillDisplay{
 		SkillId: string(c.SkillID), NameKey: str(row["name_key"]), IconId: str(row["icon_id"]),
 		AimKind: aim, Movement: mv, RangeMm: uint32(c.Range),
 		Shape: pb.ShapeKind(shape), RadiusMm: uint32(c.Radius), LengthMm: uint32(c.Length), WidthMm: uint32(c.Width),
@@ -49,5 +49,14 @@ func displayOf(c skill.Contract, row map[string]any) (*pb.SkillDisplay, error) {
 		// from the contract; damage_min/max are the caster's (displayFor).
 		DescriptionKey: str(row["desc_key"]), DamageType: c.DamageType, WindupMs: uint32(c.Windup),
 		EffectSummaryKey: str(row["effect_summary_key"]),
-	}, nil
+	}
+	if str(row["class_owner"]) != "" && c.Route != skill.RouteBasic {
+		// 功法页 21–23 (P2-A09b): class skills only; the basic attack,
+		// monster and soul skills keep 0, "" and false.
+		d.UnlockNode, d.IsFinisher = uint32(c.UnlockNode), c.IsFinisher
+		if c.Route != skill.RouteCore {
+			d.ManualId = c.Route
+		}
+	}
+	return d, nil
 }

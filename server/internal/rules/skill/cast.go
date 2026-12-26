@@ -1,8 +1,6 @@
 package skill
 
 import (
-	"fmt"
-
 	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 )
@@ -83,55 +81,59 @@ func InterruptCast(st CastState, now num.Millis) (CastState, bool) {
 // to the class, is unlocked at the node and appears once; the basic attack
 // has its own slot; at most CurrentManualMax skills of the current manual,
 // at most OtherManualShallowMax shallow skills of the other manual, and
-// finishers only with their own manual active.
+// finishers only with their own manual active. A refused bar returns the
+// first rule broken in slot order as a *Violation (wrapping ErrInvalidBar).
 func ValidateBar(p Params, lo build.Loadout) error {
-	bad := func(format string, args ...any) error {
-		return fmt.Errorf("%w: %s", ErrInvalidBar, fmt.Sprintf(format, args...))
-	}
-	slots := 0
-	for _, n := range p.SlotUnlockNodes {
-		if lo.Node >= n {
-			slots++
-		}
-	}
+	slots := SlotCount(p, lo.Node)
 	if len(lo.SkillBar) > slots {
-		return bad("%d skills, %d slots unlocked at node %d", len(lo.SkillBar), slots, lo.Node)
+		return violation(ViolationSlotLocked, "", slotNode(p, slots), "%d skills, %d slots unlocked at node %d", len(lo.SkillBar), slots, lo.Node)
 	}
 	if !p.manualOfClass(lo.Class, lo.Manual) {
-		return bad("manual %s is not a manual of class %s", lo.Manual, lo.Class)
+		return violation(ViolationManualNotOfClass, "", 0, "manual %s is not a manual of class %s", lo.Manual, lo.Class)
 	}
 	current, other := 0, 0
 	for i, id := range lo.SkillBar {
-		c, ok := p.skill(id)
-		switch {
-		case !ok:
-			return bad("unknown skill %s", id)
-		case c.Owner != string(lo.Class):
-			return bad("skill %s belongs to %s", id, c.Owner)
-		case c.Route == RouteBasic:
-			return bad("basic attack %s has its own slot", id)
-		case c.UnlockNode > lo.Node:
-			return bad("skill %s unlocks at node %d", id, c.UnlockNode)
+		c, err := barSkill(p, lo, id)
+		if err != nil {
+			return err
 		}
 		for _, prev := range lo.SkillBar[:i] {
 			if prev == id {
-				return bad("skill %s twice", id)
+				return violation(ViolationDuplicate, id, 0, "skill %s twice", id)
 			}
 		}
 		switch {
 		case c.Route == RouteCore:
 		case c.Route == string(lo.Manual):
-			current++
+			if current++; current > p.CurrentManualMax {
+				return violation(ViolationCurrentManualLimit, id, 0, "%d current-manual skills", current)
+			}
 		case c.IsFinisher:
-			return bad("finisher %s needs manual %s", id, c.Route)
+			return violation(ViolationFinisherWrongManual, id, 0, "finisher %s needs manual %s", id, c.Route)
 		default:
-			other++
+			if other++; other > p.OtherManualShallowMax {
+				return violation(ViolationOtherManualLimit, id, 0, "%d other-manual skills", other)
+			}
 		}
 	}
-	if current > p.CurrentManualMax || other > p.OtherManualShallowMax {
-		return bad("%d current-manual and %d other-manual skills", current, other)
-	}
 	return nil
+}
+
+// barSkill is the contract of a skill on lo's bar, or the violation of the
+// skill itself: unknown, another owner's, the basic attack, or locked.
+func barSkill(p Params, lo build.Loadout, id build.SkillID) (Contract, error) {
+	c, ok := p.skill(id)
+	switch {
+	case !ok:
+		return c, violation(ViolationUnknownSkill, id, 0, "unknown skill %s", id)
+	case c.Owner != string(lo.Class):
+		return c, violation(ViolationOtherClass, id, 0, "skill %s belongs to %s", id, c.Owner)
+	case c.Route == RouteBasic:
+		return c, violation(ViolationBasicAttack, id, 0, "basic attack %s has its own slot", id)
+	case c.UnlockNode > lo.Node:
+		return c, violation(ViolationSkillLocked, id, c.UnlockNode, "skill %s unlocks at node %d", id, c.UnlockNode)
+	}
+	return c, nil
 }
 
 // manualOfClass reports whether some skill of the class belongs to manual m.

@@ -1,7 +1,6 @@
 package skill
 
 import (
-	"fmt"
 	"slices"
 
 	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
@@ -27,12 +26,12 @@ func SlotCount(p Params, node build.Node) int {
 // given empty), and the skills, empty slots left out, pass ValidateBar.
 func ValidateSlots(p Params, lo build.Loadout) error {
 	if len(lo.SkillBar) > len(p.SlotUnlockNodes) {
-		return fmt.Errorf("%w: %d slots given, the class has %d", ErrInvalidBar, len(lo.SkillBar), len(p.SlotUnlockNodes))
+		return violation(ViolationSlotLocked, "", 0, "%d slots given, the class has %d", len(lo.SkillBar), len(p.SlotUnlockNodes))
 	}
 	n := SlotCount(p, lo.Node)
 	for i, id := range lo.SkillBar {
 		if id != "" && i >= n {
-			return fmt.Errorf("%w: slot %d is locked at node %d", ErrInvalidBar, i+1, lo.Node)
+			return violation(ViolationSlotLocked, "", slotNode(p, i), "slot %d is locked at node %d", i+1, lo.Node)
 		}
 	}
 	lo.SkillBar = Skills(lo.SkillBar)

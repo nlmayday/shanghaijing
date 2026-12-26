@@ -89,25 +89,56 @@ func (d Deps) load(ctx context.Context, w *tx.Work) (current, error) {
 // barCode checks a bar by slot for a character: each skill exists and is
 // of the class (SKILL_UNKNOWN), is unlocked at the node
 // (SKILL_NOT_UNLOCKED), and the bar passes the bar rules
-// (SKILL_LOADOUT_INVALID).
-func (r Rules) barCode(c current, bar []build.SkillID) pb.ErrorCode {
+// (SKILL_LOADOUT_INVALID). The rule broken comes with the code
+// (AssetCommandResult.loadout_rejected, P2-A09b): the first skill of the
+// failing check in slot order.
+func (r Rules) barCode(c current, bar []build.SkillID) (pb.ErrorCode, *pb.LoadoutRejected) {
 	for _, id := range bar {
 		if id == "" {
 			continue
 		}
 		sc, ok := skill.Find(r.Skill, id)
 		switch {
-		case !ok || sc.Owner != string(c.class):
-			return pb.ErrorCode_ERROR_CODE_SKILL_UNKNOWN
+		case !ok:
+			return pb.ErrorCode_ERROR_CODE_SKILL_UNKNOWN, rejection(&skill.Violation{Kind: skill.ViolationUnknownSkill, Skill: id})
+		case sc.Owner != string(c.class):
+			return pb.ErrorCode_ERROR_CODE_SKILL_UNKNOWN, rejection(&skill.Violation{Kind: skill.ViolationOtherClass, Skill: id})
 		case sc.UnlockNode > c.node:
-			return pb.ErrorCode_ERROR_CODE_SKILL_NOT_UNLOCKED
+			return pb.ErrorCode_ERROR_CODE_SKILL_NOT_UNLOCKED,
+				rejection(&skill.Violation{Kind: skill.ViolationSkillLocked, Skill: id, Node: sc.UnlockNode})
 		}
 	}
 	lo := build.Loadout{Node: c.node, Class: c.class, Manual: build.ManualID(c.row.Manual), SkillBar: bar}
-	if skill.ValidateSlots(r.Skill, lo) != nil {
-		return pb.ErrorCode_ERROR_CODE_SKILL_LOADOUT_INVALID
+	if err := skill.ValidateSlots(r.Skill, lo); err != nil {
+		return pb.ErrorCode_ERROR_CODE_SKILL_LOADOUT_INVALID, rejection(err)
 	}
-	return pb.ErrorCode_ERROR_CODE_UNSPECIFIED
+	return pb.ErrorCode_ERROR_CODE_UNSPECIFIED, nil
+}
+
+// violations maps the bar rule kinds to the protocol's. A manual not of
+// the class is a MANUAL_SWITCH matter the bar never chooses; should the
+// bar rules meet it, it reads SKILL_NOT_ALLOWED.
+var violations = map[skill.ViolationKind]pb.LoadoutViolation{
+	skill.ViolationSlotLocked:          pb.LoadoutViolation_LOADOUT_VIOLATION_SLOT_LOCKED,
+	skill.ViolationManualNotOfClass:    pb.LoadoutViolation_LOADOUT_VIOLATION_SKILL_NOT_ALLOWED,
+	skill.ViolationUnknownSkill:        pb.LoadoutViolation_LOADOUT_VIOLATION_SKILL_NOT_ALLOWED,
+	skill.ViolationOtherClass:          pb.LoadoutViolation_LOADOUT_VIOLATION_SKILL_NOT_ALLOWED,
+	skill.ViolationBasicAttack:         pb.LoadoutViolation_LOADOUT_VIOLATION_SKILL_NOT_ALLOWED,
+	skill.ViolationSkillLocked:         pb.LoadoutViolation_LOADOUT_VIOLATION_SKILL_LOCKED,
+	skill.ViolationDuplicate:           pb.LoadoutViolation_LOADOUT_VIOLATION_DUPLICATE,
+	skill.ViolationFinisherWrongManual: pb.LoadoutViolation_LOADOUT_VIOLATION_FINISHER_WRONG_MANUAL,
+	skill.ViolationCurrentManualLimit:  pb.LoadoutViolation_LOADOUT_VIOLATION_CURRENT_MANUAL_LIMIT,
+	skill.ViolationOtherManualLimit:    pb.LoadoutViolation_LOADOUT_VIOLATION_OTHER_MANUAL_LIMIT,
+}
+
+// rejection is the LoadoutRejected of a bar rule violation; nil when err
+// carries none.
+func rejection(err error) *pb.LoadoutRejected {
+	var v *skill.Violation
+	if !errors.As(err, &v) {
+		return nil
+	}
+	return &pb.LoadoutRejected{Violation: violations[v.Kind], SkillId: string(v.Skill), Node: uint32(v.Node)}
 }
 
 func (d Deps) setBar(ctx context.Context, w *tx.Work) (tx.Outcome, error) {
@@ -123,8 +154,10 @@ func (d Deps) setBar(ctx context.Context, w *tx.Work) (tx.Outcome, error) {
 	for _, id := range body.GetEquippedSkillIds() {
 		bar = append(bar, build.SkillID(id))
 	}
-	if code := d.Rules.barCode(c, bar); code != pb.ErrorCode_ERROR_CODE_UNSPECIFIED {
-		return tx.Reject(code), nil
+	if code, why := d.Rules.barCode(c, bar); code != pb.ErrorCode_ERROR_CODE_UNSPECIFIED {
+		out := tx.Reject(code)
+		out.LoadoutRejected = why
+		return out, nil
 	}
 	next := c.row
 	next.Bar, next.Version = ids(skill.TrimSlots(bar)), c.row.Version+1

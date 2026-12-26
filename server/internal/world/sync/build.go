@@ -171,6 +171,7 @@ func selfState(e *entity.Entity, at num.Millis) *pb.SelfState {
 	if v := e.SkillView; v != nil {
 		self.Skills, self.EquippedSkillIds, self.BasicAttackSkillId = v.Skills, v.EquippedSkillIds, v.BasicAttackSkillId
 		self.UnlockedSkillIds, self.ManualId, self.ManualSwitch = v.UnlockedSkillIds, v.ManualId, v.ManualSwitch
+		self.Manuals, self.SlotUnlockNodes = v.Manuals, v.SlotUnlockNodes // P2-A09b
 	}
 	for i, id := range attr.AllStats() {
 		self.Stats = append(self.Stats, &pb.StatEntry{StatId: string(id), Value: e.Stats.Values[i]})
