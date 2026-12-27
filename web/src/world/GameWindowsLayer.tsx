@@ -1,5 +1,6 @@
 // 游戏页的系统窗口层（P2-C10/C11）：有窗口打开时才加载（世界包减重，2026-12-26）。窗口各自懒加载成面板分包；
 // 窗口层与 HUD 同一套单位缩放（data-viewport="hud-pc"），默认落点取 window-layout。开关状态见 GameWindows.tsx。
+import type { ServerMapSource } from "../app/panels/map/GameMapWindow";
 import { lazy, Suspense, type ReactElement } from "react";
 import type { UiTelemetry } from "../telemetry/ui-events";
 import type { RegionBossRow } from "../app/panels/map/map-model";
@@ -26,6 +27,8 @@ export interface GameWindowsProps {
   /** 已发现的地图（世界地图画已知与云雾）；不给按只知道当前图。 */
   readonly readDiscovered?: () => readonly string[];
   readonly readBosses?: () => readonly RegionBossRow[];
+  /** 服务端地图视图与视野里的界碑（P2-S07h）；不给按烘焙数据画。 */
+  readonly readMapView?: () => ServerMapSource | null;
   readonly device: DeviceSettingsStore;
   readonly account: AccountSettingsStore;
   /** 改键（UI-SET-002，本机存）；不给时设置页的快捷键列表只读。 */
@@ -44,13 +47,13 @@ export interface GameWindowsProps {
 
 const at = (id: WindowId): { x: number; y: number } => windowOrigin(id, { width: window.innerWidth, height: window.innerHeight });
 
-export default function GameWindowsLayer({ state, bake, shape, readSelf, readDiscovered, readBosses, device, account, keymap, tutorial, assets, npc, telemetry, onEditHudLayout }: GameWindowsProps): ReactElement | null {
+export default function GameWindowsLayer({ state, bake, shape, readSelf, readDiscovered, readBosses, readMapView, device, account, keymap, tutorial, assets, npc, telemetry, onEditHudLayout }: GameWindowsProps): ReactElement | null {
   if (state.open.size === 0) return null;
   return (
     <div data-viewport="hud-pc" data-testid="game-windows">
       {/* 不包 WindowStack：它在共享 ui 模块里，世界分包直接引用会把窗口模块拉进首屏；窗口按全局计数置顶。 */}
       <Suspense fallback={null}>
-        {state.open.has("map") ? <GameMapWindow bake={bake} shape={shape} readSelf={readSelf} {...(readDiscovered === undefined ? {} : { readDiscovered })} {...(readBosses === undefined ? {} : { readBosses })} initial={at("map")} onClose={() => state.close("map")} /> : null}
+        {state.open.has("map") ? <GameMapWindow bake={bake} shape={shape} readSelf={readSelf} {...(readDiscovered === undefined ? {} : { readDiscovered })} {...(readBosses === undefined ? {} : { readBosses })} {...(readMapView === undefined ? {} : { readMapView })} initial={at("map")} onClose={() => state.close("map")} /> : null}
         {state.open.has("settings") ? <GameSettingsWindow device={device} account={account} {...(keymap === undefined ? {} : { keymap })} {...(tutorial === undefined || tutorial === null ? {} : { tutorial })} initial={at("settings")} onClose={() => state.close("settings")} {...(onEditHudLayout === undefined ? {} : { onEditHudLayout: () => { state.close("settings"); onEditHudLayout(); } })} /> : null}
         {assets !== null ? <AssetWindows state={state} assets={assets} npc={npc} at={at} telemetry={telemetry} /> : null}
       </Suspense>

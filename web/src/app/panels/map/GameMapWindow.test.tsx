@@ -81,3 +81,31 @@ describe("游戏页地图窗口接已发现地图（后端 f84e2ace）", () => {
     expect(document.querySelector("[data-region-id='w01'][data-known='true']")).not.toBeNull();
   });
 });
+
+// P2-C10 接 S07h：有服务端地图视图时按视图画；视图之后更新（激活界碑、任务变化）窗口跟着刷新。
+describe("游戏页地图窗口接服务端地图视图", () => {
+  const view = (waystones: boolean) => ({
+    mapId: "test_map",
+    regions: [
+      { regionId: "heishui", discovered: true, nameKey: "test.region.heishui", mapIds: ["test_map"], campLandmarkIds: waystones ? ["lm_a"] : [] },
+      { regionId: "chiyan", discovered: false, nameKey: "", mapIds: [], campLandmarkIds: [] },
+    ],
+    sites: [{ kind: "exit" as const, siteId: "gate_e", xMm: 19500, yMm: 9000, destMapId: "town01" }, ...(waystones ? [{ kind: "waystone" as const, siteId: "lm_a", xMm: 8000, yMm: 8000, destMapId: "" }] : [])],
+    waystones: waystones ? [{ landmarkId: "lm_a", nameKey: "test.stone.a", mapId: "test_map", regionId: "heishui", position: { xMm: 8000, yMm: 8000 } }] : [],
+    questMarks: [],
+  });
+
+  it("世界地图按视图的区域画：当前区域标当前，列已激活界碑；区域地图的界碑随视图更新出现", () => {
+    let current = view(false);
+    render(<GameMapWindow bake={bake} shape={mapShapeOf(bake, false)} readSelf={() => ({ x: 5, y: 5 })} readMapView={() => ({ view: current, seen: [] })} initial={{ x: 0, y: 0 }} onClose={vi.fn()} />);
+    expect(document.querySelector("[data-region-id='heishui'][data-current='true']")).not.toBeNull();
+    expect(document.querySelector(".map-risk")).toBeNull();
+    fireEvent.click(tab("region"));
+    expect(document.querySelector(".hud-map [data-mark='waystone']")).toBeNull();
+    current = view(true);
+    act(() => void vi.advanceTimersByTime(1000));
+    expect(document.querySelector(".hud-map [data-mark='waystone']")).not.toBeNull();
+    fireEvent.click(tab("world"));
+    expect(document.querySelector("[data-camp-id='lm_a']")).not.toBeNull();
+  });
+});

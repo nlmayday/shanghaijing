@@ -35,7 +35,8 @@ export interface RegionView {
   readonly discovered: boolean;
   /** 区域名的文案键；未发现时界面不显示它。 */
   readonly nameKey: string;
-  readonly risk: MapRisk;
+  /** 风险档；服务端视图没给为 null，不显示（总指挥 2026-12-27：没有数据来源前不放占位）。 */
+  readonly risk: MapRisk | null;
   /** 区域关闭（维护、地图关闭迁移）。 */
   readonly closed: boolean;
   /** 容量档位；服务端没给为空（不显示人数）。 */
@@ -48,6 +49,8 @@ export interface WorldMapView {
   readonly regions: readonly RegionView[];
   /** 水墨示意图（节点与驿路）；不给时只列区域卡片。 */
   readonly chart?: WorldChart;
+  /** 区域没有营地时不写“还没有到达营地”（服务端视图只列已激活的界碑，主城本来没有界碑）。 */
+  readonly hideEmptyCamps?: boolean;
 }
 
 /** 世界地图上实际显示的区域：未发现的只剩“未知”，不带名字与营地。 */
@@ -88,10 +91,13 @@ export interface RegionPoint {
   readonly labelKey: string;
   /** 区域出口通往的地图 ID（传送门表）；不知道时不给，显示通用的“区域出口”。 */
   readonly destMapId?: string;
+  /** 界碑看得见但本人还没激活（服务端按观察者给的激活状态）。 */
+  readonly inactive?: boolean;
 }
 
 /** 地点显示名：出口有目的地时写“通往 某地”（未开放的加注），其余按文案键取。 */
 export function pointLabel(p: RegionPoint): string {
+  if (p.kind === "waystone" && p.inactive === true) return tm("loc.ui.map.site.waystone_inactive", { name: mapText(p.labelKey) });
   if (p.kind !== "exit" || p.destMapId === undefined) return mapText(p.labelKey);
   const name = mapText(`loc.world.map.${p.destMapId}`);
   return tm(p.labelKey === "loc.ui.map.site.exit_closed" ? "loc.ui.map.site.exit_to_closed" : "loc.ui.map.site.exit_to", { name });
@@ -102,7 +108,7 @@ export type ShownPoint = RegionPoint & { readonly kind: ShownPointKind };
 export interface RegionMapView {
   readonly regionId: string;
   readonly nameKey: string;
-  readonly risk: MapRisk;
+  readonly risk: MapRisk | null;
   readonly shape: HudMapShape;
   readonly self: { readonly x: number; readonly y: number };
   readonly facingMdeg: number;
@@ -160,6 +166,6 @@ export function teleportBlockOf(offer: TeleportOffer, block: TeleportBlock | nul
 
 /** 世界地图上的传送入口：界碑已激活、不是当前营地、服务端给了费用才有；费用原样取视图。 */
 export function offerOf(region: RegionView, camp: CampView): TeleportOffer | null {
-  if (camp.current || !camp.waystoneActive || camp.costLingshi === null) return null;
+  if (camp.current || !camp.waystoneActive || camp.costLingshi === null || region.risk === null) return null;
   return { campId: camp.campId, destNameKey: camp.nameKey, costLingshi: camp.costLingshi, risk: region.risk, discovered: camp.discovered };
 }

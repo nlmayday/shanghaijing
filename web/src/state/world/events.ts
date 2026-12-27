@@ -5,6 +5,7 @@ import type { SelfSkillsChanged, WorldEvent } from "../../gen/shj/v1/world_pb";
 import { LifeState, type CastStarted, type EffectState, type SkillDamageSync } from "../../gen/shj/v1/world_combat_pb";
 import { EntityFlag, MoveState } from "../../gen/shj/v1/world_pb";
 import { cultivationOf, escortOf, manualSwitchOf, poseSample, regionBossWindowOf, toPosition, tutorialOf } from "./convert";
+import { mapViewOf } from "./map-view";
 import type { PoseOp } from "./ops";
 import type { ChannelEnd, DeathKiller, SelfStatus, WorldEntity, WorldState } from "./types";
 import { ChannelInterruptReason, ChannelKind, type QuestTrack, type QuestTrackerUpdate } from "../../gen/shj/v1/world_progress_pb";
@@ -217,6 +218,8 @@ function applyOne(state: WorldState, ev: WorldEvent, tick: number, atUnixMs: num
       return none(withoutGroundArea(state, body.value.areaId));
     case "skillRecastWindow":
       return none(state.self ? { ...state, self: withRecastWindow(state.self, body.value.skillId, Number(body.value.expiresAtUnixMs)) } : state);
+    case "mapView":
+      return none({ ...state, mapView: mapViewOf(body.value) });
     case "escortStateChanged":
       return none({ ...state, escort: escortOf(body.value, atUnixMs) });
     case "groundDropRemoved":

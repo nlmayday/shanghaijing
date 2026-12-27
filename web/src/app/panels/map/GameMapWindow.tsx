@@ -1,5 +1,5 @@
-// 游戏页里的地图窗口（P2-C10 世界接线，懒加载分包）：地图视图合同落地前取当前地图的烘焙数据（bake-map-view.ts）。
-// 传送合同没有落地：视图里没有费用与已激活界碑，所以不出现传送入口；传送确认与命令随地图合同接入。
+// 游戏页里的地图窗口（P2-C10 世界接线，懒加载分包）：有服务端地图视图（P2-S07h）按视图画（server-map-view.ts），
+// 视图到达前取当前地图的烘焙数据（bake-map-view.ts）。界碑不是传送入口（ISS-281），窗口里没有传送按钮，传送在驿站 NPC 处。
 import { useEffect, useMemo, useState, type ReactElement } from "react";
 import type { BakedMap } from "../../../world/predict/bake-types";
 import config from "../hud/hud-config.json";
@@ -7,7 +7,15 @@ import type { HudMapShape } from "../hud/hud-types";
 import type { WindowProps } from "../../../ui";
 import { regionMapOf, worldMapOf } from "./bake-map-view";
 import { MapWindow } from "./MapWindow";
-import type { RegionBossRow } from "./map-model";
+import type { RegionBossRow, RegionMapView, WorldMapView } from "./map-model";
+import { regionMapFromView, worldMapFromView, type SeenWaystone } from "./server-map-view";
+import type { MapViewState } from "../../../state/world/map-view";
+
+/** 服务端地图视图与视野里的界碑；视图没到为 null。 */
+export interface ServerMapSource {
+  readonly view: MapViewState;
+  readonly seen: readonly SeenWaystone[];
+}
 
 export interface GameMapWindowProps {
   readonly bake: BakedMap;
@@ -18,6 +26,8 @@ export interface GameMapWindowProps {
   readonly readDiscovered?: () => readonly string[];
   /** 本图妖王刷新状态（P2-C15，服务端 RegionBossWindow）；按 HUD 刷新间隔取。不给不显示。 */
   readonly readBosses?: () => readonly RegionBossRow[];
+  /** 服务端地图视图（P2-S07h）；按 HUD 刷新间隔取，不给或为 null 时按烘焙数据画。 */
+  readonly readMapView?: () => ServerMapSource | null;
   readonly initial: WindowProps["initial"];
   readonly onClose: () => void;
 }
@@ -55,10 +65,32 @@ function useBosses(read: () => readonly RegionBossRow[]): readonly RegionBossRow
   return rows;
 }
 
-export default function GameMapWindow({ bake, shape, readSelf, readDiscovered, readBosses, initial, onClose }: GameMapWindowProps): ReactElement {
+const noView = (): ServerMapSource | null => null;
+
+/** 地图视图按刷新间隔重取；视图与视野界碑都是同一份（状态不可变，引用相同即没变）时不重画。 */
+function useMapSource(read: () => ServerMapSource | null): ServerMapSource | null {
+  const [src, setSrc] = useState(read);
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      const next = read();
+      setSrc((prev) => (prev?.view === next?.view && prev?.seen === next?.seen ? prev : next));
+    }, config.pollMs);
+    return () => window.clearInterval(timer);
+  }, [read]);
+  return src;
+}
+
+export default function GameMapWindow({ bake, shape, readSelf, readDiscovered, readBosses, readMapView, initial, onClose }: GameMapWindowProps): ReactElement {
   const self = useSelf(readSelf);
   const bosses = useBosses(readBosses ?? noBosses);
-  const world = useMemo(() => worldMapOf(bake, readDiscovered?.() ?? []), [bake, readDiscovered]);
-  const region = useMemo(() => ({ ...regionMapOf(bake, shape, self), bosses }), [bake, shape, self, bosses]);
+  const source = useMapSource(readMapView ?? noView);
+  const world = useMemo((): WorldMapView => {
+    const discovered = readDiscovered?.() ?? [];
+    return source === null ? worldMapOf(bake, discovered) : worldMapFromView(source.view, bake.mapId, discovered);
+  }, [bake, readDiscovered, source]);
+  const region = useMemo((): RegionMapView => {
+    const base = source === null ? regionMapOf(bake, shape, self) : regionMapFromView(source.view, bake, shape, self, source.seen);
+    return { ...base, bosses };
+  }, [bake, shape, self, bosses, source]);
   return <MapWindow phase="ready" world={world} region={region} teleportBlock={null} teleport={IDLE} initial={initial} onClose={onClose} onTeleport={noop} onDecision={noop} />;
 }

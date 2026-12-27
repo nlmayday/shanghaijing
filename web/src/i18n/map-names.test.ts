@@ -28,3 +28,14 @@ describe("地图名文案", () => {
     expect(found.filter((k) => !hasCopy(k))).toEqual([]);
   });
 });
+
+// P2-C10 接 S07h：世界地图按服务端地图视图的区域画，区域名是 regions.yaml 的 display_name_key（随世界分包的后加载表）。
+describe("区域名文案", () => {
+  it("regions.yaml 的每个区域都有显示名", async () => {
+    const { zhCNWorldLate } = await import("./locales/zh-CN-world-late");
+    const regions = readFileSync(fileURLToPath(new URL("../../../data/config/world/regions.yaml", import.meta.url)), "utf8");
+    const regionKeys = [...regions.matchAll(/display_name_key:\s*(loc\.world\.region\.\S+?)[,}]/gu)].map((m) => m[1] ?? "");
+    expect(regionKeys.length).toBeGreaterThanOrEqual(5);
+    expect(regionKeys.filter((k) => !(k in zhCNWorldLate))).toEqual([]);
+  });
+});

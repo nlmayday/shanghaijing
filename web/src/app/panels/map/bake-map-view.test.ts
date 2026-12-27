@@ -126,3 +126,11 @@ describe("世界地图卡片列出已发现的区域（后端 f84e2ace）", () =
     expect(world.chart?.nodes.find((n) => n.mapId === "town01")?.known).toBe(true);
   });
 });
+
+// 总指挥 2026-12-27：风险没有数据来源前不显示、不放占位（原先野外按“普通野外”、主城按“安全”）。
+describe("烘焙兜底不带风险", () => {
+  it("世界地图与区域地图的风险都为 null", () => {
+    expect(worldMapOf(bake, ["town01"]).regions.map((r) => r.risk)).toEqual([null, null]);
+    expect(regionMapOf(bake, mapShapeOf(bake, false), { x: 0, y: 0 }).risk).toBeNull();
+  });
+});

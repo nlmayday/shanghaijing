@@ -6,6 +6,7 @@ import { LifeState } from "../../gen/shj/v1/world_combat_pb";
 import { EntityKind } from "../../gen/shj/v1/common_types_pb";
 import { EntityFlag, MoveState } from "../../gen/shj/v1/world_pb";
 import type { PoseSample } from "./interpolation";
+import { mapViewOf } from "./map-view";
 import type { CultivationProgress, EscortView, ManualSwitchView, PositionMm, RegionBossWindowView, SelfStatus, WorldEntity, WorldState } from "./types";
 
 /** 功法切换状态：没下发为 null（不当作免费）。 */
@@ -54,6 +55,9 @@ export function entityFromAppearance(a: EntityAppearance): WorldEntity | null {
     affixId: a.affixId,
     affixNameKey: a.affixNameKey,
     stance: a.stance,
+    landmarkId: a.landmarkId,
+    landmarkNameKey: a.landmarkNameKey,
+    waystoneActive: a.waystoneActive,
   };
 }
 
@@ -153,6 +157,7 @@ export function stateFromSnapshot(snap: WorldSnapshot, tick: number): WorldState
     regionBossWindows: new Map(snap.regionBossWindows.map((w) => [w.poolId, regionBossWindowOf(w)])),
     groundAreas: new Map(snap.groundAreas.map((a) => [a.areaId, a])),
     escort: null,
+    mapView: mapViewOf(snap.mapView),
   };
 }
 

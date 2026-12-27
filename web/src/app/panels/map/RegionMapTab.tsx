@@ -36,9 +36,11 @@ export function RegionMapTab({ region }: { readonly region: RegionMapView }): Re
       </div>
       <section className="map-area__side" aria-label={tm("loc.ui.map.region.points")}>
         <h3 className="map-area__name">{mapText(region.nameKey)}</h3>
-        <p className="map-risk" data-risk={region.risk}>
-          {tm("loc.ui.map.region.risk", { risk: tm(`loc.ui.map.risk.${region.risk}`) })}
-        </p>
+        {region.risk === null ? null : (
+          <p className="map-risk" data-risk={region.risk}>
+            {tm("loc.ui.map.region.risk", { risk: tm(`loc.ui.map.risk.${region.risk}`) })}
+          </p>
+        )}
         <dl className="map-area__list">
           {SHOWN_POINT_KINDS.map((kind) => {
             const rows = points.filter((p) => p.kind === kind);

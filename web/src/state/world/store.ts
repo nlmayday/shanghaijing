@@ -58,6 +58,7 @@ const EMPTY_STATE: WorldState = Object.freeze({
   regionBossWindows: new Map(),
   groundAreas: new Map(),
   escort: null,
+  mapView: null,
 });
 
 export function createWorldStore(params: WorldParams): WorldStore {

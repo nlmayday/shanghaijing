@@ -169,3 +169,31 @@ describe("区域地图：妖王刷新窗口（P2-C15）", () => {
     expect(win().querySelector("[data-kind='boss']")).toBeNull();
   });
 });
+
+// P2-C10 接 S07h（总指挥 2026-12-27）：服务端视图没有风险、关闭、容量——不显示、不放占位；区域没有界碑不写“还没有到达营地”。
+describe("服务端视图没给的项不显示", () => {
+  const bare = { ...WORLD, hideEmptyCamps: true, regions: WORLD.regions.map((r) => ({ ...r, risk: null, load: null, closed: false, camps: r.regionId === "qq" ? r.camps : [] })) };
+
+  it("世界地图区域卡片没有风险与容量", () => {
+    open({ world: bare });
+    expect(win().querySelector(".map-risk")).toBeNull();
+    expect(win().querySelector(".map-region__load")).toBeNull();
+  });
+
+  it("区域没有营地时不写提示", () => {
+    open({ world: bare });
+    expect(within(card("hub") as HTMLElement).queryByText(tm("loc.ui.map.world.no_camp"))).toBeNull();
+  });
+
+  it("区域地图没有风险行", () => {
+    open({ region: { ...REGION, risk: null } });
+    fireEvent.click(tab("region"));
+    expect(win().querySelector(".map-risk")).toBeNull();
+  });
+
+  it("未激活的界碑在地点列表里标出", () => {
+    open({ region: { ...REGION, points: [{ pointId: "stone2", kind: "waystone", x: 1, y: 1, labelKey: "test.point.stone2", inactive: true }] } });
+    fireEvent.click(tab("region"));
+    expect(win().querySelector("[data-point-id='stone2']")?.textContent).toMatch(/（未激活）$/u);
+  });
+});

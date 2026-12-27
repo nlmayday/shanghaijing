@@ -6,6 +6,10 @@ import type { CorrectionReason, ManualDisplay, MonsterRank, MoveLockReason, Move
 import type { GroundDrop, GroundDropRemoveReason, RegionBossState } from "../../gen/shj/v1/world_loot_pb";
 import type { ChannelInterruptReason, ChannelKind, ChannelStarted, EscortEnd, EscortState, QuestTrack, TutorialStepUpdate } from "../../gen/shj/v1/world_progress_pb";
 
+import type { MapViewState } from "./map-view";
+
+export type { MapViewState } from "./map-view";
+
 export interface PositionMm {
   readonly xMm: number;
   readonly yMm: number;
@@ -52,6 +56,11 @@ export interface WorldEntity {
   readonly affixNameKey: string;
   /** 相对自己的敌我（P2-C12，EntityAppearance.stance，服务端按观察者算；关系变化时整条外观重发）；旧服务端为 UNSPECIFIED。 */
   readonly stance: GroundAreaStance;
+  /** 界碑（EntityKind.WAYSTONE，P2-S07h）：world/landmarks 的 landmark_id 与名称文案键；其他实体为空串。 */
+  readonly landmarkId: string;
+  readonly landmarkNameKey: string;
+  /** 界碑对本人是否已激活（服务端按观察者填，激活后整条外观重发）；其他实体为 false。 */
+  readonly waystoneActive: boolean;
 }
 
 export interface CooldownState {
@@ -226,6 +235,8 @@ export interface WorldState {
   readonly groundAreas: ReadonlyMap<bigint, GroundArea>;
   /** 本人正在进行或刚结束的护送（P2-A18 私发 EscortStateChanged，整条替换）；没有为 null，换地图实例时清掉。 */
   readonly escort: EscortView | null;
+  /** 本人的地图视图（P2-S07h：快照 map_view、事件 map_view，每份完整、整体替换）；没下发为 null。 */
+  readonly mapView: MapViewState | null;
 }
 
 export interface EscortView {

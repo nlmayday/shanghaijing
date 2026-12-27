@@ -52,7 +52,7 @@ import { drawLandmark, LANDMARK_HALF_M } from "./whitebox";
 import type { FitLookup } from "./landmark-art";
 import { startLandmarkArt } from "./landmark-art-layer";
 import type { BakedMarker, BakedProp } from "../predict/bake-types";
-import { entityAlpha, isPickable } from "./phantom";
+import { entityAlpha, isPickable, unitEntities } from "./phantom";
 
 const MM_PER_M = 1000;
 const ALWAYS: LimitFilter = () => true;
@@ -475,7 +475,7 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
       uiScale = k;
     },
     frame(nowMs, self, selected) {
-      sync.sync(store.get().entities);
+      sync.sync(unitEntities(store.get().entities));
       const entries: Entry[] = [...landmarkEntries];
       const occluders: Occluder[] = [...landmarkOccluders];
       plates.length = 0;

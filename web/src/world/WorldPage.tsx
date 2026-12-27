@@ -1,7 +1,9 @@
 import { lateCopyReady } from "../i18n/world-copy";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactElement } from "react";
 import { IDLE_LINK, type HudMapMark, type HudMapShape, type HudView } from "../app/panels/hud/hud-types";
-import { minimapMarksOf } from "../app/panels/map/bake-map-view";
+import { seenWaystonesOf } from "../app/panels/map/server-map-view";
+import type { ServerMapSource } from "../app/panels/map/GameMapWindow";
+import { minimapMarksFor, watchMinimapMarks } from "./minimap-marks";
 import { lookupCopy, t } from "../i18n";
 import { createBufferedTelemetry } from "../telemetry/ui-events";
 import { HitVignette } from "./HitVignette";
@@ -266,6 +268,11 @@ export default function WorldPage(): ReactElement {
   // 已发现的地图（服务端每次快照下发，f84e2ace）：世界地图打开时取。
   const readDiscovered = useCallback((): readonly string[] => feedRef.current?.store.get().discoveredMapIds ?? [], []);
   const readBosses = useCallback((): readonly RegionBossRow[] => regionBossRowsOf(feedRef.current?.store.get().regionBossWindows), []);
+  // 服务端地图视图（P2-S07h）与视野里的界碑：地图窗口按刷新间隔取；视图没到为 null，窗口按烘焙数据画。
+  const readMapView = useCallback((): ServerMapSource | null => {
+    const st = feedRef.current?.store.get();
+    return st?.mapView == null ? null : { view: st.mapView, seen: seenWaystonesOf(st.entities) };
+  }, []);
   useEffect(() => {
     // 世界页的事件并入账号会话建立的上报通道；直接打开世界页而没有账号会话时只留在本地缓冲。
     let off = (): void => undefined;
@@ -338,6 +345,7 @@ export default function WorldPage(): ReactElement {
     let stopReenter: (() => void) | null = null;
     let offMapSwitch: (() => void) | null = null;
     let offDisplay: (() => void) | null = null;
+    let offMarks: (() => void) | null = null;
     let chat: ChatFeed | null = null;
     let worldAssets: WorldAssets | null = null;
     let worldHotbar: WorldHotbar | null = null;
@@ -424,7 +432,7 @@ export default function WorldPage(): ReactElement {
           offDisplay?.();
           s.destroy();
           adopt(next);
-          setHud((h) => (h === null ? h : { ...h, map: mapShapeOf(nextBake, __SHJ_DEV_PAGES__), bake: nextBake, marks: minimapMarksOf(nextBake) }));
+          setHud((h) => (h === null ? h : { ...h, map: mapShapeOf(nextBake, __SHJ_DEV_PAGES__), bake: nextBake, marks: minimapMarksFor(active.store.get(), nextBake) }));
           return undefined;
         }, () => s.halt(), (mapId) => {
           // 新图加载失败（P2-C14）：回到角色选择，选角页凭恢复记录选中该角色并给“重试进入”。
@@ -483,11 +491,13 @@ export default function WorldPage(): ReactElement {
         };
         const readLevel = (): HudView["net"] => (net === null ? "ok" : readNet(net.getState(), netConfig.weakRttMs).level);
         chat = createChatFeed({ subscribeDownlink: (l) => active.subscribeDownlink(l), readState: () => active.store.get(), max: hudConfig.chatMaxMessages, fullIntervalMs: hudConfig.chatCultivationFullIntervalMs, now: () => performance.now() });
+        // 小地图地点随服务端地图视图与视野里的界碑刷新（P2-C10 接 S07h）。
+        offMarks = watchMinimapMarks(active.store, () => currentBake, (marks) => setHud((h) => (h === null ? h : { ...h, marks })));
         setHud({
           chat,
           map: mapShapeOf(bake, __SHJ_DEV_PAGES__),
           bake,
-          marks: minimapMarksOf(bake),
+          marks: minimapMarksFor(active.store.get(), bake),
           read: () => readHudView(active.store.get(), s.selected(), s.position(), readLevel(), readExt()),
           respawn: () => respawnRef.current?.request(),
           retryNet: () => net?.retry(),
@@ -521,6 +531,7 @@ export default function WorldPage(): ReactElement {
     return () => {
       cancelled = true;
       offMapSwitch?.();
+      offMarks?.();
       stopReenter?.();
       offDisplay?.();
       chat?.dispose();
@@ -639,7 +650,7 @@ export default function WorldPage(): ReactElement {
       ) : null}
       {hud && windows.open.size > 0 ? (
         <Suspense fallback={null}>
-          <GameWindows state={windows} bake={hud.bake} shape={hud.map} readSelf={readSelf} readDiscovered={readDiscovered} readBosses={readBosses} device={settings.device} account={settings.account} keymap={settings.keymap} tutorial={tutorial} assets={assets} npc={npcFlow.windows} telemetry={telemetry} onEditHudLayout={hudLayout.startEdit} />
+          <GameWindows state={windows} bake={hud.bake} shape={hud.map} readSelf={readSelf} readDiscovered={readDiscovered} readBosses={readBosses} readMapView={readMapView} device={settings.device} account={settings.account} keymap={settings.keymap} tutorial={tutorial} assets={assets} npc={npcFlow.windows} telemetry={telemetry} onEditHudLayout={hudLayout.startEdit} />
         </Suspense>
       ) : null}
       {hud && npcFlow.panelShown ? (

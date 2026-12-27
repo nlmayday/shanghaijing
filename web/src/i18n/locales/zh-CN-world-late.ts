@@ -388,6 +388,13 @@ export const zhCNWorldLate = {
   "loc.quest.reward.bundle_tutorial_weapon": "门派基础武器",
   "loc.world.landmark.bs_waystone": "黑水泽界碑",
   "loc.world.landmark.cy_waystone": "赤炎山界碑",
+  // 区域名（data/config/world/regions.yaml 的 display_name_key）：世界地图按服务端地图视图的区域画（P2-C10 接 S07h）。
+  "loc.world.region.qingqiu": "青丘外围",
+  "loc.world.region.heishui": "黑水泽",
+  "loc.world.region.chiyan": "赤炎山",
+  "loc.world.region.chiyan_deep": "赤炎深境",
+  "loc.world.region.kunlun": "昆仑古原",
+  "loc.world.region.hub": "山海城",
   // ISS-330 教学狐灵点（清单见 docs/tasks/P2/iss330-copy-keys.md）。
   "loc.world.spawn.qingqiu_tutorial": "青丘驿教学狐灵点",
   "loc.loot.profile.tutorial": "教学掉落",

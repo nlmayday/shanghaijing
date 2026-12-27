@@ -42,6 +42,8 @@ export const zhCNMap = {
   "loc.ui.map.world.chart": "山海界舆图",
   "loc.ui.map.world.north": "北",
   "loc.ui.map.site.exit_to_closed": "通往 {name}（未开放）",
+  "loc.ui.map.site.waystone_inactive": "{name}（未激活）",
+  "loc.ui.map.site.quest_submit": "交付任务",
   "loc.ui.map.teleport.open": "传送",
   "loc.ui.map.teleport.title": "确认传送",
   "loc.ui.map.teleport.window_title": "区域传送",

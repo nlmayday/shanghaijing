@@ -1,4 +1,5 @@
-// 地图视图合同落地前，游戏页的地图窗口取当前地图的烘焙数据（P2-C10 世界接线）。
+// 服务端地图视图到达前（快照没带 map_view）的兜底：游戏页的地图窗口取当前地图的烘焙数据（P2-C10 世界接线）。
+// 视图到了由 server-map-view.ts 换掉。
 // 只用烘焙数据里有的：安全区当营地、复活点、区域出口（GATE）；界碑与任务目标没有数据就不画。
 // 世界地图只知道当前区域，出口那边各是一个“未知区域”；没有费用与界碑状态，所以不会出现传送入口。
 // 地图视图合同落地后由服务端视图换掉这里。
@@ -11,9 +12,6 @@ import { marksOf, shownPoints, type CampView, type RegionMapView, type RegionPoi
 const MM_PER_M = 1000;
 /** 区域出口的标记类型（data/maps 的 marker_type）。 */
 const GATE = "GATE";
-/** 当前区域的风险档：烘焙数据里没有，P2 的野外图先按普通野外显示（缺口已报总指挥，等地图视图合同）。 */
-// 占位（总指挥 2026-12-02）：烘焙数据里没有区域风险档，先按“普通野外”显示，地图视图合同落地后由服务端给。
-const CURRENT_RISK = "field";
 
 const m = (mm: number): number => mm / MM_PER_M;
 
@@ -63,7 +61,7 @@ export function regionMapOf(bake: BakedMap, shape: HudMapShape, self: { readonly
   return {
     regionId: bake.mapId,
     nameKey: regionNameKey(bake.mapId),
-    risk: CURRENT_RISK,
+    risk: null,
     shape,
     self: { x: self.x, y: self.y },
     facingMdeg: self.facingMdeg ?? 0,
@@ -71,17 +69,15 @@ export function regionMapOf(bake: BakedMap, shape: HudMapShape, self: { readonly
   };
 }
 
-/** 区域风险：主城是安全区（02_requirements/09 §2.1），其余 P2 地图都是普通野外。地图视图带风险之前先这样分。 */
-const riskOf = (mapId: string): RegionView["risk"] => (mapId === HUB_MAP_ID ? "safe" : CURRENT_RISK);
-const HUB_MAP_ID = "town01";
+// 风险没有数据来源前不显示、不放占位（总指挥 2026-12-27，原先主城按“安全”、野外按“普通野外”）。
 
 export function worldMapOf(bake: BakedMap, discoveredMapIds: readonly string[] = []): WorldMapView {
   const camps = bake.safeZones.map((z): CampView => ({ campId: z.id, nameKey: campLabel(bake, z), discovered: true, waystoneActive: false, costLingshi: null, current: false }));
-  const current: RegionView = { regionId: bake.mapId, discovered: true, nameKey: regionNameKey(bake.mapId), risk: riskOf(bake.mapId), closed: false, load: null, current: true, camps };
+  const current: RegionView = { regionId: bake.mapId, discovered: true, nameKey: regionNameKey(bake.mapId), risk: null, closed: false, load: null, current: true, camps };
   // 已发现的其他地图（服务端下发，f84e2ace）：名字与风险已知，营地要地图视图合同才有，先不列。
   const others = discoveredMapIds
     .filter((id) => id !== bake.mapId)
-    .map((id): RegionView => ({ regionId: id, discovered: true, nameKey: regionNameKey(id), risk: riskOf(id), closed: false, load: null, current: false, camps: [] }));
+    .map((id): RegionView => ({ regionId: id, discovered: true, nameKey: regionNameKey(id), risk: null, closed: false, load: null, current: false, camps: [] }));
   return { regions: [current, ...others], chart: worldChartOf(bake.mapId, discoveredMapIds) };
 }
 
