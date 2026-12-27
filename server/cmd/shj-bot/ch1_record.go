@@ -61,6 +61,8 @@ type ch1Recorder struct {
 	// rests and potions.
 	samples map[string][]ch1KillSample
 	rest    ch1RestStats
+	// sd are the side quests (ch1_side_record.go).
+	sd ch1SideBook
 }
 
 func newCh1Recorder(start time.Time) *ch1Recorder {
@@ -104,6 +106,9 @@ func (r *ch1Recorder) kill(template string, _ time.Time) { r.current().Kills[tem
 func (r *ch1Recorder) death(time.Time)                   { r.current().Deaths++ }
 
 func (r *ch1Recorder) cultivation(d int64, src pb.SourceClass, _ time.Time) {
+	if src == pb.SourceClass_SOURCE_CLASS_QUEST && r.sideCultivation(d) {
+		return
+	}
 	if src == pb.SourceClass_SOURCE_CLASS_QUEST && r.lastQuest != "" {
 		if r.rewarded[r.lastQuest] {
 			return
@@ -156,6 +161,8 @@ func (r *ch1Recorder) record(ev ch1Event) {
 		r.deathHits(ev.at, ev.hits)
 	case ev.cult != 0:
 		r.cultivation(ev.cult, ev.source, ev.at)
+	case ev.stone != 0:
+		r.questStone(ev.stone, ev.at)
 	}
 }
 

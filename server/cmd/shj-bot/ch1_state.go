@@ -30,6 +30,10 @@ type ch1Event struct {
 	// the bot during the kill time.
 	approach, chase, away time.Duration
 	attackers             int
+	// stone is a pushed quest-sourced wallet gain of currency (side quest
+	// rewards delivered without a hand-in).
+	stone    int64
+	currency string
 }
 
 // deathWindow is how far back a death's damage sources are collected.
@@ -61,6 +65,8 @@ type ch1Reply struct {
 	// cult is the cultivation among the grants: the grant line without a
 	// ref_id (items and currencies carry theirs).
 	cult int64
+	// byRef sums the other grant lines per ref_id (items, currencies).
+	byRef map[string]int64
 }
 
 // ch1State is what the chapter suite tracks beyond worldState: the
@@ -109,13 +115,24 @@ type ch1State struct {
 	// is when the bot first went for each target.
 	acc     map[uint64]*killAccT
 	engaged map[uint64]time.Time
+	// side quest facts (ch1_side_state.go): ordered groups' done markers
+	// (InteractReceipt.group), personal units (ENTITY_FLAG_PERSONAL), the
+	// running observe channel and its outcomes, quests the tracker
+	// dropped, and wallet entries already seen.
+	groups                     map[string][]string
+	personal                   map[uint64]bool
+	observing                  uint64
+	observeDone, observeBroken int
+	removed                    []string
+	walletSeen                 map[int64]bool
 }
 
 func newCh1State() *ch1State {
 	return &ch1State{quests: map[string]*pb.QuestTrack{}, tmpl: map[uint64]string{}, rank: map[uint64]pb.MonsterRank{},
 		npcEntity: map[string]uint64{}, items: map[string]*pb.ItemInstanceView{}, skills: map[string]*pb.SkillDisplay{},
 		drops: map[string]*pb.GroundDrop{}, firstHit: map[uint64]time.Time{}, stacks: map[string]*pb.StackView{},
-		wallets: map[string]*pb.WalletView{}, slots: map[pb.ContainerKind]map[string]bool{}, acc: map[uint64]*killAccT{}, engaged: map[uint64]time.Time{}}
+		wallets: map[string]*pb.WalletView{}, slots: map[pb.ContainerKind]map[string]bool{}, acc: map[uint64]*killAccT{}, engaged: map[uint64]time.Time{},
+		groups: map[string][]string{}, personal: map[uint64]bool{}, walletSeen: map[int64]bool{}}
 }
 
 // questList is the tracker in track order.
@@ -157,22 +174,30 @@ func (c *ch1State) apply(m inbound) {
 		c.menus = append(c.menus, p.NpcServiceMenu)
 	case *pb.Envelope_InteractReceipt:
 		r := p.InteractReceipt
+		c.applyGroup(r.GetGroup())
 		c.replies = append(c.replies, ch1Reply{requestID: m.env.GetRequestId(), op: "INTERACT " + r.GetMarkerId(), ok: r.GetAccepted(), code: r.GetErrorCode()})
 	case *pb.Envelope_AssetCommandResult:
 		r := p.AssetCommandResult
 		c.applyViews(r.GetViews())
+		for _, w := range r.GetViews().GetWalletEntries() { // the result's grants count them
+			c.walletSeen[w.GetEntryId()] = true
+		}
 		var grants []string
 		var cult int64
+		byRef := map[string]int64{}
 		for _, g := range r.GetGrants() {
 			grants = append(grants, fmt.Sprintf("%s×%d", g.GetRefId(), g.GetAmount()))
 			if g.GetRefId() == "" {
 				cult += g.GetAmount()
+			} else {
+				byRef[g.GetRefId()] += g.GetAmount()
 			}
 		}
 		c.replies = append(c.replies, ch1Reply{requestID: r.GetRequestId(), op: r.GetOperation().String(),
-			ok: r.GetResult() == pb.AssetResult_ASSET_RESULT_SUCCESS, code: r.GetErrorCode(), grants: grants, cult: cult})
+			ok: r.GetResult() == pb.AssetResult_ASSET_RESULT_SUCCESS, code: r.GetErrorCode(), grants: grants, cult: cult, byRef: byRef})
 	case *pb.Envelope_AssetViewSync:
 		c.applyViews(p.AssetViewSync)
+		c.applyWalletEntries(p.AssetViewSync, m.at)
 	case *pb.Envelope_Error:
 		c.replies = append(c.replies, ch1Reply{requestID: m.env.GetRequestId(), op: "ERROR", code: p.Error.GetCode()})
 	case *pb.Envelope_ShopView:
@@ -196,6 +221,7 @@ func (c *ch1State) applySnapshot(w *pb.WorldSnapshot) {
 	c.setSkills(self.GetSkills(), self.GetEquippedSkillIds())
 	c.inCombat, c.leavesAt = self.GetInCombat(), self.GetLeavesCombatAtUnixMs()
 	c.warnings = nil
+	c.groups, c.observing = map[string][]string{}, 0 // group and observe state live only on the map
 	c.pickupMm = int64(w.GetPickupRangeMm())
 	c.drops = map[string]*pb.GroundDrop{}
 	for _, g := range w.GetGroundDrops() {
@@ -227,6 +253,7 @@ func (c *ch1State) enter(e *pb.EntityAppearance) {
 		c.tmpl[id] = e.GetTemplateId()
 	}
 	c.rank[id] = e.GetRank()
+	c.notePersonal(e)
 	if e.GetNpcId() != "" {
 		c.npcEntity[e.GetNpcId()] = id
 	}
@@ -242,14 +269,12 @@ func (c *ch1State) applyTick(u *pb.WorldTickUpdate, at time.Time) {
 }
 
 func (c *ch1State) applyEvent(ev *pb.WorldEvent, at time.Time) {
+	if c.applyChannel(ev) {
+		return
+	}
 	switch e := ev.GetEvent().(type) {
 	case *pb.WorldEvent_QuestTrackerUpdate:
-		for _, q := range e.QuestTrackerUpdate.GetUpserts() {
-			c.quests[q.GetQuestId()] = q
-		}
-		for _, id := range e.QuestTrackerUpdate.GetRemovedQuestIds() {
-			delete(c.quests, id)
-		}
+		c.applyTracker(e.QuestTrackerUpdate)
 	case *pb.WorldEvent_TutorialStepUpdate:
 		c.tutorial = e.TutorialStepUpdate.GetStep()
 	case *pb.WorldEvent_CultivationChanged:
@@ -473,4 +498,5 @@ func (c *ch1State) forget(id uint64) {
 	delete(c.firstHit, id)
 	delete(c.acc, id)
 	delete(c.engaged, id)
+	delete(c.personal, id)
 }

@@ -38,7 +38,7 @@ func TestMenuChoiceOrder(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			got := chooseFromMenu(d, c.m, c.node)
+			got := chooseFromMenu(d, c.m, c.node, "")
 			if got != c.want {
 				t.Fatalf("got %+v want %+v", got, c.want)
 			}

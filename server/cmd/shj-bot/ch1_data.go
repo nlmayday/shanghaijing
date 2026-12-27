@@ -44,6 +44,9 @@ type ch1Quest struct {
 type ch1Objective struct {
 	kind     string
 	monsters []string
+	// mechanic is a MECHANIC row's mechanic_event_id; dialogue a CHOICE
+	// row's dialogue_id.
+	mechanic, dialogue string
 }
 
 // ch1TutorialStep is one configured tutorial step.
@@ -92,6 +95,21 @@ type ch1Data struct {
 	potion    *ch1PotionShop
 	// potionGroup is the potions' cooldown key in CooldownSync.
 	potionGroup string
+	// side are the side quests in configuration order and the tables
+	// their objectives use (ch1_side_data.go); speakers are the dialogue
+	// rows' own speakers (the host NPC of a faction-view screen);
+	// escortMech the escorts' mechanic events (not done by the bot);
+	// monsterHome a spawn circle per template; stoneWallet the spirit
+	// stone wallet key (eco/currencies row id).
+	side        []ch1Side
+	groups      map[string]ch1Group
+	personal    []ch1Personal
+	observe     map[string]ch1Observe
+	landmarks   map[string]ch1Landmark
+	speakers    map[string]string
+	escortMech  map[string]bool
+	monsterHome map[string]geom.Pt
+	stoneWallet string
 }
 
 func (d *ch1Data) quest(id string) (ch1Quest, bool) {
@@ -103,16 +121,27 @@ func (d *ch1Data) quest(id string) (ch1Quest, bool) {
 	return ch1Quest{}, false
 }
 
+// prereqsOf is a main or side quest's prerequisites.
+func (d *ch1Data) prereqsOf(id string) ([]string, bool) {
+	if q, ok := d.quest(id); ok {
+		return q.prereqs, true
+	}
+	if q, ok := d.sideQuest(id); ok {
+		return q.prereqs, true
+	}
+	return nil, false
+}
+
 // markPrereqsDone marks, for every quest the server shows, its
 // prerequisites (transitively) as completed.
 func (d *ch1Data) markPrereqsDone(quests []*pb.QuestTrack, done map[string]bool) {
 	var mark func(id string)
 	mark = func(id string) {
-		q, ok := d.quest(id)
+		prereqs, ok := d.prereqsOf(id)
 		if !ok {
 			return
 		}
-		for _, p := range q.prereqs {
+		for _, p := range prereqs {
 			if !done[p] {
 				done[p] = true
 				mark(p)
@@ -159,17 +188,7 @@ func bindCh1Data(rows func(string) []gamedata.Row, m *mapdata.Map) (*ch1Data, er
 		return nil, fmt.Errorf("配置里没有主线任务")
 	}
 	d.final = d.chain[len(d.chain)-1].id
-	for _, r := range rows("quest/objectives") {
-		d.objectives[str(r.Data["id"])] = ch1Objective{kind: str(r.Data["event_type"]), monsters: strs(r.Data["monster_ids"])}
-	}
-	for _, r := range rows("quest/tutorial_steps") {
-		st := ch1TutorialStep{completion: str(r.Data["completion"]), targets: strs(r.Data["target_monster_ids"]),
-			npc: str(r.Data["npc_id"]), markers: strs(r.Data["world_marker_ids"])}
-		d.tutorial[str(r.Data["id"])] = st
-		for _, t := range st.targets {
-			d.tutorialMonsters[t] = true
-		}
-	}
+	bindObjectives(d, rows)
 	for _, r := range rows("npc/npcs") {
 		if str(r.Data["map_id"]) != m.ID() {
 			continue
@@ -190,7 +209,25 @@ func bindCh1Data(rows func(string) []gamedata.Row, m *mapdata.Map) (*ch1Data, er
 	d.talkReachMm = max(d.talkReachMm-talkMarginMm, talkMarginMm)
 	bindRestData(d, rows, m)
 	bindPotionData(d, rows, m)
+	bindSideData(d, rows, m.ID())
+	bindMonsterHomes(d, rows, m)
 	return d, nil
+}
+
+// bindObjectives reads the objective rows and the tutorial steps.
+func bindObjectives(d *ch1Data, rows func(string) []gamedata.Row) {
+	for _, r := range rows("quest/objectives") {
+		d.objectives[str(r.Data["id"])] = ch1Objective{kind: str(r.Data["event_type"]), monsters: strs(r.Data["monster_ids"]),
+			mechanic: str(r.Data["mechanic_event_id"]), dialogue: str(r.Data["dialogue_id"])}
+	}
+	for _, r := range rows("quest/tutorial_steps") {
+		st := ch1TutorialStep{completion: str(r.Data["completion"]), targets: strs(r.Data["target_monster_ids"]),
+			npc: str(r.Data["npc_id"]), markers: strs(r.Data["world_marker_ids"])}
+		d.tutorial[str(r.Data["id"])] = st
+		for _, t := range st.targets {
+			d.tutorialMonsters[t] = true
+		}
+	}
 }
 
 func str(v any) string {

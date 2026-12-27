@@ -20,9 +20,11 @@ type menuCmd struct {
 
 // chooseFromMenu picks what a player following the chain does at this
 // NPC: hand in first, then answer a pending dialogue choice, then accept
-// a chain quest the character's node allows. The menu is the server's
-// judgement of what is possible; the bot only picks.
-func chooseFromMenu(d *ch1Data, m *pb.NpcServiceMenu, node uint32) menuCmd {
+// a chain quest the character's node allows, or the side quest the bot
+// went for (want). The menu is the server's judgement of what is possible;
+// the bot only picks. A faction-view screen (P2-B19) has a single confirm
+// option, which the first-option rule answers.
+func chooseFromMenu(d *ch1Data, m *pb.NpcServiceMenu, node uint32, want string) menuCmd {
 	for _, e := range m.GetQuests() {
 		if e.GetState() == pb.QuestState_QUEST_STATE_COMPLETABLE {
 			return menuCmd{op: pb.AssetOperation_ASSET_OPERATION_QUEST_SUBMIT, quest: e.GetQuestId()}
@@ -43,7 +45,7 @@ func chooseFromMenu(d *ch1Data, m *pb.NpcServiceMenu, node uint32) menuCmd {
 		if e.GetState() != pb.QuestState_QUEST_STATE_AVAILABLE || node < e.GetRequiredNode() {
 			continue
 		}
-		if _, ok := d.quest(e.GetQuestId()); ok {
+		if _, ok := d.quest(e.GetQuestId()); ok || (want != "" && e.GetQuestId() == want) {
 			return menuCmd{op: pb.AssetOperation_ASSET_OPERATION_QUEST_ACCEPT, quest: e.GetQuestId()}
 		}
 	}

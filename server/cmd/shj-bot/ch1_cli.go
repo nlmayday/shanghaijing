@@ -49,6 +49,11 @@ type ch1Output struct {
 	Rest       ch1RestStats   `json:"rest"`
 	// Policy is the healing policy the run used.
 	Policy ch1Policy `json:"policy"`
+	// SideQuests are the side quests done at the realm gates (accept,
+	// completion, gate time, rewards); GateFill compares each gate's
+	// waiting with the side quest time inside it.
+	SideQuests []ch1SideRow  `json:"side_quests,omitempty"`
+	GateFill   []ch1GateFill `json:"gate_fill,omitempty"`
 }
 
 type ch1Flags struct {
@@ -182,10 +187,7 @@ func runChapter1(ctx context.Context, f ch1Flags, log *slog.Logger) (ch1Output, 
 		o.TotalS = o.Elapsed.Seconds()
 		o.Node, o.Phases, o.Counters, o.Exit = c.node, rec.phases, st.summary(), exit
 		o.Interruptions = b.interruptions
-		o.Table = ch1TableHeader(f.policy()) + rec.restMarkdown(d.potion != nil, o.Elapsed) + rec.markdown(chainIDs(d), time.Now()) + rec.extraMarkdown()
-		o.KillTimes, o.Deaths, o.DeathSources = rec.killTimes(), rec.deathReports(), rec.deathSourceTotals()
-		o.KillSplits, o.Rest = rec.killSplits(), rec.rest
-		o.Rest.RestSharePct = restSharePct(o.Rest.RestTime, o.Elapsed)
+		fillCh1Report(&o, rec, d, f.policy())
 		if b.stalled != nil {
 			o.Stalls = append(o.Stalls, *b.stalled)
 		}
@@ -196,6 +198,18 @@ func runChapter1(ctx context.Context, f ch1Flags, log *slog.Logger) (ch1Output, 
 		return finish(err.Error()), err
 	}
 	return finish(""), nil
+}
+
+// fillCh1Report writes the recorder's tables and sections into o (o.Elapsed
+// already set).
+func fillCh1Report(o *ch1Output, rec *ch1Recorder, d *ch1Data, p ch1Policy) {
+	chain := chainIDs(d)
+	o.Table = ch1TableHeader(p) + rec.restMarkdown(d.potion != nil, o.Elapsed) + rec.markdown(chain, time.Now()) + rec.extraMarkdown() +
+		rec.sideMarkdown(chain, time.Now())
+	o.SideQuests, o.GateFill = rec.sideRows(), rec.gateFill(chain)
+	o.KillTimes, o.Deaths, o.DeathSources = rec.killTimes(), rec.deathReports(), rec.deathSourceTotals()
+	o.KillSplits, o.Rest = rec.killSplits(), rec.rest
+	o.Rest.RestSharePct = restSharePct(o.Rest.RestTime, o.Elapsed)
 }
 
 func chainIDs(d *ch1Data) []string {

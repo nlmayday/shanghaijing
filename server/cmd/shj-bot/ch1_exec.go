@@ -97,20 +97,33 @@ type ch1Bot struct {
 	// restock target count.
 	potionBelow, potionStock int64
 	potionFirst              bool
+	// side quest work (ch1_side_exec.go): quests skipped for a while, the
+	// landmarks stood in, the circle re-entry walk, the last observe
+	// request and per-quest progress for giving up.
+	sideSkip  map[string]ch1SideSkip
+	visited   map[string]bool
+	circle    ch1Circle
+	observeAt time.Time
+	sideProg  map[string]ch1SideProg
 }
 
 func newCh1Bot(e *env, d *ch1Data, s *session, c *ch1State, rec *ch1Recorder, log *slog.Logger, now time.Time) *ch1Bot {
 	br := &brain{behavior: "hunt", nv: e.nv} // the chapter plans its own goals; only pacing and the mover are used
 	return &ch1Bot{e: e, d: d, s: s, c: c, rec: rec, log: log, br: br, done: map[string]bool{}, progAt: now, lastThink: now,
 		restBelow: defaultRestBelowPct, restUntil: defaultResumeAtPct,
-		potionBelow: potionBelowPct, potionStock: potionStock, pendingAsset: map[string]menuCmd{}, skillReq: map[string]string{}, skillWait: map[string]time.Time{}}
+		potionBelow: potionBelowPct, potionStock: potionStock, pendingAsset: map[string]menuCmd{}, skillReq: map[string]string{}, skillWait: map[string]time.Time{},
+		sideSkip: map[string]ch1SideSkip{}, visited: map[string]bool{}, sideProg: map[string]ch1SideProg{}}
 }
 
-// think is one decision step; it returns true when the chain is done.
-func (b *ch1Bot) think(now time.Time) bool {
-	dt := now.Sub(b.lastThink)
-	b.lastThink = now
+// takeFacts hands the server's news since the last step to the recorder
+// and the bot: side quest tracker changes first (a delivered quest's
+// pushed rewards are its own), then events, replies and menus.
+func (b *ch1Bot) takeFacts(now time.Time) {
+	b.trackSide(now)
 	for _, ev := range b.c.takeEvents() {
+		if ev.stone != 0 && ev.currency != b.d.stoneWallet {
+			continue
+		}
 		b.rec.record(ev)
 		if ev.death {
 			b.noteDeath(ev.at)
@@ -123,14 +136,29 @@ func (b *ch1Bot) think(now time.Time) bool {
 	b.handleReplies(now)
 	b.handleMenus(now)
 	b.d.markPrereqsDone(b.c.questList(), b.done)
-	step := planCh1(ch1View{data: b.d, tutorial: b.c.tutorial, quests: b.c.questList(), node: b.c.node, done: b.done})
-	b.switchStep(step, now)
+}
+
+// book records the step's phase, gate waiting and side quest time.
+func (b *ch1Bot) book(step ch1Step, dt time.Duration, now time.Time) {
 	if step.phase != "" {
 		b.rec.enter(step.phase, now)
 	}
 	if step.gate {
 		b.rec.gateWait(fmt.Sprintf("境界节点 %d（接取时 %d）", step.needNode, b.c.node), dt)
+		b.noteSideTime(step, dt)
 	}
+	b.watchSide(step, now)
+}
+
+// think is one decision step; it returns true when the chain is done.
+func (b *ch1Bot) think(now time.Time) bool {
+	dt := now.Sub(b.lastThink)
+	b.lastThink = now
+	b.takeFacts(now)
+	step := planCh1(ch1View{data: b.d, tutorial: b.c.tutorial, quests: b.c.questList(), node: b.c.node, done: b.done,
+		skip: b.skipView(now), visited: b.visited, groups: b.c.groups})
+	b.switchStep(step, now)
+	b.book(step, dt, now)
 	if step.kind == stepFinished {
 		return true
 	}
@@ -224,11 +252,14 @@ func (b *ch1Bot) handleReplies(now time.Time) {
 				b.log.Info("命令成功", "op", r.op, "quest", cmd.quest, "grants", r.grants, "cult", b.c.cult)
 			}
 			if mine && cmd.op == pb.AssetOperation_ASSET_OPERATION_QUEST_SUBMIT {
-				b.done[cmd.quest] = true
-				b.rec.submitted(cmd.quest, now)
-				b.rec.rewardCultivation(cmd.quest, r.cult)
+				b.submitted(cmd.quest, r, now)
 			}
 			continue
+		}
+		if mine && cmd.op == pb.AssetOperation_ASSET_OPERATION_QUEST_ACCEPT {
+			if _, side := b.d.sideQuest(cmd.quest); side {
+				b.skipSide(cmd.quest, "接取被拒 "+codeName(r.code), now)
+			}
 		}
 		if r.code == pb.ErrorCode_ERROR_CODE_UNSPECIFIED && r.op != "ERROR" {
 			continue
@@ -245,12 +276,27 @@ func (b *ch1Bot) handleReplies(now time.Time) {
 	}
 }
 
+// submitted records a confirmed hand-in: a side quest's record, or the
+// main quest's phase and reward (its cultivation push is then dropped).
+func (b *ch1Bot) submitted(quest string, r ch1Reply, now time.Time) {
+	b.done[quest] = true
+	if _, side := b.d.sideQuest(quest); side {
+		b.sideSubmitted(quest, r, now)
+		return
+	}
+	b.rec.submitted(quest, now)
+	b.rec.rewardCultivation(quest, r.cult)
+	if r.cult > 0 {
+		b.rec.expectQuestPush()
+	}
+}
+
 // handleMenus answers each NPC menu with at most one asset command.
 func (b *ch1Bot) handleMenus(now time.Time) {
 	menus := b.c.menus
 	b.c.menus = nil
 	for _, m := range menus {
-		cmd := chooseFromMenu(b.d, m, b.c.node)
+		cmd := chooseFromMenu(b.d, m, b.c.node, b.sideMenu(m, now))
 		b.log.Debug("菜单", "npc", m.GetNpcId(), "quests", len(m.GetQuests()), "cmd", cmd.op.String(), "quest", cmd.quest)
 		if cmd.op == pb.AssetOperation_ASSET_OPERATION_UNSPECIFIED || len(b.pendingAsset) > 0 {
 			if b.step.kind == stepTalk && b.step.phase != phaseTutorial && len(b.pendingAsset) == 0 {
@@ -322,9 +368,11 @@ func (b *ch1Bot) dodge(now time.Time) bool {
 func (b *ch1Bot) execute(step ch1Step, now time.Time) {
 	switch step.kind {
 	case stepWalk:
-		if step.hasPos {
-			b.goNear(step.pos, arriveMm, now)
-		}
+		b.walk(step, now)
+	case stepObserve:
+		b.observe(step, now)
+	case stepTrigger:
+		b.trigger(step, now)
 	case stepKill:
 		b.fight(step, now)
 	case stepGrind:
@@ -412,10 +460,15 @@ func (b *ch1Bot) fight(step ch1Step, now time.Time) {
 		if len(step.templates) > 0 && !contains(step.templates, b.c.tmpl[id]) {
 			return false
 		}
+		if step.personal && !b.c.personal[id] {
+			return false
+		}
 		return !step.hasPos || geom.Dist2(e.pos, step.pos) <= killLeashMm*killLeashMm
 	})
 	if !ok {
-		if step.hasPos {
+		if step.personal { // the unit appears only while the bot stands in its trigger circle (P2-A20)
+			b.enterCircle("personal:"+step.quest, step.pos, step.withinMm, personalWait, now)
+		} else if step.hasPos {
 			b.goNear(step.pos, anchorWaitMm, now)
 		}
 		return
@@ -447,6 +500,9 @@ func (b *ch1Bot) grind(step ch1Step, now time.Time) {
 	})
 	if ok {
 		b.engage(id, false, false, now)
+		return
+	}
+	if b.e.nv == nil { // offline tests run without a map
 		return
 	}
 	circles := b.e.nv.m.SpawnCircles()
