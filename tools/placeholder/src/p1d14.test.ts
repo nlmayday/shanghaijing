@@ -74,8 +74,11 @@ async function buildOnce(withFlare: boolean): Promise<Built> {
  * The shared builds run in a hook with their own budget, so the per-test 30 s
  * limit covers only the assertions. Before this, the first test paid for the
  * whole build and timed out under heavy machine load (31 s at load ~150).
+ * The hook only prepares fixtures (two pack builds), it is not a performance
+ * budget: 360 s after it ran out at 180 s twice at load 38–50 (ISS-361,
+ * 总指挥 2026-12-27).
  */
-const BUILD_BUDGET_MS = 180_000;
+const BUILD_BUDGET_MS = 360_000;
 
 describe("P1-D14 resource manifest increment", () => {
   beforeAll(async () => {

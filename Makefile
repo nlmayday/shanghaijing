@@ -29,6 +29,8 @@ STATICCHECK := go -C $(GO_DIR) tool staticcheck -checks 'inherit,-SA9004'
 # 覆盖率门槛：这三类包每个包的行覆盖率不低于 80%（docs/tasks/README.md §5）。
 COVER_DIRS := internal/rules,internal/asset,internal/domain
 COVER_MIN := 80
+# 出覆盖率的包（check-go-norace 不带 -race 跑它们并写 reports/cover.out），与 COVER_DIRS 保持一致。
+COVER_PKGS := ./internal/rules/... ./internal/asset/... ./internal/domain/...
 # 基准回退门槛：比基线慢超过 20% 即失败（docs/tasks/README.md §5）。基线按平台分文件。
 BENCH_BASELINE := tools/bench/baseline-$(GOOS_ARCH).txt
 BENCH_MAX_SLOWDOWN := 20
@@ -101,7 +103,7 @@ check-body:
 	if [ $$rc -ne 0 ]; then echo "make check: 失败"; exit 1; fi
 	@echo "make check: 全部通过"
 
-# 并行的四组（每组内顺序执行，一步失败不挡同组其余步骤；cover 依赖 go-test 的 cover.out，go-test 失败就跳过）。
+# 并行的四组（每组内顺序执行，一步失败不挡同组其余步骤；cover 依赖 go-norace 写的 cover.out，go 测试有失败就跳过）。
 check-go-lint:
 	@rc=0; for t in fmt vet staticcheck imports forbid; do $(STEP) check-$$t $(MAKE) -s check-$$t || rc=1; done; exit $$rc
 
@@ -172,12 +174,12 @@ check-vet: ## go vet
 check-staticcheck: ## staticcheck（版本固定在 server/go.mod 的 tool 段）
 	$(STATICCHECK) ./...
 
-check-go-test: ## Go 单元测试，带 -race，不连开发机，用 Go 测试缓存（外部输入由数据戳进缓存键，见 STAMP_LDFLAGS）；覆盖率写到 reports/cover.out
-	@mkdir -p $(REPORTS)
-	$(OFFLINE_ENV) $(GO_TEST) -race $(STAMP_LDFLAGS) -coverprofile=../$(REPORTS)/cover.out -- ./...
+check-go-test: ## Go 单元测试，带 -race，只查竞态、不出覆盖率（覆盖率由 check-go-norace 出，见 ISS-361），不连开发机，用 Go 测试缓存（外部输入由数据戳进缓存键，见 STAMP_LDFLAGS）
+	$(OFFLINE_ENV) $(GO_TEST) -race $(STAMP_LDFLAGS) -- ./...
 
-check-go-norace: ## rules、sim、shj-sim、mapbake、world/aoi、world/scene 包不带 -race 再跑一遍：只在非 race 构建下运行的大样本检验（//go:build !race；-race 下 sim、shj-sim、world 只跑冒烟样本；world/aoi 网格对照 1000 tick、world/scene 弱网 8 种子）
-	$(OFFLINE_ENV) $(GO_TEST) $(STAMP_LDFLAGS) -- $(NORACE_PKGS)
+check-go-norace: ## 覆盖率（reports/cover.out，set 模式）在这一轮出：COVER_DIRS 的包不带 -race 跑并写覆盖率（总指挥 2026-12-27，ISS-361：-race 下覆盖率只能用 atomic 模式，热循环慢 30 倍以上）；rules、sim、shj-sim、mapbake、world/aoi、world/scene 包不带 -race 再跑一遍：只在非 race 构建下运行的大样本检验（//go:build !race；-race 下 sim、shj-sim、world 只跑冒烟样本；world/aoi 网格对照 1000 tick、world/scene 弱网 8 种子）
+	@mkdir -p $(REPORTS)
+	$(OFFLINE_ENV) $(GO_TEST) $(STAMP_LDFLAGS) -coverprofile=../$(REPORTS)/cover.out -- $(NORACE_PKGS) $(COVER_PKGS)
 
 # 覆盖率（DEC-2026-172，用户决定）：日常 check、check-quick、check-main 只报告、不改退出码；
 # 阶段门禁、大版本与正式上线前跑 make check-gate（COVER_STRICT=1），不达标就失败。
