@@ -353,7 +353,7 @@ func (s *Scene) stepCast(t zone.Tick, e *entity.Entity) {
 	if o.Commit && e.Kind == entity.Monster {
 		s.affixOnCommit(t, e, &o.Cast)
 	}
-	s.dodges(t, &o)
+	s.dodges(t, e, &o)
 	if o.End {
 		s.resolved(t, e, o)
 	}
@@ -385,8 +385,11 @@ func (s *Scene) resolved(t zone.Tick, e *entity.Entity, o cast.Outcome) {
 // point as a successful counter (combat.counter.performed, server part).
 // A player who dodged a heavy cast also dodged a heavy hit (P2-S07e,
 // ISS-329): the mechanic fact for its quest objectives and the panel
-// action for a tutorial step waiting for it.
-func (s *Scene) dodges(t zone.Tick, o *cast.Outcome) {
+// action for a tutorial step waiting for it. Only a monster's heavy hit
+// counts (ISS-369④, 总指挥 2026-12-28): dodging another player's heavy
+// skill is still a counter but no quest or tutorial dodge.
+func (s *Scene) dodges(t zone.Tick, caster *entity.Entity, o *cast.Outcome) {
+	mechanic := o.Cast.Heavy && caster.Kind == entity.Monster
 	for _, id := range o.Dodged {
 		d, ok := s.ents.Get(id)
 		if !ok {
@@ -395,7 +398,7 @@ func (s *Scene) dodges(t zone.Tick, o *cast.Outcome) {
 		s.emitTelemetryMarked(t, d, o.Cast.TestMarked, eventCounter,
 			telemetry.Int("telegraph_root_id", int64(o.Cast.Root)), telemetry.String("counter_type", counterDodge),
 			telemetry.Bool("success", true), telemetry.Int("entity_id", int64(id)))
-		if o.Cast.Heavy && d.Kind == entity.Player {
+		if mechanic && d.Kind == entity.Player {
 			s.questFact(d, QuestFact{Kind: port.QuestMechanic, Ref: port.MechanicHeavyHitDodged, Map: s.cfg.MapID,
 				At: t.At, Root: o.Cast.Root})
 			s.tutorialAction(d, port.TutorialActionHeavyDodge)

@@ -5,6 +5,7 @@ import (
 
 	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
+	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
 	"github.com/nlmayday/shanghaijing/server/internal/world/port"
 	"github.com/nlmayday/shanghaijing/server/internal/world/scene"
 	"github.com/nlmayday/shanghaijing/server/internal/world/zone"
@@ -92,6 +93,25 @@ func TestHeavyDodgeNotWhenStayingOrNeverInside(t *testing.T) {
 	d.commit()
 	if len(d.facts) != 0 || len(d.tuts) != 0 {
 		t.Fatalf("facts %+v tutorial %+v without a dodge", d.facts, d.tuts)
+	}
+}
+
+// ISS-369④ (总指挥 2026-12-28, option B): only a monster's heavy hit hands
+// out the dodge fact; dodging a player's heavy skill (qmj_s1, qmj_s2 under
+// P4's attack modes) is no quest or tutorial dodge. Until P4 no player is
+// hostile to a player (hit.Enemies), so the live loop cannot yet watch a
+// player in a player's warning: the rig turns the elite into a player
+// after its windup started, which is that case at the commit.
+func TestHeavyDodgeOnlyFromMonsters(t *testing.T) {
+	d := newDodgeRig(t)
+	if !d.windup() {
+		t.Fatal("the elite never started e01_m104")
+	}
+	d.mob.Kind, d.mob.Character = entity.Player, 77 // the heavy caster is a player now
+	d.sc.Place(d.pl, geom.Pt{X: start - 6000, Y: start})
+	d.commit()
+	if len(d.facts) != 0 || len(d.tuts) != 0 {
+		t.Fatalf("a player's heavy hit dodged: facts %+v tutorial %+v", d.facts, d.tuts)
 	}
 }
 

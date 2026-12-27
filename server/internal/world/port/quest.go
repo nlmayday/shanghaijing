@@ -20,7 +20,8 @@ const (
 
 // MechanicHeavyHitDodged is the mechanic event of dodging a heavy hit: in
 // a heavy cast's warning at its windup start, outside it at the commit
-// (P2-S07e, ISS-329; objectives.mechanic_event_id of MQ105).
+// (P2-S07e, ISS-329; objectives.mechanic_event_id of MQ105 and SQ106).
+// Only a monster's heavy cast counts, never another player's (ISS-369④).
 const MechanicHeavyHitDodged = "mech_heavy_hit_dodged"
 
 // CultivationGrantKey is the name_key of the cultivation line in
