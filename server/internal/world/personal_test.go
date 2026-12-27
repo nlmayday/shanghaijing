@@ -328,6 +328,57 @@ func TestPersonalUnitStatsFromTemplate(t *testing.T) {
 	}
 }
 
+// ISS-365②: the owner dying does not take the unit off; the unit gives up
+// its dead target and goes home by the ordinary monster rule, back at full
+// HP, so an owner revived near the circle (within the leave radius) meets
+// the same unit whole and may attack it again.
+func TestPersonalUnitOwnerDeathLeavesItWhole(t *testing.T) {
+	r, _ := personalRig(t)
+	r.placeAt(marshMap, 9, puInside)
+	r.settle(3)
+	units := r.personalUnits()
+	if len(units) != 1 {
+		t.Fatalf("%d units", len(units))
+	}
+	id := units[0].ID
+	var hpMax int64
+	r.onMap(marshMap, func(_ zone.Tick, sc *scene.Scene) {
+		u, _ := sc.Entities().Get(id)
+		hpMax, _ = u.Stats.Get(attr.StatHPMax)
+		u.Combat.HP = hpMax / 2 // wounded in the fight
+		u.Mob.Aggro = 20_000    // and fighting its owner on the next AI phase
+	})
+	r.settle(3)
+	r.onMap(marshMap, func(_ zone.Tick, sc *scene.Scene) {
+		u, _ := sc.Entities().Get(id)
+		if len(u.Mob.Threat) == 0 || u.Combat.HP >= hpMax {
+			t.Fatalf("unit not fighting wounded: threat %v HP %d/%d", u.Mob.Threat, u.Combat.HP, hpMax)
+		}
+		u.Mob.Aggro = 0
+		kill(sc, 9)
+	})
+	r.settle(40) // gives up the dead owner and walks the 3 m home
+	r.onMap(marshMap, func(_ zone.Tick, sc *scene.Scene) {
+		if p, ok := sc.Entities().ByCharacter(9); ok { // revived where it fell
+			p.Alive, p.Life = true, entity.LifeAlive
+		}
+	})
+	r.settle(3)
+	r.onMap(marshMap, func(_ zone.Tick, sc *scene.Scene) {
+		u, ok := sc.Entities().Get(id)
+		p, _ := sc.Entities().ByCharacter(9)
+		if !ok {
+			t.Fatal("the owner's death took the unit off")
+		}
+		if u.Combat.HP != hpMax || len(u.Mob.Threat) != 0 {
+			t.Fatalf("unit after its owner's death: HP %d/%d, threat %v", u.Combat.HP, hpMax, u.Mob.Threat)
+		}
+		if !hit.Hostile(p, u) {
+			t.Fatal("the revived owner cannot attack its unit")
+		}
+	})
+}
+
 // Assembly refuses a unit whose template is not quest_personal or whose
 // trigger is not an EVENT marker of its map.
 func TestAssembleRejectsBadPersonalUnit(t *testing.T) {
