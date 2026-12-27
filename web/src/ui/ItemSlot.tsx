@@ -144,8 +144,10 @@ export type ItemSlotProps = SlotBase &
 const qualityLabel = (q: QualityId): string => t(`loc.ui.quality.${q}`);
 type TierDigit = 1 | 2 | 3 | 4 | 5;
 const isTierDigit = (n: number): n is TierDigit => Number.isInteger(n) && n >= 1 && n <= 5;
-/** 阶数的显示（文案表 loc.ui.item.tier.1–5）；超出时照写数字。 */
+/** 角标上的阶数（loc.ui.item.tier.1–5，阿拉伯数字，总指挥 2026-12-28）；超出时照写数字。 */
 const tierText = (tier: number): string => (isTierDigit(tier) ? t(`loc.ui.item.tier.${tier}`) : String(tier));
+/** 无障碍名称里的全称“三阶”（loc.ui.item.tier_full.1–5）。 */
+const tierFullText = (tier: number): string => (isTierDigit(tier) ? t(`loc.ui.item.tier_full.${tier}`) : String(tier));
 
 function describe(props: ItemSlotProps): string {
   switch (props.view) {
@@ -160,7 +162,7 @@ function describe(props: ItemSlotProps): string {
     case "ready": {
       const { item } = props;
       const parts = item.quality === null ? [item.name] : [item.name, qualityLabel(item.quality)];
-      if (item.tier !== undefined) parts.push(t("loc.ui.item.tier_label", { tier: tierText(item.tier) }));
+      if (item.tier !== undefined) parts.push(t("loc.ui.item.tier_label", { tier: tierFullText(item.tier) }));
       if (item.bound) parts.push(t("loc.ui.item.bound_badge"));
       if (item.locked) parts.push(t("loc.ui.item.locked"));
       if (item.pending) parts.push(t("loc.ui.item.pending"));

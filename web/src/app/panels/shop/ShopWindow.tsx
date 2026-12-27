@@ -12,6 +12,7 @@ import { BuyTab } from "./BuyTab";
 import { SellTab } from "./SellTab";
 import { SHOP_TABS, type ShopBuybackView, type ShopBuyView, type ShopClosedReason, type ShopSellView, type ShopSubmit, type ShopTab } from "./shop-model";
 import "./shop.css";
+import { liveWindowHeight } from "../window-layout";
 
 /** 商店窗口记住拖动后的位置；停靠的背包跟着它的位置摆（窗口规格 7）。 */
 const MEMORY_KEY = "shop";
@@ -59,7 +60,7 @@ export interface ShopWindowProps {
 
 export function ShopWindow(props: ShopWindowProps): ReactElement {
   const title = props.npcName === undefined || props.npcName === "" ? tsp("loc.ui.shop.title") : tsp("loc.ui.shop.title_npc", { npc: props.npcName });
-  const common = { title, help: tsp("loc.ui.shop.help"), initial: props.initial, memoryKey: MEMORY_KEY, widthU: DOCK.shopW, heightU: DOCK.h, inline: props.inline ?? false, onClose: props.onClose } as const;
+  const common = { title, help: tsp("loc.ui.shop.help"), initial: props.initial, memoryKey: MEMORY_KEY, widthU: DOCK.shopW, heightU: liveWindowHeight("shop", props.inline ?? false), inline: props.inline ?? false, onClose: props.onClose } as const;
   const retry = props.onRetry === undefined ? {} : { onRetry: props.onRetry };
   if (props.closedReason !== null) return <Window {...common} view="disabled" disabledReason={tsp(`loc.ui.shop.closed.${props.closedReason}`)} />;
   if (props.phase === "error") return <Window {...common} view="error" errorText={props.errorText ?? ""} {...retry} />;
@@ -112,6 +113,7 @@ function ShopReady(props: ShopWindowProps & { readonly common: Omit<WindowProps,
           title={tsp("loc.ui.shop.bag_title")}
           view={bag}
           beside={{ ...at, w: DOCK.shopW }}
+          heightU={liveWindowHeight("shop", props.inline ?? false)}
           inline={props.inline ?? false}
           testId="shop-grid-bag"
           gridLabel={tsp("loc.ui.shop.bag_title")}

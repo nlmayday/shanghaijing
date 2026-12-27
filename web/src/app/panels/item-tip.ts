@@ -26,8 +26,8 @@ const className = (classId: string): string => (hasCopy(`loc.class.${classId}.na
 /** 适用门派：allowed_class_ids 按门派名列出；空列表是通用、不限门派。 */
 const classTextOf = (ids: readonly string[]): string => (ids.length === 0 ? ti("loc.ui.item_tip.class_any") : ids.map(className).join(ti("loc.ui.item_tip.class_sep")));
 
-/** 词条档位写中文“一档”（总指挥 2026-12-16，不用 T1）：数字取 loc.ui.item.tier.N，表里没有照写数字。 */
-const tierTextOf = (tier: number): string => ti("loc.ui.item_tip.tier", { tier: hasCopy(`loc.ui.item.tier.${tier}`) ? lookupCopy(`loc.ui.item.tier.${tier}`) : String(tier) });
+/** 词条档位写中文“一档”（总指挥 2026-12-16，不用 T1）：数字取 loc.ui.item.tier_full.N（角标才用阿拉伯数字），表里没有照写数字。 */
+const tierTextOf = (tier: number): string => ti("loc.ui.item_tip.tier", { tier: hasCopy(`loc.ui.item.tier_full.${tier}`) ? lookupCopy(`loc.ui.item.tier_full.${tier}`) : String(tier) });
 
 /** 装备提示（不带对比：对比取服务端对比回复，P2-C04，客户端不相减）。套装名、唯一组名的键与配置 display_name_key 相同（loc.set.<id>.name、loc.unique.<id>.name），放在物品提示文案表。 */
 export function instanceTipOf(i: ItemInstanceView, name: string): ItemTip {

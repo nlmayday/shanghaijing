@@ -6,7 +6,7 @@ import { Button, IconButton, ItemHoverTip, ItemSlot, SlotGrid, Window, type Slot
 import { BAG_GRID, DOCK } from "../dock/dock-size";
 import { Capacity, FilterToolbar } from "../dock/dock-toolbar";
 import "../dock/dock.css";
-import { WINDOW_SIZE } from "../window-layout";
+import { liveWindowHeight } from "../window-layout";
 import { useBagActions, type BagActions } from "./BagActions";
 import type { BagOps } from "./bag-ops";
 import { BagFilters, filterSummary } from "./BagFilters";
@@ -58,7 +58,7 @@ export function BagWindow(props: BagWindowProps): ReactElement {
     initial: props.initial,
     memoryKey: MEMORY_KEY,
     widthU: DOCK.bagW,
-    heightU: WINDOW_SIZE.bag.h,
+    heightU: liveWindowHeight("bag", props.inline ?? false),
     inline: props.inline ?? false,
     onClose: props.onClose,
   } as const;

@@ -12,6 +12,7 @@ import { Capacity, FilterToolbar } from "../dock/dock-toolbar";
 import "../dock/dock.css";
 import { storeBlock, WAREHOUSE_SCREEN, type WarehouseClosedReason, type WarehouseItem, type WarehouseKind, type WarehouseView } from "./warehouse-model";
 import "./warehouse.css";
+import { liveWindowHeight } from "../window-layout";
 
 export interface WarehouseWindowProps {
   readonly kind: WarehouseKind;
@@ -52,7 +53,7 @@ export function WarehouseWindow(props: WarehouseWindowProps): ReactElement {
     initial: props.initial,
     memoryKey: MEMORY_KEY,
     widthU: DOCK.warehouseW,
-    heightU: DOCK.h,
+    heightU: liveWindowHeight("warehouse", props.inline ?? false),
     inline: props.inline ?? false,
     onClose: props.onClose,
   } as const;
@@ -96,6 +97,7 @@ function ReadyWindows(props: ReadyProps): ReactElement {
         title={tw("loc.ui.wh.side.bag")}
         view={props.bag}
         beside={{ ...at, w: DOCK.warehouseW }}
+        heightU={liveWindowHeight("warehouse", props.common.inline ?? false)}
         inline={props.common.inline ?? false}
         testId="wh-grid-bag"
         gridLabel={tw("loc.ui.wh.grid.bag")}

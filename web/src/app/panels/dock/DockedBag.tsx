@@ -14,6 +14,8 @@ export interface DockedBagProps<T extends BagItem> {
   /** 左边那扇窗口的位置与宽度：背包停在它右侧。 */
   readonly beside: { readonly x: number; readonly y: number; readonly w: number };
   readonly inline: boolean;
+  /** 与左边那扇窗口同高（1280 下按技能栏上方的空间压低，总指挥 2026-12-28）。 */
+  readonly heightU: number;
   readonly testId: string;
   readonly gridLabel: string;
   readonly movable: (item: T) => boolean;
@@ -35,7 +37,7 @@ export function DockedBag<T extends BagItem>(props: DockedBagProps<T>): ReactEle
   const receive = props.onReceive === undefined ? {} : { onReceive: props.onReceive };
   const pick = props.onPick === undefined ? {} : { onPick: props.onPick, picked: props.picked ?? new Set<string>() };
   return (
-    <Window title={props.title} view="ready" initial={at} widthU={DOCK.bagW} heightU={DOCK.h} inline={props.inline} onClose={() => setOpen(false)}>
+    <Window title={props.title} view="ready" initial={at} widthU={DOCK.bagW} heightU={props.heightU} inline={props.inline} onClose={() => setOpen(false)}>
       <div className="dock__pane">
         <FilterToolbar capacity={<Capacity capacity={props.view.capacity} showExpand={false} />} filter={filter} onFilter={setFilter} searchable={false} />
         {props.note ?? null}

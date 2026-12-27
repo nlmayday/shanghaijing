@@ -77,10 +77,10 @@ describe("物品格角标（P2-C02）", () => {
     expect(slot.getAttribute("aria-label")).toMatch(/未鉴定$/u);
   });
 
-  it("阶数角标：左上写阶数（一至五），进无障碍名称；没有阶数不画", () => {
+  it("阶数角标：左上写阿拉伯数字 1–5（总指挥 2026-12-28：“一”像破折号），无障碍名称照写全称“三阶”；没有阶数不画", () => {
     render(<ItemSlot view="ready" item={{ name: "三阶归血散", quality: null, tier: 3 }} />);
     const badge = screen.getByRole("button").querySelector('[data-badge="tier"]');
-    expect(badge?.textContent).toBe("三");
+    expect(badge?.textContent).toBe("3");
     expect(screen.getByRole("button").getAttribute("aria-label")).toMatch(/三阶/u);
     cleanup();
     render(<ItemSlot view="ready" item={{ name: "青石砂", quality: null }} />);

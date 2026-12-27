@@ -144,9 +144,18 @@
   height: var(--win-slot);
 }
 
-/* 格子区外层（拖放与测试锚点）：宽度跟着 10 列格子区走。 */
+/* 格子区外层（拖放与测试锚点）：宽度跟着 10 列格子区走。窗口被压低（1280 下不压技能栏，总指挥 2026-12-28）时跟着收、格子区里滚动，
+   标题栏、工具条和底部灵石栏不动。 */
 .bag__grid {
+  display: flex;
+  flex: 0 1 auto;
+  flex-direction: column;
   align-self: flex-start;
+  min-height: 0;
+}
+
+.bag__grid > .ui-slot-grid {
+  min-height: 0;
 }
 
 .bag__cell[data-selected] .ui-slot {

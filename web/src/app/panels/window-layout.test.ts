@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { HUD_LAYOUT, placeRects } from "./hud/hud-layout";
 import { DOCK, DOCK_GAP } from "./dock/dock-size";
-import { defaultWindowRect, windowOrigin, WINDOW_IDS, WINDOW_MAY_COVER, WINDOW_SIZE, type DesignRect } from "./window-layout";
+import { defaultWindowRect, windowHeight, windowOrigin, WINDOW_IDS, WINDOW_MAY_COVER, WINDOW_SIZE, type DesignRect } from "./window-layout";
 
 const overlaps = (a: DesignRect, b: { left: number; top: number; right: number; bottom: number }): boolean =>
   a.x < b.right && a.x + a.w > b.left && a.y < b.bottom && a.y + a.h > b.top;
@@ -13,6 +13,19 @@ const VIEWS = [
 ] as const;
 
 describe("固定像素：落点按真实窗口算", () => {
+  it("渲染高度取 min(规格高度, 顶线到技能栏上方的空间)（总指挥 2026-12-28：1280 下背包、仓库、商店不压技能栏）", () => {
+    for (const id of ["bag", "warehouse", "shop"] as const) {
+      expect(windowHeight(id, { width: 1920, height: 1080 })).toBe(WINDOW_SIZE[id].h);
+      const small = { width: 1280, height: 720 };
+      const r = defaultWindowRect(id, small);
+      expect(windowHeight(id, small)).toBe(Math.floor(r.h));
+      expect(windowHeight(id, small)).toBeLessThan(WINDOW_SIZE[id].h);
+    }
+    // 仓库、商店与停靠背包同高，规格高度就是实际渲染的 DOCK.h。
+    expect(WINDOW_SIZE.warehouse.h).toBe(DOCK.h);
+    expect(WINDOW_SIZE.shop.h).toBe(DOCK.h);
+  });
+
   it("落点用的背包宽度就是背包实际渲染的宽度（DOCK.bagW，10 列）：两者不一致时背包会向右盖住小地图（总指挥 2026-12-28 实机截图）", () => {
     expect(WINDOW_SIZE.bag.w).toBe(DOCK.bagW);
     // 仓库、商店居中的是“窗口 + 停靠背包”这一对：宽度同样按实际渲染算。

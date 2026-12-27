@@ -53,11 +53,11 @@ export const WINDOW_SIZE: Readonly<Record<WindowId, { readonly w: number; readon
   // 宽度取背包实际渲染宽度（10 列，dock-size），不另写一个数：两者不一致时落点算窄了，背包向右盖住小地图（总指挥 2026-12-28）。
   bag: { w: DOCK.bagW, h: 544 },
   /** 仓库连同停靠在右侧的背包一起算宽（窗口规格 7，warehouse-size.ts）：居中的是这一对窗口。 */
-  warehouse: { w: DOCK.warehouseW + DOCK_GAP + DOCK.bagW, h: 554 },
+  warehouse: { w: DOCK.warehouseW + DOCK_GAP + DOCK.bagW, h: DOCK.h },
   /** 境界与功法定高，宽 M 档 560（总指挥 2026-12-25 四档；原 720）×500，两页同尺寸（窗口规格 2）。 */
   realm: { w: 560, h: 500 },
   /** 商店连同停靠在右侧的背包一起算（窗口规格 7，dock-size.ts）：760（L 档）+ 8 + 背包宽，与仓库同高。 */
-  shop: { w: DOCK.shopW + DOCK_GAP + DOCK.bagW, h: 554 },
+  shop: { w: DOCK.shopW + DOCK_GAP + DOCK.bagW, h: DOCK.h },
   /** 任务窗口按内容定高：h 是最大高度。 */
   quest: { w: 760, h: 452 },
   /** 地图窗口（世界地图、区域地图两个标签页）定高：两页同一大小，切页不跳。 */
@@ -117,4 +117,14 @@ export function defaultWindowRect(id: WindowId, view: ViewSize = HUD_DESIGN): De
 export function windowOrigin(id: WindowId, view: ViewSize): { readonly x: number; readonly y: number } {
   const r = defaultWindowRect(id, view);
   return { x: Math.round(r.x), y: Math.round(r.y) };
+}
+
+/** 定高窗口的渲染高度（像素，向下取整）：规格高度与“顶线到技能栏上方”取小（总指挥 2026-12-28：1280 下不压技能栏，正文区滚动）。 */
+export function windowHeight(id: WindowId, view: ViewSize): number {
+  return Math.floor(defaultWindowRect(id, view).h);
+}
+
+/** 当前浏览器视口里的渲染高度；内嵌（样张页、预览）照规格高度。 */
+export function liveWindowHeight(id: WindowId, inline: boolean): number {
+  return inline || typeof window === "undefined" ? WINDOW_SIZE[id].h : windowHeight(id, { width: window.innerWidth, height: window.innerHeight });
 }
