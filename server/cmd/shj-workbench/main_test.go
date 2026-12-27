@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"io"
 	"net"
 	"net/http"
@@ -75,25 +76,41 @@ func TestServesOnConfiguredAddress(t *testing.T) {
 			"SHJ_CONFIG_DIR":     filepath.Join(repoData, "config"),
 		}), io.Discard, func(a net.Addr) { addrCh <- a })
 	}()
+	// Config loading runs before the listener, so under load start-up is slow:
+	// wait on conditions (address, then a ready GetConfigStatus) within one
+	// readyTimeout, not a fixed sleep (总指挥 2026-12-27).
+	start := time.Now()
 	var addr net.Addr
 	select {
 	case addr = <-addrCh:
 	case err := <-done:
 		t.Fatalf("run exited: %v", err)
-	case <-time.After(10 * time.Second):
-		t.Fatal("service did not start")
+	case <-time.After(readyTimeout):
+		t.Fatalf("service did not listen within %v", readyTimeout)
 	}
 	if host, _, _ := net.SplitHostPort(addr.String()); host != "127.0.0.1" {
 		t.Fatalf("listening on %s, want 127.0.0.1 only", addr)
 	}
-	resp, err := http.Post("http://"+addr.String()+"/shj.v1.CalcService/GetConfigStatus", "application/json", strings.NewReader("{}"))
+	var body []byte
+	err := waitReady(readyTimeout-time.Since(start), 100*time.Millisecond, func() error {
+		resp, err := http.Post("http://"+addr.String()+"/shj.v1.CalcService/GetConfigStatus", "application/json", strings.NewReader("{}"))
+		if err != nil {
+			return err
+		}
+		defer resp.Body.Close()
+		if body, err = io.ReadAll(resp.Body); err != nil {
+			return err
+		}
+		if resp.StatusCode != 200 {
+			return fmt.Errorf("status %d body %s", resp.StatusCode, body)
+		}
+		return nil
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	body, _ := io.ReadAll(resp.Body)
-	resp.Body.Close()
-	if resp.StatusCode != 200 || !strings.Contains(string(body), `"configHash"`) {
-		t.Fatalf("status %d body %s", resp.StatusCode, body)
+	if !strings.Contains(string(body), `"configHash"`) {
+		t.Fatalf("GetConfigStatus body %s has no configHash", body)
 	}
 	// 试玩清单第 2 步 on the formal configuration: crit multiplier left empty
 	// takes the configured base.
@@ -118,7 +135,7 @@ func TestServesOnConfiguredAddress(t *testing.T) {
 		if err != nil {
 			t.Fatalf("shutdown: %v", err)
 		}
-	case <-time.After(10 * time.Second):
-		t.Fatal("service did not stop")
+	case <-time.After(readyTimeout):
+		t.Fatalf("service did not stop within %v", readyTimeout)
 	}
 }
