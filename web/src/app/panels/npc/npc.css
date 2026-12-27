@@ -168,6 +168,13 @@
   font-size: var(--fs-body);
 }
 
+/* 门派视角屏的“某门派传讯”标签（P2-B19）。 */
+.npc-talk__tag {
+  margin: 0;
+  color: var(--c-text-dim);
+  font-size: var(--fs-body);
+}
+
 .npc-talk__text {
   margin: 0;
   color: var(--c-text);

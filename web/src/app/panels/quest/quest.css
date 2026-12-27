@@ -233,6 +233,23 @@
   font-style: italic;
 }
 
+/* 门派视角目标：其余门派的解释，折叠只读（P2-B19）。 */
+.quest__faction-views {
+  margin: var(--sp-1) 0 0;
+  color: var(--c-text-dim);
+  font-size: var(--fs-body);
+}
+
+.quest__faction-views summary {
+  cursor: pointer;
+  color: var(--c-accent);
+}
+
+.quest__faction-views ul {
+  margin: var(--sp-1) 0 0;
+  padding-left: var(--sp-3);
+}
+
 /* P2-B21 目标前置：被锁的目标灰显，左侧带锁（形状同物品格的锁），悬停说明先完成哪一条。 */
 .quest__objective[data-locked="true"] {
   display: flex;

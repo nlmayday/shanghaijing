@@ -24,6 +24,8 @@ export const zhCNQuest = {
   "loc.ui.quest.reward.bound": "角色绑定",
   "loc.ui.quest.reward.unbound": "不绑定",
   "loc.ui.quest.alt_path": "替代路径",
+  "loc.ui.quest.faction_views": "其余门派的解释",
+  "loc.ui.quest.faction_view_line": "{faction}·{speaker}：{text}",
   "loc.ui.quest.track": "追踪",
   "loc.ui.quest.untrack": "取消追踪",
   "loc.ui.quest.pin": "置顶",

@@ -29,6 +29,7 @@ export const zhCNNpcMenu = {
   "loc.ui.npc.quest.accept": "接受任务",
   "loc.ui.npc.quest.submit": "交付任务",
   "loc.ui.npc.quest.next": "继续",
+  "loc.ui.npc.quest.faction_tag": "{faction}传讯",
   "loc.ui.npc.quest.back": "返回",
   "loc.ui.npc.gallery_title": "NPC 服务菜单",
   "loc.ui.npc.sample.name": "青丘驿掌柜",

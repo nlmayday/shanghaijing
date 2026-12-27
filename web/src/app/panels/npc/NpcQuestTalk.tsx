@@ -8,7 +8,7 @@ import type { NpcQuestAction } from "./npc-quest-model";
 
 export interface NpcQuestTalkProps {
   /** 已取好文案的各屏（说话人名与正文）。 */
-  readonly lines: readonly { readonly speaker: string; readonly text: string }[];
+  readonly lines: readonly { readonly speaker: string; readonly text: string; readonly tag?: string }[];
   readonly action: NpcQuestAction;
   readonly button: ButtonStateProps;
   readonly onConfirm: () => void;
@@ -34,6 +34,12 @@ export function NpcQuestTalk({ lines, action, button, onConfirm, onBack, options
     <div className="npc-talk" data-testid="npc-quest-talk">
       {line === undefined ? null : (
         <>
+          {/* 门派视角屏以传讯形式出现（P2-B19）：说话人上方写“某门派传讯”。 */}
+          {line.tag === undefined ? null : (
+            <p className="npc-talk__tag" data-testid="npc-talk-tag">
+              {line.tag}
+            </p>
+          )}
           <p className="npc-talk__speaker">{line.speaker}</p>
           <p className="npc-talk__text">{line.text}</p>
         </>

@@ -8,6 +8,21 @@ const track = (questId: string, over: MessageInitShape<typeof QuestTrackSchema> 
   create(QuestTrackSchema, { questId, state: QuestState.ACTIVE, kind: QuestKind.MAIN, titleKey: `loc.quest.${questId}.name`, tracked: true, trackOrder: 1, objectives: [obj(`${questId}_o1`, 2, 5)], ...over });
 
 describe("任务日志视图（questLogOf）", () => {
+
+  it("目标带门派视角的全部各句（P2-B19）：原样带上供任务日志只读显示；普通目标不带", () => {
+    const o = create(QuestObjectiveSchema, { objectiveId: "v", descKey: "loc.quest.obj.v", current: 0n, required: 1n, factionViews: [
+      { dialogueId: "d_v01", classId: "qmj", speakerNpcId: "npc_a", textKey: "loc.dialogue.sq106.v01" },
+      { dialogueId: "d_v02", classId: "zyw", speakerNpcId: "npc_b", textKey: "loc.dialogue.sq106.v02" },
+    ] });
+    const log = questLogOf([track("a", { objectives: [o, obj("w", 0, 1)] })]);
+    const [first, second] = log.entries[0]?.objectives ?? [];
+    expect(first?.factionViews).toEqual([
+      { classId: "qmj", speakerNpcId: "npc_a", textKey: "loc.dialogue.sq106.v01" },
+      { classId: "zyw", speakerNpcId: "npc_b", textKey: "loc.dialogue.sq106.v02" },
+    ]);
+    expect(second && "factionViews" in second).toBe(false);
+  });
+
   it("状态与类别映射：进行中、可提交、奖励结算中、失败；主线、支线", () => {
     const log = questLogOf([
       track("a"),

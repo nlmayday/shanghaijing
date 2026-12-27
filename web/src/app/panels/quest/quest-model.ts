@@ -18,6 +18,12 @@ export type QuestTab = (typeof QUEST_TABS)[number];
 /** 日志里出现的状态（已接取之后的部分，02_requirements/14 §4）。 */
 export type QuestState = "in_progress" | "submittable" | "settling" | "failed" | "frozen";
 
+export interface QuestFactionView {
+  readonly classId: string;
+  readonly speakerNpcId: string;
+  readonly textKey: string;
+}
+
 export interface QuestObjective {
   readonly objectiveId: string;
   readonly textKey: string;
@@ -25,6 +31,8 @@ export interface QuestObjective {
   readonly required: number;
   /** 目标进行中显示的系统提示或旁白文案键（P2-S07e hint_key）；空或缺省表示没有。 */
   readonly hintKey?: string;
+  /** 门派视角目标的四门派各句（P2-B19 QuestObjective.faction_views），任务日志只读显示；普通目标不带。 */
+  readonly factionViews?: readonly QuestFactionView[];
   /** 被前置目标锁住时，前置目标的文案键（P2-B21 目标前置，字段待后端定）；没锁为缺省。 */
   readonly lockedByKey?: string;
 }

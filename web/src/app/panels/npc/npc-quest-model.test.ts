@@ -27,6 +27,12 @@ describe("任务对白展开", () => {
   it("从起始屏沿 next_dialogue_id 依次取；没有对白为空", () => {
     expect(talkLines({ dialogueId: "d1", lines: [line("d2"), line("d1", "d2")] }).map((l) => l.textKey)).toEqual(["loc.dialogue.d1", "loc.dialogue.d2"]);
     expect(talkLines(undefined)).toEqual([]);
+  });
+
+  it("门派视角屏（P2-B19）：带上本人门派；普通屏门派为空", () => {
+    const lines = talkLines({ dialogueId: "d1", lines: [{ ...line("d1", "d2"), factionClassId: "" }, { ...line("d2"), factionClassId: "qmj", speakerNpcId: "npc_wenxizhao" }] });
+    expect(lines.map((l) => l.factionClassId)).toEqual(["", "qmj"]);
+    expect(lines[1]?.speakerNpcId).toBe("npc_wenxizhao");
     expect(talkLines({ dialogueId: "", lines: [] })).toEqual([]);
   });
 

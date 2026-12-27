@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { setCopyReporter, type CopyIssue } from "../../../i18n";
+import { lookupCopy, setCopyReporter, type CopyIssue } from "../../../i18n";
+import { npcName } from "../../../i18n/npc";
 import { tq } from "../../../i18n/quest";
 import { createQuestSeenStore } from "./quest-seen";
 import { QuestWindow, type QuestWindowProps } from "./QuestWindow";
@@ -114,6 +115,29 @@ describe("任务详情 UI-QUEST-002", () => {
     expect(d.querySelector("[data-reward-id='m1-r2']")?.textContent).toContain(tq("loc.ui.quest.reward.unbound"));
     expect(d.textContent).toContain(tq("loc.ui.quest.alt_path"));
     expect(d.textContent).toContain("test.quest.m1.alt");
+  });
+
+  it("目标带门派视角（P2-B19）：折叠的“其余门派的解释”，展开后逐句写 门派·说话人：正文，只读、没有按钮", () => {
+    const m1 = quest("m1", { type: "main", objectives: [
+      { objectiveId: "o1", textKey: "test.quest.m1.o1", current: 0, required: 1, factionViews: [
+        { classId: "qmj", speakerNpcId: "npc_a", textKey: "test.v01" },
+        { classId: "zyw", speakerNpcId: "npc_b", textKey: "test.v02" },
+      ] },
+      { objectiveId: "o2", textKey: "test.quest.m1.o2", current: 0, required: 1 },
+    ] });
+    open({ log: { ...LOG, entries: [m1] } });
+    pick("main", "m1");
+    const views = within(detail()).getAllByTestId("quest-faction-views");
+    expect(views).toHaveLength(1);
+    const box = views[0] as HTMLElement;
+    expect(box.tagName).toBe("DETAILS");
+    expect(box.querySelector("summary")?.textContent).toBe(tq("loc.ui.quest.faction_views"));
+    const lines = [...box.querySelectorAll("li")].map((l) => l.textContent);
+    expect(lines).toEqual([
+      tq("loc.ui.quest.faction_view_line", { faction: lookupCopy("loc.class.qmj.name"), speaker: npcName("npc_a"), text: "test.v01" }),
+      tq("loc.ui.quest.faction_view_line", { faction: lookupCopy("loc.class.zyw.name"), speaker: npcName("npc_b"), text: "test.v02" }),
+    ]);
+    expect(within(box).queryByRole("button")).toBeNull();
   });
 
   // P2-B21 目标前置（总指挥 2026-12-26）：被前置目标锁住的目标灰显、带锁，悬停说明“先完成：<前置目标>”。字段待后端定，先按 lockedByKey（前置目标的文案键）做。

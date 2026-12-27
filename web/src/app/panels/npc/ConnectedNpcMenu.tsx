@@ -64,7 +64,11 @@ function QuestTalk({ session, row, npcEntityId, onBack, onDone, telemetry }: Que
     dismiss();
     onDone();
   }, [succeeded, dismiss, onDone]);
-  const lines = row.lines.map((l) => ({ speaker: npcName(l.speakerNpcId), text: lookupCopy(l.textKey) }));
+  const lines = row.lines.map((l) => ({
+    speaker: npcName(l.speakerNpcId),
+    text: lookupCopy(l.textKey),
+    ...(l.factionClassId === "" ? {} : { tag: tn("loc.ui.npc.quest.faction_tag", { faction: lookupCopy(`loc.class.${l.factionClassId}.name`) }) }),
+  }));
   const back = (): void => {
     dismiss();
     onBack();

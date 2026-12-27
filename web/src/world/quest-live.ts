@@ -31,7 +31,8 @@ function lockedByKeyOf(o: Objective, all: readonly Objective[]): string | undefi
 
 const objectiveOf = (o: Objective, all: readonly Objective[]): QuestObjective => {
   const lockedByKey = lockedByKeyOf(o, all);
-  const base = { objectiveId: o.objectiveId, textKey: o.descKey, current: Number(o.current), required: Number(o.required), hintKey: o.hintKey };
+  const views = o.factionViews.map((v) => ({ classId: v.classId, speakerNpcId: v.speakerNpcId, textKey: v.textKey }));
+  const base = { objectiveId: o.objectiveId, textKey: o.descKey, current: Number(o.current), required: Number(o.required), hintKey: o.hintKey, ...(views.length === 0 ? {} : { factionViews: views }) };
   return lockedByKey === undefined ? base : { ...base, lockedByKey };
 };
 

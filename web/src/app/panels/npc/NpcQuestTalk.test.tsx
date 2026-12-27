@@ -96,3 +96,13 @@ describe("任务对白：对白选择（P2-S07f）", () => {
     expect(onChoose).toHaveBeenCalledWith("o2");
   });
 });
+
+describe("门派视角屏（P2-B19）", () => {
+  it("带标签的屏在说话人上方写标签（如“青冥剑宗传讯”）；不带的屏不出标签", () => {
+    talk({ lines: [{ speaker: "陆沉舟", text: "第一屏" }, { speaker: "闻溪照", text: "门派一句", tag: "青冥剑宗传讯" }] });
+    expect(screen.queryByTestId("npc-talk-tag")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: tn("loc.ui.npc.quest.next") }));
+    expect(screen.getByTestId("npc-talk-tag").textContent).toBe("青冥剑宗传讯");
+    expect(screen.getByTestId("npc-quest-talk").textContent).toContain("门派一句");
+  });
+});

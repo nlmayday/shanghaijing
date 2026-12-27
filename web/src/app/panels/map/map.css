@@ -407,7 +407,7 @@
   margin: var(--sp-1) 0 0;
   padding: var(--sp-1) var(--sp-3);
   color: var(--c-danger);
-  font-size: var(--fs-sm);
+  font-size: var(--fs-body);
 }
 
 /* 世界地图：左边水墨示意图、右边已发现区域的卡片（界面改造第五步，总指挥选方案 3）。 */

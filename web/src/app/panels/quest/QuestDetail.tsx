@@ -1,9 +1,11 @@
 // 任务详情（UI-QUEST-002）：目标与进度、奖励及其绑定说明、替代路径说明；主线没有放弃按钮（可暂停，不会永久错过，02_requirements/14 §3）。
 // 追踪、提交、放弃只报告意图；提交按钮的等待与结果读调用方给的命令状态，连点只发一条。
 import { useState, type ReactElement } from "react";
+import { lookupCopy } from "../../../i18n";
+import { npcName } from "../../../i18n/npc";
 import { tq } from "../../../i18n/quest";
 import { Button, ConfirmDialog, ProgressBar, Tooltip } from "../../../ui";
-import { canAbandon, QUEST_SCREEN, type QuestEntry, type QuestSubmit } from "./quest-model";
+import { canAbandon, QUEST_SCREEN, type QuestEntry, type QuestFactionView, type QuestSubmit } from "./quest-model";
 
 export interface QuestDetailProps {
   readonly entry: QuestEntry | null;
@@ -78,6 +80,7 @@ function Objectives({ entry, resolve }: { readonly entry: QuestEntry; readonly r
             </Tooltip>
           )}
           <ProgressBar view="ready" label={resolve(o.textKey)} value={o.current} max={o.required} />
+          {o.factionViews === undefined ? null : <FactionViews views={o.factionViews} resolve={resolve} />}
           {o.hintKey !== undefined && o.hintKey !== "" && o.current < o.required ? (
             <p className="quest__objective-hint" data-testid="quest-objective-hint">
               {resolve(o.hintKey)}
@@ -86,6 +89,20 @@ function Objectives({ entry, resolve }: { readonly entry: QuestEntry; readonly r
         </div>
       ))}
     </section>
+  );
+}
+
+/** 门派视角目标：其余门派的解释，折叠、只读（P2-B19；03_content/11 §7.2）。 */
+function FactionViews({ views, resolve }: { readonly views: readonly QuestFactionView[]; readonly resolve: (key: string) => string }): ReactElement {
+  return (
+    <details className="quest__faction-views" data-testid="quest-faction-views">
+      <summary>{tq("loc.ui.quest.faction_views")}</summary>
+      <ul>
+        {views.map((v) => (
+          <li key={v.classId}>{tq("loc.ui.quest.faction_view_line", { faction: lookupCopy(`loc.class.${v.classId}.name`), speaker: npcName(v.speakerNpcId), text: resolve(v.textKey) })}</li>
+        ))}
+      </ul>
+    </details>
   );
 }
 

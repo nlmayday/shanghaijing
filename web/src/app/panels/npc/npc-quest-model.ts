@@ -14,6 +14,8 @@ export interface TalkChoice {
 export interface TalkLine {
   readonly speakerNpcId: string;
   readonly textKey: string;
+  /** 门派视角屏（P2-B19 DialogueLine.faction_class_id）：本人门派；普通屏为空串。 */
+  readonly factionClassId: string;
 }
 
 export interface NpcQuestRow {
@@ -32,7 +34,7 @@ export interface NpcQuestRow {
 /** 单次连续对话不超过 4 屏（02_requirements/14 §13）。 */
 const MAX_LINES = 4;
 
-type ViewLine = TalkLine & { readonly dialogueId: string; readonly nextDialogueId: string; readonly options: readonly { readonly optionId: string; readonly textKey: string }[] };
+type ViewLine = Omit<TalkLine, "factionClassId"> & { readonly factionClassId?: string } & { readonly dialogueId: string; readonly nextDialogueId: string; readonly options: readonly { readonly optionId: string; readonly textKey: string }[] };
 type ViewLike = Pick<DialogueView, "dialogueId"> & { readonly lines: readonly ViewLine[] };
 
 /** 从起始屏沿 next_dialogue_id 展开的各屏；遇到环、缺屏或带选项的屏就停（带选项的屏是最后一屏）。 */
@@ -52,7 +54,7 @@ function walk(view: ViewLike | undefined): readonly ViewLine[] {
 }
 
 export function talkLines(view: ViewLike | undefined): readonly TalkLine[] {
-  return walk(view).map((l) => ({ speakerNpcId: l.speakerNpcId, textKey: l.textKey }));
+  return walk(view).map((l) => ({ speakerNpcId: l.speakerNpcId, textKey: l.textKey, factionClassId: l.factionClassId ?? "" }));
 }
 
 /** 展开后最后一屏的选项（对白选择）；没有选项为 null。 */
