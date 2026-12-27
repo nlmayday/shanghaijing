@@ -285,9 +285,12 @@
   background: var(--risk-safe);
 }
 
+/* 界碑：带底座的碑形，比其他图例高一档（总指挥 2026-12-27：原来细竖线几乎看不见）；颜色同“界碑已激活”。 */
 .map-area__kind[data-legend="waystone"]::before {
+  width: var(--sp-3);
+  height: var(--sp-3);
   background: var(--c-jade-text);
-  clip-path: polygon(28% 100%, 28% 20%, 50% 0, 72% 20%, 72% 100%);
+  clip-path: polygon(12% 100%, 12% 86%, 24% 86%, 24% 24%, 50% 0, 76% 24%, 76% 86%, 88% 86%, 88% 100%);
 }
 
 .map-area__kind[data-legend="exit"]::before {

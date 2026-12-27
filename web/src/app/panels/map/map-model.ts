@@ -154,9 +154,36 @@ export function marksOf(points: readonly ShownPoint[]): readonly HudMapMark[] {
   return points.map((p) => ({ x: p.x, y: p.y, kind: p.kind }));
 }
 
-/** 区域地图上的标记：出口在图上写“通往 某地”（营地名在右栏，不在图上重复，免得和营地边的出口名叠字）。 */
-export function labelledMarksOf(points: readonly ShownPoint[]): readonly HudMapMark[] {
-  return points.map((p) => (p.kind === "exit" ? { x: p.x, y: p.y, kind: p.kind, label: pointLabel(p) } : { x: p.x, y: p.y, kind: p.kind }));
+/** 出口名在图上大约占多宽、多高（米，按区域地图常见取景估的），用来判断会不会压到别的标记。 */
+const LABEL_SPAN_M = 45;
+const LABEL_ROW_M = 18;
+
+type Side = "left" | "right";
+
+/** 名字往 side 写会不会压到别的标记（含自己）或出图。 */
+function blocked(at: { readonly x: number; readonly y: number }, side: Side, others: readonly { readonly x: number; readonly y: number }[], widthM: number): boolean {
+  const sign = side === "right" ? 1 : -1;
+  if (at.x + sign * LABEL_SPAN_M > widthM || at.x + sign * LABEL_SPAN_M < 0) return true;
+  return others.some((o) => Math.abs(o.y - at.y) < LABEL_ROW_M && (o.x - at.x) * sign > 0 && (o.x - at.x) * sign < LABEL_SPAN_M);
+}
+
+/** 出口名写哪边：默认左半边向右写、右半边向左写；默认那边挤就换另一边；两边都挤为 null（不写，右栏列表里有）。 */
+function exitLabelSide(p: ShownPoint, others: readonly { readonly x: number; readonly y: number }[], widthM: number): Side | null {
+  const first: Side = p.x < widthM / 2 ? "right" : "left";
+  const second: Side = first === "right" ? "left" : "right";
+  if (!blocked(p, first, others, widthM)) return first;
+  return blocked(p, second, others, widthM) ? null : second;
+}
+
+/** 区域地图上的标记：出口在图上写“通往 某地”，往不压别的标记的一侧写（营地名在右栏，不在图上重复）；
+ * 几个点挤在一起时（总指挥 2026-12-27 泽畔寨）只画图标，名字看右栏。 */
+export function labelledMarksOf(points: readonly ShownPoint[], self: { readonly x: number; readonly y: number }, widthM: number): readonly HudMapMark[] {
+  return points.map((p): HudMapMark => {
+    if (p.kind !== "exit") return { x: p.x, y: p.y, kind: p.kind };
+    const others = [...points.filter((o) => o !== p), self];
+    const side = exitLabelSide(p, others, widthM);
+    return side === null ? { x: p.x, y: p.y, kind: p.kind } : { x: p.x, y: p.y, kind: p.kind, label: pointLabel(p), labelSide: side };
+  });
 }
 
 /** 目的地未发现先报“未发现”（目的地自己的状态），否则用服务端给的禁止状态。 */

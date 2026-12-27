@@ -89,7 +89,7 @@ function Dot({ dot, height, size }: { readonly dot: HudDot; readonly height: num
 
 /** 地点标记的单位形状（半径 1，屏幕坐标 y 向下）：营地圆、界碑碑形、出口三角、任务五角星、复活点六边形。 */
 const MARK_SHAPES: Readonly<Record<Exclude<HudMapMarkKind, "camp">, readonly Point[]>> = {
-  waystone: [[-0.45, 1], [-0.45, -0.6], [0, -1], [0.45, -0.6], [0.45, 1]],
+  waystone: [[-0.75, 1], [-0.75, 0.72], [-0.5, 0.72], [-0.5, -0.5], [0, -1.05], [0.5, -0.5], [0.5, 0.72], [0.75, 0.72], [0.75, 1]],
   exit: [[0, -1], [1, 0.8], [-1, 0.8]],
   quest: [[0, -1], [0.24, -0.32], [0.95, -0.31], [0.38, 0.12], [0.59, 0.81], [0, 0.4], [-0.59, 0.81], [-0.38, 0.12], [-0.95, -0.31], [-0.24, -0.32]],
   respawn: [[-0.5, -0.87], [0.5, -0.87], [1, 0], [0.5, 0.87], [-0.5, 0.87], [-1, 0]],
@@ -113,7 +113,7 @@ const LABEL_SCALE = 0.85;
 
 // 地点名：写在标记旁，靠左半边的向右写、靠右半边的向左写，名字不出图边；字号随取景框，深色描边压在地表上也看得清。
 function MarkLabel({ mark, label, width, height, size }: { readonly mark: HudMapMark; readonly label: string; readonly width: number; readonly height: number; readonly size: number }): ReactElement {
-  const left = mark.x < width / 2;
+  const left = mark.labelSide === undefined ? mark.x < width / 2 : mark.labelSide === "right";
   const gap = size * 1.3;
   return (
     <text className="hud-map__label" data-mark-label={mark.kind} x={mark.x + (left ? gap : -gap)} y={height - mark.y} fontSize={size * LABEL_SCALE} textAnchor={left ? "start" : "end"} dominantBaseline="middle">

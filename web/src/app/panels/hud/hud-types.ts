@@ -133,6 +133,8 @@ export interface HudMapMark {
   readonly kind: HudMapMarkKind;
   /** 地点名（区域地图在标记旁写出，HUD 小地图不写）。 */
   readonly label?: string;
+  /** 名字写在标记哪一侧；不给按左半边向右写、右半边向左写。 */
+  readonly labelSide?: "left" | "right";
 }
 
 /** 回城被打断的原因（02_requirements/09 §7：受到有效敌对伤害、移动、施法；玩家主动取消）。 */
