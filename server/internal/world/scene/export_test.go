@@ -8,6 +8,13 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/world/zone"
 )
 
+// PersonalStepForBench runs the personal unit phase alone (P2-A20) and
+// returns the units in play.
+func (s *Scene) PersonalStepForBench(t zone.Tick) int {
+	s.personalStep(t)
+	return len(s.personals)
+}
+
 // RecordHealForTest records an effective heal of amount from src on tgt in
 // the kill settlement ledger, as a settled heal does.
 func (s *Scene) RecordHealForTest(src, tgt *entity.Entity, amount int64) {

@@ -201,6 +201,11 @@ type Config struct {
 	// the map's navmesh (nil: straight lines).
 	Escorts []escort.Route
 	Pather  ai.Pather
+	// PersonalUnits are this map's personal quest units with their trigger
+	// centres and templates resolved (P2-A20, quest/personal_units,
+	// personal.go); Monsters builds their monsters (nil: none appear).
+	PersonalUnits []PersonalUnit
+	Monsters      spawn.Builder
 	// Teleports are the landings of the teleport routes leaving this map,
 	// by route ID (npc/transport, P2-A15).
 	Teleports map[string]Destination
@@ -312,6 +317,10 @@ type Scene struct {
 	waystoneEnts map[string]entity.ID
 	// escorts are the escorts in progress (P2-A18, escort.go).
 	escorts []*escortRun
+	// personals are the players' personal quest units (P2-A20,
+	// personal.go); personalErrs counts units that could not be built.
+	personals    []personalRun
+	personalErrs uint64
 	// channelSeq numbers the channels of this map instance (P2-A15).
 	channelSeq uint64
 	// handoffSeq numbers the cross-map handoffs of this map instance
@@ -608,6 +617,7 @@ func (s *Scene) Phase(t zone.Tick, p zone.Phase) {
 		s.refresh(t)
 		s.movement(t)
 		s.escortsStep(t)
+		s.personalStep(t)
 		s.exits(t)
 		s.hazards(t)
 		s.areaAuras(t)

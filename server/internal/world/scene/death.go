@@ -74,8 +74,7 @@ func (s *Scene) deaths(t zone.Tick) {
 		s.endAreasOf(e.ID, true)
 		s.announceDeath(t, e)
 		if e.Kind == entity.Monster {
-			s.lootDied(t, e)
-			s.affixOnDeath(t, e)
+			s.monsterDied(t, e)
 			s.dead = append(s.dead, e.ID)
 		}
 	}
@@ -84,6 +83,18 @@ func (s *Scene) deaths(t zone.Tick) {
 		s.gone = append(s.gone, wsync.Gone{ID: id, Reason: pb.LeaveReason_LEAVE_REASON_DIED})
 	}
 	s.lootStep(t)
+}
+
+// monsterDied settles dead monster e: a personal quest unit hands its
+// owner a KILL fact and settles nothing (P2-A20); any other monster goes
+// to the kill settlement and its affix's on-death effect.
+func (s *Scene) monsterDied(t zone.Tick, e *entity.Entity) {
+	if e.OnlyFor != 0 {
+		s.personalDied(t, e)
+		return
+	}
+	s.lootDied(t, e)
+	s.affixOnDeath(t, e)
 }
 
 func (s *Scene) announceDeath(t zone.Tick, e *entity.Entity) {

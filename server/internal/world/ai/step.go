@@ -63,7 +63,7 @@ func (b *Brain) Hit(h Host, m, src *entity.Entity, hpDamage int64, now num.Milli
 		return
 	}
 	b.phase(h, m) // the hit may cross a boss phase threshold (10 §5)
-	if src.Kind != entity.Player {
+	if src.Kind != entity.Player || entity.Apart(m, src) {
 		return
 	}
 	i := b.enter(h, m, src)
@@ -76,11 +76,13 @@ func (b *Brain) Hit(h Host, m, src *entity.Entity, hpDamage int64, now num.Milli
 	}
 }
 
-// scan pulls every player inside the aggro radius (not in a safe zone).
+// scan pulls every player inside the aggro radius (not in a safe zone); a
+// personal quest unit only its owner (entity.Apart, P2-A20).
 func (b *Brain) scan(h Host, e *entity.Entity, now num.Millis) {
 	r := int64(e.Mob.Aggro)
 	for _, p := range h.All() {
-		if p.Kind == entity.Player && p.Alive && !h.InSafeZone(p.Move.Pos()) && geom.Dist2(p.Move.Pos(), e.Move.Pos()) <= r*r {
+		if p.Kind == entity.Player && p.Alive && !entity.Apart(e, p) && !h.InSafeZone(p.Move.Pos()) &&
+			geom.Dist2(p.Move.Pos(), e.Move.Pos()) <= r*r {
 			b.enter(h, e, p)
 		}
 	}

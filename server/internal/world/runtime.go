@@ -146,7 +146,9 @@ type Runtime struct {
 	// igroups are the ordered interaction groups (P2-A19).
 	igroups *igroup.Set
 	// escorts are each run map's escorts (P2-A18).
-	escorts   map[port.MapID][]escort.Route
+	escorts map[port.MapID][]escort.Route
+	// personal are each run map's personal quest units (P2-A20).
+	personal  map[port.MapID][]scene.PersonalUnit
 	teleports map[port.MapID]map[string]scene.Destination
 	// camps are each run map's recall landing (ISS-274①); recallBlocks
 	// the recall rules' blocked states resolved against the exit block
@@ -181,7 +183,7 @@ func Assemble(src bind.Source, opt Options) (*Runtime, error) {
 		r.rangeIdle = DefaultRangeIdle
 	}
 	steps := []func(bind.Source, Options) error{r.bindRules, r.bindCombat, r.bindCharacters, r.bindSpawns, r.bindExits, r.bindTravel, r.bindRegions, r.bindLoot,
-		r.bindGround, r.bindEscorts, r.bindMapView}
+		r.bindGround, r.bindEscorts, r.bindPersonal, r.bindMapView}
 	for _, step := range steps {
 		if err := step(src, opt); err != nil {
 			return nil, fmt.Errorf("world: assemble: %w", err)
@@ -363,7 +365,8 @@ func (r *Runtime) newScene(id port.MapID, seed uint64, out sceneOutputs) (*scene
 		hash: mr.in.ContentHash, spawner: sp, npcs: mr.npcs, exits: r.exits[id], hazards: r.hazards,
 		waystones: r.waystones[id], interacts: r.interacts[id], teleports: r.teleports[id], recall: &r.recall, camp: r.camps[id],
 		recallBlocks: r.recallBlocks, sceneType: mr.in.Map.SceneType(), marker: mapMarker(mr), escorts: r.escorts[id],
-		mapView: r.atlas, mapSites: r.mapSites[id]}, out)
+		personal: r.personal[id],
+		mapView:  r.atlas, mapSites: r.mapSites[id]}, out)
 }
 
 // finder paths monsters on the map's navmesh.
@@ -397,6 +400,8 @@ type sceneSpec struct {
 	mapSites []mapview.Site
 	// escorts are the map's escorts (open maps, P2-A18).
 	escorts []escort.Route
+	// personal are the map's personal quest units (open maps, P2-A20).
+	personal []scene.PersonalUnit
 	// recallBlocks: the resolved recall blocked states (open maps).
 	recallBlocks map[travel.Kind][]scene.ExitBlock
 	// testRange: test marks, dummies reset, deaths cost nothing, gear
@@ -469,7 +474,7 @@ func (r *Runtime) buildScene(sp sceneSpec, out sceneOutputs) (*scene.Scene, erro
 		Exits: slices.Clone(sp.exits), ExitTo: out.exitTo, Hazards: sp.hazards,
 		Recall: sp.recall, RecallBlocks: sp.recallBlocks, RecallTo: out.recallTo, Waystones: slices.Clone(sp.waystones), Discover: out.discover,
 		MapView: sp.mapView, MapSites: sp.mapSites, Interacts: slices.Clone(sp.interacts), InteractGroups: r.igroups,
-		Escorts: sp.escorts, Pather: sp.pather,
+		Escorts: sp.escorts, Pather: sp.pather, PersonalUnits: sp.personal, Monsters: r.factory,
 		Teleports: sp.teleports, ListTeleports: out.listTeleports, ViewShop: out.viewShop, PreviewSale: out.previewSale, RefundTalisman: out.refundTalisman, Camp: sp.camp.at, Town: sp.camp.town, RecallForbidden: sp.camp.forbidden,
 		Gear: &scene.GearConfig{Items: r.bundle.Item.Params, EquipInCombat: sp.testRange || r.equipInCombat[sp.sceneType],
 			Reload: out.reloadGear, Compare: out.compareItem},

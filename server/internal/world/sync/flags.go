@@ -12,6 +12,7 @@ const (
 	flagInSafeZone
 	flagInCombat
 	flagEscort
+	flagPersonal
 )
 
 // FlagBits is e's state flag set; safe says e stands in a safe zone.
@@ -28,6 +29,9 @@ func FlagBits(e *entity.Entity, safe bool) uint8 {
 	}
 	if e.Kind == entity.NPC && e.OnlyFor != 0 { // a personal escort copy (P2-A18)
 		b |= flagEscort
+	}
+	if e.Kind == entity.Monster && e.OnlyFor != 0 { // a personal quest unit (P2-A20)
+		b |= flagPersonal
 	}
 	return b
 }
@@ -46,6 +50,9 @@ func FlagList(b uint8) []pb.EntityFlag {
 	}
 	if b&flagEscort != 0 {
 		out = append(out, pb.EntityFlag_ENTITY_FLAG_ESCORT)
+	}
+	if b&flagPersonal != 0 {
+		out = append(out, pb.EntityFlag_ENTITY_FLAG_PERSONAL)
 	}
 	return out
 }

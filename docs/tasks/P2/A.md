@@ -418,16 +418,17 @@
   - 完成标准：测试通过；`make data-check` 对缺标记、跨图的组报错
   - 完成（2026-12-26）：表 `quest/interact_groups`（`group_id`、`map_id`、有序 `marker_ids`、`mechanic_event_id`、`wrong_order` RESET/REFUSE；`marker_ids` 走 x-map-ref 由 CFG-X-MAP-REFS 校验，CFG-X-INTERACT-GROUP 查一个交互点只属一组、两组不共用机制事件），运行时 `world/igroup`。组内步骤只在地图循环（`entity.Ordered`），只有角色有等待该组机制事件的目标时按组处理；最后一步提交 MECHANIC 事实（根事件 `igroup:<角色>:<地图>:<组>`，重放与失败重试只计一次）后才回执。协议：`InteractReceipt.group`（`InteractGroupProgress`：已完成交互点、`order_reset`、`completed`），前端据此显示交互物外观。正式组数据（SQ102、SQ107）由 D 线录
 
-- [ ] **P2-A20 个人任务单位**（M；依赖随机流核对、P2-A12b；SQ105 狐灵异种残像、SQ106 弱化妖卫用）
+- [x] **P2-A20 个人任务单位**（M；依赖随机流核对、P2-A12b；SQ105 狐灵异种残像、SQ106 弱化妖卫用）
   - 依据：`03_content/08`§2 SQ105（任务生成的个人任务单位，无掉落，不占 M106 刷新）、SQ106（弱化妖卫战）；`02_requirements/14`§5 击败行（无奖励怪不计击败，但个人任务单位按任务目标计）；`02_requirements/10`§7（野外刷新池与预算）
   - 测试先行：
-    - [ ] `scene`：任务目标进行中、角色进入配置的触发圈时为该角色生成个人单位，只有该角色可见、可选中、可攻击；其他角色看不到也打不到
-    - [ ] 个人单位不进刷新池与刷新预算，不掉落、不给修为与灵石、不产生击杀结算；按配置交出 KILL 或交互事实给任务
-    - [ ] 角色离开触发圈超过配置距离、离图或任务完成时单位消失；同一角色同时最多一个
-    - [ ] 弱化变体的属性按怪物模板与层级公式整体重算（不在代码里打折扣）
+    - [x] `scene`：任务目标进行中、角色进入配置的触发圈时为该角色生成个人单位，只有该角色可见、可选中、可攻击；其他角色看不到也打不到
+    - [x] 个人单位不进刷新池与刷新预算，不掉落、不给修为与灵石、不产生击杀结算；按配置交出 KILL 或交互事实给任务
+    - [x] 角色离开触发圈超过配置距离、离图或任务完成时单位消失；同一角色同时最多一个
+    - [x] 弱化变体的属性按怪物模板与层级公式整体重算（不在代码里打折扣）
   - 实现：
-    - [ ] 个人单位用独立的模板行（D 线录，标 `quest_personal`），不复用野外模板 ID
+    - [x] 个人单位用独立的模板行（D 线录，标 `quest_personal`），不复用野外模板 ID
   - 完成标准：测试通过；开发机 w01 断尾石旁接 SQ105 后只本人看到残像
+  - 完成（2026-12-27，机制）：表 `quest/personal_units`（`unit_id`、`map_id`、`monster_id`（模板须带 `quest_personal`）、`trigger_marker_id`（x-map-ref markers/EVENT，圆心即出生点）、`trigger_radius_m`、`leave_radius_m`（不小于触发半径）、`objective_event_type` KILL/MECHANIC、`objective_ref`（KILL 须等于 `monster_id`）），配置解析 `world/personal`，运行时 `scene/personal.go`。角色有等待（类型, ref）的未完成目标、活着且站在触发圈内时，在圆心按模板生成怪物（`spawn.Factory` 按层级与节点整体生成，弱化变体是自己的模板行），`entity.OnlyFor` = 该角色：视野只给本人（AOI `Only`），`entity.Apart` 进 `hit.Enemies`/`FriendlyBy` 与怪物 AI 索敌、受击仇恨，其他角色打不到、选不中（施放校验、范围、冲锋、区域、内容模块都走它），它也不打、不拉别人，不与野怪互为友方。不属于任何刷新池（`Home.Pool` 为空，回位圈取 `leave_radius_m`），死亡不进击杀结算（没有掉落、修为、灵石、归属），给主人交一条 KILL 事实（ref 为模板，根为致死结算根事件，只有等待它的目标计数）。主人离圆心超过 `leave_radius_m`、离图（含断线、换图）或不再有等待该事件的目标时单位消失（DESPAWNED，施放中止、自动攻击停止）；同一角色同时最多一只；被击败后主人离开触发圈或任务记录版本变化（计数提交）之前不再生成；主人死亡不移除（怪按 AI 脱战回位，主人复活点在离开半径外即消失）。状态只在地图循环。装配时模板须为 active 的 `quest_personal` 模板、触发点须是本图 EVENT 标记、刷新池不得抽 `quest_personal` 模板。data-check 新增 `CFG-X-PERSONAL-UNIT`；CFG-CHK-005 的 40 种区域怪不计 `quest_personal` 模板。协议（只增）：`ENTITY_FLAG_PERSONAL = 5`。正式 SQ105、SQ106 的模板行与单位行由 D 线录；SQ105 的持续观察由 P2-A21 接在 MECHANIC 单位上
 
 - [ ] **P2-A21 持续观察交互（坚持 N 秒）**（S；依赖 P2-A20；SQ105 用）
   - 依据：`03_content/08`§2 SQ105（对残像或野外 M106 使用观察交互并坚持 15 秒）；`03_content/11`§2 SQ105 M01（坚持观察，别攻击）；`02_requirements/14`§5 交互行（中断后保留已提交步骤）

@@ -22,14 +22,15 @@ const mdegPerDeg = 1000
 // attack players; player against player is never attackable in P1–P3 (the
 // hostility step stays, A 线共同约定), monsters do not attack monsters.
 // Service NPCs and boss phantoms are nobody's enemy and attack nobody
-// (P2-A17, P2-A11).
+// (P2-A17, P2-A11). A personal quest unit fights its owner only
+// (entity.Apart, P2-A20).
 func Hostile(a, b *entity.Entity) bool { return b.Alive && Enemies(a, b) }
 
 // Enemies is the relation behind Hostile without the life check: a and b
 // are other entities on opposing sides (P2-C12: the stance a viewer sees
 // does not flip while either is dead).
 func Enemies(a, b *entity.Entity) bool {
-	if a == b || a.ID == b.ID || inert(a) || inert(b) {
+	if a == b || a.ID == b.ID || inert(a) || inert(b) || entity.Apart(a, b) {
 		return false
 	}
 	switch {
@@ -50,10 +51,14 @@ func Friendly(a, b *entity.Entity) bool { return FriendlyBy(Hostile, a, b) }
 // for a monster) that it cannot currently attack. Until P4's relation matrix
 // (attack modes, red name, guild) lands in Hostile no player is hostile to
 // another, so a player is every player's ally; from then on a player
-// hostile to a is never its ally.
+// hostile to a is never its ally. A personal quest unit is nobody's ally
+// but its own (entity.Apart, P2-A20).
 func FriendlyBy(hostile func(a, b *entity.Entity) bool, a, b *entity.Entity) bool {
 	if a.ID == b.ID {
 		return true
+	}
+	if entity.Apart(a, b) {
+		return false
 	}
 	switch a.Kind {
 	case entity.Player, entity.Monster:

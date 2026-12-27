@@ -33,3 +33,6 @@ markers:
   - {id: npc_marsh_escort_stand, marker_type: NPC, x_m: 12, y_m: 10, radius_m: 1, enabled: true}
   - {id: esc_marsh_cp1, marker_type: EVENT, x_m: 20, y_m: 10, radius_m: 1}
   - {id: esc_marsh_cp2, marker_type: EVENT, x_m: 28, y_m: 10, radius_m: 1}
+  # P2-A20：个人任务单位夹具（单位配置在 personal_test.go 的夹具行）：两个触发圈圆心，相距 2 米。
+  - {id: pu_marsh_den, marker_type: EVENT, x_m: 48, y_m: 30, radius_m: 1}
+  - {id: pu_marsh_den2, marker_type: EVENT, x_m: 50, y_m: 30, radius_m: 1}

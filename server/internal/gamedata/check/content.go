@@ -300,9 +300,10 @@ func checkMonsters(c *Context) []Finding {
 			continue
 		}
 		switch {
-		case isTutorialOnly(m.Data):
-			// The tutorial fox (ISS-330): a tutorial variant, not one of the
-			// 40 regional monsters; it loads everywhere and needs its loot.
+		case isTutorialOnly(m.Data), isQuestPersonal(m.Data):
+			// The tutorial fox (ISS-330) and the personal quest units'
+			// templates (P2-A20): variants, not among the 40 regional
+			// monsters; they load everywhere and need their loot profile.
 		case slices.Contains(c.Targets.TeamBossRanks, str(m.Data, "rank")):
 			boss++
 		default:

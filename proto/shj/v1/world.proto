@@ -450,6 +450,9 @@ enum EntityFlag {
   ENTITY_FLAG_IN_COMBAT = 3;
   // 护送 NPC 分身（P2-A18）：只有护送者看得见；状态走 EscortStateChanged。进视野时就带，之后不变。
   ENTITY_FLAG_ESCORT = 4;
+  // 个人任务单位（P2-A20，quest/personal_units）：任务为某一名角色生成的怪物，只有该角色看得见、选得中、打得着，
+  // 它也只打该角色；没有掉落、不给修为与灵石。其他角色收不到它（服务端不下发）。进视野时就带，之后不变。
+  ENTITY_FLAG_PERSONAL = 5;
 }
 
 // 服务端 → 客户端（WorldTickUpdate.events）：可见实体的状态位集合变化的 tick 广播给可见者（ISS-179）。

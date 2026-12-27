@@ -1,0 +1,21 @@
+# 合法样例（P2-A20）：结构示范，取值不是正式数据。
+table: personal_units
+sources: [03_content/08§2, 02_requirements/14§5]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-12-27T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - {id: pu_example_weak_guard, display_name_key: loc.quest.personal.example_weak_guard, unit_id: pu_example_weak_guard,
+    map_id: w01, monster_id: qq_example_weak_guard, trigger_marker_id: ev_example_guard_den, trigger_radius_m: 8,
+    leave_radius_m: 20, objective_event_type: KILL, objective_ref: qq_example_weak_guard}
+  - {id: pu_example_fox_echo, display_name_key: loc.quest.personal.example_fox_echo, unit_id: pu_example_fox_echo,
+    map_id: w01, monster_id: qq_example_weak_guard, trigger_marker_id: ev_example_tail_stone, trigger_radius_m: 6,
+    leave_radius_m: 15.5, objective_event_type: MECHANIC, objective_ref: mech_example_watch_echo}

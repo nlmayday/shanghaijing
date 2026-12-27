@@ -36,6 +36,13 @@ func newLootRig(t *testing.T) *lootRig {
 // profile map and planner building the book's planner.
 func newLootRigWith(t *testing.T, monsters map[string]string, planner func(loot.Rules) loot.Planner) *lootRig {
 	t.Helper()
+	return newLootRigCfg(t, monsters, planner, nil)
+}
+
+// newLootRigCfg is newLootRigWith with patch applied to the scene
+// configuration (nil: none).
+func newLootRigCfg(t *testing.T, monsters map[string]string, planner func(loot.Rules) loot.Planner, patch func(*scene.Config)) *lootRig {
+	t.Helper()
 	bk, b, _ := combatKit(t)
 	rules, err := loot.RulesFrom(formalCombat.snap)
 	if err != nil {
@@ -53,6 +60,9 @@ func newLootRigWith(t *testing.T, monsters map[string]string, planner func(loot.
 		Loot:          lr.book,
 		SettleKill:    func(p lootplan.Plan) { lr.plans = append(lr.plans, p) },
 		OnKillSettled: func(_ zone.Tick, s loot.Settled) { lr.settled = append(lr.settled, s) }}
+	if patch != nil {
+		patch(&cfg)
+	}
 	lr.castRig = newCastRigOn(t, respawnFlat{spots: []mapdata.Spot{nearSpot}}, cast.Config{}, cfg)
 	lr.dummy.Template = "m101"
 	for _, e := range []*entity.Entity{lr.pl, lr.dummy, lr.peer} {

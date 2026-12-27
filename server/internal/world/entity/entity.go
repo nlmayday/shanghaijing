@@ -310,8 +310,10 @@ type Entity struct {
 	// when the entity leaves the map.
 	Ordered map[string]igroup.Progress
 	// OnlyFor, when set, is the one player that sees this entity (a
-	// personal escort NPC, P2-A18); HiddenFrom, when set, is the one player
-	// that does not (the stand NPC that player's escort stands in for).
+	// personal escort NPC, P2-A18; a personal quest unit, P2-A20, which
+	// also fights that player only: Apart); HiddenFrom, when set, is the one
+	// player that does not (the stand NPC that player's escort stands in
+	// for).
 	OnlyFor, HiddenFrom ID
 	// EffectView is the effective status set as observers last heard it
 	// (SelfState.effects, EntityAppearance.effects; EffectApplied and
@@ -389,6 +391,17 @@ func (c *Channel) Active() bool { return c.ID != 0 }
 // cooldown table ("recall:HOTKEY"): saved and carried across maps as an
 // absolute expiry like the skill cooldowns (P2-A15).
 const RecallCooldownPrefix = "recall:"
+
+// Apart reports two different entities of which one exists for one player
+// only (OnlyFor) and the other is not that player: they neither see nor
+// touch each other (a personal quest unit and anyone but its owner,
+// P2-A20). Target legality and the monster AI read it.
+func Apart(a, b *Entity) bool {
+	if a.ID == b.ID {
+		return false
+	}
+	return (a.OnlyFor != 0 && a.OnlyFor != b.ID) || (b.OnlyFor != 0 && b.OnlyFor != a.ID)
+}
 
 // Speed is the authoritative move speed in mm/s (attr.EffectiveMoveSpeed).
 func (e *Entity) Speed() int64 { return attr.EffectiveMoveSpeed(e.Stats) }

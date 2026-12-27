@@ -66,6 +66,30 @@ func TestHostile(t *testing.T) {
 	}
 }
 
+// P2-A20: a personal quest unit (OnlyFor set) fights its owner only: the
+// owner attacks it and it attacks the owner; for anyone else it is no
+// enemy either way, and no ally of the other monsters.
+func TestPersonalUnitFightsItsOwnerOnly(t *testing.T) {
+	owner := &entity.Entity{ID: 1, Kind: entity.Player, Alive: true}
+	other := &entity.Entity{ID: 2, Kind: entity.Player, Alive: true}
+	unit := &entity.Entity{ID: 3, Kind: entity.Monster, Alive: true, OnlyFor: 1}
+	wild := &entity.Entity{ID: 4, Kind: entity.Monster, Alive: true}
+	for _, c := range []struct {
+		a, b *entity.Entity
+		want bool
+	}{{owner, unit, true}, {unit, owner, true}, {other, unit, false}, {unit, other, false}, {other, wild, true}} {
+		if got := hit.Hostile(c.a, c.b); got != c.want {
+			t.Errorf("Hostile(%d, %d) = %v, want %v", c.a.ID, c.b.ID, got, c.want)
+		}
+	}
+	if hit.Friendly(wild, unit) || hit.Friendly(unit, wild) {
+		t.Error("a personal unit and a wild monster are allies")
+	}
+	if !hit.Friendly(unit, unit) {
+		t.Error("a personal unit is not its own ally")
+	}
+}
+
 func BenchmarkHitFan5(b *testing.B) {
 	cands := fanCands()
 	buf := make([]hit.Cand, 0, len(cands))

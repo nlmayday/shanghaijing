@@ -262,6 +262,20 @@ func TestMonstersTutorialOnlyTemplate(t *testing.T) {
 	mustFail(t, f.run("CFG-CHK-005"), "CFG-CHK-005", "mtut", "nope")
 }
 
+// P2-A20: a quest_personal template (a personal quest unit, SQ105 and
+// SQ106) is a quest variant, not one of the 40 regional monsters; its loot
+// profile must still exist.
+func TestMonstersQuestPersonalTemplate(t *testing.T) {
+	f := monstersFixture(t)
+	rows := f.rows("monster/monster_templates")
+	r := deep(rows[0]).(map[string]any)
+	r["id"], r["monster_id"], r["tags"] = "mpers", "mpers", []any{"quest_personal"}
+	f.setRows("monster/monster_templates", append(rows, r))
+	mustPass(t, f.run("CFG-CHK-005"))
+	r["loot_profile_id"] = "nope"
+	mustFail(t, f.run("CFG-CHK-005"), "CFG-CHK-005", "mpers", "nope")
+}
+
 func TestMonstersRegionCount(t *testing.T) {
 	f := monstersFixture(t)
 	f.row("monster/monster_templates", 0)["status"] = "deprecated"

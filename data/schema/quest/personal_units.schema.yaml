@@ -1,0 +1,34 @@
+# quest/personal_units：个人任务单位（P2-A20；03_content/08§2 SQ105 “任务生成的个人任务单位，无掉落，不占 M106 刷新”、
+# SQ106 弱化妖卫战；02_requirements/14§5 击败行“无奖励怪不计击败，但个人任务单位按任务目标计”）。
+# 06_data/04 没有本表，表结构由后端按 P2-A20 任务定（ISS-343 拆分），数据由 D 线录入。
+# 角色有等待（objective_event_type, objective_ref）的未完成目标、且站在 trigger_marker_id 圆心 trigger_radius_m 内时，
+# 服务端在标记圆心为该角色生成一只 monster_id 的怪：只有该角色看得见、选得中、打得着，它也只打该角色；
+# 其他角色看不到它、打不到它，也不会被它攻击。单位不进刷新池与刷新预算，没有掉落、不给修为与灵石、不产生击杀结算；
+# 被击败时给该角色交出一条 KILL 事实（ref 为 monster_id，只有等待它的目标会计数）。
+# 角色离圆心超过 leave_radius_m、离图（含断线）或不再有等待该事件的目标时单位消失；同一角色同时最多一只个人单位。
+# 被击败后，角色离开触发圈或任务记录变化（如计数提交）之前不会再生成。状态只在地图循环内存，服务重启后清空。
+# monster_id 用独立的模板行（tags 带 quest_personal），不复用野外模板；属性照常由该模板的层级与节点按公式整体生成。
+# objective_event_type：KILL（击败计数，objective_ref 必须等于 monster_id，如 SQ106）或 MECHANIC
+# （单位只作为机制目标，如 SQ105 的持续观察，P2-A21 交出机制事实，objective_ref 为 mechanic_event_id）。
+# 校验：trigger_marker_id 按本行 map_id 的地图源解析（x-map-ref，CFG-X-MAP-REFS）；
+# monster_id 的模板带 quest_personal、quest_personal 模板不出现在任何 spawn_groups.monster_pool、
+# leave_radius_m 不小于 trigger_radius_m、KILL 行的 objective_ref 等于 monster_id（CFG-X-PERSONAL-UNIT）。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [03_content/08§2, 02_requirements/14§5, 02_requirements/10§7]
+x-primary: unit_id
+required: [unit_id, map_id, monster_id, trigger_marker_id, trigger_radius_m, leave_radius_m, objective_event_type,
+  objective_ref]
+properties:
+  unit_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+  map_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: world/maps}
+  monster_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: monster/monster_templates}
+  # 触发圈圆心，也是单位出生点。
+  trigger_marker_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-map-ref: markers/EVENT}
+  trigger_radius_m: {$ref: ../_common/types.schema.yaml#/$defs/m, exclusiveMinimum: 0}
+  # 角色离圆心超过此距离单位消失；不小于 trigger_radius_m。
+  leave_radius_m: {$ref: ../_common/types.schema.yaml#/$defs/m, exclusiveMinimum: 0}
+  objective_event_type: {enum: [KILL, MECHANIC]}
+  objective_ref: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+unevaluatedProperties: false
