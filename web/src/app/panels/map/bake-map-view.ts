@@ -41,6 +41,12 @@ function campLabel(bake: BakedMap, zone: BakedArea): string {
   return bake.respawnPoints.find((r) => r.nameKey !== null && contains(zone, r.xMm, r.yMm))?.nameKey ?? "loc.ui.map.site.camp";
 }
 
+/** 某点所在营地（安全区）的名字：安全区里第一个带名字的复活点；不在任何安全区或没有名字为 null（服务端地图视图的营地用）。 */
+export function campNameAt(bake: BakedMap, xMm: number, yMm: number): string | null {
+  const zone = bake.safeZones.find((z) => contains(z, xMm, yMm));
+  return zone === undefined ? null : (bake.respawnPoints.find((r) => r.nameKey !== null && contains(zone, r.xMm, r.yMm))?.nameKey ?? null);
+}
+
 /** 出口通往的地图：查传送门显示表（与 portals.yaml 同步，测试核对）。 */
 const GATE_DEST: Readonly<Record<string, { readonly from: string; readonly to: string }>> = gateDestinations;
 const destOf = (gateId: string): { readonly destMapId?: string } => {

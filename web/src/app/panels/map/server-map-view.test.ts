@@ -27,7 +27,8 @@ const VIEW: MapViewState = {
     { regionId: "chiyan", discovered: false, nameKey: "", mapIds: [], campLandmarkIds: [] },
   ],
   sites: [
-    { kind: "camp", siteId: "respawn_camp", xMm: 4000, yMm: 2000, destMapId: "" },
+    { kind: "camp", siteId: "lm_bs_waystone", xMm: 3500, yMm: 3500, destMapId: "" },
+    { kind: "respawn", siteId: "respawn_camp", xMm: 4000, yMm: 2000, destMapId: "" },
     { kind: "waystone", siteId: "lm_bs_waystone", xMm: 110_000, yMm: 188_000, destMapId: "" },
     { kind: "exit", siteId: "gate_bs_city", xMm: 98_000, yMm: 204_000, destMapId: "town01" },
     { kind: "respawn", siteId: "respawn_far", xMm: 15_000, yMm: 15_000, destMapId: "" },
@@ -46,9 +47,11 @@ const INACTIVE: readonly SeenWaystone[] = [{ landmarkId: "lm_cy_waystone", nameK
 describe("服务端地图视图 → 区域地点", () => {
   const points = regionPointsFromView(VIEW, bake, []);
 
-  it("地点换成米；营地与复活点的名字按烘焙数据里同 ID 的复活点取，没有用通用文案", () => {
+  // 实机 2026-12-27：营地的 site_id 是界碑 ID（maps.yaml camp_point_id），名字要按所在安全区里带名字的复活点取（泽畔寨）。
+  it("地点换成米；营地名取所在安全区里带名字的复活点，复活点名按烘焙数据里同 ID 的复活点取，没有用通用文案", () => {
     expect(points.filter((p) => p.kind === "camp" || p.kind === "respawn").map((p) => [p.kind, p.pointId, p.x, p.y, p.labelKey])).toEqual([
-      ["camp", "respawn_camp", 4, 2, "loc.world.respawn.camp"],
+      ["camp", "lm_bs_waystone", 3.5, 3.5, "loc.world.respawn.camp"],
+      ["respawn", "respawn_camp", 4, 2, "loc.world.respawn.camp"],
       ["respawn", "respawn_far", 15, 15, "loc.ui.map.site.respawn"],
       ["respawn", "respawn_nameless", 1, 1, "loc.ui.map.site.respawn"],
     ]);

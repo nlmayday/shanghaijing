@@ -1,7 +1,7 @@
 // 服务端地图视图（P2-S07h MapView）→ 地图窗口与小地图的视图模型（P2-C10）。
 // 只搬服务端给的：营地、本人已激活的界碑、出口、复活点、任务目标；视野里看得见、还没激活的界碑由界碑实体补上（标“未激活”）。
 // 风险、关闭、容量视图里没有：不显示、不放占位（总指挥 2026-12-27）。界碑不是传送入口（ISS-281），所以没有费用、不出传送按钮。
-// 营地与复活点的名字视图不带，按烘焙数据里同 ID 的复活点取。
+// 营地与复活点的名字视图不带：营地（site_id 是界碑 ID）取所在安全区里带名字的复活点，复活点按烘焙数据里同 ID 的取。
 import { EntityKind } from "../../../gen/shj/v1/common_types_pb";
 import type { WorldEntity } from "../../../state/world/types";
 import type { MapQuestMarkState, MapSiteState, MapViewState } from "../../../state/world/map-view";
@@ -9,6 +9,7 @@ import type { BakedMap } from "../../../world/predict/bake-types";
 import type { HudMapMark, HudMapShape } from "../hud/hud-types";
 import { marksOf, shownPoints, type CampView, type RegionMapView, type RegionPoint, type RegionView, type WorldMapView } from "./map-model";
 import { worldChartOf } from "./world-chart";
+import { campNameAt } from "./bake-map-view";
 
 const MM_PER_M = 1000;
 const m = (mm: number): number => mm / MM_PER_M;
@@ -45,13 +46,13 @@ function sitePoint(view: MapViewState, bake: BakedMap, s: MapSiteState): RegionP
   const at = { pointId: s.siteId, kind: s.kind, x: m(s.xMm), y: m(s.yMm) };
   switch (s.kind) {
     case "camp":
-      return { ...at, labelKey: respawnName(bake, s.siteId) ?? "loc.ui.map.site.camp" };
+      return { ...at, labelKey: campNameAt(bake, s.xMm, s.yMm) ?? "loc.ui.map.site.camp" };
     case "waystone":
       return { ...at, labelKey: view.waystones.find((w) => w.landmarkId === s.siteId)?.nameKey ?? "loc.ui.map.point.waystone" };
     case "exit":
       return { ...at, labelKey: "loc.ui.map.site.exit", ...(s.destMapId === "" ? {} : { destMapId: s.destMapId }) };
     case "respawn":
-      return { ...at, labelKey: "loc.ui.map.site.respawn" };
+      return { ...at, labelKey: respawnName(bake, s.siteId) ?? "loc.ui.map.site.respawn" };
   }
 }
 
