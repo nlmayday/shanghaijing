@@ -262,12 +262,13 @@
 - [ ] **P2-D19 青丘支线第三批：SQ105、SQ106 的个人任务单位、持续观察与门派视角录入**（M；依赖 P2-A20、P2-A21、P2-B19（均已合入）；ISS-343、ISS-365、ISS-367，总指挥 2026-12-27 排期）
   - 依据：`03_content/08`§2 SQ105、SQ106 两行；`03_content/11`§2、§7.1–§7.2 对应行（SQ106 的 V01–V04）；`03_content/10`§3.1、§6；`02_requirements/25`§3.1（奖励档按设计表）
   - 测试先行：
-    - [ ] 两条任务的前置、目标链、奖励档与设计表一致；`quest/personal_units` 两行（SQ105 残像 MECHANIC、SQ106 弱化妖卫 KILL）、`quest/observations` 一行与 SQ105 同一 mechanic_event_id；个人单位模板带 `quest_personal`、不在任何刷新池；SQ106 门派视角屏四句齐全
-    - [ ] 开发库端到端：SQ105 走进触发圈生成残像、持续观察满时长交 MECHANIC 完成，出手或走出距离中断不计；SQ106 生成弱化妖卫、击败计 KILL，听取本门派一句计 CHOICE，四个门派都能完成
+    - [x] 两条任务的前置、目标链、奖励档与设计表一致；`quest/personal_units` 两行（SQ105 残像 MECHANIC、SQ106 弱化妖卫 KILL）、`quest/observations` 一行与 SQ105 同一 mechanic_event_id；个人单位模板带 `quest_personal`、不在任何刷新池；SQ106 门派视角屏四句齐全
+    - [x] 开发库端到端：SQ105 走进触发圈生成残像、持续观察满时长交 MECHANIC 完成，出手或走出距离中断不计；SQ106 生成弱化妖卫、击败计 KILL，听取本门派一句计 CHOICE，四个门派都能完成
   - 实现：
-    - [ ] 个人单位模板、`personal_units`、`observations`、两条任务与奖励包、SQ106 的 `faction_views`；w01 需要的 EVENT 触发标记（改哈希按 `docs/architecture/world-projection.md`，后端自行批准后报总指挥）
+    - [x] 个人单位模板、`personal_units`、`observations`、两条任务与奖励包、SQ106 的 `faction_views`；w01 需要的 EVENT 触发标记（改哈希按 `docs/architecture/world-projection.md`，后端自行批准后报总指挥）
     - [ ] 新文案键（含 `loc.dialogue.sq106.v01`–`v04`）先发前端，与前端文案提交同批合入
   - 完成标准：`make data-check` 通过；开发机 w01 能完成 SQ105、SQ106
+  - 进度（2026-12-28）：两条任务录入 `quest/quests`（SIDE；SQ105 白砚接交、前置 MQ104，SQ106 闻溪照接交、前置 MQ105）、`objectives`（P2-B21 门控：SQ105 刻痕 INTERACT → 观察 MECHANIC `mech_sq105_echo_watched`；SQ106 三处破坏 INTERACT → 顾长林、阿绫各一屏 CHOICE → 门派视角 CHOICE → 避开重击 MECHANIC `mech_heavy_hit_dodged` 与击败 KILL `m104_sq106`）、`dialogue_refs`（A01、C01；SQ106 顾长林 T01、阿绫 T02 两屏与门派视角屏 `dlg_sq106_v`，按 ISS-368 挂在阿绫处，四句 V01–V04 按门派下发，确认按钮 `loc.dialogue.ch1.nod`）、奖励包 `bundle_sq105`、`bundle_sq106`（QS-A 30/12，按 `rules/econ` 绑定时核对，材料 0；兽魂碎片 ×1 记新增待发种类 `SOUL_FRAGMENT`，图鉴修订 CODEX、剑穗外观 COSMETIC 记 AWAITING_SYSTEM）。个人单位模板 `m106_sq105`（RARE、节点 3、仇恨 0）、`m104_sq106`（ELITE、节点 1，技能照 m104 复制一份 `n01_slash_m104_sq106`、`e01_m104_sq106`，重击带 `feel.hit_heavy`）带 `quest_personal`、不进刷新池；`quest/personal_units` 两行（触发 6 米、离开 20 米）；`quest/observations` 一行（`m106_sq105`、野外 `m106`，15 秒，8 米）。w01 加交互点 `int_qh_sq105_scar` (69,84)、`int_qh_sq106_damage_1..3` (150,79)、(157,74)、(164,70) 与 EVENT 触发标记 `ev_qh_sq105_echo` (57,93)、`ev_qh_sq106_guard` (160,62)，距离测试 `mapbake/w01_sq105_sq106_test.go`（触发圈边、要打的弱化妖卫连离开圈边离刷怪点 ≥ 点半径 + 怪池最大仇恨半径 + 5 米，离妖王场地边 ≥5 米，离精英点圆心 ≥16 米，残像离断尾石 ≤20 米）；标记不是几何，navmesh_version 3 不变，哈希已更新。顾长林补一条 QUEST 服务 `svc_qh_03_quest`（世界只在够得着 QUEST 服务时受理对话选项）。schema：CHOICE `options` 至少 1 项（原 2，门派视角屏只有一个确认）；`entitlement_kind` 加 `SOUL_FRAGMENT`。阶段范围清单加 sq105、sq106 与两个模板。测试：`formal/p2d19_test.go`、`mapbake/w01_sq105_sq106_test.go`、`cmd/shj-gameserver/sidequest3_test.go`（开发库：SQ105；SQ106 四个门派各建角色完成、各看到本门派一句）、`sidequest3_world_test.go`（整进程：进圈生成残像，出手中断 CAST、走出 8 米中断 OUT_OF_RANGE 均不计，观察满 15 秒完成；听取解释后进圈生成弱化妖卫，击败计 KILL）。待总指挥确认：①坐标与触发、离开、观察半径设计都没给；②“弱化”幅度没给，只取节点 1（野外 EL-QH-1 为节点 2）；③残像是否主动攻击没写，取仇恨 0；④设计“先侧移再击败”服务端不强制：锁定的目标不进世界等待列表，击败若以避开为前置弱化妖卫就不会出现，两者都只以听取解释为前置（P2-A20 与 P2-B21 的组合缺口）；⑤顾长林、阿绫两屏台词 11§2 没有，T01、T02 键待补文案；⑥顾长林 24§4 只列商店，补的 QUEST 服务待确认；⑦新模板的精灵图集暂无，客户端走占位图
 
 ## 他方请求
 

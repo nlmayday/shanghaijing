@@ -362,9 +362,13 @@ func TestP2S02ObjectiveKindsAreADiscriminatedUnion(t *testing.T) {
 	if is := rowCaseAt(t, reg, "quest/objectives", 0, set("requires_reward_eligibility", false)); len(is) == 0 {
 		t.Error("kill objective that ignores reward eligibility accepted")
 	}
-	// A choice offers at least two options and says whether each changes the outcome (14 §13).
-	if is := rowCaseAt(t, reg, "quest/objectives", 8, func(r map[string]any) { r["options"] = r["options"].([]any)[:1] }); len(is) == 0 {
-		t.Error("choice with one option accepted")
+	// A choice offers at least one option and says whether each changes the outcome (14 §13).
+	// One is enough since P2-D19: the faction view (P2-B19) and confirm-only screens have a single 点头示意.
+	if is := rowCaseAt(t, reg, "quest/objectives", 8, func(r map[string]any) { r["options"] = r["options"].([]any)[:1] }); len(is) != 0 {
+		t.Errorf("choice with one option rejected:\n%s", issuesText(is))
+	}
+	if is := rowCaseAt(t, reg, "quest/objectives", 8, func(r map[string]any) { r["options"] = []any{} }); len(is) == 0 {
+		t.Error("choice with no option accepted")
 	}
 	if is := rowCaseAt(t, reg, "quest/objectives", 8, func(r map[string]any) {
 		delete(r["options"].([]any)[0].(map[string]any), "affects_outcome")

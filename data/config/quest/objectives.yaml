@@ -112,3 +112,39 @@ rows:
 - {id: obj_sq107_waymark, display_name_key: loc.quest.obj.obj_sq107_waymark, event_type: INTERACT, count: 1, share_rule: PERSONAL,
   order: 3, map_id: w01, interact_marker_id: int_qh_sq107_waymark, prerequisite_objective_ids: [obj_sq107_mirrors],
   hint_key: loc.dialogue.sq107.c01, change_id: CHG-P2-D18}
+# ---- P2-D19 青丘支线第三批（03_content/08§2 SQ105、SQ106 目标链；14§5；ISS-343）：交互点与个人单位触发标记在 w01。----
+# SQ105：检查断尾石刻痕 → 对残像（或野外 M106）观察坚持 15 秒（obs_sq105_echo 交出 mech_sq105_echo_watched）→ 回白砚交付。
+# 观察目标锁定时世界不等待这个机制事件，残像不出现。M01（白砚“坚持观察，别攻击”）作观察目标的提示。
+- {id: obj_sq105_scar, display_name_key: loc.quest.obj.obj_sq105_scar, event_type: INTERACT, count: 1, share_rule: PERSONAL,
+  order: 1, map_id: w01, interact_marker_id: int_qh_sq105_scar, change_id: CHG-P2-D19}
+- {id: obj_sq105_watch, display_name_key: loc.quest.obj.obj_sq105_watch, event_type: MECHANIC, count: 1, share_rule: PERSONAL,
+  order: 2, mechanic_event_id: mech_sq105_echo_watched, prerequisite_objective_ids: [obj_sq105_scar],
+  hint_key: loc.dialogue.sq105.m01, change_id: CHG-P2-D19}
+# SQ106：查看妖卫造成的 3 处破坏（不分先后）→ 与顾长林、阿绫分别对话（两人不分先后）→ 听取本门派解释（阿绫处的门派视角屏；
+# ISS-368 总指挥裁定：挂在顾长林与阿绫中玩家那一步本来就要去找的那一位，不做远程传讯）→
+# 侧移避开一次扇形重击（mech_heavy_hit_dodged）并击败弱化妖卫（个人任务单位 m104_sq106）。
+# 击败目标只以“听取解释”为前置、不以“避开重击”为前置：锁定的目标不进世界的等待列表，若击败要等避开，弱化妖卫就不会出现，
+# 而避开重击正要它的 E01 才做得到（P2-A20 与 P2-B21 的组合缺口，见 D.md P2-D19 进度）。设计“先侧移再击败”的先后因此不由服务端强制。
+# M01（闻溪照的过程提示）作避开重击目标的提示。确认按钮用已有的 loc.dialogue.ch1.nod（总指挥 2026-12-28）。
+- {id: obj_sq106_damage_1, display_name_key: loc.quest.obj.obj_sq106_damage_1, event_type: INTERACT, count: 1, share_rule: PERSONAL,
+  order: 1, map_id: w01, interact_marker_id: int_qh_sq106_damage_1, change_id: CHG-P2-D19}
+- {id: obj_sq106_damage_2, display_name_key: loc.quest.obj.obj_sq106_damage_2, event_type: INTERACT, count: 1, share_rule: PERSONAL,
+  order: 2, map_id: w01, interact_marker_id: int_qh_sq106_damage_2, change_id: CHG-P2-D19}
+- {id: obj_sq106_damage_3, display_name_key: loc.quest.obj.obj_sq106_damage_3, event_type: INTERACT, count: 1, share_rule: PERSONAL,
+  order: 3, map_id: w01, interact_marker_id: int_qh_sq106_damage_3, change_id: CHG-P2-D19}
+- {id: obj_sq106_gu, display_name_key: loc.quest.obj.obj_sq106_gu, event_type: CHOICE, count: 1, share_rule: PERSONAL,
+  order: 4, dialogue_id: dlg_sq106_gu,
+  prerequisite_objective_ids: [obj_sq106_damage_1, obj_sq106_damage_2, obj_sq106_damage_3],
+  options: [{option_id: sq106_gu_nod, text_key: loc.dialogue.ch1.nod, affects_outcome: false}], change_id: CHG-P2-D19}
+- {id: obj_sq106_ling, display_name_key: loc.quest.obj.obj_sq106_ling, event_type: CHOICE, count: 1, share_rule: PERSONAL,
+  order: 5, dialogue_id: dlg_sq106_ling,
+  prerequisite_objective_ids: [obj_sq106_damage_1, obj_sq106_damage_2, obj_sq106_damage_3],
+  options: [{option_id: sq106_ling_nod, text_key: loc.dialogue.ch1.nod, affects_outcome: false}], change_id: CHG-P2-D19}
+- {id: obj_sq106_view, display_name_key: loc.quest.obj.obj_sq106_view, event_type: CHOICE, count: 1, share_rule: PERSONAL,
+  order: 6, dialogue_id: dlg_sq106_v, prerequisite_objective_ids: [obj_sq106_gu, obj_sq106_ling],
+  options: [{option_id: sq106_heard, text_key: loc.dialogue.ch1.nod, affects_outcome: false}], change_id: CHG-P2-D19}
+- {id: obj_sq106_dodge, display_name_key: loc.quest.obj.obj_sq106_dodge, event_type: MECHANIC, count: 1, share_rule: PERSONAL,
+  order: 7, mechanic_event_id: mech_heavy_hit_dodged, prerequisite_objective_ids: [obj_sq106_view],
+  hint_key: loc.dialogue.sq106.m01, change_id: CHG-P2-D19}
+- {id: obj_sq106_kill, display_name_key: loc.quest.obj.obj_sq106_kill, event_type: KILL, count: 1, share_rule: PERSONAL,
+  order: 8, monster_ids: [m104_sq106], requires_reward_eligibility: true, prerequisite_objective_ids: [obj_sq106_view], change_id: CHG-P2-D19}

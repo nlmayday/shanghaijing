@@ -359,3 +359,58 @@ rows:
   expected_claim_rate: 7000
   budget_vector: {cultivation: 25000, spirit_stone: 10000, material: 1000, equipment: 0}
   change_id: CHG-P2-D18
+# ---- P2-D19 青丘支线第三批奖励包（25§3.1 QS-A；03_content/08§1、§2；ISS-343）----
+# 修为、灵石同 P2-D17，按 rules/econ 的包公式算（青丘炼气 QS-A 30/12），绑定时核对。两条 08 号都没写材料，材料 0。
+# SQ105 的兽魂碎片 ×1 绑定（通用碎片）属兽魂受限来源、不计 R_i（25§3.1）；兽魂系统未上线、没有碎片物品，记待发资格 SOUL_FRAGMENT
+# （新增种类）。图鉴修订、剑穗外观同样记 entitlements（AWAITING_SYSTEM）。其余合同同 P2-D17。
+# SQ105 断尾并非祭品（QS-A）：兽魂碎片 ×1 绑定、图鉴修订。
+- id: bundle_sq105
+  display_name_key: loc.quest.reward.bundle_sq105
+  package_id: QS-A
+  node: 1
+  cultivation_new: 30
+  spirit_stone_new: 12
+  material_new: 0
+  equipment_expected_value: 0
+  rare_asset_count: 0
+  item_grants: []
+  equipment_grants: []
+  entitlements:
+  - {entitlement_kind: SOUL_FRAGMENT, entitlement_ref: SOUL_FRAGMENT_GENERIC_X1}
+  - {entitlement_kind: CODEX, entitlement_ref: CODEX_QH_DUANWEI_REV}
+  bound_policy: BOUND
+  choice_groups: []
+  source_class: QUEST
+  budget_id: BUD-QUEST/CULT-QUEST
+  quest_sub_budget_id: QUEST-SIDE
+  source_id: sq105.qs_a
+  period: CHARACTER_LIFETIME
+  expected_eligible_accounts: 1000
+  expected_claim_rate: 7000
+  budget_vector: {cultivation: 30000, spirit_stone: 12000, material: 0, equipment: 0}
+  change_id: CHG-P2-D19
+# SQ106 一剑之前（QS-A）：门派纪念剑穗外观（08§2 只是纪念，不授传承）。
+- id: bundle_sq106
+  display_name_key: loc.quest.reward.bundle_sq106
+  package_id: QS-A
+  node: 1
+  cultivation_new: 30
+  spirit_stone_new: 12
+  material_new: 0
+  equipment_expected_value: 0
+  rare_asset_count: 0
+  item_grants: []
+  equipment_grants: []
+  entitlements:
+  - {entitlement_kind: COSMETIC, entitlement_ref: COSMETIC_SQ106_JIANSUI}
+  bound_policy: BOUND
+  choice_groups: []
+  source_class: QUEST
+  budget_id: BUD-QUEST/CULT-QUEST
+  quest_sub_budget_id: QUEST-SIDE
+  source_id: sq106.qs_a
+  period: CHARACTER_LIFETIME
+  expected_eligible_accounts: 1000
+  expected_claim_rate: 7000
+  budget_vector: {cultivation: 30000, spirit_stone: 12000, material: 0, equipment: 0}
+  change_id: CHG-P2-D19

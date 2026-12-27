@@ -245,6 +245,11 @@ func TestW01HasTheWhiteBoxObjects(t *testing.T) {
 	for id := range w01SideInteracts2 {
 		opened[id] = true
 	}
+	// P2-D19: SQ105/SQ106 interaction points and the two personal unit triggers.
+	for id := range w01SideInteracts3 {
+		opened[id] = true
+	}
+	opened["ev_qh_sq105_echo"], opened["ev_qh_sq106_guard"] = true, true
 	for _, m := range b.Markers {
 		landmarkWithArt := m.Type == "LANDMARK" && m.ArtID != ""
 		if m.Enabled && !landmarkWithArt && m.Type != "NPC" && !opened[m.ID] {

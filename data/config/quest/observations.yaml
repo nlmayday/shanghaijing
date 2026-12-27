@@ -1,0 +1,21 @@
+# quest/observations：持续观察正式数据（P2-D19；表结构 P2-A21，data/schema/quest/observations.schema.yaml）。
+# 对 monster_ids 里的怪发起观察、坚持 duration_ms 不中断即交出一条 MECHANIC 事实；离开 range_m、施放或攻击、受硬控、
+# 死亡、目标丢失中断，Esc（RecallCancel）取消（ISS-367）；中断不计进度、没有冷却。
+table: observations
+sources: [03_content/08§2, 03_content/11§2, 02_requirements/14§5]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-12-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P2-D19
+rows:
+# SQ105（08§2）：对断尾石旁的残像 m106_sq105“使用观察交互并坚持 15 秒，遇到野外 M106 时同样可完成”，所以也列野外 m106。
+# 观察距离设计没给：临时取 8 米（普通怪仇恨半径；小于个人单位离开半径 20 米），待总指挥确认。
+- {id: obs_sq105_echo, display_name_key: loc.quest.observation.sq105_echo, observation_id: obs_sq105_echo,
+  mechanic_event_id: mech_sq105_echo_watched, monster_ids: [m106_sq105, m106], duration_ms: 15000, range_m: 8}

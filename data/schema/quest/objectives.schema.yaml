@@ -34,9 +34,10 @@ properties:
   # TRADE：交易认知，查看真实市场或完成教学托管，不要求真实购买。
   trade_mode: {enum: [VIEW_MARKET, TUTORIAL_ESCROW]}
   # CHOICE：选择项必须说明是否影响任务结果（14§13），断线恢复至未提交选项。
+  # 至少 1 项（P2-D19）：门派视角屏（P2-B19 规定只有一个确认选项）与只确认的对话屏只有一个“点头示意”。
   options:
     type: array
-    minItems: 2
+    minItems: 1
     items:
       type: object
       additionalProperties: false

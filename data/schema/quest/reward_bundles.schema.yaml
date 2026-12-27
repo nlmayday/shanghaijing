@@ -75,7 +75,8 @@ properties:
       additionalProperties: false
       required: [entitlement_kind, entitlement_ref]
       properties:
-        entitlement_kind: {enum: [NATAL_SOUL, CODEX, COSMETIC, TITLE, REPUTATION]}
+        # SOUL_FRAGMENT（P2-D19）：兽魂碎片，兽魂系统（P3）上线前没有碎片物品，只记资格。
+        entitlement_kind: {enum: [NATAL_SOUL, CODEX, COSMETIC, TITLE, REPUTATION, SOUL_FRAGMENT]}
         entitlement_ref: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
   bound_policy: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
   choice_groups:

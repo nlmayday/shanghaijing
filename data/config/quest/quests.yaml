@@ -105,3 +105,26 @@ rows:
   accept_npc_id: null, submit_npc_id: null, accept_dialogue_id: null, submit_dialogue_id: null,
   dialogue_keys: [loc.dialogue.sq107.a01, loc.dialogue.sq107.m01, loc.dialogue.sq107.c01, loc.dialogue.sq107.p01],
   world_state_effects: [], party_share_rule: PERSONAL, migration_rule: KEEP_PROGRESS, change_id: CHG-P2-D18}
+# ---- P2-D19 青丘支线第三批（ISS-343，总指挥 2026-12-27 排期；03_content/08§2 SQ105、SQ106 两行，03_content/11§2、§7.2，25§3.1）----
+# 个人任务单位（quest/personal_units，P2-A20）、持续观察（quest/observations，P2-A21）、门派视角屏（dialogue_refs.faction_views，
+# P2-B19）；目标链用 prerequisite_objective_ids 门控（P2-B21）。表现类世界结果（白砚修订碑文）只记在任务完成里。
+# SQ105 断尾并非祭品：白砚 npc_qh_02 接交，前置 MQ104（08§2）。“带回残留魂印”即回白砚交付。
+- {id: sq105, display_name_key: loc.quest.sq105.name, quest_id: sq105, version: 1, type: SIDE, repeat: NONE, required_node: null,
+  prerequisites: [mq104], accept_sources: [NPC_DIALOGUE],
+  objective_ids: [obj_sq105_scar, obj_sq105_watch],
+  choice_ids: [], completion: ALL_OBJECTIVES, failure: NONE, abandon: ALLOWED, retry: ALWAYS, reward_bundle_id: bundle_sq105,
+  accept_npc_id: npc_qh_02, submit_npc_id: npc_qh_02, accept_dialogue_id: dlg_sq105_a01, submit_dialogue_id: dlg_sq105_c01,
+  dialogue_keys: [loc.dialogue.sq105.a01, loc.dialogue.sq105.m01, loc.dialogue.sq105.c01, loc.dialogue.sq105.p01],
+  world_state_effects: [], party_share_rule: PERSONAL, migration_rule: KEEP_PROGRESS, change_id: CHG-P2-D19}
+# SQ106 一剑之前：闻溪照 npc_qm_02 接交，前置 MQ105（08§2）。门派视角屏的 V01–V04 见 dialogue_refs dlg_sq106_v；
+# T01、T02 是与顾长林、阿绫对话的两屏（设计 11§2 没给这两屏的台词，键先登记，见 D.md P2-D19 进度）。
+- {id: sq106, display_name_key: loc.quest.sq106.name, quest_id: sq106, version: 1, type: SIDE, repeat: NONE, required_node: null,
+  prerequisites: [mq105], accept_sources: [NPC_DIALOGUE],
+  objective_ids: [obj_sq106_damage_1, obj_sq106_damage_2, obj_sq106_damage_3, obj_sq106_gu, obj_sq106_ling, obj_sq106_view,
+    obj_sq106_dodge, obj_sq106_kill],
+  choice_ids: [], completion: ALL_OBJECTIVES, failure: NONE, abandon: ALLOWED, retry: ALWAYS, reward_bundle_id: bundle_sq106,
+  accept_npc_id: npc_qm_02, submit_npc_id: npc_qm_02, accept_dialogue_id: dlg_sq106_a01, submit_dialogue_id: dlg_sq106_c01,
+  dialogue_keys: [loc.dialogue.sq106.a01, loc.dialogue.sq106.m01, loc.dialogue.sq106.c01, loc.dialogue.sq106.p01,
+    loc.dialogue.sq106.t01, loc.dialogue.sq106.t02, loc.dialogue.sq106.v01, loc.dialogue.sq106.v02, loc.dialogue.sq106.v03,
+    loc.dialogue.sq106.v04],
+  world_state_effects: [], party_share_rule: PERSONAL, migration_rule: KEEP_PROGRESS, change_id: CHG-P2-D19}

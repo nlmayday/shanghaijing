@@ -52,9 +52,18 @@ type chapterRig struct {
 	// character's steps on them, as the map loop keeps them (P2-D18).
 	groups *igroup.Set
 	steps  map[string]igroup.Progress
+	// class is the character's class (P2-D19: SQ106's faction view for
+	// all four classes); "" is qmj.
+	class string
 }
 
 func newChapterRig(t *testing.T) *chapterRig {
+	t.Helper()
+	return newChapterRigOf(t, "qmj")
+}
+
+// newChapterRigOf is newChapterRig with a character of class.
+func newChapterRigOf(t *testing.T, class string) *chapterRig {
 	t.Helper()
 	f := persisttest.New(t)
 	s, err := loadSettings(getenvOf(devEnv(t)))
@@ -82,7 +91,7 @@ func newChapterRig(t *testing.T) *chapterRig {
 	}
 	r := &chapterRig{t: t, f: f, k: k, clk: clk, char: 9101, acct: 91, death: 4_000_000,
 		qp:     questPort{book: book, deliver: k.deliver, log: slog.New(slog.DiscardHandler)},
-		groups: groups, steps: map[string]igroup.Progress{}}
+		groups: groups, steps: map[string]igroup.Progress{}, class: class}
 	r.newCharacter()
 	return r
 }
@@ -95,7 +104,11 @@ func (r *chapterRig) newCharacter() {
 		SecretHash: "$argon2id$v=19$m=1,t=1,p=1$c2FsdA$aGFzaA", CreatedAt: at, UpdatedAt: at}); err != nil {
 		r.t.Fatal(err)
 	}
-	if err := db.CreateCharacter(ctx, account.Character{ID: r.char, AccountID: r.acct, ClassID: "qmj", DisplayName: "青丘行",
+	class := r.class
+	if class == "" {
+		class = "qmj"
+	}
+	if err := db.CreateCharacter(ctx, account.Character{ID: r.char, AccountID: r.acct, ClassID: class, DisplayName: "青丘行",
 		Appearance: map[string]string{"preset_id": "p1"}, CreateRequestID: "ch1", CreatedAt: at, UpdatedAt: at}, "青丘行"); err != nil {
 		r.t.Fatal(err)
 	}
@@ -147,6 +160,9 @@ func (r *chapterRig) ok(what string, res *pb.AssetCommandResult) {
 // fact records a world fact through the quest port as the world does.
 func (r *chapterRig) fact(kind, ref, root string) {
 	r.t.Helper()
+	if r.client != nil {
+		r.client.beat() // a long run of facts must not let the connection's heartbeat lapse (P2-D19)
+	}
 	if _, err := r.qp.RecordQuestEvent(context.Background(), port.QuestEvent{Character: port.CharacterID(r.char),
 		Kind: kind, Ref: ref, MapID: "w01", RootEventID: root}); err != nil {
 		r.t.Fatalf("%s %s: %v", kind, ref, err)

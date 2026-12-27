@@ -42,7 +42,8 @@ func qhNPCs() []qhNPC {
 		{"npc_qh_02", [2]float64{31, 34}, []qhService{{"svc_qh_02_soul_repair", "SOUL_REPAIR", false},
 			{"svc_qh_02_quest", "QUEST", true}}, "24§4 NPC-QH-02", [2]float64{31, 34}, 270},
 		// 布局 v2：门前 6×6 米空地不压出生圈与复活圈（03_content/10§6），挪 ≤5 米。
-		{"npc_qh_03", [2]float64{39.2, 29}, []qhService{{"svc_qh_03_shop", "SHOP", true}}, "24§4 NPC-QH-03", [2]float64{39, 27}, 180},
+		// P2-D19：SQ106 与顾长林对话（dlg_sq106_gu）要一条 QUEST 服务，24§4 只列商店（见 D.md P2-D19 进度）。
+		{"npc_qh_03", [2]float64{39.2, 29}, []qhService{{"svc_qh_03_shop", "SHOP", true}, {"svc_qh_03_quest", "QUEST", true}}, "24§4 NPC-QH-03", [2]float64{39, 27}, 180},
 		// DEC-173：山海城、黑水泽进地图数据后加回区域传送 svc_qh_05_transport（route_qh_city、route_qh_bs）。
 		{"npc_qh_05", [2]float64{22, 40}, []qhService{{"svc_qh_05_quest", "QUEST", true}, {"svc_qh_05_transport", "TRANSPORT", true}},
 			"24§4 NPC-QH-05", [2]float64{22, 40}, 270},

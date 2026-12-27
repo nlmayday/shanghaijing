@@ -1,0 +1,28 @@
+# quest/personal_units：个人任务单位正式数据（P2-D19；表结构 P2-A20，data/schema/quest/personal_units.schema.yaml）。
+# 角色有等待本行事件的未完成目标、站在触发标记圆心 trigger_radius_m 内时，服务端在圆心为他一人生成 monster_id 的怪；
+# 离圆心超过 leave_radius_m、离图或不再等待时消失。触发标记坐标与摆放规则见 data/maps/w01/map.yaml。
+# 两个半径设计都没给（03_content/08§2 只写“任务生成的个人任务单位”）。临时取值（待总指挥确认，见 D.md P2-D19 进度）：
+# 触发半径 6 米（站到单位跟前才出现，触发圈不碰别的刷怪点的仇恨范围）；离开半径 20 米（普通怪的追击距离 leash_m 20）。
+# 目标锁定时不生成：SQ105 残像要先检查刻痕，SQ106 弱化妖卫要先听取本门派解释（P2-B21 前置目标；锁定的目标不进世界的等待列表）。
+table: personal_units
+sources: [03_content/08§2, 02_requirements/14§5, 03_content/10§6]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-12-28T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P2-D19
+rows:
+# SQ105 狐灵异种残像：只作持续观察的目标（MECHANIC，quest/observations obs_sq105_echo 交出 mech_sq105_echo_watched）。
+- {id: pu_sq105_echo, display_name_key: loc.quest.personal.sq105_echo, unit_id: pu_sq105_echo, map_id: w01,
+  monster_id: m106_sq105, trigger_marker_id: ev_qh_sq105_echo, trigger_radius_m: 6, leave_radius_m: 20,
+  objective_event_type: MECHANIC, objective_ref: mech_sq105_echo_watched}
+# SQ106 弱化妖卫：击败交出 KILL 事实（ref 为模板本身）。
+- {id: pu_sq106_guard, display_name_key: loc.quest.personal.sq106_guard, unit_id: pu_sq106_guard, map_id: w01,
+  monster_id: m104_sq106, trigger_marker_id: ev_qh_sq106_guard, trigger_radius_m: 6, leave_radius_m: 20,
+  objective_event_type: KILL, objective_ref: m104_sq106}

@@ -81,3 +81,29 @@ rows:
   next_dialogue_id: null, choices: [], skippable: true, reviewable: true, voice_key: null, change_id: CHG-P2-D18}
 - {id: dlg_sq102_c01, display_name_key: loc.dialogue.sq102.c01, speaker_npc_id: npc_qh_04, text_key: loc.dialogue.sq102.c01,
   next_dialogue_id: null, choices: [], skippable: true, reviewable: true, voice_key: null, change_id: CHG-P2-D18}
+# ---- P2-D19 青丘支线第三批对白屏（03_content/11§1、§2、§7.2）。SQ105：白砚 npc_qh_02 接取（A01）与完成（C01）；M01 写在观察目标的
+# hint_key。SQ106：闻溪照 npc_qm_02 接取（A01）与完成（C01），M01 写在避开重击目标的 hint_key；与顾长林 npc_qh_03、阿绫 npc_qh_04
+# 对话的两屏 T01、T02（11§2 没给台词，键先登记，见 D.md P2-D19 进度），确认按钮用已有的 loc.dialogue.ch1.nod。----
+- {id: dlg_sq105_a01, display_name_key: loc.dialogue.sq105.a01, speaker_npc_id: npc_qh_02, text_key: loc.dialogue.sq105.a01,
+  next_dialogue_id: null, choices: [], skippable: true, reviewable: true, voice_key: null, change_id: CHG-P2-D19}
+- {id: dlg_sq105_c01, display_name_key: loc.dialogue.sq105.c01, speaker_npc_id: npc_qh_02, text_key: loc.dialogue.sq105.c01,
+  next_dialogue_id: null, choices: [], skippable: true, reviewable: true, voice_key: null, change_id: CHG-P2-D19}
+- {id: dlg_sq106_a01, display_name_key: loc.dialogue.sq106.a01, speaker_npc_id: npc_qm_02, text_key: loc.dialogue.sq106.a01,
+  next_dialogue_id: null, choices: [], skippable: true, reviewable: true, voice_key: null, change_id: CHG-P2-D19}
+- {id: dlg_sq106_c01, display_name_key: loc.dialogue.sq106.c01, speaker_npc_id: npc_qm_02, text_key: loc.dialogue.sq106.c01,
+  next_dialogue_id: null, choices: [], skippable: true, reviewable: true, voice_key: null, change_id: CHG-P2-D19}
+- {id: dlg_sq106_gu, display_name_key: loc.dialogue.sq106.t01, speaker_npc_id: npc_qh_03, text_key: loc.dialogue.sq106.t01,
+  next_dialogue_id: null, skippable: true, reviewable: true, voice_key: null, change_id: CHG-P2-D19,
+  choices: [{option_id: sq106_gu_nod, text_key: loc.dialogue.ch1.nod, affects_outcome: false, next_dialogue_id: null}]}
+- {id: dlg_sq106_ling, display_name_key: loc.dialogue.sq106.t02, speaker_npc_id: npc_qh_04, text_key: loc.dialogue.sq106.t02,
+  next_dialogue_id: null, skippable: true, reviewable: true, voice_key: null, change_id: CHG-P2-D19,
+  choices: [{option_id: sq106_ling_nod, text_key: loc.dialogue.ch1.nod, affects_outcome: false, next_dialogue_id: null}]}
+# SQ106 门派视角屏（P2-B19，11§7.2）：V01 青冥 闻溪照、V02 镇岳 石见微、V03 百草 苏蘅、V04 万灵 鹿青崖。按角色门派只下发本门派一句，
+# 其余三句在任务日志只读查看。本屏挂在阿绫 npc_qh_04 的菜单上（ISS-368 总指挥裁定 2026-12-28），只有一个确认选项。
+- {id: dlg_sq106_v, display_name_key: loc.dialogue.sq106.v01, speaker_npc_id: npc_qh_04, text_key: loc.dialogue.sq106.v01,
+  next_dialogue_id: null, skippable: true, reviewable: true, voice_key: null, change_id: CHG-P2-D19,
+  choices: [{option_id: sq106_heard, text_key: loc.dialogue.ch1.nod, affects_outcome: false, next_dialogue_id: null}],
+  faction_views: [{class_id: qmj, speaker_npc_id: npc_qm_02, text_key: loc.dialogue.sq106.v01},
+    {class_id: zyw, speaker_npc_id: npc_zy_02, text_key: loc.dialogue.sq106.v02},
+    {class_id: bcd, speaker_npc_id: npc_bs_01, text_key: loc.dialogue.sq106.v03},
+    {class_id: wly, speaker_npc_id: npc_wl_02, text_key: loc.dialogue.sq106.v04}]}

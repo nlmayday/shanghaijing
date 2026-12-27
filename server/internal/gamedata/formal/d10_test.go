@@ -141,8 +141,9 @@ func TestD10Monsters(t *testing.T) {
 		// of M101–M106, M108, M201–M206, M208; the cave bosses stay draft).
 		// W03 M301–M303 are active since 总指挥 2026-12-25 (w03Active).
 		// The tutorial fox m101_tut (ISS-330) is a tutorial variant of m101,
-		// active, not one of the 40 regional templates.
-		if m["status"] != "draft" && !slices.Contains(append(append([]string{"m_dev_brute", "m101_tut"}, p2d04Active...), w03Active...), id) {
+		// active, not one of the 40 regional templates. So are the P2-D19
+		// personal quest units m106_sq105 and m104_sq106 (tag quest_personal).
+		if m["status"] != "draft" && !slices.Contains(append(append([]string{"m_dev_brute", "m101_tut", "m106_sq105", "m104_sq106"}, p2d04Active...), w03Active...), id) {
 			t.Errorf("monster %s status %v, want draft until behaviour, skills and assets land", id, m["status"])
 		}
 		lo, hi := ival(t, m["node_lo"]), ival(t, m["node_hi"])

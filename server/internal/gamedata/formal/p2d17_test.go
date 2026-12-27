@@ -291,6 +291,11 @@ func TestP2D17DialogueKeys(t *testing.T) {
 		}
 		qid := strings.Split(id, "_")[1]
 		for _, k := range append([]string{str(d["text_key"])}, p2d07ChoiceKeys(d)...) {
+			// P2-D19: the confirm-only screens reuse the chapter's 点头示意 button
+			// (总指挥 2026-12-28, ISS-368).
+			if k == "loc.dialogue.ch1.nod" {
+				continue
+			}
 			if seen[k] != qid {
 				t.Errorf("dialogue %s key %s is not a key of %s", id, k, qid)
 			}
@@ -318,6 +323,12 @@ func TestP2B21SQ103ObjectivesInOrder(t *testing.T) {
 	}
 	// P2-D18: SQ102 and SQ107 run in order too (TestP2D18SideQuestsMatchDesign).
 	for _, q := range p2d18Side {
+		for id, pre := range q.prereqs {
+			want[id] = pre
+		}
+	}
+	// P2-D19: SQ105 and SQ106 too (TestP2D19SideQuestsMatchDesign).
+	for _, q := range p2d19Side {
 		for id, pre := range q.prereqs {
 			want[id] = pre
 		}

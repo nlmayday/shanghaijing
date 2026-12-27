@@ -227,6 +227,63 @@ rows:
   node_hi: 4
   soul_species_pool: []
   audio_cue_id: null
+# P2-D19（ISS-343，P2-A20 个人任务单位）：SQ105、SQ106 的个人任务单位模板（tags quest_personal；不进任何刷新池，
+# 不计入 40 种区域怪，CFG-CHK-005）。个人单位死亡不做击杀结算（没有掉落、修为、灵石），loot_profile_id 只为满足必填，
+# 取原模板的档案。属性照常由层级与节点按公式整体生成，代码不打折；“弱化”只靠本行自己的节点（总指挥 2026-12-28 口径）。
+# 精灵 ID 按模板 ID 派生（CFG-X-MONSTER-ASSET）；图集暂无，客户端走占位图，原创图集待美术按 m106、m104 各复制一份（见 C.md 他方请求）。
+- id: m106_sq105
+  # SQ105 狐灵异种残像（03_content/08§2“断尾石旁任务生成的狐灵异种残像，个人任务单位，无掉落，不占 M106 刷新”）：
+  # M106 的变体，层级 RARE、节点 3 同野外 qingqiu_rare 的出生节点。只作观察目标（quest/observations obs_sq105_echo）。
+  # 仇恨半径 0（被动，同教学狐灵 m101_tut 的做法）：设计只写“坚持观察，别攻击，魂印会在平静时显形”（11§2 M01），
+  # 没写残像会不会主动攻击；取不主动拉人，被打才还手（待总指挥确认，见 D.md P2-D19 进度）。追击距离同 m106。
+  display_name_key: loc.monster.m106_sq105.name
+  status: active
+  tags: [quest_personal]
+  change_id: CHG-P2-D19
+  monster_id: m106_sq105
+  rank: RARE
+  region_tags: [qingqiu]
+  realm_tags: [lianqi]
+  stat_formula_ref: {formula: monster.stat_by_rank, rounding: ROUND_HALF_UP}
+  behavior_tree_id: n01_rare
+  skill_ids: [n01_bite_m106_sq105]
+  aggro_m: 0
+  leash_m: 30
+  move_speed_mm_s: 3000 # 占位，同 m106（ISS-148、ISS-171）
+  collision: BODY # 占位，同 m106
+  contribution_rule_id: first_hit
+  loot_profile_id: rare
+  asset_bundle_id: MON_M106SQ105_DEFAULT_SPRITE_V001
+  node_lo: 3
+  node_hi: 3
+  soul_species_pool: []
+  audio_cue_id: null
+- id: m104_sq106
+  # SQ106 弱化妖卫（03_content/08§2“在弱化妖卫战中先侧移避开一次扇形重击再击败”）：M104 青丘妖卫的变体，层级 ELITE 与技能
+  # （普攻 N01、E01 扇形重击）照 m104。设计没给弱化幅度；只取本行节点 1（野外 EL-QH-1 的 m104 出生节点是 2），
+  # 不写生命覆盖、不改层级（待总指挥确认，见 D.md P2-D19 进度）。仇恨、追击同 m104。
+  display_name_key: loc.monster.m104_sq106.name
+  status: active
+  tags: [quest_personal]
+  change_id: CHG-P2-D19
+  monster_id: m104_sq106
+  rank: ELITE
+  region_tags: [qingqiu]
+  realm_tags: [lianqi]
+  stat_formula_ref: {formula: monster.stat_by_rank, rounding: ROUND_HALF_UP}
+  behavior_tree_id: e01
+  skill_ids: [n01_slash_m104_sq106, e01_m104_sq106]
+  aggro_m: 12
+  leash_m: 30
+  move_speed_mm_s: 3000 # 占位，同 m104（ISS-148、ISS-171）
+  collision: BODY # 占位，同 m104
+  contribution_rule_id: first_hit
+  loot_profile_id: elite
+  asset_bundle_id: MON_M104SQ106_DEFAULT_SPRITE_V001
+  node_lo: 1
+  node_hi: 1
+  soul_species_pool: []
+  audio_cue_id: null
 - id: m107
   display_name_key: loc.monster.m107.name
   status: draft

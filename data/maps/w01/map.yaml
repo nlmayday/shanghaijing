@@ -321,6 +321,19 @@ markers:
   - {id: int_qh_sq107_mirror_2, marker_type: INTERACT, x_m: 78, y_m: 94, radius_m: 2.5, enabled: true}
   - {id: int_qh_sq107_mirror_3, marker_type: INTERACT, x_m: 76, y_m: 100, radius_m: 2.5, enabled: true}
   - {id: int_qh_sq107_waymark, marker_type: INTERACT, x_m: 65, y_m: 99, radius_m: 2.5, enabled: true}
+  # 青丘支线第三批（P2-D19，ISS-343）：设计没给坐标。交互点同 P2-D17/D18 的摆放规则（mapbake w01_sq105_sq106_test）；
+  # 个人任务单位的触发标记（EVENT，圆心即单位出生点，触发与离开半径在 quest/personal_units）另守 SQ102 灯位的安全口径：
+  # 触发圈边离每个刷怪点都在“点半径 + 怪池最大仇恨半径 + 5 米”外，SQ106 要打的弱化妖卫连离开圈也在外；离妖王场地边 ≥5 米；
+  # 离精英点圆心 ≥16 米；从出生点可走到。
+  # SQ105：断尾石刻痕在断尾石东南、狐火林环路西侧；残像在断尾石西侧（离断尾石 13 米，08§2“断尾石旁”），
+  # 让开 SP-QH-A、SP-QH-B 的刷怪点；野外 M106 的巡线起点 (58,112) 在其南 19 米（设计说遇到野外 M106 同样可观察）。
+  # SQ106：妖卫住在精英点 EL-QH-1 (118,72)；弱化妖卫放在其东 42 米、古祠环路北侧，三处破坏沿古祠环路北沿从精英点一侧往妖卫排开。
+  - {id: int_qh_sq105_scar, marker_type: INTERACT, x_m: 69, y_m: 84, radius_m: 2.5, enabled: true}
+  - {id: ev_qh_sq105_echo, marker_type: EVENT, x_m: 57, y_m: 93, radius_m: 1, enabled: true}
+  - {id: int_qh_sq106_damage_1, marker_type: INTERACT, x_m: 150, y_m: 79, radius_m: 2.5, enabled: true}
+  - {id: int_qh_sq106_damage_2, marker_type: INTERACT, x_m: 157, y_m: 74, radius_m: 2.5, enabled: true}
+  - {id: int_qh_sq106_damage_3, marker_type: INTERACT, x_m: 164, y_m: 70, radius_m: 2.5, enabled: true}
+  - {id: ev_qh_sq106_guard, marker_type: EVENT, x_m: 160, y_m: 62, radius_m: 1, enabled: true}
 # 摆件（data/maps/README.md §2.6；DEC-173 总指挥 2026-12-17）：只有画面、没有玩法意义；营地构件按 §2.7 占地表阻挡（P2-D18），其余不阻挡。
 # 占地按 art/map_landmarks/BATCH.md 的美术规格（东×北），mirror 时两轴互换；mapbake 的 w01_props_test 检查：
 # 不压道路（石面、土路）与刷怪圈；营地件离 NPC 站位、出生点、复活点、四个路口 ≥3 米；服务 NPC 面前与驿棚门前（南侧）6×6 米空地不放东西；

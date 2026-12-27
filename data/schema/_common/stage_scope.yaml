@@ -30,7 +30,8 @@ maps:
     # 2026-12-27 P2-D18（ISS-343）：青丘支线 SQ102、SQ107 十三个交互点 int_qh_sq102_*、int_qh_sq107_*（启用；标记不是几何，navmesh_version 不变）。后端协调按授权批准更新哈希。
     # 2026-12-27 P2-D18 回炉（ISS-364，总指挥）：狐火林 lm_qh_huohuolin 启用，占地半径 8→0.4 米（树冠无实体占地；发现半径仍是 world/landmarks 的 8 米）；标记不是几何，navmesh_version 不变。
     # 2026-12-28 P2-D18 ISS-364②（总指挥）：SQ102 灯座与四盏祠灯挪到古祠东侧，避开 SP-QH-C 与妖王的仇恨圈（标记不是几何，navmesh_version 不变）。总指挥已批准更新哈希。
-    bake_content_hash: 5d59df115da05c8bd73881d08a6c0f819668964e68fd79b755c7d8d33359df57
+    # 2026-12-28 P2-D19（ISS-343）：青丘支线 SQ105、SQ106 四个交互点 int_qh_sq105_scar、int_qh_sq106_damage_1..3 与两个个人任务单位触发标记 ev_qh_sq105_echo、ev_qh_sq106_guard（EVENT，启用；标记不是几何，navmesh_version 不变）。后端协调按授权批准更新哈希。
+    bake_content_hash: d4778d881df7d91750fbf4d9b63e3eef73f5a50a88e4b165fa3037474c173209
   # DEC-173（总指挥 2026-12-16）：黑水泽 w02、山海城 town01 白盒；用户 2026-12-16 批准哈希。
   - id: w02
     navmesh_version: 2
@@ -65,10 +66,12 @@ maps:
 # 2026-12-25 P2-D07：主线第一章六节进本阶段（CFG-CHK-008 只数清单内的任务，30 主线 / 35 支线总数报“尚无数据”）。
 # 2026-12-26 P2-D17（ISS-343，总指挥裁定提前到 P2）：青丘支线 SQ103、SQ104 进本阶段。
 # 2026-12-27 P2-D18（ISS-343）：青丘支线 SQ102、SQ107 进本阶段。
-quests: [mq101, mq102, mq103, mq104, mq105, mq106, sq102, sq103, sq104, sq107]
+# 2026-12-28 P2-D19（ISS-343）：青丘支线 SQ105、SQ106 进本阶段。
+quests: [mq101, mq102, mq103, mq104, mq105, mq106, sq102, sq103, sq104, sq105, sq106, sq107]
 # 2026-12-25 ISS-330（总指挥）：教学狐灵 m101_tut 进本阶段（w01 教学点 qingqiu_tutorial）。
 # 2026-12-26 P2-A11：区域妖王 m108（w01 qingqiu_region_boss）、m208（w02 heishui_region_boss）进本阶段，连同各自普攻与三阶段技能。
-monsters: [m101, m101_tut, m102, m103, m104, m106, m108, m201, m202, m203, m208, m301, m302, m303]
+# 2026-12-28 P2-D19：SQ105、SQ106 的个人任务单位 m106_sq105、m104_sq106 进本阶段（quest/personal_units）。
+monsters: [m101, m101_tut, m102, m103, m104, m104_sq106, m106, m106_sq105, m108, m201, m202, m203, m208, m301, m302, m303]
 skills:
   - qmj_a0
   - qmj_a1

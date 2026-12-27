@@ -102,8 +102,10 @@ func TestLootBindsFromFormalConfig(t *testing.T) {
 	// empty P1 placeholder in P2-D04 and are active, the rest are still
 	// drafts read as simulation inputs; only the dev training monster stays
 	// on the placeholder and drops nothing (DEC-2026-135②). The tutorial fox
-	// m101_tut (ISS-330) is the 44th, on the tutorial profile.
-	if len(p.Monsters) != 44 || len(p.Regions) != 4 || len(p.SetSources) == 0 || p.Replace.SetChance != 3000 {
+	// m101_tut (ISS-330) is the 44th, on the tutorial profile. The P2-D19
+	// personal units m106_sq105 and m104_sq106 are the 45th and 46th (their
+	// death settles no kill, so the profile is never rolled).
+	if len(p.Monsters) != 46 || len(p.Regions) != 4 || len(p.SetSources) == 0 || p.Replace.SetChance != 3000 {
 		t.Errorf("monsters %d regions %d set sources %d replace %+v", len(p.Monsters), len(p.Regions), len(p.SetSources), p.Replace)
 	}
 	probe := p
