@@ -50,6 +50,9 @@ type BookDeps struct {
 	Clock  clock.Clock
 	Events telemetry.Emitter
 	Log    *slog.Logger
+	// Exec runs the accept triggers' QUEST_ACCEPT (P2-B20); nil disables
+	// the triggers.
+	Exec Executor
 }
 
 // Book reads quest logs and records the world's events, outside every map
@@ -71,10 +74,10 @@ func NewBook(d BookDeps) (*Book, error) {
 }
 
 // States derives every configured quest's state for the character: the
-// live instance's state; COMPLETED once an instance completed; AVAILABLE
-// when every prerequisite is COMPLETED (TRIGGERABLE is passed through:
-// no trigger is configured this phase); HIDDEN otherwise (the
-// prerequisite graph hides a quest until its prerequisites are done).
+// live instance's state; COMPLETED once an instance completed; HIDDEN
+// until every prerequisite quest is COMPLETED and every prerequisite
+// landmark discovered (P2-B20); then TRIGGERABLE for a quest with an
+// accept trigger, AVAILABLE otherwise (Quest.derive).
 func (r Rules) States(ctx context.Context, q questdb.Querier, character int64) (map[string]State, error) {
 	live, err := questdb.Live(ctx, q, character, false)
 	if err != nil {
@@ -84,18 +87,17 @@ func (r Rules) States(ctx context.Context, q questdb.Querier, character int64) (
 	if err != nil {
 		return nil, err
 	}
+	found, err := questdb.Discovered(ctx, q, character, r.gateLandmarks)
+	if err != nil {
+		return nil, err
+	}
 	out := make(map[string]State, len(r.quests))
 	for id, qu := range r.quests {
-		out[id] = Available
 		if done[id] {
 			out[id] = Completed
 			continue
 		}
-		for _, p := range qu.Prereqs {
-			if !done[p] {
-				out[id] = Hidden
-			}
-		}
+		out[id] = qu.derive(done, found)
 	}
 	for _, in := range live {
 		out[in.QuestID] = State(in.State)
@@ -272,11 +274,14 @@ func (r Rules) choiceOffers(live []questdb.Instance, objs map[int64][]questdb.Ob
 
 // Record counts one world event in its own transaction (P2-S04: one
 // transaction per event, idempotent by root event and objective) and
-// emits the committed events. changed reports whether an objective moved.
+// emits the committed events. changed reports whether an objective moved
+// or an entry's accept trigger accepted a quest (P2-B20: first, in the
+// acceptance's own transaction, which already counts the landmark).
 func (b *Book) Record(ctx context.Context, ev Event) (bool, error) {
 	if ev.At.IsZero() {
 		ev.At = b.d.Clock.Now()
 	}
+	accepted := b.trigger(ctx, ev)
 	var a Applied
 	err := pgx.BeginTxFunc(ctx, b.d.Pool, pgx.TxOptions{}, func(q pgx.Tx) error {
 		var err error
@@ -287,7 +292,7 @@ func (b *Book) Record(ctx context.Context, ev Event) (bool, error) {
 		return false, fmt.Errorf("quest: record %s %s for %d: %w", ev.Kind, ev.Ref, ev.Character, err)
 	}
 	Announce(b.d.Events, b.d.Log, a.Events)
-	return a.Changed, nil
+	return a.Changed || accepted, nil
 }
 
 // Announce emits committed events; a refused one is logged.

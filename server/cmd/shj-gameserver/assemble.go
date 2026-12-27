@@ -165,8 +165,9 @@ func (a *app) wire(st stores, ids id.Generator) error {
 	}
 	// The book emits through the kernel's emitter: its completions trigger
 	// the delivery of quests without a submit NPC (P2-B14).
+	// Exec runs the accept triggers' QUEST_ACCEPT on landmark and region entries (P2-B20).
 	quests, err := quest.NewBook(quest.BookDeps{Pool: st.pool, Rules: a.assets.quests, Clock: a.clk, Events: a.assets.events,
-		Log: slog.New(bridgeHandler{log: a.log})})
+		Log: slog.New(bridgeHandler{log: a.log}), Exec: a.assets.exec})
 	if err != nil {
 		return err
 	}

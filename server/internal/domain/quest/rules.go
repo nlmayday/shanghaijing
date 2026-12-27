@@ -121,6 +121,16 @@ type Quest struct {
 	// RequiredNode is the realm node accepting needs (quests.required_node,
 	// P2-S07e, ISS-333⑥); 0 for no gate.
 	RequiredNode int
+	// PrereqLandmarks are the landmarks the character must have discovered
+	// before the quest is available (quests.prerequisite_landmark_ids,
+	// P2-B20; the permanent discoveries, 14 §5 探索行).
+	PrereqLandmarks []string
+	// TriggerLandmark and TriggerRegion are the accept trigger
+	// (quests.accept_trigger_landmark_id / _region_id, P2-B20): entering it
+	// accepts the quest (TRIGGERABLE → AVAILABLE → ACTIVE in one
+	// transaction); at most one is set, and a triggered quest has no
+	// accept NPC.
+	TriggerLandmark, TriggerRegion string
 	// The three versions frozen on acceptance (14 §4).
 	QuestVersion, ObjectiveVersion, RewardVersion string
 	Objectives                                    []Objective
@@ -141,6 +151,9 @@ type Rules struct {
 	// submits are the quests' hand-in stands by quest ID (P2-S07f 补,
 	// WithSubmitStands).
 	submits map[string]Stand
+	// gateLandmarks are every quest's prerequisite landmarks (P2-B20),
+	// read once per state derivation.
+	gateLandmarks []string
 }
 
 // Target is an objective's navigation target (P2-S07f): MarkerID is the
@@ -246,6 +259,11 @@ func BindRules(src Source) (Rules, error) {
 		}
 		r.quests[q.ID] = q
 		r.order = append(r.order, q.ID)
+		for _, lm := range q.PrereqLandmarks {
+			if !slices.Contains(r.gateLandmarks, lm) {
+				r.gateLandmarks = append(r.gateLandmarks, lm)
+			}
+		}
 	}
 	for _, id := range r.order {
 		for _, p := range r.quests[id].Prereqs {
@@ -444,6 +462,9 @@ func (r Rules) bindQuest(row map[string]any, objs map[string]Objective, bundles 
 	}
 	if q.AcceptNPC == "" && len(strs(row["accept_sources"])) == 0 {
 		return Quest{}, fmt.Errorf("quest: %s has no entry: neither accept_npc_id nor accept_sources", id)
+	}
+	if err := bindTrigger(&q, row); err != nil {
+		return Quest{}, err
 	}
 	if q.RewardBundleID != "" {
 		v, ok := bundles[q.RewardBundleID]

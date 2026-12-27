@@ -67,6 +67,9 @@ func Default() *Registry {
 	for _, c := range objectivePrereqBatch() {
 		r.Register(c)
 	}
+	for _, c := range questTriggerBatch() {
+		r.Register(c)
+	}
 	return r
 }
 

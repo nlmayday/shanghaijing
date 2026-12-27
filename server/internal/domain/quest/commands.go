@@ -84,8 +84,13 @@ type handlers struct{ d Deps }
 // accept is QUEST_ACCEPT (AVAILABLE → ACTIVE): a new instance with the
 // versions, objectives, targets and filters of the configuration in force,
 // progress from zero; landmarks the character has already discovered
-// count at once (14 §5: exploration reads the permanent discoveries).
+// count at once (14 §5: exploration reads the permanent discoveries). The
+// server-built variant (payload, no client body) is an accept trigger's
+// (P2-B20, autoAccept).
 func (h handlers) accept(ctx context.Context, w *tx.Work) (tx.Outcome, error) {
+	if p, ok := w.Cmd.Payload.(*pb.QuestAccept); ok && w.Cmd.Body == nil && p.GetQuestId() != "" {
+		return h.autoAccept(ctx, w, p.GetQuestId())
+	}
 	b := w.Cmd.Body.GetQuestAccept()
 	if b == nil || b.GetQuestId() == "" {
 		return tx.FailFinal(pb.ErrorCode_ERROR_CODE_INVALID_ARGUMENT), nil
@@ -94,28 +99,48 @@ func (h handlers) accept(ctx context.Context, w *tx.Work) (tx.Outcome, error) {
 	if !ok || (q.AcceptNPC != "" && w.Cmd.NPC != q.AcceptNPC) {
 		return tx.Reject(pb.ErrorCode_ERROR_CODE_QUEST_NOT_AVAILABLE), nil
 	}
+	return h.admit(ctx, w, q, Available, false)
+}
+
+// admit accepts q when its derived state is from (AVAILABLE for a player,
+// TRIGGERABLE for a trigger: TRIGGERABLE → AVAILABLE → ACTIVE in this one
+// transaction), the realm node suffices and the type's cap has room. A
+// trigger's refusals are FAILED_RETRYABLE (auto): nothing is stored.
+func (h handlers) admit(ctx context.Context, w *tx.Work, q Quest, from State, auto bool) (tx.Outcome, error) {
+	refuse := tx.Reject
+	if auto {
+		refuse = tx.Retry
+	}
 	st, err := h.d.Rules.stateOf(ctx, w.Tx, w.Cmd.Actor, q)
 	if err != nil {
 		return tx.Outcome{}, err
 	}
-	if !CanMove(st, Active) {
-		return tx.Reject(pb.ErrorCode_ERROR_CODE_QUEST_NOT_AVAILABLE), nil
+	if st != from {
+		return refuse(pb.ErrorCode_ERROR_CODE_QUEST_NOT_AVAILABLE), nil
 	}
 	if below, err := belowNode(ctx, w, q); err != nil {
 		return tx.Outcome{}, err
 	} else if below {
-		return tx.Reject(pb.ErrorCode_ERROR_CODE_QUEST_NODE_INSUFFICIENT), nil
+		return refuse(pb.ErrorCode_ERROR_CODE_QUEST_NODE_INSUFFICIENT), nil
 	}
 	if limit, full, err := h.atCap(ctx, w, q); err != nil {
 		return tx.Outcome{}, err
 	} else if full {
-		out := tx.Reject(pb.ErrorCode_ERROR_CODE_QUEST_SLOT_FULL)
-		out.QuestSlotFull = &pb.QuestSlotFull{Kind: kindProto(q.Type), Cap: uint32(limit)}
+		out := refuse(pb.ErrorCode_ERROR_CODE_QUEST_SLOT_FULL)
+		if !auto {
+			out.QuestSlotFull = &pb.QuestSlotFull{Kind: kindProto(q.Type), Cap: uint32(limit)}
+		}
 		return out, nil
 	}
+	return h.open(ctx, w, q, refuse)
+}
+
+// open writes the instance, counts the discovered landmarks and emits.
+func (h handlers) open(ctx context.Context, w *tx.Work, q Quest, refuse func(pb.ErrorCode) tx.Outcome) (tx.Outcome,
+	error) {
 	in, err := h.insert(ctx, w, q)
 	if errors.Is(err, questdb.ErrLive) {
-		return tx.Reject(pb.ErrorCode_ERROR_CODE_QUEST_NOT_AVAILABLE), nil
+		return refuse(pb.ErrorCode_ERROR_CODE_QUEST_NOT_AVAILABLE), nil
 	}
 	if err != nil {
 		return tx.Outcome{}, err

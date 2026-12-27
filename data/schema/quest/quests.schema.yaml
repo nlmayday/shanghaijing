@@ -61,6 +61,23 @@ properties:
     oneOf:
       - {type: "null"}
       - {type: integer, minimum: 1, maximum: 20}
+  # P2-B20（ISS-343；03_content/08§2 SQ104“发现狐火林”）：接取前须已发现的地标（角色永久发现记录，14§5 探索行）。
+  # 未发现时任务不可见：NPC 菜单不列出，接取回 QUEST_NOT_AVAILABLE。可选，不写为没有地标前置。
+  prerequisite_landmark_ids: {$ref: ../_common/types.schema.yaml#/$defs/object_ids, x-target: world/landmarks}
+  # P2-B20（03_content/08§2 SQ107“断尾石自动触发”）：接取触发。前置满足后任务为“可触发”，角色进入该地标（发现已提交）
+  # 或该区域即在一个事务里接取（请求号由角色、任务与第几次接取派生，重复触发不重复接取；同类上限已满时不接取，
+  # 留到下一次进入）。两者最多填一个；填了触发的任务不填 accept_npc_id（玩家不能自己接），accept_sources 写
+  # LANDMARK_ENTER 或 REGION_ENTER（草案码，ISS-223）。
+  accept_trigger_landmark_id:
+    oneOf:
+      - {type: "null"}
+      - {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+    x-target: world/landmarks
+  accept_trigger_region_id:
+    oneOf:
+      - {type: "null"}
+      - {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+    x-target: world/regions
   party_share_rule: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
   migration_rule: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
 if: {properties: {type: {const: WEEKLY_REGION}}, required: [type]}

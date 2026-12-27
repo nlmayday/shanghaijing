@@ -133,7 +133,7 @@ func newEnvRules(t *testing.T, rules quest.Rules) *env {
 		t.Fatal(err)
 	}
 	v.book, err = quest.NewBook(quest.BookDeps{Pool: f.Pool, Rules: v.rules, Clock: v.clk, Events: v.events,
-		Log: slog.New(slog.DiscardHandler)})
+		Log: slog.New(slog.DiscardHandler), Exec: v.e})
 	if err != nil {
 		t.Fatal(err)
 	}
