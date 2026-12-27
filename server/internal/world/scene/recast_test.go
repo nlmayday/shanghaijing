@@ -392,3 +392,38 @@ func TestRecastClientMessages(t *testing.T) {
 }
 
 func itoa(v int64) string { return strconv.FormatInt(v, 10) }
+
+// Death closes the window at once (总指挥 2026-12-27, ISS-353④), like
+// leaving the map: in the death tick the caster gets SkillRecastWindow{0}
+// and the CooldownSync of the cooldown that starts at the death; the
+// snapshot holds no window afterwards.
+func TestRecastDeathClosesWindow(t *testing.T) {
+	n := recastConfig(t)
+	r := newDeathRig(t, farSpot, nearSpot)
+	r.sc.SetLoadout(r.pl, entity.Loadout{Class: "wly", Manual: "wly_feng", Node: 5, Basic: "wly_a0",
+		Bar: []build.SkillID{recastSkill}})
+	r.tick()
+	r.fr.take()
+	stage1(t, r)
+	r.pl.Combat.HP = 50
+	if r.sc.Cast(r.dummy, "n01_bite", r.pl.ID) != 0 {
+		t.Fatal("dummy could not bite")
+	}
+	for range 8 {
+		tk := r.recastStep()
+		if len(tk.windows) == 0 {
+			continue
+		}
+		if tk.windows[0].ExpiresAtUnixMs != 0 {
+			t.Fatalf("death tick window %v, want expires 0", tk.windows[0])
+		}
+		if len(tk.cooldowns) != 1 || tk.cooldowns[0].ReadyAtUnixMs != int64(tk.at+n.cooldown) {
+			t.Fatalf("death tick cooldowns %v, want one ready at %d", tk.cooldowns, tk.at+n.cooldown)
+		}
+		if w := r.recastWindows(); len(w) != 0 {
+			t.Fatalf("snapshot still holds windows %v after death", w)
+		}
+		return
+	}
+	t.Fatal("the window stayed open after the caster died")
+}

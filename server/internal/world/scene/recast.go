@@ -57,6 +57,18 @@ func closeRecastsOnLeave(e *entity.Entity, now num.Millis) {
 	}
 }
 
+// closeRecastsOnDeath ends e's windows as it dies (总指挥 2026-12-27,
+// ISS-353④: no doomed second-stage button after the respawn): like leaving
+// the map, the cooldowns start at the death, and the player hears each
+// window close with its cooldown.
+func (s *Scene) closeRecastsOnDeath(t zone.Tick, e *entity.Entity) {
+	for len(e.Combat.Recasts) > 0 {
+		w := e.Combat.Recasts[0]
+		e.Combat.CloseRecast(w.Skill, t.At)
+		s.recastClosed(t, e, w.Skill)
+	}
+}
+
 // recastOnCommit announces what a commit did to a two-stage skill and
 // reports whether the commit's cooldown is announced here (a first stage
 // opened its window: no cooldown yet; a second stage's cooldown went out
