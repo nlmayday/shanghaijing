@@ -302,17 +302,20 @@ markers:
   - {id: int_qh_sq104_trail, marker_type: INTERACT, x_m: 84, y_m: 154, radius_m: 2.5, enabled: true}
   # 青丘支线第二批交互点（P2-D18，ISS-343）：设计没给坐标，同 P2-D17 的摆放规则（mapbake w01_sidequest2_test），另守
   # 03_content/10§6：离妖王场地边缘 ≥8 米、离精英点圆心 ≥16 米。
-  # SQ102 三份松脂在 M102 所在普通带 SP-QH-A 外沿（离带心 13–23 米，草谷环路旁）；灯座与四盏祠灯在月照古祠 lm_qh_guci 外沿
-  # （设计只写“祠灯”，w01 白盒里的祠只有月照古祠），四盏灯按点灯顺序从西绕北到东：lamp_1 西、lamp_2 西北、lamp_3 东北、lamp_4 东。
+  # SQ102 三份松脂在 M102 所在普通带 SP-QH-A 外沿（离带心 13–23 米，草谷环路旁）；灯座与四盏祠灯在月照古祠 lm_qh_guci
+  # （设计只写“祠灯”，w01 白盒里的祠只有月照古祠）背离妖王场地和 SP-QH-C 的东侧（ISS-364，总指挥 2026-12-28）：每点离刷怪点
+  # 都在“点半径 + 怪池最大仇恨半径 + 5 米”外、离妖王场地边界 ≥5 米；只这一组离古祠放宽到 ≤25 米（其余交互点仍 ≤20 米）。
+  # 灯座紧挨祠东，四盏灯按月相由缺至圆从祠边往东北一路排开：lamp_1 (192,146) → lamp_2 (192,134) → lamp_3 (191.5,128)
+  # → lamp_4 (197.5,127)。
   # SQ107 在断尾石 lm_qh_duanwei 旁：水面月影与侧室旧路标在狐火林环路西侧，三面铜镜在环路东侧由北向南。
   - {id: int_qh_sq102_resin_1, marker_type: INTERACT, x_m: 66, y_m: 72, radius_m: 2.5, enabled: true}
   - {id: int_qh_sq102_resin_2, marker_type: INTERACT, x_m: 85, y_m: 71.5, radius_m: 2.5, enabled: true}
   - {id: int_qh_sq102_resin_3, marker_type: INTERACT, x_m: 100, y_m: 53, radius_m: 2.5, enabled: true}
-  - {id: int_qh_sq102_base, marker_type: INTERACT, x_m: 179, y_m: 146, radius_m: 2.5, enabled: true}
-  - {id: int_qh_sq102_lamp_1, marker_type: INTERACT, x_m: 173, y_m: 149, radius_m: 2.5, enabled: true}
-  - {id: int_qh_sq102_lamp_2, marker_type: INTERACT, x_m: 183, y_m: 131, radius_m: 2.5, enabled: true}
-  - {id: int_qh_sq102_lamp_3, marker_type: INTERACT, x_m: 193, y_m: 133, radius_m: 2.5, enabled: true}
-  - {id: int_qh_sq102_lamp_4, marker_type: INTERACT, x_m: 190, y_m: 147, radius_m: 2.5, enabled: true}
+  - {id: int_qh_sq102_base, marker_type: INTERACT, x_m: 186, y_m: 148, radius_m: 2.5, enabled: true}
+  - {id: int_qh_sq102_lamp_1, marker_type: INTERACT, x_m: 192, y_m: 146, radius_m: 2.5, enabled: true}
+  - {id: int_qh_sq102_lamp_2, marker_type: INTERACT, x_m: 192, y_m: 134, radius_m: 2.5, enabled: true}
+  - {id: int_qh_sq102_lamp_3, marker_type: INTERACT, x_m: 191.5, y_m: 128, radius_m: 2.5, enabled: true}
+  - {id: int_qh_sq102_lamp_4, marker_type: INTERACT, x_m: 197.5, y_m: 127, radius_m: 2.5, enabled: true}
   - {id: int_qh_sq107_pool, marker_type: INTERACT, x_m: 66, y_m: 92, radius_m: 2.5, enabled: true}
   - {id: int_qh_sq107_mirror_1, marker_type: INTERACT, x_m: 79, y_m: 88, radius_m: 2.5, enabled: true}
   - {id: int_qh_sq107_mirror_2, marker_type: INTERACT, x_m: 78, y_m: 94, radius_m: 2.5, enabled: true}

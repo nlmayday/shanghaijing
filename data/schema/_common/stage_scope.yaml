@@ -29,7 +29,8 @@ maps:
     # 2026-12-26 总指挥批准：开发练功点 sp_qh_train 从 (28,68) 挪到 (28,80)，主环路留足余量（刷怪圆不是几何，navmesh_version 不变）。
     # 2026-12-27 P2-D18（ISS-343）：青丘支线 SQ102、SQ107 十三个交互点 int_qh_sq102_*、int_qh_sq107_*（启用；标记不是几何，navmesh_version 不变）。后端协调按授权批准更新哈希。
     # 2026-12-27 P2-D18 回炉（ISS-364，总指挥）：狐火林 lm_qh_huohuolin 启用，占地半径 8→0.4 米（树冠无实体占地；发现半径仍是 world/landmarks 的 8 米）；标记不是几何，navmesh_version 不变。
-    bake_content_hash: b8c31d207665ef6aba154cc4b6e63280420195e3eb436bd6a517fdd33e9e69a6
+    # 2026-12-28 P2-D18 ISS-364②（总指挥）：SQ102 灯座与四盏祠灯挪到古祠东侧，避开 SP-QH-C 与妖王的仇恨圈（标记不是几何，navmesh_version 不变）。总指挥已批准更新哈希。
+    bake_content_hash: 5d59df115da05c8bd73881d08a6c0f819668964e68fd79b755c7d8d33359df57
   # DEC-173（总指挥 2026-12-16）：黑水泽 w02、山海城 town01 白盒；用户 2026-12-16 批准哈希。
   - id: w02
     navmesh_version: 2

@@ -1,6 +1,9 @@
 package mapbake
 
-import "testing"
+import (
+	"slices"
+	"testing"
+)
 
 // P2-D18 (ISS-343): the interaction points of side quests SQ102 and SQ107
 // on w01 follow the placement rules of P2-D17 (ISS-333⑧: near the story
@@ -57,7 +60,11 @@ func TestW01SideQuestInteractPoints2(t *testing.T) {
 			t.Errorf("%s: %+v (found %v), want an enabled INTERACT marker", id, mk, ok)
 			continue
 		}
-		checkInteractPlace(t, m, mk, marks[story])
+		storyMax := int64(interactStoryMaxMM)
+		if slices.Contains(sq102ShrineGroup, id) {
+			storyMax = sq102ShrineStoryMaxMM
+		}
+		checkInteractPlaceWithin(t, m, mk, marks[story], storyMax)
 		for _, other := range m.Markers {
 			if other.Type == "INTERACT" && other.ID != id && ptDist(mk.Circle.C, other.Circle.C) < interactApartMM {
 				t.Errorf("%s: %d mm from interaction point %s", id, ptDist(mk.Circle.C, other.Circle.C), other.ID)

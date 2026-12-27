@@ -49,9 +49,16 @@ func TestW01ChapterOneInteractPoints(t *testing.T) {
 
 func checkInteractPlace(t *testing.T, m *Map, mk, story Marker) {
 	t.Helper()
+	checkInteractPlaceWithin(t, m, mk, story, interactStoryMaxMM)
+}
+
+// checkInteractPlaceWithin is checkInteractPlace with a story-place cap
+// other than the default 20 m (only SQ102's shrine group, ISS-364).
+func checkInteractPlaceWithin(t *testing.T, m *Map, mk, story Marker, storyMaxMM int64) {
+	t.Helper()
 	c := mk.Circle.C
-	if d := ptDist(c, story.Circle.C); d > interactStoryMaxMM {
-		t.Errorf("%s: %d mm from its story place %s", mk.ID, d, story.ID)
+	if d := ptDist(c, story.Circle.C); d > storyMaxMM {
+		t.Errorf("%s: %d mm from its story place %s, want ≤ %d", mk.ID, d, story.ID, storyMaxMM)
 	}
 	if d := nearestMainLoop(m, c); d < interactRouteMinMM || d > interactRouteMaxMM {
 		t.Errorf("%s: %d mm from the main loop, want %d-%d", mk.ID, d, interactRouteMinMM, interactRouteMaxMM)
