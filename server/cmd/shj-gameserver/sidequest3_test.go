@@ -139,3 +139,31 @@ func (r *chapterRig) sq106Talks() {
 	ling := r.menuChoice("npc_qh_04", "sq106", "dlg_sq106_ling", "sq106_ling_nod")
 	r.ok("talk 阿绫", r.choose("npc_qh_04", ling.GetDialogue().GetLines()[0].GetDialogueId(), "sq106_ling_nod"))
 }
+
+// ISS-369 (总指挥 2026-12-28): SQ106 in the other order cannot get stuck.
+// The dodge fact (scene/cast.go dodges) carries the constant ref
+// mech_heavy_hit_dodged and no caster: any heavy cast (feel.hit_heavy) a
+// player dodges counts, the wild m104's E01 included. So once the
+// weakened yaowei is beaten the log stops watching it (no more spawns,
+// A20) but still watches the dodge, and a dodge from elsewhere completes
+// the quest.
+func TestP2D19SQ106KillBeforeDodgeOnDevStores(t *testing.T) {
+	r := newChapterRig(t)
+	r.throughMQ105()
+	r.ok("accept sq106", r.accept("npc_qm_02", "sq106"))
+	r.sq106Talks()
+	r.menuChoice("npc_qh_04", "sq106", "dlg_sq106_v", "sq106_heard")
+	r.ok("listen", r.choose("npc_qh_04", "dlg_sq106_v", "sq106_heard"))
+	r.fact(port.QuestKill, sq106Guard, fmt.Sprintf("death:w01:%d:guard", r.char))
+	l := r.questLog()
+	if l.Watching(port.QuestKill, sq106Guard) {
+		r.t.Fatal("the beaten yaowei is still watched (it would spawn again)")
+	}
+	if !l.Watching(port.QuestMechanic, port.MechanicHeavyHitDodged) {
+		r.t.Fatalf("the dodge is not watched after the kill: %v", l.Watches)
+	}
+	// A wild m104's E01 at EL-QH-1: another root, the same fact.
+	r.fact(port.QuestMechanic, port.MechanicHeavyHitDodged,
+		fmt.Sprintf("%s:w01:%d:%d:%d", port.QuestMechanic, 423_450, 17, r.char))
+	r.submitSide("npc_qm_02", "sq106", 30, 12)
+}
