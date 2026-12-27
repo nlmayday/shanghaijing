@@ -36,7 +36,7 @@ func TestP1D01WorldRuntimeKeys(t *testing.T) {
 	}
 	// ISS-360 (总指挥 2026-12-27): realm nodes 1–4 add 3% a second to the
 	// field out-of-combat HP recovery; from node 5 the bonus is 0.
-	for k, v := range map[string]int64{"world_runtime.hp_regen_low_realm_bonus_per_s_bps": 300, "world_runtime.hp_regen_low_realm_max_node": 4} {
+	for k, v := range map[string]int64{"world_runtime.hp_regen_low_realm_bonus_per_s_bps": 250, "world_runtime.hp_regen_low_realm_max_node": 4} {
 		if n, ok := got[k].(int64); !ok || n != v {
 			t.Errorf("%s = %v, want %d", k, got[k], v)
 		}

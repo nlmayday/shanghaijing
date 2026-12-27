@@ -32,8 +32,8 @@ func TestRuntimeBindingsFromFormalConfig(t *testing.T) {
 		GMRespawnScaleMin: 500, GMRespawnScaleMax: 100000,
 		// DEC-2026-169 out-of-combat HP recovery placeholders.
 		HPRegenDelay: 5000, HPRegenInterval: 1000, HPRegenField: 200, HPRegenSafeZone: 500,
-		// ISS-360 low realm bonus (总指挥 2026-12-27): nodes 1–4 add 3% a second.
-		HPRegenLowRealmBonus: 300, HPRegenLowRealmMaxNode: 4,
+		// ISS-360 low realm bonus (总指挥 2026-12-27): nodes 1–4 add 2.5% a second.
+		HPRegenLowRealmBonus: 250, HPRegenLowRealmMaxNode: 4,
 		// Arrival-claim resend placeholders (network engineering, not gameplay).
 		ClaimResyncDrops: 5, ClaimResyncAfter: 1000}); rt != want {
 		t.Errorf("world runtime %+v, want %+v", rt, want)
