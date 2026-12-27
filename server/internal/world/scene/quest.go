@@ -177,6 +177,7 @@ func (s *Scene) QuestsLoaded(t zone.Tick, c port.CharacterID, l port.QuestLog, e
 		return
 	}
 	e.Skills.Quests, e.Skills.QuestsLoaded = l, true
+	s.visitsArmed(t, e, held, l)
 	if up := trackerDiff(held.Tracks, l.Tracks); up != nil {
 		s.Emit(t, wsync.Event{Subject: e.ID, Private: true,
 			Msg: &pb.WorldEvent{Event: &pb.WorldEvent_QuestTrackerUpdate{QuestTrackerUpdate: up}}})

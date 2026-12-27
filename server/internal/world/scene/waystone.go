@@ -109,18 +109,44 @@ func (s *Scene) discover(t zone.Tick, e *entity.Entity, id string, plain bool) b
 }
 
 // entered is a later walk-in of e to landmark id in this stay (ISS-362):
-// only when e's loaded quest log has a TRIGGERABLE quest on it is the
-// visit handed out of the loop (the book accepts it, P2-B20) under the
-// discovery's root event; otherwise nothing, so an entry never reaches the
-// database by itself.
+// only when e's loaded quest log has a TRIGGERABLE quest on it or an
+// unfinished objective walking to it is the visit handed out of the loop
+// (the book accepts or counts it, P2-B20) under the discovery's root
+// event; otherwise nothing, so an entry never reaches the database by
+// itself.
 func (s *Scene) entered(t zone.Tick, e *entity.Entity, id string, plain bool) {
+	l := &e.Skills.Quests
+	if !e.Skills.QuestsLoaded || (!l.Triggered(port.QuestVisitLandmark, id) && !l.Watching(port.QuestVisitLandmark, id)) {
+		return
+	}
+	s.visit(t, e, id, plain)
+}
+
+// visit hands e's visit of landmark id out of the loop.
+func (s *Scene) visit(t zone.Tick, e *entity.Entity, id string, plain bool) {
 	q := s.cfg.Quests
-	if q == nil || q.Record == nil || !e.Skills.QuestsLoaded || !e.Skills.Quests.Triggered(port.QuestVisitLandmark, id) {
+	if q == nil || q.Record == nil {
 		return
 	}
 	root := DiscoverRequest{Character: e.Character, Waystone: id, Plain: plain}.RequestID()
 	q.Record(QuestFact{Character: e.Character, Kind: port.QuestVisitLandmark, Ref: id, Map: s.cfg.MapID, At: t.At,
 		RootID: root})
+}
+
+// visitsArmed counts, once when log l replaces held, an objective walking
+// to the landmark e already stands in that held did not wait for (accepted
+// or unlocked inside its circle, ISS-362): no walk out and back needed.
+func (s *Scene) visitsArmed(t zone.Tick, e *entity.Entity, held, l port.QuestLog) {
+	if !e.LandmarkSeen || e.Landmark == "" || !e.Alive || !l.Watching(port.QuestVisitLandmark, e.Landmark) ||
+		held.Watching(port.QuestVisitLandmark, e.Landmark) {
+		return
+	}
+	for i := range s.cfg.Waystones {
+		if w := &s.cfg.Waystones[i]; w.ID == e.Landmark {
+			s.visit(t, e, w.ID, w.Plain)
+			return
+		}
+	}
 }
 
 // WaystoneFailed forgets character c's request for waystone id after its

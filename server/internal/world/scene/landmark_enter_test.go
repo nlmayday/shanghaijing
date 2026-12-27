@@ -166,3 +166,71 @@ func TestDeadPlayerEntersNothing(t *testing.T) {
 	r.back()
 	r.wantCounts(t, 1, 0)
 }
+
+// ISS-362 补（总指挥 2026-12-27）：“走到地标”的 ACTIVE 目标（VISIT_LANDMARK watch）同样按进入边沿计数；
+// 接取或目标激活时人已站在圈内，在新日志到达时直接计数一次，不按 tick 查。
+
+// logWatching hands the loop a newer log with (watching) or without an
+// unfinished objective that walks to 断尾石.
+func (r *enterRig) logWatching(watching bool) {
+	r.version++
+	l := port.QuestLog{Version: r.version}
+	if watching {
+		l.Watches = []port.QuestWatch{{Kind: port.QuestVisitLandmark, Ref: duanwei}}
+	}
+	r.n++
+	r.sc.QuestsLoaded(zone.Tick{Seq: r.n, At: r.at()}, 9, l, nil)
+}
+
+func TestVisitObjectiveAcceptedAfterPassingCountsOnReEntry(t *testing.T) {
+	r := newEnterRig(t)
+	r.logWatching(false)
+	r.in() // passed 断尾石 before the quest: the discovery only
+	r.out()
+	r.logWatching(true) // the "go to 断尾石" objective accepted outside the circle
+	r.wantCounts(t, 1, 0)
+	r.back()
+	r.wantCounts(t, 1, 1)
+	f := (*r.facts)[0]
+	if f.Kind != port.QuestVisitLandmark || f.Ref != duanwei ||
+		f.RootID != (scene.DiscoverRequest{Character: 9, Waystone: duanwei, Plain: true}).RequestID() {
+		t.Fatalf("visit fact %+v", f)
+	}
+}
+
+func TestVisitObjectiveActivatedInsideCountsOnceAtOnce(t *testing.T) {
+	r := newEnterRig(t)
+	r.logWatching(false)
+	r.in()
+	r.out()
+	r.back()
+	r.stop(t)
+	r.wantCounts(t, 1, 0)
+	r.logWatching(true) // accepted (or the objective unlocked) while standing inside
+	r.wantCounts(t, 1, 1)
+	r.logWatching(true) // a newer log still waiting (the record is in flight)
+	r.ticks(200)
+	r.wantInside(t)
+	r.wantCounts(t, 1, 1)
+}
+
+// A newer log whose landmark objective was already waiting is not a new
+// activation: standing inside counts nothing more.
+func TestVisitObjectiveAlreadyWaitingCountsNothingInside(t *testing.T) {
+	r := newEnterRig(t)
+	r.logWatching(true)
+	r.in() // first walk-in: the discovery records the visit itself
+	r.stop(t)
+	r.logWatching(true)
+	r.ticks(50)
+	r.wantCounts(t, 1, 0)
+}
+
+// Outside every circle a new objective counts nothing.
+func TestVisitObjectiveActivatedOutsideCountsNothing(t *testing.T) {
+	r := newEnterRig(t)
+	r.ticks(2)
+	r.logWatching(true)
+	r.ticks(5)
+	r.wantCounts(t, 0, 0)
+}

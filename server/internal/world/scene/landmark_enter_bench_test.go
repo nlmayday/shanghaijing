@@ -33,7 +33,8 @@ func landmarkScene(tb testing.TB, n int) *scene.Scene {
 			p.Y += 10_000 // outside
 		}
 		e := entity.Entity{Kind: entity.Player, Character: port.CharacterID(k + 1), Alive: true, Move: move.NewMover(p, 0, 0)}
-		e.Skills.Quests = port.QuestLog{Version: 1, Triggers: []port.QuestWatch{{Kind: port.QuestVisitLandmark, Ref: w.ID}}}
+		lw := []port.QuestWatch{{Kind: port.QuestVisitLandmark, Ref: w.ID}}
+		e.Skills.Quests = port.QuestLog{Version: 1, Triggers: lw, Watches: lw}
 		e.Skills.QuestsLoaded = true
 		if _, err := sc.Entities().Add(e); err != nil {
 			tb.Fatal(err)
