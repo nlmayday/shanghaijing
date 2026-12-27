@@ -199,6 +199,26 @@ describe("UI-HUD-003 技能区：二段释放与条件技能（P2-C12）", () =>
     expect(h.casts).toEqual([{ skillId: "qmj_a1", aim: { kind: "quick" } }]);
   });
 
+  it("二段窗口开着时被硬控：键禁用、点它说受控，窗口倒计时照常显示（服务端窗口继续计时，F04 回 SKILL_ACTION_LOCKED）", () => {
+    const h = show({ control: "hard", bar: { ...BAR, skills: [BAR.skills[0]!, base({ recastLeftMs: 2300, recastTotalMs: 4000 })] } });
+    expect(key("qmj_a1").getAttribute("data-state")).toBe("controlled");
+    expect(key("qmj_a1").getAttribute("aria-disabled")).toBe("true");
+    expect(screen.getByTestId("skill-recast-qmj_a1").textContent).toBe(`${th("loc.ui.hud.skill.recast_short")}3`);
+    expect(screen.queryByTestId("skill-cd-qmj_a1")).toBeNull();
+    pointer(key("qmj_a1"), "pointerdown", 10, 10);
+    pointer(key("qmj_a1"), "pointerup", 10, 10);
+    expect(h.casts).toEqual([]);
+    expect(screen.getByTestId("hud-reason").textContent).toBe(th("loc.ui.hud.skill.controlled"));
+  });
+
+  it("冷却中被控：键面只显示冷却秒数，不叠“被控”字样（两者同占键面；受控由禁用态与点按原因表达）", () => {
+    show({ control: "hard", bar: { ...BAR, skills: [BAR.skills[0]!, base({ cooldownLeftMs: 2300, cooldownTotalMs: 5000 })] } });
+    expect(key("qmj_a1").getAttribute("data-state")).toBe("controlled");
+    expect(screen.getByTestId("skill-cd-qmj_a1").textContent).toBe("3");
+    expect(key("qmj_a1").textContent).not.toContain(th("loc.ui.hud.skill.controlled"));
+    expect(key("qmj_a0").textContent).toContain(th("loc.ui.hud.skill.controlled"));
+  });
+
   it("二段窗口关了：冷却从这时才开始，键面回到冷却", () => {
     const h = show({ bar: { ...BAR, skills: [BAR.skills[0]!, base({ recastLeftMs: 1000, recastTotalMs: 4000 })] } });
     h.update({ bar: { ...BAR, skills: [BAR.skills[0]!, base({ recastLeftMs: 0, cooldownLeftMs: 5000, cooldownTotalMs: 5000 })] } });

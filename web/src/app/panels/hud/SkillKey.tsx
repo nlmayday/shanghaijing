@@ -49,8 +49,9 @@ export function SkillKey({ skill, state, icon, cancelRect, onCast, onAim, onPhas
   const ready = isCastable(state);
   const left = Math.ceil(skill.cooldownLeftMs / MS_PER_S);
   // 冷却读数与遮罩只看服务端下发的剩余冷却，不看键的状态：动作锁定、等回执等更优先的状态叠在冷却上时照常显示（总指挥 2026-12-18）。
-  // 例外是二段窗口开着（P2-C12）：这一段的冷却从窗口结束才算，窗口里不显示冷却。
-  const recasting = state.kind === "recast";
+  // 例外是二段窗口开着（P2-C12）：这一段的冷却从窗口结束才算，窗口里不显示冷却。窗口倒计时也只看服务端下发的窗口，
+  // 受控等更优先的状态叠在上面时照常显示（服务端窗口继续计时，F04）。
+  const recasting = skill.unlocked && (skill.recastLeftMs ?? 0) > 0;
   const cooling = skill.unlocked && skill.cooldownLeftMs > 0 && !recasting;
   const ratio = skill.cooldownTotalMs > 0 ? Math.min(1, skill.cooldownLeftMs / skill.cooldownTotalMs) : 0;
 
@@ -139,9 +140,10 @@ export function SkillKey({ skill, state, icon, cancelRect, onCast, onAim, onPhas
       ) : null}
       {state.kind === "pending" ? <span className="hud-skill__wait" aria-hidden="true" /> : null}
       {state.kind === "locked" ? <span className="hud-skill__lock" aria-hidden="true" /> : null}
-      {state.kind === "controlled" ? <span className="hud-skill__ctl">{state.reason}</span> : null}
+      {/* 受控字样与二段倒计时、冷却读数同占整个键面：有读数时只显示读数，受控由键的禁用态与点按原因表达。 */}
+      {state.kind === "controlled" && !recasting && !cooling ? <span className="hud-skill__ctl">{state.reason}</span> : null}
       {recasting ? (
-        <span className="hud-skill__recast" data-testid={`skill-recast-${skill.skillId}`} title={state.reason}>
+        <span className="hud-skill__recast" data-testid={`skill-recast-${skill.skillId}`} title={state.kind === "recast" ? state.reason : undefined}>
           <small>{th("loc.ui.hud.skill.recast_short")}</small>
           {Math.ceil((skill.recastLeftMs ?? 0) / MS_PER_S)}
         </span>

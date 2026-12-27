@@ -321,6 +321,19 @@ function Screen({ id }: { readonly id: ScreenId }): ReactElement {
   }
 }
 
+/** recast=open|ended|controlled：二段释放技能（乘风返影）放在第三个门派位的三种键面（P2-C12 验收图）：窗口开着（倒计时 3 秒）、
+ * 窗口结束转冷却（20 秒）、窗口开着时被眩晕（键禁用，倒计时照常）。 */
+function recastParam(hash: string, view: HudView): HudView {
+  const mode = new URLSearchParams(hash.split("?")[1] ?? "").get("recast");
+  if (mode !== "open" && mode !== "ended" && mode !== "controlled") return view;
+  const windowOpen = { recastLeftMs: 2300, recastTotalMs: 4000 };
+  const ended = { cooldownLeftMs: 19_400, cooldownTotalMs: 20_000 };
+  const f2 = key("wly_f2", "s3", { aimKind: "self", shape: { kind: "single" }, baseCooldownMs: 20_000, cooldownTotalMs: 20_000, ...(mode === "ended" ? ended : windowOpen) });
+  const skillBar = { ...view.skillBar, skills: [...view.skillBar.skills.filter((k) => k.slot !== "s3"), f2] };
+  const control = mode === "controlled" ? { statusId: "stun", kind: "hard" as const, remainingMs: 1200 } : view.control;
+  return { ...view, skillBar, ...(control === undefined ? {} : { control }) };
+}
+
 const cultFull = (hash: string): boolean => new URLSearchParams(hash.split("?")[1] ?? "").get("cult") === "full";
 
 /** cult=full：境界边界节点（炼气圆满，与境界窗口的 FULL_REALM 同一组数）修为已满，修为条右端写“已满”、悬停提示需突破（P2-B09c 验收图）。 */
@@ -334,7 +347,7 @@ function cultivationParam(hash: string, view: HudView): HudView {
 function HudScreen(): ReactElement {
   const tutorial = tutorialParam(window.location.hash);
   const visible = tutorial !== null ? hudWhitelist(tutorial) : undefined;
-  const view = bossParam(window.location.hash, cultivationParam(window.location.hash, visible !== undefined ? newRoleHudView(HUD_VIEW) : HUD_VIEW));
+  const view = recastParam(window.location.hash, bossParam(window.location.hash, cultivationParam(window.location.hash, visible !== undefined ? newRoleHudView(HUD_VIEW) : HUD_VIEW)));
   return (
     <div className="preview-world">
       <Hud read={() => view} map={SAMPLE_MAP} renderIcon={(i, label) => <Icon id={i} label={label} />} onCycleTarget={noop} onCast={noop} onAimPreview={noop} onRespawn={noop} onRetryNet={noop} onBackToLogin={noop} telemetry={telemetry} now={() => SAMPLE_RECALL_NOW} questTracker={SAMPLE_TRACKER_PROPS} mapMarks={SAMPLE_MAP_MARKS} recall={recallParam(window.location.hash)} loot={lootParam(window.location.hash)} onRecall={noop} {...(visible !== undefined ? { visibleElements: visible } : {})} />
