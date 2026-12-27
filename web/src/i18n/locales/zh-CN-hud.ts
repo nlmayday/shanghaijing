@@ -218,6 +218,8 @@ export const zhCNHud = {
   "loc.monster.m104.name": "青丘妖卫",
   "loc.monster.m105.name": "黑水玄蛇",
   "loc.monster.m106.name": "青丘狐灵·异种",
+  "loc.monster.m106_sq105.name": "狐灵异种残像",
+  "loc.monster.m104_sq106.name": "弱化妖卫",
   "loc.monster.m107.name": "青丘妖卫·洞天首领",
   "loc.monster.m108.name": "九尾狐王",
   "loc.monster.m201.name": "水魅",
