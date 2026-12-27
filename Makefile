@@ -60,6 +60,12 @@ OFFLINE_ENV = env -u SHJ_TEST_DATABASE_URL -u SHJ_TEST_REDIS_URL -u SHJ_TEST_REQ
 # 不进缓存键，所以把这些文件的内容哈希作为链接参数传进去（tools/checks/data_stamp.sh），
 # 内容一变缓存就失效。连开发机的 make test 仍带 -count=1。
 STAMP_LDFLAGS = -ldflags "-X shj.testInputsStamp=$$(tools/checks/data_stamp.sh)"
+# 检查里的 go test 都走 tools/checks/go_test.sh：只有 SLOW_GO_PKGS 里的包单独起一次 go test、包超时放宽到
+# SLOW_GO_TIMEOUT，其余包仍是 go test 默认的 10 分钟（总指挥 2026-12-27：world 带 -race 单跑约 1000 s，
+# sim 约 480 s，开发机高负载时在完整检查里撞 10 分钟超时）。
+SLOW_GO_PKGS := ./internal/sim ./internal/world
+SLOW_GO_TIMEOUT := 20m
+GO_TEST = SLOW_GO_PKGS="$(SLOW_GO_PKGS)" SLOW_GO_TIMEOUT=$(SLOW_GO_TIMEOUT) tools/checks/go_test.sh
 # 不带 -race 再跑一遍的包（check-go-norace）：目录相对 server/。
 NORACE_DIRS := internal/rules internal/sim cmd/shj-sim internal/gamedata/mapbake internal/world/aoi internal/world/scene
 NORACE_PKGS := $(addprefix ./,$(addsuffix /...,$(NORACE_DIRS)))
@@ -146,9 +152,9 @@ check-quick-go:
 	@rc=0; \
 	$(STEP) check-vet go -C $(GO_DIR) vet $(GO_TARGET) || rc=1; \
 	$(STEP) check-staticcheck $(STATICCHECK) $(GO_TARGET) || rc=1; \
-	$(STEP) check-go-test $(OFFLINE_ENV) go -C $(GO_DIR) test -race $(QUICK_SHORT) -p $(QUICK_GO_P) $(STAMP_LDFLAGS) $(GO_TARGET) || rc=1; \
+	$(STEP) check-go-test $(OFFLINE_ENV) $(GO_TEST) -race $(QUICK_SHORT) -p $(QUICK_GO_P) $(STAMP_LDFLAGS) -- $(GO_TARGET) || rc=1; \
 	norace="$(if $(filter 1,$(GO_ALL)),$(NORACE_PKGS),$(GO_NORACE))"; \
-	if [ -n "$$norace" ]; then $(STEP) check-go-norace $(OFFLINE_ENV) go -C $(GO_DIR) test $(QUICK_SHORT) -p $(QUICK_GO_P) $(STAMP_LDFLAGS) $$norace || rc=1; fi; exit $$rc
+	if [ -n "$$norace" ]; then $(STEP) check-go-norace $(OFFLINE_ENV) $(GO_TEST) $(QUICK_SHORT) -p $(QUICK_GO_P) $(STAMP_LDFLAGS) -- $$norace || rc=1; fi; exit $$rc
 
 check-quick-web:
 	@rc=0; for t in ts size; do $(STEP) check-$$t $(MAKE) -s check-$$t || rc=1; done; exit $$rc
@@ -168,10 +174,10 @@ check-staticcheck: ## staticcheck（版本固定在 server/go.mod 的 tool 段�
 
 check-go-test: ## Go 单元测试，带 -race，不连开发机，用 Go 测试缓存（外部输入由数据戳进缓存键，见 STAMP_LDFLAGS）；覆盖率写到 reports/cover.out
 	@mkdir -p $(REPORTS)
-	$(OFFLINE_ENV) go -C $(GO_DIR) test -race $(STAMP_LDFLAGS) -coverprofile=../$(REPORTS)/cover.out ./...
+	$(OFFLINE_ENV) $(GO_TEST) -race $(STAMP_LDFLAGS) -coverprofile=../$(REPORTS)/cover.out -- ./...
 
 check-go-norace: ## rules、sim、shj-sim、mapbake、world/aoi、world/scene 包不带 -race 再跑一遍：只在非 race 构建下运行的大样本检验（//go:build !race；-race 下 sim、shj-sim、world 只跑冒烟样本；world/aoi 网格对照 1000 tick、world/scene 弱网 8 种子）
-	$(OFFLINE_ENV) go -C $(GO_DIR) test $(STAMP_LDFLAGS) $(NORACE_PKGS)
+	$(OFFLINE_ENV) $(GO_TEST) $(STAMP_LDFLAGS) -- $(NORACE_PKGS)
 
 # 覆盖率（DEC-2026-172，用户决定）：日常 check、check-quick、check-main 只报告、不改退出码；
 # 阶段门禁、大版本与正式上线前跑 make check-gate（COVER_STRICT=1），不达标就失败。
