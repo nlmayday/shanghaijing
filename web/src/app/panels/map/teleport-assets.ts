@@ -28,8 +28,10 @@ const BLOCKS: Readonly<Partial<Record<TeleportBlockReason, TeleportBlock>>> = {
   [TeleportBlockReason.NOT_OPEN]: "not_open",
 };
 
+/** 只有 NONE 算能传（总指挥 2026-12-27）：未填与客户端不认得的原因一律按“暂时不能传送”挡住。 */
 export function teleportBlockFrom(reason: TeleportBlockReason): TeleportBlock | null {
-  return BLOCKS[reason] ?? null;
+  if (reason === TeleportBlockReason.NONE) return null;
+  return BLOCKS[reason] ?? "unavailable";
 }
 
 /** 风险等级配置行 ID 换成界面的风险档：认得的档名直接用，或以“_档名”结尾；认不得的按野外。 */

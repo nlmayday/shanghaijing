@@ -16,7 +16,9 @@ describe("传送目的地视图 → 确认框（P2-C10，24 §6）", () => {
 
   it("禁止原因按服务端合并后的结果换成确认框的禁止状态；红名与灰名同一档", () => {
     expect(teleportBlockFrom(TeleportBlockReason.NONE)).toBeNull();
-    expect(teleportBlockFrom(TeleportBlockReason.UNSPECIFIED)).toBeNull();
+    // 只有 NONE 算能传（总指挥 2026-12-27）：未填与客户端不认得的新原因一律按“暂时不能传送”挡住。
+    expect(teleportBlockFrom(TeleportBlockReason.UNSPECIFIED)).toBe("unavailable");
+    expect(teleportBlockFrom(99 as TeleportBlockReason)).toBe("unavailable");
     expect(teleportBlockFrom(TeleportBlockReason.NOT_DISCOVERED)).toBe("undiscovered");
     expect(teleportBlockFrom(TeleportBlockReason.IN_COMBAT)).toBe("combat");
     expect(teleportBlockFrom(TeleportBlockReason.RED_NAME)).toBe("pk_limited");

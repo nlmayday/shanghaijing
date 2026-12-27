@@ -402,6 +402,14 @@
   color: var(--c-danger);
 }
 
+/* 被挡住的目的地点了不出确认框，原因写在这一行下面（总指挥 2026-12-27）。 */
+.map-tp__reason {
+  margin: var(--sp-1) 0 0;
+  padding: var(--sp-1) var(--sp-3);
+  color: var(--c-danger);
+  font-size: var(--fs-sm);
+}
+
 /* 世界地图：左边水墨示意图、右边已发现区域的卡片（界面改造第五步，总指挥选方案 3）。 */
 .map-world--chart {
   display: flex;

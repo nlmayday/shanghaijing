@@ -58,14 +58,43 @@ describe("区域传送目的地（UI-MAP-003 的入口列表，P2-C10）", () =>
     expect(rows()[2]?.textContent).toContain(tm("loc.ui.map.teleport.row_blocked"));
   });
 
-  it("点一行：报告所选目的地；选中后出确认框，按这一行的禁止状态", () => {
+  it("点一行：报告所选目的地；能传的目的地选中后出确认框", () => {
     const p = open();
     fireEvent.click(rows()[0] as HTMLElement);
     expect(p.onPick).toHaveBeenCalledWith("hs_camp");
     cleanup();
-    open({ selected: "hub" });
-    const dialog = screen.getByRole("dialog", { name: tm("loc.ui.map.teleport.title") });
-    expect(dialog.textContent).toContain(tm("loc.ui.map.teleport.block.combat"));
+    open({ selected: "hs_camp" });
+    expect(screen.getByRole("dialog", { name: tm("loc.ui.map.teleport.title") })).toBeTruthy();
+    expect(screen.queryByTestId("teleport-blocked-reason")).toBeNull();
+  });
+
+  it("block_reason 不是 NONE 的行选中后不出确认框，只在这一行里写原因（总指挥 2026-12-27）", () => {
+    const cases = [
+      ["cy_camp", "undiscovered", false],
+      ["closed", "not_open", false],
+      ["hub", "combat", true],
+    ] as const;
+    const blockedRows = [...ROWS, row("closed", { block: "not_open", offer: { ...row("closed").offer, costLingshi: 200 } })];
+    for (const [dest, block, showsCost] of cases) {
+      open({ rows: blockedRows, selected: dest });
+      expect(screen.queryByRole("dialog", { name: tm("loc.ui.map.teleport.title") })).toBeNull();
+      const line = screen.getAllByTestId("teleport-row").find((r) => r.dataset["dest"] === dest) as HTMLElement;
+      const item = line.closest("li") as HTMLElement;
+      const reason = within(item).getByTestId("teleport-blocked-reason");
+      expect(reason.textContent).toBe(tm(`loc.ui.map.teleport.block.${block}`));
+      expect(reason.getAttribute("role")).toBe("status");
+      expect(line.getAttribute("aria-describedby")).toBe(reason.id);
+      const cost = { cy_camp: 100, closed: 200, hub: 71 }[dest];
+      // 未发现、未开放不显示价格；战斗中这类临时原因照旧显示价格。
+      expect(item.textContent?.includes(tm("loc.ui.map.teleport.cost", { amount: cost }))).toBe(showsCost);
+      cleanup();
+    }
+  });
+
+  it("没选中时被挡住的行也不出原因，只写“未发现”或“不可传送”", () => {
+    open();
+    expect(screen.queryByTestId("teleport-blocked-reason")).toBeNull();
+    expect(screen.queryByRole("dialog", { name: tm("loc.ui.map.teleport.title") })).toBeNull();
   });
 
   it("确认框确认：带目的地 ID 与请求 ID；取消回到列表", () => {

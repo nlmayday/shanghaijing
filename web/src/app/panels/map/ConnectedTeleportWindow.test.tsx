@@ -109,10 +109,11 @@ describe("区域传送接资产会话（P2-C10）", () => {
     expect(commands(net).at(-1)?.body.value).toMatchObject({ destinationId: "tp_hs", expectedPrice: 90n });
   });
 
-  it("未发现的目的地：确认禁用，不发命令", () => {
+  it("未发现的目的地：不出确认框、行里写原因，不发命令", () => {
     const { net } = mount();
     pick("tp_cy");
-    fireEvent.click(within(confirm()).getByRole("button", { name: tm("loc.ui.map.teleport.ok") }));
+    expect(screen.queryByRole("dialog", { name: tm("loc.ui.map.teleport.title") })).toBeNull();
+    expect(screen.getByTestId("teleport-blocked-reason").textContent).toBe(tm("loc.ui.map.teleport.block.undiscovered"));
     expect(commands(net)).toHaveLength(0);
   });
 
