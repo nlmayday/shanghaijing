@@ -422,6 +422,7 @@ export const zhCNWorldLate = {
   "loc.world.spawn.qingqiu_tutorial": "青丘驿教学狐灵点",
   "loc.loot.profile.tutorial": "教学掉落",
   "loc.world.landmark.qh_duanwei": "断尾石",
+  "loc.world.landmark.qh_huohuolin": "狐火林",
   // 货币名（data/config/eco/currencies.yaml 的 display_name_key）：奖励行、结果提示用（2026-12-26 走查 MQ101 奖励行显示成键名）。
   "loc.eco.currency.spirit_stone": "灵石",
   "loc.eco.currency.xuan_jade": "玄玉",
