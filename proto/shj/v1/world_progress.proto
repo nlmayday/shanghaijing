@@ -25,9 +25,11 @@ option go_package = "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj
 // RECALL_NOT_ALLOWED、WORLD_ENTITY_DEAD）。读条完成后服务端把角色送回复活点（可能跨图，见 MapTransferNotice）。
 message RecallStart {}
 
-// 客户端 → 服务端：回城读条中玩家按 Esc 或再按一次回城键时发送（DEC-2026-158②）。读条中移动由服务端
-// 自己判定为中断（reason = MOVE），客户端不必再发本消息。成功发 ChannelInterrupted（reason = CANCEL）；
-// 没有进行中的回城回 ErrorReply（RECALL_NOT_CHANNELING）。
+// 客户端 → 服务端：取消当前可取消的读条（回城读条，以及持续观察读条 kind = OBSERVE，ISS-367⑤ 总指挥 2026-12-28）：
+// 玩家按 Esc，或回城读条中再按一次回城键时发送（DEC-2026-158②）。读条中移动由服务端自己判定是否中断
+// （回城 reason = MOVE；观察只在走出范围时 OUT_OF_RANGE），客户端不必再发本消息。成功发 ChannelInterrupted
+// （reason = CANCEL，kind 为被取消的读条；观察被取消不计进度、不保留）；没有可取消的读条回 ErrorReply
+// （RECALL_NOT_CHANNELING）。
 message RecallCancel {}
 
 // 读条种类。

@@ -99,10 +99,11 @@ func (s *Scene) recallStart(t zone.Tick, e *entity.Entity) pb.ErrorCode {
 	return 0
 }
 
-// recallCancel cancels a recall channel (Esc) when its rule lets Esc
-// cancel it.
+// recallCancel cancels the cancellable channel (Esc): a recall channel
+// whose rule lets Esc cancel it, and a hold-to-observe (ISS-367⑤, 总指挥
+// 2026-12-28; observing has no recall rule).
 func (s *Scene) recallCancel(t zone.Tick, e *entity.Entity) pb.ErrorCode {
-	if !e.Channel.Active() || !s.channelEndsOn(e, travel.OnEscape) {
+	if !e.Channel.Active() || !observing(e) && !s.channelEndsOn(e, travel.OnEscape) {
 		return pb.ErrorCode_ERROR_CODE_RECALL_NOT_CHANNELING
 	}
 	s.interruptChannel(t, e, pb.ChannelInterruptReason_CHANNEL_INTERRUPT_REASON_CANCEL)

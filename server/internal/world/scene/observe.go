@@ -22,7 +22,8 @@ import (
 // Breaks (the task's list): moving out of the range (the player or the
 // target walking away; walking inside it does not), casting a skill or
 // attacking (any cast start, basic attacks included), hard control (the
-// channel rule of ISS-274④) and death; the target dying or leaving the
+// channel rule of ISS-274④), death and the player's own cancel
+// (RecallCancel, reason CANCEL; ISS-367⑤); the target dying or leaving the
 // map ends it too (TARGET_LOST: nothing is left to observe). Damage taken
 // is not a break. A broken hold keeps no progress and costs no cooldown;
 // leaving the map drops it silently like every channel. When the hold
