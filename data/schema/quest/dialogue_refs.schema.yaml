@@ -39,6 +39,22 @@ properties:
     oneOf:
       - {type: "null"}
       - {$ref: ../_common/types.schema.yaml#/$defs/key}
+  # 门派视角解释（P2-B19，03_content/11 §7.2 V01 青冥、V02 镇岳、V03 百草、V04 万灵）：可选。配了它的屏是门派视角屏，
+  # 下发时按角色 class_id 只给本门派那一句（说话者换成该门派行走、以传讯形式出现），其余各句在任务日志只读查看。
+  # 每个职业（class/classes）恰好一句，按 V01–V04 的顺序写；缺键不得发布（§7.1 末段，CFG-X-FACTION-VIEW 与任务域绑定都拒绝）。
+  # 本屏不设选择键：choices 恰好一个确认选项（affects_outcome false，option_id 固定），“听取本门派一句”目标即 CHOICE
+  # 目标列出这个 option_id。本行自己的 speaker_npc_id 是列出本屏的 NPC（NPC 菜单挂在谁身上），text_key 写 V01 那一句的键。
+  faction_views:
+    type: array
+    minItems: 1
+    items:
+      type: object
+      additionalProperties: false
+      required: [class_id, speaker_npc_id, text_key]
+      properties:
+        class_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: class/classes}
+        speaker_npc_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: npc/npcs}
+        text_key: {$ref: ../_common/types.schema.yaml#/$defs/key}
 if: {properties: {choices: {minItems: 1}}, required: [choices]}
 then: {properties: {next_dialogue_id: {type: "null"}}}
 unevaluatedProperties: false

@@ -143,12 +143,16 @@ func (b *Book) read(ctx context.Context, q pgx.Tx, character int64) (Log, error)
 	if err != nil {
 		return Log{}, err
 	}
+	class, err := questdb.ClassOf(ctx, q, character) // faction-view screens show this class's line (P2-B19)
+	if err != nil {
+		return Log{}, err
+	}
 	bar := r.arrange(live, pins)
 	live = barOrder(live, bar)
 	out := Log{Version: v}
 	seen := map[Watch]bool{}
 	for _, in := range live {
-		tr, ws, err := r.track(in, objs[in.ID], bar[in.ID])
+		tr, ws, err := r.track(in, objs[in.ID], bar[in.ID], class)
 		if err != nil {
 			return Log{}, err
 		}
@@ -164,9 +168,9 @@ func (b *Book) read(ctx context.Context, q pgx.Tx, character int64) (Log, error)
 	if err != nil {
 		return Log{}, err
 	}
-	out.Offers = r.offers(st, live)
+	out.Offers = r.offers(st, live, class)
 	out.Triggers = r.triggers(st)
-	choices, err := r.choiceOffers(live, objs)
+	choices, err := r.choiceOffers(live, objs, class)
 	if err != nil {
 		return Log{}, err
 	}
@@ -176,8 +180,10 @@ func (b *Book) read(ctx context.Context, q pgx.Tx, character int64) (Log, error)
 
 // track is one live instance as QuestTrack, with what it waits for. Every
 // in-progress quest is in the log (untracked ones keep their progress);
-// p is its place on the quest bar (arrange; 14 §3, ISS-325, ISS-326).
-func (r Rules) track(in questdb.Instance, objs []questdb.Objective, p placement) (*pb.QuestTrack, []Watch, error) {
+// p is its place on the quest bar (arrange; 14 §3, ISS-325, ISS-326);
+// class picks the faction-view lines (P2-B19).
+func (r Rules) track(in questdb.Instance, objs []questdb.Objective, p placement, class string) (*pb.QuestTrack,
+	[]Watch, error) {
 	tr := &pb.QuestTrack{QuestId: in.QuestID, State: stateProto(State(in.State)), Kind: kindProto(in.QuestType),
 		TitleKey: in.TitleKey, Tracked: p.tracked, TrackOrder: uint32(p.order), Pinned: p.pinned}
 	r.fillSubmit(tr) // P2-S07f 补: resolved at bind
@@ -200,7 +206,8 @@ func (r Rules) track(in questdb.Instance, objs []questdb.Objective, p placement)
 			}
 		}
 		if o.EventType == TypeChoice {
-			po.Dialogue = r.Dialogue(s.DialogueID)
+			po.Dialogue = r.DialogueFor(s.DialogueID, class)
+			po.FactionViews = r.FactionViews(s.DialogueID) // all lines, read-only (P2-B19)
 		}
 		tr.Objectives = append(tr.Objectives, po)
 		if o.Done() || locked[o.ID] || in.State != string(Active) { // a locked objective is not watched (P2-B21)
@@ -218,8 +225,8 @@ func (r Rules) track(in questdb.Instance, objs []questdb.Objective, p placement)
 // offers are the NPC menu quests: AVAILABLE ones with an accept NPC (in
 // configuration order, with the accept dialogue and the required node)
 // and COMPLETABLE ones with a submit NPC (with the submit dialogue,
-// P2-S07e).
-func (r Rules) offers(st map[string]State, live []questdb.Instance) []Offer {
+// P2-S07e); class picks the faction-view lines (P2-B19).
+func (r Rules) offers(st map[string]State, live []questdb.Instance, class string) []Offer {
 	var out []Offer
 	for _, id := range r.order {
 		qu := r.quests[id]
@@ -228,7 +235,7 @@ func (r Rules) offers(st map[string]State, live []questdb.Instance) []Offer {
 		}
 		out = append(out, Offer{NPC: qu.AcceptNPC, Entry: &pb.NpcQuestEntry{QuestId: id,
 			State: pb.QuestState_QUEST_STATE_AVAILABLE, Kind: kindProto(qu.Type), TitleKey: qu.TitleKey,
-			Dialogue: r.Dialogue(qu.AcceptDialogue), RequiredNode: uint32(qu.RequiredNode)}})
+			Dialogue: r.DialogueFor(qu.AcceptDialogue, class), RequiredNode: uint32(qu.RequiredNode)}})
 	}
 	for _, in := range live {
 		qu, ok := r.quests[in.QuestID]
@@ -237,7 +244,7 @@ func (r Rules) offers(st map[string]State, live []questdb.Instance) []Offer {
 		}
 		out = append(out, Offer{NPC: qu.SubmitNPC, Entry: &pb.NpcQuestEntry{QuestId: in.QuestID,
 			State: pb.QuestState_QUEST_STATE_COMPLETABLE, Kind: kindProto(in.QuestType), TitleKey: in.TitleKey,
-			Dialogue: r.Dialogue(qu.SubmitDialogue)}})
+			Dialogue: r.DialogueFor(qu.SubmitDialogue, class)}})
 	}
 	return out
 }
@@ -246,8 +253,10 @@ func (r Rules) offers(st map[string]State, live []questdb.Instance) []Offer {
 // quest with an unfinished CHOICE objective is listed at the speaker of
 // that objective's first screen, with the objective's dialogue (options
 // included), so the client can send DialogueChoose; only the first such
-// objective (objective order) of a quest.
-func (r Rules) choiceOffers(live []questdb.Instance, objs map[int64][]questdb.Objective) ([]Offer, error) {
+// objective (objective order) of a quest. class picks the faction-view
+// lines (P2-B19).
+func (r Rules) choiceOffers(live []questdb.Instance, objs map[int64][]questdb.Objective, class string) ([]Offer,
+	error) {
 	var out []Offer
 	for _, in := range live {
 		if in.State != string(Active) {
@@ -271,7 +280,7 @@ func (r Rules) choiceOffers(live []questdb.Instance, objs map[int64][]questdb.Ob
 			}
 			out = append(out, Offer{NPC: d.speaker, Entry: &pb.NpcQuestEntry{QuestId: in.QuestID,
 				State: pb.QuestState_QUEST_STATE_ACTIVE, Kind: kindProto(in.QuestType), TitleKey: in.TitleKey,
-				Dialogue: r.Dialogue(sp.DialogueID)}})
+				Dialogue: r.DialogueFor(sp.DialogueID, class)}})
 			break
 		}
 	}

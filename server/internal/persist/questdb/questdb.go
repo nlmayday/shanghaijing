@@ -336,6 +336,20 @@ func Owner(ctx context.Context, q Querier, character int64) (int64, bool, error)
 	return acct, test, nil
 }
 
+// ClassOf is the character's class (characters.class_id; "" without the
+// character): the faction a faction-view screen shows (P2-B19).
+func ClassOf(ctx context.Context, q Querier, character int64) (string, error) {
+	var class string
+	err := q.QueryRow(ctx, `SELECT class_id FROM characters WHERE character_id = $1`, character).Scan(&class)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", nil
+	}
+	if err != nil {
+		return "", fmt.Errorf("questdb: class of %d: %w", character, err)
+	}
+	return class, nil
+}
+
 // Pins reads the character's manual pin order (quest instance IDs,
 // quest_pins 00047, P2-B13c; empty without a row). lock takes the row lock.
 func Pins(ctx context.Context, q Querier, character int64, lock bool) ([]int64, error) {

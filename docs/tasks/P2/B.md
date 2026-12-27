@@ -576,14 +576,15 @@
 
 > 排期：两条都排在随机流核对（另一路登记的 ISS-345 起的那项核对任务）之后。世界侧来源见 `A.md` P2-A18–A21，分类见 ISSUES.md ISS-343。
 
-- [ ] **P2-B19 门派视角解释句与“听取本门派一句”目标**（S；依赖随机流核对、P2-B13；SQ106 用，以后 SQ206/306/406/506 同用）
+- [x] **P2-B19 门派视角解释句与“听取本门派一句”目标**（S；依赖随机流核对、P2-B13；SQ106 用，以后 SQ206/306/406/506 同用）
   - 依据：`03_content/11`§7.2（V01 青冥、V02 镇岳、V03 百草、V04 万灵，默认只向玩家显示本门派一句，其余三句在任务日志查看，不设选择键）；`03_content/08`§1、§2 SQ106；`02_requirements/14`§5 对话选择行
   - 测试先行：
-    - [ ] `domain/quest`：对话屏配置了门派解释时，下发给玩家的是本门派那一句（按角色 `class_id` 取 V01–V04），不是四句；四个门派的角色各取到自己的一句
-    - [ ] “听取本门派一句”目标：玩家确认该屏后计进度（复用 CHOICE 的根事件去重，选项 ID 固定），任何门派都能完成，完成不授予技能、不改战力
-    - [ ] 任务日志能读到全部四句（文案键列表），只读
-    - [ ] 配置缺任一门派的解释键时加载失败（`03_content/11`§7.1 末段：缺键不得发布）
+    - [x] `domain/quest`：对话屏配置了门派解释时，下发给玩家的是本门派那一句（按角色 `class_id` 取 V01–V04），不是四句；四个门派的角色各取到自己的一句
+    - [x] “听取本门派一句”目标：玩家确认该屏后计进度（复用 CHOICE 的根事件去重，选项 ID 固定），任何门派都能完成，完成不授予技能、不改战力
+    - [x] 任务日志能读到全部四句（文案键列表），只读
+    - [x] 配置缺任一门派的解释键时加载失败（`03_content/11`§7.1 末段：缺键不得发布）
   - 完成标准：测试通过；`make data-check` 对缺 V 键的门派视角支线报错
+  - 完成（2026-12-28，机制与样例；SQ106 由 D 线录入）：`quest/dialogue_refs` 加可选 `faction_views`（每项 `class_id`→`class/classes`、`speaker_npc_id`、`text_key`，按 V01 青冥、V02 镇岳、V03 百草、V04 万灵顺序）。配了它的屏是门派视角屏：任务追踪（`QuestObjective.dialogue`）与 NPC 菜单（`NpcQuestEntry.dialogue`，接取、交付、进行中三处）都按角色 `characters.class_id` 只下发本门派那一句（该行的 `speaker_npc_id`、`text_key` 换成门派行走与 V 键，`DialogueLine.faction_class_id` 标出门派）；行自身的 `speaker_npc_id` 仍决定挂在哪个 NPC 的菜单上。本屏 `choices` 恰好一个确认选项（`affects_outcome` false），“听取本门派一句”就是列出这个 option_id 的 CHOICE 目标，沿用 DIALOGUE_CHOOSE 与根事件去重，任何门派都能完成，不授予技能、不改战力。任务日志：CHOICE 目标带 `QuestObjective.faction_views`（全部各句，只读，不是选项）。任务域绑定与 data-check `CFG-X-FACTION-VIEW` 都拒绝缺某个职业、同一职业两句、不是单个确认选项的门派视角屏。协议只增：`DialogueLine.faction_class_id = 8`、`QuestObjective.faction_views = 13`、新消息 `FactionViewLine`（字段见 `C.md` 他方请求）。新文案键 `loc.dialogue.<任务>.v01`–`v04`（如 `loc.dialogue.sq106.v01`，对应 `D_SQ106_V01`），录入时请前端补文本。门派视角以“传讯”出现、不必走到 NPC 跟前的发起方式设计没写，暂挂在行自身的 NPC 菜单上（见报告）
 
 - [ ] **P2-B20 地标前置与进入地标触发的自动接取**（S；依赖随机流核对、P2-B13；SQ104 的“发现狐火林”前置、SQ107 的断尾石自动触发用）
   - 依据：`03_content/08`§2 SQ104（接取前置：发现狐火林）、SQ107（断尾石自动触发，前置 MQ103）；`02_requirements/14`§4 任务状态机、§5 探索行（进入区域或发现地标）

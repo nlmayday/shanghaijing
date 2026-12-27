@@ -217,6 +217,8 @@ type dialogue struct {
 	speaker, text, voice, next string
 	skippable                  bool
 	choices                    []choice
+	// views are the screen's faction lines (P2-B19); nil for a plain screen.
+	views []factionView
 }
 
 type choice struct {
@@ -234,6 +236,9 @@ func BindRules(src Source) (Rules, error) {
 		return Rules{}, err
 	}
 	r := Rules{quests: map[string]Quest{}, dialogues: bindDialogues(src), limits: lim}
+	if err := checkFactionViews(src, r.dialogues); err != nil {
+		return Rules{}, err
+	}
 	objs, err := bindObjectives(src, r)
 	if err != nil {
 		return Rules{}, err
@@ -401,7 +406,7 @@ func bindDialogues(src Source) map[string]dialogue {
 	out := map[string]dialogue{}
 	for _, row := range src.ActiveRows(DialoguesTable) {
 		d := dialogue{speaker: str(row["speaker_npc_id"]), text: str(row["text_key"]), voice: str(row["voice_key"]),
-			next: str(row["next_dialogue_id"])}
+			next: str(row["next_dialogue_id"]), views: bindFactionViews(row)}
 		d.skippable, _ = row["skippable"].(bool)
 		list, _ := row["choices"].([]any)
 		for _, c := range list {

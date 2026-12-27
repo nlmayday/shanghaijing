@@ -1,4 +1,5 @@
-# 合法样例（P2-S02）：结构示范，取值不是正式数据。第 1 行是顺序屏，第 2 行带选择项。
+# 合法样例（P2-S02）：结构示范，取值不是正式数据。第 1 行是顺序屏，第 2 行带选择项，第 3 行是门派视角屏（P2-B19：
+# 四个职业各一句，只有一个确认选项；“听取本门派一句”目标是列出该选项的 CHOICE 目标）。
 table: dialogue_refs
 sources: [02_requirements/14§13, 02_requirements/14§15]
 defaults:
@@ -15,3 +16,4 @@ defaults:
 rows:
   - {"id": "dlg_mq101_1", "display_name_key": "loc.dialogue.mq101_1.name", "speaker_npc_id": "npc_qq_guard", "text_key": "loc.dialogue.mq101_1.text", "next_dialogue_id": "dlg_mq101_2", "choices": [], "skippable": true, "reviewable": true, "voice_key": "loc.dialogue.mq101_1.voice"}
   - {"id": "dlg_mq101_2", "display_name_key": "loc.dialogue.mq101_2.name", "speaker_npc_id": "npc_qq_guard", "text_key": "loc.dialogue.mq101_2.text", "next_dialogue_id": null, "choices": [{"option_id": "go", "text_key": "loc.dialogue.mq101_2.go", "affects_outcome": false, "next_dialogue_id": null}, {"option_id": "ask", "text_key": "loc.dialogue.mq101_2.ask", "affects_outcome": false, "next_dialogue_id": null}], "skippable": true, "reviewable": true, "voice_key": null}
+  - {"id": "dlg_sq106_v", "display_name_key": "loc.dialogue.sq106.v01", "speaker_npc_id": "npc_qm_02", "text_key": "loc.dialogue.sq106.v01", "next_dialogue_id": null, "choices": [{"option_id": "sq106_heard", "text_key": "loc.dialogue.ch1.nod", "affects_outcome": false, "next_dialogue_id": null}], "skippable": true, "reviewable": true, "voice_key": null, "faction_views": [{"class_id": "qmj", "speaker_npc_id": "npc_qm_02", "text_key": "loc.dialogue.sq106.v01"}, {"class_id": "zyw", "speaker_npc_id": "npc_zy_02", "text_key": "loc.dialogue.sq106.v02"}, {"class_id": "bcd", "speaker_npc_id": "npc_bs_01", "text_key": "loc.dialogue.sq106.v03"}, {"class_id": "wly", "speaker_npc_id": "npc_wl_02", "text_key": "loc.dialogue.sq106.v04"}]}

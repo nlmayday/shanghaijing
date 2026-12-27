@@ -229,6 +229,22 @@ message QuestObjective {
   // 锁定（P2-B21）：前置目标没有全部完成。锁定的目标不计数（事件到达也不推进，之前的事件不补算），
   // 它的交互点回 WORLD_INTERACT_CONDITION_UNMET，对话选择不出现在 NPC 菜单。由服务端判定，客户端只读。
   bool locked = 12;
+  // 门派视角解释的全部各句（P2-B19，03_content/11 §7.2 的 V01–V04）：本目标对白（dialogue 展开的各屏）里配了门派视角的屏，
+  // 每屏按配置顺序（V01 青冥、V02 镇岳、V03 百草、V04 万灵）各一句，供任务日志“查看其余门派解释”只读显示；
+  // 不是选项，不能提交。对白里那一屏只下发本人门派那一句（DialogueLine.faction_class_id）。没有门派视角屏为空。
+  repeated FactionViewLine faction_views = 13;
+}
+
+// 门派视角解释的一句（P2-B19）：某一屏上某一门派（职业 class_id）的那一句。
+message FactionViewLine {
+  // 所在屏的对白 ID（quest/dialogue_refs 行 id）。
+  string dialogue_id = 1;
+  // 门派（职业）ID（class/classes，如 qmj、zyw、bcd、wly）。
+  string class_id = 2;
+  // 说话的门派行走（npc/npcs 的 npc_id），以传讯形式出现。
+  string speaker_npc_id = 3;
+  // 解释正文文案键（形如 loc.dialogue.<任务>.v01–v04）。
+  string text_key = 4;
 }
 
 // 一段对白（ISS-309 B1，P2-B13；02_requirements/14 §13、§15 dialogue）：服务端从起始屏沿 next_dialogue_id
@@ -257,6 +273,11 @@ message DialogueLine {
   string voice_key = 6;
   // 没有选项时的下一屏；为空表示连续对话到此结束。
   string next_dialogue_id = 7;
+  // 门派视角屏（P2-B19，03_content/11 §7.2）：非空时本屏是门派视角解释，值为本人门派（职业 class_id），
+  // speaker_npc_id 与 text_key 已换成本人门派那一句（对应门派行走，以传讯形式出现），只下发这一句；
+  // 其余门派的各句在任务日志（QuestObjective.faction_views）只读查看。本屏只有一个确认选项（不是选择，
+  // affects_outcome 为 false），确认即“听取本门派一句”。普通屏为空。
+  string faction_class_id = 8;
 }
 
 // 对白里的一个选项。
