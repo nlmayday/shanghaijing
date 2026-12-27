@@ -429,7 +429,7 @@ func (r *Runtime) buildScene(sp sceneSpec, out sceneOutputs) (*scene.Scene, erro
 	}
 	guard, sess, respawn, attrP := r.guard, r.session, r.respawn, r.bundle.Attr.Params
 	hpRegen := scene.HPRegen{Delay: r.rt.HPRegenDelay, Interval: r.rt.HPRegenInterval, Field: r.rt.HPRegenField,
-		SafeZone: r.rt.HPRegenSafeZone}
+		SafeZone: r.rt.HPRegenSafeZone, LowRealmBonus: r.rt.HPRegenLowRealmBonus, LowRealmMaxNode: build.Node(r.rt.HPRegenLowRealmMaxNode)}
 	size := geom.Pt(sp.terrain.Size())
 	var gate *assets.Gate
 	if out.assets != nil && !sp.testRange {

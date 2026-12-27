@@ -84,6 +84,12 @@ type WorldRuntime struct {
 	HPRegenInterval num.Millis
 	HPRegenField    num.BPS
 	HPRegenSafeZone num.BPS
+	// Low realm bonus (ISS-360, 总指挥 2026-12-27): realm nodes 1 to
+	// HPRegenLowRealmMaxNode (hp_regen_low_realm_max_node; 0 turns it off)
+	// add HPRegenLowRealmBonus (hp_regen_low_realm_bonus_per_s_bps) to
+	// HPRegenField.
+	HPRegenLowRealmBonus   num.BPS
+	HPRegenLowRealmMaxNode int64
 	// Arrival-claim resend (network engineering placeholders): while a
 	// player's arrival claim is pending, its authoritative position is
 	// resent after ClaimResyncDrops dropped intents
@@ -314,16 +320,23 @@ func bindHPRegen(p *paramReader, out *WorldRuntime) {
 	out.HPRegenInterval = p.millis("world_runtime.hp_regen_interval_ms")
 	out.HPRegenField = num.BPS(p.int("world_runtime.hp_regen_per_s_bps"))
 	out.HPRegenSafeZone = num.BPS(p.int("world_runtime.hp_regen_safe_zone_per_s_bps"))
+	out.HPRegenLowRealmBonus = num.BPS(p.int("world_runtime.hp_regen_low_realm_bonus_per_s_bps"))
+	out.HPRegenLowRealmMaxNode = p.int("world_runtime.hp_regen_low_realm_max_node")
 }
 
 func checkHPRegen(out WorldRuntime) error {
-	if out.HPRegenDelay < 0 || out.HPRegenInterval < 1 || out.HPRegenField < 0 || out.HPRegenField > num.BPSScale ||
-		out.HPRegenSafeZone < 0 || out.HPRegenSafeZone > num.BPSScale {
+	if out.HPRegenDelay < 0 || out.HPRegenInterval < 1 || !bpsRate(out.HPRegenField) || !bpsRate(out.HPRegenSafeZone) {
 		return fmt.Errorf("bind %s: HP regeneration out of range: delay %d ms, interval %d ms, field %d bps, safe zone %d bps (0..%d)",
 			WorldRuntimeSet, out.HPRegenDelay, out.HPRegenInterval, out.HPRegenField, out.HPRegenSafeZone, num.BPSScale)
 	}
+	if !bpsRate(out.HPRegenLowRealmBonus) || out.HPRegenLowRealmMaxNode < 0 {
+		return fmt.Errorf("bind %s: low realm HP regeneration out of range: bonus %d bps (0..%d), max node %d (at least 0)",
+			WorldRuntimeSet, out.HPRegenLowRealmBonus, num.BPSScale, out.HPRegenLowRealmMaxNode)
+	}
 	return nil
 }
+
+func bpsRate(v num.BPS) bool { return v >= 0 && v <= num.BPSScale }
 
 // BindWorldNet binds WORLD-NET-V1.
 func BindWorldNet(src Source) (WorldNet, error) {

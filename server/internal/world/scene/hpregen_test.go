@@ -4,7 +4,9 @@ import (
 	"testing"
 
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/cast"
 	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
 	"github.com/nlmayday/shanghaijing/server/internal/world/port"
@@ -138,5 +140,78 @@ func TestHPRegenStopsAtFullAndSkipsDeadAndMonsters(t *testing.T) {
 	}
 	if r.peer.Combat.HP != 300_000 || r.dummy.Combat.HP != 300_000 {
 		t.Fatalf("dead player HP %d, monster HP %d, want both 300000", r.peer.Combat.HP, r.dummy.Combat.HP)
+	}
+}
+
+// newLowRealmRegenRig is newHPRegenRig with the ISS-360 low realm bonus
+// (总指挥 2026-12-27) at bonus bps for nodes 1–4, the player moved to
+// node.
+func newLowRealmRegenRig(t *testing.T, node build.Node, bonus int64) *castRig {
+	t.Helper()
+	rules, regen := testSession, testHPRegen
+	regen.LowRealmBonus, regen.LowRealmMaxNode = num.BPS(bonus), 4
+	r := newCastRigOn(t, safeFlat{}, cast.Config{}, scene.Config{MapID: "w01", Session: &rules, HPRegen: &regen})
+	r.pl.Skills.Node = node
+	r.pl.Combat.HP = 500_000
+	r.tick()
+	r.fr.take()
+	return r
+}
+
+// ISS-360: nodes 1–4 regenerate field 2% + bonus 3% = 5% a second out of
+// combat, still only after the 5 s delay.
+func TestHPRegenLowRealmBonus(t *testing.T) {
+	for _, node := range []build.Node{1, 4} {
+		r := newLowRealmRegenRig(t, node, 300)
+		r.ticks(120) // pulses at 5 s and 6 s
+		if r.pl.Combat.HP != 600_000 {
+			t.Errorf("node %d: HP %d after two field pulses, want 600000 (2%% + 3%% a second)", node, r.pl.Combat.HP)
+		}
+	}
+}
+
+// ISS-360: from node 5 the bonus is 0.
+func TestHPRegenNoBonusFromNodeFive(t *testing.T) {
+	r := newLowRealmRegenRig(t, 5, 300)
+	r.ticks(120)
+	if r.pl.Combat.HP != 540_000 {
+		t.Fatalf("node 5: HP %d after two field pulses, want 540000 (2%% a second, no bonus)", r.pl.Combat.HP)
+	}
+}
+
+// ISS-360: the bonus never applies in combat or within the delay.
+func TestHPRegenLowRealmBonusNotInCombat(t *testing.T) {
+	r := newLowRealmRegenRig(t, 2, 300)
+	r.sc.Engaged(r.dummy, r.pl)
+	r.fr.take()
+	r.ticks(99)
+	if r.pl.Combat.HP != 500_000 {
+		t.Fatalf("node 2: HP %d within 5 s of a combat event, want 500000", r.pl.Combat.HP)
+	}
+	r.tick()
+	if r.pl.Combat.HP != 550_000 {
+		t.Fatalf("node 2: HP %d when the delay ends, want 550000 (one 5%% pulse)", r.pl.Combat.HP)
+	}
+}
+
+// ISS-360: in a camp safe zone the rate is the larger of the safe zone
+// rate and the boosted field rate (no design source).
+func TestHPRegenLowRealmBonusInSafeZoneTakesLarger(t *testing.T) {
+	cases := []struct {
+		node  build.Node
+		bonus int64
+		want  int64
+	}{
+		{3, 450, 630_000}, // max(5%, 2% + 4.5%) = 6.5%
+		{3, 300, 600_000}, // max(5%, 5%)
+		{5, 450, 600_000}, // no bonus: 5%
+	}
+	for _, c := range cases {
+		r := newLowRealmRegenRig(t, c.node, c.bonus)
+		r.sc.Place(r.pl, geom.Pt{X: safeEdge - 1000, Y: start})
+		r.ticks(120)
+		if r.pl.Combat.HP != c.want {
+			t.Errorf("node %d bonus %d in the safe zone: HP %d after two pulses, want %d", c.node, c.bonus, r.pl.Combat.HP, c.want)
+		}
 	}
 }

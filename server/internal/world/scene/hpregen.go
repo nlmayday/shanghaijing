@@ -2,6 +2,7 @@ package scene
 
 import (
 	"github.com/nlmayday/shanghaijing/server/internal/rules/attr"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
 )
@@ -12,11 +13,21 @@ import (
 // of HP_MAX a second, SafeZone inside a safe zone, paid in pulses of
 // Interval so a rise is one HP sync per pulse, not one per tick. The first
 // pulse lands the tick the delay runs out (ISS-258), then one per Interval.
+//
+// LowRealmBonus is added to the rate of players at realm nodes 1 to
+// LowRealmMaxNode (ISS-360, world_runtime.hp_regen_low_realm_*); the rate
+// itself is attr.HPRegenRates.
 type HPRegen struct {
-	Delay    num.Millis
-	Interval num.Millis
-	Field    num.BPS
-	SafeZone num.BPS
+	Delay           num.Millis
+	Interval        num.Millis
+	Field           num.BPS
+	SafeZone        num.BPS
+	LowRealmBonus   num.BPS
+	LowRealmMaxNode build.Node
+}
+
+func (r *HPRegen) rates() attr.HPRegenRates {
+	return attr.HPRegenRates{Field: r.Field, SafeZone: r.SafeZone, LowRealmBonus: r.LowRealmBonus, LowRealmMaxNode: r.LowRealmMaxNode}
 }
 
 // regenHP runs one tick of e's out-of-combat recovery, elapsed since the
@@ -38,10 +49,8 @@ func (s *Scene) regenHP(e *entity.Entity, elapsed num.Millis, hpMax int64) {
 	} else {
 		c.HPRegenAcc, c.HPRegenOn = r.Interval, true // the opening pulse
 	}
-	rate := r.Field
-	if s.InSafeZone(e.Move.Pos()) {
-		rate = r.SafeZone
-	}
+	// ISS-360: low realm bonus by node; in a safe zone the larger of the two rates.
+	rate := r.rates().PerSecond(e.Skills.Node, s.InSafeZone(e.Move.Pos()))
 	for c.HPRegenAcc >= r.Interval {
 		c.HPRegenAcc -= r.Interval
 		c.HP, c.HPCarry = attr.RegenHP(c.HP, hpMax, int64(rate), r.Interval, c.HPCarry)

@@ -31,6 +31,9 @@ const (
 	// ExtraTestRename: the GM test character rename settings name readable
 	// test names that pass account/names (总指挥 2026-12-08).
 	ExtraTestRename = "CFG-X-TEST-RENAME"
+	// ExtraHPRegenRealm: the low realm HP recovery bonus's node cap is a
+	// realm node (ISS-360, 总指挥 2026-12-27).
+	ExtraHPRegenRealm = "CFG-X-HP-REGEN-REALM"
 )
 
 // Default returns the registry of every implemented, waiting and disabled
@@ -171,5 +174,7 @@ func secondBatch() []Check {
 			Level: LevelBlocking, Domains: []string{"skill", "monster"}, Run: checkBasicTiming, Extra: true},
 		{ID: ExtraTestRename, Title: "GM 测试角色改名：新名前缀属于可读前缀；前缀与字池只用汉字、字池不重复；新名字数在 account/names 的长度范围内（总指挥 2026-12-08）",
 			Level: LevelBlocking, Domains: []string{"liveops", "account"}, Run: checkTestRename, Extra: true},
+		{ID: ExtraHPRegenRealm, Title: "低境界脱战回血加成：world_runtime.hp_regen_low_realm_max_node 不超过 realm/realm_nodes 的最高节点（ISS-360，总指挥 2026-12-27）",
+			Level: LevelBlocking, Domains: []string{"world", "realm"}, Run: checkHPRegenRealm, Extra: true},
 	}
 }

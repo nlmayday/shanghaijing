@@ -59,6 +59,10 @@ params:
   world_runtime.hp_regen_per_s_bps: {type: _bps, value: 200}
   world_runtime.hp_regen_safe_zone_per_s_bps: {type: _bps, value: 500}
   world_runtime.hp_regen_interval_ms: {type: _ms, value: 1000}
+  # 总指挥裁定 2026-12-27（ISS-360，不开 DEC 号）：境界节点 1–4 脱战时生命回复在野外速率上加 3%/秒（合计 5%/秒），节点 5 起不加；
+  # 安全区内取安全区速率与加成后速率的较大值。幅度按第一章机器人正式轮（限购 30 瓶）的休息时长估算，目标休息占比约 22%（20–25%）。
+  world_runtime.hp_regen_low_realm_bonus_per_s_bps: {type: _bps, value: 300}
+  world_runtime.hp_regen_low_realm_max_node: {type: _count, value: 4}
   # 网络工程参数，不是玩法数值（占位，设计未给）：换图或同图放置后客户端迟迟不从落点上报时，服务端丢弃它的移动意图；
   # 丢够 claim_resync_drops 条或距窗口开始满 claim_resync_ms 毫秒（先到为准），用 TELEPORT 纠正重发一次权威位置，每个窗口一次，等待不解除。
   world_runtime.claim_resync_drops: {type: _count, value: 5}

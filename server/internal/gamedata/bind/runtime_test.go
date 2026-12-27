@@ -32,6 +32,8 @@ func TestRuntimeBindingsFromFormalConfig(t *testing.T) {
 		GMRespawnScaleMin: 500, GMRespawnScaleMax: 100000,
 		// DEC-2026-169 out-of-combat HP recovery placeholders.
 		HPRegenDelay: 5000, HPRegenInterval: 1000, HPRegenField: 200, HPRegenSafeZone: 500,
+		// ISS-360 low realm bonus (总指挥 2026-12-27): nodes 1–4 add 3% a second.
+		HPRegenLowRealmBonus: 300, HPRegenLowRealmMaxNode: 4,
 		// Arrival-claim resend placeholders (network engineering, not gameplay).
 		ClaimResyncDrops: 5, ClaimResyncAfter: 1000}); rt != want {
 		t.Errorf("world runtime %+v, want %+v", rt, want)
@@ -108,5 +110,26 @@ func TestRuntimeBindingsRejectMissingData(t *testing.T) {
 	}
 	if _, err := BindAntiCheat(stubSource{}); err == nil {
 		t.Error("anti cheat bound without data")
+	}
+}
+
+// ISS-360: the low realm bonus is a rate (0..10000 bps) and its node cap is
+// not negative (0 turns the bonus off).
+func TestCheckHPRegenLowRealm(t *testing.T) {
+	ok := WorldRuntime{HPRegenDelay: 5000, HPRegenInterval: 1000, HPRegenField: 200, HPRegenSafeZone: 500,
+		HPRegenLowRealmBonus: 300, HPRegenLowRealmMaxNode: 4}
+	if err := checkHPRegen(ok); err != nil {
+		t.Fatalf("valid low realm bonus rejected: %v", err)
+	}
+	for name, mut := range map[string]func(*WorldRuntime){
+		"negative bonus":    func(w *WorldRuntime) { w.HPRegenLowRealmBonus = -1 },
+		"bonus over 100%":   func(w *WorldRuntime) { w.HPRegenLowRealmBonus = num.BPSScale + 1 },
+		"negative max node": func(w *WorldRuntime) { w.HPRegenLowRealmMaxNode = -1 },
+	} {
+		w := ok
+		mut(&w)
+		if err := checkHPRegen(w); err == nil {
+			t.Errorf("%s: accepted", name)
+		}
 	}
 }

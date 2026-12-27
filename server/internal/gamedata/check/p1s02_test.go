@@ -42,6 +42,8 @@ func p1s02Params(f *fixture) {
 		"world_runtime.hp_regen_per_s_bps":                         p("_bps", int64(200)),
 		"world_runtime.hp_regen_safe_zone_per_s_bps":               p("_bps", int64(500)),
 		"world_runtime.hp_regen_interval_ms":                       p("_ms", int64(1000)),
+		"world_runtime.hp_regen_low_realm_bonus_per_s_bps":         p("_bps", int64(300)),
+		"world_runtime.hp_regen_low_realm_max_node":                p("_count", int64(4)),
 		"world_runtime.claim_resync_drops":                         p("_count", int64(5)),
 		"world_runtime.claim_resync_ms":                            p("_ms", int64(1000)),
 	})
