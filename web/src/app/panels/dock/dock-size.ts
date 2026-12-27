@@ -28,3 +28,9 @@ export const DOCK = {
   bagW: windowWidth(BAG_GRID.cols),
   h: TITLE_H + PAD * 2 + TOOLBAR_H + SECTION_GAP + gridSpan(Math.max(BAG_GRID.rows, WH_GRID.rows)) + SECTION_GAP,
 } as const;
+
+/** 停靠背包的左上角：停在左边窗口右侧隔一个间距；右边放不下时收回视口里（右缘贴视口右缘，可能压住左边窗口的边缘几像素）。 */
+export function dockedBagAt(beside: { readonly x: number; readonly y: number; readonly w: number }, viewWidth: number): { readonly x: number; readonly y: number } {
+  const x = Math.min(beside.x + beside.w + DOCK_GAP, viewWidth - DOCK.bagW);
+  return { x: Math.max(0, x), y: beside.y };
+}

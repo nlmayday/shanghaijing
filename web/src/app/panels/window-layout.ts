@@ -1,6 +1,7 @@
 // 系统窗口的尺寸与默认落点（固定 CSS 像素，与 hud-layout.ts 同一套数字；落点按真实窗口大小算，最小支持 1280×720）。
 // 落点避开常驻 HUD：角色窗口在左上角色状态列（含状态图标、安全区标记）下方；背包在右上小地图与设置、网络下方，
 // 并整块落在技能栏右边，不压底部技能栏；境界与功法窗口（角色页）与角色窗口同一落点；仓库（仓库与背包两栏并排）、商店、地图与设置水平居中，在目标框下方、技能栏上方；任务窗口在左侧中部任务追踪的右边。改 HUD 布局时 window-layout.test.ts 会检查是否还避得开。
+import { DOCK, DOCK_GAP } from "./dock/dock-size";
 import { HUD_LAYOUT, placeRects, type PlacedRect } from "./hud/hud-layout";
 
 /** 最小支持的窗口（PC 1280×720）：没给窗口大小时按它算。 */
@@ -49,13 +50,14 @@ export const WINDOW_SIZE: Readonly<Record<WindowId, { readonly w: number; readon
   /** M 档 560（窗口宽度四档，WINDOW_SPEC 第 13 节）；原注 700 宽：右边留给背包（背包在小地图左边、两窗并排不重叠，总指挥 2026-12-02）。 */
   character: { w: 560, h: 500 },
   /** 背包高度拿到目标框下沿到技能栏上方的整段（bagHeight），格子区 1080 下至少 5 行、720 下至少 4 行。 */
-  bag: { w: 428, h: 544 },
+  // 宽度取背包实际渲染宽度（10 列，dock-size），不另写一个数：两者不一致时落点算窄了，背包向右盖住小地图（总指挥 2026-12-28）。
+  bag: { w: DOCK.bagW, h: 544 },
   /** 仓库连同停靠在右侧的背包一起算宽（窗口规格 7，warehouse-size.ts）：居中的是这一对窗口。 */
-  warehouse: { w: 960, h: 554 },
+  warehouse: { w: DOCK.warehouseW + DOCK_GAP + DOCK.bagW, h: 554 },
   /** 境界与功法定高，宽 M 档 560（总指挥 2026-12-25 四档；原 720）×500，两页同尺寸（窗口规格 2）。 */
   realm: { w: 560, h: 500 },
-  /** 商店连同停靠在右侧的背包一起算（窗口规格 7，dock-size.ts）：760（L 档）+ 8 + 428，与仓库同高。 */
-  shop: { w: 1196, h: 554 },
+  /** 商店连同停靠在右侧的背包一起算（窗口规格 7，dock-size.ts）：760（L 档）+ 8 + 背包宽，与仓库同高。 */
+  shop: { w: DOCK.shopW + DOCK_GAP + DOCK.bagW, h: 554 },
   /** 任务窗口按内容定高：h 是最大高度。 */
   quest: { w: 760, h: 452 },
   /** 地图窗口（世界地图、区域地图两个标签页）定高：两页同一大小，切页不跳。 */
@@ -95,8 +97,12 @@ export function defaultWindowRect(id: WindowId, view: ViewSize = HUD_DESIGN): De
   if (id === "character") return { x: EDGE, y: topLine, w, h: Math.min(h, barTop - topLine) };
   // 仓库、商店、地图、设置、NPC 服务菜单、区域传送水平居中，在自身框与目标框下方，高度不超过技能底座上方。
   // 境界与功法第一次打开也居中（总指挥 2026-12-16：开在左上挨着头像与目标框不好），拖动后由窗口记住位置。
+  // 居中但不越过小地图与它左侧那列按钮（总指挥 2026-12-28：窗口式面板默认位置要避开小地图与右上角按钮列）：放不下就往左挪，最多挪到左缘；
+  // 连左缘都放不下（1280 宽下商店连停靠背包 1292）时按视口宽算，停靠的背包自己收回视口里（DockedBag）。
   if (id === "realm" || id === "warehouse" || id === "shop" || id === "map" || id === "settings" || id === "npc" || id === "teleport") {
-    return { x: (view.width - w) / 2, y: topLine, w, h: Math.min(h, barTop - topLine) };
+    const limit = leftOf(["minimap", ...MAP_BUTTON_IDS]) - GAP;
+    const x = Math.max(0, Math.min((view.width - w) / 2, limit - w));
+    return { x, y: topLine, w: Math.min(w, view.width - x), h: Math.min(h, barTop - topLine) };
   }
   // 任务窗口在自身框与任务追踪右边、目标框下方，不盖住追踪（看日志时追踪仍可见）。
   if (id === "quest") return { x: rightOf(["self", "self-status", "safe-zone", "quest-tracker"]) + GAP, y: topLine, w, h: Math.min(h, barTop - topLine) };
