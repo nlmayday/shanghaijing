@@ -13,7 +13,10 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strconv"
+	"strings"
 
+	"github.com/nlmayday/shanghaijing/server/internal/gamedata/yamlx"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 )
@@ -155,15 +158,30 @@ func whole(v any) int64 {
 	return 0
 }
 
-// metres reads a metre column (multiples of 0.5 m) as whole millimetres.
+// metres reads a metre column as whole millimetres: an integer, or a
+// decimal literal with at most three places (data/README.md §5; the
+// loader's yamlx.Decimal, ISS-365④) read without floats; 0 when
+// unreadable (every metre column must be positive, so it is refused).
 func metres(v any) num.Millimetres {
 	switch x := v.(type) {
 	case int:
-		return num.Millimetres(x) * 1000
+		return num.Millimetres(x) * mmPerMetre
 	case int64:
-		return num.Millimetres(x) * 1000
-	case float64:
-		return num.Millimetres(x * 1000)
+		return num.Millimetres(x) * mmPerMetre
+	case float64: // hand-built rows (tests)
+		return num.Millimetres(x * mmPerMetre)
+	case yamlx.Decimal:
+		whole, frac, _ := strings.Cut(string(x), ".")
+		if len(frac) > 3 {
+			return 0
+		}
+		mm, err := strconv.ParseInt(whole+frac+strings.Repeat("0", 3-len(frac)), 10, 64)
+		if err != nil {
+			return 0
+		}
+		return num.Millimetres(mm)
 	}
 	return 0
 }
+
+const mmPerMetre = 1000

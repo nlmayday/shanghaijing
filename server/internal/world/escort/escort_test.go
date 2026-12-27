@@ -2,8 +2,11 @@ package escort
 
 import (
 	"errors"
+	"os"
+	"path/filepath"
 	"testing"
 
+	"github.com/nlmayday/shanghaijing/server/internal/gamedata/yamlx"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 )
@@ -62,6 +65,53 @@ func TestSetFromRejectsBadRows(t *testing.T) {
 	second["npc_id"], second["mechanic_event_id"] = "npc_b", "mech_a"
 	if _, err := SetFrom([]map[string]any{row(), second}); !errors.Is(err, ErrConfig) {
 		t.Errorf("two escorts sharing a mechanic event: %v", err)
+	}
+}
+
+// ISS-365④: the loader gives a metre column with a fraction as a decimal
+// literal (yamlx.Decimal), not float64; every metre column reads it to
+// whole millimetres (stuck_min_move_m 0.5 → 500 mm).
+func TestSetFromReadsDecimalMetres(t *testing.T) {
+	r := row()
+	r["escort_radius_m"], r["start_radius_m"], r["stuck_min_move_m"] =
+		yamlx.Decimal("12.5"), yamlx.Decimal("3.25"), yamlx.Decimal("0.5")
+	s, err := SetFrom([]map[string]any{r})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d, _ := s.ForNPC("m1", "npc_a")
+	if d.Radius != 12_500 || d.StartRadius != 3_250 || d.StuckMin != 500 {
+		t.Fatalf("radius %d, start %d, stuck %d mm", d.Radius, d.StartRadius, d.StuckMin)
+	}
+	r["stuck_min_move_m"] = yamlx.Decimal("0.0005") // more than three places: refused, not truncated
+	if _, err := SetFrom([]map[string]any{r}); !errors.Is(err, ErrConfig) {
+		t.Fatalf("four decimal places: %v", err)
+	}
+}
+
+// The schema example as the loader parses it (stuck_min_move_m: 0.5,
+// integer radii and times) is a usable escort set.
+func TestSetFromParsesTheExampleFile(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "data", "schema", "quest", "examples", "escorts.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	doc, err := yamlx.Parse(raw)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var rows []map[string]any
+	for _, x := range doc.(map[string]any)["rows"].([]any) {
+		rows = append(rows, x.(map[string]any))
+	}
+	s, err := SetFrom(rows)
+	if err != nil {
+		t.Fatal(err)
+	}
+	d, ok := s.ForNPC("w01", "npc_example_porter")
+	if !ok || d.StuckMin != 500 || d.Radius != 10_000 || d.StartRadius != 3_000 || d.Speed != 2500 ||
+		d.WaitAfter != 0 || d.AbandonAfter != 30_000 || d.StuckWindow != 4000 {
+		t.Fatalf("porter escort %+v %v", d, ok)
 	}
 }
 
