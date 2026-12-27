@@ -227,6 +227,30 @@ func TestPlanPersonalUnitKill(t *testing.T) {
 	}
 }
 
+// A dodge mechanic and a kill on the same personal unit, unordered
+// (ISS-369④): the dodge fights the personal unit at its trigger circle
+// (the heavy hit is dodged by the existing telegraph logic); once the unit
+// is dead with the dodge still open the same step stands (fight walks out
+// of the circle and back in for a new unit).
+func TestPlanDodgeAndKillOnOnePersonalUnit(t *testing.T) {
+	d := testSideData(t)
+	d.objectives["o_s_dodge"] = ch1Objective{kind: objMechanic, mechanic: "mech_dodge"}
+	d.side = []ch1Side{sideQuest("sd", "o_s_dodge", "o_s_pu_kill")}
+	for _, killed := range []bool{false, true} {
+		v := gatedView(d)
+		v.quests = []*pb.QuestTrack{activeSide("sd", objective("o_s_dodge", false, nil), objective("o_s_pu_kill", killed, nil))}
+		got := planCh1(v)
+		wantSide(t, got, stepKill, "sd")
+		if !got.mechanic || !got.personal || got.pos != (geom.Pt{X: 50000, Y: 50000}) || got.withinMm != 8000 ||
+			!sameStrings(got.templates, []string{"qq_example_weak_guard"}) {
+			t.Fatalf("killed=%v: dodge on the personal unit, got %+v", killed, got)
+		}
+	}
+	if !d.sideSupported(d.side[0]) {
+		t.Fatal("dodge + personal kill must be supported")
+	}
+}
+
 // Hold-to-observe (P2-A21): a MECHANIC row of an observation observes the
 // listed templates within range_m; the personal unit of the same mechanic
 // gives the place (its trigger circle).
