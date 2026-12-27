@@ -258,6 +258,16 @@
     - [ ] SQ107 的断尾石自动触发等 P2-B20；B20 之前可先录任务本体，接取方式按临时口径登 ISSUES
   - 完成标准：`make data-check` 通过；开发机 w01 能完成 SQ102（SQ107 在 B20 落地后）
 
+- [ ] **P2-D19 青丘支线第三批：SQ105、SQ106 的个人任务单位、持续观察与门派视角录入**（M；依赖 P2-A20、P2-A21、P2-B19（均已合入）；ISS-343、ISS-365、ISS-367，总指挥 2026-12-27 排期）
+  - 依据：`03_content/08`§2 SQ105、SQ106 两行；`03_content/11`§2、§7.1–§7.2 对应行（SQ106 的 V01–V04）；`03_content/10`§3.1、§6；`02_requirements/25`§3.1（奖励档按设计表）
+  - 测试先行：
+    - [ ] 两条任务的前置、目标链、奖励档与设计表一致；`quest/personal_units` 两行（SQ105 残像 MECHANIC、SQ106 弱化妖卫 KILL）、`quest/observations` 一行与 SQ105 同一 mechanic_event_id；个人单位模板带 `quest_personal`、不在任何刷新池；SQ106 门派视角屏四句齐全
+    - [ ] 开发库端到端：SQ105 走进触发圈生成残像、持续观察满时长交 MECHANIC 完成，出手或走出距离中断不计；SQ106 生成弱化妖卫、击败计 KILL，听取本门派一句计 CHOICE，四个门派都能完成
+  - 实现：
+    - [ ] 个人单位模板、`personal_units`、`observations`、两条任务与奖励包、SQ106 的 `faction_views`；w01 需要的 EVENT 触发标记（改哈希按 `docs/architecture/world-projection.md`，后端自行批准后报总指挥）
+    - [ ] 新文案键（含 `loc.dialogue.sq106.v01`–`v04`）先发前端，与前端文案提交同批合入
+  - 完成标准：`make data-check` 通过；开发机 w01 能完成 SQ105、SQ106
+
 ## 他方请求
 
 | 日期 | 请求方 | 内容 | 状态 |
