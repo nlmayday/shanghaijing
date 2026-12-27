@@ -35,6 +35,11 @@ type Log struct {
 	// Offers are the quests an NPC can give (AVAILABLE, by accept_npc_id)
 	// or take (COMPLETABLE, by submit_npc_id) now (NpcServiceMenu.quests).
 	Offers []Offer
+	// Triggers are the entries that accept a TRIGGERABLE quest now (its
+	// accept_trigger_landmark_id or accept_trigger_region_id; P2-B20,
+	// ISS-362), each once: the world asks the book about an entry only when
+	// it is listed.
+	Triggers []Watch
 }
 
 // Offer is one NPC menu quest: NPC is the npc_id offering it.
@@ -160,6 +165,7 @@ func (b *Book) read(ctx context.Context, q pgx.Tx, character int64) (Log, error)
 		return Log{}, err
 	}
 	out.Offers = r.offers(st, live)
+	out.Triggers = r.triggers(st)
 	choices, err := r.choiceOffers(live, objs)
 	if err != nil {
 		return Log{}, err

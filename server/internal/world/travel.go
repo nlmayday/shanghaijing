@@ -57,7 +57,7 @@ func (s *Service) activate(in *instance, d scene.DiscoverRequest) {
 	if d.Plain {
 		kind = "landmark"
 	}
-	req := fmt.Sprintf("%s:%d:%s", kind, d.Character, d.Waystone)
+	req := d.RequestID()
 	res, err := s.deps.Waystones.ActivateWaystone(ctx, port.WaystoneActivation{Character: d.Character,
 		RequestID: req, LandmarkID: d.Waystone, Map: in.mapID, Plain: d.Plain})
 	if err == nil {

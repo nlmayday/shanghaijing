@@ -38,6 +38,22 @@ type QuestLog struct {
 	Tracks  []*pb.QuestTrack
 	Watches []QuestWatch
 	Offers  []QuestOffer
+	// Triggers are the entries (kind QuestVisitLandmark or
+	// QuestVisitRegion, and the reference) that accept one of the
+	// character's TRIGGERABLE quests (P2-B20, ISS-362): a map loop asks the
+	// book about an entry only when it is listed here.
+	Triggers []QuestWatch
+}
+
+// Triggered reports whether entering (kind, ref) accepts a TRIGGERABLE
+// quest of the log.
+func (l QuestLog) Triggered(kind, ref string) bool {
+	for _, w := range l.Triggers {
+		if w.Kind == kind && w.Ref == ref {
+			return true
+		}
+	}
+	return false
 }
 
 // Watching reports whether an unfinished objective waits for (kind, ref).

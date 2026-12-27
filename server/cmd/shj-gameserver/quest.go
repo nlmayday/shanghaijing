@@ -70,6 +70,9 @@ func (q questPort) QuestLog(ctx context.Context, c port.CharacterID) (port.Quest
 	for _, w := range l.Watches {
 		out.Watches = append(out.Watches, port.QuestWatch{Kind: string(w.Kind), Ref: w.Ref, Progress: w.Progress})
 	}
+	for _, w := range l.Triggers {
+		out.Triggers = append(out.Triggers, port.QuestWatch{Kind: string(w.Kind), Ref: w.Ref})
+	}
 	for _, o := range l.Offers {
 		out.Offers = append(out.Offers, port.QuestOffer{NPC: o.NPC, Entry: o.Entry})
 	}

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 
 	"github.com/jackc/pgx/v5"
 
@@ -71,6 +72,26 @@ func (r Rules) TriggeredBy(kind Kind, ref string) []string {
 			if ref != "" {
 				out = append(out, id)
 			}
+		}
+	}
+	return out
+}
+
+// triggers are the entries that accept a TRIGGERABLE quest of st
+// (configuration order, each once): the log's Triggers (ISS-362).
+func (r Rules) triggers(st map[string]State) []Watch {
+	var out []Watch
+	for _, id := range r.order {
+		q := r.quests[id]
+		if st[id] != Triggerable {
+			continue
+		}
+		w := Watch{Kind: KindVisitLandmark, Ref: q.TriggerLandmark}
+		if q.TriggerRegion != "" {
+			w = Watch{Kind: KindVisitRegion, Ref: q.TriggerRegion}
+		}
+		if w.Ref != "" && !slices.Contains(out, w) {
+			out = append(out, w)
 		}
 	}
 	return out

@@ -126,3 +126,62 @@ func TestWaystoneDiscoveryCountsForQuests(t *testing.T) {
 		t.Fatalf("log not read again after the discovery counted (%d reads)", reads)
 	}
 }
+
+// ISS-362: once the discovery is in, walking out of the landmark and back
+// in during the same stay records the visit again through the book (the
+// accept trigger, P2-B20), under the discovery's root event, only while
+// the loaded log has a TRIGGERABLE quest on that landmark.
+func TestLandmarkReEntryRecordsTheVisitForATriggerableQuest(t *testing.T) {
+	for _, triggerable := range []bool{true, false} {
+		l := logOf(1)
+		if triggerable {
+			l.Triggers = []port.QuestWatch{{Kind: port.QuestVisitLandmark, Ref: "lm_marsh_camp"}}
+		}
+		f := &fakeQuests{log: l}
+		r := travelHarnessDeps(t, nil, func(d *Deps) { d.Quests = f })
+		r.toMarsh()
+		r.placeAt(marshMap, 9, geom.Pt{X: 24_000, Y: 50_000})
+		r.steer(10, 0, func(p geom.Pt) bool { return p.X > 34_000 })       // in (the discovery) and out east
+		r.steer(20, 180_000, func(p geom.Pt) bool { return p.X < 30_000 }) // back in
+		r.send(&pb.Envelope{Payload: &pb.Envelope_MoveStop{MoveStop: &pb.MoveStop{Seq: 30}}})
+		want := 1
+		if triggerable {
+			want = 2
+		}
+		for range 80 {
+			r.settle(1)
+			if _, recs := f.state(); len(recs) >= want {
+				break
+			}
+		}
+		r.settle(20)
+		_, recs := f.state()
+		ways := r.ways.list()
+		if len(ways) != 1 || len(recs) != want {
+			t.Fatalf("triggerable %v: activations %+v, quest records %+v (want %d)", triggerable, ways, recs, want)
+		}
+		for _, ev := range recs {
+			if ev.Kind != port.QuestVisitLandmark || ev.Ref != "lm_marsh_camp" || ev.RootEventID != ways[0].RequestID {
+				t.Fatalf("quest record %+v, want the discovery's root %q", ev, ways[0].RequestID)
+			}
+		}
+	}
+}
+
+// steer walks character 9 on marsh toward angle from where it is until
+// done holds for its position (at most 200 ticks).
+func (r *travelRig) steer(seq, angle uint32, done func(geom.Pt) bool) {
+	r.t.Helper()
+	e, _ := r.playerOn(marshMap, 9)
+	p := e.Move.Pos()
+	r.send(&pb.Envelope{Payload: &pb.Envelope_MoveIntent{MoveIntent: &pb.MoveIntent{Seq: seq,
+		Mode:             &pb.MoveIntent_Direction{Direction: &pb.Direction{AngleMdeg: angle}},
+		ReportedPosition: &pb.Vec2{XMm: int32(p.X), YMm: int32(p.Y)}}}})
+	for range 200 {
+		r.settle(1)
+		if e, _ = r.playerOn(marshMap, 9); done(e.Move.Pos()) {
+			return
+		}
+	}
+	r.t.Fatalf("steer %d: stopped at %v", angle, e.Move.Pos())
+}

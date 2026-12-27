@@ -72,13 +72,15 @@ func TestQuestPortAdapter(t *testing.T) {
 	tr := &pb.QuestTrack{QuestId: "mq101"}
 	entry := &pb.NpcQuestEntry{QuestId: "mq101"}
 	b := &fakeBook{log: quest.Log{Version: 7, Tracks: []*pb.QuestTrack{tr},
-		Watches: []quest.Watch{{Kind: quest.KindKill, Ref: "m101", Progress: 2}},
-		Offers:  []quest.Offer{{NPC: "npc_lu", Entry: entry}}}}
+		Watches:  []quest.Watch{{Kind: quest.KindKill, Ref: "m101", Progress: 2}},
+		Offers:   []quest.Offer{{NPC: "npc_lu", Entry: entry}},
+		Triggers: []quest.Watch{{Kind: quest.KindVisitLandmark, Ref: "lm_qh_duanwei"}}}}
 	qp := questPort{book: b}
 	l, err := qp.QuestLog(context.Background(), 11)
 	if err != nil || l.Version != 7 || len(l.Tracks) != 1 || l.Tracks[0] != tr ||
 		!l.Watching(port.QuestKill, "m101") || l.Progress(port.QuestKill, "m101") != 2 || len(l.Offers) != 1 || l.Offers[0].NPC != "npc_lu" ||
-		l.Offers[0].Entry != entry {
+		l.Offers[0].Entry != entry || !l.Triggered(port.QuestVisitLandmark, "lm_qh_duanwei") ||
+		l.Triggered(port.QuestVisitLandmark, "lm_other") { // ISS-362
 		t.Fatalf("log %+v %v", l, err)
 	}
 	changed, err := qp.RecordQuestEvent(context.Background(), port.QuestEvent{Character: 11,

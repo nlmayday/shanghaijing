@@ -1,6 +1,8 @@
 package scene
 
 import (
+	"fmt"
+
 	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
 	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
 	"github.com/nlmayday/shanghaijing/server/internal/world/port"
@@ -14,7 +16,8 @@ import (
 // hands the activation to Config.Discover, which commits the B line's
 // transaction outside the loop; the transaction is idempotent, so the
 // loop asks once per waystone per stay on the map and walking in again
-// asks nothing. Joining or being placed inside a circle (teleport, recall,
+// asks nothing (ISS-362: a later walk-in is an entry, see entered).
+// Joining or being placed inside a circle (teleport, recall,
 // respawn) is not arriving on foot: only a later walk-in counts.
 
 // Waystone is one waystone of the map (world/landmarks row with
@@ -41,6 +44,17 @@ type DiscoverRequest struct {
 	// Tick is the loop's tick (the activation's request ID is built from
 	// it).
 	Tick uint64
+}
+
+// RequestID is the request ID of d's landmark transaction (the character
+// and the landmark, so a repeat is the same request), also the root event
+// of the discovery and of every later entry's visit (ISS-362).
+func (d DiscoverRequest) RequestID() string {
+	kind := "waystone"
+	if d.Plain {
+		kind = "landmark"
+	}
+	return fmt.Sprintf("%s:%d:%s", kind, d.Character, d.Waystone)
 }
 
 // waystoneAt is the waystone whose circle holds p (boundary included), ""
@@ -73,22 +87,40 @@ func (s *Scene) waystones(t zone.Tick) {
 			continue
 		}
 		e.Landmark = id
-		if id != "" && e.Alive {
-			s.discover(t, e, id, plain)
+		if id != "" && e.Alive && !s.discover(t, e, id, plain) {
+			s.entered(t, e, id, plain)
 		}
 	}
 }
 
-// discover asks for e's activation of waystone id once.
-func (s *Scene) discover(t zone.Tick, e *entity.Entity, id string, plain bool) {
+// discover asks for e's activation of waystone id once per stay and
+// reports whether it asked now (the world then records the visit after
+// that transaction, travel.go).
+func (s *Scene) discover(t zone.Tick, e *entity.Entity, id string, plain bool) bool {
 	if s.cfg.Discover == nil || e.Waystones[id] {
-		return
+		return false
 	}
 	if e.Waystones == nil {
 		e.Waystones = map[string]bool{}
 	}
 	e.Waystones[id] = true
 	s.cfg.Discover(DiscoverRequest{Character: e.Character, Waystone: id, Map: s.cfg.MapID, Plain: plain, Tick: t.Seq})
+	return true
+}
+
+// entered is a later walk-in of e to landmark id in this stay (ISS-362):
+// only when e's loaded quest log has a TRIGGERABLE quest on it is the
+// visit handed out of the loop (the book accepts it, P2-B20) under the
+// discovery's root event; otherwise nothing, so an entry never reaches the
+// database by itself.
+func (s *Scene) entered(t zone.Tick, e *entity.Entity, id string, plain bool) {
+	q := s.cfg.Quests
+	if q == nil || q.Record == nil || !e.Skills.QuestsLoaded || !e.Skills.Quests.Triggered(port.QuestVisitLandmark, id) {
+		return
+	}
+	root := DiscoverRequest{Character: e.Character, Waystone: id, Plain: plain}.RequestID()
+	q.Record(QuestFact{Character: e.Character, Kind: port.QuestVisitLandmark, Ref: id, Map: s.cfg.MapID, At: t.At,
+		RootID: root})
 }
 
 // WaystoneFailed forgets character c's request for waystone id after its
