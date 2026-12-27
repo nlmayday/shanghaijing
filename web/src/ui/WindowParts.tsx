@@ -1,4 +1,4 @@
-import type { ReactElement, ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
 import { t } from "../i18n";
 import { cssNumbers } from "./css-vars";
 import { Tooltip } from "./Tooltip";
@@ -82,9 +82,32 @@ export interface SlotGridProps {
 }
 
 /** 格子区（规格 3）：格子大小全游戏统一（--win-slot），宽度按列数算死，只有这一层滚动。 */
+/** 格子区下面还有没露出来的格子（没滚到底）：下沿渐隐，告诉玩家可以往下滚（总指挥 2026-12-28）。 */
+function useMoreBelow(): { readonly ref: (el: HTMLDivElement | null) => void; readonly more: boolean; readonly onScroll: () => void } {
+  const node = useRef<HTMLDivElement | null>(null);
+  const [more, setMore] = useState(false);
+  const measure = useCallback((): void => {
+    const el = node.current;
+    if (el !== null) setMore(el.scrollTop + el.clientHeight < el.scrollHeight - 1);
+  }, []);
+  const ref = useCallback((el: HTMLDivElement | null): void => {
+    node.current = el;
+    measure();
+  }, [measure]);
+  useEffect(() => {
+    const el = node.current;
+    if (el === null || typeof ResizeObserver === "undefined") return undefined;
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [measure]);
+  return { ref, more, onScroll: measure };
+}
+
 export function SlotGrid({ cols, rows, label, children }: SlotGridProps): ReactElement {
+  const below = useMoreBelow();
   return (
-    <div className="ui-slot-grid" role="group" aria-label={label} style={cssNumbers({ "--grid-cols": cols, "--grid-rows": rows })}>
+    <div ref={below.ref} onScroll={below.onScroll} data-more-below={below.more ? true : undefined} className="ui-slot-grid" role="group" aria-label={label} style={cssNumbers({ "--grid-cols": cols, "--grid-rows": rows })}>
       {children}
     </div>
   );

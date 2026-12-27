@@ -66,7 +66,7 @@ function PreviewPanels(): ReactElement {
     <div data-viewport="hud-pc">
       <WindowStack>
         <CharacterWindow phase="ready" character={CHARACTER} initial={at("character")} onClose={noop} />
-        <BagWindow phase="ready" bag={BAG_FULLER} initial={at("bag")} onClose={noop} onGoWarehouse={noop} onGoSell={noop} ops={SAMPLE_BAG_OPS} staging={stagingParam === null ? undefined : stagingSample(stagingParam === "full")} />
+        <BagWindow phase="ready" bag={BAG_FULLER} lingshi={168n} initial={at("bag")} onClose={noop} onGoWarehouse={noop} onGoSell={noop} ops={SAMPLE_BAG_OPS} staging={stagingParam === null ? undefined : stagingSample(stagingParam === "full")} />
       </WindowStack>
     </div>
   );

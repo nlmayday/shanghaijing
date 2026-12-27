@@ -107,6 +107,11 @@
   scrollbar-color: var(--c-gold-60) transparent;
 }
 
+/* 下面还有没露出来的格子：最下面一格高度渐隐（遮罩只取不透明度，--c-ink 是不透明色），滚到底消失（总指挥 2026-12-28）。 */
+.ui-slot-grid[data-more-below] {
+  mask-image: linear-gradient(to bottom, var(--c-ink) calc(100% - var(--win-slot)), transparent);
+}
+
 /* 工具条里的分类筛选：分段单选，当前项金色。 */
 .ui-seg {
   display: inline-flex;
