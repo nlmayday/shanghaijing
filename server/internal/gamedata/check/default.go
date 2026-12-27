@@ -67,6 +67,9 @@ func Default() *Registry {
 	for _, c := range personalUnitBatch() {
 		r.Register(c)
 	}
+	for _, c := range observationBatch() {
+		r.Register(c)
+	}
 	for _, c := range objectivePrereqBatch() {
 		r.Register(c)
 	}

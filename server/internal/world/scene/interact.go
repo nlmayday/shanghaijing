@@ -57,6 +57,9 @@ func (s *Scene) interactCommand(t zone.Tick, cmd *port.Command, e *entity.Entity
 	if in == nil {
 		return false
 	}
+	if s.observeCommand(t, cmd, e) { // an entity named: hold-to-observe (P2-A21)
+		return true
+	}
 	q := InteractRequest{Character: e.Character, RequestID: cmd.Envelope.GetRequestId(), Marker: in.GetMarkerId(),
 		Map: s.cfg.MapID}
 	if code := s.interactCheck(e, q.Marker); code != pb.ErrorCode_ERROR_CODE_UNSPECIFIED {

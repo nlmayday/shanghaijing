@@ -1,0 +1,28 @@
+# quest/observations：持续观察交互（P2-A21；03_content/08§2 SQ105 “对残像或野外 M106 使用观察交互并坚持 15 秒”；
+# 03_content/11§2 SQ105 M01 “坚持观察，别攻击”；02_requirements/14§5 交互行、机制行）。
+# 06_data/04 没有本表，表结构由后端按 P2-A21 任务定，数据由 D 线录入。
+# 角色对一只模板在 monster_ids 里的怪物（个人任务单位或野外怪）发起观察（InteractRequest.target_entity_id），
+# 且有等待 mechanic_event_id 的未完成目标、距离不超过 range_m 时，服务端开始一段 duration_ms 的观察读条；
+# 坚持满时交出一条机制事实（MECHANIC，ref 为 mechanic_event_id），由 event_type MECHANIC、mechanic_event_id 相同的
+# 任务目标计数。移动出 range_m、施放技能或攻击、受硬控、死亡中断，目标死亡或消失也中断；中断不计进度、没有冷却。
+# 观察只读取目标，不改它的仇恨、首击、归属、刷新与掉落。
+# 校验：monster_ids 是怪物模板（x-target）；两行不共用 mechanic_event_id；objective_event_type 为 MECHANIC 的个人任务单位
+# （quest/personal_units）必须有一行观察以它的 objective_ref 为 mechanic_event_id、monster_ids 含它的 monster_id
+# （CFG-X-OBSERVATION）。
+$schema: https://json-schema.org/draft/2020-12/schema
+$ref: ../_common/meta.schema.yaml
+type: object
+x-sources: [03_content/08§2, 03_content/11§2, 02_requirements/14§5]
+x-primary: observation_id
+required: [observation_id, mechanic_event_id, monster_ids, duration_ms, range_m]
+properties:
+  observation_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+  mechanic_event_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+  # 可被观察的怪物模板：个人任务单位的模板（quest_personal）与野外怪模板都可以。
+  monster_ids: {$ref: ../_common/types.schema.yaml#/$defs/object_ids, minItems: 1, uniqueItems: true,
+    x-target: monster/monster_templates}
+  # 需要坚持的时长。
+  duration_ms: {$ref: ../_common/types.schema.yaml#/$defs/ms, minimum: 1}
+  # 观察者与目标的最大距离（含边界）。
+  range_m: {$ref: ../_common/types.schema.yaml#/$defs/m, exclusiveMinimum: 0}
+unevaluatedProperties: false

@@ -25,15 +25,23 @@ type channelStart struct {
 	itemID    string
 	requestID string
 	held      *pb.AssetCommand
+	// target, mechanic and rangeMM: a hold-to-observe's (P2-A21).
+	target   entity.ID
+	mechanic string
+	rangeMM  num.Millimetres
 }
 
 // startChannel starts c on e at t and announces it.
 func (s *Scene) startChannel(t zone.Tick, e *entity.Entity, c channelStart) {
 	s.channelSeq++
 	e.Channel = entity.Channel{ID: s.channelSeq, Kind: c.kind, Rule: c.rule, StartedAt: t.At, EndsAt: t.At + c.length,
-		ItemID: c.itemID, RequestID: c.requestID, Held: c.held}
-	s.Emit(t, wsync.Event{Subject: e.ID, Msg: &pb.WorldEvent{Event: &pb.WorldEvent_ChannelStarted{
-		ChannelStarted: wsync.ChannelStarted(e)}}})
+		ItemID: c.itemID, RequestID: c.requestID, Held: c.held, Target: c.target, Mechanic: c.mechanic, Range: c.rangeMM}
+	if c.target == 0 {
+		s.Emit(t, wsync.Event{Subject: e.ID, Msg: channelStartedFor(e, true)})
+		return
+	}
+	s.Emit(t, wsync.Event{Subject: e.ID, Private: true, Msg: channelStartedFor(e, true)})
+	s.Emit(t, wsync.Event{Subject: e.ID, Others: true, Msg: channelStartedFor(e, false)})
 }
 
 // endChannel clears e's channel and announces how it ended: an interrupt
@@ -56,10 +64,20 @@ func channelEnd(e *entity.Entity, ch entity.Channel, reason pb.ChannelInterruptR
 		EntityId: uint64(e.ID), ChannelId: ch.ID, Reason: reason, Kind: ch.Kind, CooldownReadyAtUnixMs: int64(ready)}}}
 }
 
-// channels completes the channels whose end time came (timeline phase).
+// channels completes the channels whose end time came (timeline phase);
+// a hold-to-observe is first checked for its breaks (P2-A21).
 func (s *Scene) channels(t zone.Tick) {
 	for _, e := range s.ents.All() {
-		if e.Channel.Active() && t.At >= e.Channel.EndsAt {
+		if !e.Channel.Active() {
+			continue
+		}
+		if observing(e) {
+			if s.observeHold(t, e) && t.At >= e.Channel.EndsAt {
+				s.completeObserve(t, e)
+			}
+			continue
+		}
+		if t.At >= e.Channel.EndsAt {
 			s.completeChannel(t, e)
 		}
 	}

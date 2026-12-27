@@ -124,10 +124,13 @@ E shj.v1.ChannelInterruptReason 4 CHANNEL_INTERRUPT_REASON_CANCEL
 E shj.v1.ChannelInterruptReason 5 CHANNEL_INTERRUPT_REASON_CONTROL
 E shj.v1.ChannelInterruptReason 6 CHANNEL_INTERRUPT_REASON_DEATH
 E shj.v1.ChannelInterruptReason 7 CHANNEL_INTERRUPT_REASON_MAP_CHANGE
+E shj.v1.ChannelInterruptReason 8 CHANNEL_INTERRUPT_REASON_OUT_OF_RANGE
+E shj.v1.ChannelInterruptReason 9 CHANNEL_INTERRUPT_REASON_TARGET_LOST
 E shj.v1.ChannelKind 0 CHANNEL_KIND_UNSPECIFIED
 E shj.v1.ChannelKind 1 CHANNEL_KIND_RECALL
 E shj.v1.ChannelKind 2 CHANNEL_KIND_CAMP_TALISMAN
 E shj.v1.ChannelKind 3 CHANNEL_KIND_ITEM_USE
+E shj.v1.ChannelKind 4 CHANNEL_KIND_OBSERVE
 E shj.v1.CharacterLifecycleState 0 CHARACTER_LIFECYCLE_STATE_UNSPECIFIED
 E shj.v1.CharacterLifecycleState 1 CHARACTER_LIFECYCLE_STATE_ACTIVE
 E shj.v1.CharacterLifecycleState 2 CHARACTER_LIFECYCLE_STATE_PENDING_DELETE
@@ -1152,6 +1155,7 @@ F shj.v1.ChannelStarted 4 started_at_unix_ms optional int64 -
 F shj.v1.ChannelStarted 5 ends_at_unix_ms optional int64 -
 F shj.v1.ChannelStarted 6 item_id optional string -
 F shj.v1.ChannelStarted 7 request_id optional string -
+F shj.v1.ChannelStarted 8 target_entity_id optional uint64 -
 F shj.v1.CharacterAppearance 1 preset_id optional string -
 F shj.v1.CharacterDeleteView 1 character_id optional string -
 F shj.v1.CharacterDeleteView 2 name optional string -
@@ -1756,7 +1760,10 @@ F shj.v1.InteractReceipt 1 marker_id optional string -
 F shj.v1.InteractReceipt 2 accepted optional bool -
 F shj.v1.InteractReceipt 3 error_code optional shj.v1.ErrorCode -
 F shj.v1.InteractReceipt 4 group optional shj.v1.InteractGroupProgress -
+F shj.v1.InteractReceipt 5 target_entity_id optional uint64 -
+F shj.v1.InteractReceipt 6 channel_id optional uint64 -
 F shj.v1.InteractRequest 1 marker_id optional string -
+F shj.v1.InteractRequest 2 target_entity_id optional uint64 -
 F shj.v1.ItemAffix 1 affix_id optional string -
 F shj.v1.ItemAffix 2 tier optional int32 -
 F shj.v1.ItemAffix 3 value optional int64 -

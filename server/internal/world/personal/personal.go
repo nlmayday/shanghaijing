@@ -77,8 +77,8 @@ func SetFrom(rows []map[string]any) (*Set, error) {
 
 func defFrom(r map[string]any) (Def, error) {
 	d := Def{ID: str(r, "unit_id"), Map: str(r, "map_id"), Monster: str(r, "monster_id"),
-		Trigger: str(r, "trigger_marker_id"), TriggerRadius: metres(r["trigger_radius_m"]),
-		LeaveRadius: metres(r["leave_radius_m"]), Kind: str(r, "objective_event_type"), Ref: str(r, "objective_ref")}
+		Trigger: str(r, "trigger_marker_id"), TriggerRadius: Metres(r["trigger_radius_m"]),
+		LeaveRadius: Metres(r["leave_radius_m"]), Kind: str(r, "objective_event_type"), Ref: str(r, "objective_ref")}
 	if d.ID == "" {
 		d.ID = str(r, "id")
 	}
@@ -116,10 +116,10 @@ func str(r map[string]any, k string) string {
 	return s
 }
 
-// metres reads a metre column as whole millimetres: an integer, or a
+// Metres reads a metre column as whole millimetres: an integer, or a
 // decimal literal with at most three places (data/README.md §5) read
 // without floats; 0 when unreadable (the caller refuses it).
-func metres(v any) num.Millimetres {
+func Metres(v any) num.Millimetres {
 	switch x := v.(type) {
 	case int:
 		return num.Millimetres(x) * mmPerMetre

@@ -1,0 +1,18 @@
+# 合法样例（P2-A21）：结构示范，取值不是正式数据。
+table: observations
+sources: [03_content/08§2, 02_requirements/14§5]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: draft
+  owner_role: system_design
+  effective_at: "2026-12-28T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+rows:
+  - {id: obs_example_fox_echo, display_name_key: loc.quest.observation.example_fox_echo, observation_id: obs_example_fox_echo,
+    mechanic_event_id: mech_example_watch_echo, monster_ids: [qq_example_weak_guard, qingqiu_fox_normal], duration_ms: 15000,
+    range_m: 8.5}

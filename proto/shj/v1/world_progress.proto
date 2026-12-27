@@ -39,6 +39,9 @@ enum ChannelKind {
   CHANNEL_KIND_CAMP_TALISMAN = 2;
   // 其他需要读条的物品使用。
   CHANNEL_KIND_ITEM_USE = 3;
+  // 持续观察（P2-A21，InteractRequest.target_entity_id）：坚持满时交出机制事实。移动出观察距离、施放技能或攻击、
+  // 受硬控、死亡中断，目标死亡或消失也中断；受到伤害与在距离内走动不中断。中断不计进度、没有冷却。
+  CHANNEL_KIND_OBSERVE = 4;
 }
 
 // 读条中断原因（09 §7：受到有效敌对伤害、移动、施法；玩家主动取消；另加控制、死亡、换图）。
@@ -52,6 +55,10 @@ enum ChannelInterruptReason {
   CHANNEL_INTERRUPT_REASON_CONTROL = 5;
   CHANNEL_INTERRUPT_REASON_DEATH = 6;
   CHANNEL_INTERRUPT_REASON_MAP_CHANGE = 7;
+  // 观察（P2-A21）：本人与目标的距离超过观察距离（本人走开或目标走开）。
+  CHANNEL_INTERRUPT_REASON_OUT_OF_RANGE = 8;
+  // 观察（P2-A21）：目标死亡或离开地图（含个人任务单位消失）。
+  CHANNEL_INTERRUPT_REASON_TARGET_LOST = 9;
 }
 
 // 服务端 → 客户端（WorldTickUpdate.events）：读条开始的 tick 发给本人与可见者（可见者只用于表现）。
@@ -66,6 +73,9 @@ message ChannelStarted {
   // 物品类读条的物品 ID 与对应资产命令的 request_id；回城为空。
   string item_id = 6;
   string request_id = 7;
+  // 观察读条（kind = OBSERVE，P2-A21）的目标实体 ID，只在发给本人的那份（含 SelfState.channel）里填；
+  // 其余读条与发给可见者的那份为 0。
+  uint64 target_entity_id = 8;
 }
 
 // 服务端 → 客户端（WorldTickUpdate.events）：读条被打断或取消的 tick 发给本人与可见者。

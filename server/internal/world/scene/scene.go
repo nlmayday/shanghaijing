@@ -32,6 +32,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/world/mapview"
 	"github.com/nlmayday/shanghaijing/server/internal/world/move"
 	"github.com/nlmayday/shanghaijing/server/internal/world/npc"
+	"github.com/nlmayday/shanghaijing/server/internal/world/observe"
 	"github.com/nlmayday/shanghaijing/server/internal/world/port"
 	"github.com/nlmayday/shanghaijing/server/internal/world/spawn"
 	wsync "github.com/nlmayday/shanghaijing/server/internal/world/sync"
@@ -196,6 +197,9 @@ type Config struct {
 	// InteractGroups are the ordered interaction groups (P2-A19,
 	// quest/interact_groups); the scene looks up its own map's. nil: none.
 	InteractGroups *igroup.Set
+	// Observations are the hold-to-observe interactions (P2-A21,
+	// quest/observations, observe.go). nil: none.
+	Observations *observe.Set
 	// Escorts are this map's escorts with their checkpoints resolved
 	// (P2-A18, quest/escorts, escort.go); Pather walks the escort NPCs on
 	// the map's navmesh (nil: straight lines).

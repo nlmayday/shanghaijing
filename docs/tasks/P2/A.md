@@ -430,12 +430,13 @@
   - 完成标准：测试通过；开发机 w01 断尾石旁接 SQ105 后只本人看到残像
   - 完成（2026-12-27，机制）：表 `quest/personal_units`（`unit_id`、`map_id`、`monster_id`（模板须带 `quest_personal`）、`trigger_marker_id`（x-map-ref markers/EVENT，圆心即出生点）、`trigger_radius_m`、`leave_radius_m`（不小于触发半径）、`objective_event_type` KILL/MECHANIC、`objective_ref`（KILL 须等于 `monster_id`）），配置解析 `world/personal`，运行时 `scene/personal.go`。角色有等待（类型, ref）的未完成目标、活着且站在触发圈内时，在圆心按模板生成怪物（`spawn.Factory` 按层级与节点整体生成，弱化变体是自己的模板行），`entity.OnlyFor` = 该角色：视野只给本人（AOI `Only`），`entity.Apart` 进 `hit.Enemies`/`FriendlyBy` 与怪物 AI 索敌、受击仇恨，其他角色打不到、选不中（施放校验、范围、冲锋、区域、内容模块都走它），它也不打、不拉别人，不与野怪互为友方。不属于任何刷新池（`Home.Pool` 为空，回位圈取 `leave_radius_m`），死亡不进击杀结算（没有掉落、修为、灵石、归属），给主人交一条 KILL 事实（ref 为模板，根为致死结算根事件，只有等待它的目标计数）。主人离圆心超过 `leave_radius_m`、离图（含断线、换图）或不再有等待该事件的目标时单位消失（DESPAWNED，施放中止、自动攻击停止）；同一角色同时最多一只；被击败后主人离开触发圈或任务记录版本变化（计数提交）之前不再生成；主人死亡不移除（怪按 AI 脱战回位，主人复活点在离开半径外即消失）。状态只在地图循环。装配时模板须为 active 的 `quest_personal` 模板、触发点须是本图 EVENT 标记、刷新池不得抽 `quest_personal` 模板。data-check 新增 `CFG-X-PERSONAL-UNIT`；CFG-CHK-005 的 40 种区域怪不计 `quest_personal` 模板。协议（只增）：`ENTITY_FLAG_PERSONAL = 5`。正式 SQ105、SQ106 的模板行与单位行由 D 线录；SQ105 的持续观察由 P2-A21 接在 MECHANIC 单位上
 
-- [ ] **P2-A21 持续观察交互（坚持 N 秒）**（S；依赖 P2-A20；SQ105 用）
+- [x] **P2-A21 持续观察交互（坚持 N 秒）**（S；依赖 P2-A20；SQ105 用）
   - 依据：`03_content/08`§2 SQ105（对残像或野外 M106 使用观察交互并坚持 15 秒）；`03_content/11`§2 SQ105 M01（坚持观察，别攻击）；`02_requirements/14`§5 交互行（中断后保留已提交步骤）
   - 测试先行：
-    - [ ] `scene`：对配置的目标（个人单位或指定模板的野外怪）发起观察，持续时长取配置，期间移动出距离、施放技能或攻击、受控、死亡都中断，中断不计进度；坚持满时交出一条 MECHANIC 事实
-    - [ ] 野外 M106 也能作为观察目标：不影响它的归属、刷新与掉落
+    - [x] `scene`：对配置的目标（个人单位或指定模板的野外怪）发起观察，持续时长取配置，期间移动出距离、施放技能或攻击、受控、死亡都中断，中断不计进度；坚持满时交出一条 MECHANIC 事实
+    - [x] 野外 M106 也能作为观察目标：不影响它的归属、刷新与掉落
   - 完成标准：测试通过；观察时长、距离走配置，代码不写数值
+  - 完成（2026-12-28，机制）：新表 `quest/observations`（`observation_id`、`mechanic_event_id`、`monster_ids`（个人单位模板或野外怪模板）、`duration_ms`、`range_m`），配置解析 `world/observe`，装配 `world/observebind.go`（怪物须是 active 模板），运行时 `scene/observe.go` 复用读条组件（`ChannelKind` OBSERVE）。`InteractRequest.target_entity_id` 非 0 即对实体发起观察：目标须是活着、对本人可见（别人的个人单位不算）的怪物，模板在某行 `monster_ids` 里且本人有等待该行机制事件的目标，距离不超过 `range_m`，本人活着、没有读条、不在交接；受理立即回 `InteractReceipt`（accepted、`channel_id`）并发 `ChannelStarted`（绝对开始与结束时刻，本人那份带 `target_entity_id`）。中断：每 tick 读条阶段判目标死亡或消失（TARGET_LOST）、距离超出（OUT_OF_RANGE，本人或目标走开；距离内走动不断）；施放技能或普攻（CAST）、硬控（CONTROL，同 ISS-274④）、死亡（DEATH）；受伤不断；中断不计进度、无冷却；离图静默清除。坚持满发 `ChannelCompleted` 并经任务端口交一条 MECHANIC 事实（ref 为 `mechanic_event_id`，根含读条 ID 与完成时刻）。观察只读目标，不动仇恨、首击、归属、刷新与掉落。data-check 新增 `CFG-X-OBSERVATION`（机制事件不重复、怪物是模板、MECHANIC 个人单位须有列出其模板的同事件观察）。协议（只增）：`InteractRequest.target_entity_id = 2`、`InteractReceipt.target_entity_id = 5`/`channel_id = 6`、`ChannelKind.OBSERVE = 4`、`ChannelInterruptReason.OUT_OF_RANGE = 8`/`TARGET_LOST = 9`、`ChannelStarted.target_entity_id = 8`。正式 SQ105 的观察行由 D 线录
 
 ## 他方请求
 

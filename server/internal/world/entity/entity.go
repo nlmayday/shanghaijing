@@ -382,6 +382,12 @@ type Channel struct {
 	ItemID    string
 	RequestID string
 	Held      *pb.AssetCommand
+	// Target, Mechanic and Range are a hold-to-observe's (kind OBSERVE,
+	// P2-A21): the entity observed, the mechanic event the completed hold
+	// hands out and the farthest the observer may stand from it.
+	Target   ID
+	Mechanic string
+	Range    num.Millimetres
 }
 
 // Active reports a channel in progress.

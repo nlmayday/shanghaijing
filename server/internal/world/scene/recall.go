@@ -151,6 +151,10 @@ func (s *Scene) interruptOn(t zone.Tick, e *entity.Entity, on travel.Interrupt, 
 
 // channelOnCast is the casting hook: a cast started.
 func (s *Scene) channelOnCast(t zone.Tick, e *entity.Entity) {
+	if observing(e) { // casting or attacking breaks a hold-to-observe (P2-A21)
+		s.interruptChannel(t, e, pb.ChannelInterruptReason_CHANNEL_INTERRUPT_REASON_CAST)
+		return
+	}
 	s.interruptOn(t, e, travel.OnCast, pb.ChannelInterruptReason_CHANNEL_INTERRUPT_REASON_CAST)
 }
 

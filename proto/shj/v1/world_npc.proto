@@ -29,9 +29,17 @@ message NpcServiceOpen {
 // 交互点来自地图数据（markers 里 marker_type INTERACT 的点，坐标在地图源文件），客户端按 marker_id 提交，
 // 服务端判定距离（角色位置在该点 radius_m 内，含边界）与条件（角色有进行中的任务目标等待这个点）。
 // 信封 request_id 必填，回 InteractReceipt 时原样带回；同一交互点重复交互不重复计进度。
+//
+// P2-A21 持续观察（03_content/08§2 SQ105 观察交互并坚持 N 秒）：target_entity_id 非 0 时是对一个实体发起观察，
+// marker_id 留空（填了也不看）。服务端判定：目标存在、活着、对本人可见（别人的个人任务单位不算）、
+// 模板在 quest/observations 某行的 monster_ids 里、本人有等待该行 mechanic_event_id 的未完成目标、
+// 距离不超过该行 range_m、本人活着且没有进行中的读条。受理回 InteractReceipt（accepted 为 true、channel_id 为读条 ID），
+// 同一 tick 发 ChannelStarted（kind = OBSERVE）；之后的中断与完成走 ChannelInterrupted / ChannelCompleted。
 message InteractRequest {
   // 地图标记 ID（如 int_qh_mq102_1）。
   string marker_id = 1;
+  // P2-A21：观察目标的实体 ID；0 表示交互点交互（marker_id）。
+  uint64 target_entity_id = 2;
 }
 
 // 服务端 → 客户端：InteractRequest 的回执，只发给交互者，信封 request_id 原样带回。
@@ -45,11 +53,21 @@ message InteractRequest {
 // WORLD_INTERACT_WRONG_ORDER，已完成的步骤保留）。最后一步在机制事实提交后才回执（completed 为 true），
 // 提交失败回 UNAVAILABLE，重试同组任一交互点即可（同一角色同一组的根事件固定，只计一次）。
 // 组状态只属于该角色、只在当前地图：离图、断线后清空，重新进图时全部按未完成显示。
+// P2-A21 观察（请求带 target_entity_id）：回执带回 target_entity_id。accepted 为 true 只表示观察读条已开始
+// （channel_id 为该读条，与 ChannelStarted.channel_id 相同），不表示事实已提交：坚持满时服务端交出机制事实，
+// 进度变化走 QuestTrackerUpdate。accepted 为 false 时 error_code 为：WORLD_TARGET_NOT_FOUND（实体不存在、
+// 不是怪物、已死亡或对本人不可见）、WORLD_INTERACT_CONDITION_UNMET（不是观察目标或没有等待它的任务目标）、
+// WORLD_INTERACT_OUT_OF_RANGE（超出观察距离）、WORLD_ENTITY_DEAD（本人死亡）、WORLD_CHANNELING（已有读条）、
+// WORLD_BUSY（正在跨图交接）。
 message InteractReceipt {
   string marker_id = 1;
   bool accepted = 2;
   ErrorCode error_code = 3;
   InteractGroupProgress group = 4;
+  // P2-A21：观察请求的目标实体 ID；交互点交互为 0。
+  uint64 target_entity_id = 5;
+  // P2-A21：受理的观察读条 ID；其余为 0。
+  uint64 channel_id = 6;
 }
 
 // 按顺序交互组里该角色的进度（P2-A19），只随 InteractReceipt 发给交互者。

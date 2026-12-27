@@ -9,7 +9,8 @@
 # 被击败后，角色离开触发圈或任务记录变化（如计数提交）之前不会再生成。状态只在地图循环内存，服务重启后清空。
 # monster_id 用独立的模板行（tags 带 quest_personal），不复用野外模板；属性照常由该模板的层级与节点按公式整体生成。
 # objective_event_type：KILL（击败计数，objective_ref 必须等于 monster_id，如 SQ106）或 MECHANIC
-# （单位只作为机制目标，如 SQ105 的持续观察，P2-A21 交出机制事实，objective_ref 为 mechanic_event_id）。
+# （单位只作为机制目标，如 SQ105 的持续观察，P2-A21 交出机制事实，objective_ref 为 mechanic_event_id；
+# 须有一行 quest/observations 以它为 mechanic_event_id、monster_ids 含本行 monster_id，CFG-X-OBSERVATION）。
 # 校验：trigger_marker_id 按本行 map_id 的地图源解析（x-map-ref，CFG-X-MAP-REFS）；
 # monster_id 的模板带 quest_personal、quest_personal 模板不出现在任何 spawn_groups.monster_pool、
 # leave_radius_m 不小于 trigger_radius_m、KILL 行的 objective_ref 等于 monster_id（CFG-X-PERSONAL-UNIT）。

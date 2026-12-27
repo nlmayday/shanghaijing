@@ -15,6 +15,13 @@ func (s *Scene) PersonalStepForBench(t zone.Tick) int {
 	return len(s.personals)
 }
 
+// ChannelsForBench runs the channel timeline step alone (P2-A21) and
+// reports whether e still channels.
+func (s *Scene) ChannelsForBench(t zone.Tick, e *entity.Entity) bool {
+	s.channels(t)
+	return e.Channel.Active()
+}
+
 // RecordHealForTest records an effective heal of amount from src on tgt in
 // the kill settlement ledger, as a settled heal does.
 func (s *Scene) RecordHealForTest(src, tgt *entity.Entity, amount int64) {

@@ -30,6 +30,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/world/mapview"
 	"github.com/nlmayday/shanghaijing/server/internal/world/move"
 	"github.com/nlmayday/shanghaijing/server/internal/world/npc"
+	"github.com/nlmayday/shanghaijing/server/internal/world/observe"
 	"github.com/nlmayday/shanghaijing/server/internal/world/port"
 	"github.com/nlmayday/shanghaijing/server/internal/world/scene"
 	"github.com/nlmayday/shanghaijing/server/internal/world/spawn"
@@ -148,8 +149,10 @@ type Runtime struct {
 	// escorts are each run map's escorts (P2-A18).
 	escorts map[port.MapID][]escort.Route
 	// personal are each run map's personal quest units (P2-A20).
-	personal  map[port.MapID][]scene.PersonalUnit
-	teleports map[port.MapID]map[string]scene.Destination
+	personal map[port.MapID][]scene.PersonalUnit
+	// observations are the hold-to-observe interactions (P2-A21).
+	observations *observe.Set
+	teleports    map[port.MapID]map[string]scene.Destination
 	// camps are each run map's recall landing (ISS-274①); recallBlocks
 	// the recall rules' blocked states resolved against the exit block
 	// registry.
@@ -183,7 +186,7 @@ func Assemble(src bind.Source, opt Options) (*Runtime, error) {
 		r.rangeIdle = DefaultRangeIdle
 	}
 	steps := []func(bind.Source, Options) error{r.bindRules, r.bindCombat, r.bindCharacters, r.bindSpawns, r.bindExits, r.bindTravel, r.bindRegions, r.bindLoot,
-		r.bindGround, r.bindEscorts, r.bindPersonal, r.bindMapView}
+		r.bindGround, r.bindEscorts, r.bindPersonal, r.bindObservations, r.bindMapView}
 	for _, step := range steps {
 		if err := step(src, opt); err != nil {
 			return nil, fmt.Errorf("world: assemble: %w", err)
@@ -474,7 +477,8 @@ func (r *Runtime) buildScene(sp sceneSpec, out sceneOutputs) (*scene.Scene, erro
 		Exits: slices.Clone(sp.exits), ExitTo: out.exitTo, Hazards: sp.hazards,
 		Recall: sp.recall, RecallBlocks: sp.recallBlocks, RecallTo: out.recallTo, Waystones: slices.Clone(sp.waystones), Discover: out.discover,
 		MapView: sp.mapView, MapSites: sp.mapSites, Interacts: slices.Clone(sp.interacts), InteractGroups: r.igroups,
-		Escorts: sp.escorts, Pather: sp.pather, PersonalUnits: sp.personal, Monsters: r.factory,
+		Observations: r.observations,
+		Escorts:      sp.escorts, Pather: sp.pather, PersonalUnits: sp.personal, Monsters: r.factory,
 		Teleports: sp.teleports, ListTeleports: out.listTeleports, ViewShop: out.viewShop, PreviewSale: out.previewSale, RefundTalisman: out.refundTalisman, Camp: sp.camp.at, Town: sp.camp.town, RecallForbidden: sp.camp.forbidden,
 		Gear: &scene.GearConfig{Items: r.bundle.Item.Params, EquipInCombat: sp.testRange || r.equipInCombat[sp.sceneType],
 			Reload: out.reloadGear, Compare: out.compareItem},

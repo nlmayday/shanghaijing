@@ -13,7 +13,7 @@ func ChannelStarted(e *entity.Entity) *pb.ChannelStarted {
 		return nil
 	}
 	return &pb.ChannelStarted{EntityId: uint64(e.ID), Kind: c.Kind, ChannelId: c.ID, StartedAtUnixMs: int64(c.StartedAt),
-		EndsAtUnixMs: int64(c.EndsAt), ItemId: c.ItemID, RequestId: c.RequestID}
+		EndsAtUnixMs: int64(c.EndsAt), ItemId: c.ItemID, RequestId: c.RequestID, TargetEntityId: uint64(c.Target)}
 }
 
 // recallHotkey is the recall key's recall_kind (npc/recall_rules): its
