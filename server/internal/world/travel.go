@@ -66,6 +66,7 @@ func (s *Service) activate(in *instance, d scene.DiscoverRequest) {
 		// The discovery's root event is its request ID (landmark_discoveries).
 		s.recordQuest(ctx, port.QuestEvent{Character: d.Character, Kind: port.QuestVisitLandmark, Ref: d.Waystone,
 			MapID: string(in.mapID), RootEventID: req})
+		s.waystoneCommitted(ctx, in, d)
 		return
 	}
 	s.deps.Log.Warn(ctx, "waystone activation failed", slog.Int64("character_id", int64(d.Character)),
@@ -73,5 +74,18 @@ func (s *Service) activate(in *instance, d scene.DiscoverRequest) {
 	if err := in.z.Exec(func(t zone.Tick) { in.sc.WaystoneFailed(t, d.Character, d.Waystone) }); err != nil {
 		s.deps.Log.Warn(ctx, "waystone failure not queued", slog.Int64("character_id", int64(d.Character)),
 			slog.String("error", err.Error()))
+	}
+}
+
+// waystoneCommitted tells the loop a camp waystone's activation committed
+// (P2-S07h: the waystone entity and the map view); a plain landmark's
+// discovery changes neither.
+func (s *Service) waystoneCommitted(ctx context.Context, in *instance, d scene.DiscoverRequest) {
+	if d.Plain {
+		return
+	}
+	if err := in.z.Exec(func(t zone.Tick) { in.sc.WaystoneActivated(t, d.Character, d.Waystone) }); err != nil {
+		s.deps.Log.Warn(ctx, "waystone activation not queued", slog.Int64("character_id", int64(d.Character)),
+			slog.String("landmark_id", d.Waystone), slog.String("error", err.Error()))
 	}
 }

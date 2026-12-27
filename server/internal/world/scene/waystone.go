@@ -21,6 +21,7 @@ import (
 // is_waystone on the map's LANDMARK marker).
 type Waystone struct {
 	ID       string // landmark_id
+	NameKey  string // display_name_key (EntityAppearance.landmark_name_key, P2-S07h)
 	Center   geom.Pt
 	RadiusMM int64 // discover_radius_m
 	// Plain marks an ordinary landmark (is_waystone false, its marker

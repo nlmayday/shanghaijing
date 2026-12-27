@@ -39,6 +39,7 @@ func (s *Syncer) update(t Tick, e *entity.Entity, o *observer, chg []aoi.Event) 
 	u := &pb.WorldTickUpdate{}
 	fixed := s.viewChanges(u, e, chg, t.Gone)
 	fixed += s.restanced(u, e, vis, chg)
+	fixed += s.reshown(u, e, vis, chg)
 	for i, ev := range t.Events {
 		if audience(ev, e.ID, vis, chg) {
 			u.Events = append(u.Events, ev.Msg)
@@ -102,6 +103,36 @@ func (s *Syncer) restanced(u *pb.WorldTickUpdate, e *entity.Entity, vis []aoi.ID
 		}
 	}
 	return size
+}
+
+// reshown re-enters, for observer e, the visible entities Reshow named for
+// it, except those entering or re-entered anyway; returns their size.
+func (s *Syncer) reshown(u *pb.WorldTickUpdate, e *entity.Entity, vis []aoi.ID, chg []aoi.Event) int {
+	size := 0
+	for _, p := range s.reshow {
+		if p.viewer != e.ID || entering(chg, aoi.ID(p.target)) || inEntered(u, p.target) {
+			continue
+		}
+		if _, ok := slices.BinarySearch(vis, aoi.ID(p.target)); !ok {
+			continue
+		}
+		if st := s.find(aoi.ID(p.target)); st != nil {
+			a, sz := st.appearanceFor(s, e)
+			u.Entered = append(u.Entered, a)
+			size += sz
+		}
+	}
+	return size
+}
+
+// inEntered reports whether u already enters id.
+func inEntered(u *pb.WorldTickUpdate, id entity.ID) bool {
+	for _, a := range u.Entered {
+		if a.GetRef().GetEntityId() == uint64(id) {
+			return true
+		}
+	}
+	return false
 }
 
 // leaveReason is why id left a view: its record among the entities gone

@@ -63,7 +63,9 @@ func FriendlyBy(hostile func(a, b *entity.Entity) bool, a, b *entity.Entity) boo
 }
 
 // inert: an entity that never fights (service NPC, boss phantom).
-func inert(e *entity.Entity) bool { return e.Kind == entity.NPC || e.Kind == entity.Phantom }
+func inert(e *entity.Entity) bool {
+	return e.Kind == entity.NPC || e.Kind == entity.Phantom || e.Kind == entity.Waystone
+}
 
 // Warning is the warning shape of a cast starting now (CastStarted.warning,
 // P1-A10): kind and sizes from the contract, origin and facing from the

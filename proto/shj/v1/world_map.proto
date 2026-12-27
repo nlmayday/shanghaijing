@@ -1,0 +1,98 @@
+// 地图视图：世界地图（UI-MAP-001）与区域地图（UI-MAP-002）的数据（P2-S07h，总指挥 2026-12-26，只增）。
+//
+// 归属：A 线（world*.proto）。
+// 依据：04_ux/02 §4.6 UI-MAP-001、UI-MAP-002；02_requirements/24 §6.1（界碑与传送）；02_requirements/09 §7（地图迷雾按角色永久记录）。
+//
+// 地图视图随每条 WorldSnapshot 下发（WorldSnapshot.map_view），之后的变化走 WorldEvent.map_view。
+// 界碑的世界实体见 world.proto EntityAppearance（EntityKind WAYSTONE）。
+syntax = "proto3";
+
+package shj.v1;
+
+import "shj/v1/common_types.proto";
+
+option go_package = "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1;pb";
+
+// 服务端 → 客户端：本角色的地图视图，只发给本人。只给本人已发现、已到达、已激活的内容：
+// 未发现的区域只有占位，未激活的界碑不出现，隐蔽资源、稀有怪与敌对玩家一律不给（UI-MAP-002）。
+// 下发时机：每条 WorldSnapshot（进入世界 ENTER、重连 RESUME、换图 MAP_CHANGE；区域的新发现只发生在进图，
+// 所以随快照到达）都带一份；界碑激活提交后、任务追踪变化（QuestTrackerUpdate 发出的同一 tick）时，
+// 以 WorldEvent.map_view 再发一份。每份都是完整视图，客户端收到即整体替换，不做增量合并。
+message MapView {
+  // 当前地图 ID（world/maps 行 id）。
+  string map_id = 1;
+  // 全部区域（world/regions，按配置顺序，含中立区域 hub），每个区域一项。
+  repeated MapRegionView regions = 2;
+  // 当前地图的地点：营地落点（CAMP）、本人已激活的界碑（WAYSTONE）、区域出口（EXIT）、复活点（RESPAWN），
+  // 坐标是世界坐标（毫米）。当前地图一定已发现。
+  repeated MapSite sites = 3;
+  // 本人已激活的全部界碑（各地图），按 landmark_id 字典序；传送入口与世界地图营地标记用它。
+  repeated MapWaystone waystones = 4;
+  // 当前任务目标标记（各地图）：任务日志里未完成、未锁定、有导航点的目标，以及可提交任务的交付人站位。
+  // 按任务在日志里的顺序、目标在任务里的顺序。导航点的来历同 QuestObjective.target_position。
+  repeated MapQuestMark quest_marks = 5;
+}
+
+// 一个区域。未发现的区域只给 region_id 与 discovered = false 的占位（客户端画“未知”），
+// 名称键、地图与营地都为空。
+message MapRegionView {
+  // world/regions 行 id（如 qingqiu、heishui、hub）。
+  string region_id = 1;
+  // 本角色进入过该区域的任一地图（规则同 WorldSnapshot.discovered_region_ids）。
+  bool discovered = 2;
+  // 区域名文案键（world/regions.display_name_key）；未发现为空。
+  string name_key = 3;
+  // 本角色进入过的该区域地图（world/maps 行 id，字典序）；未发现为空。
+  repeated string map_ids = 4;
+  // 本角色已到达的营地：该区域里本人已激活的界碑 landmark_id（24 §6.1：第一次徒步到达营地即激活界碑，
+  // 二者同一事实），字典序；详情在 MapView.waystones。
+  repeated string camp_landmark_ids = 5;
+}
+
+// 一块本人已激活的界碑。
+message MapWaystone {
+  // world/landmarks 行的 landmark_id（与 EntityAppearance.landmark_id 相同）。
+  string landmark_id = 1;
+  // 界碑名文案键（world/landmarks.display_name_key）。
+  string name_key = 2;
+  // 所在地图与区域（world/maps 行 id 与 region_id；地图没有区域时 region_id 为空）。
+  string map_id = 3;
+  string region_id = 4;
+  // 世界坐标（毫米，地图 LANDMARK 标记的圆心）；该地图不在本服务器进程上时不填。
+  Vec2 position = 5;
+}
+
+// 地点种类。
+enum MapSiteKind {
+  MAP_SITE_KIND_UNSPECIFIED = 0;
+  // 营地落点（world/maps.camp_point_id；回城与归营符落在这里）。
+  MAP_SITE_KIND_CAMP = 1;
+  // 本人已激活的界碑。
+  MAP_SITE_KIND_WAYSTONE = 2;
+  // 区域出口（world/portals）。
+  MAP_SITE_KIND_EXIT = 3;
+  // 复活点（地图 respawn_points）。
+  MAP_SITE_KIND_RESPAWN = 4;
+}
+
+// 当前地图上的一个地点。
+message MapSite {
+  MapSiteKind kind = 1;
+  // CAMP：camp_point_id；WAYSTONE：landmark_id；EXIT：portal_id；RESPAWN：复活点 ID。
+  string site_id = 2;
+  Vec2 position = 3;
+  // EXIT：出口通往的地图（world/portals.destination_map_id）；其余为空。
+  string dest_map_id = 4;
+}
+
+// 一个任务目标标记。
+message MapQuestMark {
+  string quest_id = 1;
+  // 目标 ID；交付人站位（submit = true）时为空。
+  string objective_id = 2;
+  // 标记所在地图与世界坐标（毫米）。
+  string map_id = 3;
+  Vec2 position = 4;
+  // 交付人站位（任务可提交，QuestTrack.submit_*）。
+  bool submit = 5;
+}

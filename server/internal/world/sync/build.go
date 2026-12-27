@@ -28,7 +28,11 @@ type entState struct {
 	// viewers of one stance share one message), built on first use.
 	byStance   [stanceCount]*pb.EntityAppearance
 	byStanceSz [stanceCount]int
-	at         num.Millis // tick time (casting remainders)
+	// active is a waystone's appearance as its activators see it
+	// (waystone_active, P2-S07h), built on first use.
+	active   *pb.EntityAppearance
+	activeSz int
+	at       num.Millis // tick time (casting remainders)
 }
 
 // fieldSize is the encoded size of an embedded message of n bytes in a
@@ -87,6 +91,9 @@ func (st *entState) appearance(s *Syncer) *pb.EntityAppearance {
 			PhantomSourceEntityId: uint64(e.PhantomOf),
 			// P2-S07g: the effective statuses as observers last heard them.
 			Effects: e.EffectView,
+			// P2-S07h: a waystone's landmark (empty for other entities).
+			LandmarkId:      e.Profile.LandmarkID,
+			LandmarkNameKey: e.Profile.LandmarkNameKey,
 		}
 		if len(e.Mob.PhaseBPS) > 0 { // P2-S07g: a phased boss's thresholds and current phase
 			st.app.PhaseThresholdsBps, st.app.PhaseIndex = e.Mob.PhaseBPS, uint32(max(e.Mob.Phase, 1))
@@ -107,6 +114,9 @@ func (st *entState) appearance(s *Syncer) *pb.EntityAppearance {
 // appearanceFor is the appearance viewer is sent, with the stance the
 // configured relation gives it (P2-C12), and its encoded size.
 func (st *entState) appearanceFor(s *Syncer, viewer *entity.Entity) (*pb.EntityAppearance, int) {
+	if st.e.Kind == entity.Waystone {
+		return st.waystoneFor(s, viewer)
+	}
 	base := st.appearance(s)
 	if s.cfg.Stance == nil {
 		return base, st.appSz
@@ -121,6 +131,21 @@ func (st *entState) appearanceFor(s *Syncer, viewer *entity.Entity) (*pb.EntityA
 		st.byStance[k], st.byStanceSz[k] = a, fieldSize(proto.Size(a))
 	}
 	return st.byStance[k], st.byStanceSz[k]
+}
+
+// waystoneFor is a waystone's appearance for viewer (P2-S07h): inert, so
+// no stance; waystone_active when viewer activated it.
+func (st *entState) waystoneFor(s *Syncer, viewer *entity.Entity) (*pb.EntityAppearance, int) {
+	base := st.appearance(s)
+	if !slices.Contains(viewer.Skills.Waystones, st.e.Profile.LandmarkID) {
+		return base, st.appSz
+	}
+	if st.active == nil {
+		a := proto.CloneOf(base)
+		a.WaystoneActive = true
+		st.active, st.activeSz = a, fieldSize(proto.Size(a))
+	}
+	return st.active, st.activeSz
 }
 
 // Snapshot is the full world state of player e at tick t (WorldSnapshot):
@@ -149,6 +174,9 @@ func (s *Syncer) Snapshot(t Tick, e *entity.Entity, reason pb.SnapshotReason) *p
 	}
 	if s.cfg.GroundAreas != nil {
 		snap.GroundAreas = s.cfg.GroundAreas(e)
+	}
+	if s.cfg.MapView != nil {
+		snap.MapView = s.cfg.MapView(e) // P2-S07h
 	}
 	if t.Views == nil {
 		return snap
@@ -227,6 +255,8 @@ func kindOf(k entity.Kind) pb.EntityKind {
 		return pb.EntityKind_ENTITY_KIND_NPC
 	case entity.Phantom:
 		return pb.EntityKind_ENTITY_KIND_PHANTOM
+	case entity.Waystone:
+		return pb.EntityKind_ENTITY_KIND_WAYSTONE
 	}
 	return pb.EntityKind_ENTITY_KIND_UNSPECIFIED
 }

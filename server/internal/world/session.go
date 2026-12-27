@@ -98,6 +98,7 @@ func (s *Service) join(ctx context.Context, req port.JoinRequest) (port.JoinResu
 	}
 	s.joinTutorial(ctx, req, &a)
 	discovered := s.joinDiscoveries(ctx, req.Character, mapID, &a)
+	s.joinWaystones(ctx, req.Character, &a)
 	type out struct {
 		j   scene.Joined
 		at  int64

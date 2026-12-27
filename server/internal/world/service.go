@@ -75,6 +75,10 @@ type Deps struct {
 	// player's first walk-in to a camp waystone activates it through it.
 	// nil activates nothing.
 	Waystones port.WaystoneActivator
+	// ActiveWaystones lists a character's activated waystones (P2-S07h),
+	// read before a join (waystone_active of the waystone entities, the
+	// map view). nil: a character joins with none listed.
+	ActiveWaystones port.WaystoneReader
 	// Discoveries is the per-character record of the maps entered
 	// (ISS-321, discovery.go): read before a join, written on its own
 	// goroutine after every arrival. nil persists nothing (snapshots still

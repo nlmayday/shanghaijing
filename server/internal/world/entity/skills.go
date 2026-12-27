@@ -67,6 +67,11 @@ type Loadout struct {
 	// the regions come from (same rules).
 	Regions []string
 	Maps    []string
+	// Waystones are the waystones the character activated (landmark_id,
+	// sorted; P2-S07h): read from the database before a join, a committed
+	// activation added on the loop, carried across map changes. The slice
+	// is replaced, never edited in place.
+	Waystones []string
 	// AttrDetail is the character window's AttributeDetailView
 	// subscription (AttributeDetailRequest, P2-S07c, UI-CHAR-002): memory
 	// only, it travels with the loadout on a map change (the proto's 换图后

@@ -32,3 +32,11 @@ type WaystoneResult struct {
 type WaystoneActivator interface {
 	ActivateWaystone(ctx context.Context, a WaystoneActivation) (WaystoneResult, error)
 }
+
+// WaystoneReader lists the waystones a character activated (P2-S07h: the
+// waystone entities and the map view show them). The world reads it
+// outside every map loop before a join; implemented over the B line's
+// landmark_discoveries, wired in cmd/shj-gameserver.
+type WaystoneReader interface {
+	ActivatedWaystones(ctx context.Context, c CharacterID) ([]string, error)
+}

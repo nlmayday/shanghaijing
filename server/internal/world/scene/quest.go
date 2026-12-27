@@ -180,6 +180,7 @@ func (s *Scene) QuestsLoaded(t zone.Tick, c port.CharacterID, l port.QuestLog, e
 	if up := trackerDiff(held.Tracks, l.Tracks); up != nil {
 		s.Emit(t, wsync.Event{Subject: e.ID, Private: true,
 			Msg: &pb.WorldEvent{Event: &pb.WorldEvent_QuestTrackerUpdate{QuestTrackerUpdate: up}}})
+		s.emitMapView(t, e) // P2-S07h: the quest marks moved
 	}
 }
 

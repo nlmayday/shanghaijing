@@ -16,6 +16,7 @@ package shj.v1;
 import "shj/v1/common_types.proto";
 import "shj/v1/world_combat.proto";
 import "shj/v1/world_loot.proto";
+import "shj/v1/world_map.proto";
 import "shj/v1/world_progress.proto";
 
 option go_package = "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1;pb";
@@ -172,6 +173,9 @@ message WorldSnapshot {
   // 当前能看见的持续地面区域（P2-C12，world_combat.proto GroundArea），stance 按本人算；
   // 之后的变化走 ground_area_upsert / ground_area_removed。只增字段。
   repeated GroundArea ground_areas = 14;
+  // 本角色的地图视图（P2-S07h，world_map.proto MapView）：每条快照都带，客户端整体替换；之后的变化走
+  // WorldEvent.map_view。只增字段。
+  MapView map_view = 15;
 }
 
 // 客户端 → 服务端：收到 WorldSnapshot 并完成替换后发送（15 §4 重连顺序的“客户端确认”）。
@@ -422,6 +426,13 @@ message EntityAppearance {
   // 再放进 WorldTickUpdate.entered 发给受影响的观察者，客户端按 entity_id 覆盖。只用于默认目标、
   // 特效调淡与提示，施放仍由服务端判定。只增字段。
   GroundAreaStance stance = 25;
+  // ── P2-S07h 起（只增字段）──
+  // 界碑（EntityKind WAYSTONE）：world/landmarks 行的 landmark_id 与名称文案键 display_name_key；其他实体为空。
+  string landmark_id = 26;
+  string landmark_name_key = 27;
+  // 界碑对该观察者是否已激活（按观察者分别填写；其他实体为 false）。本人激活提交后，服务端把该界碑的完整外观
+  // 再放进 WorldTickUpdate.entered 只发给本人（waystone_active 为 true），客户端按 entity_id 覆盖；别人看到的不变。
+  bool waystone_active = 28;
 }
 
 // 可见实体的状态位。可同时有多个；客户端按它选表现，判定以服务端为准。
@@ -532,6 +543,9 @@ message WorldEvent {
     GroundAreaRemoved ground_area_removed = 35;
     // 二段释放窗口打开或关闭（world_combat.proto SkillRecastWindow，只发给本人；P2-F04 起产生）。
     SkillRecastWindow skill_recast_window = 36;
+    // ── P2-S07h 起 ──
+    // 地图视图（world_map.proto MapView，只发给本人）：界碑激活提交后与任务追踪变化时发送完整视图，整体替换。
+    MapView map_view = 37;
   }
 }
 

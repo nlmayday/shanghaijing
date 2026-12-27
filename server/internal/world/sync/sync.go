@@ -57,6 +57,9 @@ type Config struct {
 	// GroundAreas lists the ground areas a player sees for its snapshot and
 	// records them as shown (P2-C12); nil: none.
 	GroundAreas func(*entity.Entity) []*pb.GroundArea
+	// MapView is a player's map view for its snapshot (P2-S07h); nil: not
+	// sent.
+	MapView func(*entity.Entity) *pb.MapView
 }
 
 // inSafeZone reports whether e stands in a safe zone.
@@ -146,7 +149,13 @@ type Syncer struct {
 	// restance are the entities whose relations changed since the last
 	// flush (RelationChanged).
 	restance []entity.ID
+	// reshow are the (viewer, entity) pairs to send again since the last
+	// flush (Reshow).
+	reshow []pair
 }
+
+// pair is a viewer and an entity it sees.
+type pair struct{ viewer, target entity.ID }
 
 // New returns a syncer.
 func New(cfg Config) (*Syncer, error) {
@@ -204,6 +213,7 @@ func (s *Syncer) Flush(t Tick) {
 	}
 	s.sweep(t.Seq)
 	s.restance = s.restance[:0]
+	s.reshow = s.reshow[:0]
 }
 
 // RelationChanged records that the relations of ids changed (a party join
@@ -213,6 +223,13 @@ func (s *Syncer) Flush(t Tick) {
 // again. Call it on the loop.
 func (s *Syncer) RelationChanged(ids ...entity.ID) {
 	s.restance = append(s.restance, ids...)
+}
+
+// Reshow records that what viewer sees of target changed for viewer alone
+// (a waystone it activated, P2-S07h): on the next flush viewer gets
+// target's appearance again if it still sees it. Call it on the loop.
+func (s *Syncer) Reshow(viewer, target entity.ID) {
+	s.reshow = append(s.reshow, pair{viewer: viewer, target: target})
 }
 
 func (s *Syncer) flushPlayer(t Tick, e *entity.Entity, chg []aoi.Event) {

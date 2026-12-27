@@ -29,6 +29,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/world/escort"
 	"github.com/nlmayday/shanghaijing/server/internal/world/igroup"
 	"github.com/nlmayday/shanghaijing/server/internal/world/loot"
+	"github.com/nlmayday/shanghaijing/server/internal/world/mapview"
 	"github.com/nlmayday/shanghaijing/server/internal/world/move"
 	"github.com/nlmayday/shanghaijing/server/internal/world/npc"
 	"github.com/nlmayday/shanghaijing/server/internal/world/port"
@@ -185,6 +186,10 @@ type Config struct {
 	// (it must not block). A nil Discover discovers nothing.
 	Waystones []Waystone
 	Discover  func(DiscoverRequest)
+	// MapView is the static map view configuration (P2-S07h, mapview.go)
+	// and MapSites this map's sites; a nil MapView sends no map view.
+	MapView  *mapview.Atlas
+	MapSites []mapview.Site
 	// Interacts are the map's interaction points (markers of type INTERACT,
 	// enabled or not; P2-S07e, interact.go).
 	Interacts []Interact
@@ -303,6 +308,8 @@ type Scene struct {
 	deathErrs uint64
 	// npcs are the service NPCs by entity (P2-A17).
 	npcs map[entity.ID]npc.Stand
+	// waystoneEnts are the waystone entities by landmark_id (P2-S07h).
+	waystoneEnts map[string]entity.ID
 	// escorts are the escorts in progress (P2-A18, escort.go).
 	escorts []*escortRun
 	// channelSeq numbers the channels of this map instance (P2-A15).
@@ -352,6 +359,9 @@ func New(terrain move.Terrain, cfg Config) (*Scene, error) {
 		sc.SafeZone = s.InSafeZone
 		sc.RegionBossWindows = s.bossWindowSnapshot
 		sc.GroundAreas, sc.Stance = s.areaSnapshot, hit.Stance // P2-C12
+		if cfg.MapView != nil {
+			sc.MapView = s.mapView // P2-S07h
+		}
 		if s.gnd != nil {
 			sc.GroundDrops, sc.PickupRangeMM = s.groundSnapshot, uint32(cfg.Ground.PickupRange)
 		}
@@ -369,6 +379,9 @@ func New(terrain move.Terrain, cfg Config) (*Scene, error) {
 		s.attrs = ag
 	}
 	if err := s.placeNPCs(cfg.NPCs); err != nil {
+		return nil, err
+	}
+	if err := s.placeWaystones(); err != nil {
 		return nil, err
 	}
 	if cfg.Assets != nil {

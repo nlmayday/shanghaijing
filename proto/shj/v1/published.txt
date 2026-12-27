@@ -203,6 +203,7 @@ E shj.v1.EntityKind 2 ENTITY_KIND_MONSTER
 E shj.v1.EntityKind 3 ENTITY_KIND_DUMMY
 E shj.v1.EntityKind 4 ENTITY_KIND_NPC
 E shj.v1.EntityKind 5 ENTITY_KIND_PHANTOM
+E shj.v1.EntityKind 6 ENTITY_KIND_WAYSTONE
 E shj.v1.ErrorCode 0 ERROR_CODE_UNSPECIFIED
 E shj.v1.ErrorCode 1 ERROR_CODE_INVALID_ARGUMENT
 E shj.v1.ErrorCode 10 ERROR_CODE_PROTOCOL_VIOLATION
@@ -495,6 +496,11 @@ E shj.v1.LoadoutViolation 7 LOADOUT_VIOLATION_FINISHER_WRONG_MANUAL
 E shj.v1.LoginOutcome 0 LOGIN_OUTCOME_UNSPECIFIED
 E shj.v1.LoginOutcome 1 LOGIN_OUTCOME_READY
 E shj.v1.LoginOutcome 2 LOGIN_OUTCOME_TAKEOVER_REQUIRED
+E shj.v1.MapSiteKind 0 MAP_SITE_KIND_UNSPECIFIED
+E shj.v1.MapSiteKind 1 MAP_SITE_KIND_CAMP
+E shj.v1.MapSiteKind 2 MAP_SITE_KIND_WAYSTONE
+E shj.v1.MapSiteKind 3 MAP_SITE_KIND_EXIT
+E shj.v1.MapSiteKind 4 MAP_SITE_KIND_RESPAWN
 E shj.v1.MapTransferReason 0 MAP_TRANSFER_REASON_UNSPECIFIED
 E shj.v1.MapTransferReason 1 MAP_TRANSFER_REASON_TELEPORT
 E shj.v1.MapTransferReason 2 MAP_TRANSFER_REASON_REGION_EXIT
@@ -1400,6 +1406,9 @@ F shj.v1.EntityAppearance 22 phantom_source_entity_id optional uint64 -
 F shj.v1.EntityAppearance 23 phase_thresholds_bps repeated uint32 -
 F shj.v1.EntityAppearance 24 phase_index optional uint32 -
 F shj.v1.EntityAppearance 25 stance optional shj.v1.GroundAreaStance -
+F shj.v1.EntityAppearance 26 landmark_id optional string -
+F shj.v1.EntityAppearance 27 landmark_name_key optional string -
+F shj.v1.EntityAppearance 28 waystone_active optional bool -
 F shj.v1.EntityAppearance 3 name optional string -
 F shj.v1.EntityAppearance 4 class_id optional string -
 F shj.v1.EntityAppearance 5 template_id optional string -
@@ -1895,8 +1904,32 @@ F shj.v1.ManualSwitchState 2 next_cost optional int64 -
 F shj.v1.ManualSwitchState 3 next_free optional bool -
 F shj.v1.ManualSwitchState 4 currency_id optional string -
 F shj.v1.ManualSwitchState 5 unlock_node optional uint32 -
+F shj.v1.MapQuestMark 1 quest_id optional string -
+F shj.v1.MapQuestMark 2 objective_id optional string -
+F shj.v1.MapQuestMark 3 map_id optional string -
+F shj.v1.MapQuestMark 4 position optional shj.v1.Vec2 -
+F shj.v1.MapQuestMark 5 submit optional bool -
+F shj.v1.MapRegionView 1 region_id optional string -
+F shj.v1.MapRegionView 2 discovered optional bool -
+F shj.v1.MapRegionView 3 name_key optional string -
+F shj.v1.MapRegionView 4 map_ids repeated string -
+F shj.v1.MapRegionView 5 camp_landmark_ids repeated string -
+F shj.v1.MapSite 1 kind optional shj.v1.MapSiteKind -
+F shj.v1.MapSite 2 site_id optional string -
+F shj.v1.MapSite 3 position optional shj.v1.Vec2 -
+F shj.v1.MapSite 4 dest_map_id optional string -
 F shj.v1.MapTransferNotice 1 reason optional shj.v1.MapTransferReason -
 F shj.v1.MapTransferNotice 2 target_map_id optional string -
+F shj.v1.MapView 1 map_id optional string -
+F shj.v1.MapView 2 regions repeated shj.v1.MapRegionView -
+F shj.v1.MapView 3 sites repeated shj.v1.MapSite -
+F shj.v1.MapView 4 waystones repeated shj.v1.MapWaystone -
+F shj.v1.MapView 5 quest_marks repeated shj.v1.MapQuestMark -
+F shj.v1.MapWaystone 1 landmark_id optional string -
+F shj.v1.MapWaystone 2 name_key optional string -
+F shj.v1.MapWaystone 3 map_id optional string -
+F shj.v1.MapWaystone 4 region_id optional string -
+F shj.v1.MapWaystone 5 position optional shj.v1.Vec2 -
 F shj.v1.MatrixCell 1 cell_id optional string -
 F shj.v1.MatrixCell 10 verdict optional shj.v1.Verdict -
 F shj.v1.MatrixCell 11 failure_reason optional string -
@@ -2724,6 +2757,7 @@ F shj.v1.WorldEvent 33 control_resisted optional shj.v1.ControlResisted event
 F shj.v1.WorldEvent 34 ground_area_upsert optional shj.v1.GroundArea event
 F shj.v1.WorldEvent 35 ground_area_removed optional shj.v1.GroundAreaRemoved event
 F shj.v1.WorldEvent 36 skill_recast_window optional shj.v1.SkillRecastWindow event
+F shj.v1.WorldEvent 37 map_view optional shj.v1.MapView event
 F shj.v1.WorldEvent 4 effect_applied optional shj.v1.EffectApplied event
 F shj.v1.WorldEvent 5 effect_removed optional shj.v1.EffectRemoved event
 F shj.v1.WorldEvent 6 cooldown_sync optional shj.v1.CooldownSync event
@@ -2736,6 +2770,7 @@ F shj.v1.WorldSnapshot 11 discovered_region_ids repeated string -
 F shj.v1.WorldSnapshot 12 discovered_map_ids repeated string -
 F shj.v1.WorldSnapshot 13 region_boss_windows repeated shj.v1.RegionBossWindow -
 F shj.v1.WorldSnapshot 14 ground_areas repeated shj.v1.GroundArea -
+F shj.v1.WorldSnapshot 15 map_view optional shj.v1.MapView -
 F shj.v1.WorldSnapshot 2 map_id optional string -
 F shj.v1.WorldSnapshot 3 map_instance_id optional string -
 F shj.v1.WorldSnapshot 4 map_content_hash optional string -
@@ -3031,8 +3066,14 @@ T shj.v1.ManualPassiveNode world.proto
 T shj.v1.ManualSustain gm_calc_combat.proto
 T shj.v1.ManualSwitch asset_commands.proto
 T shj.v1.ManualSwitchState world.proto
+T shj.v1.MapQuestMark world_map.proto
+T shj.v1.MapRegionView world_map.proto
+T shj.v1.MapSite world_map.proto
+T shj.v1.MapSiteKind world_map.proto
 T shj.v1.MapTransferNotice world_progress.proto
 T shj.v1.MapTransferReason world_progress.proto
+T shj.v1.MapView world_map.proto
+T shj.v1.MapWaystone world_map.proto
 T shj.v1.MatrixCell gm_calc_sim.proto
 T shj.v1.MatrixMode gm_calc_sim.proto
 T shj.v1.MetricDiff gm_calc.proto

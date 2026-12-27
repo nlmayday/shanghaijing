@@ -72,8 +72,9 @@ func (r *Runtime) bindWaystones(src bind.Source) error {
 		if !w && !mk.Enabled {
 			continue
 		}
+		key, _ := row["display_name_key"].(string)
 		r.waystones[port.MapID(m)] = append(r.waystones[port.MapID(m)],
-			scene.Waystone{ID: id, Center: mk.Center, RadiusMM: radius, Plain: !w})
+			scene.Waystone{ID: id, NameKey: key, Center: mk.Center, RadiusMM: radius, Plain: !w})
 	}
 	return nil
 }

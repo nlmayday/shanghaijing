@@ -103,3 +103,23 @@ func (s *Service) recordDiscovery(c port.CharacterID, maps ...port.MapID) {
 		}
 	}()
 }
+
+// joinWaystones reads character c's activated waystones into the loadout
+// (P2-S07h), sorted. Like the fog, a failed read is logged and does not
+// refuse the login: the character joins with none listed and later
+// activations still reach the loop.
+func (s *Service) joinWaystones(ctx context.Context, c port.CharacterID, a *scene.Arrival) {
+	a.Loadout.Waystones = nil
+	if s.deps.ActiveWaystones == nil {
+		return
+	}
+	ids, err := s.deps.ActiveWaystones.ActivatedWaystones(ctx, c)
+	if err != nil {
+		s.deps.Log.Warn(ctx, "activated waystones not read", slog.Int64("character_id", int64(c)),
+			slog.String("error", err.Error()))
+		return
+	}
+	ids = slices.Clone(ids)
+	slices.Sort(ids)
+	a.Loadout.Waystones = slices.Compact(ids)
+}

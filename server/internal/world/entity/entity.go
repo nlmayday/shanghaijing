@@ -41,6 +41,10 @@ const (
 	// like its source (PhantomOf), stands still, is never attacked, never
 	// fights and is no target, and leaves when it expires.
 	Phantom
+	// Waystone is a camp waystone (P2-S07h, world/landmarks is_waystone):
+	// it stands on its LANDMARK marker, is never attacked, never fights
+	// and is no target; Profile.LandmarkID names it.
+	Waystone
 )
 
 // Action is the entity's action state as far as movement cares
@@ -206,6 +210,11 @@ type Profile struct {
 	// NPCID is an NPC's npc_definition.npc_id (EntityAppearance.npc_id);
 	// empty for other entities.
 	NPCID string
+	// LandmarkID and LandmarkNameKey are a waystone's landmark_id and
+	// display_name_key (EntityAppearance.landmark_id, landmark_name_key,
+	// P2-S07h); empty for other entities.
+	LandmarkID      string
+	LandmarkNameKey string
 	// TestAccount is a player's account-level test mark (port.Profile.IsTest,
 	// P2-B17); not shown to others, it test-marks the player's telemetry and
 	// travels with the profile across map changes.
