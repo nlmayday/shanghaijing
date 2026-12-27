@@ -235,6 +235,10 @@ func selfState(e *entity.Entity, at num.Millis) *pb.SelfState {
 		self.Cooldowns = append(self.Cooldowns, &pb.CooldownEntry{SkillId: c.Skill,
 			ReadyAtUnixMs: int64(c.ReadyAt), TotalMs: uint32(c.Total)})
 	}
+	for _, w := range e.Combat.Recasts { // P2-F04: the open second-stage windows
+		self.RecastWindows = append(self.RecastWindows, &pb.SkillRecastWindow{SkillId: w.Skill,
+			ExpiresAtUnixMs: int64(w.ExpiresAt)})
+	}
 	return self
 }
 

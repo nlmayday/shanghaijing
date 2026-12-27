@@ -278,6 +278,9 @@ func (s *Scene) castStarted(t zone.Tick, e *entity.Entity, req cast.Request, mp 
 		s.Emit(t, wsync.Event{Subject: e.ID, Private: true, Msg: &pb.WorldEvent{Event: &pb.WorldEvent_CooldownSync{CooldownSync: &pb.CooldownSync{
 			Cooldowns: []*pb.CooldownEntry{{SkillId: string(e.Cast.Skill), ReadyAtUnixMs: int64(e.BasicReady), TotalMs: uint32(e.BasicReady - t.At)}}}}}})
 	}
+	if e.Cast.Stage2 {
+		s.recastClosed(t, e, string(e.Cast.Skill)) // the second stage ends the window (P2-F04)
+	}
 	if e.Buffered.Active {
 		s.replyID(t, e, e.Buffered.RequestID, pb.ErrorCode_ERROR_CODE_SKILL_ACTION_LOCKED)
 		e.Buffered = entity.BufferedCast{}
@@ -319,6 +322,7 @@ func (s *Scene) timeline(t zone.Tick) {
 	if s.cfg.Skills == nil {
 		return
 	}
+	s.expireRecasts(t)
 	s.cfg.Skills.PlanDashes(s, t.At)
 	for _, e := range s.ents.All() {
 		if e.Cast.Active {
@@ -340,7 +344,7 @@ func (s *Scene) stepCast(t zone.Tick, e *entity.Entity) {
 		return
 	}
 	o := m.Step(s, e, t.At)
-	if o.Commit && !o.Cast.Basic {
+	if o.Commit && !o.Cast.Basic && !s.recastOnCommit(t, e, &o.Cast, o.RecastOpened) {
 		s.cooldownSync(t, e, o.Cast.Skill)
 	}
 	if o.Commit && s.commitCast(t, e, &o.Cast) {

@@ -155,6 +155,11 @@ type Casting struct {
 	// or the terrain stopped it): a directional single-target dash hits it
 	// (DEC-2026-143).
 	DashStop ID
+	// Stage2 is the second stage of a two-stage skill (P2-F04): its window
+	// closed and its cooldown started at the submission; at the commit the
+	// caster returns to Return when it may (cast.Machine).
+	Stage2 bool
+	Return geom.Pt
 }
 
 // MaxWatched is the most targets a cast watches for a dodge (the targets

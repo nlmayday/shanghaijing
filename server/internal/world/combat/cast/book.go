@@ -68,6 +68,9 @@ type Entry struct {
 	Behavior string
 	// Movement is skills.movement_rule (DASH, DASH_TO_TARGET, ...).
 	Movement string
+	// Recast is the second-stage window of a two-stage skill (the
+	// duration_ms of its return point effect; P2-F04), 0 for one stage.
+	Recast num.Millis
 	// Effects are its apply_effect_ids in configuration order.
 	Effects []string
 	// Heavy: the row carries HeavyTag; its hits are heavy (P1-S07).
@@ -236,7 +239,8 @@ func NewBook(src bind.Source, b bind.Bundle, kit bind.TimelineKit) (*Book, error
 				return nil, fmt.Errorf("cast: book: %s applies unknown effect %s", id, ef)
 			}
 		}
-		e.Display.Recast = recastOf(e, bk.effects) // P2-C12
+		e.Recast = recastWindow(e, bk.effects)
+		e.Display.Recast = recastOf(e) // P2-C12
 		bk.entries[id] = e
 	}
 	return bk, nil

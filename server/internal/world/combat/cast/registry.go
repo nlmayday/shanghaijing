@@ -69,7 +69,9 @@ const HandlerNormalCleanse = "normal_cleanse"
 
 // KernelHandler reports a handler key the kernel implements itself: the
 // content registry need not (and does not) provide it.
-func KernelHandler(k string) bool { return k == HandlerNormalCleanse || k == HandlerPhantoms }
+func KernelHandler(k string) bool {
+	return k == HandlerNormalCleanse || k == HandlerPhantoms || k == HandlerReturnPoint
+}
 
 // HandlerPhantoms is the handler key of a boss's phantom decoys (P2-A11,
 // 02_requirements/10 §5 W01; scene/phantom.go): flat_value phantoms of the

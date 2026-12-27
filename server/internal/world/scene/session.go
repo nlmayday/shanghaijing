@@ -225,6 +225,7 @@ func (s *Scene) Leave(t zone.Tick, c port.CharacterID, conn port.ConnID, force b
 	if !ok || (!force && e.Conn != conn) {
 		return port.CharacterState{}, false
 	}
+	closeRecastsOnLeave(e, t.At)
 	st := s.StateOf(e, t.At)
 	if s.cfg.Skills != nil {
 		if o, ok := s.cfg.Skills.Abort(e); ok {
@@ -268,6 +269,9 @@ func (s *Scene) StateOf(e *entity.Entity, now num.Millis) port.CharacterState {
 		if cd.ReadyAt > now {
 			st.Cooldowns = append(st.Cooldowns, port.Cooldown{Key: cd.Skill, ExpiresUnixMs: int64(cd.ReadyAt)})
 		}
+	}
+	for _, w := range e.Combat.Recasts { // an open window saves the latest cooldown it can end in (P2-F04)
+		st.Cooldowns = append(st.Cooldowns, port.Cooldown{Key: w.Skill, ExpiresUnixMs: int64(w.ExpiresAt + w.Cooldown)})
 	}
 	slices.SortFunc(st.Cooldowns, func(a, b port.Cooldown) int {
 		switch {

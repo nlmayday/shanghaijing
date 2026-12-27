@@ -100,6 +100,9 @@ type Combat struct {
 	status.Container
 	Interval  num.Millis // monsters: basic attack interval (02_requirements/10 §2)
 	Cooldowns []Cooldown
+	// Recasts are the open second-stage windows (P2-F04); their skills
+	// have no running cooldown until the window ends.
+	Recasts []RecastWindow
 	// State is the player combat state tag (02_requirements/05 §2.2,
 	// P1-A11); world/combat/session maintains it.
 	State CombatState

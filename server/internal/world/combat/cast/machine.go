@@ -68,6 +68,10 @@ type Outcome struct {
 	// Dodged lists the targets that stood in the warning at the start and
 	// left it by the commit point (combat.counter.performed, P1-A10).
 	Dodged []entity.ID
+	// RecastOpened: the commit opened a two-stage skill's second-stage
+	// window (no cooldown yet; P2-F04). Returned: a second stage's commit
+	// returned the caster to its recorded point.
+	RecastOpened, Returned bool
 }
 
 // Machine runs the casts of one map.
@@ -202,7 +206,11 @@ func (m *Machine) ready(w World, e *entity.Entity, en *Entry, r Request, now num
 	} else if cd, ok := e.Combat.CooldownOf(string(k.SkillID)); ok && !skill.CooldownReady(cd.ReadyAt, now) {
 		return pb.ErrorCode_ERROR_CODE_SKILL_ON_COOLDOWN
 	}
-	if !en.Basic && e.Combat.MP < k.Cost {
+	stage2, lapsed := recastState(e, en, now)
+	if lapsed {
+		return pb.ErrorCode_ERROR_CODE_SKILL_ON_COOLDOWN // the window ended: its cooldown starts this tick
+	}
+	if !en.Basic && !stage2 && e.Combat.MP < k.Cost {
 		return pb.ErrorCode_ERROR_CODE_SKILL_INSUFFICIENT_RESOURCE
 	}
 	var tgt *entity.Entity
@@ -320,6 +328,7 @@ func (m *Machine) start(w World, e *entity.Entity, en *Entry, r Request, tgt ent
 	if e.Kind == entity.Player && !r.Auto {
 		e.CastSeq = r.Seq
 	}
+	startStage2(e, en, now)
 	if e.Kind != entity.Player && e.Combat.Interval > 0 {
 		// A monster strikes once per attack interval of its rank (10 §2;
 		// its skills carry cooldown 0, ISS-148).
@@ -352,14 +361,12 @@ func (m *Machine) Step(w World, e *entity.Entity, now num.Millis) Outcome {
 	c.State = st.State
 	out := Outcome{Commit: st.Commit}
 	if st.Commit && !c.Basic {
-		k := c.Contract
-		e.Combat.MP = max(e.Combat.MP-k.Cost, 0)
-		at := c.CommitAt()
-		end := skill.CooldownEnd(m.book.skill, k, num.BPS(stat(e, attr.StatCooldownReduction)), at)
-		e.Combat.SetCooldown(entity.Cooldown{Skill: string(k.SkillID), ReadyAt: end, Total: end - at})
+		en, _ := m.book.Entry(c.Skill)
+		out.RecastOpened = m.commitSpend(e, en, c.CommitAt())
 	}
 	if st.Commit {
 		m.dashCommit(w, e) // displacement first, then the targets (DEC-2026-140②)
+		out.Returned = m.returnCommit(w, e)
 		out.Dodged = m.commitHits(w, e)
 	}
 	if st.Done {
@@ -424,8 +431,10 @@ func (m *Machine) Interrupt(e *entity.Entity, power int, now num.Millis) (Outcom
 	if !ir.Interrupted {
 		return Outcome{}, nil
 	}
-	e.Combat.MP = max(e.Combat.MP-ir.MPCost, 0)
-	e.Combat.SetCooldown(entity.Cooldown{Skill: string(k.SkillID), ReadyAt: now + ir.Cooldown, Total: ir.Cooldown})
+	if !c.Stage2 { // a second stage spent nothing; its cooldown already runs (P2-F04)
+		e.Combat.MP = max(e.Combat.MP-ir.MPCost, 0)
+		e.Combat.SetCooldown(entity.Cooldown{Skill: string(k.SkillID), ReadyAt: now + ir.Cooldown, Total: ir.Cooldown})
+	}
 	if en, ok := m.book.Entry(k.SkillID); ok && en.InterruptGuard {
 		e.Combat.CC.GuardInterrupt(k.SkillID)
 	}
