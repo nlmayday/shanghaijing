@@ -4,32 +4,12 @@ import (
 	"net/http"
 	"sync"
 	"testing"
-	"time"
 
 	"google.golang.org/protobuf/proto"
 
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/sim"
 )
-
-func waitJobLong(t *testing.T, s *Server, id string) *pb.GetJobResponse {
-	t.Helper()
-	deadline := time.Now().Add(2 * time.Minute)
-	for {
-		var resp pb.GetJobResponse
-		mustOK(t)(doCall(t, s, "GetJob", &pb.GetJobRequest{JobId: id}, &resp))
-		switch resp.GetJob().GetState() {
-		case pb.JobState_JOB_STATE_DONE:
-			return &resp
-		case pb.JobState_JOB_STATE_FAILED:
-			t.Fatalf("job failed: %s", resp.GetJob().GetErrorDetail())
-		}
-		if time.Now().After(deadline) {
-			t.Fatalf("job %s stuck in %v", id, resp.GetJob())
-		}
-		time.Sleep(5 * time.Millisecond)
-	}
-}
 
 // P0-D15 毕业周期: a job; G1 per realm, G2, G3 beside the master table §5
 // targets, the enhancement share of 00 §9 item 4 on the simulated P50
