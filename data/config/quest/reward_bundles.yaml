@@ -302,3 +302,60 @@ rows:
   expected_claim_rate: 7000
   budget_vector: {cultivation: 30000, spirit_stone: 12000, material: 0, equipment: 0}
   change_id: CHG-P2-D17
+# ---- P2-D18 青丘支线第二批奖励包（25§3.1 QS-B；03_content/08§1、§2；ISS-343）----
+# 修为、灵石同 P2-D17 按 rules/econ 的包公式算（青丘炼气 QS-B 25/10），绑定时核对。材料：08 号奖励写明材料（SQ102“青石砂”、
+# SQ107“绑定青石砂”）的给 1 份本区域境界绑定材料（25§3.1 材料列），即炼气炼器材料 mat_ref_lq（prod/refine_material lianqi）×1，
+# 逐条写在 item_grants（奖励发放一律角色绑定），不走包份额（qs_b.material_bps 为 0，不进主线章节累计）；budget_vector 材料 1000（1 份）。
+# 图鉴记 entitlements（AWAITING_SYSTEM，图鉴在 P7）。其余合同同 P2-D17。
+# SQ102 祠灯不燃（QS-B）：青石砂 1 份、壁画图鉴。
+- id: bundle_sq102
+  display_name_key: loc.quest.reward.bundle_sq102
+  package_id: QS-B
+  node: 1
+  cultivation_new: 25
+  spirit_stone_new: 10
+  material_new: 0
+  equipment_expected_value: 0
+  rare_asset_count: 0
+  item_grants:
+  - {item_id: mat_ref_lq, amount: 1, binding: CHARACTER, delivery: DIRECT}
+  equipment_grants: []
+  entitlements:
+  - {entitlement_kind: CODEX, entitlement_ref: CODEX_QH_BIHUA}
+  bound_policy: BOUND
+  choice_groups: []
+  source_class: QUEST
+  budget_id: BUD-QUEST/CULT-QUEST
+  quest_sub_budget_id: QUEST-SIDE
+  source_id: sq102.qs_b
+  period: CHARACTER_LIFETIME
+  expected_eligible_accounts: 1000
+  expected_claim_rate: 7000
+  budget_vector: {cultivation: 25000, spirit_stone: 10000, material: 1000, equipment: 0}
+  change_id: CHG-P2-D18
+# SQ107 月影照错门（QS-B）：绑定青石砂 1 份、旧路图鉴。
+- id: bundle_sq107
+  display_name_key: loc.quest.reward.bundle_sq107
+  package_id: QS-B
+  node: 1
+  cultivation_new: 25
+  spirit_stone_new: 10
+  material_new: 0
+  equipment_expected_value: 0
+  rare_asset_count: 0
+  item_grants:
+  - {item_id: mat_ref_lq, amount: 1, binding: CHARACTER, delivery: DIRECT}
+  equipment_grants: []
+  entitlements:
+  - {entitlement_kind: CODEX, entitlement_ref: CODEX_QH_JIULU}
+  bound_policy: BOUND
+  choice_groups: []
+  source_class: QUEST
+  budget_id: BUD-QUEST/CULT-QUEST
+  quest_sub_budget_id: QUEST-SIDE
+  source_id: sq107.qs_b
+  period: CHARACTER_LIFETIME
+  expected_eligible_accounts: 1000
+  expected_claim_rate: 7000
+  budget_vector: {cultivation: 25000, spirit_stone: 10000, material: 1000, equipment: 0}
+  change_id: CHG-P2-D18

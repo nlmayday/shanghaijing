@@ -19,6 +19,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/platform/clock"
 	"github.com/nlmayday/shanghaijing/server/internal/platform/id"
 	"github.com/nlmayday/shanghaijing/server/internal/telemetry"
+	"github.com/nlmayday/shanghaijing/server/internal/world/igroup"
 	"github.com/nlmayday/shanghaijing/server/internal/world/port"
 )
 
@@ -47,6 +48,10 @@ type chapterRig struct {
 	// client, when set, sends the asset commands through the assembled
 	// process as the client does (chapter1_client_test.go).
 	client *chapterClient
+	// groups are the formal ordered interaction groups and steps the
+	// character's steps on them, as the map loop keeps them (P2-D18).
+	groups *igroup.Set
+	steps  map[string]igroup.Progress
 }
 
 func newChapterRig(t *testing.T) *chapterRig {
@@ -65,13 +70,19 @@ func newChapterRig(t *testing.T) *chapterRig {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// Exec runs the accept triggers' QUEST_ACCEPT (P2-B20; SQ107, P2-D18) as assemble.go wires it.
 	book, err := quest.NewBook(quest.BookDeps{Pool: f.Pool, Rules: k.quests, Clock: clk, Events: k.events,
-		Log: slog.New(slog.DiscardHandler)})
+		Log: slog.New(slog.DiscardHandler), Exec: k.exec})
+	if err != nil {
+		t.Fatal(err)
+	}
+	groups, err := igroup.SetFrom(p.snap.ActiveRows(igroup.Table))
 	if err != nil {
 		t.Fatal(err)
 	}
 	r := &chapterRig{t: t, f: f, k: k, clk: clk, char: 9101, acct: 91, death: 4_000_000,
-		qp: questPort{book: book, deliver: k.deliver, log: slog.New(slog.DiscardHandler)}}
+		qp:     questPort{book: book, deliver: k.deliver, log: slog.New(slog.DiscardHandler)},
+		groups: groups, steps: map[string]igroup.Progress{}}
 	r.newCharacter()
 	return r
 }

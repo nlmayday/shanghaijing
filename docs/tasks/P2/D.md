@@ -250,13 +250,14 @@
 - [ ] **P2-D18 青丘支线第二批：SQ102、SQ107 的按顺序交互组与任务录入**（M；依赖 P2-A19（已合入）；SQ107 的自动接取还依赖 P2-B20；ISS-343，总指挥 2026-12-26）
   - 依据：`03_content/08`§2 SQ102、SQ107 两行；`03_content/11`§2、§7.1 对应行；`03_content/10`§3.1；`02_requirements/25`§3.1（SQ102、SQ107 均 QS-B）
   - 测试先行：
-    - [ ] 两条任务的前置、目标链、奖励档与设计表一致；交互组（`quest/interact_groups`）的交互点存在于 w01、属于且只属于一组，顺序错误按设计取 RESET 或 REFUSE
-    - [ ] 开发库端到端：按顺序完成交互组推进 MECHANIC 目标，顺序错误按组配置处理
+    - [x] 两条任务的前置、目标链、奖励档与设计表一致；交互组（`quest/interact_groups`）的交互点存在于 w01、属于且只属于一组，顺序错误按设计取 RESET 或 REFUSE
+    - [x] 开发库端到端：按顺序完成交互组推进 MECHANIC 目标，顺序错误按组配置处理
   - 实现：
-    - [ ] `quest/interact_groups` 正式行、两条任务与奖励包；w01 地图加所需交互点（改哈希按 `docs/architecture/world-projection.md`）
+    - [x] `quest/interact_groups` 正式行、两条任务与奖励包；w01 地图加所需交互点（改哈希按 `docs/architecture/world-projection.md`）
     - [ ] 新文案键先发前端，与前端文案提交同批合入
-    - [ ] SQ107 的断尾石自动触发等 P2-B20；B20 之前可先录任务本体，接取方式按临时口径登 ISSUES
+    - [x] SQ107 的断尾石自动触发等 P2-B20；B20 之前可先录任务本体，接取方式按临时口径登 ISSUES
   - 完成标准：`make data-check` 通过；开发机 w01 能完成 SQ102（SQ107 在 B20 落地后）
+  - 进度（2026-12-27）：`quest/interact_groups` 两组正式行 `grp_sq102_lamps`（4 盏灯，`mech_sq102_lamps_lit`）、`grp_sq107_mirrors`（3 面铜镜，`mech_sq107_mirrors_aligned`），都 RESET（SQ107 照 08§2“错序只重置镜面”；SQ102 设计没写错序处理，取同样的 RESET，待总指挥确认）。两条任务录入 `quest/quests`（SIDE）、`objectives`（目标链按 P2-B21 门控：SQ102 松脂 ×3 → 灯座 → 点灯 MECHANIC；SQ107 水面月影 → 铜镜 MECHANIC → 旧路标）、`dialogue_refs`（SQ102 阿绫 A01、C01；SQ107 没有 NPC 屏，A01/M01/C01 是目标提示）、奖励包 `bundle_sq102`、`bundle_sq107`（QS-B 25/10，按 `rules/econ` 绑定时核对；08 号写明青石砂，按 25§3.1 给 1 份炼气炼器材料 `mat_ref_lq` 绑定；壁画图鉴、旧路图鉴记 AWAITING_SYSTEM）。SQ107 照 P2-B20：无接取 NPC、`accept_trigger_landmark_id: lm_qh_duanwei`、前置 MQ103、完成即交。SQ102 设计前置 SQ101（未录），临时取 MQ102（SQ101 的前置），待 SQ101 录入改为 `[sq101]`。w01 加 13 个交互点（松脂 3 在 SP-QH-A 外沿，灯座与 4 盏灯在月照古祠外沿，SQ107 五点在断尾石旁；设计没给坐标，摆放规则见 `mapbake/w01_sidequest2_test.go`），标记不是几何，navmesh_version 3 不变，哈希已更新。阶段范围清单加 sq102、sq107。测试：`formal/p2d18_test.go`、`mapbake/w01_sidequest2_test.go`、`cmd/shj-gameserver/sidequest2_test.go`（开发库：SQ102 错序重置后按序点灯交付；MQ103 完成后走进断尾石自动接到 SQ107，错序重置、按序完成后自动交付）。文案键已登记 `C.md` 他方请求。**未做**：SQ104 的“发现狐火林”地标前置——狐火林标记按设计坐标 (84,150) r8 启用会压普通带 SP-QH-B (88,132,18) 的刷新圆，地图占地检查 MAP-FOOTPRINT 拒绝，±5 米内挪不开，待总指挥裁定，SQ104 仍是 ISS-343 临时口径
 
 - [ ] **P2-D19 青丘支线第三批：SQ105、SQ106 的个人任务单位、持续观察与门派视角录入**（M；依赖 P2-A20、P2-A21、P2-B19（均已合入）；ISS-343、ISS-365、ISS-367，总指挥 2026-12-27 排期）
   - 依据：`03_content/08`§2 SQ105、SQ106 两行；`03_content/11`§2、§7.1–§7.2 对应行（SQ106 的 V01–V04）；`03_content/10`§3.1、§6；`02_requirements/25`§3.1（奖励档按设计表）

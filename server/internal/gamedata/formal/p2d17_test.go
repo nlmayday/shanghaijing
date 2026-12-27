@@ -316,6 +316,12 @@ func TestP2B21SQ103ObjectivesInOrder(t *testing.T) {
 		"obj_sq103_deliver": {"obj_sq103_letter_1", "obj_sq103_letter_2", "obj_sq103_letter_3"},
 		"obj_sq103_receipt": {"obj_sq103_deliver"},
 	}
+	// P2-D18: SQ102 and SQ107 run in order too (TestP2D18SideQuestsMatchDesign).
+	for _, q := range p2d18Side {
+		for id, pre := range q.prereqs {
+			want[id] = pre
+		}
+	}
 	for id, o := range objectives {
 		if got := strs(o["prerequisite_objective_ids"]); !slices.Equal(got, want[id]) {
 			t.Errorf("%s prerequisites %v, want %v", id, got, want[id])

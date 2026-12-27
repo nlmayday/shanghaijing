@@ -75,3 +75,9 @@ rows:
   next_dialogue_id: null, choices: [], skippable: true, reviewable: true, voice_key: null, change_id: CHG-P2-D17}
 - {id: dlg_sq104_c01, display_name_key: loc.dialogue.sq104.c01, speaker_npc_id: npc_wl_02, text_key: loc.dialogue.sq104.c01,
   next_dialogue_id: null, choices: [], skippable: true, reviewable: true, voice_key: null, change_id: CHG-P2-D17}
+# ---- P2-D18 青丘支线第二批对白屏（03_content/11§1、§2）。SQ102：阿绫 npc_qh_04 接取（A01）与完成（C01）；过程 M01 写在点灯目标的 hint_key。
+# SQ107 没有 NPC 对白屏（A01、C01 系统，M01 玩家，写在目标 hint_key；P01 阿绫只登记键）。----
+- {id: dlg_sq102_a01, display_name_key: loc.dialogue.sq102.a01, speaker_npc_id: npc_qh_04, text_key: loc.dialogue.sq102.a01,
+  next_dialogue_id: null, choices: [], skippable: true, reviewable: true, voice_key: null, change_id: CHG-P2-D18}
+- {id: dlg_sq102_c01, display_name_key: loc.dialogue.sq102.c01, speaker_npc_id: npc_qh_04, text_key: loc.dialogue.sq102.c01,
+  next_dialogue_id: null, choices: [], skippable: true, reviewable: true, voice_key: null, change_id: CHG-P2-D18}

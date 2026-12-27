@@ -78,6 +78,15 @@ func TestP2D17SQ103OnDevStores(t *testing.T) {
 // and accepts SQ103.
 func (r *chapterRig) toSQ103() {
 	r.t.Helper()
+	r.throughMQ103(func() {
+		r.fact(port.QuestVisitLandmark, "lm_qh_duanwei", fmt.Sprintf("landmark:%d:lm_qh_duanwei", r.char))
+	})
+	r.ok("accept sq103", r.accept("npc_qh_05", "sq103"))
+}
+
+// throughMQ102 plays MQ101 and MQ102.
+func (r *chapterRig) throughMQ102() {
+	r.t.Helper()
 	r.ok("accept mq101", r.accept("npc_qh_01", "mq101"))
 	r.chooseFromMenu("npc_qh_01", "mq101", "dlg_mq101_c01", "mq101_reply", "mq101_nod")
 	r.ok("submit mq101", r.submit("npc_qh_01", "mq101"))
@@ -86,17 +95,23 @@ func (r *chapterRig) toSQ103() {
 		r.interact(m)
 	}
 	r.ok("submit mq102", r.submit(submitNPC(r, "mq102"), "mq102"))
+}
+
+// throughMQ103 plays MQ101–MQ103 (SQ103 refused while MQ103 is in
+// progress); visit walks into 断尾石 for MQ103's exploration objective.
+func (r *chapterRig) throughMQ103(visit func()) {
+	r.t.Helper()
+	r.throughMQ102()
 	r.node(2)
 	r.ok("accept mq103", r.accept("npc_qh_04", "mq103"))
 	if res := r.accept("npc_qh_05", "sq103"); res.GetResult() == pb.AssetResult_ASSET_RESULT_SUCCESS {
 		r.t.Fatal("sq103 accepted while mq103 is in progress")
 	}
-	r.fact(port.QuestVisitLandmark, "lm_qh_duanwei", fmt.Sprintf("landmark:%d:lm_qh_duanwei", r.char))
+	visit()
 	for range 6 {
 		r.kill("m102")
 	}
 	r.ok("submit mq103", r.submit("npc_qh_04", "mq103"))
-	r.ok("accept sq103", r.accept("npc_qh_05", "sq103"))
 }
 
 // questLog is the character's log through the world's quest port.

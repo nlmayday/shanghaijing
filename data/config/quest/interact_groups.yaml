@@ -1,0 +1,28 @@
+# quest/interact_groups：按顺序交互组正式数据（P2-D18；表结构 P2-A19，data/schema/quest/interact_groups.schema.yaml）。
+# 一组是 w01 上按顺序的一串交互点；全部按序完成交出一条 MECHANIC 事实（mechanic_event_id），由任务里同 mechanic_event_id 的
+# MECHANIC 目标计数。组内交互点不被任何 INTERACT 目标引用，只在角色有等待本组机制事件的目标时按组处理。
+# 交互点坐标与摆放规则见 data/maps/w01/map.yaml（设计没给坐标）。
+table: interact_groups
+sources: [03_content/08§2, 02_requirements/14§5, 03_content/10§6]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-12-27T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-P2-D18
+rows:
+# SQ102 按月牙由缺至圆点亮 4 盏祠灯（08§2）：marker_ids 的顺序即月相顺序（lamp_1 新月一侧 → lamp_4 满月）。
+# 错序处理设计没写（08§2 SQ102 行只写“由缺至圆”）；取与 SQ107 同样的 RESET（03_content/10§6“环境谜题……错误交互不吞任务物”：
+# 重置只清本组步骤，不刷怪、不扣东西），待总指挥确认。
+- {id: grp_sq102_lamps, display_name_key: loc.quest.group.sq102_lamps, group_id: grp_sq102_lamps, map_id: w01,
+  marker_ids: [int_qh_sq102_lamp_1, int_qh_sq102_lamp_2, int_qh_sq102_lamp_3, int_qh_sq102_lamp_4],
+  mechanic_event_id: mech_sq102_lamps_lit, wrong_order: RESET}
+# SQ107 旋转 3 面无文字铜镜（08§2）：顺序取 11§2 M01“由缺至圆”（mirror_1 → mirror_3）。错序只重置镜面不刷怪（08§2）：RESET。
+- {id: grp_sq107_mirrors, display_name_key: loc.quest.group.sq107_mirrors, group_id: grp_sq107_mirrors, map_id: w01,
+  marker_ids: [int_qh_sq107_mirror_1, int_qh_sq107_mirror_2, int_qh_sq107_mirror_3],
+  mechanic_event_id: mech_sq107_mirrors_aligned, wrong_order: RESET}

@@ -82,3 +82,26 @@ rows:
   accept_npc_id: npc_wl_02, submit_npc_id: npc_wl_02, accept_dialogue_id: dlg_sq104_a01, submit_dialogue_id: dlg_sq104_c01,
   dialogue_keys: [loc.dialogue.sq104.a01, loc.dialogue.sq104.m01, loc.dialogue.sq104.c01, loc.dialogue.sq104.p01],
   world_state_effects: [], party_share_rule: PERSONAL, migration_rule: KEEP_PROGRESS, change_id: CHG-P2-D17}
+# ---- P2-D18 青丘支线第二批（ISS-343，总指挥 2026-12-26；03_content/08§2 SQ102、SQ107 两行，03_content/11§1、§2，25§3.1）----
+# 按顺序的一串交互点走按顺序交互组（quest/interact_groups，P2-A19）：全组按序完成交出一条 MECHANIC 事实，由同 mechanic_event_id
+# 的 MECHANIC 目标计数。目标链按设计顺序用 prerequisite_objective_ids 门控（P2-B21）。表现类世界结果（SQ102 壁画、
+# SQ107 永久图鉴室捷径）先只记在任务完成里，不做表现（ISS-343）。
+# SQ102 祠灯不燃：守祠人阿绫 npc_qh_04 接交（03_content/10§3.1 任务 NPC 阿绫 (18,30)，站位已有）。
+# 设计前置 SQ101（08§2）；SQ101 等护送数据未录，临时口径（待总指挥确认）：前置取 SQ101 自己的前置 MQ102，SQ101 录入后改为 [sq101]。
+- {id: sq102, display_name_key: loc.quest.sq102.name, quest_id: sq102, version: 1, type: SIDE, repeat: NONE, required_node: null,
+  prerequisites: [mq102], accept_sources: [NPC_DIALOGUE],
+  objective_ids: [obj_sq102_resin_1, obj_sq102_resin_2, obj_sq102_resin_3, obj_sq102_clean, obj_sq102_lamps],
+  choice_ids: [], completion: ALL_OBJECTIVES, failure: NONE, abandon: ALLOWED, retry: ALWAYS, reward_bundle_id: bundle_sq102,
+  accept_npc_id: npc_qh_04, submit_npc_id: npc_qh_04, accept_dialogue_id: dlg_sq102_a01, submit_dialogue_id: dlg_sq102_c01,
+  dialogue_keys: [loc.dialogue.sq102.a01, loc.dialogue.sq102.m01, loc.dialogue.sq102.c01, loc.dialogue.sq102.p01],
+  world_state_effects: [], party_share_rule: PERSONAL, migration_rule: KEEP_PROGRESS, change_id: CHG-P2-D18}
+# SQ107 月影照错门：断尾石自动触发、前置 MQ103（08§2）。没有接取 NPC：前置满足后为 TRIGGERABLE，走进断尾石
+# lm_qh_duanwei（发现已提交）即接取（P2-B20；进入按边沿触发，同一次在图上走回来也算，ISS-362）。没有交付 NPC：完成即交（14§3）。
+# 对白 A01、C01 是系统、M01 是玩家（11§2），没有 NPC 对白屏，写在目标的 hint_key；P01 阿绫只登记键。
+- {id: sq107, display_name_key: loc.quest.sq107.name, quest_id: sq107, version: 1, type: SIDE, repeat: NONE, required_node: null,
+  prerequisites: [mq103], accept_sources: [LANDMARK_ENTER], accept_trigger_landmark_id: lm_qh_duanwei,
+  objective_ids: [obj_sq107_moon, obj_sq107_mirrors, obj_sq107_waymark],
+  choice_ids: [], completion: ALL_OBJECTIVES, failure: NONE, abandon: ALLOWED, retry: ALWAYS, reward_bundle_id: bundle_sq107,
+  accept_npc_id: null, submit_npc_id: null, accept_dialogue_id: null, submit_dialogue_id: null,
+  dialogue_keys: [loc.dialogue.sq107.a01, loc.dialogue.sq107.m01, loc.dialogue.sq107.c01, loc.dialogue.sq107.p01],
+  world_state_effects: [], party_share_rule: PERSONAL, migration_rule: KEEP_PROGRESS, change_id: CHG-P2-D18}

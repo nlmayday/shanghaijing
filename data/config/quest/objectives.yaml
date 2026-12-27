@@ -86,3 +86,29 @@ rows:
   order: 4, monster_ids: [m102], requires_reward_eligibility: true, change_id: CHG-P2-D17}
 - {id: obj_sq104_trail, display_name_key: loc.quest.obj.obj_sq104_trail, event_type: INTERACT, count: 1, share_rule: PERSONAL,
   order: 5, map_id: w01, interact_marker_id: int_qh_sq104_trail, hint_key: loc.dialogue.sq104.m01, change_id: CHG-P2-D17}
+# ---- P2-D18 青丘支线第二批（03_content/08§2 SQ102、SQ107 目标链；14§5；ISS-343）：交互点在 w01（坐标与摆放规则见地图源注释）。----
+# 目标链按设计顺序门控（P2-B21）；按顺序的那一串交互点是一个按顺序交互组，由 MECHANIC 目标（count 1）计数（P2-A19）。
+# SQ102：从 M102 附近取 3 份无交易松脂（三处交互点，不分先后）→ 清理灯座 → 按月牙由缺至圆点亮 4 盏灯（grp_sq102_lamps）。
+# M01（阿绫“按月相点灯”）作点灯目标的提示。
+- {id: obj_sq102_resin_1, display_name_key: loc.quest.obj.obj_sq102_resin_1, event_type: INTERACT, count: 1, share_rule: PERSONAL,
+  order: 1, map_id: w01, interact_marker_id: int_qh_sq102_resin_1, change_id: CHG-P2-D18}
+- {id: obj_sq102_resin_2, display_name_key: loc.quest.obj.obj_sq102_resin_2, event_type: INTERACT, count: 1, share_rule: PERSONAL,
+  order: 2, map_id: w01, interact_marker_id: int_qh_sq102_resin_2, change_id: CHG-P2-D18}
+- {id: obj_sq102_resin_3, display_name_key: loc.quest.obj.obj_sq102_resin_3, event_type: INTERACT, count: 1, share_rule: PERSONAL,
+  order: 3, map_id: w01, interact_marker_id: int_qh_sq102_resin_3, change_id: CHG-P2-D18}
+- {id: obj_sq102_clean, display_name_key: loc.quest.obj.obj_sq102_clean, event_type: INTERACT, count: 1, share_rule: PERSONAL,
+  order: 4, map_id: w01, interact_marker_id: int_qh_sq102_base,
+  prerequisite_objective_ids: [obj_sq102_resin_1, obj_sq102_resin_2, obj_sq102_resin_3], change_id: CHG-P2-D18}
+- {id: obj_sq102_lamps, display_name_key: loc.quest.obj.obj_sq102_lamps, event_type: MECHANIC, count: 1, share_rule: PERSONAL,
+  order: 5, mechanic_event_id: mech_sq102_lamps_lit, prerequisite_objective_ids: [obj_sq102_clean],
+  hint_key: loc.dialogue.sq102.m01, change_id: CHG-P2-D18}
+# SQ107：观察水面月影 → 旋转 3 面无文字铜镜（grp_sq107_mirrors，错序只重置镜面不刷怪）→ 进入侧室读取旧路标。
+# 提示：A01（系统）在观察目标、M01（玩家）在铜镜目标、C01（系统）在旧路标目标。
+- {id: obj_sq107_moon, display_name_key: loc.quest.obj.obj_sq107_moon, event_type: INTERACT, count: 1, share_rule: PERSONAL,
+  order: 1, map_id: w01, interact_marker_id: int_qh_sq107_pool, hint_key: loc.dialogue.sq107.a01, change_id: CHG-P2-D18}
+- {id: obj_sq107_mirrors, display_name_key: loc.quest.obj.obj_sq107_mirrors, event_type: MECHANIC, count: 1, share_rule: PERSONAL,
+  order: 2, mechanic_event_id: mech_sq107_mirrors_aligned, prerequisite_objective_ids: [obj_sq107_moon],
+  hint_key: loc.dialogue.sq107.m01, change_id: CHG-P2-D18}
+- {id: obj_sq107_waymark, display_name_key: loc.quest.obj.obj_sq107_waymark, event_type: INTERACT, count: 1, share_rule: PERSONAL,
+  order: 3, map_id: w01, interact_marker_id: int_qh_sq107_waymark, prerequisite_objective_ids: [obj_sq107_mirrors],
+  hint_key: loc.dialogue.sq107.c01, change_id: CHG-P2-D18}

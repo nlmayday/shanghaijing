@@ -241,6 +241,10 @@ func TestW01HasTheWhiteBoxObjects(t *testing.T) {
 	for id := range w01SideInteracts {
 		opened[id] = true
 	}
+	// P2-D18: the side-quest interaction points of SQ102 and SQ107.
+	for id := range w01SideInteracts2 {
+		opened[id] = true
+	}
 	for _, m := range b.Markers {
 		landmarkWithArt := m.Type == "LANDMARK" && m.ArtID != ""
 		if m.Enabled && !landmarkWithArt && m.Type != "NPC" && !opened[m.ID] {
