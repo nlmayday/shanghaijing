@@ -168,10 +168,15 @@ func TestP2B21SQ103OutOfOrderIsIneffective(t *testing.T) {
 	r.submitSide("npc_qh_05", "sq103", 20, 8)
 }
 
-// SQ104 has no prerequisite until P2-B20 (temporary): a new character takes
-// it from 鹿青崖; three foxfire points, four M102 and the trail complete it.
+// SQ104 needs 狐火林 discovered (P2-D18, ISS-364; no prerequisite before):
+// refused before, 鹿青崖 gives it after walking into 狐火林; three foxfire
+// points, four M102 and the trail complete it.
 func TestP2D17SQ104OnDevStores(t *testing.T) {
 	r := newChapterRig(t)
+	if res := r.accept("npc_wl_02", "sq104"); res.GetResult() == pb.AssetResult_ASSET_RESULT_SUCCESS {
+		r.t.Fatal("sq104 accepted before 狐火林 is discovered")
+	}
+	r.walkInto("lm_qh_huohuolin")
 	r.ok("accept sq104", r.accept("npc_wl_02", "sq104"))
 	for _, m := range []string{"int_qh_sq104_fox_1", "int_qh_sq104_fox_2", "int_qh_sq104_fox_3", "int_qh_sq104_trail"} {
 		r.interact(m)

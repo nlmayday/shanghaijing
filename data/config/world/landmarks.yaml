@@ -22,3 +22,7 @@ rows:
 # 断尾石（P2-D07）：MQ103 “发现断尾石”的探索目标（14§8.1、§5；03_content/10§3.1 地标“断尾石(70,91)”）。不是界碑；地图标记仍 enabled: false。
 # 世界只在界碑激活时记一次“发现”，普通地标还没有发现事件源（ISS-333），本行先满足任务目标的引用。
 - {id: lm_qh_duanwei, display_name_key: loc.world.landmark.qh_duanwei, landmark_id: lm_qh_duanwei, map_id: w01, marker_id: lm_qh_duanwei, is_waystone: false, discover_radius_m: 8, map_reveal: AREA, lore_key: null, reward_id: null, change_id: CHG-P2-D07}
+# 狐火林（P2-D18，ISS-364）：SQ104 的接取前置“发现狐火林”（03_content/08§2；quests.prerequisite_landmark_ids，P2-B20）。
+# 普通地标，不是界碑；地图标记 lm_qh_huohuolin（03_content/10§3.1“狐火林(84,150)”，ID 拼写沿用地图与美术）启用，
+# 走进 8 m 半径记一次发现（03_content/10§6 地标发现半径；标记半径只是占地，见地图源注释）。
+- {id: lm_qh_huohuolin, display_name_key: loc.world.landmark.qh_huohuolin, landmark_id: lm_qh_huohuolin, map_id: w01, marker_id: lm_qh_huohuolin, is_waystone: false, discover_radius_m: 8, map_reveal: AREA, lore_key: null, reward_id: null, change_id: CHG-P2-D18}

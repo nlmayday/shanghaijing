@@ -116,6 +116,32 @@ func TestP2D18SideQuestsMatchDesign(t *testing.T) {
 	}
 }
 
+// SQ104 needs 狐火林 discovered (08 §2 “发现狐火林”; ISS-364 ends the
+// temporary ISS-343 rule): an ordinary landmark of w01 at the design spot
+// (03_content/10 §3.1), its marker enabled, discovered within 8 m
+// (03_content/10 §6 地标发现半径).
+func TestP2D18SQ104NeedsFoxfireWood(t *testing.T) {
+	quests, _, _, _ := p2d07Rows(t)
+	q := quests["sq104"]
+	if got := strs(q["prerequisite_landmark_ids"]); !slices.Equal(got, []string{"lm_qh_huohuolin"}) ||
+		len(strs(q["prerequisites"])) != 0 || str(q["accept_npc_id"]) != "npc_wl_02" {
+		t.Errorf("sq104 landmark prerequisites %v quest prerequisites %v accept %v", got, q["prerequisites"],
+			q["accept_npc_id"])
+	}
+	lm, ok := byKey(t, table(t, "world/landmarks"), "id")["lm_qh_huohuolin"]
+	if !ok || str(lm["map_id"]) != "w01" || str(lm["marker_id"]) != "lm_qh_huohuolin" || lm["is_waystone"] != false ||
+		ival(t, lm["discover_radius_m"]) != 8 || str(lm["status"]) != "active" {
+		t.Fatalf("landmark lm_qh_huohuolin %v (%v)", lm, ok)
+	}
+	if typ, on := p2d18Marker(t, "lm_qh_huohuolin"); typ != "LANDMARK" || !on {
+		t.Errorf("w01 marker lm_qh_huohuolin %q enabled %v", typ, on)
+	}
+	rep := p2d07Report(t)
+	if l := p2d07Line(rep, "CFG-X-QUEST-TRIGGER"); l.Failed() {
+		t.Errorf("CFG-X-QUEST-TRIGGER findings %v", l.Findings)
+	}
+}
+
 // The ordered groups: on w01, enabled INTERACT markers, each marker in
 // one group only and in no INTERACT objective, the group's event counted
 // by its quest's MECHANIC objective; a wrong order resets (SQ107: 错序只

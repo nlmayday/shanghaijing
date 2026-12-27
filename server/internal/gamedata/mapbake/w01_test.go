@@ -270,7 +270,7 @@ func TestW01LandmarkArt(t *testing.T) {
 		"lm_qh_guci":      {"ENV_W01MOONSHRINE_DEFAULT_LANDMARK_V001", true},
 		"lm_qh_lieying":   {"ENV_W01HUNTERCAMP_DEFAULT_LANDMARK_V001", true},
 		"lm_qh_duanwei":   {"ENV_LMQHDUANWEI_DEFAULT_LANDMARK_V001", true},
-		"lm_qh_huohuolin": {"ENV_LMQHHUOHUOLIN_DEFAULT_LANDMARK_V002", false},
+		"lm_qh_huohuolin": {"ENV_LMQHHUOHUOLIN_DEFAULT_LANDMARK_V002", true}, // P2-D18 (ISS-364): SQ104's prerequisite
 		"lm_qh_liexi":     {"ENV_LMQHLIEXI_DEFAULT_LANDMARK_V001", false},
 		"lm_qh_dujietai":  {"", false},
 		"lm_qh_tut_fox":   {"", true},

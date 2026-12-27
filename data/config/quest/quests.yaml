@@ -73,15 +73,15 @@ rows:
   dialogue_keys: [loc.dialogue.sq103.a01, loc.dialogue.sq103.m01, loc.dialogue.sq103.c01, loc.dialogue.sq103.p01,
     loc.dialogue.sq103.o01, loc.dialogue.sq103.o02, loc.dialogue.sq103.r01, loc.dialogue.sq103.r02],
   world_state_effects: [], party_share_rule: PERSONAL, migration_rule: KEEP_PROGRESS, change_id: CHG-P2-D17}
-# SQ104：设计前置“发现狐火林”是地标前置，prerequisites 只能写任务 ID，由 P2-B20 补。
-# 临时口径（待总指挥确认，ISS-343）：P2-B20 之前不设前置，只挂鹿青崖接取；B20 落地后补上地标前置。
+# SQ104：设计前置“发现狐火林”（08§2）是地标前置：P2-D18 起 prerequisite_landmark_ids 指向狐火林 lm_qh_huohuolin（P2-B20），
+# 未发现时鹿青崖菜单不列、接取被拒。ISS-343 的临时口径（不设前置）取消（ISS-364，总指挥 2026-12-27）。
 - {id: sq104, display_name_key: loc.quest.sq104.name, quest_id: sq104, version: 1, type: SIDE, repeat: NONE, required_node: null,
-  prerequisites: [], accept_sources: [NPC_DIALOGUE],
+  prerequisites: [], prerequisite_landmark_ids: [lm_qh_huohuolin], accept_sources: [NPC_DIALOGUE], content_version: 2,
   objective_ids: [obj_sq104_fox_1, obj_sq104_fox_2, obj_sq104_fox_3, obj_sq104_kill, obj_sq104_trail],
   choice_ids: [], completion: ALL_OBJECTIVES, failure: NONE, abandon: ALLOWED, retry: ALWAYS, reward_bundle_id: bundle_sq104,
   accept_npc_id: npc_wl_02, submit_npc_id: npc_wl_02, accept_dialogue_id: dlg_sq104_a01, submit_dialogue_id: dlg_sq104_c01,
   dialogue_keys: [loc.dialogue.sq104.a01, loc.dialogue.sq104.m01, loc.dialogue.sq104.c01, loc.dialogue.sq104.p01],
-  world_state_effects: [], party_share_rule: PERSONAL, migration_rule: KEEP_PROGRESS, change_id: CHG-P2-D17}
+  world_state_effects: [], party_share_rule: PERSONAL, migration_rule: KEEP_PROGRESS, change_id: CHG-P2-D18}
 # ---- P2-D18 青丘支线第二批（ISS-343，总指挥 2026-12-26；03_content/08§2 SQ102、SQ107 两行，03_content/11§1、§2，25§3.1）----
 # 按顺序的一串交互点走按顺序交互组（quest/interact_groups，P2-A19）：全组按序完成交出一条 MECHANIC 事实，由同 mechanic_event_id
 # 的 MECHANIC 目标计数。目标链按设计顺序用 prerequisite_objective_ids 门控（P2-B21）。表现类世界结果（SQ102 壁画、

@@ -232,7 +232,11 @@ markers:
   # 狐火林只是冠层，树干是 props 里的 qh_foxwood_*。
   - {id: lm_qh_duanwei, marker_type: LANDMARK, x_m: 70, y_m: 91, radius_m: 8, enabled: true, art_id: ENV_LMQHDUANWEI_DEFAULT_LANDMARK_V001}
   - {id: lm_qh_guci, marker_type: LANDMARK, x_m: 184, y_m: 148, radius_m: 8, enabled: true, art_id: ENV_W01MOONSHRINE_DEFAULT_LANDMARK_V001}
-  - {id: lm_qh_huohuolin, marker_type: LANDMARK, x_m: 84, y_m: 150, radius_m: 8, enabled: false, art_id: ENV_LMQHHUOHUOLIN_DEFAULT_LANDMARK_V002}
+  # 狐火林 P2-D18 启用（ISS-364，总指挥 2026-12-27）：SQ104 的接取前置“发现狐火林”（world/landmarks lm_qh_huohuolin）。
+  # LANDMARK 标记的半径是占地范围（data/maps/README.md §2.5），发现半径另在 world/landmarks.discover_radius_m（8 米，不变）。
+  # 狐火林只是树冠、没有实体占地（树干是不阻挡的 props），占地半径取 0.4 米：按原文坐标 (84,150) 不压普通带 SP-QH-B
+  # 的刷新圆 (88,132,18)（圆心距 18.44 米，大于 18 + 0.4）。位置不动。
+  - {id: lm_qh_huohuolin, marker_type: LANDMARK, x_m: 84, y_m: 150, radius_m: 0.4, enabled: true, art_id: ENV_LMQHHUOHUOLIN_DEFAULT_LANDMARK_V002}
   - {id: lm_qh_liexi, marker_type: LANDMARK, x_m: 200, y_m: 54, radius_m: 8, enabled: false, art_id: ENV_LMQHLIEXI_DEFAULT_LANDMARK_V001}
   - {id: lm_qh_lieying, marker_type: LANDMARK, x_m: 48, y_m: 72, radius_m: 8, enabled: true, art_id: ENV_W01HUNTERCAMP_DEFAULT_LANDMARK_V001}
   - {id: lm_qh_dujietai, marker_type: LANDMARK, x_m: 36, y_m: 136, radius_m: 8, enabled: false}
