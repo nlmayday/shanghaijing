@@ -115,9 +115,11 @@
   transform: translate(calc(var(--knob-x) * var(--px)), calc(var(--knob-y) * var(--px)));
 }
 
+/* 世界提示放在画面上方居中：放底部会被技能栏盖住（ISS-359 实机复测 2026-12-27 发现）。 */
 .world__notice {
   position: absolute;
-  bottom: var(--sp-6);
+  top: 22%;
+  z-index: var(--z-toast);
   left: 50%;
   transform: translateX(-50%);
   pointer-events: none;
