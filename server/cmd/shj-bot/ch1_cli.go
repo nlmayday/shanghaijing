@@ -160,7 +160,7 @@ func runChapter1(ctx context.Context, f ch1Flags, log *slog.Logger) (ch1Output, 
 	}
 	st := newStats()
 	c := newCh1State()
-	s, err := freshCharacter(ctx, f, p, st, c.apply)
+	s, err := freshCharacter(ctx, f, p, st, c.apply, log)
 	if err != nil {
 		return o, err
 	}
@@ -296,7 +296,9 @@ func rejoin(ctx context.Context, e *env, s *session, b *ch1Bot) error {
 
 // freshCharacter logs into a pool account with a free character slot,
 // creates a new character there and enters the world with it.
-func freshCharacter(ctx context.Context, f ch1Flags, p *pool, st *stats, onFrame func(inbound)) (*session, error) {
+// Every skipped account logs one line with its reason (总指挥 2026-12-27);
+// this runs once per bot start, so the lines are bounded by the pool size.
+func freshCharacter(ctx context.Context, f ch1Flags, p *pool, st *stats, onFrame func(inbound), log *slog.Logger) (*session, error) {
 	cfg := sessionConfig{base: f.base, build: f.build}
 	for i, a := range p.Accounts {
 		if f.accountName != "" && a.Name != f.accountName {
@@ -305,10 +307,16 @@ func freshCharacter(ctx context.Context, f ch1Flags, p *pool, st *stats, onFrame
 		s := newSession(cfg, a, st)
 		s.onFrame = onFrame
 		if err := s.login(ctx); err != nil {
+			log.Warn("跳过账号：登录失败", "account", a.Name, "err", err)
 			continue
 		}
 		list, err := s.api.listCharacters(ctx, s.token)
-		if err != nil || uint32(len(list.GetCharacters())) >= list.GetSlotCount() || len(list.GetOpenClassIds()) == 0 {
+		if err != nil {
+			log.Warn("跳过账号：拉角色列表失败", "account", a.Name, "err", err)
+			continue
+		}
+		if why := slotSkipReason(list); why != "" {
+			log.Warn("跳过账号："+why, "account", a.Name)
 			continue
 		}
 		if err := s.createFresh(ctx, list.GetOpenClassIds()[0], uint64(time.Now().UnixNano())+uint64(i)); err != nil {
@@ -320,6 +328,17 @@ func freshCharacter(ctx context.Context, f ch1Flags, p *pool, st *stats, onFrame
 		return s, nil
 	}
 	return nil, errors.New("账号池里没有能登录且有空角色位的账号")
+}
+
+// slotSkipReason says why list cannot take a fresh character, or "" when it can.
+func slotSkipReason(list *pb.ListCharactersResponse) string {
+	if n, slots := uint32(len(list.GetCharacters())), list.GetSlotCount(); n >= slots {
+		return fmt.Sprintf("角色位已满 %d/%d", n, slots)
+	}
+	if len(list.GetOpenClassIds()) == 0 {
+		return "没有开放的职业"
+	}
+	return ""
 }
 
 func (s *session) createFresh(ctx context.Context, class string, seed uint64) error {
