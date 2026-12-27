@@ -64,8 +64,9 @@ OFFLINE_ENV = env -u SHJ_TEST_DATABASE_URL -u SHJ_TEST_REDIS_URL -u SHJ_TEST_REQ
 STAMP_LDFLAGS = -ldflags "-X shj.testInputsStamp=$$(tools/checks/data_stamp.sh)"
 # 检查里的 go test 都走 tools/checks/go_test.sh：只有 SLOW_GO_PKGS 里的包单独起一次 go test、包超时放宽到
 # SLOW_GO_TIMEOUT，其余包仍是 go test 默认的 10 分钟（总指挥 2026-12-27：world 带 -race 单跑约 1000 s，
-# sim 约 480 s，cmd/shj-sim 约 498 s，开发机高负载时在完整检查里撞 10 分钟超时）。
-SLOW_GO_PKGS := ./internal/sim ./internal/world ./cmd/shj-sim
+# sim 约 480 s，cmd/shj-sim 约 498 s，domain/inventory 在负载约 35 时约 653 s，开发机高负载时在完整检查里撞
+# 10 分钟超时）。这里已有 4 个包，再加须先专门查清慢在哪里（总指挥 2026-12-27，ISS-361）。
+SLOW_GO_PKGS := ./internal/sim ./internal/world ./cmd/shj-sim ./internal/domain/inventory
 SLOW_GO_TIMEOUT := 20m
 GO_TEST = SLOW_GO_PKGS="$(SLOW_GO_PKGS)" SLOW_GO_TIMEOUT=$(SLOW_GO_TIMEOUT) tools/checks/go_test.sh
 # 不带 -race 再跑一遍的包（check-go-norace）：目录相对 server/。
