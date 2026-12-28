@@ -70,6 +70,17 @@ describe("服务端地图视图 → 区域地点", () => {
     ]);
   });
 
+  it("任务目标有已接任务的目标文案时用它当名字（列表不再只写“任务目标”）；查不到的照旧", () => {
+    const keys = new Map([["mq201:o1", "loc.quest.obj.obj_mq201_o1"]]);
+    const quests = regionPointsFromView(VIEW, bake, [], keys).filter((p) => p.kind === "quest");
+    expect(quests.map((p) => [p.pointId, p.labelKey])).toEqual([
+      ["mq201:o1", "loc.quest.obj.obj_mq201_o1"],
+      ["mq201:submit", "loc.ui.map.site.quest_submit"],
+    ]);
+    const region = regionMapFromView(VIEW, bake, SHAPE, { x: 0, y: 0 }, [], keys);
+    expect(region.points.find((p) => p.pointId === "mq201:o1")?.labelKey).toBe("loc.quest.obj.obj_mq201_o1");
+  });
+
   it("视野里没激活的界碑另列，名字后标未激活；已在视图里的不重复", () => {
     const seen = [...INACTIVE, { landmarkId: "lm_bs_waystone", nameKey: "loc.world.landmark.bs_waystone", xMm: 110_000, yMm: 188_000, active: true }];
     const withSeen = regionPointsFromView(VIEW, bake, seen).filter((p) => p.kind === "waystone");

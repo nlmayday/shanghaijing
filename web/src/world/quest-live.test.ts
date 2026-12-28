@@ -99,6 +99,17 @@ describe("questLiveReader", () => {
     expect(read().tracker.entries).toEqual([]);
     expect(read().log.entries).toEqual([]);
   });
+
+  it("目标文案键表（地图任务标记用名字）：键为 任务:目标，只收进行中与可交付的任务", () => {
+    const read = questLiveReader(() => ({ quests: [
+      track("sq102", { kind: QuestKind.SIDE, objectives: [obj("obj_sq102_resin_1", 0, 1), obj("obj_sq102_resin_2", 0, 1)] }),
+      track("done", { state: QuestState.COMPLETED }),
+    ] }));
+    expect([...read().objectiveKeys]).toEqual([
+      ["sq102:obj_sq102_resin_1", "loc.quest.obj.obj_sq102_resin_1"],
+      ["sq102:obj_sq102_resin_2", "loc.quest.obj.obj_sq102_resin_2"],
+    ]);
+  });
 });
 
 // P2-S07e：目标的系统提示或旁白（hint_key），进行中的目标在任务追踪和任务详情里显示，空串表示没有。

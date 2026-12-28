@@ -92,15 +92,23 @@ export function pinnedIds(quests: readonly QuestTrack[]): readonly string[] {
   return quests.filter((q) => q.pinned).slice().sort((a, b) => a.trackOrder - b.trackOrder).map((q) => q.questId);
 }
 
-/** 两种视图一起给：世界页按需取，同一份任务数组只算一次。 */
+/** 进行中与可交付任务的目标文案键，键为“任务 ID:目标 ID”；地图任务标记据此写目标名字。 */
+export function objectiveKeysOf(quests: readonly QuestTrack[]): ReadonlyMap<string, string> {
+  const live = quests.filter((q) => q.state === QuestState.ACTIVE || q.state === QuestState.COMPLETABLE);
+  return new Map(live.flatMap((q) => q.objectives.map((o): [string, string] => [`${q.questId}:${o.objectiveId}`, o.descKey])));
+}
+
+/** 几种视图一起给：世界页按需取，同一份任务数组只算一次。 */
 export interface QuestLive {
   readonly log: QuestLogView;
+  /** 地图任务标记的目标名字（objectiveKeysOf）。 */
+  readonly objectiveKeys: ReadonlyMap<string, string>;
   readonly tracker: HudQuestTracker;
   /** 当前手动置顶顺序（P2-C22，置顶按钮据此整份替换）。 */
   readonly pins: readonly string[];
 }
 
-const EMPTY: QuestLive = { log: questLogOf([]), tracker: hudTrackerOf([]), pins: [] };
+const EMPTY: QuestLive = { log: questLogOf([]), objectiveKeys: new Map(), tracker: hudTrackerOf([]), pins: [] };
 
 /** 按任务数组引用缓存：世界状态每 tick 换新 self 对象，任务没变就返回同一个对象，useSyncExternalStore 不会引起重绘。 */
 export function questLiveReader(readSelf: () => { readonly quests: readonly QuestTrack[] } | null): () => QuestLive {
@@ -111,7 +119,7 @@ export function questLiveReader(readSelf: () => { readonly quests: readonly Ques
     if (self === null) return EMPTY;
     if (self.quests !== lastQuests) {
       lastQuests = self.quests;
-      last = { log: questLogOf(self.quests), tracker: hudTrackerOf(self.quests), pins: pinnedIds(self.quests) };
+      last = { log: questLogOf(self.quests), objectiveKeys: objectiveKeysOf(self.quests), tracker: hudTrackerOf(self.quests), pins: pinnedIds(self.quests) };
     }
     return last;
   };

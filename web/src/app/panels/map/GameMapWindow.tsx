@@ -8,13 +8,15 @@ import type { WindowProps } from "../../../ui";
 import { regionMapOf, worldMapOf } from "./bake-map-view";
 import { MapWindow } from "./MapWindow";
 import type { RegionBossRow, RegionMapView, WorldMapView } from "./map-model";
-import { regionMapFromView, worldMapFromView, type SeenWaystone } from "./server-map-view";
+import { regionMapFromView, worldMapFromView, type ObjectiveKeys, type SeenWaystone } from "./server-map-view";
 import type { MapViewState } from "../../../state/world/map-view";
 
 /** 服务端地图视图与视野里的界碑；视图没到为 null。 */
 export interface ServerMapSource {
   readonly view: MapViewState;
   readonly seen: readonly SeenWaystone[];
+  /** 已接任务的目标文案键（任务:目标），任务标记据此写名字；不给写通用的“任务目标”。 */
+  readonly objectiveKeys?: ObjectiveKeys;
 }
 
 export interface GameMapWindowProps {
@@ -73,7 +75,7 @@ function useMapSource(read: () => ServerMapSource | null): ServerMapSource | nul
   useEffect(() => {
     const timer = window.setInterval(() => {
       const next = read();
-      setSrc((prev) => (prev?.view === next?.view && prev?.seen === next?.seen ? prev : next));
+      setSrc((prev) => (prev?.view === next?.view && prev?.seen === next?.seen && prev?.objectiveKeys === next?.objectiveKeys ? prev : next));
     }, config.pollMs);
     return () => window.clearInterval(timer);
   }, [read]);
@@ -89,7 +91,7 @@ export default function GameMapWindow({ bake, shape, readSelf, readDiscovered, r
     return source === null ? worldMapOf(bake, discovered) : worldMapFromView(source.view, bake.mapId, discovered);
   }, [bake, readDiscovered, source]);
   const region = useMemo((): RegionMapView => {
-    const base = source === null ? regionMapOf(bake, shape, self) : regionMapFromView(source.view, bake, shape, self, source.seen);
+    const base = source === null ? regionMapOf(bake, shape, self) : regionMapFromView(source.view, bake, shape, self, source.seen, source.objectiveKeys);
     return { ...base, bosses };
   }, [bake, shape, self, bosses, source]);
   return <MapWindow phase="ready" world={world} region={region} teleportBlock={null} teleport={IDLE} initial={initial} onClose={onClose} onTeleport={noop} onDecision={noop} />;

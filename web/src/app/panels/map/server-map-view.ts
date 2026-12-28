@@ -56,19 +56,24 @@ function sitePoint(view: MapViewState, bake: BakedMap, s: MapSiteState): RegionP
   }
 }
 
-function questPoint(q: MapQuestMarkState): RegionPoint {
+/** 已接任务的目标文案键，键为“任务 ID:目标 ID”（任务日志里的 descKey）；查不到的标记写通用的“任务目标”。 */
+export type ObjectiveKeys = ReadonlyMap<string, string>;
+const NO_OBJECTIVE_KEYS: ObjectiveKeys = new Map();
+
+function questPoint(q: MapQuestMarkState, objectiveKeys: ObjectiveKeys): RegionPoint {
+  const pointId = `${q.questId}:${q.objectiveId}`;
   return q.submit
     ? { pointId: `${q.questId}:submit`, kind: "quest", x: m(q.xMm), y: m(q.yMm), labelKey: "loc.ui.map.site.quest_submit" }
-    : { pointId: `${q.questId}:${q.objectiveId}`, kind: "quest", x: m(q.xMm), y: m(q.yMm), labelKey: "loc.ui.map.point.quest" };
+    : { pointId, kind: "quest", x: m(q.xMm), y: m(q.yMm), labelKey: objectiveKeys.get(pointId) ?? "loc.ui.map.point.quest" };
 }
 
-export function regionPointsFromView(view: MapViewState, bake: BakedMap, seen: readonly SeenWaystone[]): readonly RegionPoint[] {
+export function regionPointsFromView(view: MapViewState, bake: BakedMap, seen: readonly SeenWaystone[], objectiveKeys: ObjectiveKeys = NO_OBJECTIVE_KEYS): readonly RegionPoint[] {
   const sites = view.sites.map((s) => sitePoint(view, bake, s));
   const listed = new Set(view.sites.filter((s) => s.kind === "waystone").map((s) => s.siteId));
   const inactive = seen
     .filter((w) => !w.active && !listed.has(w.landmarkId))
     .map((w): RegionPoint => ({ pointId: w.landmarkId, kind: "waystone", x: m(w.xMm), y: m(w.yMm), labelKey: w.nameKey, inactive: true }));
-  const quests = view.questMarks.filter((q) => q.mapId === view.mapId).map(questPoint);
+  const quests = view.questMarks.filter((q) => q.mapId === view.mapId).map((q) => questPoint(q, objectiveKeys));
   return [...sites, ...inactive, ...quests];
 }
 
@@ -84,7 +89,7 @@ export function worldMapFromView(view: MapViewState, currentMapId: string, disco
   return { regions, chart: worldChartOf(currentMapId, discoveredMapIds), hideEmptyCamps: true };
 }
 
-export function regionMapFromView(view: MapViewState, bake: BakedMap, shape: HudMapShape, self: { readonly x: number; readonly y: number; readonly facingMdeg?: number }, seen: readonly SeenWaystone[]): RegionMapView {
+export function regionMapFromView(view: MapViewState, bake: BakedMap, shape: HudMapShape, self: { readonly x: number; readonly y: number; readonly facingMdeg?: number }, seen: readonly SeenWaystone[], objectiveKeys: ObjectiveKeys = NO_OBJECTIVE_KEYS): RegionMapView {
   const region = regionOfMap(view, view.mapId);
   return {
     regionId: region?.regionId ?? view.mapId,
@@ -93,7 +98,7 @@ export function regionMapFromView(view: MapViewState, bake: BakedMap, shape: Hud
     shape,
     self: { x: self.x, y: self.y },
     facingMdeg: self.facingMdeg ?? 0,
-    points: regionPointsFromView(view, bake, seen),
+    points: regionPointsFromView(view, bake, seen, objectiveKeys),
   };
 }
 

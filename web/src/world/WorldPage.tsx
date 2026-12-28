@@ -269,10 +269,12 @@ export default function WorldPage(): ReactElement {
   const readDiscovered = useCallback((): readonly string[] => feedRef.current?.store.get().discoveredMapIds ?? [], []);
   const readBosses = useCallback((): readonly RegionBossRow[] => regionBossRowsOf(feedRef.current?.store.get().regionBossWindows), []);
   // 服务端地图视图（P2-S07h）与视野里的界碑：地图窗口按刷新间隔取；视图没到为 null，窗口按烘焙数据画。
+  // 任务标记的名字取已接任务的目标文案（questLive.objectiveKeys）。
+  const objectiveKeys = quests.objectiveKeys;
   const readMapView = useCallback((): ServerMapSource | null => {
     const st = feedRef.current?.store.get();
-    return st?.mapView == null ? null : { view: st.mapView, seen: seenWaystonesOf(st.entities) };
-  }, []);
+    return st?.mapView == null ? null : { view: st.mapView, seen: seenWaystonesOf(st.entities), objectiveKeys };
+  }, [objectiveKeys]);
   useEffect(() => {
     // 世界页的事件并入账号会话建立的上报通道；直接打开世界页而没有账号会话时只留在本地缓冲。
     let off = (): void => undefined;
