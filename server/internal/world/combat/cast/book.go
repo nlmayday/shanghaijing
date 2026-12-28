@@ -91,6 +91,11 @@ type Entry struct {
 	AI AIChoice
 }
 
+// WarnedHeavy reports whether the skill is a heavy skill with a warning:
+// a heavy tag (gamedata.HeavyTags) and a telegraph_asset (ISS-223: the
+// skills whose windup starts the elite-warning tutorial).
+func (e *Entry) WarnedHeavy() bool { return e.HeavyCast && e.Telegraph != "" }
+
 // AIChoice is a monster skill's selection inputs: skills.ai_priority
 // (default 0), skills.ai_weight (default 1) and the boss phase of an
 // ai_tags boss_phase.N tag (0: every phase; 02_requirements/10 §5).

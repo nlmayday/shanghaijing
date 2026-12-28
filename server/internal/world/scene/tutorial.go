@@ -266,3 +266,25 @@ func (s *Scene) tutorialTalk(e *entity.Entity, npcID string) {
 		s.tutorialRecord(e, port.TutorialFact{Kind: port.TutorialDialogue, Ref: npcID})
 	}
 }
+
+// tutorialWindup reports the trigger HEAVY_WINDUP_TARGETED (ISS-223,
+// 总指挥 2026-12-28) when monster m just started the windup of a heavy
+// skill with a warning (cast.Entry.WarnedHeavy, from skills.yaml) aimed at
+// a player whose tutorial still waits for that trigger. Only the cast's
+// target is told; the domain starts the flow once and the state it hands
+// back no longer lists the trigger.
+func (s *Scene) tutorialWindup(m *entity.Entity, id build.SkillID, target entity.ID) {
+	if s.cfg.Tutorials == nil || m.Kind != entity.Monster || !m.Cast.Active {
+		return
+	}
+	en, ok := s.cfg.Skills.Book().Entry(id)
+	if !ok || !en.WarnedHeavy() {
+		return
+	}
+	p, ok := s.ents.Get(target)
+	if !ok || p.Kind != entity.Player || !p.Alive || !p.Skills.TutorialLoaded ||
+		!slices.Contains(p.Skills.Tutorial.Watch.Triggers, port.TutorialHeavyWindup) {
+		return
+	}
+	s.tutorialRecord(p, port.TutorialFact{Kind: port.TutorialHeavyWindup})
+}

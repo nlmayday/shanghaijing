@@ -14,6 +14,9 @@
 # 第 3 步新放出 bag（背包按钮），HUD 高亮取“本步有、上一步没有”的元素，所以第 3 步高亮背包（前端走查 2026-12-25）。
 # 可跳过教学各一步：精英预警判定“躲开一次重击”（P2 世界没有重击躲避事件源，ISS-329，可跳过、可重看）；属性比较判定一次物品对比；
 # 锁定判定一次锁定成功。trigger、completion、input_gate、recovery 的取值仍是草案码（ISS-223）。
+# 精英预警的 trigger 是 HEAVY_WINDUP_TARGETED（ISS-223，总指挥 2026-12-28）：不在节点解锁时弹，玩家第一次成为
+# “带预警的重击技能”（skills 行带 gamedata.HeavyTags 之一且 telegraph_asset 非空）的怪物前摇目标时才开始；
+# 节点门槛（tutorial_flows.unlock_node）照旧，只弹一次，记在 tutorial_progress 行里。
 table: tutorial_steps
 sources: [02_requirements/14§7.2, 02_requirements/14§7.3, 02_requirements/14§15]
 defaults:
@@ -57,7 +60,7 @@ rows:
   highlights: [HUD], npc_id: npc_qh_01, timeout_ms: null, recovery: RESUME_STEP,
   telemetry_event: tutorial.forced.talk}
 - {id: tut_elite_warning_dodge, display_name_key: loc.tutorial.tut_elite_warning_dodge.name, flow_id: tut_elite_warning, order: 1,
-  mode: OPTIONAL, trigger: NODE_UNLOCKED, completion: PANEL_ACTION, action_id: HEAVY_HIT_DODGED, input_gate: NONE,
+  mode: OPTIONAL, trigger: HEAVY_WINDUP_TARGETED, completion: PANEL_ACTION, action_id: HEAVY_HIT_DODGED, input_gate: NONE,
   title_key: loc.tutorial.tut_elite_warning_dodge.title, hint_key: loc.tutorial.tut_elite_warning_dodge.hint, hud_elements: [],
   highlights: [HUD], timeout_ms: null, recovery: RESUME_STEP, telemetry_event: tutorial.elite_warning.dodge}
 - {id: tut_compare_open, display_name_key: loc.tutorial.tut_compare_open.name, flow_id: tut_compare, order: 1, mode: OPTIONAL,

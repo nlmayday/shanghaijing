@@ -177,7 +177,8 @@ func TestOptionalTutorialsSkipAndReplay(t *testing.T) {
 	}
 	v.exec(t, `INSERT INTO character_progress (character_id, realm_node, updated_at) VALUES ($1, 3, $2)`, char1, t0)
 	st := v.enter(t, char1, acct)
-	if st.Update.GetFlowId() != "tut_elite_warning" || st.Update.GetStep().GetMode() != pb.TutorialMode_TUTORIAL_MODE_OPTIONAL {
+	// ISS-223 (总指挥 2026-12-28): the elite warning waits for a heavy windup.
+	if st.Update.GetFlowId() != "tut_compare" || st.Update.GetStep().GetMode() != pb.TutorialMode_TUTORIAL_MODE_OPTIONAL {
 		t.Fatalf("first optional %v", st.Update)
 	}
 	skip := pb.TutorialCommandKind_TUTORIAL_COMMAND_KIND_SKIP_ITEM

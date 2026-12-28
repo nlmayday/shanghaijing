@@ -68,6 +68,16 @@ const (
 	PanelAction     = "PANEL_ACTION"
 )
 
+// Triggers of a step (tutorial_steps.trigger; draft codes, ISS-223).
+const (
+	TriggerNodeUnlocked = "NODE_UNLOCKED"
+	// TriggerHeavyWindup starts a flow the first time the character becomes
+	// the target of a monster's heavy cast that carries a warning (ISS-223,
+	// 总指挥 2026-12-28): the world reports it as a Fact of this kind. Only a
+	// first step of an optional flow may carry it.
+	TriggerHeavyWindup = "HEAVY_WINDUP_TARGETED"
+)
+
 // Source is the part of a configuration snapshot the binder reads.
 type Source interface {
 	ActiveRows(table string) []map[string]any
@@ -216,6 +226,9 @@ func (r *Rules) bindSteps(src Source) error {
 		}
 		if len(f.Steps) == 0 {
 			return fmt.Errorf("tutorial: flow %s has no steps", id)
+		}
+		if err := f.checkTriggers(); err != nil {
+			return err
 		}
 		r.flows[id] = f
 	}

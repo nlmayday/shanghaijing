@@ -59,6 +59,7 @@ func (s *Scene) Cast(e *entity.Entity, id build.SkillID, target entity.ID) pb.Er
 	}
 	s.Emit(s.now(), wsync.Event{Subject: e.ID,
 		Msg: &pb.WorldEvent{Event: &pb.WorldEvent_CastStarted{CastStarted: wsync.CastStarted(e, s.at, false)}}})
+	s.tutorialWindup(e, id, target)
 	return 0
 }
 

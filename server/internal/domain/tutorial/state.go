@@ -93,6 +93,10 @@ type Watch struct {
 	Markers                []string
 	RadiusMM               int64
 	NPC, Action            string
+	// Triggers are the event triggers (TriggerHeavyWindup) whose flow never
+	// ran: the world reports a fact of such a kind, and only then. Set with
+	// or without an active step.
+	Triggers []string
 }
 
 // MarkerAt resolves a map marker to world millimetres; ok is false when

@@ -154,7 +154,8 @@ func (sn *snapshot) insert(ctx context.Context, q pgx.Tx, r tutorialdb.Row, firs
 }
 
 // startDue starts the first optional flow the character's node unlocks
-// and that never ran, once the forced flow is finished and nothing else is
+// and that never ran (a flow that starts on a world event waits for it,
+// trigger.go), once the forced flow is finished and nothing else is
 // active (one tutorial at a time).
 func (sn *snapshot) startDue(ctx context.Context, q pgx.Tx, rules Rules, character, account int64, now time.Time) error {
 	forced, ok := sn.rows[rules.Forced().ID]
@@ -162,7 +163,7 @@ func (sn *snapshot) startDue(ctx context.Context, q pgx.Tx, rules Rules, charact
 		return nil
 	}
 	for _, f := range rules.Flows() {
-		if _, ran := sn.rows[f.ID]; ran || f.Mode != ModeOptional || f.UnlockNode > sn.node {
+		if _, ran := sn.rows[f.ID]; ran || f.Mode != ModeOptional || f.UnlockNode > sn.node || f.onEvent() {
 			continue
 		}
 		return sn.insert(ctx, q, start(f, character, account, now), f.Steps[0])
@@ -199,6 +200,7 @@ func (sn *snapshot) active(rules Rules) string {
 func (s *Service) state(ctx context.Context, q pgx.Tx, rules Rules, sn *snapshot, account int64) (State, error) {
 	st, err := s.stateOf(ctx, q, rules, sn, account)
 	st.Version = sn.version()
+	st.Watch.Triggers = sn.triggers(rules)
 	return st, err
 }
 

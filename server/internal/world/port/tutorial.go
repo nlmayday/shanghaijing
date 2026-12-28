@@ -18,6 +18,10 @@ const (
 	TutorialEquip       = "EQUIP_SUCCESS"
 	TutorialDialogue    = "SUBMIT_DIALOGUE"
 	TutorialPanel       = "PANEL_ACTION"
+	// TutorialHeavyWindup is a trigger fact, not a completion: the character
+	// became the target of a monster's heavy cast with a warning (ISS-223,
+	// 总指挥 2026-12-28); reported only while TutorialWatch.Triggers holds it.
+	TutorialHeavyWindup = "HEAVY_WINDUP_TARGETED"
 )
 
 // Panel actions of PANEL_ACTION steps the world sees.
@@ -58,6 +62,9 @@ type TutorialWatch struct {
 	RadiusMM   int64
 	NPC        string
 	Action     string
+	// Triggers are the trigger facts the character's tutorial still starts
+	// on (TutorialHeavyWindup), with or without an active step.
+	Triggers []string
 }
 
 // TutorialFact is a committed world fact a step may complete on.

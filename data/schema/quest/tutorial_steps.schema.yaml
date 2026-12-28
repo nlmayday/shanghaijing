@@ -4,6 +4,7 @@
 #   取值是客户端 HUD 元素表（world_progress.proto 注释的 12 个 ID）；客户端表增减时在 docs/tasks/P2/C.md 他方请求里同步。
 # - 世界标记用地图 markers 的点位 ID（world_marker_ids，加 map_id），服务端换成毫米坐标下发；坐标不写进配置（DEC-2026-107③、ISS-195）。
 # - trigger、completion、input_gate、recovery 的取值是 14§7.2 表各列的草案码（占位，ISS-223）。
+#   HEAVY_WINDUP_TARGETED：玩家第一次成为带预警重击技能的怪物前摇目标时开始（总指挥 2026-12-28），只能用在可跳过流程的第 1 步。
 # 步骤的 mode 必须等于所属流程的 mode（CFG-X-TUTORIAL）。
 $schema: https://json-schema.org/draft/2020-12/schema
 $ref: ../_common/meta.schema.yaml
@@ -15,7 +16,7 @@ properties:
   flow_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: quest/tutorial_flows}
   order: {type: integer, minimum: 1}
   mode: {enum: [FORCED, OPTIONAL]}
-  trigger: {enum: [ENTER_WORLD, PREVIOUS_STEP_DONE, NODE_UNLOCKED, QUEST_STARTED]}
+  trigger: {enum: [ENTER_WORLD, PREVIOUS_STEP_DONE, NODE_UNLOCKED, QUEST_STARTED, HEAVY_WINDUP_TARGETED]}
   completion: {enum: [ENTER_RADIUS, LEGAL_KILL, EQUIP_SUCCESS, SKILL_HIT_AND_KILL, SUBMIT_DIALOGUE, PANEL_ACTION]}
   input_gate: {enum: [NONE, MOVE_ONLY, BASIC_ATTACK, PICKUP_AND_BAG, SKILLS, DIALOGUE]}
   title_key: {$ref: ../_common/types.schema.yaml#/$defs/key}

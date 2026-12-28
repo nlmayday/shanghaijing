@@ -54,7 +54,7 @@ func portState(st tutorial.State) port.TutorialState {
 	w := st.Watch
 	return port.TutorialState{Version: st.Version, Update: st.Update, Grant: st.Grant, Drop: st.Drop,
 		Watch: port.TutorialWatch{Step: w.Step, Completion: w.Completion, Targets: w.Targets, MapID: w.MapID,
-			Markers: w.Markers, RadiusMM: w.RadiusMM, NPC: w.NPC, Action: w.Action}}
+			Markers: w.Markers, RadiusMM: w.RadiusMM, NPC: w.NPC, Action: w.Action, Triggers: w.Triggers}}
 }
 
 // EnterTutorial implements port.Tutorials.
