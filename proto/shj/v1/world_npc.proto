@@ -135,6 +135,9 @@ message NpcServiceEntry {
   string name_key = 6;
   // 服务被拒时的提示文案键（npc_service.error_text）。
   string error_text_key = 7;
+  // 该服务的服务距离，毫米（npc_service.distance 换算）。只供客户端在角色走出距离时关掉服务窗口；
+  // 命令是否在距离内仍由服务端判定（WORLD_NPC_OUT_OF_RANGE）。ISS-373，总指挥 2026-12-28。
+  uint32 distance_mm = 8;
 }
 
 // 服务类型，与 npc_service.type 一一对应（02_requirements/24 §10 的八类服务）。

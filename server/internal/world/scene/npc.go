@@ -75,7 +75,8 @@ func (s *Scene) npcMenu(e *entity.Entity, id entity.ID) (*pb.NpcServiceMenu, pb.
 	var held pb.ErrorCode
 	for _, sv := range st.Services {
 		inReach := within(e.Move.Pos(), n.Move.Pos(), sv.Distance)
-		entry := &pb.NpcServiceEntry{ServiceId: sv.ID, Type: sv.Type.Proto(), NameKey: sv.NameKey, ErrorTextKey: sv.ErrorKey}
+		entry := &pb.NpcServiceEntry{ServiceId: sv.ID, Type: sv.Type.Proto(), NameKey: sv.NameKey, ErrorTextKey: sv.ErrorKey,
+			DistanceMm: uint32(sv.Distance)}
 		reached = reached || inReach
 		switch code := s.unmet(e, sv.Requires); {
 		case !npc.Open(sv.Type):

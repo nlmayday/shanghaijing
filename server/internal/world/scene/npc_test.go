@@ -229,6 +229,26 @@ func TestOpenServicesChecksDistanceAndPhase(t *testing.T) {
 	}
 }
 
+// ISS-373：每个服务条目带上配置的服务距离（毫米），开着和关着的条目都带，客户端据此在角色走远时关窗。
+func TestOpenServicesCarryTheirDistance(t *testing.T) {
+	r := newNPCRig(t, geom.Pt{X: 24_000, Y: 25_000}) // 2 m from the merchant
+	menu, code := r.open(r.npcIDs["npc_fx_merchant"])
+	if code != 0 {
+		t.Fatalf("open: %v", code)
+	}
+	want := map[string]uint32{"svc_fx_warehouse": 5000, "svc_fx_shop": 2500, "svc_fx_buyback": 5000, "svc_fx_market": 5000}
+	for _, s := range menu.GetServices() {
+		if got, w := s.GetDistanceMm(), want[s.GetServiceId()]; got != w {
+			t.Errorf("%s distance_mm %d, want %d", s.GetServiceId(), got, w)
+		}
+	}
+	r.sc.Place(r.pl, geom.Pt{X: 23_000, Y: 25_000}) // 3 m: the shop is out of reach but still reports its distance
+	menu, _ = r.open(r.npcIDs["npc_fx_merchant"])
+	if s := menu.GetServices()[1]; s.GetOpen() || s.GetDistanceMm() != 2500 {
+		t.Errorf("out-of-reach shop: %v", s)
+	}
+}
+
 // P2-A17 状态要求：战斗中、死亡、有未完成的资产事务时，要求该状态的服务标出挡住它的错误码；
 // 在距离内的已开放服务全部被挡住时回该错误码。
 func TestOpenServicesChecksStateRequirements(t *testing.T) {
