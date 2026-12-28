@@ -1606,6 +1606,7 @@ rows:
   recovery_ms: 0 # 占位，设计未给（ISS-101、ISS-171）
   cooldown_ms: 6000
   cancel_rule: DEFAULT
+  behavior_id: wly_a1 # P2-F04：契兽诀筑基对带兽印目标增伤并刷新兽印（content/skill/wanling）
   movement_rule: null
   resource_id: mp
   cost: 6
@@ -1730,6 +1731,7 @@ rows:
   recovery_ms: 0 # 占位，设计未给（ISS-101、ISS-171）
   cooldown_ms: 15000
   cancel_rule: DEFAULT
+  behavior_id: wly_a3 # P2-F04：定身时不可用；御风诀炼气的移速
   movement_rule: DASH
   displacement_m: 4.5
   resource_id: mp
@@ -1855,6 +1857,7 @@ rows:
   recovery_ms: 0 # 占位，设计未给（ISS-101、ISS-171）
   cooldown_ms: 20000
   cancel_rule: DEFAULT
+  behavior_id: wly_q2 # P2-F04：对带兽印目标连续多击
   movement_rule: null
   resource_id: mp
   cost: 10
@@ -1917,6 +1920,7 @@ rows:
   recovery_ms: 0 # 占位，设计未给（ISS-101、ISS-171）
   cooldown_ms: 16000
   cancel_rule: DEFAULT
+  behavior_id: wly_f1 # P2-F04：伤害只来自持续区域（content/skill/wanling）
   movement_rule: null
   resource_id: mp
   cost: 8

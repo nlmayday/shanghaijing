@@ -73,6 +73,21 @@ type Context interface {
 	IncHitCount(effect EffectID, target EntityID) (int, error)
 	ResetHitCount(effect EffectID, target EntityID)
 
+	// HasEffect reports whether e carries an instance of effects row
+	// effect, a mounted manual node passive among them (P2-F04: a skill
+	// whose mechanism a node changes, 灵兽扑袭 under 契兽诀筑基).
+	HasEffect(e EntityID, effect EffectID) bool
+	// RefreshStatus restarts the duration of Self's timed instances of
+	// status s on e from their own rows (刷新, 02_requirements/04 §8.3) and
+	// reports whether one was refreshed. It adds no layer and applies
+	// nothing new.
+	RefreshStatus(e EntityID, s StatusID) (bool, error)
+	// ReduceCooldown brings Self's running cooldown of skill forward by d,
+	// never before now, tells the player and returns the new ready time
+	// (0: the skill is ready). A skill not cooling down is left alone
+	// (P2-F04: 御风诀筑基). d comes from a configuration row.
+	ReduceCooldown(skill SkillID, d num.Millis) (num.Millis, error)
+
 	// Displace asks the kernel to move spec.Mover by the current skill's
 	// movement_rule. The path and destination are checked like any move: a
 	// blocked or unstandable destination fails with ErrDestinationBlocked and
