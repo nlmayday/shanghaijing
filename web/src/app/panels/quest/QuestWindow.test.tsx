@@ -54,6 +54,17 @@ describe("任务日志 UI-QUEST-001", () => {
     expect(row("b1")).toBeNull();
   });
 
+  it("没指定任务时：主线为空就打开有任务的页签（主线全做完只剩支线时不显示空页）", () => {
+    open({ log: { entries: [quest("s1", { type: "side", tracked: true }), quest("s2", { type: "side" })], trackLimit: 8 } });
+    expect(tab("side").getAttribute("aria-selected")).toBe("true");
+    expect(row("s1")).not.toBeNull();
+  });
+
+  it("没指定任务、主线和支线都有时仍先开主线", () => {
+    open();
+    expect(tab("main").getAttribute("aria-selected")).toBe("true");
+  });
+
   it("显示已追踪条数与服务端给的追踪上限", () => {
     open();
     expect(win().textContent).toContain(tq("loc.ui.quest.tracked_count", { count: 1, limit: 8 }));

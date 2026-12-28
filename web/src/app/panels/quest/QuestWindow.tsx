@@ -74,7 +74,7 @@ export function QuestWindow(props: QuestWindowProps): ReactElement {
 function firstTab(props: QuestWindowProps): QuestTab {
   if (props.initialTab !== undefined) return props.initialTab;
   const picked = props.log.entries.find((q) => q.questId === props.initialQuestId);
-  return QUEST_TABS.find((t) => t === picked?.type) ?? "main";
+  return QUEST_TABS.find((t) => t === picked?.type) ?? QUEST_TABS.find((t) => entriesOf(props.log.entries, t).length > 0) ?? "main";
 }
 
 function QuestBody(props: QuestWindowProps): ReactElement {
