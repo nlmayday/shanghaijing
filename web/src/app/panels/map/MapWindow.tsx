@@ -4,7 +4,7 @@
 import { useState, type ReactElement } from "react";
 import { tm } from "../../../i18n/map";
 import { StateView, Tabs, Window, type WindowProps } from "../../../ui";
-import { WINDOW_SIZE } from "../window-layout";
+import { liveWindowHeight, WINDOW_SIZE } from "../window-layout";
 import { MAP_TABS, type MapCommand, type MapTab, type RegionMapView, type TeleportBlock, type TeleportOffer, type WorldMapView } from "./map-model";
 import { RegionMapTab } from "./RegionMapTab";
 import { TeleportConfirm, type ConfirmDecision } from "./TeleportConfirm";
@@ -40,13 +40,15 @@ export interface MapWindowProps {
 export function MapWindow(props: MapWindowProps): ReactElement {
   const base = { title: tm("loc.ui.map.title"), initial: props.initial, widthU: SIZE.w, inline: props.inline ?? false, onClose: props.onClose } as const;
   // 就绪时按地图尺寸定高（切换世界、区域两页不跳动）；加载、错误、禁用只有一句说明，按内容定高，不留大片空白。
-  const common = { ...base, minHeightU: STATUS_MIN_HEIGHT_U, maxHeightU: SIZE.h } as const;
+  // 高度不超过当前视口里技能栏上方的空间（1280×720 下矮于规格，内容在窗口里滚动；总指挥 2026-12-28）。
+  const height = liveWindowHeight("map", props.inline ?? false);
+  const common = { ...base, minHeightU: STATUS_MIN_HEIGHT_U, maxHeightU: height } as const;
   const retry = props.onRetry === undefined ? {} : { onRetry: props.onRetry };
   if (props.phase === "error") return <Window {...common} view="error" errorText={props.errorText ?? ""} {...retry} />;
   if (props.phase === "disabled") return <Window {...common} view="disabled" disabledReason={props.disabledReason ?? ""} />;
   if (props.phase === "loading") return <Window {...common} view="loading" />;
   return (
-    <Window {...base} heightU={SIZE.h} view="ready">
+    <Window {...base} heightU={height} view="ready">
       <MapBody {...props} />
     </Window>
   );

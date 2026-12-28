@@ -8,7 +8,7 @@ import { useState, useSyncExternalStore, type ReactElement } from "react";
 import { tset } from "../../../i18n/settings";
 import { Button, Tabs, Window, type WindowProps } from "../../../ui";
 import { TutorialHelp, type TutorialHelpProps } from "../tutorial/TutorialHelp";
-import { WINDOW_SIZE } from "../window-layout";
+import { liveWindowHeight, WINDOW_SIZE } from "../window-layout";
 import { SETTING_DEFS, SETTINGS_SCREEN, SETTINGS_TABS, resetPlan, valueOf, type SettingCategory, type SettingDef, type SettingValue, type SettingValues, type SettingsTab } from "./settings-model";
 import type { DeviceSettingsStore } from "./settings-store";
 import { SettingRow, type AccountMode } from "./SettingRow";
@@ -56,13 +56,15 @@ export interface SettingsWindowProps {
 
 export function SettingsWindow(props: SettingsWindowProps): ReactElement {
   const base = { title: tset("loc.ui.settings.title"), initial: props.initial, widthU: SIZE.w, inline: props.inline ?? false, onClose: props.onClose } as const;
-  const common = { ...base, minHeightU: STATUS_MIN_HEIGHT_U, maxHeightU: SIZE.h } as const;
+  // 高度不超过当前视口里技能栏上方的空间（1280×720 下矮于规格，内容在窗口里滚动；总指挥 2026-12-28）。
+  const height = liveWindowHeight("settings", props.inline ?? false);
+  const common = { ...base, minHeightU: STATUS_MIN_HEIGHT_U, maxHeightU: height } as const;
   const retry = props.onRetry === undefined ? {} : { onRetry: props.onRetry };
   if (props.phase === "error") return <Window {...common} view="error" errorText={props.errorText ?? ""} {...retry} />;
   if (props.phase === "disabled") return <Window {...common} view="disabled" disabledReason={props.disabledReason ?? ""} />;
   if (props.phase === "loading") return <Window {...common} view="loading" />;
   return (
-    <Window {...base} heightU={SIZE.h} view="ready">
+    <Window {...base} heightU={height} view="ready">
       <SettingsBody {...props} />
     </Window>
   );

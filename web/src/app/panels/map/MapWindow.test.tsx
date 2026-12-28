@@ -6,6 +6,7 @@ import { tm } from "../../../i18n/map";
 import { MapWindow, type MapWindowProps } from "./MapWindow";
 import { REGION, WORLD } from "./test-helpers";
 import { worldChartOf } from "./world-chart";
+import { WINDOW_SIZE, windowHeight } from "../window-layout";
 
 afterEach(cleanup);
 
@@ -195,5 +196,27 @@ describe("服务端视图没给的项不显示", () => {
     open({ region: { ...REGION, points: [{ pointId: "stone2", kind: "waystone", x: 1, y: 1, labelKey: "test.point.stone2", inactive: true }] } });
     fireEvent.click(tab("region"));
     expect(win().querySelector("[data-point-id='stone2']")?.textContent).toMatch(/（未激活）$/u);
+  });
+});
+
+describe("窗口高度（总指挥 2026-12-28：1280 下不压技能栏）", () => {
+  it("游戏页里按当前视口取高度：1280×720 下矮于规格高度，内容在窗口里滚动；1920×1080 下照规格", () => {
+    const was = { w: window.innerWidth, h: window.innerHeight };
+    const height = (): number => Number(win().style.getPropertyValue("--win-h"));
+    try {
+      Object.defineProperty(window, "innerWidth", { configurable: true, value: 1280 });
+      Object.defineProperty(window, "innerHeight", { configurable: true, value: 720 });
+      open({ inline: false });
+      expect(height()).toBe(windowHeight("map", { width: 1280, height: 720 }));
+      expect(height()).toBeLessThan(WINDOW_SIZE.map.h);
+      cleanup();
+      Object.defineProperty(window, "innerWidth", { configurable: true, value: 1920 });
+      Object.defineProperty(window, "innerHeight", { configurable: true, value: 1080 });
+      open({ inline: false });
+      expect(height()).toBe(WINDOW_SIZE.map.h);
+    } finally {
+      Object.defineProperty(window, "innerWidth", { configurable: true, value: was.w });
+      Object.defineProperty(window, "innerHeight", { configurable: true, value: was.h });
+    }
   });
 });
