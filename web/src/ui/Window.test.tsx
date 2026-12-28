@@ -101,6 +101,19 @@ describe("窗口式面板（Window，P1-C19）", () => {
     }
   });
 
+  it("没拖过的窗口：默认落点变了（浏览器窗口尺寸变化后调用方按新视口重算）就挪到新落点；拖过的不动（总指挥 2026-12-28：1280 下不压小地图按钮列）", () => {
+    const mount = (x: number) => <Window title="地图" view="ready" initial={{ x, y: 80 }} widthU={300}><p>内容</p></Window>;
+    const r = render(mount(480));
+    r.rerender(mount(122));
+    expect(win("地图").dataset["x"]).toBe("122");
+    const header = win("地图").querySelector(".ui-panel__header") as HTMLElement;
+    pointer(header, "pointerdown", 130, 90);
+    pointer(header, "pointermove", 180, 90);
+    pointer(header, "pointerup", 180, 90);
+    r.rerender(mount(300));
+    expect(win("地图").dataset["x"]).toBe("172");
+  });
+
   // 总指挥 2026-12-26：教学提示条让开改为事件驱动，窗口管理器在窗口出现、关掉、拖动结束时发“窗口布局变了”。
   it("窗口出现、拖动结束、关掉时发窗口布局事件；拖动途中不发", () => {
     const seen = vi.fn();

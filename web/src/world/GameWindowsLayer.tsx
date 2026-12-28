@@ -1,7 +1,7 @@
 // 游戏页的系统窗口层（P2-C10/C11）：有窗口打开时才加载（世界包减重，2026-12-26）。窗口各自懒加载成面板分包；
 // 窗口层与 HUD 同一套单位缩放（data-viewport="hud-pc"），默认落点取 window-layout。开关状态见 GameWindows.tsx。
 import type { ServerMapSource } from "../app/panels/map/GameMapWindow";
-import { lazy, Suspense, type ReactElement } from "react";
+import { lazy, Suspense, useEffect, useState, type ReactElement } from "react";
 import type { UiTelemetry } from "../telemetry/ui-events";
 import type { RegionBossRow } from "../app/panels/map/map-model";
 import type { KeymapStore } from "../app/keymap/keymap-store";
@@ -47,7 +47,18 @@ export interface GameWindowsProps {
 
 const at = (id: WindowId): { x: number; y: number } => windowOrigin(id, { width: window.innerWidth, height: window.innerHeight });
 
+/** 浏览器窗口尺寸变了就重画一次：默认落点按新视口重算，没拖过的窗口跟着挪（总指挥 2026-12-28：1280 下不压小地图按钮列）。 */
+function useViewResize(): void {
+  const [, setTick] = useState(0);
+  useEffect(() => {
+    const onResize = (): void => setTick((n) => n + 1);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+}
+
 export default function GameWindowsLayer({ state, bake, shape, readSelf, readDiscovered, readBosses, readMapView, device, account, keymap, tutorial, assets, npc, telemetry, onEditHudLayout }: GameWindowsProps): ReactElement | null {
+  useViewResize();
   if (state.open.size === 0) return null;
   return (
     <div data-viewport="hud-pc" data-testid="game-windows">

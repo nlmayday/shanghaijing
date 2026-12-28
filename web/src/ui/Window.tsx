@@ -109,6 +109,13 @@ export function Window(props: WindowProps): ReactElement {
   const top = useSyncExternalStore(stack.subscribe, stack.top, stack.top);
   const drag = useRef<Drag | null>(null);
   const el = useRef<HTMLElement>(null);
+  // 玩家拖过（或取了记住的位置）就不再跟默认落点走；没拖过时调用方按新视口重算的落点直接采用（总指挥 2026-12-28）。
+  const placed = useRef(memoryKey !== undefined && remembered.has(memoryKey));
+  useEffect(() => {
+    if (inline || placed.current) return;
+    setPos((p) => (p.x === initial.x && p.y === initial.y ? p : initial));
+    // 依赖只取坐标值：调用方每次渲染都给新对象。
+  }, [inline, initial.x, initial.y]);
 
   const sizeNow = (): { width: number; height: number } => {
     const rect = el.current?.getBoundingClientRect();
@@ -148,6 +155,7 @@ export function Window(props: WindowProps): ReactElement {
   };
   const up = (): void => {
     const dragged = drag.current !== null;
+    if (dragged) placed.current = true;
     if (dragged && memoryKey !== undefined) remembered.set(memoryKey, pos);
     drag.current = null;
     if (dragged) announceLayout();
