@@ -93,6 +93,7 @@ type ch1Bot struct {
 	// until combatExits passes equipWaitMark (the server said "out").
 	equipWait     bool
 	equipWaitMark int
+	equipWaitAt   time.Time
 	// healing policy: potion threshold in percent, drink before resting,
 	// restock target count.
 	potionBelow, potionStock int64
@@ -245,7 +246,7 @@ func (b *ch1Bot) handleReplies(now time.Time) {
 			delete(b.pendingAsset, r.requestID)
 			logIt = b.noteOutcome(r.op, r.ok, r.code, now)
 			b.potionReply(cmd, r.ok, now)
-			b.equipReply(cmd, r.code)
+			b.equipReplyAt(cmd, r.code, now)
 		}
 		if r.ok {
 			if mine {
