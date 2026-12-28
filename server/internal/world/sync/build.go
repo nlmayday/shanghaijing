@@ -111,9 +111,16 @@ func (st *entState) appearance(s *Syncer) *pb.EntityAppearance {
 	return st.app
 }
 
-// appearanceFor is the appearance viewer is sent, with the stance the
-// configured relation gives it (P2-C12), and its encoded size.
-func (st *entState) appearanceFor(s *Syncer, viewer *entity.Entity) (*pb.EntityAppearance, int) {
+// appearanceFor is the appearance v is sent, with the stance the
+// configured relation gives it (P2-C12) and the entities v cannot see
+// cleared (ISS-366), and its encoded size.
+func (st *entState) appearanceFor(s *Syncer, v viewer) (*pb.EntityAppearance, int) {
+	a, n := st.stanced(s, v.ent)
+	return s.appearanceSeen(a, n, v)
+}
+
+// stanced is the appearance viewer is sent before ISS-366's redaction.
+func (st *entState) stanced(s *Syncer, viewer *entity.Entity) (*pb.EntityAppearance, int) {
 	if st.e.Kind == entity.Waystone {
 		return st.waystoneFor(s, viewer)
 	}
@@ -181,9 +188,11 @@ func (s *Syncer) Snapshot(t Tick, e *entity.Entity, reason pb.SnapshotReason) *p
 	if t.Views == nil {
 		return snap
 	}
-	for _, id := range t.Views.Visible(aoi.ID(e.ID)) {
+	v := viewer{ent: e, vis: t.Views.Visible(aoi.ID(e.ID)), on: true}
+	s.snapshotSeen(snap, v)
+	for _, id := range v.vis {
 		if st := s.find(id); st != nil {
-			a, _ := st.appearanceFor(s, e)
+			a, _ := st.appearanceFor(s, v)
 			snap.Visible = append(snap.Visible, a)
 		}
 	}

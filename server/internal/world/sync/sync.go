@@ -137,15 +137,19 @@ type observer struct {
 // Syncer keeps what each entity last broadcast and what each connection
 // has been sent.
 type Syncer struct {
-	cfg     Config
-	last    map[entity.ID]lastState
-	obs     map[entity.ID]*observer
-	cur     []entState // this tick's entities, ID order
-	evSize  []int
-	cands   []cand
-	keys    []uint64 // cut: distance-ordered candidate keys
-	kept    []bool   // cut: candidates sent this tick
-	dropped uint64
+	cfg    Config
+	last   map[entity.ID]lastState
+	obs    map[entity.ID]*observer
+	cur    []entState // this tick's entities, ID order
+	evSize []int
+	cands  []cand
+	keys   []uint64 // cut: distance-ordered candidate keys
+	// variants are this tick's redacted copies (ISS-366); refs is the
+	// scratch list of a message's named IDs.
+	variants []variant
+	refs     []*uint64
+	kept     []bool // cut: candidates sent this tick
+	dropped  uint64
 	// restance are the entities whose relations changed since the last
 	// flush (RelationChanged).
 	restance []entity.ID
@@ -194,6 +198,7 @@ func (s *Syncer) Flush(t Tick) {
 		return
 	}
 	s.scan(t)
+	s.resetVariants()
 	s.sizeEvents(t.Events)
 	ci := 0
 	for _, e := range t.Entities.All() {

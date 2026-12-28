@@ -38,7 +38,30 @@ func (e *encoder) Disconnect(port.ConnID, pb.ErrorCode, string) {}
 // reviewed after the first P1 measurement). The timer also covers the
 // movement step and the view update (about 0.1 ms), kept inside because
 // pausing the timer every tick costs more than they do.
-func BenchmarkSync200(b *testing.B) {
+func BenchmarkSync200(b *testing.B) { benchCrowd(b, nil) }
+
+// BenchmarkSync200Casts is BenchmarkSync200 with 20 casts started and 20
+// resolved (4 hits each) per tick, every target in every observer's view:
+// the steady state of ISS-366, whose per-observer ID check must not add
+// an allocation (compare allocs/op with BenchmarkSync200's).
+func BenchmarkSync200Casts(b *testing.B) {
+	benchCrowd(b, func(tab *entity.Table) []wsync.Event {
+		all := tab.All()
+		evs := make([]wsync.Event, 0, 40)
+		for k := 0; k < 20; k++ {
+			c, t := all[k*10], all[k*10+1]
+			evs = append(evs, wsync.Event{Subject: c.ID, Others: true, Msg: &pb.WorldEvent{Event: &pb.WorldEvent_CastStarted{
+				CastStarted: &pb.CastStarted{CasterEntityId: uint64(c.ID), TargetEntityId: uint64(t.ID),
+					Warning: &pb.WarningShape{TargetEntityId: uint64(t.ID)}}}}})
+			hits := []uint64{uint64(t.ID), uint64(all[k*10+2].ID), uint64(all[k*10+3].ID), uint64(all[k*10+4].ID)}
+			evs = append(evs, wsync.Event{Subject: c.ID, Others: true, Msg: &pb.WorldEvent{Event: &pb.WorldEvent_SkillResolved{
+				SkillResolved: &pb.SkillResolved{CasterEntityId: uint64(c.ID), HitEntityIds: hits}}}})
+		}
+		return evs
+	})
+}
+
+func benchCrowd(b *testing.B, events func(*entity.Table) []wsync.Event) {
 	tab := entity.NewTable()
 	ms, _ := attr.StatMoveSpeed.Index()
 	for k := 0; k < 200; k++ {
@@ -72,11 +95,16 @@ func BenchmarkSync200(b *testing.B) {
 		}
 		return wsync.Tick{Seq: seq, At: num.Millis(seq), Entities: tab, Views: views, Changes: views.Update(objs)}
 	}
+	var evs []wsync.Event
+	if events != nil {
+		evs = events(tab)
+	}
 	sy.Flush(step(1)) // snapshots
 	b.ReportAllocs()
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {
 		in := step(uint64(i + 2))
+		in.Events = evs
 		sy.Flush(in)
 	}
 	b.StopTimer()
