@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { HUD_LAYOUT, placeRects } from "./hud/hud-layout";
 import { DOCK, DOCK_GAP } from "./dock/dock-size";
-import { defaultWindowRect, windowHeight, windowOrigin, WINDOW_IDS, WINDOW_MAY_COVER, WINDOW_SIZE, type DesignRect } from "./window-layout";
+import { defaultWindowRect, skillBarTop, windowHeight, windowOrigin, WINDOW_IDS, WINDOW_MAY_COVER, WINDOW_SIZE, type DesignRect } from "./window-layout";
 
 const overlaps = (a: DesignRect, b: { left: number; top: number; right: number; bottom: number }): boolean =>
   a.x < b.right && a.x + a.w > b.left && a.y < b.bottom && a.y + a.h > b.top;
@@ -174,5 +174,13 @@ describe("窗口宽度四档", () => {
   });
   it("商店窗口本身是 L 档（停靠的背包另算）", () => {
     expect(DOCK.shopW).toBe(760);
+  });
+});
+
+describe("技能栏上沿（窗口下沿的上限）", () => {
+  it("skillBarTop 等于默认落点里窗口能用到的最低处：1280×720 下地图窗口的底边就在这里", () => {
+    const view = { width: 1280, height: 720 };
+    const map = defaultWindowRect("map", view);
+    expect(skillBarTop(view)).toBe(map.y + map.h);
   });
 });

@@ -83,6 +83,11 @@ const placedAt = (view: ViewSize): readonly PlacedRect[] =>
 
 const SKILL_BAR_IDS: readonly string[] = HUD_LAYOUT.filter((r) => r.id.startsWith("skill-") && r.transient !== true).map((r) => r.id);
 
+/** 技能栏上沿再留一道空隙：窗口底边不越过这里（NPC 菜单等贴着世界物体放的窗口也按它夹，总指挥 2026-12-28）。 */
+export function skillBarTop(view: ViewSize): number {
+  return Math.min(...placedAt(view).filter((r) => SKILL_BAR_IDS.includes(r.id)).map((r) => r.top)) - GAP;
+}
+
 /** 默认落点（像素，按窗口 view 算）。 */
 export function defaultWindowRect(id: WindowId, view: ViewSize = HUD_DESIGN): DesignRect {
   const { w, h } = WINDOW_SIZE[id];
@@ -91,7 +96,7 @@ export function defaultWindowRect(id: WindowId, view: ViewSize = HUD_DESIGN): De
   const bottomOf = (ids: readonly string[]): number => Math.max(...pick(ids).map((r) => r.bottom));
   const rightOf = (ids: readonly string[]): number => Math.max(...pick(ids).map((r) => r.right));
   const leftOf = (ids: readonly string[]): number => Math.min(...pick(ids).map((r) => r.left));
-  const barTop = Math.min(...pick(SKILL_BAR_IDS).map((r) => r.top)) - GAP;
+  const barTop = skillBarTop(view);
   // 系统窗口统一一条默认顶线：自身框、状态图标、安全区标记与目标框的下沿（总指挥 2026-12-16：同时开时顶边对齐）。
   const topLine = bottomOf(["self", "self-status", "safe-zone", "target"]) + GAP;
   if (id === "character") return { x: EDGE, y: topLine, w, h: Math.min(h, barTop - topLine) };

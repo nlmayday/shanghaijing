@@ -27,8 +27,11 @@ interface Box {
 
 const overlaps = (x: number, y: number, menu: Size, b: Box): boolean => x < b.right && x + menu.width > b.left && y < b.bottom && y + menu.height > b.top;
 
-/** NPC 在屏幕上的位置 → 菜单左上角；NPC 不在屏幕上时为 null（调用方用默认落点）。gap 是菜单与 NPC 的水平间距。 */
-export function npcMenuOrigin(npc: Point | null, menu: Size, view: Size, gap: number): Point | null {
+/**
+ * NPC 在屏幕上的位置 → 菜单左上角；NPC 不在屏幕上时为 null（调用方用默认落点）。gap 是菜单与 NPC 的水平间距；
+ * bottom 是菜单底边的下限（技能栏上沿，总指挥 2026-12-28：1280 下不压技能栏），不给按视口底。
+ */
+export function npcMenuOrigin(npc: Point | null, menu: Size, view: Size, gap: number, bottom: number = view.height): Point | null {
   if (npc === null) return null;
   const self = { x: view.width / 2, y: view.height / 2 };
   const selfBox: Box = { left: self.x - SELF_HALF_W_PX, right: self.x + SELF_HALF_W_PX, top: self.y - SELF_H_PX, bottom: self.y };
@@ -38,7 +41,7 @@ export function npcMenuOrigin(npc: Point | null, menu: Size, view: Size, gap: nu
   const fitsLeft = leftOfNpc >= 0;
   const awayRight = npc.x >= self.x;
   let x = awayRight ? (fitsRight ? rightOfNpc : leftOfNpc) : fitsLeft ? leftOfNpc : rightOfNpc;
-  const y = clamp(npc.y - menu.height / 2, 0, view.height - menu.height);
+  const y = clamp(npc.y - menu.height / 2, 0, bottom - menu.height);
   x = clamp(x, 0, view.width - menu.width);
   if (overlaps(x, y, menu, selfBox)) {
     // 挪到人物另一边：NPC 在右就放人物左边，反之放右边；放不下就放能放下的那边。

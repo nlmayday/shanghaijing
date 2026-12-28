@@ -43,6 +43,12 @@ describe("NPC 菜单的落点", () => {
     expect(npcMenuOrigin({ x: 1200, y: 1070 }, menu, view, GAP)?.y).toBe(840);
   });
 
+  it("给了下沿（技能栏上方）时底边不越过它（总指挥 2026-12-28：1280 下不压技能栏）", () => {
+    const small = { width: 1280, height: 720 };
+    const o = npcMenuOrigin({ x: 700, y: 650 }, { width: 560, height: 360 }, small, GAP, 591);
+    expect((o?.y ?? 0) + 360).toBeLessThanOrEqual(591);
+  });
+
   it("NPC 不在屏幕上（null）时不给落点，由调用方用默认位置", () => {
     expect(npcMenuOrigin(null, menu, view, GAP)).toBeNull();
   });

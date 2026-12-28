@@ -51,7 +51,7 @@ import { bindWorldControls } from "./world-controls";
 import { useGameWindows } from "./GameWindows";
 import { useNpcFlow } from "./npc/use-npc-flow";
 import type { NpcPhase } from "./npc/npc-interaction";
-import { WINDOW_SIZE, windowOrigin } from "../app/panels/window-layout";
+import { skillBarTop, WINDOW_SIZE, windowOrigin } from "../app/panels/window-layout";
 import npcConfig from "./npc/npc-config.json";
 import { npcMenuOrigin } from "./npc/npc-menu-place";
 import { NO_ASSET_WINDOWS, worldSystemHandlers } from "./asset-windows";
@@ -142,7 +142,7 @@ function npcMenuAt(phase: NpcPhase, session: Pick<WorldSession, "screenOf"> | nu
   const view = { width: window.innerWidth, height: window.innerHeight };
   const at = phase.kind === "idle" || session === null ? null : session.screenOf(phase.npcId, npcConfig.anchorHeightM);
   const menu = { width: WINDOW_SIZE.npc.w, height: WINDOW_SIZE.npc.h };
-  return npcMenuOrigin(at, menu, view, npcConfig.menuGapPx) ?? windowOrigin("npc", view);
+  return npcMenuOrigin(at, menu, view, npcConfig.menuGapPx, skillBarTop(view)) ?? windowOrigin("npc", view);
 }
 
 const BACK_TO_LOGIN_HASH = SESSION_ENDED_HASH;
