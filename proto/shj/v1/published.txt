@@ -1996,6 +1996,7 @@ F shj.v1.NpcServiceEntry 4 closed_reason optional shj.v1.NpcServiceClosedReason 
 F shj.v1.NpcServiceEntry 5 block_code optional shj.v1.ErrorCode -
 F shj.v1.NpcServiceEntry 6 name_key optional string -
 F shj.v1.NpcServiceEntry 7 error_text_key optional string -
+F shj.v1.NpcServiceEntry 8 distance_mm optional uint32 -
 F shj.v1.NpcServiceMenu 1 npc_entity_id optional uint64 -
 F shj.v1.NpcServiceMenu 2 npc_id optional string -
 F shj.v1.NpcServiceMenu 3 services repeated shj.v1.NpcServiceEntry -
