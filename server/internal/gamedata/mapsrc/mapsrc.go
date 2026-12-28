@@ -167,6 +167,19 @@ func (m *Map) Route(id string) ([]geom.Pt, bool) {
 	return pts, ok
 }
 
+// SpawnCircleIDs lists the IDs of the spawn_circles section, sorted (ISS-371:
+// band circles and their fixed points).
+func (m *Map) SpawnCircleIDs() []string {
+	var out []string
+	for id, k := range m.kinds {
+		if k == "spawn_circles" {
+			out = append(out, id)
+		}
+	}
+	sort.Strings(out)
+	return out
+}
+
 // Set is every map source under a directory and the problems found.
 type Set struct {
 	Maps   map[string]*Map

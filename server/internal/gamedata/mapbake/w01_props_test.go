@@ -226,7 +226,8 @@ func TestW01PropsArtAndPlacement(t *testing.T) {
 			t.Errorf("prop %s %v lies on a road", p.ID, b)
 		}
 		for _, c := range m.SpawnCircles {
-			if b.dist(mpt(c.Circle.C)) < metres(c.Circle.R) {
+			// ISS-371c: a band circle is drawn only; props keep off its points.
+			if !c.Band && b.dist(mpt(c.Circle.C)) < metres(c.Circle.R) {
 				t.Errorf("prop %s lies in spawn circle %s", p.ID, c.ID)
 			}
 		}

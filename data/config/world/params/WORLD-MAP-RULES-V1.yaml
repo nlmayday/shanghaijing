@@ -27,5 +27,8 @@ params:
   map_rules.quest_point_aggro_gap_m: {type: _m, value: 3}
   # 普通怪只有出生节点 ≥ 任务接取节点 + 本值才算危险（ISS-371 裁定①，总指挥 2026-12-28：高一个节点是野外正常梯度）；精英及以上全算。
   map_rules.quest_point_normal_node_gap: {type: _count, value: 2}
+  # 刷怪带圈的余量（总指挥 2026-12-28，ISS-371）：小地图画的带圈要如实框住怪，带里每个固定刷新点的圆心到带心的距离加这个值
+  # 不超过带圈半径（CFG-X-SPAWN-BAND）。
+  map_rules.spawn_band_point_margin_m: {type: _m, value: 2}
   map_rules.camp_to_pool_walk_max_ms: {type: _ms, value: 35000}
   map_rules.pool_to_extraction_walk_max_ms: {type: _ms, value: 55000}

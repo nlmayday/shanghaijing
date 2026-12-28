@@ -222,10 +222,11 @@ respawn_points:
   - {id: respawn_bs, name_key: loc.world.respawn.respawn_bs, x_m: 118, y_m: 190, radius_m: 2, rotation_deg: 0}
 spawn_circles:
   # 三个普通带的范围（白盒 SP-BS-A/B/C：M201/M202、M201/M203、M202/M203），小地图按它画刷怪带。
+  # 带圈只做小地图展示，圆心与半径按带下 18 个固定点的最小外接圆重算（半径=最远点+2 米向上取整，CFG-X-SPAWN-BAND；ISS-371c，总指挥 2026-12-28），占地、营地间距、摆件规则查固定点。
   # 普通怪 m201–m203 由 world/spawn_groups 的 heishui_a/b/c_normal 引用下面的固定点刷新（总指挥 2026-12-17）。
-  - {id: sp_bs_a, x_m: 54, y_m: 132, radius_m: 16}
-  - {id: sp_bs_b, x_m: 112, y_m: 88, radius_m: 18}
-  - {id: sp_bs_c, x_m: 172, y_m: 112, radius_m: 18}
+  - {id: sp_bs_a, x_m: 54, y_m: 132, radius_m: 29}
+  - {id: sp_bs_b, x_m: 112, y_m: 88, radius_m: 29}
+  - {id: sp_bs_c, x_m: 172, y_m: 112, radius_m: 29}
   # 每个普通带 18 个固定刷怪点（03_content/10§5.1 点位数 18；做法同 w01 ISS-305④ 方案 1）：六角格点距 10 米、点半径 1 米，
   # 取离带心最近的 18 个合法格点：在可走区域、离阻挡 ≥3 米、离道路中线 ≥3 米、点边缘离安全区边缘 ≥18 米（§7 第 7 条），
   # 离出口圈边 ≥8 米、精英点与妖王场地边 ≥8 米（§2.1），不压撤离、洞天入口、地标、事件与叙事点。

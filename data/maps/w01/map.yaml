@@ -103,10 +103,11 @@ respawn_points:
   # 名称取 09 的区域营地名“青丘驿”；设计没有单列复活点的叫法，占位（DEC-2026-131②）。
   - {id: respawn_qh, name_key: loc.world.respawn.respawn_qh, x_m: 31, y_m: 27, radius_m: 2, rotation_deg: 0}
 spawn_circles:
-  # 三个普通带的范围（白盒表 SP-QH-A/B/C 原坐标），小地图按它画刷怪带；刷新池不再直接引用，怪刷在下面各带的 18 个固定点上。
-  - {id: sp_qh_a, x_m: 78, y_m: 60, radius_m: 16}
-  - {id: sp_qh_b, x_m: 88, y_m: 132, radius_m: 18}
-  - {id: sp_qh_c, x_m: 158, y_m: 132, radius_m: 18}
+  # 三个普通带的范围（白盒表 SP-QH-A/B/C），小地图按它画刷怪带；刷新池不直接引用，怪刷在下面各带的 18 个固定点上。
+  # 带圈只做小地图展示，圆心与半径按带下 18 个固定点的最小外接圆重算（半径=最远点+2 米向上取整，CFG-X-SPAWN-BAND；ISS-371c，总指挥 2026-12-28），占地、营地间距、摆件规则查固定点。
+  - {id: sp_qh_a, x_m: 78, y_m: 60.232, radius_m: 26}
+  - {id: sp_qh_b, x_m: 88, y_m: 132.17, radius_m: 25}
+  - {id: sp_qh_c, x_m: 159.154, y_m: 128.669, radius_m: 26}
   # ISS-305④ 密度方案 1（总指挥 2026-12-14 裁决，用户 2026-12-15 批准改 hash）：每个普通带 18 个固定刷怪点（03_content/10§5.1 点位数 18），
   # 六角格点距 10 米（行距 10×√3/2，纵坐标取到毫米），点半径 1 米，一点一只（spawn_groups.one_per_point）。
   # 点位都在可走区域内，点边缘离安全区边缘 ≥18 米（03_content/10§7 第 7 条），点圆不压主环路；mapbake 的 w01_points_test 检查。

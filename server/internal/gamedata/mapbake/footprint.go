@@ -43,7 +43,7 @@ func (c *checker) footprints() {
 		return
 	}
 	for _, s := range c.m.SpawnCircles {
-		if s.Enabled {
+		if s.Enabled && !s.Band { // a band circle is drawn only; its points are play space (ISS-371c)
 			play = append(play, namedCircle{s.ID, s.Circle})
 		}
 	}

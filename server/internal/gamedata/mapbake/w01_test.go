@@ -375,6 +375,9 @@ func TestW01PoolsKeepFromTheCamp(t *testing.T) {
 		t.Fatal("w01 has no circular camp safe zone holding its spawn point")
 	}
 	for _, p := range m.SpawnCircles {
+		if p.Band { // ISS-371c: a band circle is drawn only; its points keep the gap
+			continue
+		}
 		// ISS-304: the dev training spot keeps the gap too (no exemption).
 		gap := rules.SpawnSafeGapMM
 		if p.Tutorial {

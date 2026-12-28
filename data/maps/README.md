@@ -97,7 +97,7 @@ YAML 写法限制与配置文件相同（`data/README.md`§3：一个文档、�
 占地检查（`MAP-FOOTPRINT`，所有地图都做，只看 `enabled` 的对象）：依据 `docs/architecture/world-projection.md` §4“需要留出玩法空间的地方不要被建筑主体占住”。
 
 - 占地对象：`markers` 里 `marker_type` 为 `LANDMARK`（地标）、`TRIBULATION`（渡劫台）的点位，占地范围取它的圆。`BOSS_ARENA`（妖王场地）是战斗区域标记、不是占地对象，场地内放妖王刷怪圆（ISS-337⑥，总指挥 2026-12-26）。
-- 玩法空间：刷新圆（`spawn_circles`）、撤离读条圈（`markers/EXTRACTION`）、NPC 站位（`markers/NPC`）、出生点与复活点（`spawn_points`、`respawn_points`，取各自的圆）。
+- 玩法空间：刷新圆（`spawn_circles`）、撤离读条圈（`markers/EXTRACTION`）、NPC 站位（`markers/NPC`）、出生点与复活点（`spawn_points`、`respawn_points`，取各自的圆）。刷怪带圈（另有刷新圆以 `<带 ID>_<编号>` 挂在它下面的那个圆，如 `sp_qh_c` 之于 `sp_qh_c_01`）只做小地图展示，不算玩法空间，营地间距也不查它，改查带下的固定点（ISS-371c，总指挥 2026-12-28）；带圈必须框住每个固定点并留 `WORLD-MAP-RULES-V1/map_rules.spawn_band_point_margin_m` 余量（CFG-X-SPAWN-BAND）。
 - 占地对象的圆不得与任何玩法空间的圆重叠，两个占地对象的圆之间也不得重叠；圆心距小于两半径之和算重叠，恰好相切不算。失败时报出两个对象 ID。
 
 距离类规则（参数集 `world/params/WORLD-MAP-RULES-V1`，`test_` 地图默认关闭）：

@@ -251,7 +251,7 @@ func (c *checker) points(g *geom) {
 // near the start).
 func (c *checker) spawnSafeGap(gap, tutorialGap int64) {
 	for _, s := range c.m.SpawnCircles {
-		if !s.Enabled {
+		if !s.Enabled || s.Band { // a band circle is drawn only; its points keep the gap (ISS-371c)
 			continue
 		}
 		need := s.Circle.R + gap

@@ -133,10 +133,11 @@ spawn_points:
 respawn_points:
   - {id: respawn_cy, name_key: loc.world.respawn.respawn_cy, x_m: 34, y_m: 180, radius_m: 2, rotation_deg: 0}
 # 三个普通带（§3.3 SP-CY-A/B/C）与各 18 个固定刷怪点（§5.1，六角网格按带内可走、离阻挡与路线约束挑点）。
+# 带圈只做小地图展示，圆心与半径按带下 18 个固定点的最小外接圆重算（半径=最远点+2 米向上取整，CFG-X-SPAWN-BAND；ISS-371c，总指挥 2026-12-28），占地、营地间距、摆件规则查固定点。
 spawn_circles:
-  - {id: sp_cy_a, x_m: 72, y_m: 126, radius_m: 16}
-  - {id: sp_cy_b, x_m: 130, y_m: 74, radius_m: 18}
-  - {id: sp_cy_c, x_m: 158, y_m: 142, radius_m: 18}
+  - {id: sp_cy_a, x_m: 72, y_m: 126, radius_m: 29}
+  - {id: sp_cy_b, x_m: 130, y_m: 74, radius_m: 29}
+  - {id: sp_cy_c, x_m: 153, y_m: 139.114, radius_m: 28}
   - {id: sp_cy_a_01, x_m: 67, y_m: 134.66, radius_m: 1}
   - {id: sp_cy_a_02, x_m: 77, y_m: 117.34, radius_m: 1}
   - {id: sp_cy_a_03, x_m: 77, y_m: 134.66, radius_m: 1}

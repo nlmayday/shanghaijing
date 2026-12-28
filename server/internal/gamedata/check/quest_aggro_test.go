@@ -59,6 +59,7 @@ func aggroFixture(t *testing.T, marker, rank string, spawnNode int64) *fixture {
 		"map_rules.pool_to_extraction_walk_max_ms": map[string]any{"type": "_ms", "value": int64(55000)},
 		"map_rules.quest_point_aggro_gap_m":        map[string]any{"type": "_m", "value": int64(3)},
 		"map_rules.quest_point_normal_node_gap":    map[string]any{"type": "_count", "value": int64(2)},
+		"map_rules.spawn_band_point_margin_m":      map[string]any{"type": "_m", "value": int64(2)},
 	})
 	return f
 }

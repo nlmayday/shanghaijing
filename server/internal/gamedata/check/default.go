@@ -82,6 +82,9 @@ func Default() *Registry {
 	for _, c := range questAggroBatch() {
 		r.Register(c)
 	}
+	for _, c := range spawnBandBatch() {
+		r.Register(c)
+	}
 	return r
 }
 

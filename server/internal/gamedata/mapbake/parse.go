@@ -2,6 +2,7 @@ package mapbake
 
 import (
 	"fmt"
+	"regexp"
 	"sort"
 	"strings"
 
@@ -78,6 +79,11 @@ type SpawnCircle struct {
 	// 2026-12-25): it keeps only the tutorial safe-zone gap. Not carried in
 	// the product.
 	Tutorial bool
+	// Band marks a spawn band circle: another spawn circle extends its ID
+	// with _<number> (sp_qh_c → sp_qh_c_01). It is only drawn on the minimap
+	// (ISS-371c, 总指挥 2026-12-28); the footprint, camp gap and prop rules
+	// measure its fixed points instead. Not carried in the product.
+	Band bool
 }
 
 // Route is a polyline.
@@ -218,6 +224,7 @@ func Parse(src []byte) (*Map, error) {
 		m.SpawnCircles = append(m.SpawnCircles, SpawnCircle{ID: p.id(o), Circle: p.circle(o, p.id(o)), Enabled: enabled(o),
 			DevOnly: devOnly, Tutorial: tutorial})
 	}
+	markBands(m)
 	for _, o := range p.list(root, "routes") {
 		id := p.id(o)
 		m.Routes = append(m.Routes, Route{ID: id, Type: p.str(o, "route_type", id), Points: p.points(o["points"], id), Enabled: enabled(o)})
@@ -388,4 +395,20 @@ func (p *parser) spots(root map[string]any, key string) []Spot {
 func enabled(o map[string]any) bool {
 	b, ok := o["enabled"].(bool)
 	return !ok || b
+}
+
+var bandPointID = regexp.MustCompile(`^(.+)_[0-9]+$`)
+
+// markBands sets Band on every spawn circle another spawn circle extends
+// with _<number>.
+func markBands(m *Map) {
+	parents := map[string]bool{}
+	for _, s := range m.SpawnCircles {
+		if sub := bandPointID.FindStringSubmatch(s.ID); sub != nil {
+			parents[sub[1]] = true
+		}
+	}
+	for i := range m.SpawnCircles {
+		m.SpawnCircles[i].Band = parents[m.SpawnCircles[i].ID]
+	}
 }
