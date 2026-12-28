@@ -7,8 +7,8 @@ import type { HudMapShape } from "../hud/hud-types";
 import type { WindowProps } from "../../../ui";
 import { regionMapOf, worldMapOf } from "./bake-map-view";
 import { MapWindow } from "./MapWindow";
-import type { RegionBossRow, RegionMapView, WorldMapView } from "./map-model";
-import { regionMapFromView, worldMapFromView, type ObjectiveKeys, type SeenWaystone } from "./server-map-view";
+import type { MapTab, RegionBossRow, RegionMapView, WorldMapView } from "./map-model";
+import { inAnyRegion, regionMapFromView, worldMapFromView, type ObjectiveKeys, type SeenWaystone } from "./server-map-view";
 import type { MapViewState } from "../../../state/world/map-view";
 
 /** 服务端地图视图与视野里的界碑；视图没到为 null。 */
@@ -86,6 +86,8 @@ export default function GameMapWindow({ bake, shape, readSelf, readDiscovered, r
   const self = useSelf(readSelf);
   const bosses = useBosses(readBosses ?? noBosses);
   const source = useMapSource(readMapView ?? noView);
+  // ISS-372（总指挥裁定）：按 M 与小地图旁的地图按钮都直接开区域页；每次打开都回区域页，不在任何区域时退回世界页。
+  const [initialTab] = useState((): MapTab => (source === null || inAnyRegion(source.view) ? "region" : "world"));
   const world = useMemo((): WorldMapView => {
     const discovered = readDiscovered?.() ?? [];
     return source === null ? worldMapOf(bake, discovered) : worldMapFromView(source.view, bake.mapId, discovered);
@@ -94,5 +96,5 @@ export default function GameMapWindow({ bake, shape, readSelf, readDiscovered, r
     const base = source === null ? regionMapOf(bake, shape, self) : regionMapFromView(source.view, bake, shape, self, source.seen, source.objectiveKeys);
     return { ...base, bosses };
   }, [bake, shape, self, bosses, source]);
-  return <MapWindow phase="ready" world={world} region={region} teleportBlock={null} teleport={IDLE} initial={initial} onClose={onClose} onTeleport={noop} onDecision={noop} />;
+  return <MapWindow phase="ready" initialTab={initialTab} world={world} region={region} teleportBlock={null} teleport={IDLE} initial={initial} onClose={onClose} onTeleport={noop} onDecision={noop} />;
 }

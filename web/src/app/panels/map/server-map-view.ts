@@ -79,6 +79,9 @@ export function regionPointsFromView(view: MapViewState, bake: BakedMap, seen: r
 
 const regionOfMap = (view: MapViewState, mapId: string) => view.regions.find((r) => r.mapIds.includes(mapId));
 
+/** 当前地图属于视图里的某个区域（ISS-372：不在任何区域时地图窗口退回世界页）。 */
+export const inAnyRegion = (view: MapViewState): boolean => regionOfMap(view, view.mapId) !== undefined;
+
 export function worldMapFromView(view: MapViewState, currentMapId: string, discoveredMapIds: readonly string[]): WorldMapView {
   const regions = view.regions.map((r): RegionView => {
     const camps = view.waystones

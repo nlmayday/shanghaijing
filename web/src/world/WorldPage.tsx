@@ -625,7 +625,7 @@ export default function WorldPage(): ReactElement {
               window.location.hash = BACK_TO_LOGIN_HASH;
             }}
             onRecall={() => sessionRef.current?.toggleRecall()}
-            onOpenMap={() => windows.show("map")}
+            onOpenMap={() => windows.toggle("map")}
             systemHandlers={worldSystemHandlers(assets === null ? NO_ASSET_WINDOWS : windows.flags, windows.toggle)}
             chat={hud.chat}
             {...(chatSizeStore === null ? {} : { chatSize: chatSizeStore })}

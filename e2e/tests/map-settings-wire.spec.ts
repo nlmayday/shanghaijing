@@ -26,13 +26,16 @@ async function backToCamp(page: Page): Promise<void> {
   if (dist(await position(page), CAMP) > CAMP_SAFE_M) await walkTo(page, CAMP, { arriveM: 4, timeoutMs: 90_000 });
 }
 
-test("按 M 打开地图、再按 M 关闭；点小地图也能打开；区域地图与世界地图两页", async ({ page, request }) => {
+test("按 M 打开地图（停在区域页，ISS-372）、再按 M 关闭；点小地图也能打开；区域地图与世界地图两页", async ({ page, request }) => {
   test.setTimeout(150_000);
   await page.setViewportSize(VIEWPORTS[0].size);
   await enterFreshWorld(page, request, ROLE);
   try {
     await page.keyboard.press("KeyM");
     await expect(mapWindow(page)).toBeVisible();
+    // ISS-372：按 M 直接停在区域地图页，世界地图点页签切过去。
+    await expect(mapWindow(page).locator("[data-screen='UI-MAP-002']")).toBeVisible();
+    await mapWindow(page).getByRole("tab", { name: /世界地图/u }).click();
     await expect(mapWindow(page).locator("[data-screen='UI-MAP-001']")).toBeVisible();
     await expect(mapWindow(page).getByText("未知区域").first()).toBeVisible();
     await expect(mapWindow(page).getByRole("button", { name: "传送" })).toHaveCount(0);
@@ -41,6 +44,7 @@ test("按 M 打开地图、再按 M 关闭；点小地图也能打开；区域�
 
     await page.getByRole("button", { name: /打开地图/u }).click();
     await expect(mapWindow(page)).toBeVisible();
+    await expect(mapWindow(page).locator("[data-screen='UI-MAP-002']")).toBeVisible();
     for (const vp of VIEWPORTS) {
       await page.setViewportSize(vp.size);
       await mapWindow(page).getByRole("tab", { name: /世界地图/u }).click();
