@@ -12,7 +12,7 @@ properties:
     additionalProperties: false
     required: [map_rules.spawn_circle_safe_zone_gap_m, map_rules.blocker_main_loop_gap_m, map_rules.camp_to_pool_walk_max_ms,
       map_rules.pool_to_extraction_walk_max_ms, map_rules.tutorial_spawn_safe_zone_gap_m,
-      map_rules.quest_point_aggro_gap_m]
+      map_rules.quest_point_aggro_gap_m, map_rules.quest_point_normal_node_gap]
     properties:
       # 怪物出生圆边缘到安全区边缘的最小距离。
       map_rules.spawn_circle_safe_zone_gap_m:
@@ -29,6 +29,12 @@ properties:
       map_rules.quest_point_aggro_gap_m:
         $ref: ../../_common/param_entry.schema.yaml#/$defs/m
         properties: {value: {minimum: 0}}
+      # 普通怪（rank NORMAL、NORMAL_*）出生节点比任务接取节点高出至少这么多才算危险（ISS-371 裁定①，总指挥 2026-12-28：
+      # 高一个节点是野外正常梯度）；精英及以上不看节点，全算。CFG-X-QUEST-AGGRO 读取，运行时不读。
+      map_rules.quest_point_normal_node_gap:
+        $ref: ../../_common/param_entry.schema.yaml#/$defs/count
+        x-unit: nodes
+        properties: {value: {minimum: 1}}
       # 阻挡多边形到主环路的最小距离。
       map_rules.blocker_main_loop_gap_m:
         $ref: ../../_common/param_entry.schema.yaml#/$defs/m

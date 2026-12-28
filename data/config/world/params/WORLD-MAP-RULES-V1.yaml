@@ -25,5 +25,7 @@ params:
   # 任务目标点离危险怪的余量（ISS-371，总指挥 2026-12-28）：任务目标点（交互点、地标、个人任务单位触发圈）到精英及以上怪物、
   # 出生节点高于任务接取节点的怪物的刷怪圆边缘或巡线，须大于 aggro_m 加这个值（CFG-X-QUEST-AGGRO）。占位，设计未给。
   map_rules.quest_point_aggro_gap_m: {type: _m, value: 3}
+  # 普通怪只有出生节点 ≥ 任务接取节点 + 本值才算危险（ISS-371 裁定①，总指挥 2026-12-28：高一个节点是野外正常梯度）；精英及以上全算。
+  map_rules.quest_point_normal_node_gap: {type: _count, value: 2}
   map_rules.camp_to_pool_walk_max_ms: {type: _ms, value: 35000}
   map_rules.pool_to_extraction_walk_max_ms: {type: _ms, value: 55000}

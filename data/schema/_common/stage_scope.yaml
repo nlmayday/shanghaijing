@@ -31,7 +31,8 @@ maps:
     # 2026-12-27 P2-D18 回炉（ISS-364，总指挥）：狐火林 lm_qh_huohuolin 启用，占地半径 8→0.4 米（树冠无实体占地；发现半径仍是 world/landmarks 的 8 米）；标记不是几何，navmesh_version 不变。
     # 2026-12-28 P2-D18 ISS-364②（总指挥）：SQ102 灯座与四盏祠灯挪到古祠东侧，避开 SP-QH-C 与妖王的仇恨圈（标记不是几何，navmesh_version 不变）。总指挥已批准更新哈希。
     # 2026-12-28 P2-D19（ISS-343）：青丘支线 SQ105、SQ106 四个交互点 int_qh_sq105_scar、int_qh_sq106_damage_1..3 与两个个人任务单位触发标记 ev_qh_sq105_echo、ev_qh_sq106_guard（EVENT，启用；标记不是几何，navmesh_version 不变）。后端协调按授权批准更新哈希。
-    bake_content_hash: d4778d881df7d91750fbf4d9b63e3eef73f5a50a88e4b165fa3037474c173209
+    # 2026-12-28 ISS-371 裁定（总指挥）：m106 稀有巡线 rare_qh_m106 改走狐火林腹地，SP-QH-C 西沿三个刷怪点 c_04、c_08、c_13 挪到格子相邻空位（巡线与刷怪圆都不是几何，navmesh_version 不变）。总指挥已批准更新哈希。
+    bake_content_hash: e2918929de765dc9d45898f4f183c1e94093acdc259e5958af309ac79fb812c9
   # DEC-173（总指挥 2026-12-16）：黑水泽 w02、山海城 town01 白盒；用户 2026-12-16 批准哈希。
   - id: w02
     navmesh_version: 2

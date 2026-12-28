@@ -58,6 +58,7 @@ func aggroFixture(t *testing.T, marker, rank string, spawnNode int64) *fixture {
 		"map_rules.camp_to_pool_walk_max_ms":       map[string]any{"type": "_ms", "value": int64(35000)},
 		"map_rules.pool_to_extraction_walk_max_ms": map[string]any{"type": "_ms", "value": int64(55000)},
 		"map_rules.quest_point_aggro_gap_m":        map[string]any{"type": "_m", "value": int64(3)},
+		"map_rules.quest_point_normal_node_gap":    map[string]any{"type": "_count", "value": int64(2)},
 	})
 	return f
 }
@@ -125,25 +126,37 @@ func TestQuestAggroPatrolRouteFails(t *testing.T) {
 	mustFail(t, runAggro(t, f), ExtraQuestAggro, "int_patrol", "grp_danger", "patrol_x", "5.0 m", "11.0 m")
 }
 
-func TestQuestAggroNormalAtOrBelowNodeIgnored(t *testing.T) {
+// 总指挥 2026-12-28 (ISS-371 ruling ①): a normal monster counts only when
+// it spawns at least map_rules.quest_point_normal_node_gap (2) nodes above
+// N; one node above is the ordinary field gradient.
+func TestQuestAggroNormalBelowNodeGapIgnored(t *testing.T) {
 	for _, rank := range []string{"NORMAL", "NORMAL_MELEE"} {
-		if fs := runAggro(t, aggroFixture(t, "int_near", rank, 1)); len(fs) != 0 {
-			t.Fatalf("%s at spawn_node 1 for a node-1 quest:\n%s", rank, findingsText(fs))
+		for _, node := range []int64{1, 2} {
+			if fs := runAggro(t, aggroFixture(t, "int_near", rank, node)); len(fs) != 0 {
+				t.Fatalf("%s at spawn_node %d for a node-1 quest:\n%s", rank, node, findingsText(fs))
+			}
 		}
 	}
 }
 
-func TestQuestAggroNormalAboveNodeCounts(t *testing.T) {
-	mustFail(t, runAggro(t, aggroFixture(t, "int_near", "NORMAL_MELEE", 2)), ExtraQuestAggro,
-		"int_near", "grp_danger", "node 2")
+func TestQuestAggroNormalAtNodeGapCounts(t *testing.T) {
+	mustFail(t, runAggro(t, aggroFixture(t, "int_near", "NORMAL_MELEE", 3)), ExtraQuestAggro,
+		"int_near", "grp_danger", "node 3")
+}
+
+// Elite and above count at any node, below N too.
+func TestQuestAggroEliteCountsAtAnyNode(t *testing.T) {
+	f := aggroFixture(t, "int_near", "ELITE", 1)
+	f.row("quest/quests", 0)["required_node"] = int64(5)
+	mustFail(t, runAggro(t, f), ExtraQuestAggro, "int_near", "grp_danger", "N=5")
 }
 
 // A side quest without required_node takes the highest node its
-// prerequisites ask for: a node-2 normal is not dangerous behind a node-2
+// prerequisites ask for: a node-3 normal is not dangerous behind a node-2
 // main quest, but is behind a node-1 one.
 func TestQuestAggroSideQuestInheritsPrerequisiteNode(t *testing.T) {
 	side := func(prereqNode int64) *fixture {
-		f := aggroFixture(t, "int_near", "NORMAL_MELEE", 2)
+		f := aggroFixture(t, "int_near", "NORMAL_MELEE", 3)
 		main := deep(f.row("quest/quests", 0)).(map[string]any)
 		main["id"], main["quest_id"], main["required_node"], main["objective_ids"] = "q_main", "q_main", prereqNode, []any{}
 		q := f.row("quest/quests", 0)
@@ -152,9 +165,50 @@ func TestQuestAggroSideQuestInheritsPrerequisiteNode(t *testing.T) {
 		return f
 	}
 	if fs := runAggro(t, side(2)); len(fs) != 0 {
-		t.Fatalf("node-2 normal behind a node-2 prerequisite:\n%s", findingsText(fs))
+		t.Fatalf("node-3 normal behind a node-2 prerequisite:\n%s", findingsText(fs))
 	}
 	mustFail(t, runAggro(t, side(1)), ExtraQuestAggro, "q_aggro", "int_near", "N=1")
+}
+
+func TestQuestAggroNeedsNormalNodeGapParameter(t *testing.T) {
+	f := aggroFixture(t, "int_far", "ELITE", 1)
+	delete(f.params["world/params/WORLD-MAP-RULES-V1.yaml"]["params"].(map[string]any), "map_rules.quest_point_normal_node_gap")
+	mustFail(t, runAggro(t, f), ExtraQuestAggro, "map_rules.quest_point_normal_node_gap")
+}
+
+// ISS-371 ruling ②: an exemption names one point and one spawn group and
+// carries a reason; it covers only that pair, a blank reason fails, and an
+// exemption that covers nothing fails (exemptions stay per point and live).
+func exemptFixture(t *testing.T, marker, group, reason string) *fixture {
+	f := aggroFixture(t, "int_near", "ELITE", 1)
+	f.row("quest/objectives", 0)["aggro_exemptions"] = []any{
+		map[string]any{"marker_id": marker, "spawn_group_id": group, "reason": reason}}
+	return f
+}
+
+func TestQuestAggroExemptionCoversItsPair(t *testing.T) {
+	if fs := runAggro(t, exemptFixture(t, "int_near", "grp_danger", "首领场地边缘，任务语义如此")); len(fs) != 0 {
+		t.Fatalf("exempted pair still reported:\n%s", findingsText(fs))
+	}
+	fs := runAggro(t, exemptFixture(t, "int_near", "grp_other", "首领场地边缘，任务语义如此"))
+	mustFail(t, fs, ExtraQuestAggro, "int_near", "grp_danger", "8.0 m")
+	mustFail(t, fs, ExtraQuestAggro, "grp_other", "covers nothing")
+}
+
+func TestQuestAggroExemptionNeedsReason(t *testing.T) {
+	mustFail(t, runAggro(t, exemptFixture(t, "int_near", "grp_danger", "   ")), ExtraQuestAggro,
+		"obj_point", "aggro_exemptions", "reason")
+	f := exemptFixture(t, "int_near", "grp_danger", "x")
+	delete(f.row("quest/objectives", 0)["aggro_exemptions"].([]any)[0].(map[string]any), "reason")
+	if _, issues := f.build(); len(issues) == 0 {
+		t.Fatal("schema accepted an exemption without reason")
+	}
+}
+
+func TestQuestAggroUnusedExemptionFails(t *testing.T) {
+	f := exemptFixture(t, "int_near", "grp_danger", "首领场地边缘，任务语义如此")
+	f.row("quest/objectives", 0)["interact_marker_id"] = "int_far"
+	mustFail(t, runAggro(t, f), ExtraQuestAggro, "obj_point", "int_near", "grp_danger", "covers nothing")
 }
 
 func TestQuestAggroNeedsMarginParameter(t *testing.T) {

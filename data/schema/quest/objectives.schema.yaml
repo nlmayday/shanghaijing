@@ -59,6 +59,20 @@ properties:
   # 交互点回 WORLD_INTERACT_CONDITION_UNMET，对话选择不出现。必须是列出本目标的每个任务里的目标，
   # 不能是自己，不能成环（CFG-X-OBJ-PREREQ）。不写即不门控（与之前一致）。接取时随目标规格固化。
   prerequisite_objective_ids: {$ref: ../_common/types.schema.yaml#/$defs/object_ids, minItems: 1, x-target: quest/objectives}
+  # ISS-371 裁定②（总指挥 2026-12-28）：本目标的某个点对某个刷怪组免做仇恨校验（CFG-X-QUEST-AGGRO），任何类型可选。
+  # 逐点写（marker_id 是本目标的点：交互点、交互组里的点、地标或个人单位的触发标记）、逐组写、必须写理由；
+  # 不做整片场地豁免。豁免掉的一对不再越线时校验报错（豁免只留在用得着的地方）。理由是给开发看的，不是玩家文案。
+  aggro_exemptions:
+    type: array
+    minItems: 1
+    items:
+      type: object
+      additionalProperties: false
+      required: [marker_id, spawn_group_id, reason]
+      properties:
+        marker_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+        spawn_group_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: world/spawn_groups}
+        reason: {type: string, minLength: 2}
 allOf:
   # dialogue_id 只属于 CHOICE（ISS-309 B1）：CHOICE 必填，其余类型不允许。
   - if: {properties: {event_type: {const: CHOICE}}, required: [event_type]}

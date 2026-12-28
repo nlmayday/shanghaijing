@@ -54,8 +54,11 @@ rows:
   order: 1, map_id: w01, interact_marker_id: int_qh_mq106_1, alternative_for: EVT_QH_FOX_KING, hint_key: loc.dialogue.mq106.m01}
 - {id: obj_mq106_alt_2, display_name_key: loc.quest.obj.obj_mq106_alt_2, event_type: INTERACT, count: 1, share_rule: PERSONAL,
   order: 2, map_id: w01, interact_marker_id: int_qh_mq106_2, alternative_for: EVT_QH_FOX_KING, hint_key: loc.dialogue.mq106.m01}
+# ISS-371 裁定②（总指挥 2026-12-28）：int_qh_mq106_3 在妖王场地边上，离 sc_boss_qh_a/b/c 不到仇恨半径加 3 米；不改规则，逐点豁免。
 - {id: obj_mq106_alt_3, display_name_key: loc.quest.obj.obj_mq106_alt_3, event_type: INTERACT, count: 1, share_rule: PERSONAL,
-  order: 3, map_id: w01, interact_marker_id: int_qh_mq106_3, alternative_for: EVT_QH_FOX_KING, hint_key: loc.dialogue.mq106.m02}
+  order: 3, map_id: w01, interact_marker_id: int_qh_mq106_3, alternative_for: EVT_QH_FOX_KING, hint_key: loc.dialogue.mq106.m02,
+  aggro_exemptions: [{marker_id: int_qh_mq106_3, spawn_group_id: qingqiu_region_boss, reason: 首领场地边缘，任务语义如此}],
+  content_version: 2, change_id: CHG-ISS-371}
 # ---- P2-D17 青丘支线（03_content/08§2 目标链；14§5；ISS-343）：交互点在 w01（坐标与摆放规则见地图源注释）。----
 # order 只是显示顺序；目标之间的先后用 prerequisite_objective_ids（P2-B21）：前置全部完成前目标锁定、事件不计、
 # 之前的事件不补算。没写前置的目标不门控（SQ104 维持 P2-D17 口径）。描述键 loc.quest.obj.<目标 id>。

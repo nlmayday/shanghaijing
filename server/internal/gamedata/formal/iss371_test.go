@@ -37,16 +37,12 @@ func TestISS371QuestPointsClearOfDangerousAggro(t *testing.T) {
 	if reason := c.Requires(ctx); reason != "" {
 		t.Fatalf("%s disabled: %s", check.ExtraQuestAggro, reason)
 	}
-	warned := 0
 	for _, f := range c.Run(ctx) {
-		if f.Blocking {
-			t.Errorf("%s", f)
-			continue
-		}
-		warned++
-		t.Logf("%s", f)
+		t.Errorf("%s", f)
 	}
-	t.Logf("%d pairs pending the controller's ruling (%d entries in quest_aggro_pending)", warned, len(targets.QuestAggroPending))
+	if len(targets.QuestAggroPending) != 0 {
+		t.Errorf("quest_aggro_pending %v, want empty (ISS-371 ruling ⑤)", targets.QuestAggroPending)
+	}
 	pairs, err := check.QuestAggroPairs(ctx)
 	if err != nil {
 		t.Fatal(err)
@@ -56,8 +52,11 @@ func TestISS371QuestPointsClearOfDangerousAggro(t *testing.T) {
 	}
 	var clear []check.AggroPair
 	for _, p := range pairs {
-		if p.Pass {
+		switch {
+		case p.Pass:
 			clear = append(clear, p)
+		case !p.Exempt || p.Marker != "int_qh_mq106_3" || p.Group != "qingqiu_region_boss":
+			t.Errorf("unexpected exemption %s", p)
 		}
 	}
 	for i, p := range clear[:min(5, len(clear))] {

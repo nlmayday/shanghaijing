@@ -15,9 +15,13 @@ import (
 // every quest objective point lies outside the aggro reach of the spawn
 // groups that are dangerous at the quest's acceptance node N. A monster is
 // dangerous when its rank is above the normal ranks (not NORMAL or
-// NORMAL_*), or when the group spawns it above N (spawn_node, else the
-// template's node_lo, as bind.SpawnNodesOf). The objective's own targets
-// (kill monsters, observed monsters, its personal unit) are exempt.
+// NORMAL_*), at any node, or when it is a normal monster the group spawns
+// at least map_rules.quest_point_normal_node_gap nodes above N (spawn_node,
+// else the template's node_lo, as bind.SpawnNodesOf; ISS-371 ruling ①).
+// The objective's own targets (kill monsters, observed monsters, its
+// personal unit) are exempt, and so is a point and spawn group pair the
+// objective lists in aggro_exemptions with a reason (ruling ②: per point,
+// never a whole arena); an exemption that covers no failing pair fails.
 //
 // Objective points: INTERACT markers, the markers of the ordered interaction
 // group serving a MECHANIC objective, VISIT and accept-trigger landmarks
@@ -27,8 +31,13 @@ import (
 // greater than aggro_m plus WORLD-MAP-RULES-V1/map_rules.quest_point_aggro_gap_m.
 const ExtraQuestAggro = "CFG-X-QUEST-AGGRO"
 
-// QuestAggroGapParam is the margin over aggro_m (WORLD-MAP-RULES-V1).
-const QuestAggroGapParam = "map_rules.quest_point_aggro_gap_m"
+// QuestAggroGapParam is the margin over aggro_m and QuestAggroNodeGapParam
+// how many nodes above N a normal monster has to spawn to count
+// (WORLD-MAP-RULES-V1; ISS-371 ruling ①, 总指挥 2026-12-28).
+const (
+	QuestAggroGapParam     = "map_rules.quest_point_aggro_gap_m"
+	QuestAggroNodeGapParam = "map_rules.quest_point_normal_node_gap"
+)
 
 const (
 	questAggroParamSet = "WORLD-MAP-RULES-V1"
@@ -53,6 +62,8 @@ type AggroPair struct {
 	MonsterNode                         int64
 	AggroMM, GapMM, DistanceMM, LimitMM int64
 	Pass                                bool
+	// Exempt: the objective's aggro_exemptions names this point and group.
+	Exempt bool
 }
 
 // Slack is the room left over the limit.
@@ -78,9 +89,14 @@ func checkQuestAggro(c *Context) []Finding {
 	for _, k := range c.Targets.QuestAggroPending {
 		pending[k] = false
 	}
+	used := map[string]bool{}
 	var out []Finding
 	for _, p := range pairs {
 		if p.Pass {
+			continue
+		}
+		if p.Exempt {
+			used[exemptionKey(p.Objective, p.Marker, p.Group)] = true
 			continue
 		}
 		f := Finding{Check: ExtraQuestAggro, File: p.QuestFile, Row: p.Quest, Path: "/objective_ids", Message: p.String(), Blocking: true}
@@ -90,7 +106,35 @@ func checkQuestAggro(c *Context) []Finding {
 		}
 		out = append(out, f)
 	}
+	out = append(out, checkExemptions(c, used)...)
 	return append(out, stalePending(pending)...)
+}
+
+// checkExemptions: every aggro_exemptions entry has a reason and covers a
+// failing pair of its objective.
+func checkExemptions(c *Context, used map[string]bool) []Finding {
+	var out []Finding
+	for _, o := range c.rows("quest/objectives") {
+		for i, e := range list(o.Data, "aggro_exemptions") {
+			m, _ := e.(map[string]any)
+			marker, group := str(m, "marker_id"), str(m, "spawn_group_id")
+			at := fmt.Sprintf("/aggro_exemptions/%d", i)
+			if strings.TrimSpace(str(m, "reason")) == "" {
+				out = append(out, Finding{Check: ExtraQuestAggro, File: o.File, Row: rowID(o), Path: at + "/reason", Blocking: true,
+					Message: fmt.Sprintf("objective %s aggro_exemptions %s/%s has no reason", rowID(o), marker, group)})
+			}
+			if !used[exemptionKey(rowID(o), marker, group)] {
+				out = append(out, Finding{Check: ExtraQuestAggro, File: o.File, Row: rowID(o), Path: at, Blocking: true,
+					Message: fmt.Sprintf("objective %s exemption of marker %s from spawn group %s covers nothing: the pair is clear, remove it",
+						rowID(o), marker, group)})
+			}
+		}
+	}
+	return out
+}
+
+func exemptionKey(objective, marker, group string) string {
+	return objective + "/" + marker + "/" + group
 }
 
 // stalePending reports pending entries that no longer fail: the list only
@@ -110,35 +154,49 @@ func stalePending(pending map[string]bool) []Finding {
 // QuestAggroPairs evaluates every quest point against every dangerous spawn
 // on its map, closest (smallest slack) first.
 func QuestAggroPairs(c *Context) ([]AggroPair, error) {
-	gap, err := questAggroGap(c)
+	rules, err := questAggroRules(c)
 	if err != nil {
 		return nil, err
 	}
-	ix := newAggroIndex(c)
+	ix := newAggroIndex(c, rules)
 	var out []AggroPair
 	for _, qp := range ix.questPoints() {
 		for _, g := range ix.groups[qp.mapID] {
-			out = append(out, ix.evaluate(qp, g, gap)...)
+			out = append(out, ix.evaluate(qp, g)...)
 		}
 	}
 	sort.SliceStable(out, func(i, j int) bool { return out[i].Slack() < out[j].Slack() })
 	return out, nil
 }
 
-func questAggroGap(c *Context) (int64, error) {
+// aggroRules are the two WORLD-MAP-RULES-V1 parameters of the check.
+type aggroRules struct {
+	gapMM, nodeGap int64
+}
+
+func questAggroRules(c *Context) (aggroRules, error) {
 	ps, ok := c.Snap.ParamSet(questAggroParamSet)
 	if !ok {
-		return 0, fmt.Errorf("parameter set %s missing: %s is the margin over aggro_m", questAggroParamSet, QuestAggroGapParam)
+		return aggroRules{}, fmt.Errorf("parameter set %s missing or rejected by its schema: it holds %s and %s",
+			questAggroParamSet, QuestAggroGapParam, QuestAggroNodeGapParam)
 	}
 	p, ok := ps.Params[QuestAggroGapParam]
 	if !ok {
-		return 0, fmt.Errorf("%s: parameter %s missing", questAggroParamSet, QuestAggroGapParam)
+		return aggroRules{}, fmt.Errorf("%s: parameter %s missing", questAggroParamSet, QuestAggroGapParam)
 	}
 	mm, ok := mapsrc.MM(p.Value)
 	if !ok || mm < 0 {
-		return 0, fmt.Errorf("%s: parameter %s is not a metre value", questAggroParamSet, QuestAggroGapParam)
+		return aggroRules{}, fmt.Errorf("%s: parameter %s is not a metre value", questAggroParamSet, QuestAggroGapParam)
 	}
-	return mm, nil
+	n, ok := ps.Params[QuestAggroNodeGapParam]
+	if !ok {
+		return aggroRules{}, fmt.Errorf("%s: parameter %s missing", questAggroParamSet, QuestAggroNodeGapParam)
+	}
+	gap, ok := n.Value.(int64)
+	if !ok || gap < 1 {
+		return aggroRules{}, fmt.Errorf("%s: parameter %s is not a positive integer", questAggroParamSet, QuestAggroNodeGapParam)
+	}
+	return aggroRules{gapMM: mm, nodeGap: gap}, nil
 }
 
 type aggroMonster struct {
@@ -159,11 +217,12 @@ type questPoint struct {
 	quest, file, objective, marker, mapID string
 	node                                  int64
 	circle                                mapsrc.Circle
-	exempt                                map[string]bool
+	exempt                                map[string]bool // target monsters
 }
 
 type aggroIndex struct {
 	c          *Context
+	rules      aggroRules
 	monsters   map[string]aggroMonster
 	groups     map[string][]aggroGroup // by map
 	objectives map[string]gamedata.Row
@@ -171,12 +230,20 @@ type aggroIndex struct {
 	interact   map[string][]gamedata.Row // ordered groups by mechanic_event_id
 	units      []gamedata.Row
 	observed   map[string][]string // monster_ids by mechanic_event_id
+	exemptions map[string]bool     // aggro_exemptions by exemptionKey
 }
 
-func newAggroIndex(c *Context) *aggroIndex {
-	ix := &aggroIndex{c: c, monsters: map[string]aggroMonster{}, groups: map[string][]aggroGroup{},
+func newAggroIndex(c *Context, rules aggroRules) *aggroIndex {
+	ix := &aggroIndex{c: c, rules: rules, monsters: map[string]aggroMonster{}, groups: map[string][]aggroGroup{},
 		objectives: byRowID(c.rows("quest/objectives")), landmarks: byRowID(c.rows("world/landmarks")),
-		interact: map[string][]gamedata.Row{}, units: c.rows(personalUnitsTable), observed: map[string][]string{}}
+		interact: map[string][]gamedata.Row{}, units: c.rows(personalUnitsTable), observed: map[string][]string{},
+		exemptions: map[string]bool{}}
+	for _, o := range c.rows("quest/objectives") {
+		for _, e := range list(o.Data, "aggro_exemptions") {
+			m, _ := e.(map[string]any)
+			ix.exemptions[exemptionKey(rowID(o), str(m, "marker_id"), str(m, "spawn_group_id"))] = true
+		}
+	}
 	for _, r := range c.rows("monster/monster_templates") {
 		lo, _ := intv(r.Data, "node_lo")
 		aggro, _ := mapsrc.MM(r.Data["aggro_m"])
@@ -329,7 +396,7 @@ func (ix *aggroIndex) danger(qp questPoint, g aggroGroup) (string, aggroMonster,
 		if node == 0 {
 			node = m.nodeLo
 		}
-		if (isNormalRank(m.rank) && node <= qp.node) || (best != "" && m.aggroMM <= bm.aggroMM) {
+		if (isNormalRank(m.rank) && node < qp.node+ix.rules.nodeGap) || (best != "" && m.aggroMM <= bm.aggroMM) {
 			continue
 		}
 		best, bm, bn = id, m, node
@@ -337,14 +404,16 @@ func (ix *aggroIndex) danger(qp questPoint, g aggroGroup) (string, aggroMonster,
 	return best, bm, bn, best != ""
 }
 
-func (ix *aggroIndex) evaluate(qp questPoint, g aggroGroup, gap int64) []AggroPair {
+func (ix *aggroIndex) evaluate(qp questPoint, g aggroGroup) []AggroPair {
+	gap := ix.rules.gapMM
 	mon, m, node, ok := ix.danger(qp, g)
 	if !ok {
 		return nil
 	}
 	mp, _ := ix.c.Maps.Map(qp.mapID)
 	base := AggroPair{Quest: qp.quest, QuestFile: qp.file, Objective: qp.objective, Marker: qp.marker, Node: qp.node,
-		Group: g.id, Monster: mon, Rank: m.rank, MonsterNode: node, AggroMM: m.aggroMM, GapMM: gap, LimitMM: m.aggroMM + gap}
+		Group: g.id, Monster: mon, Rank: m.rank, MonsterNode: node, AggroMM: m.aggroMM, GapMM: gap, LimitMM: m.aggroMM + gap,
+		Exempt: ix.exemptions[exemptionKey(qp.objective, qp.marker, g.id)]}
 	at := geom.Pt{X: qp.circle.X, Y: qp.circle.Y}
 	var out []AggroPair
 	for _, sp := range g.points {

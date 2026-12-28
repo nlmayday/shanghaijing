@@ -67,20 +67,7 @@ min_speed_windows: 2
 status_stack_limit_pending: []  # DEC-2026-084：破绽、生息 1 层
 # CFG-X-QUEST-AGGRO（ISS-371，总指挥 2026-12-28）：上线校验时已在危险怪仇恨范围内、待总指挥裁定的任务目标点，
 # 写成 <任务>/<目标>/<刷怪组>，只告警不报错。移点或移怪改地图哈希，须总指挥批准；改好后删掉对应行（不再越线的行会报错）。
-quest_aggro_pending:
-  - mq102/obj_mq102_trace_1/qingqiu_b_normal
-  - mq102/obj_mq102_trace_1/qingqiu_rare
-  - mq102/obj_mq102_trace_2/qingqiu_rare
-  - mq102/obj_mq102_trace_3/qingqiu_c_normal
-  - mq102/obj_mq102_trace_3/qingqiu_rare
-  - mq106/obj_mq106_alt_3/qingqiu_region_boss
-  - sq104/obj_sq104_fox_1/qingqiu_b_normal
-  - sq104/obj_sq104_fox_1/qingqiu_rare
-  - sq104/obj_sq104_fox_2/qingqiu_rare
-  - sq104/obj_sq104_fox_3/qingqiu_c_normal
-  - sq104/obj_sq104_fox_3/qingqiu_rare
-  - sq104/obj_sq104_trail/qingqiu_rare
-  - sq107/obj_sq107_waymark/qingqiu_rare
+quest_aggro_pending: []  # ISS-371 裁定后清零（总指挥 2026-12-28）：普通怪改为 N+2 才算、mq106_3 逐点豁免、挪 c 组三点与 m106 巡线
 # CFG-X-UNLOCK-IDS（P2-S02）：realm_nodes.unlock_ids 除技能 ID 外允许的解锁项（02_requirements/06§9）。
 # slot.active_N＝第 N 主动槽；manual.trial＝功法试修（两条功法的浅层主动同时解锁）；manual.finisher＝两条功法的终式开放；
 # capacity.bag、capacity.character_warehouse＝背包与角色仓库的突破扩容生效（数值在 account/inventory_rules，不在这里）。
