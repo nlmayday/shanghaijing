@@ -52,6 +52,10 @@ type Targets struct {
 	// StatusStackLimitPending lists LAYERS statuses whose source text gives no
 	// layer limit yet (ISS-113): reported as warnings, not errors.
 	StatusStackLimitPending []string `json:"status_stack_limit_pending"`
+	// QuestAggroPending lists <quest>/<objective>/<spawn group> pairs found
+	// inside a dangerous aggro reach and waiting for the controller's ruling
+	// (ISS-371): reported as warnings, not errors.
+	QuestAggroPending []string `json:"quest_aggro_pending"`
 }
 
 // Count returns a named target count or fails loudly in the finding.

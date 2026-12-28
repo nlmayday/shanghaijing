@@ -22,5 +22,8 @@ params:
   # 教学专用（ISS-330，总指挥 2026-12-25）：教学狐灵刷怪圆边缘离安全区边缘至少 3 米（营地外、不压安全区，普通怪仍守上面的 18 米）；
   # 烘焙检查与运行时放怪（spawn_groups.qingqiu_tutorial.safe_zone_margin_ref）共用这个值。占位，设计未给。
   map_rules.tutorial_spawn_safe_zone_gap_m: {type: _m, value: 3}
+  # 任务目标点离危险怪的余量（ISS-371，总指挥 2026-12-28）：任务目标点（交互点、地标、个人任务单位触发圈）到精英及以上怪物、
+  # 出生节点高于任务接取节点的怪物的刷怪圆边缘或巡线，须大于 aggro_m 加这个值（CFG-X-QUEST-AGGRO）。占位，设计未给。
+  map_rules.quest_point_aggro_gap_m: {type: _m, value: 3}
   map_rules.camp_to_pool_walk_max_ms: {type: _ms, value: 35000}
   map_rules.pool_to_extraction_walk_max_ms: {type: _ms, value: 55000}

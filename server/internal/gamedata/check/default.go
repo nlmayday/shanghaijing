@@ -79,6 +79,9 @@ func Default() *Registry {
 	for _, c := range factionViewBatch() {
 		r.Register(c)
 	}
+	for _, c := range questAggroBatch() {
+		r.Register(c)
+	}
 	return r
 }
 

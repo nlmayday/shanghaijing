@@ -50,6 +50,7 @@ type Map struct {
 	SourceHash     string   // data/maps/README.md §4.2
 	kinds          map[string]string
 	circles        map[string]Circle
+	routes         map[string][]geom.Pt
 	nameKeys       []NameKey
 	hazards        []NameKey
 	artIDs         []NameKey
@@ -102,6 +103,26 @@ func areaOf(o map[string]any) (area, bool) {
 	return out, len(out.polygon) >= 3
 }
 
+// verticesOf reads a list of [x, y] metre vertices in millimetres
+// (unreadable lists are left to the schema).
+func verticesOf(v any) ([]geom.Pt, bool) {
+	l, _ := v.([]any)
+	out := make([]geom.Pt, 0, len(l))
+	for _, e := range l {
+		xy, _ := e.([]any)
+		if len(xy) != 2 {
+			return nil, false
+		}
+		x, okx := MM(xy[0])
+		y, oky := MM(xy[1])
+		if !okx || !oky {
+			return nil, false
+		}
+		out = append(out, geom.Pt{X: x, Y: y})
+	}
+	return out, len(out) > 0
+}
+
 // SlowZoneHazards lists the hazard_id of every slow zone (P2-S02), in source
 // order; NameKey.Key holds the hazard ID and ID the zone ID.
 func (m *Map) SlowZoneHazards() []NameKey { return m.hazards }
@@ -137,6 +158,13 @@ func (m *Map) Kind(id string) (string, bool) {
 func (m *Map) Circle(id string) (Circle, bool) {
 	c, ok := m.circles[id]
 	return c, ok
+}
+
+// Route returns the vertices of a route in millimetres (ISS-371: a patrol
+// spawn's reach is measured from its polyline).
+func (m *Map) Route(id string) ([]geom.Pt, bool) {
+	pts, ok := m.routes[id]
+	return pts, ok
 }
 
 // Set is every map source under a directory and the problems found.
@@ -251,7 +279,8 @@ var sections = []string{"blockers", "safe_zones", "spawn_points", "respawn_point
 var pointSections = map[string]bool{"spawn_points": true, "respawn_points": true, "spawn_circles": true, "markers": true}
 
 func index(root map[string]any, file string) *Map {
-	m := &Map{File: file, kinds: map[string]string{}, circles: map[string]Circle{}}
+	m := &Map{File: file, kinds: map[string]string{}, circles: map[string]Circle{},
+		routes: map[string][]geom.Pt{}}
 	m.ID, _ = root["map_id"].(string)
 	m.NavmeshVersion, _ = root["navmesh_version"].(int64)
 	size, _ := root["size_m"].(map[string]any)
@@ -282,6 +311,9 @@ func index(root map[string]any, file string) *Map {
 			}
 			if c, ok := circleOf(o); ok && pointSections[sec] {
 				m.circles[id] = c
+			}
+			if pts, ok := verticesOf(o["points"]); ok && sec == "routes" {
+				m.routes[id] = pts
 			}
 			if a, ok := areaOf(o); ok && sec == "safe_zones" {
 				m.safe = append(m.safe, a)
