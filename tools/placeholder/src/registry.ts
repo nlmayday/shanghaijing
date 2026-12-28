@@ -2,6 +2,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { parse as parseYaml } from "yaml";
 import { isResourceId } from "./resource-id.ts";
+import { type SpriteAlias, parseSpriteAliases } from "./sprite-alias.ts";
 
 /**
  * The resource registry: every resource ID the configuration refers to.
@@ -48,12 +49,14 @@ export interface FlareAlias {
 export interface Extras {
   readonly ids: string[];
   readonly aliases: FlareAlias[];
+  /** Derived sprite IDs that show another ID's art (docs/architecture/assets.md §7). */
+  readonly spriteAliases: SpriteAlias[];
 }
 
 /** Resources no config row refers to yet (HUD art, the dummy, the player sprite) and the Flare mapping of sprites. */
 export function loadExtras(file: string): Extras {
-  if (!existsSync(file)) return { ids: [], aliases: [] };
-  const doc = (parseYaml(readFileSync(file, "utf8")) ?? {}) as { ids?: unknown; flare_sprites?: unknown };
+  if (!existsSync(file)) return { ids: [], aliases: [], spriteAliases: [] };
+  const doc = (parseYaml(readFileSync(file, "utf8")) ?? {}) as { ids?: unknown; flare_sprites?: unknown; sprite_aliases?: unknown };
   const ids = new Set<string>();
   const check = (id: unknown): string => {
     if (typeof id !== "string" || !isResourceId(id)) throw new Error(`${file}: 不是合法资源 ID：${String(id)}`);
@@ -72,7 +75,9 @@ export function loadExtras(file: string): Extras {
       ids.add(id);
     }
   }
-  return { ids: [...ids].sort(), aliases };
+  const spriteAliases = parseSpriteAliases(doc.sprite_aliases, file);
+  for (const a of spriteAliases) ids.add(a.id);
+  return { ids: [...ids].sort(), aliases, spriteAliases };
 }
 
 /** A flare_sprites value: a path (licence = the ID's own row) or { path, license }. */

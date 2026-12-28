@@ -10,6 +10,7 @@ import { renderPlaceholder } from "./placeholder.ts";
 import type { FlareAlias } from "./registry.ts";
 import { parseResourceId } from "./resource-id.ts";
 import { buildSkins } from "./skins.ts";
+import { type SpriteAlias, applySpriteAliases } from "./sprite-alias.ts";
 import type { PipelineConfig } from "./webp.ts";
 
 const repoRoot = resolve(import.meta.dirname, "..", "..", "..");
@@ -102,6 +103,8 @@ export interface BuildOptions {
   readonly strict?: boolean;
   /** Sprites of ours that borrow a converted Flare sprite; each needs its own ASSET_LICENSES.csv row. */
   readonly aliases?: readonly FlareAlias[];
+  /** Derived sprite IDs that show another ID's art (data/assets/registry.yaml sprite_aliases, docs/architecture/assets.md §7). */
+  readonly spriteAliases?: readonly SpriteAlias[];
   /** Image conversion settings (data/assets/pipeline.yaml). */
   readonly pipeline: PipelineConfig;
   /** cwebp path; default is found by resolveCwebp. */
@@ -176,7 +179,12 @@ export async function buildAssets(options: BuildOptions): Promise<BuildResult> {
   const ids = [...new Set([...options.ids, ...art.sources.keys()])].sort();
   const entries: ManifestEntry[] = [];
   const aliasById = new Map((options.aliases ?? []).map((a) => [a.id, a]));
+  const spriteAliases = options.spriteAliases ?? [];
+  const derived = new Set(spriteAliases.map((a) => a.id));
+  // A derived ID with art or a Flare mapping of its own is a real asset: kept, and reported as a conflict below.
+  const real = new Set([...derived].filter((id) => art.sources.has(id) || aliasById.has(id)));
   for (const id of ids) {
+    if (derived.has(id) && !real.has(id)) continue; // no placeholder: the alias entry is added after the real ones
     // Packing is synchronous CPU work (PNG, WebP, atlas); give the event loop a
     // turn per resource so a host (the vitest worker's RPC) is never starved.
     await yieldToEventLoop();
@@ -214,6 +222,10 @@ export async function buildAssets(options: BuildOptions): Promise<BuildResult> {
     errors.push(...flare.errors);
     entries.push(...flare.entries);
   }
+  const realIds = new Set([...real, ...entries.filter((e) => derived.has(e.id)).map((e) => e.id)]);
+  const aliased = applySpriteAliases(entries, spriteAliases, realIds);
+  errors.push(...aliased.errors);
+  entries.splice(0, entries.length, ...aliased.entries);
   errors.push(...validateManifest({ version: 1, entries }, options.outDir, licenses));
   const manifest: Manifest = { version: 1, build: buildHash(options.outDir, entries), entries };
   writePack(options.outDir, manifest, licenses);

@@ -36,3 +36,11 @@ flare_sprites:
   # 教学狐灵 m101_tut（ISS-330，总指挥 2026-12-25），与 m101 同一份 Flare 占位 goblin_runner；m101 的原创图集要另按本 ID 复制一份才显示。
   MON_M101TUT_DEFAULT_SPRITE_V001: sprites/enemies/goblin_runner.json
   CHR_QMJ_DEFAULT_SPRITE_V001: { path: sprites/avatar/male/default_chest.json, license: CHR_QMJ_DEFAULT_SPRITE_V001@flare }
+
+# 精灵别名（ISS-369，总指挥 2026-12-28）：派生 ID → 源 ID。派生 ID 由模板 ID 按 CFG-X-MONSTER-ASSET 推出（弱化、换色变体共用原图），
+# 不能改；make assets 在清单里给派生 ID 加一条指向源 ID 同一份图与帧表的条目，不复制文件，也不另出占位图。
+# 规则：源必须在清单里；不许链式（源本身不能是别名）；派生 ID 不能同时有自己的美术图或 Flare 映射；许可沿用源的那一行。
+# m106 目前还是占位，别名随它一起变，等它出定稿后自动跟上。
+sprite_aliases:
+  MON_M104SQ106_DEFAULT_SPRITE_V001: MON_M104_DEFAULT_SPRITE_V001
+  MON_M106SQ105_DEFAULT_SPRITE_V001: MON_M106_DEFAULT_SPRITE_V001
