@@ -90,7 +90,7 @@ const EQUIP_NEAR_MARKER_M = 4;
 /** 第 3 步：拾取脚边的门派武器，走到标记处（青丘驿）等脱战，再在背包里双击穿上。 */
 async function equipWeapon(page: Page): Promise<void> {
   const pick = page.getByTestId("loot-list").getByRole("button", { name: "拾取" }).first();
-  if (await pick.isVisible().catch(() => false)) await (hooks.pick === undefined ? pick.click() : hooks.pick(pick)).catch(() => undefined);
+  if (await pick.isVisible().catch(() => false)) await (hooks.pick === undefined ? pick.click({ timeout: 5_000 }) : hooks.pick(pick)).catch(() => undefined);
   const m = await marker(page);
   // 标记 lm_qh_yi_rest 在驿站休息台边上，走过去常停在约 3 米处（2026-12-27 实跑两次都停在 3.1 米、一直重走不穿）。
   // 这一步按穿戴成功完成，标记只为回营地脱战；营地安全区半径 18 米，离标记 4 米内就够。
