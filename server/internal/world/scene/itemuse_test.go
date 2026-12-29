@@ -21,6 +21,7 @@ type useKernel struct {
 	subs  []port.AssetRequest
 	dones []func(port.AssetReply)
 	views []func(port.AssetReply)
+	kinds [][]pb.AssetViewKind // the kinds of each view load, in order
 }
 
 func (k *useKernel) SubmitAsset(req port.AssetRequest, done func(port.AssetReply)) error {
@@ -30,10 +31,11 @@ func (k *useKernel) SubmitAsset(req port.AssetRequest, done func(port.AssetReply
 	return nil
 }
 
-func (k *useKernel) LoadAssetView(_ port.AssetRequest, done func(port.AssetReply)) error {
+func (k *useKernel) LoadAssetView(req port.AssetRequest, done func(port.AssetReply)) error {
 	k.mu.Lock()
 	defer k.mu.Unlock()
 	k.views = append(k.views, done)
+	k.kinds = append(k.kinds, req.View.GetKinds())
 	return nil
 }
 

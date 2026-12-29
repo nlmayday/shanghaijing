@@ -23,8 +23,9 @@ import (
 // unknown outcome is resent like a position transaction (the same
 // asset_tx.unknown_query_attempts_count and unknown_query_backoff_ms),
 // each send bounded by the asset commit timeout. The outcome is handed to
-// the map's loop (scene.TalismanRefunded: the bag view is reloaded; a full
-// bag tells the player BAG_FULL, the kernel audits it).
+// the map's loop (scene.TalismanRefunded: the bag view is reloaded; a refund the full
+// bag could not take went to the reward stash, 总指挥 2026-12-30, and its
+// result is pushed to the player with the bag and stash views reloaded).
 
 // ISS-275① 补充: the loop also hands out the talismans spent without a
 // landing (DEATH, LEFT_MAP, CAMP_UNAVAILABLE; scene.TalismanRefund) and
@@ -50,9 +51,11 @@ func (s *Service) refundTalisman(in *instance, q scene.TalismanRefund) {
 	res, err := s.refundSettle(ctx, q)
 	code := refundCode(res, err)
 	switch {
+	case code == 0 && scene.RefundStashed(res): // 总指挥 2026-12-30: bag full, to pending claims
+		s.deps.Log.Info(ctx, "talisman refunded into the reward stash: bag full", attrs...)
 	case code == 0:
 		s.deps.Log.Info(ctx, "talisman refunded", attrs...)
-	case code == pb.ErrorCode_ERROR_CODE_BAG_FULL: // the kernel emitted asset.refund.failed
+	case code == pb.ErrorCode_ERROR_CODE_BAG_FULL: // no stash wired; the kernel emitted asset.refund.failed
 		s.deps.Log.Warn(ctx, "talisman refund refused: bag full", attrs...)
 	case code == pb.ErrorCode_ERROR_CODE_ASSET_NOT_FOUND: // ISS-284 c): the use consumed nothing
 		s.deps.Log.Info(ctx, "talisman refund not needed: the use consumed nothing", attrs...)
@@ -64,7 +67,7 @@ func (s *Service) refundTalisman(in *instance, q scene.TalismanRefund) {
 		s.deps.Log.Error(ctx, "talisman refund failed", append(attrs, slog.String("code", code.String()),
 			slog.Any("error", err))...)
 	}
-	if err := in.z.Exec(func(t zone.Tick) { in.sc.TalismanRefunded(t, q.Character, code) }); err != nil {
+	if err := in.z.Exec(func(t zone.Tick) { in.sc.TalismanRefunded(t, q.Character, code, res) }); err != nil {
 		s.noticeLost(ctx, "talisman refund outcome not queued", err, attrs...)
 	}
 }

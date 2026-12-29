@@ -47,11 +47,18 @@ func newShelf(id int64, kind string, capacity int, items []instance.Item) *shelf
 
 // takes reports whether a live stack can take a reward's pieces: same
 // template, bound to the character, same source class, not locked, no
-// expiry (15 §6.1: 同模板、同绑定、同来源类别才合并).
+// expiry (15 §6.1: 同模板、同绑定、同来源类别才合并). A stash instance being
+// claimed keeps its own binding and expiry (a refund stashed with the
+// original's, 总指挥 2026-12-30): it merges only into a stack with the same.
 func takes(p piece, character int64, it instance.Item) bool {
-	return it.Kind == instance.KindStack && !it.Place.Location.Terminal() && it.TemplateID == p.template &&
-		it.Binding == instance.BoundToCharacter && it.BoundOwnerID == character && it.Source.Class == p.source &&
-		!it.Locked && it.ExpiresAt.IsZero()
+	if it.Kind != instance.KindStack || it.Place.Location.Terminal() || it.TemplateID != p.template ||
+		it.Source.Class != p.source || it.Locked {
+		return false
+	}
+	if p.item == nil {
+		return it.Binding == instance.BoundToCharacter && it.BoundOwnerID == character && it.ExpiresAt.IsZero()
+	}
+	return it.Binding == p.item.Binding && it.BoundOwnerID == p.item.BoundOwnerID && it.ExpiresAt.Equal(p.item.ExpiresAt)
 }
 
 // place plans one piece: merged whole into the first stack by slot that

@@ -122,6 +122,14 @@ func newEnv(t *testing.T) *env {
 // item_templates for tests of real items).
 func newEnvWith(t *testing.T, stacks inventory.StackTemplates, extra ...func(*tx.Registry) error) *env {
 	t.Helper()
+	return newEnvDeps(t, stacks, nil, extra...)
+}
+
+// newEnvDeps is newEnvWith with a hook adjusting the handlers' Deps (the
+// refund stash, 总指挥 2026-12-30); nil changes nothing.
+func newEnvDeps(t *testing.T, stacks inventory.StackTemplates, adjust func(*inventory.Deps),
+	extra ...func(*tx.Registry) error) *env {
+	t.Helper()
 	f := persisttest.New(t)
 	events, err := telemetry.DefaultRegistry()
 	if err != nil {
@@ -146,8 +154,12 @@ func newEnvWith(t *testing.T, stacks inventory.StackTemplates, extra ...func(*tx
 		t.Fatal(err)
 	}
 	reg := tx.NewRegistry()
-	if err := inventory.Register(reg, inventory.Deps{Stacks: stacks, UnlockCooldown: unlockCooldown, Tests: accountdb.New(f.Pool),
-		SortKeys: []string{"kind", "template_id", "binding", "source_class", "expires_at", "amount_desc"}}); err != nil {
+	d := inventory.Deps{Stacks: stacks, UnlockCooldown: unlockCooldown, Tests: accountdb.New(f.Pool),
+		SortKeys: []string{"kind", "template_id", "binding", "source_class", "expires_at", "amount_desc"}}
+	if adjust != nil {
+		adjust(&d)
+	}
+	if err := inventory.Register(reg, d); err != nil {
 		t.Fatal(err)
 	}
 	for _, x := range extra {

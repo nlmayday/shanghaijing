@@ -45,6 +45,19 @@ type Deps struct {
 	// .IsTestAccount): the refund failure audit carries the account's mark
 	// besides the instance's (ISS-285). nil marks by the instance only.
 	Tests TestAccounts
+	// Stash takes a refund that finds no room in the bag (总指挥
+	// 2026-12-30: domain/reward.RefundStash, the reward stash). nil keeps
+	// the old refusal (BAG_FULL with asset.refund.failed), for offline
+	// tests and wirings without the stash.
+	Stash RefundOverflow
+}
+
+// RefundOverflow creates a refunded piece that does not fit the bag into
+// the reward stash (pending claims) inside the refund's transaction,
+// through op (its CREATED ledger row and created event), and returns the
+// stash view and the grant line of the piece. domain/reward implements it.
+type RefundOverflow interface {
+	StashRefund(ctx context.Context, w *tx.Work, op *instance.Op, it instance.Item) (*pb.AssetViewSync, *pb.RewardGrant, error)
 }
 
 // TestAccounts reads accounts.is_test (DEC-2026-151①, ISS-285).

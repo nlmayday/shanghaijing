@@ -107,8 +107,16 @@ func newAssetKernel(p *prepared, pool *pgxpool.Pool, clk clock.Clock, ids id.Gen
 	k := &assetKernel{params: p.assetTx, store: requestdb.New(pool), registry: tx.NewRegistry()}
 	sl := slog.New(bridgeHandler{log: logger})
 	hash := p.configHash
-	err := inventory.Register(k.registry, inventory.Deps{Stacks: inventory.BindTemplates(p.snap),
-		SortKeys: p.inventory.SortKeys, UnlockCooldown: p.inventory.UnlockCooldown, Tests: accountdb.New(pool)})
+	// A refund that does not fit the bag goes to the reward stash (总指挥
+	// 2026-12-30); the reward rules are bound below (setupQuests) and read
+	// when a refund runs.
+	stash, err := reward.NewRefundStash(func() reward.Rules { return k.rewards })
+	if err != nil {
+		return nil, err
+	}
+	err = inventory.Register(k.registry, inventory.Deps{Stacks: inventory.BindTemplates(p.snap),
+		SortKeys: p.inventory.SortKeys, UnlockCooldown: p.inventory.UnlockCooldown, Tests: accountdb.New(pool),
+		Stash: stash})
 	if err != nil {
 		return nil, err
 	}

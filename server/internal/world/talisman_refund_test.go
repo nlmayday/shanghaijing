@@ -195,6 +195,43 @@ func TestTalismanRefundBagFullTellsThePlayer(t *testing.T) {
 	}
 }
 
+// 总指挥 2026-12-30：背包满时退还转入待领取，内核回 SUCCESS（视图带 PENDING_CLAIMS）：不重发、不发
+// BAG_FULL，把退还结果推给玩家，日志记“转入待领取”。
+func TestTalismanRefundStashedPushesTheResult(t *testing.T) {
+	stashed := &pb.AssetCommandResult{RequestId: "refund:tl1", Operation: pb.AssetOperation_ASSET_OPERATION_ITEM_USE_REFUND,
+		Result: pb.AssetResult_ASSET_RESULT_SUCCESS, Grants: []*pb.RewardGrant{{RefId: "item_return_talisman", Amount: 1}},
+		Views: &pb.AssetViewSync{Full: true, KindsIncluded: []pb.AssetViewKind{pb.AssetViewKind_ASSET_VIEW_KIND_CONTAINERS,
+			pb.AssetViewKind_ASSET_VIEW_KIND_PENDING_CLAIMS}, PendingClaims: &pb.PendingClaimView{Capacity: 20}}}
+	f := &fakeRefunds{answer: func(int) (*pb.AssetCommandResult, error) { return stashed, nil }}
+	r, buf, _ := refundRig(t, f)
+	r.reloc.mu.Lock()
+	r.reloc.fail = refusedPosition
+	r.reloc.mu.Unlock()
+	r.dl.take("c-9")
+	r.talismanRecall("tl1")
+	if got := f.list(); len(got) != 1 {
+		t.Fatalf("refunds %+v, want one", got)
+	}
+	sent := r.dl.take("c-9")
+	for _, c := range errorCodes(sent) {
+		if c == pb.ErrorCode_ERROR_CODE_BAG_FULL {
+			t.Fatal("player told BAG_FULL for a stashed refund")
+		}
+	}
+	pushed := 0
+	for _, o := range sent {
+		if res := o.GetAssetCommandResult(); res != nil && res.GetRequestId() == "refund:tl1" && len(res.GetGrants()) == 1 {
+			pushed++
+		}
+	}
+	if pushed != 1 {
+		t.Fatalf("stashed refund results pushed %d, want 1", pushed)
+	}
+	if !strings.Contains(buf.String(), "talisman refunded into the reward stash") {
+		t.Fatalf("no stash log: %s", buf.String())
+	}
+}
+
 // ISS-275①：没有装配退还接口时只记日志，不崩溃，玩家照常收到位置失败的错误码。
 func TestTalismanRefundWithoutRefunderLogs(t *testing.T) {
 	r, buf, _ := refundRig(t, nil)

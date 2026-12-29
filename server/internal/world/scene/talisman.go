@@ -1,6 +1,10 @@
 package scene
 
 import (
+	"slices"
+
+	"google.golang.org/protobuf/proto"
+
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
 	"github.com/nlmayday/shanghaijing/server/internal/world/port"
@@ -158,22 +162,51 @@ func (s *Scene) talismanOrphaned(c port.CharacterID, ac *pb.AssetCommand, res *p
 }
 
 // TalismanRefunded ends the refund of player c's talisman (ISS-275①)
-// with the refund's code (zero: refunded): the bag view is reloaded and
-// pushed (the refunded piece, or the bag as it stands when the outcome
-// stayed unknown), and a refund refused for a full bag tells the player
-// BAG_FULL (the kernel has audited it, asset.refund.failed). Other
-// failures are the world's log only: the player was already told why it
-// did not land.
-func (s *Scene) TalismanRefunded(t zone.Tick, c port.CharacterID, code pb.ErrorCode) {
+// with the refund's code (zero: refunded) and its result (nil when there
+// is none): the bag view is reloaded and pushed (the refunded piece, or
+// the bag as it stands when the outcome stayed unknown), and a refund
+// refused for a full bag tells the player BAG_FULL (the kernel has
+// audited it, asset.refund.failed; only without the reward stash wired).
+// A refund that went to the reward stash because the bag was full (总指挥
+// 2026-12-30: SUCCESS whose views carry PENDING_CLAIMS) reloads the bag
+// and the stash and pushes the refund's result itself (operation
+// ITEM_USE_REFUND, the grant line, the views) so the client can say where
+// the talisman went. Other failures are the world's log only: the player
+// was already told why it did not land.
+func (s *Scene) TalismanRefunded(t zone.Tick, c port.CharacterID, code pb.ErrorCode, res *pb.AssetCommandResult) {
 	s.begin(t)
 	e, ok := s.ents.ByCharacter(c)
 	if !ok {
+		return
+	}
+	if code == 0 && RefundStashed(res) {
+		s.RefreshAssets(c, tutorialViews)
+		s.pushRefund(t, e, res)
 		return
 	}
 	s.RefreshAssets(c, []pb.AssetViewKind{pb.AssetViewKind_ASSET_VIEW_KIND_CONTAINERS})
 	if code == pb.ErrorCode_ERROR_CODE_BAG_FULL {
 		s.replyID(t, e, "", code)
 	}
+}
+
+// RefundStashed reports a refund that went to the reward stash: SUCCESS
+// with the PENDING_CLAIMS view in its result (总指挥 2026-12-30).
+func RefundStashed(res *pb.AssetCommandResult) bool {
+	return res.GetResult() == pb.AssetResult_ASSET_RESULT_SUCCESS &&
+		slices.Contains(res.GetViews().GetKindsIncluded(), pb.AssetViewKind_ASSET_VIEW_KIND_PENDING_CLAIMS)
+}
+
+// pushRefund sends a stashed refund's result to the player as a notice
+// (Envelope.asset_command_result is PAYLOAD_CLASS_NOTICE): the request ID
+// is the refund's derived one, which the client never sent.
+func (s *Scene) pushRefund(t zone.Tick, e *entity.Entity, res *pb.AssetCommandResult) {
+	if s.cfg.Downlink == nil || e.Conn == "" {
+		return
+	}
+	env := &pb.Envelope{RequestId: res.GetRequestId(), ServerTick: t.Seq,
+		Payload: &pb.Envelope_AssetCommandResult{AssetCommandResult: proto.Clone(res).(*pb.AssetCommandResult)}}
+	_ = s.cfg.Downlink.Send(e.Conn, port.Outbound{Envelope: env})
 }
 
 // talismanCommitting reports a completed talisman channel of e whose use

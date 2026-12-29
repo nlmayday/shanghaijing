@@ -1,6 +1,7 @@
 package scene_test
 
 import (
+	"slices"
 	"testing"
 
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
@@ -246,16 +247,30 @@ func TestTalismanRecallCarriesTheUse(t *testing.T) {
 }
 
 // ISS-275①：退还结束回到地图循环：重新拉背包视图（成功时退回的符出现在背包里）；退还因背包满被拒时
-// 告诉玩家 BAG_FULL（审计事件由内核写）；其他结果不另发错误帧。
+// 告诉玩家 BAG_FULL（审计事件由内核写，只在没接暂存时还会出现）；其他结果不另发错误帧。
+// 总指挥 2026-12-30：背包满时退还转入待领取，内核回 SUCCESS，视图带 PENDING_CLAIMS：不发 BAG_FULL，
+// 重新拉背包与待领取两种视图，并把这次退还的结果（AssetCommandResult，带发放行与视图）推给玩家。
 func TestTalismanRefundedRefreshesTheBag(t *testing.T) {
+	success := &pb.AssetCommandResult{RequestId: "refund:x", Result: pb.AssetResult_ASSET_RESULT_SUCCESS}
+	stashed := &pb.AssetCommandResult{RequestId: "refund:x", Operation: pb.AssetOperation_ASSET_OPERATION_ITEM_USE_REFUND,
+		Result: pb.AssetResult_ASSET_RESULT_SUCCESS,
+		Grants: []*pb.RewardGrant{{RefId: "item_return_talisman", Amount: 1, NameKey: "loc.item.item_return_talisman.name"}},
+		Views: &pb.AssetViewSync{Full: true, KindsIncluded: []pb.AssetViewKind{pb.AssetViewKind_ASSET_VIEW_KIND_CONTAINERS,
+			pb.AssetViewKind_ASSET_VIEW_KIND_PENDING_CLAIMS}, PendingClaims: &pb.PendingClaimView{Capacity: 20}}}
+	bagOnly := []pb.AssetViewKind{pb.AssetViewKind_ASSET_VIEW_KIND_CONTAINERS}
+	both := []pb.AssetViewKind{pb.AssetViewKind_ASSET_VIEW_KIND_CONTAINERS, pb.AssetViewKind_ASSET_VIEW_KIND_PENDING_CLAIMS}
 	cases := []struct {
-		name    string
-		code    pb.ErrorCode
-		wantErr bool
+		name      string
+		code      pb.ErrorCode
+		res       *pb.AssetCommandResult
+		wantErr   bool
+		wantKinds []pb.AssetViewKind
+		wantPush  bool
 	}{
-		{"success", 0, false},
-		{"bag full", pb.ErrorCode_ERROR_CODE_BAG_FULL, true},
-		{"busy", pb.ErrorCode_ERROR_CODE_WORLD_BUSY, false},
+		{"success", 0, success, false, bagOnly, false},
+		{"stashed", 0, stashed, false, both, true},
+		{"bag full", pb.ErrorCode_ERROR_CODE_BAG_FULL, nil, true, bagOnly, false},
+		{"busy", pb.ErrorCode_ERROR_CODE_WORLD_BUSY, nil, false, bagOnly, false},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -263,15 +278,32 @@ func TestTalismanRefundedRefreshesTheBag(t *testing.T) {
 			r.fr.take()
 			views := len(r.k.views)
 			r.n++
-			r.sc.TalismanRefunded(zone.Tick{Seq: r.n, At: r.at()}, 9, c.code)
+			r.sc.TalismanRefunded(zone.Tick{Seq: r.n, At: r.at()}, 9, c.code, c.res)
 			r.tick()
 			if len(r.k.views) != views+1 {
-				t.Fatalf("bag views loaded %d, want one more than %d", len(r.k.views), views)
+				t.Fatalf("views loaded %d, want one more than %d", len(r.k.views), views)
 			}
-			s := seeChannels(r.fr.takeFor("c9"))
+			if got := r.k.kinds[len(r.k.kinds)-1]; !slices.Equal(got, c.wantKinds) {
+				t.Errorf("view kinds %v, want %v", got, c.wantKinds)
+			}
+			sent := r.fr.takeFor("c9")
+			s := seeChannels(sent)
 			code, told := s.errs[""]
 			if told != c.wantErr || told && code != pb.ErrorCode_ERROR_CODE_BAG_FULL {
 				t.Fatalf("errors %v", s.errs)
+			}
+			var pushed []*pb.AssetCommandResult
+			for _, env := range sent {
+				if res := env.GetAssetCommandResult(); res != nil {
+					pushed = append(pushed, res)
+				}
+			}
+			if (len(pushed) == 1) != c.wantPush || len(pushed) > 1 {
+				t.Fatalf("pushed results %v, want push %v", pushed, c.wantPush)
+			}
+			if c.wantPush && (pushed[0].GetRequestId() != "refund:x" || len(pushed[0].GetGrants()) != 1 ||
+				pushed[0].GetViews().GetPendingClaims() == nil) {
+				t.Errorf("pushed %v, want the stashed refund's result", pushed[0])
 			}
 		})
 	}

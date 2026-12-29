@@ -110,8 +110,10 @@ func NewRefunder(exec Executor, clk clock.Clock) (*Refunder, error) {
 // character has no stored result of that use, which may not have committed
 // yet (ISS-284); REJECTED ASSET_NOT_FOUND when that use finished without
 // consuming anything (no refund needed); BAG_ITEM_NOT_USABLE when the item is
-// not a channelled position transfer (use_kind RETURN_CAMP); BAG_FULL when
-// no bag stack takes it and the bag has no free slot (asset.refund.failed
+// not a channelled position transfer (use_kind RETURN_CAMP). When no bag
+// stack takes it and the bag has no free slot it goes to the reward stash:
+// SUCCESS with the bag and PENDING_CLAIMS views and one grant line (总指挥
+// 2026-12-30); only without a stash wired is it BAG_FULL (asset.refund.failed
 // is then emitted once, ISS-277②). The reason (ISS-275① 补充) goes into the
 // refund's ledger rows and the failure event. A repeated call returns the
 // stored result, also when its reason differs (idempotency is by the
@@ -136,8 +138,10 @@ func (r *Refunder) RefundChannelledUse(ctx context.Context, character, account i
 // Both rows carry the derived request ID and the root event
 // compensation:<use's request ID> and the reason's short name in the
 // reason column; a merge emits asset.instance.merged_in with source type
-// COMPENSATION (ISS-278). With no room at all it is BAG_FULL and
-// asset.refund.failed is emitted after the refusal is stored (ISS-277②).
+// COMPENSATION (ISS-278). With no room at all the new stack is created in
+// the reward stash (Deps.Stash, 总指挥 2026-12-30); without a stash it is
+// BAG_FULL and asset.refund.failed is emitted after the refusal is stored
+// (ISS-277②).
 // An UNSPECIFIED or unknown reason is INVALID_ARGUMENT.
 func (h handlers) refund(ctx context.Context, w *tx.Work) (tx.Outcome, error) {
 	p, ok := w.Cmd.Payload.(*pb.ItemUseRefund)
@@ -188,8 +192,9 @@ func (c *cmdCtx) unconsumed(ctx context.Context, useRequestID string) (tx.Outcom
 }
 
 // placeRefund puts the refunded piece back: merged into a stack that
-// takes it, else a new stack in the lowest free bag slot, else BAG_FULL
-// with the refund failure queued for after the refusal.
+// takes it, else a new stack in the lowest free bag slot, else a new
+// stack in the reward stash; without a stash BAG_FULL with the refund
+// failure queued for after the refusal.
 func (c *cmdCtx) placeRefund(ctx context.Context, d Deps, orig instance.Item,
 	useRequestID string) (tx.Outcome, error) {
 	stacks := d.Stacks
@@ -215,6 +220,9 @@ func (c *cmdCtx) placeRefund(ctx context.Context, d Deps, orig instance.Item,
 		}
 	}
 	slot, free := lowestFreeSlot(bag.Capacity, items)
+	if !free && d.Stash != nil {
+		return c.stashRefund(ctx, d.Stash, refundPiece(c, orig))
+	}
 	if !free {
 		test, err := accountTest(ctx, d.Tests, c.w.Cmd.Account)
 		if err != nil {
@@ -223,14 +231,52 @@ func (c *cmdCtx) placeRefund(ctx context.Context, d Deps, orig instance.Item,
 		c.w.EmitOnRefusal(refundFailed(c.w.Cmd.Actor, orig, useRequestID, c.op.RootEventID, c.op.Reason, test))
 		return reject(pb.ErrorCode_ERROR_CODE_BAG_FULL)
 	}
-	it := instance.Item{ID: int64(c.w.IDs.Next()), Kind: instance.KindStack, TemplateID: orig.TemplateID,
-		Amount: refundAmount, Binding: orig.Binding, BoundOwnerID: orig.BoundOwnerID, Source: orig.Source,
-		RootEventID: c.op.RootEventID, ExpiresAt: orig.ExpiresAt,
-		Place: instance.InSlot(instance.LocBag, bag.ID, KindBag, slot, c.w.Cmd.Actor)}
+	it := refundPiece(c, orig)
+	it.Place = instance.InSlot(instance.LocBag, bag.ID, KindBag, slot, c.w.Cmd.Actor)
 	if _, err := instance.Create(ctx, c.st, c.op, it, nil); err != nil {
 		return c.fail(ctx, err, bagKind)
 	}
 	return c.done(ctx, bagKind)
+}
+
+// refundPiece is the new one-piece stack a refund creates: the original's
+// template, binding and bound owner (never reset), source class (so test
+// mark) and expiry, rooted at the refund; the caller sets its place.
+func refundPiece(c *cmdCtx, orig instance.Item) instance.Item {
+	return instance.Item{ID: int64(c.w.IDs.Next()), Kind: instance.KindStack, TemplateID: orig.TemplateID,
+		Amount: refundAmount, Binding: orig.Binding, BoundOwnerID: orig.BoundOwnerID, Source: orig.Source,
+		RootEventID: c.op.RootEventID, ExpiresAt: orig.ExpiresAt}
+}
+
+// stashRefund creates the refunded piece in the reward stash when the bag
+// has no room (总指挥 2026-12-30: not lost, to pending claims), in this
+// transaction: SUCCESS with the bag and the stash views (kinds CONTAINERS
+// and PENDING_CLAIMS) and the piece's grant line. No asset.refund.failed:
+// nothing failed; the created event (location PENDING_CLAIM, source type
+// COMPENSATION) records it.
+func (c *cmdCtx) stashRefund(ctx context.Context, stash RefundOverflow, it instance.Item) (tx.Outcome, error) {
+	pending, grant, err := stash.StashRefund(ctx, c.w, c.op, it)
+	if err != nil {
+		return c.fail(ctx, fmt.Errorf("inventory: refund to the stash: %w", err))
+	}
+	v, err := c.views(ctx, pb.ContainerKind_CONTAINER_KIND_BAG)
+	if err != nil {
+		return tx.Outcome{}, err
+	}
+	withPending(v, pending)
+	for _, ev := range c.op.Events() {
+		c.w.Emit(ev)
+	}
+	return tx.Success(v, grant), nil
+}
+
+// withPending adds the stash part of src (entries, their items and stacks,
+// the PENDING_CLAIMS kind) to the container view v.
+func withPending(v, src *pb.AssetViewSync) {
+	v.Items = append(v.Items, src.GetItems()...)
+	v.Stacks = append(v.Stacks, src.GetStacks()...)
+	v.PendingClaims = src.GetPendingClaims()
+	v.KindsIncluded = append(v.KindsIncluded, pb.AssetViewKind_ASSET_VIEW_KIND_PENDING_CLAIMS)
 }
 
 // refundTarget picks the bag stack the refund merges into: the original
