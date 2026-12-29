@@ -58,7 +58,7 @@
     - [x] 贡献规则：四个分项的权重与最低门槛
     - [x] 兽魂物种池字段本阶段保留但标记“P3 启用”
   - 实现：
-    - [x] 怪物 AI 域、掉落域、世界地图域的 `spawn_groups` 增量（2026-12-29：青丘 `qingqiu_el2_elite`，黑水泽 `heishui_el1_elite`、`heishui_el2_elite`、`heishui_rare` 接上 w02；w01 哈希 931df628、w02 哈希 4a09e683，后端协调批准）
+    - [x] 怪物 AI 域、掉落域、世界地图域的 `spawn_groups` 增量（2026-12-29：青丘 `qingqiu_el2_elite`，黑水泽 `heishui_el1_elite`、`heishui_el2_elite`、`heishui_rare` 接上 w02；w01 哈希 931df628、w02 哈希 4a09e683，后端协调批准；之后铺板路 103faed0 改为 660215ff）
   - 完成标准：`make data-check` 通过；CFG-CHK-005、CFG-CHK-006、CFG-CHK-020、CFG-CHK-025 通过
   - 对账 2026-12-29：剩余刷新池与 `spawn_groups` 两项。青丘精英只开了 EL-QH-1 的 m104（m105 的 EL-QH-2 未开），`heishui_elite`、`heishui_rare` 的 `map_id` 仍为 null（w02 地图里已有 `el_bs_1/2` 与 `rare_bs_m206`，刷新组没接上）；`make data-check` 与 CFG-CHK-025 本次通过。2026-12-29 青丘补齐（a126ccb9，总指挥认可）：EL-QH-2 开 m105（`qingqiu_el2_elite`，出生节点 3），w01 哈希 931df628；m107 是洞天首领，不进野外，等 P4 洞天。黑水泽待做
 
