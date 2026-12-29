@@ -36,6 +36,7 @@ import { SelfFrame } from "./SelfFrame";
 import { StatusIcons } from "./StatusIcons";
 import { SystemButtons, type SystemHandlers } from "./SystemButtons";
 import { TargetFrame } from "./TargetFrame";
+import { useTopAvoid, type TopAvoid } from "./useTopAvoid";
 import { BossBar } from "./BossBar";
 import { useHudTelemetry } from "./use-hud-telemetry";
 import { useHudView } from "./use-hud-view";
@@ -107,10 +108,10 @@ function Gate({ on, id, children, size }: { readonly on: boolean; readonly id: s
 type Shows = (el: HudElement) => boolean;
 
 /** 首领条（P2-C15）：附近战斗中的首领，不随选中目标出现或消失。 */
-function BossSlot({ bar }: { readonly bar: HudBossBar | null }): ReactElement | null {
+function BossSlot({ bar, y, low }: { readonly bar: HudBossBar | null; readonly y: number; readonly low: boolean }): ReactElement | null {
   if (bar === null) return null;
   return (
-    <Slot id="boss-bar">
+    <Slot id="boss-bar" y={y} lowered={low}>
       <BossBar name={targetDisplayName({ kind: "monster", name: bar.name, templateId: bar.templateId })} hp={bar.hp} hpMax={bar.hpMax} boss={bar.boss} />
     </Slot>
   );
@@ -123,7 +124,7 @@ function withOpenLog(tracker: QuestTrackerProps | undefined, open: (() => void) 
   return { ...tracker, onOpenLog: open };
 }
 
-function LeftColumn({ view, shows, icon, questTracker, onCycleTarget }: { readonly view: HudView; readonly shows: Shows; readonly icon: HudIconRenderer; readonly questTracker: QuestTrackerProps | undefined; readonly onCycleTarget: () => void }): ReactElement {
+function LeftColumn({ view, shows, icon, questTracker, onCycleTarget, boss }: { readonly view: HudView; readonly shows: Shows; readonly icon: HudIconRenderer; readonly questTracker: QuestTrackerProps | undefined; readonly onCycleTarget: () => void; readonly boss: TopAvoid }): ReactElement {
   const reason = cycleReason(view);
   return (
     <>
@@ -165,7 +166,7 @@ function LeftColumn({ view, shows, icon, questTracker, onCycleTarget }: { readon
           <StatusIcons statuses={view.target?.statuses ?? []} icon={icon} max={config.targetStatusMax} />
         </div>
       </Gate>
-      <BossSlot bar={shows("target") ? (view.bossBar ?? null) : null} />
+      <BossSlot bar={shows("target") ? (view.bossBar ?? null) : null} y={boss.bossY} low={boss.bossLow} />
       <Gate on={shows("target-cycle")} id="target-cycle">
         <ReasonButton round label={th("loc.ui.hud.target.cycle")} icon={<CycleIcon />} onPress={onCycleTarget} {...(reason !== undefined ? { disabledReason: reason } : {})} />
       </Gate>
@@ -241,16 +242,16 @@ function ChatAndExp({ view, feed, shows, sizeStore }: { readonly view: HudView; 
 const reloadPage = (): void => window.location.reload();
 
 /** 连接与生死：断线横幅、被顶号、死亡界面不受白名单影响。 */
-function Overlays({ view, props }: { readonly view: HudView; readonly props: HudProps }): ReactElement {
+function Overlays({ view, props, netY }: { readonly view: HudView; readonly props: HudProps; readonly netY: number }): ReactElement {
   if (view.link.lost !== null) return <LostDialog lost={view.link.lost} onBackToLogin={props.onBackToLogin} />;
   return (
     <>
       {view.net === "reconnecting" || view.net === "down" ? (
-        <Slot id="net-banner">
+        <Slot id="net-banner" y={netY}>
           <NetBanner level={view.net} link={view.link} onRetry={props.onRetryNet} />
         </Slot>
       ) : view.link.newBuild === true ? (
-        <Slot id="net-banner">
+        <Slot id="net-banner" y={netY}>
           <UpdateBanner onReload={props.onReload ?? reloadPage} />
         </Slot>
       ) : null}
@@ -273,9 +274,10 @@ export default function Hud(props: HudProps): ReactElement {
   // 快捷栏物品提示的卡片单独成包（HUD 分包减重）：HUD 挂上就预取，第一次悬停与原来一样立即出。
   useEffect(() => void prefetchItemTipCard(), []);
   const shows: Shows = (el) => hudShows(visibleElements, el);
+  const avoid = useTopAvoid(shows("target") && view.target !== null);
   return (
     <div className="hud" data-viewport="hud-pc" data-testid="hud" role="group" aria-label={th("loc.ui.hud.label")}>
-      <LeftColumn view={view} shows={shows} icon={renderIcon} questTracker={withOpenLog(questTracker, systemHandlers?.quest)} onCycleTarget={props.onCycleTarget} />
+      <LeftColumn view={view} shows={shows} icon={renderIcon} questTracker={withOpenLog(questTracker, systemHandlers?.quest)} onCycleTarget={props.onCycleTarget} boss={avoid} />
       <MapCluster view={view} map={map} {...(mapMarks !== undefined ? { marks: mapMarks } : {})} {...(onOpenMap !== undefined ? { onOpenMap } : {})} {...(onRecall !== undefined ? { onRecall } : {})} show={{ minimap: shows("minimap"), net: shows("net"), recall: shows("recall") }} icon={renderIcon} />
       <SkillDock view={view} shows={shows} props={props} />
       <ChatAndExp view={view} feed={props.chat ?? NO_FEED} shows={shows} sizeStore={props.chatSize} />
@@ -294,7 +296,7 @@ export default function Hud(props: HudProps): ReactElement {
           <PickupToasts read={loot.gains} />
         </Slot>
       ) : null}
-      <Overlays view={view} props={props} />
+      <Overlays view={view} props={props} netY={avoid.netY} />
     </div>
   );
 }

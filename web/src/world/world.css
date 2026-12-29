@@ -124,3 +124,9 @@
   transform: translateX(-50%);
   pointer-events: none;
 }
+
+/* 首领条为目标状态格下移时（总指挥 2026-12-29），世界提示跟着往下让，不被压住。 */
+.world:has([data-boss-low="true"]) .world__notice {
+  top: max(22%, var(--hud-boss-clear));
+}
+

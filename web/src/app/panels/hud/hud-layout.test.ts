@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CENTER_FRACTION, HUD_EDGE, HUD_LAYOUT, placeRects, STATUS_ICON_MAX_PX, STATUS_ROW_GAP_PX, TARGET_STATUS_ICON_MAX_PX, type PlacedRect } from "./hud-layout";
+import { BOSS_LOW_CLEAR_PX, BOSS_ORNAMENT_PX, bossBarY, CENTER_FRACTION, HUD_EDGE, HUD_GAP_PX, HUD_LAYOUT, netBannerY, placeRects, rectById, STATUS_ICON_MAX_PX, STATUS_ROW_GAP_PX, TARGET_STATUS_ICON_MAX_PX, type PlacedRect } from "./hud-layout";
 
 // 画面比例基准（2026-12-02 用户定照 mir3 原型，docs/architecture/world-projection.md“画面比例基准（mir3 对照）”）：
 // HUD 是固定 CSS 像素（HUD 里 --u 固定为 1px），不随窗口缩放，窗口越大世界露出越多。布局测试按真实像素在
@@ -387,5 +387,46 @@ describe("首领条位置（P2-C15）", () => {
       const hit = boss.left < r.right && r.left < boss.right && boss.top < r.bottom && r.top < boss.bottom;
       expect(hit, `与 ${id} 重叠`).toBe(false);
     }
+  });
+});
+
+// 总指挥 2026-12-29：首领条与目标框加状态格横向交叉时，首领条整体下移到这一块下沿以下、留一个间距（--sp-2）；不交叉时不动。
+// 下移后不压施法预警（屏幕 30% 处）；断线横幅与世界提示跟着往下让。首领条两端的菱形饰算进横向范围。
+describe("首领条避让目标状态格（总指挥 2026-12-29）", () => {
+  const rects = new Map(HUD_LAYOUT.map((r) => [r.id, r] as const));
+  const at = (id: string, w: number, h: number): PlacedRect => placeRects(HUD_LAYOUT, w, h).find((r) => r.id === id)!;
+  const bossAt = (w: number, y: number) => {
+    const b = rectById("boss-bar");
+    const left = w / 2 - b.w / 2 - BOSS_ORNAMENT_PX;
+    return { left, right: left + b.w + 2 * BOSS_ORNAMENT_PX, top: y, bottom: y + b.h };
+  };
+
+  it("1280 有目标：下移到目标状态格下沿加 8，不与目标框、状态格重叠", () => {
+    const y = bossBarY(1280, rects, true);
+    expect(y).toBe(at("target-status", 1280, 720).bottom + HUD_GAP_PX);
+    const boss = bossAt(1280, y);
+    for (const id of ["target", "target-status"]) {
+      const r = at(id, 1280, 720);
+      expect(boss.left < r.right && r.left < boss.right && boss.top < r.bottom && r.top < boss.bottom, id).toBe(false);
+    }
+  });
+
+  it("1920 与 21:9 有目标：横向不交叉，位置不变；没有目标时任何宽度都不变", () => {
+    expect(bossBarY(1920, rects, true)).toBe(rectById("boss-bar").y);
+    expect(bossBarY(2520, rects, true)).toBe(rectById("boss-bar").y);
+    expect(bossBarY(1280, rects, false)).toBe(rectById("boss-bar").y);
+    expect(bossAt(1920, 0).left).toBeGreaterThanOrEqual(at("target-status", 1920, 1080).right);
+  });
+
+  it("下移后在 1280×720 下不压施法预警（top 30%），下沿与 tokens 的 --hud-boss-clear 一致", () => {
+    const bottom = bossBarY(1280, rects, true) + rectById("boss-bar").h;
+    expect(bottom).toBeLessThanOrEqual(720 * 0.3);
+    expect(BOSS_LOW_CLEAR_PX).toBe(bottom + HUD_GAP_PX);
+  });
+
+  it("断线横幅：首领条不动时在原位；下移时让到首领条下沿加 8", () => {
+    expect(netBannerY(rectById("boss-bar").y)).toBe(rectById("net-banner").y);
+    const low = bossBarY(1280, rects, true);
+    expect(netBannerY(low)).toBe(low + rectById("boss-bar").h + HUD_GAP_PX);
   });
 });

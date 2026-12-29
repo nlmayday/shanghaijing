@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { STATUS_ICON_MAX_PX, TARGET_STATUS_ICON_MAX_PX } from "./hud-layout";
+import { BOSS_LOW_CLEAR_PX, STATUS_ICON_MAX_PX, TARGET_STATUS_ICON_MAX_PX } from "./hud-layout";
 
 // 用户第二轮试玩：点小地图、目标框会被当成点地，角色往那里走。HUD 容器整体 pointer-events: none（空白处让给世界层），
 // 所以每一格（小地图、目标框、自身状态、技能区、网络与设置、目标切换）必须重新拦住指针与触摸，
@@ -71,5 +71,11 @@ describe("状态图标尺寸（总指挥 2026-12-29：1920 下 24–28 像素，
     expect(min).toBe(18);
     expect(max).toBe(TARGET_STATUS_ICON_MAX_PX);
     expect(Math.min(max, (1920 * vw) / 100)).toBeGreaterThanOrEqual(22);
+  });
+
+  it("首领条下移时世界提示让到 --hud-boss-clear 以下（与布局同值）", () => {
+    const world = readFileSync(fileURLToPath(new URL("../../../world/world.css", import.meta.url)), "utf8");
+    expect(world).toMatch(/\.world:has\(\[data-boss-low="true"\]\) \.world__notice\s*\{[^}]*top:\s*max\(22%,\s*var\(--hud-boss-clear\)\)/u);
+    expect(tokens).toMatch(new RegExp(`--hud-boss-clear:\\s*${BOSS_LOW_CLEAR_PX}px;`, "u"));
   });
 });

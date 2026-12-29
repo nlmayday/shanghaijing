@@ -160,8 +160,9 @@ export const HUD_LAYOUT: readonly HudRect[] = [
   // 断线与新版本横幅：在教学提示条（y 80–132）下方，两者同时出现时不重叠（实测 2026-12-25）。
   { id: "net-banner", anchor: "top-center", x: 0, y: 140, w: 320, h: 40, interactive: true, transient: true },
   // 首领条（P2-C15）：附近首领战斗中时出现，上方居中、顶行（自身框与目标框，到 y 66）之下、断线横幅（y 140）之上；
-  // 1280 宽时顶行没有 640 的空位，所以不与目标框同排。
-  { id: "boss-bar", anchor: "top-center", x: 0, y: 72, w: 640, h: 64, interactive: false, transient: true },
+  // 1280 宽时顶行没有空位，所以不与目标框同排。宽 600（总指挥 2026-12-29 前为 640）：两端菱形饰算上后 1920 下不与目标状态格横向交叉；
+  // 交叉时（窄窗口且有目标）整体下移，见 bossBarY。
+  { id: "boss-bar", anchor: "top-center", x: 0, y: 72, w: 600, h: 64, interactive: false, transient: true },
   // 回城读条（P2-C10，UI-HUD-007 回城部分）：紧贴技能底座上方，不压任何元素（含临时元素），也不进中央 60% 区域。
   { id: "recall-bar", anchor: "bottom-center", x: 0, y: DOCK_TOP + 2, w: 360, h: 20, interactive: false, transient: true, dockPush: true },
   // 拾取提示（总指挥 2026-12-14）：成功拾取“获得 X ×N”，在回城读条上方，三行高；不可点，几秒就淡出。
@@ -209,6 +210,43 @@ export function placeRects(rects: readonly HudRect[], viewW: number, viewH: numb
     return { id: r.id, left, top, right: left + width, bottom: top + height, interactive: r.interactive };
   });
 }
+
+/** HUD 元素之间的标准间距（= tokens 的 --sp-2）。 */
+export const HUD_GAP_PX = 8;
+/** 首领条两端菱形饰伸出边框的宽度（--sp-4 的一半）。 */
+export const BOSS_ORNAMENT_PX = 8;
+
+type RectSource = ReadonlyMap<string, HudRect>;
+
+const rectIn = (rects: RectSource, id: string): HudRect => rects.get(id) ?? rectById(id);
+
+/**
+ * 首领条的 y（总指挥 2026-12-29）：有目标、且首领条（含菱形饰）与目标框加状态格横向交叉时，下移到这一块下沿以下留 HUD_GAP_PX；
+ * 否则在布局原位。状态格不论有没有图标都算（图标增减时首领条不跳）。
+ */
+export function bossBarY(viewW: number, rects: RectSource, hasTarget: boolean): number {
+  const boss = rectIn(rects, "boss-bar");
+  if (!hasTarget) return boss.y;
+  const block = placeRects([rectIn(rects, "target"), rectIn(rects, "target-status")], viewW, 0);
+  const left = leftOf(boss, viewW) - BOSS_ORNAMENT_PX;
+  const right = left + boss.w + 2 * BOSS_ORNAMENT_PX;
+  const crosses = block.some((r) => left < r.right && r.left < right);
+  return crosses ? Math.max(boss.y, ...block.map((r) => r.bottom + HUD_GAP_PX)) : boss.y;
+}
+
+/** 断线横幅的 y：首领条下移时让到首领条下沿加 HUD_GAP_PX。 */
+export function netBannerY(bossY: number, rects: RectSource = new Map()): number {
+  const boss = rectIn(rects, "boss-bar");
+  const net = rectIn(rects, "net-banner");
+  return bossY === boss.y ? net.y : Math.max(net.y, bossY + boss.h + HUD_GAP_PX);
+}
+
+/** 首领条下移后（默认布局）世界提示要让到的位置：下沿加 HUD_GAP_PX；tokens.css 的 --hud-boss-clear 同值。 */
+export const BOSS_LOW_CLEAR_PX = (() => {
+  const st = HUD_LAYOUT.find((r) => r.id === "target-status");
+  const boss = HUD_LAYOUT.find((r) => r.id === "boss-bar");
+  return (st?.y ?? 0) + (st?.h ?? 0) + HUD_GAP_PX + (boss?.h ?? 0) + HUD_GAP_PX;
+})();
 
 export function rectById(id: string): HudRect {
   const rect = HUD_LAYOUT.find((r) => r.id === id);

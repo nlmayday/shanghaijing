@@ -11,7 +11,7 @@ import { th } from "../../../i18n/hud";
 import { createBufferedTelemetry } from "../../../telemetry/ui-events";
 import Hud, { type HudProps } from "./Hud";
 import hudConfig from "./hud-config.json";
-import { DOCK_PUSH_K, HUD_LAYOUT } from "./hud-layout";
+import { DOCK_PUSH_K, HUD_LAYOUT, rectById } from "./hud-layout";
 import { EMPTY_SKILL_BAR, NO_SKILL_TIP, type HudSkill } from "./skill-types";
 import { EMPTY_GROUND, EMPTY_HUD_VIEW, IDLE_LINK, type HudDeath, type HudLink, type HudMapShape, type HudTarget, type HudView } from "./hud-types";
 
@@ -1010,6 +1010,25 @@ describe("可见元素白名单（P2-C09 强制教学）", () => {
     });
     expect(Number(screen.getByTestId("hud-slot-chat").style.getPropertyValue("--hw"))).toBeLessThanOrEqual(360);
     expect(Number(screen.getByTestId("hud-slot-chat").style.getPropertyValue("--hh"))).toBeLessThanOrEqual(360);
+  });
+
+  // 总指挥 2026-12-29：1280 下首领条与目标框加状态格横向交叉，下移到它们下沿以下；1920 不动。
+  it("首领条：1280 有目标时下移并标 data-boss-low，1920 时在原位", () => {
+    const bossBar = { id: "90", name: "", templateId: "m108", hp: 6200, hpMax: 10000, boss: { phaseIndex: 0, phaseCount: 1, thresholdsBps: [], castingSkillId: "", contribution: { bps: 0, thresholdBps: 300, eligible: false } } };
+    window.innerWidth = 1280;
+    window.innerHeight = 720;
+    show({ ...READY, target: TARGET, bossBar });
+    const low = screen.getByTestId("hud-slot-boss-bar");
+    expect(low.dataset["bossLow"]).toBe("true");
+    expect(Number(low.style.getPropertyValue("--hy"))).toBeGreaterThan(rectById("boss-bar").y);
+    act(() => {
+      window.innerWidth = 1920;
+      window.innerHeight = 1080;
+      window.dispatchEvent(new Event("resize"));
+    });
+    const high = screen.getByTestId("hud-slot-boss-bar");
+    expect(high.dataset["bossLow"]).toBeUndefined();
+    expect(Number(high.style.getPropertyValue("--hy"))).toBe(rectById("boss-bar").y);
   });
 
   it("技能底座是 SVG 画的外形（上缘中间略高的弧形加金线），不是扁平方框", () => {
