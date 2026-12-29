@@ -50,4 +50,16 @@ describe("HUD 图标渲染（世界侧）", () => {
     const view = render(icon(rid("UI_SAFEZONE_DEFAULT_ICON_V001"), "安全区"));
     expect(view.getByRole("img", { name: "安全区" }).getAttribute("data-asset-state")).toBe("loading");
   });
+
+  // 状态字形（总指挥 2026-12-29）：清单里没有正式图时画调用方给的替代内容（SVG 字形），有图就用图。
+  it("给了替代内容：图没到时画替代内容而不是域前缀；图到了用图", async () => {
+    const l = loader();
+    const icon = createIconRenderer(() => l);
+    const missing = render(icon(rid("UI_NOTHERE_DEFAULT_ICON_V001"), "减速", <svg data-glyph="slow" />));
+    await flush();
+    expect(missing.getByRole("img", { name: "减速" }).querySelector("[data-glyph='slow']")).not.toBeNull();
+    const ready = render(icon(rid("UI_SAFEZONE_DEFAULT_ICON_V001"), "安全区", <svg data-glyph="x" />));
+    await flush();
+    expect(ready.getByRole("img", { name: "安全区" }).querySelector("[data-glyph]")).toBeNull();
+  });
 });

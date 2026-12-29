@@ -67,4 +67,11 @@ describe("状态图标", () => {
       vi.useRealTimers();
     }
   });
+
+  it("图标按效果类别取资源 ID，图没到时画该类别的线性字形（总指挥 2026-12-29）", () => {
+    render(<StatusIcons icon={(id, label, fallback) => <i data-icon={id}>{fallback ?? label}</i>} statuses={[{ statusId: "slow", stacks: 1, harmful: true, category: StatusCategory.SLOW }, { statusId: "x", stacks: 1 }]} />);
+    const icons = [...document.querySelectorAll("[data-icon]")];
+    expect(icons.map((i) => i.getAttribute("data-icon"))).toEqual(["UI_STATUSSLOW_DEFAULT_ICON_V001", "UI_STATUSBUFF_DEFAULT_ICON_V001"]);
+    expect(icons.map((i) => i.querySelector("svg")?.getAttribute("data-glyph"))).toEqual(["slow", "buff"]);
+  });
 });

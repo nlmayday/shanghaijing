@@ -46,12 +46,14 @@ describe("失控提示（P2-A02 接线，UI-HUD-003/005）：中央偏下，状�
     expect(marks).toEqual(["true", null]);
   });
 
-  it("图标还没到时占位格上叠状态名的末字（沉默→默、缴械→械、击飞→飞、恐惧→惧），提示与状态行都有", () => {
+  // 状态行改为按效果类别画线性字形（总指挥 2026-12-29，status-glyphs），末字只留在失控提示上。
+  it("图标还没到时失控提示的占位格上叠状态名的末字（沉默→默）；状态行画类别字形，不再叠末字", () => {
     const r = render(<ControlAlert control={{ statusId: "silence", kind: "silence", remainingMs: 500 }} icon={icon} />);
     expect(screen.getByTestId("hud-control").querySelector(".hud-glyph")?.textContent).toBe("默");
     r.unmount();
-    const { container } = render(<StatusIcons statuses={["disarm", "knockup", "fear"].map((statusId) => ({ statusId, stacks: 1 }))} icon={icon} />);
-    expect([...container.querySelectorAll(".hud-status .hud-glyph")].map((g) => g.textContent)).toEqual(["械", "飞", "惧"]);
+    const { container } = render(<StatusIcons statuses={["disarm", "knockup", "fear"].map((statusId) => ({ statusId, stacks: 1, harmful: true }))} icon={(id, label, fallback) => <i data-icon={id}>{fallback ?? label}</i>} />);
+    expect(container.querySelectorAll(".hud-status .hud-glyph")).toHaveLength(0);
+    expect([...container.querySelectorAll(".hud-status svg")].map((g) => g.getAttribute("data-glyph"))).toEqual(["debuff", "debuff", "debuff"]);
   });
 });
 

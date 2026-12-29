@@ -1,12 +1,13 @@
 import type { StatusCategory } from "../../../gen/shj/v1/world_combat_pb";
 // HUD 的展示数据（P1-C09）。全是普通数据：由世界侧从状态层取出后交给 HUD，HUD 自己不引用状态层、协议与 PixiJS，
 // 这样 HUD 分包不会把世界模块拖进来。位置单位是米，生命等数值是服务端下发的原值。
-import type { ReactElement } from "react";
+import type { ReactElement, ReactNode } from "react";
 import type { ResourceId } from "../../../assets/manifest";
 import { EMPTY_SKILL_BAR, type HudSkillBar } from "./skill-types";
 
 /** 位图图标由世界页注入：HUD 分包自己不引用资源加载器（见 world/hud-icon.tsx）。 */
-export type HudIconRenderer = (id: ResourceId, label: string) => ReactElement;
+/** fallback：图没到（加载中、清单里没有、失败）时画的内容；不给时画资源 ID 的域前缀。 */
+export type HudIconRenderer = (id: ResourceId, label: string, fallback?: ReactNode) => ReactElement;
 
 /** 正常、弱网（延迟过高）、重连中（自动重连进行中）、已断开（已放弃、被顶号、登录失效等）。 */
 export type NetLevel = "ok" | "weak" | "reconnecting" | "down";

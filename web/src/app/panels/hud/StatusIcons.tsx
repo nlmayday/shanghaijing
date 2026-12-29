@@ -6,8 +6,7 @@ import { Tooltip } from "../../../ui/Tooltip";
 import { cssNumbers } from "../../../ui/css-vars";
 import config from "./hud-config.json";
 import { CONTROL_STATUS_IDS } from "./control-ids";
-import { StatusGlyph } from "./status-glyph";
-import { statusIconId } from "./hud-model";
+import { StatusCategoryGlyph, statusGlyphKey, statusIconIdOf } from "./status-glyphs";
 import type { HudIconRenderer, HudStatus } from "./hud-types";
 
 function statusName(statusId: string): string {
@@ -57,8 +56,7 @@ export function StatusIcons({ statuses, icon }: { readonly statuses: readonly Hu
         return (
           <li key={s.statusId} className="hud-status" data-control={CONTROL_STATUS_IDS.has(s.statusId) ? true : undefined} data-harmful={s.harmful === true ? true : undefined}>
             <Tooltip block besideClosest=".hud-buffs" content={<StatusTip status={s} name={name} />}>
-              {icon(statusIconId(s.statusId), name)}
-              <StatusGlyph name={name} />
+              {icon(statusIconIdOf(s.category, s.harmful === true), name, <StatusCategoryGlyph glyph={statusGlyphKey(s.category, s.harmful === true)} />)}
               {s.timer === undefined ? null : <span className="hud-status__sweep" style={cssNumbers({ "--status-left": s.timer.fraction })} aria-hidden="true" />}
               {s.timer === undefined ? null : <span className="hud-status__time">{s.timer.remainingS}</span>}
               {s.stacks > 1 ? <span className="hud-status__stacks">{s.stacks}</span> : null}

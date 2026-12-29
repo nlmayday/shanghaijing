@@ -500,6 +500,10 @@
   /* 状态图标边框（总指挥 2026-12-29）：减益用危险色、增益用成功色，色盲模式随 --c-danger、--c-success 一起换。 */
   --status-debuff: var(--c-danger);
   --status-buff: var(--c-success);
+  /* 状态类别字形（总指挥 2026-12-29）：浅色线条画在深色底格上；线宽为 24×24 画布单位。 */
+  --status-glyph: var(--c-text);
+  --status-glyph-bg: var(--c-jade-deep);
+  --status-glyph-stroke: 2.2;
   /* 有时限状态的转圈遮罩（已过去的部分压暗）。 */
   --status-sweep: rgb(0 0 0 / 55%);
   --hud-exp-track: 4px;

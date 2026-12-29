@@ -271,14 +271,32 @@
   display: inline-flex;
   width: var(--sp-4);
   height: var(--sp-4);
-  border: var(--border-hairline) solid var(--c-border);
+  border: var(--border-thick) solid var(--status-buff);
   border-radius: var(--r-sm);
   background: var(--c-bg);
+}
+
+.hud-status[data-harmful="true"] {
+  border-color: var(--status-debuff);
 }
 
 .hud-status .ui-icon {
   min-width: 0;
   min-height: 0;
+}
+
+/* 状态类别字形（清单里没有正式图时）：深色底格上的浅色线条，不做加载中的闪烁。 */
+.hud-status .ui-icon--fallback {
+  background: var(--status-glyph-bg);
+  color: var(--status-glyph);
+  animation: none;
+}
+
+.status-glyph {
+  width: 100%;
+  height: 100%;
+  padding: var(--border-thick);
+  stroke-width: var(--status-glyph-stroke);
 }
 
 /* 有时限状态的转圈遮罩：已过去的部分（1 − 剩余比例）压暗，从十二点顺时针走（--status-left 由组件写入）。 */

@@ -7,6 +7,7 @@ import { hatchSegments } from "../../world/scene/hatch";
 import { telegraphStyle } from "../../world/scene/telegraph-style";
 import { worldToScreen } from "../../world/projection";
 import config from "../../world/render-config.json";
+import { StatusCategory } from "../../gen/shj/v1/world_combat_pb";
 import { StatusIcons } from "../panels/hud/StatusIcons";
 import type { HudStatus } from "../panels/hud/hud-types";
 import type { SampleState } from "./gallery-samples";
@@ -20,14 +21,15 @@ const HOSTILE: AimGeometry = aimGeometry({ kind: "sector", radiusM: 6, angleDeg:
 const OWN: AimGeometry = aimGeometry({ kind: "circle", radiusM: 3 }, ORIGIN, EAST, { x: 9, y: -4 })!;
 
 const STATUSES: readonly HudStatus[] = [
-  { statusId: "shield", stacks: 1 },
-  { statusId: "super_armor", stacks: 1 },
-  { statusId: "flaw", stacks: 1, harmful: true, timer: { remainingS: 4, fraction: 0.4 } },
-  { statusId: "sword_qi", stacks: 3 },
-  { statusId: "slow", stacks: 1, harmful: true },
+  { statusId: "slow", stacks: 1, harmful: true, category: StatusCategory.SLOW },
+  { statusId: "poison_dot", stacks: 2, harmful: true, category: StatusCategory.DOT, timer: { remainingS: 4, fraction: 0.4 } },
+  { statusId: "mark", stacks: 1, harmful: true, category: StatusCategory.MARK, timer: { remainingS: 9, fraction: 0.75 } },
+  { statusId: "shield", stacks: 1, category: StatusCategory.SHIELD, timer: { remainingS: 6, fraction: 0.6 } },
+  { statusId: "buff_stat", stacks: 1, category: StatusCategory.BUFF_STAT },
+  { statusId: "sword_qi", stacks: 3, category: StatusCategory.SCHOOL_RESOURCE },
 ];
 
-const renderIcon = (id: Parameters<typeof Icon>[0]["id"], label: string): ReactElement => <Icon id={id} label={label} />;
+const renderIcon = (id: Parameters<typeof Icon>[0]["id"], label: string, fallback?: ReactNode): ReactElement => <Icon id={id} label={label} fallback={fallback} />;
 
 function Shape({ geometry, hostile, low }: { readonly geometry: AimGeometry; readonly hostile: boolean; readonly low: boolean }): ReactNode {
   const style = telegraphStyle(low ? "low" : "high", hostile, 1);

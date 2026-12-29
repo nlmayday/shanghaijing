@@ -79,7 +79,7 @@ function onHud(view: TutorialView): ReactNode {
   const visible = hudWhitelist(view);
   return (
     <div className="gallery-screen gallery-screen--hud">
-      <Hud read={() => hud} map={SAMPLE_MAP} renderIcon={(id, label) => <Icon id={id} label={label} />} onCycleTarget={noop} onCast={noop} onAimPreview={noop} onRespawn={noop} onRetryNet={noop} onBackToLogin={noop} telemetry={telemetry} now={() => 0} {...(visible !== undefined ? { visibleElements: visible } : {})} />
+      <Hud read={() => hud} map={SAMPLE_MAP} renderIcon={(id, label, fallback) => <Icon id={id} label={label} fallback={fallback} />} onCycleTarget={noop} onCast={noop} onAimPreview={noop} onRespawn={noop} onRetryNet={noop} onBackToLogin={noop} telemetry={telemetry} now={() => 0} {...(visible !== undefined ? { visibleElements: visible } : {})} />
       <TutorialOverlay view={view} {...overlayProps} />
     </div>
   );

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { StatusCategory } from "../../gen/shj/v1/world_combat_pb";
 import { t } from "../../i18n";
 import { th } from "../../i18n/hud";
 import { createBufferedTelemetry } from "../../telemetry/ui-events";
@@ -72,8 +73,17 @@ export const SAMPLE_READY_VIEW: HudView = {
   ...EMPTY_HUD_VIEW,
   phase: "ready",
   // 方案 C 对照：两三个增益、选中一只怪做目标、门派技能 1、2 号解锁（技能栏见下方 SKILL_BAR，在 hudSample 里接上）。
-  self: { ...SELF, statuses: [{ statusId: "sword_qi", stacks: 2 }, { statusId: "shield", stacks: 1 }, { statusId: "move_speed", stacks: 1 }] },
-  target: { id: "7", kind: "monster", name: "", templateId: "m101", artId: "MON_M101_DEFAULT_ART_V001", classId: "", hp: 40, hpMax: 90, shield: 0, distanceM: 6.4, statuses: [{ statusId: "flaw", stacks: 1 }], rank: "normal", returning: false },
+  // 状态类别字形（总指挥 2026-12-29）：减速（地形，无时限）、持续伤害（倒计时）、护盾（倒计时）、门派资源（层数）。
+  self: {
+    ...SELF,
+    statuses: [
+      { statusId: "slow", stacks: 1, harmful: true, category: StatusCategory.SLOW },
+      { statusId: "poison_dot", stacks: 1, harmful: true, category: StatusCategory.DOT, timer: { remainingS: 4, fraction: 0.4 } },
+      { statusId: "shield", stacks: 1, category: StatusCategory.SHIELD, timer: { remainingS: 7, fraction: 0.7 } },
+      { statusId: "sword_qi", stacks: 2, category: StatusCategory.SCHOOL_RESOURCE },
+    ],
+  },
+  target: { id: "7", kind: "monster", name: "", templateId: "m101", artId: "MON_M101_DEFAULT_ART_V001", classId: "", hp: 40, hpMax: 90, shield: 0, distanceM: 6.4, statuses: [{ statusId: "mark", stacks: 1, harmful: true, category: StatusCategory.MARK }], rank: "normal", returning: false },
   selfPos: { x: 50, y: 40 },
   dots: DOTS,
   canCycle: true,
@@ -104,12 +114,12 @@ export function hudSample(state: SampleState): ReactNode {
   const quest = state === "ready" ? { questTracker: SAMPLE_TRACKER_PROPS, mapMarks: SAMPLE_MAP_MARKS, onRecall: noop } : {};
   return (
     <div className="gallery-screen gallery-screen--hud">
-      <Hud read={() => view} map={SAMPLE_MAP} renderIcon={(id, label) => <Icon id={id} label={label} />} onCycleTarget={noop} onCast={noop} onAimPreview={noop} onRespawn={noop} onRetryNet={noop} onBackToLogin={noop} telemetry={telemetry} now={() => 0} {...quest} />
+      <Hud read={() => view} map={SAMPLE_MAP} renderIcon={(id, label, fallback) => <Icon id={id} label={label} fallback={fallback} />} onCycleTarget={noop} onCast={noop} onAimPreview={noop} onRespawn={noop} onRetryNet={noop} onBackToLogin={noop} telemetry={telemetry} now={() => 0} {...quest} />
     </div>
   );
 }
 
-const renderIcon = (id: Parameters<typeof Icon>[0]["id"], label: string) => <Icon id={id} label={label} />;
+const renderIcon = (id: Parameters<typeof Icon>[0]["id"], label: string, fallback?: ReactNode) => <Icon id={id} label={label} fallback={fallback} />;
 const DEATH: HudDeath = { remainingSec: 0, canRespawn: true, pending: false, failure: null, pointNameKey: "loc.world.respawn.respawn_qh", killer: { kind: "monster", name: "", templateId: "m101" } };
 
 // UI-HUD-006 死亡与复活样张：按钮的五种状态（可用、等待、成功、错误、禁用=倒计时）。
