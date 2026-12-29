@@ -51,7 +51,7 @@ maps:
     # 栈道下的临时 bank/dry 路带切掉；按脚本约定重跑 w02_deco.py（泽地装饰 251→228 件，避开栈道）。栈道不在占地表，阻挡、网格与路线不变，
     # navmesh_version 不变。总指挥批准更新哈希。
     # 2026-12-29 P2-D04：精英点 EL-BS-1、EL-BS-2 与稀有巡线 rare_bs_m206 启用，六个刷怪点 sc_el_bs_1_a/b/c、sc_el_bs_2_a/b/c 与标记 el_bs_1/2 enabled（刷怪圆、标记、巡线不是几何，navmesh_version 不变，仍为 2）。后端协调批准更新哈希。
-    bake_content_hash: 4a09e683a4718940364767c986503785450477594a97305eb0a0b4e432b98176
+    bake_content_hash: 660215ff45049e5be094e974f8bbb268c79ad87ffcb9a33ac054fe9a147721b6
   - id: town01
     navmesh_version: 3
     # 2026-12-17 P2-D17（总指挥审定）：城墙与补墙阻挡（几何变了，navmesh_version 1→2）、城市铺地材质、四个功能点挪离环街、
