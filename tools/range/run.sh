@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # P1-D15：make range 的本体。在本机起三样东西，不需要开发机、数据库和 Redis：
 #   1. 游戏服的试验场构建（-tags shjrange，内存存储），只听 127.0.0.1；
-#   2. web 开发服务（127.0.0.1:5173，RANGE_WEB_PORT 可改；接口指向本机游戏服）；
+#   2. web 开发服务（127.0.0.1:5173，RANGE_WEB_PORT 可改；接口指向本机游戏服；VITE_SHJ_RANGE=1 供客户端只在本模式显示试验场入口）；
 #   3. ops 开发服务（127.0.0.1:5174，RANGE_OPS_PORT 可改）。
 # 游戏服跑在循环里：make range-restart 让它退出，这里重新编译并再起（改了行为模块后用）。
 # Ctrl-C 结束全部。数据库与 Redis 的连接串一律从环境里去掉，试验场构建本身也不读它们。
@@ -41,7 +41,7 @@ for ws in web ops; do
 	[ -d "${ws}/node_modules" ] || pnpm -C "${ws}" install --frozen-lockfile
 done
 
-VITE_SHJ_API_BASE="http://${game_addr}" pnpm -C web exec vite --host 127.0.0.1 --port "${web_port}" --strictPort &
+VITE_SHJ_RANGE=1 VITE_SHJ_API_BASE="http://${game_addr}" pnpm -C web exec vite --host 127.0.0.1 --port "${web_port}" --strictPort &
 pids+=($!)
 pnpm -C ops exec vite --host 127.0.0.1 --port "${ops_port}" --strictPort &
 pids+=($!)
