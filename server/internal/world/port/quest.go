@@ -3,6 +3,7 @@ package port
 import (
 	"context"
 
+	"github.com/nlmayday/shanghaijing/server/internal/domain/reward/grantkey"
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 )
 
@@ -27,7 +28,7 @@ const MechanicHeavyHitDodged = "mech_heavy_hit_dodged"
 // CultivationGrantKey is the name_key of the cultivation line in
 // AssetCommandResult.grants (domain/reward writes it with the amount the
 // realm credit committed; the scene reads it to push CultivationChanged).
-const CultivationGrantKey = "loc.ui.hud.exp.label"
+const CultivationGrantKey = grantkey.Cultivation
 
 // QuestLog is a character's quest log as the world shows it (P2-B13):
 // the in-progress quests (SelfState.quests, QuestTrackerUpdate), the

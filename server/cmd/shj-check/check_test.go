@@ -205,3 +205,24 @@ func TestVersion(t *testing.T) {
 		t.Fatalf("version: exit %d, output %q", code, out)
 	}
 }
+
+// P2-S04: no domain package imports world (a domain package defines the
+// interface it needs itself).
+func TestImportsCheckDomainNoWorld(t *testing.T) {
+	code, out := run(t, "imports", "-root", "testdata/baddomainworld")
+	if code == 0 {
+		t.Fatalf("domain importing world passed:\n%s", out)
+	}
+	want := filepath.Join("domain", "reward", "reward.go") + ":3:8: domain-import: example.com/fixture/internal/world/port"
+	if !strings.Contains(out, want) {
+		t.Fatalf("report lacks %q:\n%s", want, out)
+	}
+}
+
+// The real tree obeys the same rule.
+func TestImportsRepoDomainNoWorld(t *testing.T) {
+	code, out := run(t, "imports", "-root", "../..")
+	if code != 0 {
+		t.Fatalf("repo import check failed:\n%s", out)
+	}
+}

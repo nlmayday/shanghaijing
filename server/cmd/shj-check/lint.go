@@ -21,6 +21,13 @@ import (
 // "谁也不依赖 gateway、api、gmapi"). Only cmd and the package itself may.
 var edgePackages = []string{"internal/gateway", "internal/api", "internal/gmapi"}
 
+// domainForbidden are the packages no domain package may import (AGENTS.md
+// §5: world and domain are siblings over rules/asset/gamedata, a domain
+// package reaches the world only through an interface it defines itself;
+// P2-S04 完成标准). Test files are exempt: the database tests wire the
+// real stores to the world's types.
+var domainForbidden = []string{"internal/world"}
+
 // runImports checks the import direction: the formula library rules and
 // the content rules (platform/importcheck, P0-S04 and P1-S06) plus the
 // edge-layer rule above.
@@ -160,6 +167,14 @@ func edgeViolations(root, modPath, file string) ([]string, error) {
 		target, ok := strings.CutPrefix(ip, modPath+"/")
 		if !ok {
 			continue
+		}
+		if underPath(own, "internal/domain") && !strings.HasSuffix(file, "_test.go") {
+			for _, bad := range domainForbidden {
+				if underPath(target, bad) {
+					pos := fset.Position(imp.Pos())
+					vs = append(vs, fmt.Sprintf("%s:%d:%d: domain-import: %s: domain must not import %s", file, pos.Line, pos.Column, ip, bad))
+				}
+			}
 		}
 		for _, edge := range edgePackages {
 			if underPath(target, edge) && !underPath(own, edge) {

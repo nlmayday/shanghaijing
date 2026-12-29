@@ -29,9 +29,9 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/asset/tx"
 	"github.com/nlmayday/shanghaijing/server/internal/asset/wallet"
 	"github.com/nlmayday/shanghaijing/server/internal/domain/realm"
+	"github.com/nlmayday/shanghaijing/server/internal/domain/reward/grantkey"
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/progressdb"
-	"github.com/nlmayday/shanghaijing/server/internal/world/port"
 )
 
 // Names fixed by the design and the schema.
@@ -49,7 +49,7 @@ const (
 	EventVersionFallback = "quest.reward.version_fallback"
 	// cultivationKey is the display key of a cultivation grant line; the
 	// map loop finds the line by it to push CultivationChanged.
-	cultivationKey = port.CultivationGrantKey
+	cultivationKey = grantkey.Cultivation
 )
 
 // Quest instance states the submit reads and writes (05_technology/02 §10).

@@ -182,6 +182,7 @@
     - [x] 前置检查清单：每个资产命令需要的世界态条件（距离某类 NPC、不在战斗、未死亡、不在读条）写成一张表，A 线按表实现（对账 2026-12-29：`world/npc/need.go`（命令到 NPC 服务类型的表）+ `npc/shops` 的 `state_requirements`，`scene/npc.go` `assetPrecheck`；cea9d26e、a33970ae）
   - 完成标准：各接口有空实现，`go build ./...` 通过；`asset` 与 `domain` 不导入 `world`
   - 对账 2026-12-29：剩“装备属性快照”一项和完成标准未勾。①实现与条文不同：B 线不回“带版本号的属性来源列表”，而是 `port.Equipment.Gear` 回穿戴件的生成输入加装配版本号，由世界按 `rules/item` 重算（同一版本不重复加成）；这是 `combat-and-items.md` 规则 I1 的口径，条文是否改写请主持人定。②完成标准“`domain` 不导入 `world`”现不成立：`domain/reward/reward.go`、`domain/transport/teleport.go` 导入了 `world/port`（`port.CultivationGrantKey`、`port.Relocation`、`port.Error`）
+  - 进展 2026-12-29（总指挥裁定）：`domain` 已不导入 `world`（生产代码）：`domain/reward` 的修为行键移到叶子包 `domain/reward/grantkey`（`port.CultivationGrantKey` 改为它的别名常量），`domain/transport` 自己定义 `Mover` 接口（`persist/relocdb.Mover` 实现），导入检查 `make check-imports` 加规则 `domain-import`（`_test.go` 豁免）防回退。完成标准仍不成立的一半：`asset/loot`、`asset/lootplan` 仍导入 `world`，完成标准暂不勾
 
 - [x] **P2-S05 击杀结算与掉落合同**（M；依赖 P2-S04）
   - 依据：`02_requirements/10`§7、§8、§9、§12、§13.3；`02_requirements/05`§3.3；`02_requirements/07`§15；`05_technology/02`§5；`06_data/03`§5；FR-LOOT-001、FR-LOOT-002、FR-CBT-006

@@ -7,6 +7,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/asset/wallet"
 	"github.com/nlmayday/shanghaijing/server/internal/domain/transport"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/accountdb"
+	"github.com/nlmayday/shanghaijing/server/internal/persist/relocdb"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/walletdb"
 	"github.com/nlmayday/shanghaijing/server/internal/platform/clock"
 	"github.com/nlmayday/shanghaijing/server/internal/platform/id"
@@ -43,7 +44,8 @@ func registerTransport(reg *tx.Registry, p *prepared, pool *pgxpool.Pool, clk cl
 		return err
 	}
 	tests := accountdb.New(pool)
-	return transport.Register(reg, transport.Deps{Routes: p.transport, Landings: p.landings, Ledger: ledger, Tests: tests})
+	return transport.Register(reg, transport.Deps{Routes: p.transport, Landings: p.landings, Ledger: ledger, Tests: tests,
+		Mover: relocdb.Mover{}})
 }
 
 // newLedger is the wallet ledger on eco/currencies (shared by TELEPORT and

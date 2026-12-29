@@ -11,11 +11,9 @@ import (
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/assetview"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/landmarkdb"
-	"github.com/nlmayday/shanghaijing/server/internal/persist/relocdb"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/walletdb"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/econ"
 	"github.com/nlmayday/shanghaijing/server/internal/telemetry"
-	"github.com/nlmayday/shanghaijing/server/internal/world/port"
 )
 
 // The fee entry is a consumption: class SINK, subclass SERVICE_FEE, the
@@ -63,7 +61,7 @@ func (h handler) run(ctx context.Context, w *tx.Work) (tx.Outcome, error) {
 	if out != nil || err != nil {
 		return deref(out), err
 	}
-	if out, err := move(ctx, w, r, x, y); out != nil || err != nil {
+	if out, err := h.move(ctx, w, r, x, y); out != nil || err != nil {
 		return deref(out), err
 	}
 	views, err := assetview.Wallets(ctx, w.Tx, w.Cmd.Actor, w.Cmd.Account)
@@ -121,15 +119,15 @@ func (h handler) charge(ctx context.Context, w *tx.Work, r bind.TransportRoute, 
 
 // move commits the character's map and landing point in w's transaction
 // (the position transaction, P2-S04); its refusals are the command's.
-func move(ctx context.Context, w *tx.Work, r bind.TransportRoute, x, y int32) (*tx.Outcome, error) {
-	_, err := relocdb.RelocateIn(ctx, w.Tx, w.Now, port.Relocation{Character: port.CharacterID(w.Cmd.Actor),
-		RequestID: w.Cmd.RequestID, Reason: pb.MapTransferReason_MAP_TRANSFER_REASON_TELEPORT,
-		From: port.MapID(r.Origin), To: port.MapID(r.Destination), PosXMM: x, PosYMM: y})
-	var pe *port.Error
-	if errors.As(err, &pe) {
-		return refusal(pe.Code), nil
+func (h handler) move(ctx context.Context, w *tx.Work, r bind.TransportRoute, x, y int32) (*tx.Outcome, error) {
+	code, err := h.d.Mover.MoveIn(ctx, w.Tx, w.Now, w.Cmd.Actor, w.Cmd.RequestID, r.Origin, r.Destination, x, y)
+	if err != nil {
+		return nil, err
 	}
-	return nil, err
+	if code != pb.ErrorCode_ERROR_CODE_UNSPECIFIED {
+		return refusal(code), nil
+	}
+	return nil, nil
 }
 
 func refusal(code pb.ErrorCode) *tx.Outcome {

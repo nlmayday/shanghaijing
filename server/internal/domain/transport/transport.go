@@ -5,7 +5,7 @@
 // One TELEPORT is one asset transaction: the camp waystone check, the fee
 // (econ.TeleportFee: ceil(base × r_destination); any camp back to 山海城
 // takes r = 1), the wallet debit and the position transaction
-// (relocdb.RelocateIn: the character's map and landing point, the arrival
+// (Mover: the character's map and landing point, the arrival
 // record) commit together or not at all. The landing is the route's spawn
 // point on the destination map. The world checks the world state (death,
 // combat, channel, handoff), the route and the NPC before submitting and
@@ -22,6 +22,7 @@ package transport
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/nlmayday/shanghaijing/server/internal/asset/tx"
 	"github.com/nlmayday/shanghaijing/server/internal/asset/wallet"
@@ -53,12 +54,25 @@ type TestAccounts interface {
 	IsTestAccount(ctx context.Context, accountID int64) (bool, error)
 }
 
+// Mover commits the position half of a teleport, the character's map and
+// landing point (and the arrival record), in the command's transaction q
+// (P2-S04 position transaction). It is defined here, by its user, so this
+// package never imports the world: persist/relocdb.Mover is the
+// implementation. A refusal is its error code with a nil error (any code
+// other than ERROR_CODE_UNSPECIFIED rejects the command); any other failure
+// is err.
+type Mover interface {
+	MoveIn(ctx context.Context, q tx.Querier, now time.Time, character int64, requestID, from, to string,
+		xMM, yMM int32) (pb.ErrorCode, error)
+}
+
 // Deps are the handler's collaborators.
 type Deps struct {
 	Routes   Routes
 	Landings Landings
 	Ledger   *wallet.Ledger
 	Tests    TestAccounts
+	Mover    Mover
 }
 
 // codes are the refusals of TELEPORT.
@@ -69,8 +83,8 @@ var codes = []pb.ErrorCode{pb.ErrorCode_ERROR_CODE_INVALID_ARGUMENT, pb.ErrorCod
 
 // Register adds the TELEPORT handler to reg.
 func Register(reg *tx.Registry, d Deps) error {
-	if d.Routes == nil || d.Landings == nil || d.Ledger == nil || d.Tests == nil {
-		return errors.New("transport: Register needs Routes, Landings, Ledger and Tests")
+	if d.Routes == nil || d.Landings == nil || d.Ledger == nil || d.Tests == nil || d.Mover == nil {
+		return errors.New("transport: Register needs Routes, Landings, Ledger, Tests and Mover")
 	}
 	h := handler{d: d}
 	return reg.Register(tx.Handler{Operation: pb.AssetOperation_ASSET_OPERATION_TELEPORT, Scope: tx.ScopeCharacter,

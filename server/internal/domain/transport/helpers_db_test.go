@@ -23,6 +23,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/persist/assetinit"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/landmarkdb"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/persisttest"
+	"github.com/nlmayday/shanghaijing/server/internal/persist/relocdb"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/requestdb"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/walletdb"
 	"github.com/nlmayday/shanghaijing/server/internal/platform/clock"
@@ -143,7 +144,7 @@ func (v *env) executor(t *testing.T, ids *id.Sequence, db *accountdb.Store) *tx.
 	t.Helper()
 	reg := tx.NewRegistry()
 	if err := transport.Register(reg, transport.Deps{Routes: v.routes, Landings: landings{}, Ledger: v.ledger,
-		Tests: db}); err != nil {
+		Tests: db, Mover: relocdb.Mover{}}); err != nil {
 		t.Fatal(err)
 	}
 	e, err := tx.NewExecutor(tx.Deps{Store: requestdb.New(v.f.Pool), Registry: reg, Clock: v.clk, IDs: ids,
