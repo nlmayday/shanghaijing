@@ -165,6 +165,8 @@ export const zhCNWorldLate = {
   "loc.err.quest_not_completable": "任务目标还没有完成，不能提交。奖励没有发放。",
   "loc.err.quest_dialogue_invalid": "这个选项现在不能选，对话已刷新。",
   // 交接（传送、回城、过图）超时后服务端复原，玩家仍在原地图原位置（ISS-395，后端 2026-12-30）。
+  // 回城失败退还归营符时背包已满，符转进待领取（总指挥 2026-12-30，后端同批）。
+  "loc.ui.recall.talisman_stashed": "背包已满，归营符已放入待领取。",
   "loc.err.timeout.travel": "传送超时，已回到原处。",
   // 服务端推送的战斗中（出口被挡或交接被打断）、交接失败已复原（总指挥 2026-12-30 定稿）。
   "loc.err.world_in_combat.travel": "战斗中不能离开此地，传送已取消。脱离战斗后再试。",
