@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { tm } from "../../../i18n/map";
+import { mapText } from "../../../i18n/map";
 import { bossStatusText, labelledMarksOf, marksOf, offerOf, pointLabel, shownPoints, shownRegions, teleportBlockOf, type RegionBossRow } from "./map-model";
 import { camp, OFFER, REGION, region, WORLD } from "./test-helpers";
 
@@ -73,30 +74,53 @@ describe("bossStatusText", () => {
 });
 
 // 总指挥 2026-12-27 验收：泽畔寨一团（营地、界碑、复活点、自己、出口）挤在一起，“通往 山海城”压在营地图标上。
-// 出口名往没有别的标记的一侧写；两侧都挤时不在图上写名字（右侧列表里有）。
+// 总指挥 2026-12-29：出口名小一号、贴在三角旁边，碰到别的标记自动换方向（左右之外还能写到上下）；完整说明在右栏。
+// 地图 200×200 米：标记约 10 米，字约 6 米高；“黑水泽”三个字约 18 米宽。
 describe("区域地图出口名的位置", () => {
-  const exit = (x: number, y: number) => ({ pointId: "e", kind: "exit" as const, x, y, labelKey: "loc.ui.map.site.exit" });
-  const camp = (x: number, y: number) => ({ pointId: `c${x}`, kind: "camp" as const, x, y, labelKey: "loc.ui.map.site.camp" });
-
-  it("右边有营地：名字写到左边", () => {
-    const [m] = labelledMarksOf([exit(98, 204), camp(110, 190)], { x: 0, y: 0 }, 220);
-    expect(m?.labelSide).toBe("left");
-  });
+  const SHAPE = { widthM: 200, heightM: 200 };
+  const exit = (x: number, y: number) => ({ pointId: "e", kind: "exit" as const, x, y, labelKey: "loc.ui.map.site.exit", destMapId: "w02" });
+  const camp = (x: number, y: number) => ({ pointId: `c${x}-${y}`, kind: "camp" as const, x, y, labelKey: "loc.ui.map.site.camp" });
+  const far = { x: 190, y: 10 };
 
   it("周围空：按默认（左半边向右写）", () => {
-    const [m] = labelledMarksOf([exit(60, 100), camp(160, 20)], { x: 200, y: 200 }, 220);
+    const [m] = labelledMarksOf([exit(60, 100)], far, SHAPE);
     expect(m?.labelSide).toBe("right");
   });
 
-  it("自己的位置也算", () => {
-    const [m] = labelledMarksOf([exit(60, 100)], { x: 70, y: 102 }, 220);
+  it("图上只写目的地名，不写“东出口：”这类完整说明", () => {
+    const [m] = labelledMarksOf([exit(60, 100)], far, SHAPE);
+    expect(m?.label).toBe(mapText("loc.world.map.w02"));
+  });
+
+  it("右边有营地：名字写到左边", () => {
+    const [m] = labelledMarksOf([exit(60, 100), camp(75, 100)], far, SHAPE);
     expect(m?.labelSide).toBe("left");
   });
 
-  it("两侧都挤或另一侧出图：不写名字", () => {
-    const [both] = labelledMarksOf([exit(100, 100), camp(110, 100), camp(90, 100)], { x: 0, y: 0 }, 220);
-    expect(both?.label).toBeUndefined();
-    const [edge] = labelledMarksOf([exit(10, 100), camp(20, 100)], { x: 200, y: 0 }, 220);
-    expect(edge?.label).toBeUndefined();
+  it("自己的位置也算", () => {
+    const [m] = labelledMarksOf([exit(60, 100)], { x: 72, y: 101 }, SHAPE);
+    expect(m?.labelSide).toBe("left");
+  });
+
+  it("名字的整段长度都算：远一些、但在名字范围内的标记也会让它换边", () => {
+    const [m] = labelledMarksOf([exit(150, 100), camp(130, 102)], far, SHAPE);
+    expect(m?.labelSide).toBe("right");
+  });
+
+  it("名字上方压着标记也算（截图里任务星在出口名上沿）", () => {
+    const [m] = labelledMarksOf([exit(150, 100), { ...camp(135, 106), kind: "quest" as const }], far, SHAPE);
+    expect(m?.labelSide).toBe("right");
+  });
+
+  it("左右都挤：写到上方；上方也挤就写到下方", () => {
+    const [up] = labelledMarksOf([exit(100, 100), camp(115, 100), camp(85, 100)], far, SHAPE);
+    expect(up?.labelSide).toBe("above");
+    const [down] = labelledMarksOf([exit(100, 100), camp(115, 100), camp(85, 100), camp(100, 115)], far, SHAPE);
+    expect(down?.labelSide).toBe("below");
+  });
+
+  it("四个方向都挤或出图：不写名字（右栏列表里有）", () => {
+    const [m] = labelledMarksOf([exit(100, 100), camp(115, 100), camp(85, 100), camp(100, 115), camp(100, 85)], far, SHAPE);
+    expect(m?.label).toBeUndefined();
   });
 });

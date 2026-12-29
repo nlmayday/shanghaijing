@@ -3,7 +3,8 @@
 // 地图视图合同落地后由它映射到这里。
 import { mapText, tm } from "../../../i18n/map";
 import type { WorldChart } from "./world-chart";
-import type { HudMapMark, HudMapShape } from "../hud/hud-types";
+import type { HudMapMark, HudMapShape, MapLabelSide } from "../hud/hud-types";
+import hudConfig from "../hud/hud-config.json";
 
 export const MAP_SCREEN = { world: "UI-MAP-001", region: "UI-MAP-002", teleport: "UI-MAP-003" } as const;
 
@@ -154,35 +155,64 @@ export function marksOf(points: readonly ShownPoint[]): readonly HudMapMark[] {
   return points.map((p) => ({ x: p.x, y: p.y, kind: p.kind }));
 }
 
-/** 出口名在图上大约占多宽、多高（米，按区域地图常见取景估的），用来判断会不会压到别的标记。 */
-const LABEL_SPAN_M = 45;
-const LABEL_ROW_M = 18;
+/** 区域地图上一个标记约占多少米（与 MiniMap 同一个比例：地图长边 × markRatio）。 */
+const markSpanM = (shape: MapSpan): number => Math.max(shape.widthM, shape.heightM) * hudConfig.markRatio;
 
-type Side = "left" | "right";
+/** 非汉字（数字、字母、空格）大约半个字宽。 */
+const HALF_WIDTH = /[\x20-\x7e]/;
+const textEms = (text: string): number => [...text].reduce((n, ch) => n + (HALF_WIDTH.test(ch) ? 0.55 : 1), 0);
 
-/** 名字往 side 写会不会压到别的标记（含自己）或出图。 */
-function blocked(at: { readonly x: number; readonly y: number }, side: Side, others: readonly { readonly x: number; readonly y: number }[], widthM: number): boolean {
-  const sign = side === "right" ? 1 : -1;
-  if (at.x + sign * LABEL_SPAN_M > widthM || at.x + sign * LABEL_SPAN_M < 0) return true;
-  return others.some((o) => Math.abs(o.y - at.y) < LABEL_ROW_M && (o.x - at.x) * sign > 0 && (o.x - at.x) * sign < LABEL_SPAN_M);
+interface MapSpan {
+  readonly widthM: number;
+  readonly heightM: number;
 }
 
-/** 出口名写哪边：默认左半边向右写、右半边向左写；默认那边挤就换另一边；两边都挤为 null（不写，右栏列表里有）。 */
-function exitLabelSide(p: ShownPoint, others: readonly { readonly x: number; readonly y: number }[], widthM: number): Side | null {
-  const first: Side = p.x < widthM / 2 ? "right" : "left";
-  const second: Side = first === "right" ? "left" : "right";
-  if (!blocked(p, first, others, widthM)) return first;
-  return blocked(p, second, others, widthM) ? null : second;
+interface Box {
+  readonly x0: number;
+  readonly x1: number;
+  readonly y0: number;
+  readonly y1: number;
 }
 
-/** 区域地图上的标记：出口在图上写“通往 某地”，往不压别的标记的一侧写（营地名在右栏，不在图上重复）；
+/** 名字往 side 写时占的框（地图坐标，y 向上）；与 MiniMap 的 MarkLabel 用同一套间距与字号。 */
+function labelBox(at: { readonly x: number; readonly y: number }, side: MapLabelSide, label: string, markM: number): Box {
+  const font = markM * hudConfig.markLabelScale;
+  const w = textEms(label) * font;
+  const gap = markM * hudConfig.markLabelGap;
+  if (side === "right") return { x0: at.x + gap, x1: at.x + gap + w, y0: at.y - font / 2, y1: at.y + font / 2 };
+  if (side === "left") return { x0: at.x - gap - w, x1: at.x - gap, y0: at.y - font / 2, y1: at.y + font / 2 };
+  const y0 = side === "above" ? at.y + gap * 0.8 : at.y - gap * 0.8 - font;
+  return { x0: at.x - w / 2, x1: at.x + w / 2, y0, y1: y0 + font };
+}
+
+/** 框出图，或压到别的标记（含自己；标记按半个标记宽算大小）。 */
+function blocked(box: Box, others: readonly { readonly x: number; readonly y: number }[], shape: MapSpan, markM: number): boolean {
+  if (box.x0 < 0 || box.y0 < 0 || box.x1 > shape.widthM || box.y1 > shape.heightM) return true;
+  const r = markM / 2;
+  return others.some((o) => o.x + r > box.x0 && o.x - r < box.x1 && o.y + r > box.y0 && o.y - r < box.y1);
+}
+
+/** 出口名写哪边：先按默认左右（左半边向右写），挤就换另一边，再试上方、下方；都挤为 null（不写，右栏有）。 */
+function exitLabelSide(p: ShownPoint, label: string, others: readonly { readonly x: number; readonly y: number }[], shape: MapSpan): MapLabelSide | null {
+  const markM = markSpanM(shape);
+  const first: MapLabelSide = p.x < shape.widthM / 2 ? "right" : "left";
+  const order: readonly MapLabelSide[] = [first, first === "right" ? "left" : "right", "above", "below"];
+  return order.find((side) => !blocked(labelBox(p, side, label, markM), others, shape, markM)) ?? null;
+}
+
+/** 图上的出口名只写目的地（“黑水泽”），完整说明（“东出口：通往黑水泽”、未开放）在右栏。 */
+function exitShortLabel(p: ShownPoint): string {
+  return p.destMapId === undefined ? mapText(p.labelKey) : mapText(`loc.world.map.${p.destMapId}`);
+}
+
+/** 区域地图上的标记：出口在图上写目的地名，往不压别的标记的方向写（营地名在右栏，不在图上重复）；
  * 几个点挤在一起时（总指挥 2026-12-27 泽畔寨）只画图标，名字看右栏。 */
-export function labelledMarksOf(points: readonly ShownPoint[], self: { readonly x: number; readonly y: number }, widthM: number): readonly HudMapMark[] {
+export function labelledMarksOf(points: readonly ShownPoint[], self: { readonly x: number; readonly y: number }, shape: MapSpan): readonly HudMapMark[] {
   return points.map((p): HudMapMark => {
     if (p.kind !== "exit") return { x: p.x, y: p.y, kind: p.kind };
-    const others = [...points.filter((o) => o !== p), self];
-    const side = exitLabelSide(p, others, widthM);
-    return side === null ? { x: p.x, y: p.y, kind: p.kind } : { x: p.x, y: p.y, kind: p.kind, label: pointLabel(p), labelSide: side };
+    const label = exitShortLabel(p);
+    const side = exitLabelSide(p, label, [...points.filter((o) => o !== p), self], shape);
+    return side === null ? { x: p.x, y: p.y, kind: p.kind } : { x: p.x, y: p.y, kind: p.kind, label, labelSide: side };
   });
 }
 

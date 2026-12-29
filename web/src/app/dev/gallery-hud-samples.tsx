@@ -50,7 +50,7 @@ export const SAMPLE_REGION_POINTS: readonly RegionPoint[] = [
   { pointId: "camp", kind: "camp", x: 25, y: 25, labelKey: "loc.ui.map.sample.point.camp" },
   { pointId: "stone", kind: "waystone", x: 31, y: 20, labelKey: "loc.ui.map.sample.point.waystone" },
   { pointId: "respawn", kind: "respawn", x: 20, y: 29, labelKey: "loc.ui.map.sample.point.respawn" },
-  { pointId: "exit", kind: "exit", x: 115, y: 46, labelKey: "loc.ui.map.sample.point.exit" },
+  { pointId: "exit", kind: "exit", x: 115, y: 46, labelKey: "loc.ui.map.sample.point.exit", destMapId: "w02" },
   { pointId: "quest", kind: "quest", x: 70, y: 55, labelKey: "loc.ui.map.sample.point.quest" },
   { pointId: "enemy", kind: "enemy_player", x: 58, y: 30, labelKey: "loc.ui.map.sample.point.enemy" },
   { pointId: "rare", kind: "rare_monster", x: 100, y: 80, labelKey: "loc.ui.map.sample.point.rare" },

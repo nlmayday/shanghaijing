@@ -108,15 +108,20 @@ function Mark({ mark, height, size }: { readonly mark: HudMapMark; readonly heig
 /** 任务交互点的圆圈半径相对标记大小（总指挥 2026-12-26：淡金色空心圈，与世界里的光圈对应）。 */
 const QUEST_POINT_SCALE = 0.7;
 
-/** 地点名字号相对标记大小（实机 2026-12-25：1.5 倍在整图缩略里字太大、与营地名叠在一起）。 */
-const LABEL_SCALE = 0.85;
-
-// 地点名：写在标记旁，靠左半边的向右写、靠右半边的向左写，名字不出图边；字号随取景框，深色描边压在地表上也看得清。
+// 地点名：贴在标记旁，往 labelSide 写（左右，或挤的时候写到上下；map-model 用同一套字号与间距判断会不会压到别的标记）。
+// 不给方向时按左半边向右写、右半边向左写；深色描边压在地表上也看得清。
 function MarkLabel({ mark, label, width, height, size }: { readonly mark: HudMapMark; readonly label: string; readonly width: number; readonly height: number; readonly size: number }): ReactElement {
-  const left = mark.labelSide === undefined ? mark.x < width / 2 : mark.labelSide === "right";
-  const gap = size * 1.3;
+  const side = mark.labelSide ?? (mark.x < width / 2 ? "right" : "left");
+  const gap = size * config.markLabelGap;
+  const fontSize = size * config.markLabelScale;
+  const y = height - mark.y;
+  const at =
+    side === "right" ? { x: mark.x + gap, y, anchor: "start", base: "middle" }
+    : side === "left" ? { x: mark.x - gap, y, anchor: "end", base: "middle" }
+    : side === "above" ? { x: mark.x, y: y - gap * 0.8, anchor: "middle", base: "text-after-edge" }
+    : { x: mark.x, y: y + gap * 0.8, anchor: "middle", base: "text-before-edge" };
   return (
-    <text className="hud-map__label" data-mark-label={mark.kind} x={mark.x + (left ? gap : -gap)} y={height - mark.y} fontSize={size * LABEL_SCALE} textAnchor={left ? "start" : "end"} dominantBaseline="middle">
+    <text className="hud-map__label" data-mark-label={mark.kind} data-side={side} x={at.x} y={at.y} fontSize={fontSize} textAnchor={at.anchor} dominantBaseline={at.base}>
       {label}
     </text>
   );
