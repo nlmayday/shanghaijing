@@ -39,6 +39,9 @@ var combatCommands = map[string]struct {
 	"replay": {1, func(e *sim.CombatEnv, _ sim.CombatOptions, id string) (sim.Report, error) { return sim.Replay(e, id) }},
 	// ttk: normal-tier kill times with the starter weapon (ISS-305①, 10 §2.1).
 	"ttk": {defaultMatrixSeeds, func(e *sim.CombatEnv, o sim.CombatOptions, _ string) (sim.Report, error) { return sim.TTK(e, o) }},
+	// b05-continuous: CBT-B05's continuous metrics (P2-F01, ISS-182) on the
+	// P0 duel's seeds; out of range is reported, never an error exit.
+	"b05-continuous": {defaultDuelSeeds, nil},
 }
 
 // runCombat runs a combat subcommand:
@@ -63,26 +66,14 @@ func runCombat(cmd string, args []string, stdout, stderr io.Writer) int {
 	cpuProf := fs.String("cpuprofile", "", "write a CPU profile of the run to this file")
 	var overrides multi
 	fs.Var(&overrides, "override", "key=value parameter override for this run only (repeatable)")
-	var duel *duelOpts
-	if cmd == "duel" {
-		duel = newDuelOpts(fs)
-	}
+	extra := newCmdFlags(cmd, fs)
 	if err := fs.Parse(args); err != nil {
 		return exitUsage
 	}
-	run := spec.run
-	if duel != nil {
-		seedsSet := false
-		fs.Visit(func(f *flag.Flag) { seedsSet = seedsSet || f.Name == "seeds" })
-		dr, b05Seeds, err := duel.prepare(seedsSet)
-		if err != nil {
-			fmt.Fprintf(stderr, "shj-sim duel: %v\n", err)
-			return exitUsage
-		}
-		if b05Seeds {
-			*seeds = defaultB05Seeds
-		}
-		run = func(e *sim.CombatEnv, o sim.CombatOptions, _ string) (sim.Report, error) { return dr(e, o) }
+	run, err := extra.prepare(fs, spec.run, seeds)
+	if err != nil {
+		fmt.Fprintf(stderr, "shj-sim %s: %v\n", cmd, err)
+		return exitUsage
 	}
 	if id == "" {
 		id = fs.Arg(0)
@@ -121,4 +112,43 @@ func runCombat(cmd string, args []string, stdout, stderr io.Writer) int {
 	rep.ConfigHash, rep.ConfigVersion, rep.Seed = env.Identity.ConfigHash, env.Identity.ConfigVersion, *seed
 	rep.Overrides, rep.GeneratedAt = overrides, clock.System{}.Now().UTC().Format(time.RFC3339)
 	return write(rep, *mdOut, *jsonOut, stdout, stderr)
+}
+
+// cmdFlags are the flags of the commands that have their own (duel's P1-D18
+// variants, b05-continuous's grid).
+type cmdFlags struct {
+	duel *duelOpts
+	cont *contOpts
+}
+
+func newCmdFlags(cmd string, fs *flag.FlagSet) cmdFlags {
+	switch cmd {
+	case "duel":
+		return cmdFlags{duel: newDuelOpts(fs)}
+	case "b05-continuous":
+		return cmdFlags{cont: newContOpts(fs)}
+	}
+	return cmdFlags{}
+}
+
+// prepare checks the parsed flags and returns the command's run; duel -b05
+// without -seeds takes the B05 default.
+func (c cmdFlags) prepare(fs *flag.FlagSet, run func(*sim.CombatEnv, sim.CombatOptions, string) (sim.Report, error), seeds *int) (
+	func(*sim.CombatEnv, sim.CombatOptions, string) (sim.Report, error), error) {
+	switch {
+	case c.cont != nil:
+		return c.cont.prepare()
+	case c.duel != nil:
+		seedsSet := false
+		fs.Visit(func(f *flag.Flag) { seedsSet = seedsSet || f.Name == "seeds" })
+		dr, b05Seeds, err := c.duel.prepare(seedsSet)
+		if err != nil {
+			return nil, err
+		}
+		if b05Seeds {
+			*seeds = defaultB05Seeds
+		}
+		return func(e *sim.CombatEnv, o sim.CombatOptions, _ string) (sim.Report, error) { return dr(e, o) }, nil
+	}
+	return run, nil
 }

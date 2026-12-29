@@ -152,14 +152,17 @@ const (
 // Target is a combatant ID (empty: the current target); Range is the
 // distance Approach stops at, once the target is also in sight (0: the
 // next wanted skill's cast distance; that 0 too: any distance). HoldCasts
-// keeps the combatant from starting a cast this step (kiting).
+// keeps the combatant from starting a cast this step (kiting); HoldSkills
+// keeps only the listed skills from starting (saving an interrupt; P2-F01,
+// ISS-182) while the others cast as usual.
 type MoveIntent struct {
-	Kind      MoveKind
-	Target    string
-	Point     geom.Pt
-	Range     num.Millimetres
-	Clockwise bool
-	HoldCasts bool
+	Kind       MoveKind
+	Target     string
+	Point      geom.Pt
+	Range      num.Millimetres
+	Clockwise  bool
+	HoldCasts  bool
+	HoldSkills []build.SkillID
 }
 
 // View is what a movement policy sees at the start of a step.
@@ -169,6 +172,17 @@ type View struct {
 	Target UnitView // the current target (zero when none)
 	Units  []UnitView
 	Space  *Space
+	// Ready is when each of Self's cast skills is off cooldown again
+	// (absolute; absent: never cast). Only Self's own cooldowns are shown.
+	// The kernel reuses the map: it is valid during the policy call only
+	// and editing it changes nothing (P2-F01, ISS-182).
+	Ready map[build.SkillID]num.Millis
+}
+
+// CooldownLeft is the rest of Self's cooldown of id at the view's time (0:
+// ready, or never cast).
+func (v View) CooldownLeft(id build.SkillID) num.Millis {
+	return max(v.Ready[id]-v.At, 0)
 }
 
 // UnitView is one combatant as a policy sees it.
@@ -229,6 +243,9 @@ type Breakdown struct {
 	Travel        num.Millimetres
 	ObjectiveTime num.Millis
 	FinalPos      geom.Pt
+	// FinalHP and HPMax are the combatant's HP and maximum HP at the end
+	// (the winner's remaining HP of CBT-B05's continuous metric, ISS-182).
+	FinalHP, HPMax int64
 }
 
 // Result is one run's output (02_requirements/05 §14: event log, breakdown,

@@ -16,13 +16,14 @@ import (
 // and from the two combatants' contracts known before the fight; it never
 // looks at sides or IDs, so a duel stays independent of the side numbers.
 //
-// The kernel's policy interface cannot hold back one skill (only all casts,
-// HoldCasts) and does not show cooldowns, so "saving" an interrupt is not
-// possible: interrupt skills go first in the casting order and the policy
-// walks into their distance while the opponent winds up an interruptible
-// skill. The cast distance and warned area follow the kernel's rules
-// (ISS-174 fallbacks, P1-A10 areas); the policy predicts with them, the
-// kernel alone judges.
+// Interrupts are saved (P2-F01, ISS-182): against an opponent with
+// interruptible skills the policy holds its interrupt skills back
+// (MoveIntent.HoldSkills) until the opponent winds one up, then walks into
+// the interrupt's distance; while its own interrupts are all on cooldown
+// (View.Ready) it does not walk in. The cast distance and warned area are
+// the kernel's own (timeline.CastRange, timeline.AimArea; ISS-174
+// fallbacks, P1-A10 areas): the policy predicts with them, the kernel
+// alone judges.
 
 // highPlan is what a combatant's strategy knows before the fight.
 type highPlan struct {
@@ -36,9 +37,12 @@ type highPlan struct {
 	// InterruptRange is the shortest cast distance of own interrupt skills
 	// (0: none, or not limited).
 	InterruptRange int64
-	Interruptible  map[build.SkillID]bool           // the opponent's interruptible skills
-	Warned         map[build.SkillID]skill.Contract // the opponent's skills with a warned area
-	Centre         geom.Pt                          // the field's centre (strafing turns toward it)
+	// Interrupts are own interrupt skills to save (empty when the opponent
+	// has no interruptible skill).
+	Interrupts    []build.SkillID
+	Interruptible map[build.SkillID]bool           // the opponent's interruptible skills
+	Warned        map[build.SkillID]skill.Contract // the opponent's skills with a warned area
+	Centre        geom.Pt                          // the field's centre (strafing turns toward it)
 }
 
 // highState is one combatant's strategy during one run.
@@ -66,6 +70,9 @@ func (p highPlan) policy(priority []build.SkillID) timeline.Policy {
 func (s *highState) move(v timeline.View) timeline.MoveIntent {
 	s.observe(v)
 	in := s.decide(v)
+	if len(s.plan.Interrupts) > 0 && !s.opponentInterruptible(v) && !in.HoldCasts {
+		in.HoldSkills = s.plan.Interrupts
+	}
 	s.started, s.prev, s.prevKind, s.prevCasting = true, v.Self.Pos, in.Kind, v.Self.Casting
 	return in
 }
@@ -103,10 +110,30 @@ func (s *highState) decide(v timeline.View) timeline.MoveIntent {
 	return timeline.MoveIntent{Kind: timeline.MoveApproach} // stick: the kernel's next-skill distance
 }
 
+// opponentInterruptible reports the target winding up an interruptible
+// skill (not past its commit point).
+func (s *highState) opponentInterruptible(v timeline.View) bool {
+	return s.plan.Interruptible[v.Target.Casting] && !v.Target.Committed
+}
+
+// interruptReady reports one of the saved interrupts off cooldown (no saved
+// list: assume ready, as before P2-F01).
+func (s *highState) interruptReady(v timeline.View) bool {
+	if len(s.plan.Interrupts) == 0 {
+		return true
+	}
+	for _, id := range s.plan.Interrupts {
+		if v.CooldownLeft(id) == 0 {
+			return true
+		}
+	}
+	return false
+}
+
 // interrupt walks into the interrupt skill's distance while the target
-// winds up an interruptible skill.
+// winds up an interruptible skill and an interrupt is ready.
 func (s *highState) interrupt(v timeline.View) (timeline.MoveIntent, bool) {
-	if !s.plan.Interruptible[v.Target.Casting] || v.Target.Committed || s.plan.InterruptRange <= 0 {
+	if !s.opponentInterruptible(v) || s.plan.InterruptRange <= 0 || !s.interruptReady(v) {
 		return timeline.MoveIntent{}, false
 	}
 	return timeline.MoveIntent{Kind: timeline.MoveApproach, Target: v.Target.ID, Range: num.Millimetres(s.plan.InterruptRange)}, true
@@ -179,26 +206,9 @@ func along(p, dir geom.Pt, dist int64) geom.Pt {
 	return geom.Pt{X: p.X + dir.X*dist/n, Y: p.Y + dir.Y*dist/n}
 }
 
-// warnedShape is the area a cast was aimed with (the kernel's aim: a single
-// target within the cast distance of the caster, a circle on the caster for
-// SELF_AREA or on the target, a sector or rectangle from the caster toward
-// the target).
+// warnedShape is the area a cast was aimed with: the kernel's own aim.
 func warnedShape(c skill.Contract, caster, target geom.Pt) combat.Shape {
-	s := combat.Shape{Kind: c.Shape, Origin: caster, Facing: combat.FacingTo(caster, target)}
-	switch c.Shape {
-	case combat.ShapeSingle:
-		s.Radius = castDistance(c)
-	case combat.ShapeCircle:
-		s.Radius = int64(c.Radius)
-		if c.TargetRule != "SELF_AREA" {
-			s.Origin = target
-		}
-	case combat.ShapeSector:
-		s.Radius, s.AngleMdeg = int64(c.Radius), uint32(c.AngleDeg)*1000
-	case combat.ShapeRect:
-		s.Length, s.Width = int64(c.Length), int64(c.Width)
-	}
-	return s
+	return timeline.AimArea(c, caster, target)
 }
 
 // inside is Shape.Contains with an unknown size (0) unlimited, as the
@@ -211,27 +221,6 @@ func inside(s combat.Shape, p geom.Pt) bool {
 		return true
 	}
 	return s.Contains(p)
-}
-
-// geometricRules are the target rules the kernel judges by geometry.
-var geometricRules = map[string]bool{"ENEMY": true, "DIRECTION": true, "GROUND_POINT": true, "SELF_AREA": true}
-
-func geometric(c skill.Contract) bool {
-	return geometricRules[c.TargetRule] && c.Shape != "" && c.Shape != "NONE"
-}
-
-// castDistance is the kernel's cast distance: range_m, else the size of a
-// caster-centred area; 0 is not limited (ISS-163, ISS-174).
-func castDistance(c skill.Contract) int64 {
-	switch {
-	case c.Range > 0:
-		return int64(c.Range)
-	case c.Shape == combat.ShapeCircle || c.Shape == combat.ShapeSector:
-		return int64(c.Radius)
-	case c.Shape == combat.ShapeRect:
-		return int64(c.Length)
-	}
-	return 0
 }
 
 // actives are a combatant's bar skills and soul abilities in bar order.
@@ -270,22 +259,25 @@ func newHighPlan(self, opp timeline.Combatant, step num.Millis, radius num.Milli
 	}
 	oppMin := int64(0)
 	for _, c := range append(actives(opp), opp.BasicAttack) {
-		if r := castDistance(c); geometric(c) && r > 0 && (oppMin == 0 || r < oppMin) {
+		if r := timeline.CastRange(c); timeline.Geometric(c) && r > 0 && (oppMin == 0 || r < oppMin) {
 			oppMin = r
 		}
 		if c.Interruptible {
 			p.Interruptible[c.SkillID] = true
 		}
-		if geometric(c) && c.CommitAt > 0 && c.Movement == "" && c.Route != skill.RouteBasic {
+		if timeline.Geometric(c) && c.CommitAt > 0 && c.Movement == "" && c.Route != skill.RouteBasic {
 			p.Warned[c.SkillID] = c
 		}
 	}
-	mine := castDistance(self.BasicAttack)
+	mine := timeline.CastRange(self.BasicAttack)
 	if oppMin > 0 && mine > oppMin+p.Radius {
 		p.Kite, p.KiteLo, p.KiteHi = true, oppMin, mine
 	}
 	for _, c := range actives(self) {
-		if r := castDistance(c); c.InterruptPower > 0 && r > 0 && (p.InterruptRange == 0 || r < p.InterruptRange) {
+		if c.InterruptPower > 0 && len(p.Interruptible) > 0 {
+			p.Interrupts = append(p.Interrupts, c.SkillID)
+		}
+		if r := timeline.CastRange(c); c.InterruptPower > 0 && r > 0 && (p.InterruptRange == 0 || r < p.InterruptRange) {
 			p.InterruptRange = r
 		}
 	}

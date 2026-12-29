@@ -429,6 +429,11 @@ func (r *runState) ready(u *unit, c skill.Contract, t num.Millis) bool {
 	return true
 }
 
+// held reports a skill the movement intent holds back (Space only).
+func (r *runState) held(u *unit, id build.SkillID) bool {
+	return r.sp != nil && slices.Contains(u.intent.HoldSkills, id)
+}
+
 // candidates lists the active skills in policy order.
 func candidates(c *Combatant) []skill.Contract {
 	all := allSkills(c)
@@ -480,7 +485,7 @@ func (r *runState) choose(u *unit, t num.Millis) {
 		return
 	}
 	for _, c := range u.cands {
-		if (free && u.casting(c.SkillID)) || !r.ready(u, c, t) || !r.castable(u, c, tgt) {
+		if (free && u.casting(c.SkillID)) || r.held(u, c.SkillID) || !r.ready(u, c, t) || !r.castable(u, c, tgt) {
 			continue
 		}
 		if free {
@@ -645,6 +650,7 @@ func (r *runState) result(reason EndReason, d num.Millis, winner int) Result {
 		b := u.bd
 		b.Metrics = r.metrics(u)
 		b.FinalPos = u.pos
+		b.FinalHP, b.HPMax = u.hp, stat(&u.snap, attr.StatHPMax)
 		out.Breakdown = append(out.Breakdown, b)
 	}
 	return out

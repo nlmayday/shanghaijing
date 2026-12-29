@@ -118,6 +118,14 @@ params:
   # 5v5 拟定标准（DEC-2026-106⑧，ISS-131）：首杀用时 P50 不低于 12 秒、团灭用时 P90 不高于 180 秒；P1 只记录，团队机制进内核后由门禁报告确认再生效。
   b05.team.first_kill_p50_min_ms: {type: _ms, value: 12000}
   b05.team.wipe_p90_max_ms: {type: _ms, value: 180000}
+  # CBT-B05 连续指标门槛（ISS-182，DEC-2026-154②；总指挥暂定口径 2026-12-30，设计给定后换数）：
+  # ①胜方剩余生命比例＝每组对位决斗（P0 决斗仿真同种子集）胜方结束时生命÷最大生命的中位数，目标 10%–60%；
+  # ②击杀用时比＝同一标尺怪（G1 标尺、节点 2 的 m104）上某门派击杀用时中位数÷全部已开放门派中位数，目标 0.85–1.15。
+  # 两端都含；越界只报告、不挡合入（同覆盖率口径），P2 门禁再定是否硬卡。
+  b05.continuous.winner_hp_min_bps: {type: _bps, value: 1000}
+  b05.continuous.winner_hp_max_bps: {type: _bps, value: 6000}
+  b05.continuous.kill_time_ratio_min_bps: {type: _bps, value: 8500}
+  b05.continuous.kill_time_ratio_max_bps: {type: _bps, value: 11500}
   duels.long_manual_ids:
     type: _ids
     value: [zyw_jin, zyw_xue, bcd_hui]

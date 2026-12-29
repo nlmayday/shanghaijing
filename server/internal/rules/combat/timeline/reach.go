@@ -30,14 +30,14 @@ type aim struct {
 	warned []*unit      // enemies inside it at the start (dodge candidates)
 }
 
-// geometric reports whether c is judged by geometry with Space.
-func geometric(c skill.Contract) bool {
+// Geometric reports whether c is judged by geometry with Space.
+func Geometric(c skill.Contract) bool {
 	return geometricRules[c.TargetRule] && c.Shape != "" && c.Shape != "NONE"
 }
 
-// castRange is the distance within which c may be cast: range_m, else the
+// CastRange is the distance within which c may be cast: range_m, else the
 // size of a caster-centred area; 0 is not limited (ISS-163, ISS-174).
-func castRange(c skill.Contract) int64 {
+func CastRange(c skill.Contract) int64 {
 	switch {
 	case c.Range > 0:
 		return int64(c.Range)
@@ -54,10 +54,10 @@ func within(a, b geom.Pt, r int64) bool { return r <= 0 || geom.Dist2(a, b) <= r
 // castable reports whether u may cast c at tgt now (always without Space or
 // for a non-geometric skill).
 func (r *runState) castable(u *unit, c skill.Contract, tgt *unit) bool {
-	if r.sp == nil || !geometric(c) {
+	if r.sp == nil || !Geometric(c) {
 		return true
 	}
-	if tgt == nil || !within(u.pos, tgt.pos, castRange(c)) {
+	if tgt == nil || !within(u.pos, tgt.pos, CastRange(c)) {
 		return false
 	}
 	return !c.LineOfSight || !r.sp.sightBlocked(u.pos, tgt.pos)
@@ -69,24 +69,11 @@ func (r *runState) castable(u *unit, c skill.Contract, tgt *unit) bool {
 // sector or rectangle from the caster along its facing.
 func (r *runState) aimAt(u *unit, cs *cast) {
 	c, tgt := cs.c, r.target(u)
-	if r.sp == nil || !geometric(c) || tgt == nil {
+	if r.sp == nil || !Geometric(c) || tgt == nil {
 		return
 	}
 	u.facing = combat.FacingTo(u.pos, tgt.pos)
-	a := &aim{target: tgt, point: tgt.pos, shape: combat.Shape{Kind: c.Shape, Origin: u.pos, Facing: u.facing}}
-	switch c.Shape {
-	case combat.ShapeSingle:
-		a.shape.Radius = castRange(c)
-	case combat.ShapeCircle:
-		a.shape.Radius = int64(c.Radius)
-		if c.TargetRule != "SELF_AREA" {
-			a.shape.Origin = tgt.pos
-		}
-	case combat.ShapeSector:
-		a.shape.Radius, a.shape.AngleMdeg = int64(c.Radius), uint32(c.AngleDeg)*1000
-	case combat.ShapeRect:
-		a.shape.Length, a.shape.Width = int64(c.Length), int64(c.Width)
-	}
+	a := &aim{target: tgt, point: tgt.pos, shape: AimArea(c, u.pos, tgt.pos)}
 	cs.aim = a
 	if c.CommitAt > 0 && c.Movement == "" {
 		for _, o := range r.units {
@@ -95,6 +82,28 @@ func (r *runState) aimAt(u *unit, cs *cast) {
 			}
 		}
 	}
+}
+
+// AimArea is the area a cast of c from caster at target is fixed with when
+// it starts: a single target within the cast distance of the caster, a
+// circle on the target (on the caster for SELF_AREA), a sector or
+// rectangle from the caster toward the target.
+func AimArea(c skill.Contract, caster, target geom.Pt) combat.Shape {
+	s := combat.Shape{Kind: c.Shape, Origin: caster, Facing: combat.FacingTo(caster, target)}
+	switch c.Shape {
+	case combat.ShapeSingle:
+		s.Radius = CastRange(c)
+	case combat.ShapeCircle:
+		s.Radius = int64(c.Radius)
+		if c.TargetRule != "SELF_AREA" {
+			s.Origin = target
+		}
+	case combat.ShapeSector:
+		s.Radius, s.AngleMdeg = int64(c.Radius), uint32(c.AngleDeg)*1000
+	case combat.ShapeRect:
+		s.Length, s.Width = int64(c.Length), int64(c.Width)
+	}
+	return s
 }
 
 // contains is Shape.Contains with an unknown size (0) not limited.

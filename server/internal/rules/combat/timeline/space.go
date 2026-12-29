@@ -4,8 +4,10 @@ import (
 	"fmt"
 	"slices"
 
+	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 )
 
 // Positions, terrain and the field of a scenario with Space (P1-A21). All
@@ -39,7 +41,8 @@ type spaceState struct {
 	radius   int64
 	viewBuf  []UnitView
 	routeBuf []geom.Pt
-	next     []geom.Pt // walk's new positions
+	next     []geom.Pt                    // walk's new positions
+	ready    map[build.SkillID]num.Millis // View.Ready, reused
 }
 
 func (b Box) valid() bool { return b.Min.X <= b.Max.X && b.Min.Y <= b.Max.Y }

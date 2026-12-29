@@ -105,3 +105,36 @@ func TestHighPolicyDodge(t *testing.T) {
 		t.Errorf("7 m to leave in 350 ms: %+v, want no dodge", in)
 	}
 }
+
+// Saving the interrupt (P2-F01, ISS-182, with the kernel's HoldSkills and
+// View.Ready): against an opponent with interruptible skills the policy
+// holds its interrupt skills until the opponent winds one up; while its
+// own interrupt is on cooldown it does not walk in to interrupt.
+func TestHighPolicySavesInterrupt(t *testing.T) {
+	p := testPlan()
+	p.Interruptible["big"], p.InterruptRange, p.Interrupts = true, 3000, []build.SkillID{"stun"}
+	if in := p.state().move(view(0, geom.Pt{}, geom.Pt{X: 2000}, "")); !slices.Equal(in.HoldSkills, []build.SkillID{"stun"}) || in.HoldCasts {
+		t.Errorf("opponent not winding up: %+v, want the interrupt held and other casts free", in)
+	}
+	in := p.state().move(view(0, geom.Pt{}, geom.Pt{X: 5000}, "big"))
+	if in.Kind != timeline.MoveApproach || in.Range != 3000 || len(in.HoldSkills) != 0 {
+		t.Errorf("opponent winding up: %+v, want approach to 3 m with nothing held", in)
+	}
+	v := view(1000, geom.Pt{}, geom.Pt{X: 5000}, "big")
+	v.Ready = map[build.SkillID]num.Millis{"stun": 4000}
+	if in := p.state().move(v); in.Kind == timeline.MoveApproach && in.Range == 3000 {
+		t.Errorf("interrupt on cooldown for 3 s: %+v, want no walk-in to interrupt", in)
+	}
+	v.Ready["stun"] = 1000
+	if in := p.state().move(v); in.Kind != timeline.MoveApproach || in.Range != 3000 {
+		t.Errorf("interrupt ready again: %+v, want approach to 3 m", in)
+	}
+	self := timeline.Combatant{SkillBar: []skill.Contract{{SkillID: "hit"}, {SkillID: "stun", InterruptPower: 2, Range: 3000, TargetRule: "ENEMY", Shape: combat.ShapeSingle}}}
+	opp := timeline.Combatant{SkillBar: []skill.Contract{{SkillID: "big", Interruptible: true, Windup: 650, CommitAt: 650}}}
+	if got := newHighPlan(self, opp, 50, 500, geom.Pt{}); !slices.Equal(got.Interrupts, []build.SkillID{"stun"}) {
+		t.Errorf("plan interrupts %v, want [stun]", got.Interrupts)
+	}
+	if got := newHighPlan(self, timeline.Combatant{}, 50, 500, geom.Pt{}); len(got.Interrupts) != 0 {
+		t.Errorf("no interruptible opponent skill: interrupts %v, want none held", got.Interrupts)
+	}
+}

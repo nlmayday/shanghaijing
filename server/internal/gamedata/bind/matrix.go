@@ -157,6 +157,9 @@ type B05Lines struct {
 	// TeamFirstKillMin and TeamWipeMax are the proposed 5v5 lines
 	// (DEC-2026-106⑧, ISS-131), recorded only in P1.
 	TeamFirstKillMin, TeamWipeMax num.Millis
+	// Continuous are the continuous-metric thresholds (ISS-182), reported
+	// only.
+	Continuous B05Continuous
 }
 
 // TerrainParams are the placeholder geometry of the three duel terrains
@@ -245,14 +248,11 @@ func MatrixRuler(src Source) (MatrixRulerParams, error) {
 	p.Terrain = TerrainParams{FieldHalf: r.metres("terrain.field_half_m"), ObstacleHalfX: r.metres("terrain.obstacle_half_x_m"),
 		ObstacleHalfY: r.metres("terrain.obstacle_half_y_m"), ObjectiveRadius: r.metres("terrain.objective_radius_m")}
 	p.FarStartSensitivity = r.metresList("duels.far_start_sensitivity_m")
-	p.B05 = B05Lines{TargetMin: num.BPS(r.int("b05.target_min_bps")), TargetMax: num.BPS(r.int("b05.target_max_bps")),
-		HardMin: num.BPS(r.int("b05.hard_min_bps")), HardMax: num.BPS(r.int("b05.hard_max_bps")), MaxSoft: int(r.int("b05.max_soft_exceptions")),
-		CrossMax: map[build.Band]num.BPS{}, TeamFirstKillMin: num.Millis(r.int("b05.team.first_kill_p50_min_ms")),
-		TeamWipeMax: num.Millis(r.int("b05.team.wipe_p90_max_ms"))}
-	for _, b := range r.names("b05.cross.", "_max_bps") {
-		p.B05.CrossMax[build.Band(strings.ToUpper(b))] = num.BPS(r.int("b05.cross." + b + "_max_bps"))
-	}
+	p.B05 = bindB05Lines(r)
 	if err := r.err(); err != nil {
+		return p, err
+	}
+	if err := p.B05.Continuous.validate(); err != nil {
 		return p, err
 	}
 	for _, row := range src.ActiveRows("combat/builds/band_ratio_limit") {

@@ -2,6 +2,7 @@ package timeline
 
 import (
 	"github.com/nlmayday/shanghaijing/server/internal/rules/attr"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
@@ -43,14 +44,14 @@ func (r *runState) defaultIntent(u *unit, t num.Millis) MoveIntent {
 	}
 	for _, c := range u.cands {
 		if r.ready(u, c, t) {
-			if !geometric(c) || castRange(c) == 0 && !c.LineOfSight {
+			if !Geometric(c) || CastRange(c) == 0 && !c.LineOfSight {
 				return MoveIntent{Kind: MoveStop} // castable at any distance (ISS-163, ISS-174)
 			}
-			return MoveIntent{Kind: MoveApproach, Target: tgt.c.ID, Range: num.Millimetres(castRange(c))}
+			return MoveIntent{Kind: MoveApproach, Target: tgt.c.ID, Range: num.Millimetres(CastRange(c))}
 		}
 	}
-	if b := u.c.BasicAttack; b.SkillID != "" && geometric(b) {
-		return MoveIntent{Kind: MoveApproach, Target: tgt.c.ID, Range: num.Millimetres(castRange(b))}
+	if b := u.c.BasicAttack; b.SkillID != "" && Geometric(b) {
+		return MoveIntent{Kind: MoveApproach, Target: tgt.c.ID, Range: num.Millimetres(CastRange(b))}
 	}
 	return MoveIntent{Kind: MoveStop}
 }
@@ -62,7 +63,14 @@ func (r *runState) view(u *unit, t num.Millis) View {
 		buf = append(buf, unitView(o))
 	}
 	r.sp.viewBuf = buf
-	v := View{At: t, Self: unitView(u), Units: buf, Space: &r.sp.s}
+	if r.sp.ready == nil {
+		r.sp.ready = map[build.SkillID]num.Millis{}
+	}
+	clear(r.sp.ready)
+	for id, at := range u.cooldowns {
+		r.sp.ready[id] = at
+	}
+	v := View{At: t, Self: unitView(u), Units: buf, Space: &r.sp.s, Ready: r.sp.ready}
 	if tgt := r.target(u); tgt != nil {
 		v.Target = unitView(tgt)
 	}
