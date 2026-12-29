@@ -1,7 +1,6 @@
 package sim
 
 import (
-	"cmp"
 	"fmt"
 	"slices"
 
@@ -22,11 +21,11 @@ import (
 //     duel's seeds and sides: game i on seed i/2 with A on side i%2), the
 //     winner's HP at the end ÷ its maximum HP, median over the games with a
 //     winner, both orders of the pair together.
-//   - Kill-time ratio: every open class (a starter kit and a manual: the
-//     kill-time regression's classes, each with its first manual) kills
-//     the ruler monster in the deterministic kernel (EliteFights, G1 ruler
-//     at the monster's spawn node, standing, the A10 seeds); its median
-//     kill time ÷ the median of the class medians.
+//   - Kill-time ratio (per manual, ISS-393①): every manual of every open
+//     class (a starter kit and manuals) kills the ruler monster in the
+//     deterministic kernel (ManualEliteFights, G1 ruler at the monster's
+//     spawn node, standing, seeded per manual); its median kill time ÷ the
+//     median of the manual medians.
 //
 // Medians of an even count are the mean of the middle two, floored; ratios
 // are basis points, floored. Thresholds are COMBAT-MATRIX-V1
@@ -110,18 +109,18 @@ type PairHP struct {
 	Range          rangeClass // "" when no game had a winner
 }
 
-// ClassKill is one class's kill time on the ruler monster.
-type ClassKill struct {
+// UnitKill is one manual's kill time on the ruler monster.
+type UnitKill struct {
 	Class        build.ClassID
 	Manual       build.ManualID
 	Runs, Killed int
 	Median       num.Millis // first hit to kill (timeouts at the limit)
-	Ratio        num.BPS    // Median ÷ the median of the class medians
+	Ratio        num.BPS    // Median ÷ the median of the manual medians
 	Range        rangeClass
 }
 
-// killRatios fills each class's ratio to the median of the class medians.
-func killRatios(ks []ClassKill, l bind.B05Continuous) ([]ClassKill, num.Millis) {
+// killRatios fills each unit's ratio to the median of the unit medians.
+func killRatios(ks []UnitKill, l bind.B05Continuous) ([]UnitKill, num.Millis) {
 	ms := make([]num.Millis, len(ks))
 	for i, k := range ks {
 		ms[i] = k.Median
@@ -158,8 +157,8 @@ type B05ContinuousResult struct {
 	Lines    bind.B05Continuous
 	Strategy Strategy
 	Pairs    []PairHP
-	Kills    []ClassKill
-	Overall  num.Millis // median of the class medians
+	Kills    []UnitKill
+	Overall  num.Millis // median of the manual medians
 	Monster  string
 	Node     build.Node
 }
@@ -262,29 +261,40 @@ func winnerShares(e *CombatEnv, d matrix.Duel, v DuelVariant, o CombatOptions) (
 	return out, nil
 }
 
-// continuousKills runs the ruler monster for every open class.
-func continuousKills(e *CombatEnv, o CombatOptions, opt ContinuousOptions) ([]ClassKill, error) {
-	fs, err := EliteFights(e, opt.Monster, opt.Node, opt.Node, FightStanding, o)
+// killUnits are the kill-time units: every manual of the open classes
+// (only those in manuals when given).
+func (e *CombatEnv) killUnits(manuals []build.ManualID) []ttkClass {
+	var out []ttkClass
+	for _, u := range e.ttk.Manuals {
+		if manuals == nil || slices.Contains(manuals, u.Manual) {
+			out = append(out, u)
+		}
+	}
+	return out
+}
+
+// continuousKills runs the ruler monster for every kill-time unit.
+func continuousKills(e *CombatEnv, o CombatOptions, opt ContinuousOptions) ([]UnitKill, error) {
+	fs, err := ManualEliteFights(e, opt.Monster, opt.Node, opt.Node, FightStanding, o, e.killUnits(opt.Manuals))
 	if err != nil {
 		return nil, fmt.Errorf("sim: continuous kill times: %w", err)
 	}
-	var out []ClassKill
-	idx := map[build.ClassID]int{}
-	durs := map[build.ClassID][]num.Millis{}
+	var out []UnitKill
+	idx := map[build.ManualID]int{}
+	durs := map[build.ManualID][]num.Millis{}
 	for _, f := range fs {
-		i, ok := idx[f.Class]
+		i, ok := idx[f.Manual]
 		if !ok {
-			i, idx[f.Class] = len(out), len(out)
-			out = append(out, ClassKill{Class: f.Class, Manual: f.Manual})
+			i, idx[f.Manual] = len(out), len(out)
+			out = append(out, UnitKill{Class: f.Class, Manual: f.Manual})
 		}
-		durs[f.Class] = append(durs[f.Class], f.Duration)
+		durs[f.Manual] = append(durs[f.Manual], f.Duration)
 		if f.Killed {
 			out[i].Killed++
 		}
 	}
 	for i := range out {
-		out[i].Runs, out[i].Median = len(durs[out[i].Class]), medianMillis(durs[out[i].Class])
+		out[i].Runs, out[i].Median = len(durs[out[i].Manual]), medianMillis(durs[out[i].Manual])
 	}
-	slices.SortFunc(out, func(a, b ClassKill) int { return cmp.Compare(a.Class, b.Class) })
 	return out, nil
 }

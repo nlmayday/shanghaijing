@@ -97,24 +97,55 @@ func TestWinnerHPShare(t *testing.T) {
 	}
 }
 
-// Kill-time ratios: each class's median over the median of the class
-// medians (mean of the middle two for an even count, floored).
+// Kill-time ratios (ISS-393①: per manual): each manual's median over the
+// median of the eight manual medians (mean of the middle two, floored).
 func TestKillRatios(t *testing.T) {
-	medians := []ClassKill{{Class: "a", Median: 10_000}, {Class: "b", Median: 20_000}, {Class: "c", Median: 30_000}, {Class: "d", Median: 40_000}}
+	ids := []build.ManualID{"m1", "m2", "m3", "m4", "m5", "m6", "m7", "m8"}
+	var medians []UnitKill
+	for i, id := range ids {
+		medians = append(medians, UnitKill{Manual: id, Median: num.Millis(10_000 * (i + 1))})
+	}
 	lines := bind.B05Continuous{KillRatioMin: 8500, KillRatioMax: 11500}
 	got, overall := killRatios(medians, lines)
-	if overall != 25_000 {
-		t.Errorf("overall median %d, want 25000", overall)
+	if overall != 45_000 {
+		t.Errorf("overall median %d, want 45000 (mean of 40 s and 50 s)", overall)
 	}
-	want := []num.BPS{4000, 8000, 12_000, 16_000}
-	wantC := []rangeClass{rangeLow, rangeLow, rangeHigh, rangeHigh}
+	want := []num.BPS{2222, 4444, 6666, 8888, 11_111, 13_333, 15_555, 17_777}
+	wantC := []rangeClass{rangeLow, rangeLow, rangeLow, rangeIn, rangeIn, rangeHigh, rangeHigh, rangeHigh}
+	if len(got) != len(ids) {
+		t.Fatalf("%d ratios, want %d", len(got), len(ids))
+	}
 	for i, k := range got {
-		if k.Ratio != want[i] || k.Range != wantC[i] {
-			t.Errorf("%s: ratio %d %s, want %d %s", k.Class, k.Ratio, k.Range, want[i], wantC[i])
+		if k.Manual != ids[i] || k.Ratio != want[i] || k.Range != wantC[i] {
+			t.Errorf("%s: ratio %d %s, want %s %d %s", k.Manual, k.Ratio, k.Range, ids[i], want[i], wantC[i])
 		}
 	}
 	if medians[0].Ratio != 0 {
 		t.Error("killRatios changed its input")
+	}
+}
+
+// The kill-time units are every manual of every open class (a starter kit
+// and manuals): the eight manuals of the formal configuration, each with
+// its class.
+func TestKillUnitsAreTheEightManuals(t *testing.T) {
+	e := formalCombat(t)
+	us := e.killUnits(nil)
+	if len(us) != 8 {
+		t.Fatalf("%d kill-time units %v, want the 8 manuals", len(us), us)
+	}
+	seen := map[build.ManualID]build.ClassID{}
+	for _, u := range us {
+		seen[u.Manual] = u.Class
+	}
+	for m, c := range map[build.ManualID]build.ClassID{"qmj_sha": "qmj", "qmj_qing": "qmj", "zyw_jin": "zyw", "zyw_xue": "zyw",
+		"bcd_du": "bcd", "bcd_hui": "bcd", "wly_qi": "wly", "wly_feng": "wly"} {
+		if seen[m] != c {
+			t.Errorf("manual %s: class %q, want %s", m, seen[m], c)
+		}
+	}
+	if got := e.killUnits([]build.ManualID{"bcd_hui", "qmj_sha"}); len(got) != 2 {
+		t.Errorf("narrowed to two manuals: %v", got)
 	}
 }
 
@@ -144,12 +175,12 @@ func TestB05ContinuousDeterministic(t *testing.T) {
 	if !reflect.DeepEqual(a, b) {
 		t.Errorf("two runs on seed 7 differ:\n%+v\n%+v", a, b)
 	}
-	if len(a.Pairs) != 1 || a.Pairs[0].Games != 8 || len(a.Kills) == 0 {
-		t.Fatalf("result %+v: want one pair of 8 games (both orders × 4 seeds) and the class kill times", a)
+	if len(a.Pairs) != 1 || a.Pairs[0].Games != 8 || len(a.Kills) != 2 {
+		t.Fatalf("result %+v: want one pair of 8 games (both orders × 4 seeds) and the two manuals' kill times", a)
 	}
 	for _, k := range a.Kills {
 		if k.Runs != 4 || k.Median <= 0 {
-			t.Errorf("class %s: %d runs, median %d", k.Class, k.Runs, k.Median)
+			t.Errorf("manual %s: %d runs, median %d", k.Manual, k.Runs, k.Median)
 		}
 	}
 	if a.Lines != e.Ruler.B05.Continuous {

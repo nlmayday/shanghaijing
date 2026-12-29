@@ -34,7 +34,7 @@ func continuousReport(e *CombatEnv, o CombatOptions, gate B05ContinuousResult, r
 		fmt.Sprintf("门槛读 COMBAT-MATRIX-V1 b05.continuous.*：胜方剩余生命 %s–%s，击杀用时比 %s–%s，两端都含；越界只报告、不挡合入，P2 门禁再定是否硬卡",
 			bpsPct(l.WinnerHPMin), bpsPct(l.WinnerHPMax), ratioStr(l.KillRatioMin), ratioStr(l.KillRatioMax)),
 		fmt.Sprintf("① 胜方剩余生命：P0 决斗同种子集（种子 %d，每个有序对局 %d 场，A 单双号轮换阵营），近身开局、开阔、固定满节奏策略；每组功法对位两个顺序合并，取有胜方的场次中胜方结束生命÷最大生命的中位数；镜像不计", o.Seed, max(o.Seeds, 1)),
-		fmt.Sprintf("② 击杀用时比：确定性仿真内核（EliteFights，站桩），%s（出生节点 %d）对 G1 标尺、玩家节点 %d，每门派 %d 个种子，首次命中到击杀；门派中位数÷各门派中位数的中位数（%s 秒）",
+		fmt.Sprintf("② 击杀用时比（按功法，ISS-393①）：确定性仿真内核（站桩），%s（出生节点 %d）对 G1 标尺、玩家节点 %d，已开放门派的每条功法 %d 个种子，首次命中到击杀；功法中位数÷各功法中位数的中位数（%s 秒）",
 			gate.Monster, gate.Node, gate.Node, max(o.Seeds, 1), secs(gate.Overall)),
 		"中位数偶数个取中间两个的平均、向下取整；比例按万分比向下取整",
 		"参考列：高水平策略（P1-D18，P2-F01 起扣住打断技能、读冷却）同一近身开局与种子，只记录不判定",
@@ -60,7 +60,7 @@ func hpPairSection(gate, ref []PairHP) Section {
 }
 
 func hpKillSection(g B05ContinuousResult) Section {
-	s := Section{Title: "② 击杀用时比（同一标尺怪）", Columns: []string{"class", "manual", "runs", "killed", "ttk_p50_s", "ratio", "range"}}
+	s := Section{Title: "② 击杀用时比（同一标尺怪，按功法）", Columns: []string{"class", "manual", "runs", "killed", "ttk_p50_s", "ratio", "range"}}
 	for _, k := range g.Kills {
 		s.Rows = append(s.Rows, []string{string(k.Class), string(k.Manual), strconv.Itoa(k.Runs), strconv.Itoa(k.Killed), secs(k.Median),
 			ratioStr(k.Ratio), rangeStr(k.Range)})
@@ -78,7 +78,7 @@ func continuousReview(g B05ContinuousResult) []string {
 		len(g.Pairs), n[rangeIn], n[rangeLow], n[rangeHigh], n[""])}
 	for _, k := range g.Kills {
 		if k.Range != rangeIn {
-			out = append(out, fmt.Sprintf("② 击杀用时比：%s（%s）%s，%s（只报告）", k.Class, k.Manual, ratioStr(k.Ratio), rangeStr(k.Range)))
+			out = append(out, fmt.Sprintf("② 击杀用时比：%s（%s）%s，%s（只报告）", k.Manual, k.Class, ratioStr(k.Ratio), rangeStr(k.Range)))
 		}
 	}
 	return out

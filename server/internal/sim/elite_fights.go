@@ -35,23 +35,56 @@ func EliteFights(e *CombatEnv, monster string, spawn, playerNode build.Node, mod
 	if e.ttkErr != nil {
 		return nil, e.ttkErr
 	}
-	var m *ttkMonster
-	for i := range e.ttk.Monsters {
-		if e.ttk.Monsters[i].ID == monster && e.ttk.Monsters[i].Spawn == spawn {
-			m = &e.ttk.Monsters[i]
-		}
-	}
-	if m == nil {
-		return nil, fmt.Errorf("sim: %s is no field monster spawned at node %d", monster, spawn)
-	}
-	d, err := e.fightDowntime(*m, mode)
+	m, err := e.fieldMonster(monster, spawn)
 	if err != nil {
 		return nil, err
 	}
+	d, err := e.fightDowntime(m, mode)
+	if err != nil {
+		return nil, err
+	}
+	key := func(c ttkClass) string { return fmt.Sprintf("a10/%s/%d/%d/%s", monster, spawn, playerNode, c.Class) }
+	return e.eliteFightsOf(m, playerNode, mode, d, o, e.ttk.Classes, key)
+}
+
+// ManualEliteFights is EliteFights for the given manuals (each with its
+// class's starter kit), seeded per manual (ISS-393①: CBT-B05's kill-time
+// ratio per manual).
+func ManualEliteFights(e *CombatEnv, monster string, spawn, playerNode build.Node, mode FightMode, o CombatOptions, units []ttkClass) ([]EliteFight, error) {
+	if e.ttkErr != nil {
+		return nil, e.ttkErr
+	}
+	m, err := e.fieldMonster(monster, spawn)
+	if err != nil {
+		return nil, err
+	}
+	d, err := e.fightDowntime(m, mode)
+	if err != nil {
+		return nil, err
+	}
+	key := func(c ttkClass) string {
+		return fmt.Sprintf("a10/%s/%d/%d/%s/%s", monster, spawn, playerNode, c.Class, c.Manual)
+	}
+	return e.eliteFightsOf(m, playerNode, mode, d, o, units, key)
+}
+
+// fieldMonster is the field monster spawned at spawn.
+func (e *CombatEnv) fieldMonster(monster string, spawn build.Node) (ttkMonster, error) {
+	for _, m := range e.ttk.Monsters {
+		if m.ID == monster && m.Spawn == spawn {
+			return m, nil
+		}
+	}
+	return ttkMonster{}, fmt.Errorf("sim: %s is no field monster spawned at node %d", monster, spawn)
+}
+
+// eliteFightsOf runs o.Seeds fights per unit, seeded by key(unit).
+func (e *CombatEnv) eliteFightsOf(m ttkMonster, playerNode build.Node, mode FightMode, d downtime, o CombatOptions, units []ttkClass,
+	keyOf func(ttkClass) string) ([]EliteFight, error) {
 	var out []EliteFight
-	for _, c := range e.ttk.Classes {
+	for _, c := range units {
 		cell := ttkCell{Node: playerNode, MonsterNode: m.Spawn, Tier: m.Rank, Loadout: loadG1, Class: c}
-		key := fmt.Sprintf("a10/%s/%d/%d/%s", monster, spawn, playerNode, c.Class)
+		key := keyOf(c)
 		for i := range max(o.Seeds, 1) {
 			f, err := e.eliteFight(cell, mode, d, runSeed(o.Seed, key, i))
 			if err != nil {

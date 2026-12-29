@@ -17,6 +17,9 @@ import (
 type ttkParams struct {
 	Kits    bind.StarterKits
 	Classes []ttkClass
+	// Manuals are every manual of those classes, in class then config
+	// order (CBT-B05's kill-time units, ISS-393①).
+	Manuals []ttkClass
 	// Tiers are the normal monster tiers with a target, in name order.
 	Tiers   []string
 	Targets map[string][2]num.Millis
@@ -54,9 +57,13 @@ func bindTTK(src bind.Source, p item.Params) (ttkParams, error) {
 		ms := list(r["manual_ids"])
 		if _, ok := kits[class]; ok && len(ms) > 0 {
 			out.Classes = append(out.Classes, ttkClass{Class: class, Manual: build.ManualID(str(ms[0]))})
+			for _, m := range ms {
+				out.Manuals = append(out.Manuals, ttkClass{Class: class, Manual: build.ManualID(str(m))})
+			}
 		}
 	}
 	slices.SortFunc(out.Classes, func(a, b ttkClass) int { return strings.Compare(string(a.Class), string(b.Class)) })
+	slices.SortStableFunc(out.Manuals, func(a, b ttkClass) int { return strings.Compare(string(a.Class), string(b.Class)) })
 	for key, v := range ps.Params {
 		tier, ok := strings.CutSuffix(strings.TrimPrefix(key, ttkPrefix), ".min_ms")
 		if !strings.HasPrefix(key, ttkPrefix) || !ok {
