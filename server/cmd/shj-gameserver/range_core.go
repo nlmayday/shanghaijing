@@ -15,11 +15,13 @@ import (
 	"github.com/nlmayday/shanghaijing/server/cmd/internal/buildinfo"
 	"github.com/nlmayday/shanghaijing/server/internal/account"
 	"github.com/nlmayday/shanghaijing/server/internal/domain/announce"
+	"github.com/nlmayday/shanghaijing/server/internal/gamedata/bind"
 	"github.com/nlmayday/shanghaijing/server/internal/gateway"
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/gmapi"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/memstore"
 	"github.com/nlmayday/shanghaijing/server/internal/platform/log"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
 	"github.com/nlmayday/shanghaijing/server/internal/world"
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/cast"
 	"github.com/nlmayday/shanghaijing/server/internal/world/port"
@@ -47,6 +49,9 @@ type rangeCore struct {
 	done   chan struct{}
 	runErr error
 
+	// nodes serves SetTestRealmNode and open-all-slots (range_progress.go).
+	nodes *rangeRealmNodes
+
 	mu      sync.Mutex
 	dummies map[string]bool // range instances that have their dummy
 }
@@ -70,13 +75,25 @@ func (r *rangeProc) build(p *prepared) (*rangeCore, error) {
 	if err := cast.CheckRegistryCreatable(p.snap, reg); err != nil {
 		return nil, err
 	}
-	growth, loadouts, err := rangeProgression(r.s.getenv)
+	base, loadouts, err := rangeProgression(r.s.getenv)
 	if err != nil {
 		return nil, err
 	}
+	var floor build.Node
+	if r.s.getenv(envRangeAllSlots) != "" {
+		if floor, err = allSlotsNode(p.snap); err != nil {
+			return nil, fmt.Errorf("%s: %w", envRangeAllSlots, err)
+		}
+	}
+	r.progress.configure(base, floor)
+	rb := bind.Bind(p.snap)
+	if !rb.Realm.OK() {
+		return nil, fmt.Errorf("realm parameters: %w", rb.Realm.Err)
+	}
+	c.nodes = &rangeRealmNodes{progress: r.progress, realm: rb.Realm.Params, seen: map[string]*pb.SetTestRealmNodeResponse{}}
 	dl := &laterDownlink{}
 	if a.world, err = world.NewService(world.Deps{Clock: r.clk, Downlink: dl, Store: r.mem.WorldState(),
-		Telemetry: r.sink, Log: a.log, Behaviors: reg, Runtime: p.runtime, Growth: growth, Loadouts: loadouts,
+		Telemetry: r.sink, Log: a.log, Behaviors: reg, Runtime: p.runtime, Growth: r.progress, Loadouts: loadouts,
 		TestMarks: characterTestMarks{store: memMarks{r.mem.Characters(), r.mem.Accounts()}}}); err != nil {
 		return nil, err
 	}
@@ -94,6 +111,7 @@ func (r *rangeProc) build(p *prepared) (*rangeCore, error) {
 		return nil, err
 	}
 	dl.set(a.gateway)
+	c.nodes.refresh = progressRefreshWith(a.world)
 	return c, c.finish(r)
 }
 
@@ -108,7 +126,7 @@ func (c *rangeCore) finish(r *rangeProc) error {
 	var err error
 	if a.gm, err = gmapi.NewDebugServer(gmapi.DebugConfig{Token: a.p.s.gmKey, World: a.world, Telemetry: r.sink,
 		Clock: r.clk, Log: a.log, SessionIdle: gmSessionIdle, LogRetention: gmLogRetention, Loops: a.world,
-		Announcements: a.notices, Cases: rangeCases{configDir: r.s.configDir}}); err != nil {
+		RealmNodes: c.nodes, Announcements: a.notices, Cases: rangeCases{configDir: r.s.configDir}}); err != nil {
 		return err
 	}
 	a.health = newHealth(buildinfo.Get().Commit, a.p.configHash, func() []mapState {

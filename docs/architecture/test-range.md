@@ -26,6 +26,15 @@
 
 会话空闲：试验场页用测试角色的 GM 会话发过请求后（本机试验场经 `/range/v1/gm/` 用的是 `range-local-<角色>`，开发机用页面上填的会话），这个会话空闲超过 30 分钟（`gmSessionIdle`），gmapi 会结束它并收掉它的试验场；角色要重新进入（本机试验场重新登录进世界，开发机重新“连接试验场”并传送进场）。页面上“重放用例”（`RunRangeCase`）只在本机试验场可用，开发机不装配（总指挥 2026-12-29），页面在开发机模式下把它置灰。
 
+本机试验场的测试角色设置（只在 `-tags shjrange` 构建里生效，开发机与正式构建没有这些入口；总指挥 2026-12-29，供前端验收截图）：
+
+| 用途 | 用法 |
+|---|---|
+| 任意门派 | 环境变量 `SHJ_RANGE_CLASS=wly`（也可 `zyw`、`bcd`，默认 `qmj`）：本构建用 `account.CreateRangeCharacter` 建角色，跳过“本阶段开放”检查（`creatable_this_phase`）；正式的 `CreateCharacter` 照旧拒绝未开放门派（CHARACTER_CLASS_NOT_OPEN），未知门派两条路径都拒绝。例：`SHJ_RANGE_CLASS=wly make range` |
+| 建角色失败 | 进程以退出码 78 结束，错误里写明 `SHJ_RANGE_CLASS` 与原因（如 `unknown class`）；`tools/range/supervise.sh` 遇到 78 不再重试，提示后等 `make range-restart`（设置、角色名、监听端口出错同此）。其余退出（`make range-restart` 的正常退出、运行中崩溃）仍立即重起 |
+| 改境界节点 | `POST /range/v1/gm/SetTestRealmNode`，体 `{"characterId":"<角色ID>","requestId":"<唯一串>","node":5}`（角色 ID 取自 `POST /range/v1/session` 的 `character_id`）。转发加 GM 口令与会话头、走与其它转发路由相同的审计（`ops.action.executed`）。节点必须在 `realm/realm_nodes` 里，否则 4xx（GM_VALUE_OUT_OF_RANGE）；同一 `requestId` 重发返回第一次的结果；角色在地图里时世界立即重读进度（`progressRefreshed: true`，玩家收到 RealmNodeChanged）。本机没有资产内核，没有 `result` 字段与账本 |
+| 技能栏全开 | 起服时设 `SHJ_RANGE_ALL_SLOTS=1`，或运行中 `POST /range/v1/open-all-slots`（体 `{}`，回 `{node, from_node, progress_refreshed}`）：把测试角色放到“开满”的节点 = 配置里最后一个主动槽开放节点（`skill` 参数 `SlotUnlockNodes`）与各门派 `active_skill_ids` 里技能的 `unlock_node` 中最大的一个（现配置为 5：槽开放节点只有 1、2、3，qmj_s2 要节点 5 才解锁，所以不能只看槽）。数值读配置，代码不写死。`SHJ_RANGE_NODE` 更高时取高者。技能栏内容仍由 `SHJ_RANGE_MANUAL` / `SHJ_RANGE_BAR`（逗号分隔技能 ID）给 |
+
 ## 3. 功能清单
 
 每项功能有编号，任务清单按编号安排到各阶段。

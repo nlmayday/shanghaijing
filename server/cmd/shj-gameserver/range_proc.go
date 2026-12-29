@@ -36,6 +36,8 @@ type rangeProc struct {
 	// reload serialises reloads; login is the auto-created test account.
 	reload sync.Mutex
 	login  rangeLogin
+	// progress is the growth reader of every core (range_progress.go).
+	progress *rangeProgress
 }
 
 func newRangeProc(ctx context.Context, s settings, logger log.Logger) (*rangeProc, error) {
@@ -43,7 +45,7 @@ func newRangeProc(ctx context.Context, s settings, logger log.Logger) (*rangePro
 	if err != nil {
 		return nil, err
 	}
-	r := &rangeProc{s: s, log: logger, clk: clock.System{}}
+	r := &rangeProc{s: s, log: logger, clk: clock.System{}, progress: newRangeProgress()}
 	r.hash.Store(&p.configHash)
 	if r.ids, err = id.NewSnowflake(r.clk, s.idNode, id.DefaultEpoch); err != nil {
 		return nil, err
@@ -59,7 +61,7 @@ func newRangeProc(ctx context.Context, s settings, logger log.Logger) (*rangePro
 	}
 	if r.login, err = provision(ctx, core.a.account, s.getenv); err != nil {
 		_ = r.sink.Close()
-		return nil, fmt.Errorf("建本机试验场测试角色：%w", err)
+		return nil, fmt.Errorf("建本机试验场测试角色失败（%s=%q）：%w", envRangeClass, orDefault(s.getenv(envRangeClass), defaultRangeClass), err)
 	}
 	r.core.Store(core)
 	return r, nil
@@ -82,12 +84,12 @@ func (r *rangeProc) serve(ctx context.Context, ready func(addrs)) error {
 	r.core.Load().start(ctx)
 	gameLn, err := net.Listen("tcp", r.s.gameAddr)
 	if err != nil {
-		return errors.Join(fmt.Errorf("listen %s: %w", r.s.gameAddr, err), r.core.Load().stop(ctx))
+		return errors.Join(setupError{fmt.Errorf("listen %s: %w", r.s.gameAddr, err)}, r.core.Load().stop(ctx))
 	}
 	gmLn, err := gmapi.Listen(r.s.gmAddr)
 	if err != nil {
 		_ = gameLn.Close()
-		return errors.Join(err, r.core.Load().stop(ctx))
+		return errors.Join(setupError{err}, r.core.Load().stop(ctx))
 	}
 	game := &http.Server{Handler: r.playerHandler(), ReadHeaderTimeout: readHeaderTimeout, IdleTimeout: idleTimeout}
 	gm := &http.Server{Handler: http.HandlerFunc(func(w http.ResponseWriter, q *http.Request) {

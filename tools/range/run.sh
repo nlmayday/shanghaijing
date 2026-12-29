@@ -49,24 +49,23 @@ SHJ_RANGE_GAME="http://${game_addr}" VITE_SHJ_RANGE=1 VITE_SHJ_RANGE_WEB="http:/
 	pnpm -C ops exec vite --host 127.0.0.1 --port "${ops_port}" --strictPort &
 pids+=($!)
 
-build() {
+range_build() {
 	echo "range: 编译游戏服（-tags shjrange）"
 	go -C server build -tags shjrange -ldflags "-X github.com/nlmayday/shanghaijing/server/cmd/internal/buildinfo.commit=$(git rev-parse --short=12 HEAD 2>/dev/null || echo range)" -o bin/shj-range ./cmd/shj-gameserver
 }
 
-while [ ! -e "${run_dir}/stop" ]; do
-	if ! build; then
-		echo "range: 编译失败，改好后 make range-restart（或 Ctrl-C 退出）" >&2
-		sleep 86400 &
-		echo $! >"${run_dir}/server.pid"
-		wait "$(cat "${run_dir}/server.pid")" || true
-		continue
-	fi
-	env -u SHJ_DATABASE_URL -u SHJ_REDIS_URL -u SHJ_ENV \
+# 在后台子进程里 exec，pid 就是游戏服的 pid（make range-restart 靠它）。
+range_launch() {
+	exec env -u SHJ_DATABASE_URL -u SHJ_REDIS_URL -u SHJ_ENV \
 		SHJ_GAME_ADDR="${game_addr}" SHJ_GM_ADDR="${gm_addr}" SHJ_GM_KEY="$(cat "${run_dir}/gm-key")" SHJ_ALLOWED_ORIGINS="${origins}" \
 		SHJ_CONFIG_DIR="${root}/data/config" SHJ_TELEMETRY_DIR="${run_dir}/telemetry" \
-		"${bin}" range &
-	echo $! >"${run_dir}/server.pid"
+		"${bin}" range
+}
+
+range_banner() {
 	echo "range: 游戏服启动中（日志里出现 range.ready 即可用），web http://127.0.0.1:${web_port} ，ops http://127.0.0.1:${ops_port}"
-	wait "$(cat "${run_dir}/server.pid")" || true
-done
+}
+
+# 守护循环见 supervise.sh：启动失败（退出码 78）不再重试。
+source "${root}/tools/range/supervise.sh"
+range_supervise

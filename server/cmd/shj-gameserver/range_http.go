@@ -59,7 +59,8 @@ func provision(ctx context.Context, acc *account.Service, getenv func(string) st
 	if err != nil {
 		return l, err
 	}
-	ch, err := acc.CreateCharacter(ctx, p, account.CreateCharacterInput{RequestID: "range-character",
+	// Range-only creation: any configured class, open this phase or not.
+	ch, err := acc.CreateRangeCharacter(ctx, p, account.CreateCharacterInput{RequestID: "range-character",
 		Name: rangeCharName, ClassID: orDefault(getenv(envRangeClass), defaultRangeClass), PresetID: rangePreset})
 	if err != nil {
 		return l, fmt.Errorf("create character: %w", err)
@@ -92,6 +93,7 @@ func (r *rangeProc) playerHandler() http.Handler {
 	mux.HandleFunc(rangeReloadPath, r.cors(r.serveReload))
 	mux.HandleFunc(rangeSaveCasePath, r.cors(r.serveSaveCase))
 	mux.HandleFunc(rangeSessionPath, r.cors(r.serveSession))
+	mux.HandleFunc(rangeOpenSlotsPath, r.cors(r.serveOpenAllSlots))
 	mux.HandleFunc(rangeGMPath, r.serveGM)
 	mux.HandleFunc("/", r.allowOrigin(func(w http.ResponseWriter, q *http.Request) { r.core.Load().player.ServeHTTP(w, q) }))
 	return mux

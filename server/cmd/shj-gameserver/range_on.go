@@ -122,12 +122,12 @@ func startRange(ctx context.Context, getenv func(string) string, stderr io.Write
 	getenv = hideStores(getenv)
 	s, err := loadRangeSettings(getenv)
 	if err != nil {
-		return err
+		return setupError{err}
 	}
 	logger := log.New(stderr, slog.LevelInfo).With(slog.String("node_id", s.nodeID), slog.String("mode", "range"))
 	r, err := newRangeProc(ctx, s, logger)
 	if err != nil {
-		return err
+		return setupError{err}
 	}
 	return r.serve(ctx, ready)
 }

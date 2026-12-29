@@ -43,14 +43,17 @@ type CreateCharacterInput struct {
 // with its name claim (P1-B05). The same request id returns the first
 // result without creating a second character.
 func (s *Service) CreateCharacter(ctx context.Context, p Principal, in CreateCharacterInput) (Character, error) {
-	c, err := s.createCharacter(ctx, p, in)
+	c, err := s.createCharacter(ctx, p, in, false)
 	if err != nil {
 		return Character{}, err
 	}
 	return s.cfg.Characters.cardMap(c), nil
 }
 
-func (s *Service) createCharacter(ctx context.Context, p Principal, in CreateCharacterInput) (Character, error) {
+// createCharacter creates the character; anyClass skips the open-class
+// check only (the local range build's CreateRangeCharacter): an unknown
+// class is still refused.
+func (s *Service) createCharacter(ctx context.Context, p Principal, in CreateCharacterInput, anyClass bool) (Character, error) {
 	if !requestIDPattern.MatchString(in.RequestID) {
 		return Character{}, failf(pb.ErrorCode_ERROR_CODE_INVALID_ARGUMENT, "request_id", "missing or malformed")
 	}
@@ -66,7 +69,7 @@ func (s *Service) createCharacter(ctx context.Context, p Principal, in CreateCha
 	if err != nil {
 		return Character{}, err
 	}
-	if err := s.checkClass(in.ClassID); err != nil {
+	if err := s.checkClass(in.ClassID, anyClass); err != nil {
 		return Character{}, err
 	}
 	if !presetPattern.MatchString(in.PresetID) {
@@ -120,12 +123,12 @@ func (s *Service) checkRealName(ctx context.Context, accountID int64) error {
 	return nil
 }
 
-func (s *Service) checkClass(classID string) error {
+func (s *Service) checkClass(classID string, anyClass bool) error {
 	open, ok := s.cfg.Characters.Classes[classID]
 	switch {
 	case !ok:
 		return failf(pb.ErrorCode_ERROR_CODE_CHARACTER_CLASS_INVALID, "class_id", "unknown class")
-	case !open:
+	case !open && !anyClass:
 		return failf(pb.ErrorCode_ERROR_CODE_CHARACTER_CLASS_NOT_OPEN, "class_id", "class not open this phase")
 	}
 	return nil

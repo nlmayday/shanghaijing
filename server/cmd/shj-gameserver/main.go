@@ -35,7 +35,7 @@ func main() {
 	defer stop()
 	if err := run(ctx, os.Args[1:], os.Getenv, os.Stderr); err != nil {
 		fmt.Fprintln(os.Stderr, "shj-gameserver:", err)
-		os.Exit(1)
+		os.Exit(exitCodeFor(err))
 	}
 }
 
