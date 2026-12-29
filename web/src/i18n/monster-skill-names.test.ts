@@ -9,7 +9,7 @@ const yaml = readFileSync(fileURLToPath(new URL("../../../data/config/monster/mo
 const skillIds = [...new Set([...yaml.matchAll(/^\s*skill_ids:\s*\[([^\]]*)\]/gmu)].flatMap((m) => (m[1] ?? "").split(",").map((s) => s.trim()).filter((s) => s !== "")))];
 
 // 设计表里找不到名字、等总指挥定临时名的技能（定了就从这里删掉并补文案）。
-const AWAITING_NAME = new Set(["w01_fan_m108"]);
+const AWAITING_NAME = new Set<string>();
 
 describe("怪物技能名", () => {
   it("模板表里读到怪物技能", () => {
@@ -31,5 +31,11 @@ describe("怪物技能名", () => {
     expect(t("loc.skill.n02_feather_m301.name")).toBe("火羽");
     expect(t("loc.skill.e01_m204.name")).toBe("扇形重击");
     expect(t("loc.skill.w02_miasma_m208.name")).toBe("毒域");
+  });
+
+  it("九尾狐王三阶段用总指挥临时文案（2026-12-29）", () => {
+    expect(t("loc.skill.w01_fan_m108.name")).toBe("狐尾横扫");
+    expect(t("loc.skill.w01_phantom_m108.name")).toBe("狐影分身");
+    expect(t("loc.skill.w01_field_m108.name")).toBe("狐火灵域");
   });
 });

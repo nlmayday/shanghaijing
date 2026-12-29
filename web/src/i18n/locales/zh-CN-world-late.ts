@@ -212,8 +212,10 @@ export const zhCNWorldLate = {
   "loc.skill.n01_slash_m104_sq106.name": "剑击",
   "loc.skill.e01_m104_sq106.name": "扇形重击",
   "loc.skill.n01_bite_m108.name": "扑咬",
-  "loc.skill.w01_phantom_m108.name": "幻影",
-  "loc.skill.w01_field_m108.name": "灵域",
+  // 九尾狐王三阶段：总指挥临时文案（2026-12-29，设计表只有描述没有名字）。
+  "loc.skill.w01_fan_m108.name": "狐尾横扫",
+  "loc.skill.w01_phantom_m108.name": "狐影分身",
+  "loc.skill.w01_field_m108.name": "狐火灵域",
   "loc.skill.n02_bolt_m201.name": "灵弹",
   "loc.skill.n01_bite_m202.name": "扑咬",
   "loc.skill.n01_slash_m203.name": "剑击",
