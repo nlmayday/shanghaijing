@@ -25,9 +25,11 @@ export interface NpcSessionDeps {
   readonly selfPosition?: () => PositionMm | null;
   /** 停在离 NPC 多远（毫米）。 */
   readonly stopShortMm?: number;
+  /** 走到 NPC 跟前后等多久再发打开请求（毫秒）。 */
+  readonly settleMs?: number;
 }
 
-export function createNpcSession({ feed, walkTo, onChange, now, openTimeoutMs, selfPosition, stopShortMm }: NpcSessionDeps): NpcSession {
+export function createNpcSession({ feed, walkTo, onChange, now, openTimeoutMs, selfPosition, stopShortMm, settleMs }: NpcSessionDeps): NpcSession {
   const npcAt = (id: bigint): PositionMm | null => {
     const e = feed.store.get().entities.get(id);
     return e !== undefined && e.kind === EntityKind.NPC ? e.position : null;
@@ -41,6 +43,7 @@ export function createNpcSession({ feed, walkTo, onChange, now, openTimeoutMs, s
     now,
     openTimeoutMs,
     ...(selfPosition !== undefined && stopShortMm !== undefined ? { selfPosition, stopShortMm } : {}),
+    ...(settleMs !== undefined ? { settleMs } : {}),
   });
   const off = feed.subscribeDownlink((m) => interaction.receive(m));
   return { interaction, isNpc: (id) => npcAt(id) !== null, dispose: off };

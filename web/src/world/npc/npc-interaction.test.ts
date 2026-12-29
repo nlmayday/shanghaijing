@@ -23,7 +23,7 @@ function errorMessage(requestId: string, code: ErrorCode): NpcDownlink {
 
 const TIMEOUT_MS = 5000;
 
-function setup(opts: { reachable?: boolean } = {}) {
+function setup(opts: { reachable?: boolean; settleMs?: number } = {}) {
   let clock = 0;
   const sent: bigint[] = [];
   const walks: PositionMm[] = [];
@@ -47,6 +47,7 @@ function setup(opts: { reachable?: boolean } = {}) {
     onChange: (p) => phases.push(p),
     now: () => clock,
     openTimeoutMs: TIMEOUT_MS,
+    ...(opts.settleMs === undefined ? {} : { settleMs: opts.settleMs }),
   });
   const advance = (ms: number): void => {
     clock += ms;
@@ -129,16 +130,51 @@ describe("距离不够（WORLD_NPC_OUT_OF_RANGE）：走过去再发一次", () 
     expect(npc.state().kind).toBe("menu");
   });
 
-  it("第二次仍是 1060：显示错误，不再走、不再发", () => {
+  // 后端 2026-12-29：服务端按自己的位置严格判距离，移动中服务端位置略慢于本地预测，走到刚好够得着时可能差几厘米；
+  // 第二次仍是 1060 时再往前走一次、再发最后一次，第三次仍是 1060 才显示错误。
+  it("第二次仍是 1060：再走一次、再发第三次；第三次仍是 1060 才显示错误，之后不再走、不再发", () => {
     const { npc, sent, walks } = setup();
     npc.click(NPC);
     npc.receive(errorMessage("req-1", ErrorCode.WORLD_NPC_OUT_OF_RANGE));
     npc.walkEnded();
     npc.receive(errorMessage("req-2", ErrorCode.WORLD_NPC_OUT_OF_RANGE));
+    expect(npc.state()).toMatchObject({ kind: "walking", npcId: NPC });
+    expect(walks).toHaveLength(2);
+    npc.walkEnded();
+    expect(npc.state()).toMatchObject({ kind: "opening", attempt: 3, shown: true });
+    npc.receive(errorMessage("req-3", ErrorCode.WORLD_NPC_OUT_OF_RANGE));
     expect(npc.state()).toEqual({ kind: "error", npcId: NPC, code: ErrorCode.WORLD_NPC_OUT_OF_RANGE });
     npc.walkEnded();
+    expect(sent).toHaveLength(3);
+    expect(walks).toHaveLength(2);
+  });
+
+  it("走路结束后等 settleMs 再发（等服务端位置跟上），等待中不显示面板", () => {
+    const { npc, sent, advance } = setup({ settleMs: 300 });
+    npc.click(NPC);
+    npc.receive(errorMessage("req-1", ErrorCode.WORLD_NPC_OUT_OF_RANGE));
+    npc.walkEnded();
+    expect(sent).toHaveLength(1);
+    expect(npcMenuShown(npc.state())).toBe(false);
+    advance(299);
+    npc.tick();
+    expect(sent).toHaveLength(1);
+    advance(1);
+    npc.tick();
     expect(sent).toHaveLength(2);
-    expect(walks).toHaveLength(1);
+    expect(npc.state()).toMatchObject({ kind: "opening", attempt: 2, shown: true });
+  });
+
+  it("等待中手动移动：取消，之后不再发", () => {
+    const { npc, sent, advance } = setup({ settleMs: 300 });
+    npc.click(NPC);
+    npc.receive(errorMessage("req-1", ErrorCode.WORLD_NPC_OUT_OF_RANGE));
+    npc.walkEnded();
+    npc.cancel();
+    advance(1000);
+    npc.tick();
+    expect(sent).toHaveLength(1);
+    expect(npc.state().kind).toBe("idle");
   });
 
   it("走不过去（寻路失败）：立即再发一次，由服务端回结果", () => {

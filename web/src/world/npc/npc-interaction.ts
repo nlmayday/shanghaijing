@@ -1,6 +1,7 @@
 // 点 NPC 打开服务菜单的交互状态机（P2-C14）：不含 React 与 PixiJS，只产出“发请求、走过去、显示菜单或错误”。
 // 服务距离是服务端配置（npc_service.distance），客户端不写距离：先发 NpcServiceOpen，回 WORLD_NPC_OUT_OF_RANGE
-// 才沿点地移动的同一条路走向 NPC，走路结束（到达或停下、走不过去）再发一次；仍失败就显示错误。
+// 才沿点地移动的同一条路走向 NPC，走路结束（到达或停下、走不过去）等 settleMs 再发一次（服务端按自己的位置严格判距离，
+// 移动中它的位置略慢于本地预测，后端 2026-12-29）；仍是 OUT_OF_RANGE 就再走一次、发最后一次，再失败才显示错误。
 // 手动移动、点别处取消在途的打开与走路；NPC 离开可见范围或自己倒下时一切结束。
 // 请求发出后 openTimeoutMs 内没有任何回复，转成错误（UNSPECIFIED，文案“没有回应”），面板给重试，不会一直停在加载中。
 import { ErrorCode } from "../../gen/shj/v1/errors_pb";
@@ -8,11 +9,15 @@ import type { NpcServiceMenu } from "../../gen/shj/v1/world_npc_pb";
 import type { Envelope } from "../../gen/shj/v1/common_pb";
 import type { PositionMm } from "../../state/world/types";
 
+/** 第几次发打开请求：1 点击时，2、3 走过去之后。 */
+type Attempt = 1 | 2 | 3;
+
 export type NpcPhase =
   | { readonly kind: "idle" }
-  /** attempt 2 是走过去之后的再发；shown 表示面板此时显示“加载中”（第一次请求不显示，免得走过去前闪一下）。 */
-  | { readonly kind: "opening"; readonly npcId: bigint; readonly requestId: string; readonly attempt: 1 | 2; readonly shown: boolean }
-  | { readonly kind: "walking"; readonly npcId: bigint }
+  /** attempt 2、3 是走过去之后的再发；shown 表示面板此时显示“加载中”（第一次请求不显示，免得走过去前闪一下）。 */
+  | { readonly kind: "opening"; readonly npcId: bigint; readonly requestId: string; readonly attempt: Attempt; readonly shown: boolean }
+  /** next 是走完后发第几次（不给为 2）；sendAt 是走完后等服务端位置跟上、到这个时刻再发（等待中才有）。 */
+  | { readonly kind: "walking"; readonly npcId: bigint; readonly next?: 3; readonly sendAt?: number }
   | { readonly kind: "menu"; readonly npcId: bigint; readonly menu: NpcServiceMenu }
   | { readonly kind: "error"; readonly npcId: bigint; readonly code: number };
 
@@ -39,6 +44,8 @@ export interface NpcInteractionDeps {
   now(): number;
   /** 打开请求等回复的最长时间（毫秒，界面参数）。 */
   readonly openTimeoutMs: number;
+  /** 走路结束后等多久再发（毫秒，界面参数，等服务端位置跟上）；不给为 0。 */
+  readonly settleMs?: number;
 }
 
 export interface NpcInteraction {
@@ -78,21 +85,28 @@ export function createNpcInteraction(deps: NpcInteractionDeps): NpcInteraction {
     phase = next;
     deps.onChange(next);
   };
-  const open = (npcId: bigint, attempt: 1 | 2, shown: boolean): void => {
+  const open = (npcId: bigint, attempt: Attempt, shown: boolean): void => {
     sentAt = deps.now();
     set({ kind: "opening", npcId, requestId: deps.send(npcId), attempt, shown });
   };
-  const walk = (npcId: bigint): void => {
+  /** 走向 NPC，走完发第 next 次；走不过去（或已在停步距离内）直接发。 */
+  const walk = (npcId: bigint, next: 2 | 3 = 2): void => {
     const at = deps.positionOf(npcId);
     const self = deps.selfPosition?.() ?? null;
     const target = at !== null && self !== null && deps.stopShortMm !== undefined ? approachPoint(self, at, deps.stopShortMm) : at;
-    if (target !== null && deps.walkTo(target)) set({ kind: "walking", npcId });
-    else open(npcId, 2, true);
+    if (target !== null && deps.walkTo(target)) set(next === 3 ? { kind: "walking", npcId, next } : { kind: "walking", npcId });
+    else open(npcId, next, true);
   };
 
-  const onError = (npcId: bigint, attempt: 1 | 2, code: number): void => {
-    if (code === ErrorCode.WORLD_NPC_OUT_OF_RANGE && attempt === 1) walk(npcId);
+  const onError = (npcId: bigint, attempt: Attempt, code: number): void => {
+    if (code === ErrorCode.WORLD_NPC_OUT_OF_RANGE && attempt < 3) walk(npcId, attempt === 1 ? 2 : 3);
     else set({ kind: "error", npcId, code });
+  };
+  /** 走完后发下一次：有 settleMs 就先等。 */
+  const afterWalk = (p: Extract<NpcPhase, { kind: "walking" }>): void => {
+    const settle = deps.settleMs ?? 0;
+    if (settle <= 0) open(p.npcId, p.next ?? 2, true);
+    else set({ ...p, sendAt: deps.now() + settle });
   };
 
   return {
@@ -113,7 +127,7 @@ export function createNpcInteraction(deps: NpcInteractionDeps): NpcInteraction {
       else if (payload.case === "error") onError(phase.npcId, phase.attempt, payload.value.code);
     },
     walkEnded() {
-      if (phase.kind === "walking") open(phase.npcId, 2, true);
+      if (phase.kind === "walking" && phase.sendAt === undefined) afterWalk(phase);
     },
     cancel() {
       if (phase.kind === "opening" || phase.kind === "walking") set(IDLE);
@@ -127,6 +141,7 @@ export function createNpcInteraction(deps: NpcInteractionDeps): NpcInteraction {
       wasAlive = alive;
       if (phase.kind === "idle") return;
       if (died || deps.positionOf(phase.npcId) === null) set(IDLE);
+      else if (phase.kind === "walking" && phase.sendAt !== undefined && deps.now() >= phase.sendAt) open(phase.npcId, phase.next ?? 2, true);
       else if (phase.kind === "opening" && deps.now() - sentAt >= deps.openTimeoutMs) set({ kind: "error", npcId: phase.npcId, code: ErrorCode.UNSPECIFIED });
     },
     state: () => phase,
