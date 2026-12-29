@@ -1290,7 +1290,7 @@ rows:
   is_finisher: false
   cast_type: TARGETED
   target_rule: ENEMY
-  range_m: null
+  range_m: 7 # 占位，设计未给（总指挥 2026-12-29，ISS-163②、ISS-174 后续，照 DEC-2026-133）：同普攻 bcd_a0
   windup_ms: 300
   commit_at_ms: 300
   recovery_ms: 0 # 占位，设计未给（ISS-101、ISS-171）
@@ -1414,7 +1414,7 @@ rows:
   is_finisher: false
   cast_type: GROUND
   target_rule: GROUND_POINT
-  range_m: null
+  range_m: 7 # 占位，设计未给（总指挥 2026-12-29，ISS-163②、ISS-174 后续，照 DEC-2026-133）：同普攻 bcd_a0
   windup_ms: 500
   commit_at_ms: 500
   recovery_ms: 0 # 占位，设计未给（ISS-101、ISS-171）
@@ -1851,7 +1851,7 @@ rows:
   is_finisher: true
   cast_type: TARGETED
   target_rule: ENEMY
-  range_m: null
+  range_m: 7 # 占位，设计未给（总指挥 2026-12-29，ISS-163②、ISS-174 后续，照 DEC-2026-133）：同普攻 wly_a0
   windup_ms: 650
   commit_at_ms: 650
   recovery_ms: 0 # 占位，设计未给（ISS-101、ISS-171）
