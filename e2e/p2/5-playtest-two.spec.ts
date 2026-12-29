@@ -25,6 +25,8 @@ const FIGHT_LEG_MS = 240_000;
 const PROTECTION_WAIT_MS = 20_000;
 /** 乙跑到甲身边最多用多久（保护 10 秒，留出看提示的时间）。 */
 const YI_RUN_MS = 6_000;
+/** 保护期里有人被打倒时最多换几件掉落。 */
+const CLICK_ATTEMPTS = 3;
 
 interface Snapshot { readonly holdings?: readonly { readonly templateId: string; readonly amount: number }[] }
 const heldTotal = async (p: Page): Promise<number> =>
@@ -116,14 +118,25 @@ test.afterAll(async () => {
   await ctxYi.close();
 });
 
+/**
+ * 等到一件乙看过“保护中”、现已过了保护期、两人都站着的掉落。保护期 10 秒里怪还在打：
+ * 有人被打倒（2026-12-30 实跑复活框挡住了拾取键）就换下一件，最多 CLICK_ATTEMPTS 次。
+ */
+async function readyDrop(): Promise<string> {
+  for (let attempt = 1; ; attempt += 1) {
+    const rowId = await protectedDropSeenByYi();
+    await expect(yi.getByTestId(rowId)).not.toHaveAttribute("data-blocked", "protected", { timeout: PROTECTION_WAIT_MS });
+    if (!(await down(jia)) && !(await down(yi))) return rowId;
+    test.info().annotations.push({ type: "down-before-pick", description: `${rowId}：第 ${attempt} 次，保护期里有人被打倒` });
+    if (attempt >= CLICK_ATTEMPTS) throw new Error(`连续 ${CLICK_ATTEMPTS} 次在保护期里有人被打倒`);
+  }
+}
+
 test("6 乙点甲的掉落：保护期内提示归属保护中；到期后两人同时拾取，只一人得到，另一人看到已被拾取", async ({ request }) => {
   test.setTimeout(1_800_000);
   await newPlayer(jia, request, ROLE_JIA, GRASS);
   await newPlayer(yi, request, ROLE_YI, YI_BESIDE);
-  const rowId = await protectedDropSeenByYi();
-  const yiRow = yi.getByTestId(rowId);
-  // 保护到期：两人同时点拾取。
-  await expect(yiRow).not.toHaveAttribute("data-blocked", "protected", { timeout: PROTECTION_WAIT_MS });
+  const rowId = await readyDrop();
   const before = [await heldTotal(jia), await heldTotal(yi)] as const;
   const pick = (p: Page) => p.getByTestId(rowId).getByRole("button", { name: "拾取" }).click({ timeout: 5_000 });
   await Promise.all([pick(jia), pick(yi)]);
