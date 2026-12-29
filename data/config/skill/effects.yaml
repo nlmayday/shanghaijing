@@ -1845,6 +1845,7 @@ rows:
   duration_ms: 5000
   tick_interval_ms: 1000
   coefficient_fp: 3500
+  vfx_cue: fx_zone_poison_field # 持续毒区表现键（总指挥 2026-12-30）；前摇预警仍用技能的 telegraph_asset
   change_id: CHG-P2-D04
 # E02 域内减速 15%（10§4）：持续取毒域存续 5 跳×1 秒，离开区域即结束（slow 的 LEAVE_AREA）。
 - id: e02_slow
@@ -1861,6 +1862,7 @@ rows:
   duration_ms: 5000
   stat_id: MOVE_SPEED_BONUS
   flat_value: -1500
+  vfx_cue: fx_zone_poison_field # 持续毒区表现键（总指挥 2026-12-30）
   change_id: CHG-P2-D04
 # 异种词缀“吸灵”：命中使目标治疗效果 -10% 持续 3 秒，不叠层（10§6；P2-A10）。monster/variant_affixes 的 siphon 行经 effect_id 引用本行，
 # 数值与该行 value_bps、duration_ms 一致（测试核对）；治疗效果-10% 录为 ANTI_HEAL 1000（治疗乘 1-ANTI_HEAL，面板属性下限 0）。状态 anti_heal：分类 ANTI_HEAL、HIGHEST 不叠层、可普通净化。

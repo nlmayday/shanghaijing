@@ -122,3 +122,39 @@ func TestGroundAreaLifeArray(t *testing.T) {
 		t.Fatalf("the hostile dummy inside was healed to %d", r.dummy.Combat.HP)
 	}
 }
+
+// 毒域 (e02_m105, a monster's): the windup warning keeps the skill's
+// telegraph key; the two areas left after landing (damage e02_field and
+// slow e02_slow) show the poison ground key fx_zone_poison_field (总指挥
+// 2026-12-30).
+func TestGroundAreaMonsterPoisonField(t *testing.T) {
+	r, _ := areaRig(t, nil, nil)
+	r.dummy.Template = "m105" // the skill's monster_owner
+	if code := r.sc.Cast(r.dummy, "e02_m105", r.pl.ID); code != 0 {
+		t.Fatalf("cast e02_m105: %v", code)
+	}
+	warn := r.dummy.Cast.Warning // what CastStarted sends (sync.CastStarted)
+	if warn == nil {
+		warn = r.dummy.Cast.Marker
+	}
+	var ups []*pb.GroundArea
+	for range 40 { // past the 600 ms windup and the commit
+		r.tick()
+		ups = append(ups, takeAreaNews(r).up["c8"]...)
+	}
+	bk, _, _ := combatKit(t)
+	en, _ := bk.Entry("e02_m105")
+	if warn == nil || warn.GetCueId() != en.Telegraph || en.Telegraph != "fx_telegraph_zone_poison" {
+		t.Fatalf("windup warning %v, want the skill's telegraph %q", warn, en.Telegraph)
+	}
+	got := map[string]bool{}
+	for _, a := range ups {
+		if a.GetSkillId() == "e02_m105" {
+			got[a.GetEffectId()] = true
+			checkArea(t, a, "e02_m105", a.GetEffectId(), "fx_zone_poison_field")
+		}
+	}
+	if !got["e02_field"] || !got["e02_slow"] {
+		t.Fatalf("landed areas %v, want e02_field and e02_slow", got)
+	}
+}
