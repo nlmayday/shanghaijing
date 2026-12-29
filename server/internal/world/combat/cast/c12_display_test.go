@@ -83,3 +83,40 @@ func TestDisplayConditionsFromMechanics(t *testing.T) {
 		t.Errorf("shared display written: %v", en.Display.GetConditions())
 	}
 }
+
+// 万灵同契 (wly_q2) needs one 兽印 on the target (总指挥裁定 ISS-374): the
+// condition comes from its repeated-strike row (handler
+// repeat_strikes_on_status, status_id) and rides the caster's own display,
+// so the key greys out on an unmarked target. No other wly skill gets one
+// (P2-F04 follow-up).
+func TestDisplayConditionsFromStrikeRow(t *testing.T) {
+	bk := book(t)
+	m := cast.New(bk, debugOn)
+	w, c, _ := rig(t, 9, "wly_a1", "wly_q1", "wly_q2")
+	c.Skills.Class, c.Skills.Manual, c.Skills.Basic = "wly", "wly_qi", "wly_a0"
+	row, ok := bk.Effect("wly_q2_strikes")
+	if !ok || row.Status == "" {
+		t.Fatal("wly_q2_strikes has no status_id")
+	}
+	ds := m.Displays(w, c)
+	if displayOf(ds, "wly_q2") == nil {
+		t.Fatal("wly_q2 not displayed")
+	}
+	for _, d := range ds {
+		cs := d.GetConditions()
+		if d.GetSkillId() != "wly_q2" {
+			if len(cs) != 0 {
+				t.Errorf("%s conditions %v, want none", d.GetSkillId(), cs)
+			}
+			continue
+		}
+		if len(cs) != 1 || cs[0].GetHolder() != pb.SkillConditionHolder_SKILL_CONDITION_HOLDER_TARGET ||
+			cs[0].GetStatusId() != row.Status || cs[0].GetMinStacks() != 1 ||
+			cs[0].GetCategory() != pb.StatusCategory_STATUS_CATEGORY_MARK {
+			t.Fatalf("wly_q2 conditions %v, want [{TARGET %s 1 MARK}]", cs, row.Status)
+		}
+	}
+	if en, _ := bk.Entry("wly_q2"); len(en.Display.GetConditions()) != 0 {
+		t.Errorf("shared display written: %v", en.Display.GetConditions())
+	}
+}
