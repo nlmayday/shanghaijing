@@ -81,6 +81,7 @@
       - DEC-2026-166：GM 与 TEST 来源货币不得进入正式钱包，补测试“入账正式钱包被拒、余额与分录不变”；GM 补发只走 COMPENSATION 并带工单号与审计（随 P2-B03）。
     - 其余 P1 门禁遗留以 `docs/tasks/P1/gate-report.md` §6.1 为准。
   - 完成标准：“合同变更”表记录了所有调整；待裁决项都有结论
+  - 对账 2026-12-29：找不到 P2-S00 复核完成的提交（只有草稿 fd95e851、2a783c91 与结转转抄 aad68068，`S00-draft-notes.md` 写明“门禁通过后由主持人合入、复核并勾”）；待裁决项多数已在各任务里按 ISS 裁决落地，但没有逐条回写的记录。证据不足，四项都不勾，交主持人确认
 
 - [x] **P2-S01 协议增量：资产侧与世界侧**（M；依赖 P2-S00）
   - 依据：`05_technology/02`§2、§5、§8、§10、§17；`02_requirements/15`§5–§7；`02_requirements/24`§9；`06_data/03`§2 的结果映射；FR-ASSET-001、FR-LOOT-003、NFR-REL-006
@@ -115,16 +116,17 @@
 - [ ] **P2-S04 A 线与 B 线之间的 Go 接口**（M；依赖 P2-S01、P2-S03）
   - 依据：`05_technology/02`§1.1 全节；`AGENTS.md`§4“资产”、§5 依赖方向；FR-ASSET-001、FR-LOOT-003、FR-EQP-002、NFR-REL-002
   - 实现：
-    - [ ] 资产命令流：客户端命令经网关进入角色所在地图循环；循环做世界态前置检查，给涉及的实例打待处理标记、给涉及的余额记预留，然后通过 `world` 里定义的“提交资产命令”接口交给 B 线异步执行；结果作为一条命令投回循环
-    - [ ] 资产只读视图：`world` 里定义加载与刷新接口（背包、穿戴、钱包、修为与节点、技能装配、界碑发现、进行中任务的摘要），由 B 线实现；换图时目标地图从数据库加载，不接收源地图内存里的视图
+    - [x] 资产命令流：客户端命令经网关进入角色所在地图循环；循环做世界态前置检查，给涉及的实例打待处理标记、给涉及的余额记预留，然后通过 `world` 里定义的“提交资产命令”接口交给 B 线异步执行；结果作为一条命令投回循环（对账 2026-12-29：028bdd04 `world/assets.Gate` + `port.AssetKernel`（`asset/commitpool` 实现）；P2-B04 子项全勾）
+    - [x] 资产只读视图：`world` 里定义加载与刷新接口（背包、穿戴、钱包、修为与节点、技能装配、界碑发现、进行中任务的摘要），由 B 线实现；换图时目标地图从数据库加载，不接收源地图内存里的视图（对账 2026-12-29：`world/port` 的 `AssetKernel` 视图、`Equipment`、`Growth`、`Loadouts`、`WaystoneReader`、`Quests`，B 线适配在 `cmd/shj-gameserver`；换图从库重读见 P2-A14 `world` 交接测试）
     - [ ] 装备属性快照：B 线在穿戴结果里返回带版本号的属性来源列表，A 线据此重算；同一版本重复送达不重复加成
     - [x] 击杀结算提交：A 线生成“击杀结算计划”（含掉落计划），B 线在一个事务里提交，幂等键是死亡事件 ID
-    - [ ] 领域事件：A 线发布击杀资格、交互完成、进入区域、发现地标、机制完成；B 线任务域订阅。击杀类进度随击杀结算事务提交，其他类型各自一个事务，幂等键是根事件 ID 加目标 ID
-    - [ ] 位置类事务：传送与跨图由 B 线在一个事务里提交扣费和角色所在地图与落点，再由 A 线执行交接
-    - [ ] 前置检查清单：每个资产命令需要的世界态条件（距离某类 NPC、不在战斗、未死亡、不在读条）写成一张表，A 线按表实现
+    - [x] 领域事件：A 线发布击杀资格、交互完成、进入区域、发现地标、机制完成；B 线任务域订阅。击杀类进度随击杀结算事务提交，其他类型各自一个事务，幂等键是根事件 ID 加目标 ID（对账 2026-12-29：`port.QuestEvent`（`RootEventID` 幂等）与 P2-B13、P2-S07e 4de1e449；击杀进度随 `asset/loot` 结算事务提交）
+    - [x] 位置类事务：传送与跨图由 B 线在一个事务里提交扣费和角色所在地图与落点，再由 A 线执行交接（对账 2026-12-29：c2d4e8e8 `persist/relocdb` 实现 `port.Relocator`，扣费随 P2-B12）
+    - [x] 前置检查清单：每个资产命令需要的世界态条件（距离某类 NPC、不在战斗、未死亡、不在读条）写成一张表，A 线按表实现（对账 2026-12-29：`world/npc/need.go`（命令到 NPC 服务类型的表）+ `npc/shops` 的 `state_requirements`，`scene/npc.go` `assetPrecheck`；cea9d26e、a33970ae）
   - 完成标准：各接口有空实现，`go build ./...` 通过；`asset` 与 `domain` 不导入 `world`
+  - 对账 2026-12-29：剩“装备属性快照”一项和完成标准未勾。①实现与条文不同：B 线不回“带版本号的属性来源列表”，而是 `port.Equipment.Gear` 回穿戴件的生成输入加装配版本号，由世界按 `rules/item` 重算（同一版本不重复加成）；这是 `combat-and-items.md` 规则 I1 的口径，条文是否改写请主持人定。②完成标准“`domain` 不导入 `world`”现不成立：`domain/reward/reward.go`、`domain/transport/teleport.go` 导入了 `world/port`（`port.CultivationGrantKey`、`port.Relocation`、`port.Error`）
 
-- [ ] **P2-S05 击杀结算与掉落合同**（M；依赖 P2-S04）
+- [x] **P2-S05 击杀结算与掉落合同**（M；依赖 P2-S04）
   - 依据：`02_requirements/10`§7、§8、§9、§12、§13.3；`02_requirements/05`§3.3；`02_requirements/07`§15；`05_technology/02`§5；`06_data/03`§5；FR-LOOT-001、FR-LOOT-002、FR-CBT-006
   - 实现：
     - [x] 死亡事件 ID 的生成规则；`RNG_LOOT` 与 `RNG_GEN` 的种子派生沿用 P0 的随机流接口
@@ -134,13 +136,14 @@
     - [x] 普通怪产出装备的那次击杀灵石基础值减 1 的规则写进计划生成步骤（主数值表§3 表下说明）
   - 完成标准：合同写入 `server/internal/world/loot/CONTRACT.md`；A、B 两线确认
   - 进展（2026-12-10）：合同、类型、接口与空实现已合入，待 A、B 两线确认后勾任务
+  - 对账 2026-12-29（后端协调确认）：合同 776588b4 写在 `server/internal/world/loot/CONTRACT.md`；A 线 P2-A12（结算计划）与 B 线 P2-B06（结算提交与拾取）都按合同实现并已勾，相当于两线确认；`world/loot`、`asset/lootplan` 测试本次离线复跑通过。任务框勾上
 
 - [ ] **P2-S06 GM 接口增量与测试资产标记**（S；依赖 P2-S01、P2-S03）
   - 依据：`docs/tasks/README.md`§7 的 P2 一行；`AGENTS.md`§4“产品红线”末条；`05_technology/02`§14 末段；`06_data/03`§2 的 `source_class`；FR-ASSET-003
   - 实现：
     - [ ] `proto/shj/v1/gm.proto` 增量：发指定模板、品阶、资质、词条的装备；设境界节点；给修为；给灵石；掉落重复抽样；任务跳转
-    - [ ] GM 发放必须走资产内核的正式命令，来源分类写 `TEST`，实例带测试标记；不得调用击杀结算伪装成自然掉落
-    - [ ] 测试标记的约束：带标记的实例不能卖给 NPC，后续阶段不能进市场、交易和合成
+    - [x] GM 发放必须走资产内核的正式命令，来源分类写 `TEST`，实例带测试标记；不得调用击杀结算伪装成自然掉落（对账 2026-12-29：4a70c671 `ASSET_OPERATION_GM_GRANT`、来源 `TEST`、`items.test_marked`；`domain/gmgrant` 离线测试通过（发放事务本身的测试连库，本次未跑））
+    - [x] 测试标记的约束：带标记的实例不能卖给 NPC，后续阶段不能进市场、交易和合成（对账 2026-12-29：`domain/shop/sellable.go` 带标记拒卖 `SELL_BLOCK_REASON_TEST_MARKED`（`sellable_test.go`）；市场、交易、合成的判定函数在 `asset/eligibility`（P2-B17 84aa513c））
     - [ ] 账号级测试标记（P2-B17，DEC-2026-151①）：错误码清单加 `TEST_ACCOUNT`；GM 接口增加置位与清除账号 `is_test`（D 线实现）
   - 完成标准：接口空实现可编译；测试标记列在 P2-S03 的实例表草案里
   - 进展（2026-12-08，总指挥排期“先发堆叠、发装备”，供前端给测试角色发物品截背包图）：
@@ -151,6 +154,7 @@
     - [x] 只发给 `is_test` 账号的角色，否则 `GM_NOT_TEST_ACCOUNT`（3007，HTTP 403）；背包放不下整单拒绝 `BAG_FULL`，指定格被占或越界 `BAG_SLOT_INVALID`
     - [x] 发放后对在线角色推一次背包视图刷新（`RefreshAssets`），回执 `view_refreshed`
     - [ ] 未做：设境界节点、给修为、给灵石、掉落重复抽样、任务跳转；账号 `is_test` 置位与清除的 GM 接口（D 线）
+  - 对账 2026-12-29：剩余两项。`gm.proto` 已有发装备（`GrantTestItems`）与设境界节点（`SetTestRealmNode`，P2-S06b 10b24fa0），给修为、给灵石、掉落重复抽样、任务跳转仍没有；错误码 `TEST_ACCOUNT`（2300）已登记，GM 置位与清除账号 `is_test` 的接口没有
 
 - [x] **P2-S07 协议增量补充：商店、传送目的地、物品对比、教学单项、自动拾取设置**（M；依赖 P2-S01；总指挥 2026-12-02）
   - 依据：`04_ux/02` UI-SHOP-001、UI-MAP-003、UI-EQP 对比一节、UI-SET-001；`02_requirements/15`§6.4；`02_requirements/24`§6.2；DEC-2026-155、157、158、160；P2-S01 交付说明里“本次未覆盖”一节
@@ -211,6 +215,7 @@
     - [x] w01 六个交互点启用（坐标按 ISS-333⑧ 总指挥裁定：剧情位置附近、离路线 3–8 m、不压刷怪带中心）
     - [x] MQ103 击杀数 6、MQ105 击杀数 1（ISS-333 临时口径）
   - 完成标准：测试通过；后端用新号在开发机走完第一章冒烟，前端同时验 B15 客户端与对白，一起报总指挥
+  - 对账 2026-12-29：代码与测试已完成（子项全勾，4de1e449；交互、地标、躲重击、节点门槛相关的 `world`、`scene`、`domain/quest` 离线测试本次复跑通过），只差开发机第一章冒烟；端到端的 `cmd/shj-gameserver` `TestP2S07eChapterOneOnDevStores` 是连库测试，开发机库停，本次跳过
   - 合入说明（2026-12-25，a/P2-S07e）：测试与实现已完成，开发机冒烟待部署后由后端走一遍，走完再勾任务。协议只增：上行 `Envelope.interact_request = 116`（`InteractRequest.marker_id`，WORLD_COMMAND）、下行 `interact_receipt = 209`（`InteractReceipt{marker_id, accepted, error_code}`）；错误码 `WORLD_INTERACT_OUT_OF_RANGE` 1063、`WORLD_INTERACT_DISABLED` 1064、`WORLD_INTERACT_CONDITION_UNMET` 1065、`QUEST_NODE_INSUFFICIENT` 2208；`QuestObjective.hint_key = 9`、`NpcQuestEntry.required_node = 6`，可交付条目的 `NpcQuestEntry.dialogue` 带交付对白。迁移 00048 `landmark_discoveries.waystone`（普通地标发现与界碑分开，见 `persist/README.md`§8.14）。w01 六个交互点启用、五个移位，断尾石启用，烘焙哈希 e05c7052…→76eb2e5d…，navmesh 不变。E01 加 `feel.hit_heavy`（ISS-335）。
 
 - [ ] **P2-S06b GM 调试命令：为测试账号设置境界节点**（S；依赖 P2-S06、P2-B17、P2-S07e；总指挥 2026-12-25）
@@ -222,6 +227,7 @@
     - [x] 不发任何资产：不补突破奖励、不改钱包与背包、不写资产账本
     - [x] 鉴权照现有 GM 接口，口令不进代码与配置
   - 完成标准：测试通过；后端用测试新号在开发机走完第一章冒烟
+  - 对账 2026-12-29：代码与测试已完成（子项全勾，10b24fa0；`gmapi` 离线测试本次复跑通过），只差开发机第一章冒烟；`TestP2S06bChapterGatesOpenWithTheGMRealmNode` 是连库测试，本次跳过
   - 合入说明（2026-12-25，s/P2-S06b）：测试已通过，开发机冒烟待部署后由后端走一遍。GM 调试接口 `POST /shj.v1.GmDebugService/SetTestRealmNode`（`{"characterId","requestId","node"}`，鉴权同其他 GM 命令），用法见 `server/internal/gmapi/README.md`。协议只增：`GmDebugService.SetTestRealmNode`、`SetTestRealmNodeRequest{character_id, request_id, node}`、`SetTestRealmNodeResponse{result, from_node, to_node, progress_refreshed}`、服务端内部载荷 `GmRealmNodeSet{node, operator}`、`AssetOperation.ASSET_OPERATION_GM_SET_REALM_NODE = 35`。资产命令在 `domain/realm`（角色锁、一个事务；节点设为目标、节点内修为清零；允许降低；节点范围取 `realm/realm_nodes`）。迁移 00049 `gm_realm_node_sets` 审计表（只追加）并放宽两张请求结果表的 operation 取值（`persist/README.md`§8.16）。在线角色经 `world.Service.RefreshProgress` 立即收到新节点，离线角色下次进入按新节点。
 
 - [x] **P2-S07f 协议增量：本人战斗状态与脱战时刻；任务目标的交互点与目标位置**（S；依赖 P2-S01；总指挥 2026-12-25，教学第 3 步“先脱战再穿戴”要求玩家看得到何时脱战）
@@ -266,6 +272,7 @@
     - [ ] 掉落拾取、任务奖励、购买、交易与邮件领取等进入背包的路径都写获得时间；同一实例在本人仓库、背包间移动不改；换所有者时更新
   - 说明：“新”由客户端判断（获得时间晚于本机记录的上次打开背包时间），跨设备不一致可接受
   - 完成标准：`make gen` 两端编译通过；前端接角标
+  - 对账 2026-12-29：未开工，`asset.proto` 的 `ItemInstanceView` 还没有获得时间字段
 
 - [x] **P2-S07j 控制被抵抗事件 ControlResisted**（S；依赖 P2-S07g；排在 P2-A09 之前；总指挥 2026-12-26，前端霸体“免控”飘字用）
   - 依据：`02_requirements/05`§7.1（霸体、递减免疫、击退窗口）；`rules/combat/control.go` `ApplyControl` 已返回原因 SUPER_ARMOR、DR_IMMUNE、KNOCKBACK_WINDOW
