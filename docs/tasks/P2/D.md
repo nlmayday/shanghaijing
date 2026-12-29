@@ -52,13 +52,13 @@
     - [x] 青丘 M101–M106、M108 与黑水 M201–M206、M208 的运行时字段齐全；M107、M207（洞天首领原型）本阶段不启用（层级、行为、节点、仇恨与追击、碰撞、贡献、掉落已测；技能缺，见进展①）（对账 2026-12-29：技能已由第三、四步补齐，18e51aa1、b882c089 / `TestP2D04TemplatesLootAndRuntime`、`TestP2D04TemplateSkillLists`、`TestP2D04TemplateStatus`）
     - [ ] 怪物技能 E01、E02、P01 与 W01、W02 各阶段技能的几何、时间轴、冷却、目标上限等于怪物专项的值；前摇不低于 0.6 秒的都带预警资源（青丘、黑水启用的怪已测已录，见第三、四步进展；洞天首领 M107、M207 的 E01+P01 本阶段不启用，未录）
     - [x] 六种异种词缀的效果与禁用对象；节点 1 的怪不在“吸灵”的合法池里
-    - [ ] 刷新池：精英点、稀有巡线、妖王场地的存活上限、刷新窗口、候选点位、回巢半径、预算（CFG-CHK-025）
+    - [x] 刷新池：精英点、稀有巡线、妖王场地的存活上限、刷新窗口、候选点位、回巢半径、预算（CFG-CHK-025）（2026-12-29：a126ccb9 青丘 EL-QH-2、a5ac3689 黑水泽 EL-BS-1/2 与 m206 巡线 / `mapbake` `TestW01FiveMonstersHaveSpawnGroups`、`TestW02MonstersHaveSpawnGroups`、`TestD10SpawnWindows`；M107、M207 洞天首领不进野外，等 P4）
     - [x] 每个怪物的掉落档案引用正确的品阶池行；过滤后每个池权重合计 100%（CFG-CHK-006、CFG-CHK-020）
     - [x] 掉落档案的归属方式（首攻或贡献）、保护时长、地面存续时间有值（地面存续读 `account/inventory_rules`，装备与兽魂 120 秒、材料 60 秒）
     - [x] 贡献规则：四个分项的权重与最低门槛
     - [x] 兽魂物种池字段本阶段保留但标记“P3 启用”
   - 实现：
-    - [ ] 怪物 AI 域、掉落域、世界地图域的 `spawn_groups` 增量
+    - [x] 怪物 AI 域、掉落域、世界地图域的 `spawn_groups` 增量（2026-12-29：青丘 `qingqiu_el2_elite`，黑水泽 `heishui_el1_elite`、`heishui_el2_elite`、`heishui_rare` 接上 w02；w01 哈希 931df628、w02 哈希 4a09e683，后端协调批准）
   - 完成标准：`make data-check` 通过；CFG-CHK-005、CFG-CHK-006、CFG-CHK-020、CFG-CHK-025 通过
   - 对账 2026-12-29：剩余刷新池与 `spawn_groups` 两项。青丘精英只开了 EL-QH-1 的 m104（m105 的 EL-QH-2 未开），`heishui_elite`、`heishui_rare` 的 `map_id` 仍为 null（w02 地图里已有 `el_bs_1/2` 与 `rare_bs_m206`，刷新组没接上）；`make data-check` 与 CFG-CHK-025 本次通过。2026-12-29 青丘补齐（a126ccb9，总指挥认可）：EL-QH-2 开 m105（`qingqiu_el2_elite`，出生节点 3），w01 哈希 931df628；m107 是洞天首领，不进野外，等 P4 洞天。黑水泽待做
 
