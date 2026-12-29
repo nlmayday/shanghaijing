@@ -123,6 +123,10 @@ type Runtime struct {
 	hubMap      port.MapID
 	maps        map[port.MapID]*mapRuntime
 	order       []port.MapID
+	// rangeMaps are the test range fields (map_type TEST_RANGE, P1-D15
+	// follow-up): private test ranges open on them; they run no open line
+	// and are in no player-visible list (maps, map views, teleports).
+	rangeMaps map[port.MapID]*mapRuntime
 	// items are the consumable use rules (P2-A16).
 	items itemuse.Rules
 	// equipInCombat is pk/scene_rules equip_change_in_combat by scene type
@@ -181,7 +185,8 @@ type mapRuntime struct {
 
 // Assemble wires the runtime from the configuration.
 func Assemble(src bind.Source, opt Options) (*Runtime, error) {
-	r := &Runtime{hash: src.Hash(), debug: opt.DebugUnlock, rangeIdle: opt.RangeIdle, maps: map[port.MapID]*mapRuntime{}}
+	r := &Runtime{hash: src.Hash(), debug: opt.DebugUnlock, rangeIdle: opt.RangeIdle, maps: map[port.MapID]*mapRuntime{},
+		rangeMaps: map[port.MapID]*mapRuntime{}}
 	if r.rangeIdle <= 0 {
 		r.rangeIdle = DefaultRangeIdle
 	}
@@ -334,6 +339,10 @@ func (r *Runtime) bindSpawns(src bind.Source, opt Options) error {
 			return errors.New("nil map")
 		}
 		id := port.MapID(in.Map.ID())
+		if in.Map.IsTestRange() { // a test range field: no pools, no NPCs, no open line
+			r.rangeMaps[id] = &mapRuntime{in: in, mesh: nav.NewMesh(in.Map)}
+			continue
+		}
 		pools, err := spawn.PoolsFrom(src, string(id), in.Map, opt.environment())
 		if err != nil {
 			return err

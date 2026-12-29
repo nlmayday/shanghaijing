@@ -27,6 +27,9 @@ func (r *Runtime) bindMapView(src bind.Source, _ Options) error {
 	camps := map[port.MapID]string{}
 	for _, row := range src.ActiveRows(mapsTable) {
 		id, _ := row["map_id"].(string)
+		if _, ok := r.rangeMaps[port.MapID(id)]; ok {
+			continue // test range fields are in no map view (P1-D15 follow-up)
+		}
 		region, _ := row["region_id"].(string)
 		a.MapRegion[id] = region
 		camps[port.MapID(id)], _ = row["camp_point_id"].(string)

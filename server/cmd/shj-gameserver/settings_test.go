@@ -143,6 +143,14 @@ func TestP1D11DevelopmentAssembles(t *testing.T) {
 			t.Errorf("sample map %s is run", id)
 		}
 	}
+	// P1-D15 follow-up: the test range field loads by its type, apart from
+	// the run maps and the landing table.
+	if f := p.rangeFields["test_range"]; f == nil || !f.IsTestRange() {
+		t.Errorf("test range field not loaded: %v", p.rangeFields)
+	}
+	if _, ok := p.landings["test_range"]; ok {
+		t.Error("test range field among the landings")
+	}
 	if !p.debugUnlock || p.gmDisabled {
 		t.Errorf("development: debug unlock %v, GM disabled %v", p.debugUnlock, p.gmDisabled)
 	}

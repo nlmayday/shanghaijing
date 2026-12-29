@@ -25,13 +25,12 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/world/port"
 )
 
-// Where a character lands in its range and where its dummy stands, in
-// millimetres of the default range arena (100 m flat ground); the dummy's
-// HP. Tool settings of the local range, not gameplay values: a range
-// dummy stands up again at full HP when it dies (P1-A19).
+// How far east of the character's landing its dummy stands (mm), and the
+// dummy's HP. The landing is the default range field's first spawn point
+// (data/maps/test_range, P1-D15 follow-up). Tool settings of the local
+// range, not gameplay values: a range dummy stands up again at full HP
+// when it dies (P1-A19).
 const (
-	rangeSpawnX   = 50_000
-	rangeSpawnY   = 50_000
 	rangeDummyDX  = 1_500
 	rangeDummyHP  = 1_000_000
 	rangeGMPrefix = "range-local-"
@@ -178,26 +177,43 @@ func (c *rangeCore) enterRange(ctx context.Context, ch port.CharacterID) error {
 		return fmt.Errorf("open range: %w", err)
 	}
 	id := or.GetMapInstanceId()
-	if err := c.ensureDummy(ctx, by, id); err != nil {
+	at, err := c.rangeLanding()
+	if err != nil {
+		return err
+	}
+	if err := c.ensureDummy(ctx, by, id, at); err != nil {
 		return err
 	}
 	_, err = c.a.world.Teleport(ctx, by, &pb.TeleportRequest{
 		Target:        &pb.GmTarget{Target: &pb.GmTarget_CharacterId{CharacterId: strconv.FormatInt(int64(ch), 10)}},
-		MapInstanceId: id, Position: &pb.Vec2{XMm: rangeSpawnX, YMm: rangeSpawnY}})
+		MapInstanceId: id, Position: &pb.Vec2{XMm: at.GetXMm(), YMm: at.GetYMm()}})
 	if err != nil {
 		return fmt.Errorf("teleport into %s: %w", id, err)
 	}
 	return nil
 }
 
-func (c *rangeCore) ensureDummy(ctx context.Context, by port.GMCaller, instance string) error {
+// rangeLanding is the default range field's first spawn point.
+func (c *rangeCore) rangeLanding() (*pb.Vec2, error) {
+	field, ok := c.a.p.rangeFields[string(world.DefaultRangeMap)]
+	if !ok {
+		return nil, fmt.Errorf("test range field %s not loaded (data/maps/%s)", world.DefaultRangeMap, world.DefaultRangeMap)
+	}
+	sps := field.SpawnPoints()
+	if len(sps) == 0 {
+		return nil, fmt.Errorf("test range field %s has no spawn point", world.DefaultRangeMap)
+	}
+	return &pb.Vec2{XMm: int32(sps[0].Center.X), YMm: int32(sps[0].Center.Y)}, nil
+}
+
+func (c *rangeCore) ensureDummy(ctx context.Context, by port.GMCaller, instance string, at *pb.Vec2) error {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.dummies[instance] {
 		return nil
 	}
 	if _, err := c.a.world.PlaceDummy(ctx, by, &pb.PlaceDummyRequest{MapInstanceId: instance,
-		Position: &pb.Vec2{XMm: rangeSpawnX + rangeDummyDX, YMm: rangeSpawnY}, HpMax: rangeDummyHP}); err != nil {
+		Position: &pb.Vec2{XMm: at.GetXMm() + rangeDummyDX, YMm: at.GetYMm()}, HpMax: rangeDummyHP}); err != nil {
 		return fmt.Errorf("place dummy in %s: %w", instance, err)
 	}
 	c.dummies[instance] = true

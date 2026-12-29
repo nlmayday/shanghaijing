@@ -166,8 +166,8 @@ func (c *Context) mapRef(r gamedata.Row, ref schema.Ref) []Finding {
 	return nil
 }
 
-// sourceOf finds the map source of a configured map_id; test samples and
-// missing sources are findings.
+// sourceOf finds the map source of a configured map_id; test samples, test
+// range fields (map_type TEST_RANGE) and missing sources are findings.
 func (c *Context) sourceOf(r gamedata.Row, id string) (*mapsrc.Map, []Finding) {
 	if strings.HasPrefix(id, mapsrc.TestPrefix) {
 		return nil, []Finding{fail(ExtraMapRefs, r, "/map_id", "map %s is a test sample (%s prefix); configuration may not use it", id, mapsrc.TestPrefix)}
@@ -175,6 +175,9 @@ func (c *Context) sourceOf(r gamedata.Row, id string) (*mapsrc.Map, []Finding) {
 	m, ok := c.Maps.Map(id)
 	if !ok {
 		return nil, []Finding{fail(ExtraMapRefs, r, "/map_id", "map %s has no source file data/maps/%s/%s", id, id, mapsrc.SourceFile)}
+	}
+	if m.Type == mapsrc.TypeTestRange { // P1-D15 follow-up: test ranges are no configured world maps
+		return nil, []Finding{fail(ExtraMapRefs, r, "/map_id", "map %s is map_type %s; configuration may not use it", id, mapsrc.TypeTestRange)}
 	}
 	return m, nil
 }

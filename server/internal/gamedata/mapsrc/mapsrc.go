@@ -28,6 +28,9 @@ const (
 	FootprintsFile = "prop_footprints.yaml"
 	// TestPrefix marks sample maps that configuration may not reference.
 	TestPrefix = "test_"
+	// TypeTestRange is map_type of a test range field (P1-D15 follow-up,
+	// 总指挥 2026-12-29; data/maps/README.md §2.8).
+	TypeTestRange = "TEST_RANGE"
 )
 
 // Check labels of the issues Load reports.
@@ -46,6 +49,7 @@ type Map struct {
 	ID             string
 	File           string // slash path of map.yaml
 	NavmeshVersion int64
+	Type           string   // map_type: "" for an ordinary map, TypeTestRange
 	SizeMM         [2]int64 // east-west, south-north
 	SourceHash     string   // data/maps/README.md §4.2
 	kinds          map[string]string
@@ -296,6 +300,7 @@ func index(root map[string]any, file string) *Map {
 		routes: map[string][]geom.Pt{}}
 	m.ID, _ = root["map_id"].(string)
 	m.NavmeshVersion, _ = root["navmesh_version"].(int64)
+	m.Type, _ = root["map_type"].(string)
 	size, _ := root["size_m"].(map[string]any)
 	m.SizeMM[0], _ = MM(size["x_m"])
 	m.SizeMM[1], _ = MM(size["y_m"])

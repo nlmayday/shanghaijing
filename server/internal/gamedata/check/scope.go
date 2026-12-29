@@ -14,9 +14,12 @@ import (
 // run on these objects; what lies outside is reported as "尚无数据", never
 // as passed.
 type Scope struct {
-	Stage     string     `json:"stage"`
-	Classes   []string   `json:"classes"`
-	Maps      []ScopeMap `json:"maps"`
+	Stage   string     `json:"stage"`
+	Classes []string   `json:"classes"`
+	Maps    []ScopeMap `json:"maps"`
+	// RangeMaps are the test range fields (map_type TEST_RANGE, P1-D15
+	// follow-up): pinned like Maps, never world/maps rows.
+	RangeMaps []ScopeMap `json:"range_maps"`
 	Monsters  []string   `json:"monsters"`
 	Skills    []string   `json:"skills"`
 	Resources []string   `json:"resources"`
@@ -115,6 +118,14 @@ func checkStageScope(c *Context) []Finding {
 		mapIDs[i] = m.ID
 		if !hashPattern.MatchString(m.BakeContentHash) {
 			out = append(out, failTable(ExtraStageScope, "stage_scope", "maps[%s].bake_content_hash %q is not a 64-digit lowercase hex SHA-256", m.ID, m.BakeContentHash))
+		}
+	}
+	for _, m := range s.RangeMaps {
+		if !hashPattern.MatchString(m.BakeContentHash) {
+			out = append(out, failTable(ExtraStageScope, "stage_scope", "range_maps[%s].bake_content_hash %q is not a 64-digit lowercase hex SHA-256", m.ID, m.BakeContentHash))
+		}
+		if s.hasMap(m.ID) {
+			out = append(out, failTable(ExtraStageScope, "stage_scope", "range_maps[%s] is also in maps: a test range is no open-world map", m.ID))
 		}
 	}
 	out = append(out, c.scopeIDs("world/maps", "maps", mapIDs, "map_id")...)

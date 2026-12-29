@@ -59,7 +59,7 @@ func (nopDownlink) Disconnect(port.ConnID, pb.ErrorCode, string) {}
 // replay runs rec in a fresh range scene.
 func (rt *Runtime) replay(rec *rangeRecord, out sceneOutputs) (*pb.ReplayRangeRecordResponse, error) {
 	mapID := port.MapID(rec.MapID)
-	if _, ok := rt.maps[mapID]; !ok && mapID != DefaultRangeMap {
+	if !rt.rangeOn(mapID) {
 		return nil, fmt.Errorf("map %q is not run", mapID)
 	}
 	logs := newLogHub()

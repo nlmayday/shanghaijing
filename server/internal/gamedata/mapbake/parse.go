@@ -155,6 +155,7 @@ type Ground struct {
 // Map is a parsed map source in millimetres (data/maps/README.md §2).
 type Map struct {
 	ID             string
+	Type           string // map_type: "" for an ordinary map, TypeTestRange
 	NavmeshVersion int64
 	Size           Pt
 	SourceHash     string
@@ -176,6 +177,10 @@ type Map struct {
 // MainLoopRoute is the route type the blocker distance rule applies to;
 // ExtractionMarker the marker type the walking-time rule measures to.
 const (
+	// TypeTestRange is map_type of a test range field (P1-D15 follow-up,
+	// 总指挥 2026-12-29; README §2.8): the game server opens private test
+	// ranges on it and lists it nowhere a player sees.
+	TypeTestRange    = "TEST_RANGE"
 	MainLoopRoute    = "MAIN_LOOP"
 	ExtractionMarker = "EXTRACTION"
 )
@@ -195,6 +200,11 @@ func Parse(src []byte) (*Map, error) {
 	m := &Map{SourceHash: gamedata.TreeHash(doc), CameraZoom: root["camera_zoom"]}
 	m.ID = p.str(root, "map_id", "")
 	m.NavmeshVersion = p.int(root, "navmesh_version", "")
+	if _, ok := root["map_type"]; ok {
+		if m.Type = p.str(root, "map_type", ""); m.Type != TypeTestRange {
+			p.fail("map_type", "map_type %q is not %s", m.Type, TypeTestRange)
+		}
+	}
 	size, _ := root["size_m"].(map[string]any)
 	m.Size = pt(p.mm(size, "x_m", "size_m"), p.mm(size, "y_m", "size_m"))
 	for _, o := range p.list(root, "camera_zones") {

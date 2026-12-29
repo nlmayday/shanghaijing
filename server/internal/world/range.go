@@ -9,7 +9,6 @@ import (
 
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/platform/clock"
-	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
 	"github.com/nlmayday/shanghaijing/server/internal/world/port"
 	"github.com/nlmayday/shanghaijing/server/internal/world/zone"
 )
@@ -24,31 +23,19 @@ import (
 // is ever saved. How characters enter and leave is in transfer.go.
 
 const (
-	// DefaultRangeMap is the default range map: flat ground without
-	// obstacles, not a baked map (OpenRangeRequest.map_id empty). A range
-	// with obstacles copies the geometry of a map the runtime runs.
+	// DefaultRangeMap is the default range field (OpenRangeRequest.map_id
+	// empty): the map data/maps/test_range, flat ground of map_type
+	// TEST_RANGE whose size the map data gives (P1-D15 follow-up). A range
+	// on another map copies the geometry of a map the runtime runs.
 	DefaultRangeMap port.MapID = "test_range"
 	// DefaultRangeIdle is the placeholder idle time until
 	// WORLD-RUNTIME-V1 has a key for it (D line request, P1-A19).
 	DefaultRangeIdle = 30 * time.Minute
-	// rangeArenaSide is the default range's side in millimetres (a tool
-	// size, not a gameplay value): wider than the view, so a whole fight
-	// fits.
-	rangeArenaSide = 100_000
 	// maxRanges bounds the open ranges (each is a goroutine and a scene).
 	maxRanges = 64
 	// rangeSweepEvery is how often Run checks the idle times.
 	rangeSweepEvery = time.Second
 )
-
-// arena is the default range's flat ground.
-type arena struct{}
-
-func (arena) Size() geom.Pt { return geom.Pt{X: rangeArenaSide, Y: rangeArenaSide} }
-func (arena) Standable(p geom.Pt) bool {
-	return p.X >= 0 && p.Y >= 0 && p.X <= rangeArenaSide && p.Y <= rangeArenaSide
-}
-func (arena) SegmentBlocked(_, _ geom.Pt) bool { return false }
 
 // rangeInfo is a range instance's ownership and idle clock.
 type rangeInfo struct {
@@ -115,7 +102,7 @@ func (s *Service) OpenRange(_ context.Context, by port.GMCaller, req *pb.OpenRan
 	if mapID == "" {
 		mapID = DefaultRangeMap
 	}
-	if _, ok := rt.maps[mapID]; !ok && mapID != DefaultRangeMap {
+	if !rt.rangeOn(mapID) {
 		return nil, port.Errorf(pb.ErrorCode_ERROR_CODE_GM_CONFIG_ID_UNKNOWN, "range map %q", mapID)
 	}
 	s.rmu.Lock()
@@ -144,7 +131,7 @@ func rangeReply(in *instance) *pb.OpenRangeResponse {
 	return &pb.OpenRangeResponse{MapInstanceId: string(in.id), IdleExpireUnixMs: in.rng.expire.Load()}
 }
 
-// newRange builds range n of mapID: the flat arena or a copy of a run
+// newRange builds range n of mapID: a test range field or a copy of a run
 // map's geometry without its spawn pools; no periodic snapshots. Its loop
 // runs on a range clock (time control, TR-20), its scene keeps settlement
 // details and a combat event stream, and its inputs are recorded (P1-A20).
@@ -170,13 +157,27 @@ func (s *Service) newRange(mapID port.MapID, owner string, n uint64) (*instance,
 	return in, nil
 }
 
-// rangeSpec is the scene of a range of mapID.
-func (rt *Runtime) rangeSpec(mapID port.MapID, id port.MapInstanceID) sceneSpec {
-	spec := sceneSpec{mapID: mapID, instance: id, terrain: arena{}, testRange: true}
-	if mr, ok := rt.maps[mapID]; ok {
-		spec.terrain, spec.pather, spec.hash = mr.in.Map, mr.finder(), mr.in.ContentHash
+// rangeField is the map a range of mapID stands on: a test range field
+// (map_type TEST_RANGE) or a run map whose geometry it copies.
+func (rt *Runtime) rangeField(mapID port.MapID) (*mapRuntime, bool) {
+	if mr, ok := rt.rangeMaps[mapID]; ok {
+		return mr, true
 	}
-	return spec
+	mr, ok := rt.maps[mapID]
+	return mr, ok
+}
+
+// rangeOn reports whether a range can open on mapID.
+func (rt *Runtime) rangeOn(mapID port.MapID) bool {
+	_, ok := rt.rangeField(mapID)
+	return ok
+}
+
+// rangeSpec is the scene of a range of mapID; mapID is a range field
+// (rangeOn).
+func (rt *Runtime) rangeSpec(mapID port.MapID, id port.MapInstanceID) sceneSpec {
+	mr, _ := rt.rangeField(mapID)
+	return sceneSpec{mapID: mapID, instance: id, terrain: mr.in.Map, pather: mr.finder(), hash: mr.in.ContentHash, testRange: true}
 }
 
 // rangeOutputs adds a range's detail outputs to out.

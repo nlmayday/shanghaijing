@@ -32,7 +32,13 @@ var (
 	ErrContentHash    = errors.New("mapdata: bake content_hash does not match its content")
 	ErrSourceHash     = errors.New("mapdata: bake source_hash does not match the map source")
 	ErrNavmeshVersion = errors.New("mapdata: bake navmesh_version differs from configuration")
+	ErrTestRange      = errors.New("mapdata: map type does not match the loader (test range field or open-world map)")
 )
+
+// TypeTestRange is map_type of a test range field (P1-D15 follow-up,
+// 总指挥 2026-12-29; data/maps/README.md §2.8): the world opens private test
+// ranges on it and lists it nowhere a player sees.
+const TypeTestRange = "TEST_RANGE"
 
 // Spot is a player spawn or respawn point.
 type Spot struct {
@@ -84,6 +90,7 @@ type safeShape struct {
 // Map is a loaded, verified bake product with its scene from configuration.
 type Map struct {
 	scene         Scene
+	typ           string // map_type: "" or TypeTestRange
 	size          Point
 	grid          Grid
 	blockers      []blocker
@@ -106,6 +113,13 @@ type route struct {
 
 // ID is the map ID.
 func (m *Map) ID() string { return m.scene.MapID }
+
+// Type is the map type (map_type): "" for an ordinary map, TypeTestRange
+// for a test range field.
+func (m *Map) Type() string { return m.typ }
+
+// IsTestRange reports a test range field (map_type TEST_RANGE).
+func (m *Map) IsTestRange() bool { return m.typ == TypeTestRange }
 
 // SceneType is the PK scene type from world/maps (pk/scene_rules).
 func (m *Map) SceneType() string { return m.scene.SceneType }

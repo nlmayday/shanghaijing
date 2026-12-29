@@ -2,6 +2,7 @@ package world
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"os"
 	"path/filepath"
@@ -26,7 +27,11 @@ var formal struct {
 	once sync.Once
 	snap *gamedata.Snapshot
 	w01  *mapdata.Map
-	err  error
+	// rng is the default test range field data/maps/test_range (P1-D15
+	// follow-up) and rngHash its bake's content hash.
+	rng     *mapdata.Map
+	rngHash string
+	err     error
 }
 
 // formalWorld loads the repository configuration and bakes w01 in process.
@@ -59,7 +64,10 @@ func formalWorld(tb testing.TB) (*gamedata.Snapshot, *mapdata.Map) {
 			f.err = err
 			return
 		}
-		f.w01, f.err = mapdata.Load(res.Bake, mapdata.Options{Scene: sc, Source: src})
+		if f.w01, f.err = mapdata.Load(res.Bake, mapdata.Options{Scene: sc, Source: src}); f.err != nil {
+			return
+		}
+		f.rng, f.rngHash, f.err = bakeRange(filepath.Join(data, "maps", "test_range", "map.yaml"))
 	})
 	if f.err != nil {
 		tb.Fatal(f.err)
@@ -67,11 +75,31 @@ func formalWorld(tb testing.TB) (*gamedata.Snapshot, *mapdata.Map) {
 	return f.snap, f.w01
 }
 
+// bakeRange bakes and loads the test range field at file.
+func bakeRange(file string) (*mapdata.Map, string, error) {
+	src, err := os.ReadFile(file)
+	if err != nil {
+		return nil, "", err
+	}
+	res, err := mapbake.Bake(src, mapbake.Rules{})
+	if err != nil {
+		return nil, "", err
+	}
+	var head struct {
+		Hash string `json:"content_hash"`
+	}
+	if err := json.Unmarshal(res.Bake, &head); err != nil {
+		return nil, "", err
+	}
+	m, err := mapdata.LoadTestRange(res.Bake, src)
+	return m, head.Hash, err
+}
+
 // formalRuntime is the formally wired runtime on w01 (active templates).
 func formalRuntime(tb testing.TB, opt Options) *Runtime {
 	tb.Helper()
 	snap, w01 := formalWorld(tb)
-	opt.Maps = []MapInput{{Map: w01, ContentHash: "w01-hash"}}
+	opt.Maps = []MapInput{{Map: w01, ContentHash: "w01-hash"}, {Map: formal.rng, ContentHash: formal.rngHash}}
 	r, err := Assemble(snap, opt)
 	if err != nil {
 		tb.Fatal(err)

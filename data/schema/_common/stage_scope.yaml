@@ -63,6 +63,13 @@ maps:
     navmesh_version: 1
     # 2026-12-28 ISS-371c（总指挥）：刷怪带圈按实际刷新点最小外接圆重算（半径=最远点+2 米向上取整），带圈只做小地图展示，刷新点不动（刷怪圆不是几何，navmesh_version 不变）。总指挥已批准更新哈希。
     bake_content_hash: e5a737bf60003d49256a9e56923582e4ccc3b966d14a17346f251601a3221aec
+# 试验场场地（map_type: TEST_RANGE，data/maps/README.md §2.8）：与 maps 同一写法固定 navmesh_version 与烘焙哈希（CFG-X-MAP-BAKE），
+# 但不是世界地图，world/maps 不写它们，maps 也不收。
+range_maps:
+  # 2026-12-29 P1-D15 后续（总指挥）：默认试验场场地 test_range 首次烘焙（100×100 米平地），navmesh_version 1。哈希待总指挥批准。
+  - id: test_range
+    navmesh_version: 1
+    bake_content_hash: 0fe27c6bf6de12258cec355d0644dacb3738dcb38ae75958b30635c98000fc40
 # 2026-12-16 总指挥：青丘妖卫 m104 进本阶段（精英点 EL-QH-1）。
 # 2026-12-17 总指挥：黑水泽普通怪 m201–m203 进本阶段（w02 三个普通带）。
 # 2026-12-25 总指挥：赤炎山普通怪 m301–m303 进本阶段（w03 三个普通带）。

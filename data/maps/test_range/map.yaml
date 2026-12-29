@@ -1,0 +1,19 @@
+# 试验场默认场地（P1-A19 默认场地；P1-D15 后续，总指挥 2026-12-29）：没有阻挡的平地，开场不带 map_id 时用它。
+# 格式见 data/maps/README.md。map_type: TEST_RANGE 标明它是试验场地图：游戏服只把它当私有试验场的场地，
+# 不开公共线路，不进任何玩家看得到的地图视图、区域列表与传送列表（README §2.8）；配置 world/maps 不写它。
+# 场地边长是工具尺寸，不是玩法数值：比视野宽，整场战斗放得下。出生点在场地中央，进场与木桩都按它摆。
+# 烘焙产物哈希固定在 data/schema/_common/stage_scope.yaml 的 range_maps（CFG-X-MAP-BAKE）。
+map_id: test_range
+format_version: 1
+navmesh_version: 1
+map_type: TEST_RANGE
+sources: [docs/architecture/test-range.md§3 TR-01, docs/tasks/P1/D.md P1-D15]
+size_m: {x_m: 100, y_m: 100}
+blockers: []
+safe_zones: []
+spawn_points:
+  - {id: sp_range, x_m: 50, y_m: 50, radius_m: 1, rotation_deg: 0}
+respawn_points:
+  - {id: rp_range, x_m: 50, y_m: 50, radius_m: 1, rotation_deg: 0}
+spawn_circles: []
+routes: []

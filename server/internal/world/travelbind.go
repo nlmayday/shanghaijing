@@ -135,6 +135,9 @@ func (r *Runtime) bindTeleports(src bind.Source) error {
 		if _, ok := r.maps[from]; !ok {
 			continue // the origin is not run here
 		}
+		if _, ok := r.rangeMaps[port.MapID(rt.Destination)]; ok {
+			continue // test range fields are no teleport destination (P1-D15 follow-up)
+		}
 		d := scene.Destination{Route: rt.ID, Map: port.MapID(rt.Destination), Here: rt.Origin == rt.Destination, Risk: rt.Risk,
 			Closed: !rt.Open}
 		if dst, ok := r.maps[d.Map]; ok {

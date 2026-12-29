@@ -41,6 +41,7 @@ type bakeFile struct {
 	BakeFormat     int64  `json:"bake_format"`
 	MapID          string `json:"map_id"`
 	NavmeshVersion int64  `json:"navmesh_version"`
+	MapType        string `json:"map_type"`
 	SourceHash     string `json:"source_hash"`
 	Size           struct {
 		X int64 `json:"x_mm"`
@@ -104,13 +105,48 @@ type spotFile struct {
 // Load verifies a bake product map.bake.json and builds the Map. It fails,
 // returning no Map, when the scene has no scene type, the content hash or
 // (with Options.Source) the source hash does not match, or the bake's map ID
-// or navmesh version differs from the scene. There is no fallback to an
-// older bake.
+// or navmesh version differs from the scene. A test range field (map_type
+// TEST_RANGE) is ErrTestRange: it loads only with LoadTestRange. There is
+// no fallback to an older bake.
 func Load(bake []byte, opt Options) (*Map, error) {
 	if opt.Scene.SceneType == "" {
 		return nil, fmt.Errorf("%w: map %s", ErrNoSceneType, opt.Scene.MapID)
 	}
-	if err := verifyHashes(bake, opt.Source); err != nil {
+	f, err := readBake(bake, opt.Source)
+	if err != nil {
+		return nil, err
+	}
+	if f.MapType == TypeTestRange {
+		return nil, fmt.Errorf("%w: map %s is a test range field, not an open-world map", ErrTestRange, f.MapID)
+	}
+	if f.MapID != opt.Scene.MapID {
+		return nil, fmt.Errorf("%w: bake is map %q, configuration wants %q", ErrBakeFormat, f.MapID, opt.Scene.MapID)
+	}
+	if f.NavmeshVersion != opt.Scene.NavmeshVersion {
+		return nil, fmt.Errorf("%w: map %s bake %d, configuration %d", ErrNavmeshVersion, f.MapID, f.NavmeshVersion, opt.Scene.NavmeshVersion)
+	}
+	return build(f, opt.Scene)
+}
+
+// LoadTestRange verifies the bake of a test range field (map_type
+// TEST_RANGE, P1-D15 follow-up; data/maps/README.md §2.8) and builds its
+// Map. A test range has no world/maps row: its scene is the bake's map ID
+// and navmesh version, without a scene type. Any other bake is
+// ErrTestRange. source is checked against source_hash when not nil.
+func LoadTestRange(bake, source []byte) (*Map, error) {
+	f, err := readBake(bake, source)
+	if err != nil {
+		return nil, err
+	}
+	if f.MapType != TypeTestRange {
+		return nil, fmt.Errorf("%w: map %s has map_type %q, not %s", ErrTestRange, f.MapID, f.MapType, TypeTestRange)
+	}
+	return build(f, Scene{MapID: f.MapID, NavmeshVersion: f.NavmeshVersion})
+}
+
+// readBake checks the hashes and the bake format and decodes the product.
+func readBake(bake, source []byte) (*bakeFile, error) {
+	if err := verifyHashes(bake, source); err != nil {
 		return nil, err
 	}
 	var f bakeFile
@@ -120,26 +156,25 @@ func Load(bake []byte, opt Options) (*Map, error) {
 	if f.BakeFormat != bakeFormat {
 		return nil, fmt.Errorf("%w: bake_format %d, want %d", ErrBakeFormat, f.BakeFormat, bakeFormat)
 	}
-	if f.MapID != opt.Scene.MapID {
-		return nil, fmt.Errorf("%w: bake is map %q, configuration wants %q", ErrBakeFormat, f.MapID, opt.Scene.MapID)
-	}
-	if f.NavmeshVersion != opt.Scene.NavmeshVersion {
-		return nil, fmt.Errorf("%w: map %s bake %d, configuration %d", ErrNavmeshVersion, f.MapID, f.NavmeshVersion, opt.Scene.NavmeshVersion)
-	}
-	m := &Map{scene: opt.Scene, size: pt(f.Size.X, f.Size.Y)}
-	if err := m.buildGrid(&f); err != nil {
+	return &f, nil
+}
+
+// build makes the Map of a decoded, verified product.
+func build(f *bakeFile, scene Scene) (*Map, error) {
+	m := &Map{scene: scene, typ: f.MapType, size: pt(f.Size.X, f.Size.Y)}
+	if err := m.buildGrid(f); err != nil {
 		return nil, err
 	}
-	if err := m.buildBlockers(&f); err != nil {
+	if err := m.buildBlockers(f); err != nil {
 		return nil, err
 	}
-	if err := m.buildSafeZones(&f); err != nil {
+	if err := m.buildSafeZones(f); err != nil {
 		return nil, err
 	}
-	if err := m.buildSlowZones(&f); err != nil {
+	if err := m.buildSlowZones(f); err != nil {
 		return nil, err
 	}
-	m.buildPoints(&f)
+	m.buildPoints(f)
 	m.index = newIndex(m.size, m.blockers, m.edges)
 	return m, nil
 }

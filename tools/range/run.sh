@@ -35,7 +35,7 @@ cleanup() {
 trap cleanup EXIT
 trap 'exit 130' INT TERM
 
-[ -d dist/maps ] || make -s maps
+[ -f dist/maps/test_range/map.bake.json ] || make -s maps  # 默认试验场场地（P1-D15 后续）缺了也重烘
 [ -d web/public/packs ] || echo "提示：web/public/packs 不存在，画面会缺素材；先 make assets（首次需要下载素材）" >&2
 for ws in web ops; do
 	[ -d "${ws}/node_modules" ] || pnpm -C "${ws}" install --frozen-lockfile

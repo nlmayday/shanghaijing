@@ -14,7 +14,7 @@
 // Without map IDs every map is baked. Distance rules, walking-time limits
 // included, come from the WORLD-MAP-RULES-V1 parameter set (walking speed
 // from CLASS-BASE-STATS-V1); -distance auto (default) switches them
-// off for test_ sample maps only. A map that fails loses its old outputs, so
+// off for test_ sample maps only (a map typed TEST_RANGE keeps them). A map that fails loses its old outputs, so
 // nothing stale is left to load. Probe segments come from the map source's
 // probe_segments (DEC-2026-111①); expected.probes.json is never read. Props
 // and markers whose art <maps>/prop_footprints.yaml lists bake as blockers
@@ -60,7 +60,7 @@ func parse(args []string, out io.Writer) (options, error) {
 	fs.StringVar(&o.out, "out", "dist/maps", "output directory")
 	fs.StringVar(&o.config, "config", "data/config", "configuration directory (distance rules)")
 	fs.StringVar(&o.schema, "schema", "data/schema", "schema directory")
-	fs.StringVar(&o.distance, "distance", "auto", "distance rules: auto (off for test_ maps), on, off")
+	fs.StringVar(&o.distance, "distance", "auto", "distance rules: auto (off for untyped test_ maps), on, off")
 	if err := fs.Parse(args); err != nil {
 		return o, err
 	}
@@ -156,10 +156,11 @@ func bakeOne(o options, reg *schema.Registry, rules mapbake.Rules, id string) (s
 	if err != nil {
 		return "", err
 	}
-	if err := validate(reg, filepath.Join(dir, mapsrc.SourceFile), src, id); err != nil {
+	root, err := validate(reg, filepath.Join(dir, mapsrc.SourceFile), src, id)
+	if err != nil {
 		return "", err
 	}
-	rules.Distance = o.distance == "on" || (o.distance == "auto" && !strings.HasPrefix(id, mapsrc.TestPrefix))
+	rules.Distance = o.distance == "on" || (o.distance == "auto" && !sampleMap(id, root))
 	res, err := mapbake.Bake(src, rules)
 	if err != nil {
 		return "", err
@@ -176,24 +177,34 @@ func bakeOne(o options, reg *schema.Registry, rules mapbake.Rules, id string) (s
 	return contentHash(res.Bake), nil
 }
 
-func validate(reg *schema.Registry, file string, src []byte, id string) error {
+// sampleMap reports a test_ sample map, which bakes without the distance
+// rules: a map typed TEST_RANGE is a real map whatever its ID and keeps
+// them (P1-D15 follow-up, 总指挥 2026-12-29).
+func sampleMap(id string, root map[string]any) bool {
+	return strings.HasPrefix(id, mapsrc.TestPrefix) && root["map_type"] != mapbake.TypeTestRange
+}
+
+// validate checks the map source against the map schema and returns its
+// root mapping.
+func validate(reg *schema.Registry, file string, src []byte, id string) (map[string]any, error) {
 	doc, err := parseYAML(src)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	issues := reg.ValidateDocument(schema.MapDocument, filepath.ToSlash(file), doc)
-	if root, _ := doc.(map[string]any); root["map_id"] != id {
+	root, _ := doc.(map[string]any)
+	if root["map_id"] != id {
 		issues = append(issues, schema.Issue{Check: mapsrc.CheckSource, File: filepath.ToSlash(file), Path: "/map_id",
 			Message: fmt.Sprintf("map_id %v differs from its directory %s", root["map_id"], id)})
 	}
 	if len(issues) == 0 {
-		return nil
+		return root, nil
 	}
 	lines := make([]string, len(issues))
 	for i, is := range issues {
 		lines[i] = is.String()
 	}
-	return errors.New("schema:\n" + strings.Join(lines, "\n"))
+	return nil, errors.New("schema:\n" + strings.Join(lines, "\n"))
 }
 
 func writeAtomic(path string, data []byte) error {

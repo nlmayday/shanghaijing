@@ -13,7 +13,8 @@ type loadedMap struct {
 }
 
 // loadMaps bakes every map source under dir in process with the same rules
-// as make maps (worldload.Maps). Sample maps (test_) are not run.
+// as make maps (worldload.Maps). Sample maps (test_) are not run; test
+// range fields (map_type TEST_RANGE) load for the private test ranges.
 func loadMaps(dir string, snap *gamedata.Snapshot) ([]loadedMap, error) {
 	maps, err := worldload.Maps(dir, snap)
 	if err != nil {

@@ -42,7 +42,9 @@ func Config(configDir, schemaDir string) (*gamedata.Snapshot, error) {
 
 // Maps bakes every map source under dir in process, so the bake and its
 // content hash are the bytes the client reads from dist/maps. Sample maps
-// (test_) are skipped.
+// (test_) are skipped, except test range fields (map_type TEST_RANGE,
+// P1-D15 follow-up): those load too, and Map.Map.IsTestRange tells them
+// apart from the open-world maps.
 func Maps(dir string, snap *gamedata.Snapshot) ([]Map, error) {
 	rules, err := bakeRules(snap)
 	if err != nil {
@@ -58,23 +60,27 @@ func Maps(dir string, snap *gamedata.Snapshot) ([]Map, error) {
 	}
 	var ids []string
 	for _, e := range entries {
-		if e.IsDir() && !strings.HasPrefix(e.Name(), mapsrc.TestPrefix) {
-			if _, err := os.Stat(filepath.Join(dir, e.Name(), mapsrc.SourceFile)); err == nil {
-				ids = append(ids, e.Name())
-			}
+		if _, err := os.Stat(filepath.Join(dir, e.Name(), mapsrc.SourceFile)); e.IsDir() && err == nil {
+			ids = append(ids, e.Name())
 		}
 	}
 	sort.Strings(ids)
-	if len(ids) == 0 {
-		return nil, fmt.Errorf("地图源目录 %s 没有可运行的地图", dir)
-	}
 	out := make([]Map, 0, len(ids))
+	open := 0
 	for _, id := range ids {
-		m, err := load(filepath.Join(dir, id, mapsrc.SourceFile), id, rules, snap)
+		m, ok, err := load(filepath.Join(dir, id, mapsrc.SourceFile), id, rules, snap)
 		if err != nil {
 			return nil, fmt.Errorf("地图 %s：%w", id, err)
 		}
-		out = append(out, m)
+		if ok {
+			out = append(out, m)
+			if !m.Map.IsTestRange() {
+				open++
+			}
+		}
+	}
+	if open == 0 {
+		return nil, fmt.Errorf("地图源目录 %s 没有可运行的地图", dir)
 	}
 	return out, nil
 }
@@ -91,28 +97,43 @@ func bakeRules(snap *gamedata.Snapshot) (mapbake.Rules, error) {
 	return mapbake.RulesFromParams(ps, class)
 }
 
-func load(file, id string, rules mapbake.Rules, snap *gamedata.Snapshot) (Map, error) {
+// load bakes and loads one map source; ok is false for a test_ sample
+// map that is no test range field (skipped).
+func load(file, id string, rules mapbake.Rules, snap *gamedata.Snapshot) (Map, bool, error) {
 	src, err := os.ReadFile(file)
 	if err != nil {
-		return Map{}, err
+		return Map{}, false, err
+	}
+	parsed, err := mapbake.Parse(src)
+	if err != nil {
+		return Map{}, false, err
+	}
+	testRange := parsed.Type == mapbake.TypeTestRange
+	if strings.HasPrefix(id, mapsrc.TestPrefix) && !testRange {
+		return Map{}, false, nil
 	}
 	baked, err := mapbake.Bake(src, rules)
 	if err != nil {
-		return Map{}, err
+		return Map{}, false, err
 	}
 	var head struct {
 		ContentHash string `json:"content_hash"`
 	}
 	if err := json.Unmarshal(baked.Bake, &head); err != nil || head.ContentHash == "" {
-		return Map{}, fmt.Errorf("烘焙产物没有 content_hash：%v", err)
+		return Map{}, false, fmt.Errorf("烘焙产物没有 content_hash：%v", err)
 	}
-	sc, err := mapdata.SceneOf(snap, id)
+	var m *mapdata.Map
+	if testRange {
+		m, err = mapdata.LoadTestRange(baked.Bake, src)
+	} else {
+		var sc mapdata.Scene
+		if sc, err = mapdata.SceneOf(snap, id); err != nil {
+			return Map{}, false, err
+		}
+		m, err = mapdata.Load(baked.Bake, mapdata.Options{Scene: sc, Source: src})
+	}
 	if err != nil {
-		return Map{}, err
+		return Map{}, false, err
 	}
-	m, err := mapdata.Load(baked.Bake, mapdata.Options{Scene: sc, Source: src})
-	if err != nil {
-		return Map{}, err
-	}
-	return Map{ID: id, Map: m, ContentHash: head.ContentHash}, nil
+	return Map{ID: id, Map: m, ContentHash: head.ContentHash}, true, nil
 }

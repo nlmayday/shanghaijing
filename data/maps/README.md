@@ -13,6 +13,7 @@ data/maps/
   README.md                      本文件
   <地图ID>/map.yaml              地图源文件（手写或由白盒坐标表录入），进 git
   prop_footprints.yaml           摆件与地标的实体占地表（第 2.7 节，P2-D18），进 git
+  test_range/map.yaml            试验场默认场地（100 米见方平地，map_type: TEST_RANGE，第 2.8 节）
   test_s05_square/               P1-S05 样例地图（20 米见方）
     map.yaml
     expected.bake.json           期望烘焙结果（逐字节）
@@ -23,7 +24,7 @@ dist/maps/<地图ID>/              make maps 的输出（P1-D02），不进 git
 ```
 
 - 地图 ID 就是配置 `world/maps` 的 `map_id`，按 `data/README.md`§4 小写（DEC-2026-081）：白盒坐标表的 `W01` 在这里是 `w01`，目录是 `data/maps/w01/`。
-- `test_` 开头的地图是测试样例，只供测试读；配置里任何字段引用它都被 data-check 拒绝。
+- `test_` 开头的地图是测试样例，只供测试读；配置里任何字段引用它都被 data-check 拒绝。例外是标了 `map_type: TEST_RANGE` 的试验场场地（第 2.8 节）：配置同样不能引用它，但游戏服加载它、`make maps` 对它跑全部规则。
 - Schema：`data/schema/maps/map.schema.yaml`；占地表 `data/schema/maps/prop_footprints.schema.yaml`。`make data-check` 校验每个地图源文件（第 2.5 节）以及配置对地图点位、区域的引用（第 6 节）。
 
 ## 2. 地图源文件 `map.yaml`
@@ -46,6 +47,7 @@ YAML 写法限制与配置文件相同（`data/README.md`§3：一个文档、�
 | `navmesh_version` | 是 | 正整数。几何（阻挡、地图范围）一改就加一；配置 `world/maps.navmesh_version` 必须等于它（第 6 节） |
 | `sources` | 是 | 取值出处（文档编号与节号），同配置文件 |
 | `size_m` | 是 | `{x_m, y_m}`，地图东西、南北的长度 |
+| `map_type` | 否 | 地图类型。不写是普通地图；`TEST_RANGE` 是试验场场地（第 2.8 节） |
 | `camera_zoom` | 否 | 场景镜头系数，默认 `1`，不低于 `0.6`，两位小数（第 3 节） |
 | `camera_zones` | 否 | 场地镜头区域（第 3 节） |
 | `ground` | 否 | 地表材质层（第 3.1 节，DEC-2026-149） |
@@ -172,6 +174,16 @@ footprints:
 - 实体摆件和其他阻挡守同样的规则：营地木栅内、城墙内不留 <2.5 米死缝（不够宽的缝用 ID 以 `pfill_` 开头的补缝阻挡填实），门前 6×6 空地、城门缺口保持可走，出生点、复活点、NPC 站位、出口、门前空地按游戏的碰撞半径（`WORLD-RUNTIME-V1.world_runtime.body_radius_m`）从出生点可达（`mapbake` 的 `maps_propblock_test`）。
 - 画法：ID 以 `prop:` 开头的阻挡（实体摆件）和以 `pfill_` 开头的阻挡（摆件补缝，藏在摆件背后或之间）由摆件美术表现，客户端不把它们画成岩台或矮石台；移动判定、寻路、小地图照常读它们。
 - 改表或改实体摆件的位置就是改几何：`navmesh_version` 加一，`stage_scope` 的哈希一起更新（第 2.2 节）。
+
+### 2.8 地图类型 `map_type`：试验场场地（P1-D15 后续，总指挥 2026-12-29）
+
+`map_type: TEST_RANGE` 标明这张图是试验场的场地，不是玩家的世界地图。现在只有 `test_range`（试验场默认场地，开场不带 `map_id` 时用它）。
+
+- 烘焙产物原样带出 `map_type`（不写则没有该键，已有地图的哈希不变）；`map_id` 就是目录名，不带实例后缀 `#rN`。
+- 游戏服（`worldload`）照常烘焙并加载它，但只拿它开私有试验场：不开公共线路，不进运行地图表、地图视图（区域、地点、界碑）、传送路线、健康检查的地图列表与落点表。过滤按类型，不按地图 ID。
+- 配置不能引用它：`world/maps`、`world/portals` 等引用 `test_` 地图本来就被拒绝，另外 `world/maps` 指向任何 `TEST_RANGE` 地图都被 CFG-X-MAP-REFS 拒绝（不论 ID）。它没有 `world/maps` 行，所以没有场景类型、区域与刷新池。
+- 规则：`make maps`、`make data-check` 对它跑全部烘焙规则（含距离类规则，不因 `test_` 前缀关掉）；它的烘焙产物哈希固定在 `data/schema/_common/stage_scope.yaml` 的 `range_maps`（与 `maps` 同一写法，CFG-X-MAP-BAKE 检查；`range_maps` 只收 `TEST_RANGE` 地图，`maps` 不收）。
+- 场地尺寸只写在 `size_m`；试验场进场点与木桩按它的第一个出生点摆。
 
 ## 3. 场景镜头系数
 

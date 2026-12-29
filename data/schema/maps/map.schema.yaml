@@ -24,6 +24,10 @@ properties:
     properties:
       x_m: {type: number, exclusiveMinimum: 0, multipleOf: 0.5}
       y_m: {type: number, exclusiveMinimum: 0, multipleOf: 0.5}
+  # 地图类型（P1-D15 后续，总指挥 2026-12-29，data/maps/README.md §2.8）：不写是普通地图；TEST_RANGE 是试验场场地，
+  # 游戏服只拿它开私有试验场，不开公共线路、不进玩家看得到的地图视图与传送列表，world/maps 与 stage_scope.maps 不能引用它，
+  # 烘焙产物原样带出（不写则没有该键，已有地图哈希不变）。
+  map_type: {enum: [TEST_RANGE]}
   # 场景镜头系数（world-projection.md §2）：只影响画面，服务端不读。默认 1，不低于 0.6。
   camera_zoom: {$ref: "#/$defs/zoom"}
   camera_zones:

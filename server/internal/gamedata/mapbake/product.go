@@ -79,6 +79,9 @@ func product(l *layout) []byte {
 		"routes":         routesTree(m),
 		"markers":        markersTree(m),
 	}
+	if m.Type != "" { // untyped maps keep their hashes
+		tree["map_type"] = m.Type
+	}
 	if m.Ground != nil { // absent layer, absent key: existing hashes stay
 		tree["ground"] = groundTree(m.Ground)
 	}

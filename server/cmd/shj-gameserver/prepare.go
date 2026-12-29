@@ -13,6 +13,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/gmapi"
 	"github.com/nlmayday/shanghaijing/server/internal/platform/log"
 	"github.com/nlmayday/shanghaijing/server/internal/world"
+	"github.com/nlmayday/shanghaijing/server/internal/world/mapdata"
 )
 
 // prepared is everything assembled from files and the environment before
@@ -45,6 +46,10 @@ type prepared struct {
 	// spawn points of the maps run here (P2-B12 TELEPORT).
 	transport bind.Transport
 	landings  mapLandings
+	// rangeFields are the test range fields (map_type TEST_RANGE, P1-D15
+	// follow-up) by map ID: the world opens private ranges on them; they
+	// are in no map list, landing table or health report.
+	rangeFields map[string]*mapdata.Map
 	// shops is npc/offers with its services, NPCs and price inputs (P2-B10
 	// SHOP_BUY, SHOP_BUY_UNDO).
 	shops bind.Shops
@@ -110,9 +115,13 @@ func prepare(ctx context.Context, s settings, logger log.Logger) (*prepared, err
 		return nil, err
 	}
 	inputs := make([]world.MapInput, 0, len(maps))
-	p.landings = mapLandings{}
+	p.landings, p.rangeFields = mapLandings{}, map[string]*mapdata.Map{}
 	for _, m := range maps {
 		inputs = append(inputs, m.input)
+		if m.input.Map.IsTestRange() {
+			p.rangeFields[m.id] = m.input.Map
+			continue
+		}
 		p.mapIDs = append(p.mapIDs, m.id)
 		p.landings[m.id] = m.input.Map
 	}
