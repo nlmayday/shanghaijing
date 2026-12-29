@@ -1110,6 +1110,7 @@ rows:
   recovery_ms: 0 # 占位，设计未给（ISS-101、ISS-171）
   cooldown_ms: 10000
   cancel_rule: DEFAULT
+  behavior_id: bcd_a1 # P2-F03：伤害只来自持续区域，技能行本身不在施放点结算（content/skill/baicao）
   movement_rule: null
   resource_id: mp
   cost: 7
@@ -1172,6 +1173,7 @@ rows:
   recovery_ms: 0 # 占位，设计未给（ISS-101、ISS-171）
   cooldown_ms: 8000
   cancel_rule: DEFAULT
+  behavior_id: bcd_a2 # P2-F03：治疗后普通净化 1 个（content/skill/baicao）
   movement_rule: null
   resource_id: mp
   cost: 9
@@ -1234,6 +1236,7 @@ rows:
   recovery_ms: 0 # 占位，设计未给（ISS-101、ISS-171）
   cooldown_ms: 14000
   cancel_rule: DEFAULT
+  behavior_id: bcd_a3 # P2-F03：毒经筑基对带毒蚀目标改挂提高后的禁疗
   movement_rule: null
   resource_id: mp
   cost: 7
@@ -1296,6 +1299,7 @@ rows:
   recovery_ms: 0 # 占位，设计未给（ISS-101、ISS-171）
   cooldown_ms: 12000
   cancel_rule: DEFAULT
+  behavior_id: bcd_d1 # P2-F03：无毒蚀不可用；按层数结算后清层
   movement_rule: null
   resource_id: mp
   cost: 9
@@ -1358,6 +1362,7 @@ rows:
   recovery_ms: 0 # 占位，设计未给（ISS-101、ISS-171）
   cooldown_ms: 22000
   cancel_rule: DEFAULT
+  behavior_id: bcd_d2 # P2-F03：范围内毒蚀剩余伤害按比例提前结算并移除
   movement_rule: null
   resource_id: mp
   cost: 8

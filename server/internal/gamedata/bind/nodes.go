@@ -25,6 +25,7 @@ func init() {
 	nodeHandlers["zyw_jin_zhuji"] = shieldAfterGuard
 	nodeHandlers["zyw_xue_huashen"] = buffOnHit
 	nodeHandlers["bcd_du_zhuji"] = antiHealOnDot
+	nodeHandlers["bcd_du_lianqi"] = dotOnHit // P2-F03: the node row names its handler; the timeline reads it as before
 }
 
 // nodeSkill returns the node's first target skill, or skips the node.

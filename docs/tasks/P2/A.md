@@ -146,7 +146,7 @@
       - 伤害分担：TRANSFER 状态由内核在管线转移步读取（方式三），转移伤害走 `combat.TransferHit` 落到保护者，不暴击、不格挡、不再转移、不调命中类钩子；超出施放技能射程即中断
       - 受击时机：`api.HitEvent` 补 `Blocked`、`Final`、`Shielded`、`Transferred`；`api.Context` 新增 `HP`
       - 击退：经 `ApplyEffect` 落 KNOCKBACK 控制行，走既有控制管线
-      - P2-F03 的四项：友方目标选择（ISS-352 已有）、条件施放（已有）已具备；按状态层数结算、提前结算剩余持续伤害需要扩展 D6 单次修正或改合同，未做，作为缺口报总指挥
+      - P2-F03 的四项：友方目标选择（ISS-352 已有）、条件施放（已有）已具备；按状态层数结算、提前结算剩余持续伤害需要扩展 D6 单次修正或改合同，未做，作为缺口报总指挥；总指挥 2026-12-30 裁定走合同变更，已由 P2-F03 加入（`api.ModStacks`、`Context.SettleDot`，见 `combat-and-items.md` 规则 D6 后的合同变更）
       - P2-F04：没有向 A 线提出上下文请求
   - 完成标准：测试通过；P2-F02 至 P2-F04 的“他方请求”全部关闭（P2-F03 两项需合同变更，见上）
   - 基准（Apple M4 Pro）：`BenchmarkThreatTerms` 307 ns/op 0 allocs（命中、承伤、60 只怪的治疗仇恨各一次）；`BenchmarkResolveSharedHit` 1628 ns/op、2 allocs（与 `BenchmarkResolveHit` 相同的 2 次是平台随机流派生，转移本身 0 次，`TestSharedHitAllocs` 证明）；`BenchmarkTriggerHooks` 149 ns/op 0 allocs；`BenchmarkEffectsInCombat` 31 ns/op 0 allocs

@@ -7,6 +7,7 @@ package contentreg
 import (
 	"fmt"
 
+	"github.com/nlmayday/shanghaijing/server/internal/content/skill/baicao"
 	"github.com/nlmayday/shanghaijing/server/internal/content/skill/qingming"
 	"github.com/nlmayday/shanghaijing/server/internal/content/skill/wanling"
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/api"
@@ -16,6 +17,7 @@ import (
 var packages = []func(*api.Registry) error{
 	qingming.Register, // P1-F02 剑修
 	wanling.Register,  // P2-F04 御兽
+	baicao.Register,   // P2-F03 丹修
 }
 
 // New returns a registry holding every content module.

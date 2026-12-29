@@ -411,6 +411,15 @@ func (f *fixture) Now() num.Millis { return f.at }
 
 func (f *fixture) HP(id api.EntityID) int64 { return f.ent(id).Combat.HP }
 
+// Shield is the remaining total of e's shields.
+func (f *fixture) Shield(id api.EntityID) int64 {
+	var n int64
+	for _, sh := range f.ent(id).Combat.Shields {
+		n += sh.Remaining
+	}
+	return n
+}
+
 // SetHP sets e's current HP (a wounded ally for heal tests), within 1 and
 // its max HP.
 func (f *fixture) SetHP(id api.EntityID, hp int64) {

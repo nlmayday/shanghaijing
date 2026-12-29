@@ -785,6 +785,7 @@ rows:
   tick_interval_ms: 1000
   coefficient_fp: 1000
   flat_value: 3
+  handler_id: bcd_du_lianqi # P2-F03：挂在丹修身上的节点被动，丹火命中毒雾内目标时把本行（毒蚀持续伤害）挂到目标上；flat_value 3 是层数上限（ISS-101③），不是固定伤害
   trigger: {event: HIT, condition: TARGET_IN_POISON_FIELD}
 - id: bcd_du_zhuji
   display_name_key: loc.effect.bcd_du_zhuji.name
@@ -801,6 +802,20 @@ rows:
   status_id: anti_heal
   stat_id: ANTI_HEAL
   flat_value: 1000
+- id: bcd_du_zhuji_anti_heal
+  display_name_key: loc.effect.bcd_du_zhuji_anti_heal.name
+  effect_id: bcd_du_zhuji_anti_heal
+  effect_kind: STAT
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  status_id: anti_heal
+  duration_ms: 4000 # 同 bcd_a3_anti_heal：不延长持续（04§7.3 毒经筑基）
+  stat_id: ANTI_HEAL
+  flat_value: 4500 # = bcd_a3_anti_heal 3500 + bcd_du_zhuji 1000（04§7.3 毒经筑基：对有毒蚀目标禁疗提高 10 个百分点）；禁疗同组取最高，增量无法作为第二个实例叠加，故写成合计行，content/skill/baicao 测试守住相等
 - id: bcd_du_jindan
   display_name_key: loc.effect.bcd_du_jindan.name
   effect_id: bcd_du_jindan

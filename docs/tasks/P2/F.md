@@ -49,17 +49,17 @@
 - [ ] **P2-F03 丹修技能**（M；依赖 P2-A04、P2-A05、P2-F01）
   - 依据：`02_requirements/04`§7.1–§7.3 炼气与筑基两行、§9.2；`02_requirements/05`§6、§7.0.1；FR-CLASS-001、FR-ART-001、FR-CBT-004
   - 测试先行：
-    - [ ] 8 个技能逐个：数值字段等于配置
-    - [ ] 腐灵毒雾：区域持续伤害；丹火命中毒雾内目标叠毒蚀，层数有上限，叠层刷新持续时间
-    - [ ] 回春术：对友方或自身治疗并净化 1 个普通减益；受禁疗与恢复预算约束
-    - [ ] 封脉术：禁疗状态同组取最高，可被普通净化；毒经筑基节点对有毒蚀目标提高禁疗
-    - [ ] 蚀骨引：没有毒蚀时不能使用；按层数结算后清空
-    - [ ] 百毒归炉：范围内目标的毒蚀剩余伤害按比例立即结算并移除对应层
-    - [ ] 生息阵：区域治疗，目标上限生效；还阳印：护盾与受疗提升
-    - [ ] 回春经筑基节点：治疗低血目标时额外护盾，规定时间内只触发一次
-    - [ ] 用正式配置真实施放腐灵毒雾（bcd_a1）和生息阵（bcd_h1）：分别下发 GroundArea（DAMAGE 和 HEAL），形状、持续时间、跳动间隔取自配置，敌我按施放者判定（总指挥 2026-12-29：现在只有风缚场有这种测试 `TestGroundAreaWindFieldTwoAreasOneRoot`，bcd_h1 的现有测试用的是测试夹具的效果行）
+    - [x] 8 个技能逐个：数值字段等于配置（`server/internal/content/skill/baicao/contract_test.go` `TestSkillContracts`：提交点、耗蓝、冷却、结算系数或区域首跳、施放距离外 0.1 米被拒；`TestCombinedRows` 守住合成行与配置一致）
+    - [x] 腐灵毒雾：区域持续伤害；丹火命中毒雾内目标叠毒蚀，层数有上限，叠层刷新持续时间（`TestFogPoisonStacksWithBasicAttacks`、`TestPoisonTicksPerLayer`、`TestDuLianqiOnlyBasicInFog`）
+    - [x] 回春术：对友方或自身治疗并净化 1 个普通减益；受禁疗与恢复预算约束（`TestRejuvenationHealsWithinAntiHealAndBudget`、`TestRejuvenationCleansesOneDebuff`；先治疗后净化）
+    - [x] 封脉术：禁疗状态同组取最高，可被普通净化；毒经筑基节点对有毒蚀目标提高禁疗（`TestSealAntiHeal`、`TestSealDuZhuji`、`TestSealBelowZhujiPlain`；提高后的禁疗是合计行 `bcd_du_zhuji_anti_heal`，持续时间不延长）
+    - [x] 蚀骨引：没有毒蚀时不能使用；按层数结算后清空（`TestDetonateByLayers`；按层数修正见 `combattest` `TestF03ModStacksScalesByLayers`。内核施放校验沿用时间轴的“叠满 3 层才能用”，与“无毒蚀不能使用”的差别已报总指挥）
+    - [x] 百毒归炉：范围内目标的毒蚀剩余伤害按比例立即结算并移除对应层（`TestFurnaceSettlesRemainingPoison`；提前结算见 `combattest` `TestF03SettleDotEarly`）
+    - [x] 生息阵：区域治疗，目标上限生效；还阳印：护盾与受疗提升（`TestLifeArrayTargetCap`、`TestRevivalSealShieldAndHealBoost`）
+    - [ ] 回春经筑基节点：治疗低血目标时额外护盾，规定时间内只触发一次（未做：内核在治疗时不调用任何钩子，回春经炼气、筑基都需要“治疗结算后”的时机，属于第三项上下文能力，已报总指挥；两节点已注册，挂上即报错 `TestUnopenedNodesFail`）
+    - [x] 用正式配置真实施放腐灵毒雾（bcd_a1）和生息阵（bcd_h1）：分别下发 GroundArea（DAMAGE 和 HEAL），形状、持续时间、跳动间隔取自配置，敌我按施放者判定（总指挥 2026-12-29：现在只有风缚场有这种测试 `TestGroundAreaWindFieldTwoAreasOneRoot`，bcd_h1 的现有测试用的是测试夹具的效果行）（`server/internal/world/scene/f03_ground_area_test.go` `TestGroundAreaPoisonFog`、`TestGroundAreaLifeArray`）
   - 实现：
-    - [ ] 行为模块里实现（放 `server/internal/content/skill/`，测试用 `combattest` 夹具；需要新的上下文能力时向 A 线提他方请求）：友方目标选择、条件施放（要求目标带某状态）、按状态层数结算、提前结算剩余持续伤害
+    - [x] 行为模块里实现（`server/internal/content/skill/baicao/`；按状态层数结算、提前结算剩余持续伤害两项按合同变更加进战斗上下文，见 `docs/architecture/combat-and-items.md` 规则 D6 后的合同变更）（放 `server/internal/content/skill/`，测试用 `combattest` 夹具；需要新的上下文能力时向 A 线提他方请求）：友方目标选择、条件施放（要求目标带某状态）、按状态层数结算、提前结算剩余持续伤害
   - 完成标准：测试通过；毒经、回春两套循环的系数每秒与 P0 仿真内核结果偏差不超过 3%
 
 - [ ] **P2-F04 御兽技能**（M；依赖 P2-A04、P2-A05、P2-F01）
@@ -101,4 +101,4 @@
 | 日期 | 请求方 | 内容 | 状态 |
 |---|---|---|---|
 | 2026-12-08 | 总指挥（ISS-272③） | 技能表新增布尔字段 `lifesteal_authorized`（默认 false，A 线随 ISS-272 后续加 schema 与读取）。请 F 线按设计逐个技能核对“授权的直接技能”并填写；怪物技能不填，一律不吸血。御兽 8 个技能核对结果：无（04§8.2 与 05§6.3 都没有授权任何御兽技能吸血），全部不填、保持默认 false（P2-F04，2026-12-29） | 御兽已核（无）；剑修、体修、丹修待 F 线 |
-| 2026-12-25 | A 线（P2-A04） | 毒经炼气 `TARGET_IN_POISON_FIELD` 要腐灵毒雾里的敌人带 `in_poison_field`：请在 `bcd_a1` 的 `apply_effect_ids` 加一行 TAG 效果（`status_id: in_poison_field`，`duration_ms` 同 `bcd_a1_field` 4000，04§7.2 BCD-A1）。内核在施放带伤害区域时把结束规则含 LEAVE_AREA 的行做成同形区域标记，离开即除（`TestAreaPoisonFieldMark`）。加这一行会改 `gamedata/bind` 的丹修时间轴金样（`formal_manuals.json`：毒经多一条同技能获得、回春多一个 `in_poison_field` 资源与 AssumeTarget），需随 P2-F03 复核仿真后一起改 | 待 F 线 |
+| 2026-12-25 | A 线（P2-A04） | 毒经炼气 `TARGET_IN_POISON_FIELD` 要腐灵毒雾里的敌人带 `in_poison_field`：请在 `bcd_a1` 的 `apply_effect_ids` 加一行 TAG 效果（`status_id: in_poison_field`，`duration_ms` 同 `bcd_a1_field` 4000，04§7.2 BCD-A1）。内核在施放带伤害区域时把结束规则含 LEAVE_AREA 的行做成同形区域标记，离开即除（`TestAreaPoisonFieldMark`）。加这一行会改 `gamedata/bind` 的丹修时间轴金样（`formal_manuals.json`：毒经多一条同技能获得、回春多一个 `in_poison_field` 资源与 AssumeTarget），需随 P2-F03 复核仿真后一起改 | 已完成（P2-F03：`bcd_a1_poison_field`，金样与仿真复核过，毒经 1.6139、回春 0.9500 不变） |

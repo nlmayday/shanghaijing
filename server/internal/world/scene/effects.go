@@ -59,7 +59,7 @@ func isZone(d *cast.EffectDef) bool {
 }
 
 // onTarget says where the generic behaviour puts an applied effect: on
-// each hit target (damage over time with a status, marks, controls,
+// each hit target (damage over time with a status, marks, controls, 禁疗,
 // handler effects without a status) or on the caster at the commit
 // (shields, super armour, buffs, school resources: the same placement the
 // timeline binding uses).
@@ -73,7 +73,7 @@ func (s *Scene) onTarget(d *cast.EffectDef) bool {
 		return d.Handler != ""
 	}
 	sd, _ := s.statusDef(d.Status)
-	return sd.Category == combat.CategoryMark || sd.Category == combat.CategoryDOT || sd.Category == combat.CategoryStatDebuff ||
+	return sd.Category == combat.CategoryMark || sd.Category == combat.CategoryDOT || sd.Category == combat.CategoryStatDebuff || sd.Category == combat.CategoryAntiHeal ||
 		isControl(sd.Category)
 }
 
