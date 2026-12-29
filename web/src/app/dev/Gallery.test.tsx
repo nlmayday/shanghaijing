@@ -1,12 +1,20 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import Gallery, { GALLERY_CONTROLS, GalleryShell } from "./Gallery";
 
 afterEach(cleanup);
 
-/** 整页样张渲染 20 个控件 × 5 种状态，负载高时（与 Go 测试并行）会超过默认 5 秒。 */
-const FULL_RENDER_MS = 20_000;
+// 测试环境里没有资源包：图片加载器桩成“清单里没有”，免得去取相对地址的清单、打印 manifest-failed。
+vi.mock("../../assets/runtime", async (importOriginal) => {
+  const actual = await importOriginal<Record<string, unknown>>();
+  const missing = { status: "missing" } as const;
+  const loader = { get: () => Promise.resolve(missing), peek: () => missing, subscribe: () => () => undefined };
+  return { ...actual, getImageLoader: () => loader };
+});
+
+/** 整页样张渲染 20 个控件 × 5 种状态，负载高时（与 Go 测试并行）会超过默认 5 秒；完整检查里 20 秒也超过过（后端 2026-12-29），放宽到 40 秒。 */
+const FULL_RENDER_MS = 40_000;
 
 describe("样张页", () => {
   it("五十四个控件与界面各列出五种状态（P1-C19 加提示框与窗口式面板，P2 骨架加背包、角色总览、角色仓库与账号仓库、境界与功法、商店购买出售回购，P2-C02 加物品提示、对比、数量、虚拟列表，P2-C08 加任务日志、任务追踪、对话框，P2-C09 加新手引导覆盖层与帮助重看列表，P2-C10 加世界地图、区域地图、传送确认、回城读条，P2-C11 加设置、删除角色确认、回收期与恢复，P2-C13 加拾取列表，登录重做加勾选框、区服选择、公告栏，DEC-2026-167 PC 布局加月弧资源槽、聊天框、经验条、小地图框、系统按钮）", () => {

@@ -1,10 +1,18 @@
 // @vitest-environment jsdom
 import { cleanup, render } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { KeyArtBackdrop } from "./KeyArtBackdrop";
 import { StartupCheckView } from "./StartupCheckView";
 
 afterEach(cleanup);
+
+// 测试环境里没有资源包：图片加载器桩成“清单里没有”，免得去取相对地址的清单、打印 manifest-failed。
+vi.mock("../../assets/runtime", async (importOriginal) => {
+  const actual = await importOriginal<Record<string, unknown>>();
+  const missing = { status: "missing" } as const;
+  const loader = { get: () => Promise.resolve(missing), peek: () => missing, subscribe: () => () => undefined };
+  return { ...actual, getImageLoader: () => loader };
+});
 
 const noop = (): void => undefined;
 

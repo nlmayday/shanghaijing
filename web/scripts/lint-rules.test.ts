@@ -13,7 +13,10 @@ async function ruleIdsFor(name: string): Promise<string[]> {
   return (result?.messages ?? []).map((m) => m.ruleId ?? "fatal");
 }
 
-describe("客户端检查规则拒绝夹具", () => {
+// 第一次 lintFiles 要载入整套 ESLint 配置，完整检查高负载时会超过默认 5 秒（后端 2026-12-29）。
+const ESLINT_MS = 20_000;
+
+describe("客户端检查规则拒绝夹具", { timeout: ESLINT_MS }, () => {
   it("使用 any", async () => {
     expect(await ruleIdsFor("explicit-any.ts")).toContain("@typescript-eslint/no-explicit-any");
   });
