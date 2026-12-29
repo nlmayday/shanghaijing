@@ -1,6 +1,7 @@
 import { useState, type ReactElement, type ReactNode } from "react";
 import { hasCopy, lookupCopy } from "../../../i18n";
 import { th } from "../../../i18n/hud";
+import { baseMapId } from "../../../state/world/map-id";
 import config from "./hud-config.json";
 import { useHudKeys } from "./hud-keys";
 import { RecallIcon } from "./hud-icons";
@@ -26,9 +27,9 @@ export interface MapClusterProps {
 
 const ZOOMS: readonly number[] = config.minimapZoomLevels;
 
-/** 地图名：主文案表 loc.world.map.<地图 ID>；没有快照或没有文案时显示“未知地图”。 */
+/** 地图名：主文案表 loc.world.map.<地图 ID>（试验场实例去掉 #rN 后缀按原图）；没有快照或没有文案时显示“未知地图”。 */
 export function mapName(mapId: string): string {
-  const key = `loc.world.map.${mapId}`;
+  const key = `loc.world.map.${baseMapId(mapId)}`;
   return mapId !== "" && hasCopy(key) ? lookupCopy(key) : th("loc.ui.hud.map.name_unknown");
 }
 

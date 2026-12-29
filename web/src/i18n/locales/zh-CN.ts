@@ -193,6 +193,7 @@ export const zhCN = {
   "loc.world.map.w02": "黑水泽",
   "loc.world.map.town01": "山海城",
   "loc.world.map.w03": "赤炎山",
+  "loc.world.map.test_range": "试验场",
   "loc.ui.role.title": "选择角色",
   "loc.ui.role.enter": "进入游戏",
   "loc.ui.role.create_slot": "创建角色",
