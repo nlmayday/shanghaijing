@@ -63,6 +63,8 @@ service GmDebugService {
   rpc DeleteAnnouncement(DeleteAnnouncementRequest) returns (DeleteAnnouncementResponse);
   // 列出全部 GM 公告（含未生效、已过期与已撤回）。
   rpc ListGmAnnouncements(ListGmAnnouncementsRequest) returns (ListGmAnnouncementsResponse);
+  // 把本会话私有试验场里的一段测试存成用例文件（TR-25，P1-D17；页面按钮随 P1-D16）。
+  rpc SaveRangeCase(SaveRangeCaseRequest) returns (SaveRangeCaseResponse);
 }
 
 // GM 命令的目标实体：在线角色按稳定角色 ID 找，怪物与木桩按地图实例加实体 ID 找。
@@ -519,4 +521,35 @@ message ListGmAnnouncementsRequest {}
 // 服务端 → GM 页面（HTTP）：全部 GM 公告，按 announcement_id 从新到旧。
 message ListGmAnnouncementsResponse {
   repeated GmAnnouncement announcements = 1;
+}
+
+// GM 页面 → 服务端（HTTP）：试验场工具栏点“保存为用例”时发送（TR-25，P1-D17；docs/architecture/test-range.md §4）。
+// 服务端把本会话私有试验场的输入记录（装配、放下的木桩与怪物、GM 开关、施放）和保留的结算明细
+// 整理成一份用例文件（data/schema/testcase），返回文件内容供下载；不写服务端磁盘。
+// 能存的：一个施法者、原地施放（可先传送定位，施放前后走动会被拒）、木桩与怪物目标、无敌与清冷却；
+// 被拒的施放不进脚本。每次命中写成“等于公式库结果”的期望；dps_band_bps 大于 0 时另加每个目标
+// 每秒伤害的观测区间（观测值 ± 该万分比），装备、GM 改属性、固定种子或强制暴击下观测不可重现时不加并给出提示。
+// 失败：GM_RANGE_ONLY（不是试验场）、PERMISSION_DENIED（别的会话的试验场）、INVALID_ARGUMENT（记录不能存成用例，消息写明原因）。
+message SaveRangeCaseRequest {
+  string map_instance_id = 1;
+  // 用例 ID（小写字母开头，小写字母、数字、_ . -），也是文件名 <case_id>.testcase.yaml。
+  string case_id = 2;
+  string note = 3;
+  // 只取这个时刻（Unix 毫秒）以后的施放与命中；0 取整段记录。之前放下的目标与进场时的装配照样计入。
+  int64 since_unix_ms = 4;
+  // 每秒伤害区间的半宽（万分比，0 不加，最大 9999）。
+  uint32 dps_band_bps = 5;
+  // 用例的战斗种子（combattest 把它异或进战斗事件 ID；0 即线上随机流）。
+  uint64 seed = 6;
+}
+
+// 服务端 → GM 页面（HTTP）：回应 SaveRangeCaseRequest。
+message SaveRangeCaseResponse {
+  string file_name = 1;
+  // 用例文件全文（YAML）。
+  string case_yaml = 2;
+  // 记录里的配置哈希（用例执行时与当前配置不同只提示）。
+  string config_hash = 3;
+  // 观测不能无头重现的原因等提示。
+  repeated string warnings = 4;
 }

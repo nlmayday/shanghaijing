@@ -1,8 +1,13 @@
 package gmapi
 
 import (
+	"github.com/nlmayday/shanghaijing/server/internal/gmapi/rangecase"
 	"github.com/nlmayday/shanghaijing/server/internal/world"
 )
+
+// SaveRangeCase (P1-D17) is served when the world keeps range records; the
+// world must keep implementing them.
+var _ rangecase.Source = (*world.Service)(nil)
 
 // The world runtime implements the GM debug interface (P1-S04). The check
 // lives here because world may not import gmapi.

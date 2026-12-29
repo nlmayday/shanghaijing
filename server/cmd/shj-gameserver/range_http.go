@@ -90,6 +90,7 @@ func (r *rangeProc) playerHandler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc(rangeEnterPath, r.cors(r.serveEnter))
 	mux.HandleFunc(rangeReloadPath, r.cors(r.serveReload))
+	mux.HandleFunc(rangeSaveCasePath, r.cors(r.serveSaveCase))
 	mux.HandleFunc("/", r.allowOrigin(func(w http.ResponseWriter, q *http.Request) { r.core.Load().player.ServeHTTP(w, q) }))
 	return mux
 }

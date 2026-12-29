@@ -38,6 +38,7 @@ func (s *DebugServer) buildRoutes() map[string]handler {
 	if s.cfg.Announcements != nil {
 		s.announcementRoutes(routes)
 	}
+	s.rangeCaseRoutes(routes)
 	return routes
 }
 
