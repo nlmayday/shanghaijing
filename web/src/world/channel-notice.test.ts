@@ -32,9 +32,11 @@ describe("回城与归营符读完的屏幕提示", () => {
   const SELF = 7n;
   const done = (kind: ChannelKind, entityId = SELF) => create(ChannelCompletedSchema, { entityId, channelId: 1n, kind });
 
-  it("自己的回城、归营符读完：提示已回城", () => {
-    expect(channelCompleteNotice(done(ChannelKind.RECALL), SELF)).toBe(th("loc.ui.hud.recall.arrived"));
-    expect(channelCompleteNotice(done(ChannelKind.CAMP_TALISMAN), SELF)).toBe(th("loc.ui.hud.recall.arrived"));
+  it("自己的回城、归营符读完：按成功样式提示已回城", () => {
+    // 实机截图（2026-12-29）里它按“注意”黄框弹出；落地成功用“成功”样式。
+    const arrived = { text: th("loc.ui.hud.recall.arrived"), kind: "success" };
+    expect(channelCompleteNotice(done(ChannelKind.RECALL), SELF)).toEqual(arrived);
+    expect(channelCompleteNotice(done(ChannelKind.CAMP_TALISMAN), SELF)).toEqual(arrived);
   });
 
   it("别人的回城、自己的物品读条与持续观察读完都不提示（物品结果另有回执）", () => {

@@ -34,7 +34,13 @@ export function channelInterruptNotice(ev: ChannelInterrupted, selfId: bigint): 
 /** 读完提示“已回城”的读条种类：回城键与归营符。 */
 const ARRIVE_KINDS: ReadonlySet<ChannelKind> = new Set([ChannelKind.RECALL, ChannelKind.CAMP_TALISMAN]);
 
+/** 读完提示的文案与样式（落地是成功，不用“注意”黄框）。 */
+export interface ChannelToast {
+  readonly text: string;
+  readonly kind: "success";
+}
+
 /** 自己的回城或归营符读完时的提示；别的读条完成不提示（物品结果另有回执）。 */
-export function channelCompleteNotice(ev: ChannelCompleted, selfId: bigint): string | null {
-  return ev.entityId === selfId && ARRIVE_KINDS.has(ev.kind) ? th("loc.ui.hud.recall.arrived") : null;
+export function channelCompleteNotice(ev: ChannelCompleted, selfId: bigint): ChannelToast | null {
+  return ev.entityId === selfId && ARRIVE_KINDS.has(ev.kind) ? { text: th("loc.ui.hud.recall.arrived"), kind: "success" } : null;
 }

@@ -174,11 +174,14 @@ function useCameraAttrs(): { readonly "data-camera-preset": string; readonly "da
 }
 
 /** 世界页的短暂提示：会话提示按提示种类取文案，服务端错误码已换成文案后传入。 */
-function useNotice(): [string | null, (n: SessionNotice) => void, (text: string) => void] {
-  const [notice, setNotice] = useState<string | null>(null);
+/** 世界页提示的样式：默认“注意”，回城落地这类成功消息用 success。 */
+type NoticeKind = "warn" | "success";
+
+function useNotice(): [{ readonly text: string; readonly kind: NoticeKind } | null, (n: SessionNotice) => void, (text: string, kind?: NoticeKind) => void] {
+  const [notice, setNotice] = useState<{ readonly text: string; readonly kind: NoticeKind } | null>(null);
   const timer = useRef(0);
-  const showText = (text: string): void => {
-    setNotice(text);
+  const showText = (text: string, kind: NoticeKind = "warn"): void => {
+    setNotice({ text, kind });
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => setNotice(null), NOTICE_MS);
   };
@@ -707,7 +710,7 @@ export default function WorldPage(): ReactElement {
       ) : null}
       {notice ? (
         <div className="world__notice">
-          <Toast kind="warn" text={notice} />
+          <Toast kind={notice.kind} text={notice.text} />
         </div>
       ) : null}
       {reenterFailure !== null ? (
