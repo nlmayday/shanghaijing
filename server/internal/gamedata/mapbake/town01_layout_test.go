@@ -183,8 +183,8 @@ func TestTown01BakeLayout(t *testing.T) {
 			straight++
 		}
 	}
-	if len(b.Props) != 211 || straight != 133 {
-		t.Errorf("town01 bake has %d props (%d straight wall pieces), want 211 (133)", len(b.Props), straight)
+	if len(b.Props) != 212 || straight != 137 {
+		t.Errorf("town01 bake has %d props (%d straight wall pieces), want 212 (137)", len(b.Props), straight)
 	}
 	var ids []string
 	for _, s := range town01WallIDs {
