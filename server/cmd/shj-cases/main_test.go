@@ -43,7 +43,11 @@ func TestRepoCasesPass(t *testing.T) {
 	if code := run([]string{"-root", repoRoot()}, &out); code != exitOK {
 		t.Fatalf("exit %d:\n%s", code, out.String())
 	}
-	if !strings.Contains(out.String(), "PASS qingming.qmj_a3_dummy") {
+	// PASS, or WARN when only the config hash drifted since the case was
+	// written (any data commit does that); a failed case already fails the
+	// exit code above.
+	if !strings.Contains(out.String(), "PASS qingming.qmj_a3_dummy") &&
+		!strings.Contains(out.String(), "WARN qingming.qmj_a3_dummy") {
 		t.Fatalf("committed case not reported:\n%s", out.String())
 	}
 }
