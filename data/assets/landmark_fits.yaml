@@ -75,6 +75,10 @@ fits:
   # 山海城城墙（第 6 组）
   ENV_TOWN01WALL_STRAIGHT_LANDMARK_V001: { anchor_px: [768, 868], shadow_radii_m: [2.3, 0.7] }  # 占地 4×1.2m
   ENV_TOWN01WALL_CORNER_LANDMARK_V001: { anchor_px: [768, 858], shadow_radii_m: [1.75, 1.75] }  # 占地 3×3m
+  # 2026-12-29 E 线他方请求 5：另外三个朝向的转角（锚点为 3×3m 占地中心，同东+北转角）
+  ENV_TOWN01WALL_CORNERES_LANDMARK_V001: { anchor_px: [768, 858], shadow_radii_m: [1.75, 1.75] }  # 占地 3×3m
+  ENV_TOWN01WALL_CORNERWS_LANDMARK_V001: { anchor_px: [768, 858], shadow_radii_m: [1.75, 1.75] }  # 占地 3×3m
+  ENV_TOWN01WALL_CORNERWN_LANDMARK_V001: { anchor_px: [768, 858], shadow_radii_m: [1.75, 1.75] }  # 占地 3×3m
   ENV_TOWN01WALL_END_LANDMARK_V001: { anchor_px: [768, 892], shadow_radii_m: [1.15, 0.7] }  # 占地 2×1.2m
   # w02 断堤与芦荡（第 9 组；土堤端段 V002 同规格）
   ENV_W02BANK_EARTHSTRAIGHT_LANDMARK_V001: { anchor_px: [768, 863], shadow_radii_m: [2.3, 0.9] }  # 占地 4×1.6m

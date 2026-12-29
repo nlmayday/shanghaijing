@@ -46,6 +46,9 @@ var town01Art = map[string]townArt{
 	"ENV_GATESHKUNLUN_DEFAULT_LANDMARK_V001":     {12, 5, 8, 0, 0},
 	artWallStraight:                              {4, 1.2, 2.5, 0, 0},
 	"ENV_TOWN01WALL_CORNER_LANDMARK_V001":        {3, 3, 2.5, 0, 0},
+	"ENV_TOWN01WALL_CORNERES_LANDMARK_V001":      {3, 3, 2.5, 0, 0},
+	"ENV_TOWN01WALL_CORNERWS_LANDMARK_V001":      {3, 3, 2.5, 0, 0},
+	"ENV_TOWN01WALL_CORNERWN_LANDMARK_V001":      {3, 3, 2.5, 0, 0},
 	"ENV_TOWN01WALL_END_LANDMARK_V001":           {2, 1.2, 2.5, 0, 0},
 }
 

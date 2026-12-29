@@ -6,7 +6,8 @@
 # - 偏离白盒：市场、仓库、城内工坊、宗门登记四个功能点挪离环街 3.5–6.2 米（街从门前过，不穿建筑），其余功能点照白盒坐标。
 #   服务 NPC“在功能点 4 米内”对大型建筑从占地边量；十二名 NPC 站门侧、朝镜头一侧（225）。
 # - 城墙：沿城墙中线 13 段阻挡 blk_sh_wall_*（厚 1.2 米），青丘、黑水、赤炎三门留缺口（缺口在城门圈内），昆仑主门封闭、阻挡连续。
-#   城墙图在 props：直段成排（4 米一件），转角与端墩单件；只有东+北转角图，其余三个方向的转角暂用端墩（美术他方请求）。
+#   城墙图在 props：直段成排（4 米一件），转角与端墩单件。八个城角按臂的朝向用四种转角图（东+北、东+南、西+南、西+北，
+#   E 线他方请求 5 于 2026-12-29 交付）；转角图锚点是 3×3 米占地中心，在墙中线交点外偏 (0.9sx, 0.9sy)，臂端在交点沿臂 2.4 米。
 # - 补墙：7 块 blk_sh_fill_* 把坊院阻挡与城墙之间不足 2.5 米的死缝填实（城内无 <2.5 米死缝）。
 # - 豁免：城墙阻挡离出口、地标圈不足 2 米的只有城墙接自家城门的 9 对（青丘门 3、黑水门 2、赤炎门 3、昆仑主门 1），测试逐对列出。
 # - 摆件全部在顶层 props（README §2.6），原 deco_* 标记删除。
@@ -250,28 +251,29 @@ props:
   - {id: sh_tree_10, art_id: ENV_TOWN01SET_PLANTERCLUSTER_LANDMARK_V001, x_m: 90, y_m: 98}
   - {id: sh_alley_1, art_id: ENV_TOWN01_ALLEYPORTAL_LANDMARK_V001, x_m: 24, y_m: 42}
   - {id: sh_alley_2, art_id: ENV_TOWN01_ALLEYPORTAL_LANDMARK_V001, x_m: 136, y_m: 42}
-  - {id: sh_wallpost_4_18, art_id: ENV_TOWN01WALL_CORNER_LANDMARK_V001, x_m: 4, y_m: 18}
-  - {id: sh_wallpost_36_4, art_id: ENV_TOWN01WALL_CORNER_LANDMARK_V001, x_m: 36, y_m: 4}
-  - {id: sh_wallpost_36_18, art_id: ENV_TOWN01WALL_END_LANDMARK_V001, x_m: 36, y_m: 18}
-  - {id: sh_wallpost_124_4, art_id: ENV_TOWN01WALL_END_LANDMARK_V001, x_m: 124, y_m: 4}
-  - {id: sh_wallpost_124_18, art_id: ENV_TOWN01WALL_END_LANDMARK_V001, x_m: 124, y_m: 18}
+  - {id: sh_wallpost_4_18, art_id: ENV_TOWN01WALL_CORNER_LANDMARK_V001, x_m: 4.9, y_m: 18.9}
+  - {id: sh_wallpost_36_4, art_id: ENV_TOWN01WALL_CORNER_LANDMARK_V001, x_m: 36.9, y_m: 4.9}
+  - {id: sh_wallpost_36_18, art_id: ENV_TOWN01WALL_CORNERWS_LANDMARK_V001, x_m: 35.1, y_m: 17.1}
+  - {id: sh_wallpost_124_4, art_id: ENV_TOWN01WALL_CORNERWN_LANDMARK_V001, x_m: 123.1, y_m: 4.9}
+  - {id: sh_wallpost_124_18, art_id: ENV_TOWN01WALL_CORNERES_LANDMARK_V001, x_m: 124.9, y_m: 17.1}
   - {id: sh_wallpost_15_18, art_id: ENV_TOWN01WALL_END_LANDMARK_V001, x_m: 15, y_m: 18}
   - {id: sh_wallpost_145_18, art_id: ENV_TOWN01WALL_END_LANDMARK_V001, x_m: 145, y_m: 18}
-  - {id: sh_wallpost_156_18, art_id: ENV_TOWN01WALL_END_LANDMARK_V001, x_m: 156, y_m: 18}
+  - {id: sh_wallpost_156_18, art_id: ENV_TOWN01WALL_CORNERWN_LANDMARK_V001, x_m: 155.1, y_m: 18.9}
   - {id: sh_wallpost_156_79, art_id: ENV_TOWN01WALL_END_LANDMARK_V001, x_m: 156, y_m: 79}
   - {id: sh_wallpost_156_89, art_id: ENV_TOWN01WALL_END_LANDMARK_V001, x_m: 156, y_m: 89}
-  - {id: sh_wallpost_156_156.5, art_id: ENV_TOWN01WALL_END_LANDMARK_V001, x_m: 156, y_m: 156.5}
+  - {id: sh_wallpost_156_156.5, art_id: ENV_TOWN01WALL_CORNERWS_LANDMARK_V001, x_m: 155.1, y_m: 155.6}
   - {id: sh_wallpost_86_156.5, art_id: ENV_TOWN01WALL_END_LANDMARK_V001, x_m: 86, y_m: 156.5}
   - {id: sh_wallpost_74_156.5, art_id: ENV_TOWN01WALL_END_LANDMARK_V001, x_m: 74, y_m: 156.5}
-  - {id: sh_wallpost_4_156.5, art_id: ENV_TOWN01WALL_END_LANDMARK_V001, x_m: 4, y_m: 156.5}
-  # 城墙直段：每段居中成排，4 米一件，两端给转角件或端墩留约 1 米；昆仑主门段不摆（门图占位）。
-  - {id: sh_wall_s_cy_e, art_id: ENV_TOWN01WALL_STRAIGHT_LANDMARK_V001, along: [[17.5, 18], [33.5, 18]], spacing_m: 4}  # 4 件
-  - {id: sh_wall_s_bastion_w, art_id: ENV_TOWN01WALL_STRAIGHT_LANDMARK_V001, along: [[36, 17], [36, 5]], spacing_m: 4}  # 3 件
-  - {id: sh_wall_s_bastion, art_id: ENV_TOWN01WALL_STRAIGHT_LANDMARK_V001, along: [[38, 4], [122, 4]], spacing_m: 4}  # 21 件
-  - {id: sh_wall_s_bastion_e, art_id: ENV_TOWN01WALL_STRAIGHT_LANDMARK_V001, along: [[124, 5], [124, 17]], spacing_m: 4}  # 3 件
-  - {id: sh_wall_s_qh_w, art_id: ENV_TOWN01WALL_STRAIGHT_LANDMARK_V001, along: [[126.5, 18], [142.5, 18]], spacing_m: 4}  # 4 件
-  - {id: sh_wall_e_s, art_id: ENV_TOWN01WALL_STRAIGHT_LANDMARK_V001, along: [[156, 20.5], [156, 76.5]], spacing_m: 4}  # 14 件
-  - {id: sh_wall_e_n, art_id: ENV_TOWN01WALL_STRAIGHT_LANDMARK_V001, along: [[156, 90.75], [156, 154.75]], spacing_m: 4}  # 16 件
-  - {id: sh_wall_n_e, art_id: ENV_TOWN01WALL_STRAIGHT_LANDMARK_V001, along: [[155, 156.5], [87, 156.5]], spacing_m: 4}  # 17 件
-  - {id: sh_wall_n_w, art_id: ENV_TOWN01WALL_STRAIGHT_LANDMARK_V001, along: [[73, 156.5], [5, 156.5]], spacing_m: 4}  # 17 件
-  - {id: sh_wall_w, art_id: ENV_TOWN01WALL_STRAIGHT_LANDMARK_V001, along: [[4, 155.25], [4, 19.25]], spacing_m: 4}  # 34 件
+  - {id: sh_wallpost_4_156.5, art_id: ENV_TOWN01WALL_CORNERES_LANDMARK_V001, x_m: 4.9, y_m: 155.6}
+  # 城墙直段：成排，4 米一件；接转角的一头正好接在转角臂端（墙中线交点沿臂 2.4 米），接端墩的一头照旧留约 1 米。
+  # 两臂端之间的长度不是 4 的整数倍时，间距取 (长度 − 4) ÷ (件数 − 1)，相邻件略微重叠，首末两件正好顶到臂端。昆仑主门段不摆（门图占位）。
+  - {id: sh_wall_s_cy_e, art_id: ENV_TOWN01WALL_STRAIGHT_LANDMARK_V001, along: [[17.6, 18], [33.6, 18]], spacing_m: 4}  # 4 件
+  - {id: sh_wall_s_bastion_w, art_id: ENV_TOWN01WALL_STRAIGHT_LANDMARK_V001, along: [[36, 14.9], [36, 7.1]], spacing_m: 2.6}  # 3 件
+  - {id: sh_wall_s_bastion, art_id: ENV_TOWN01WALL_STRAIGHT_LANDMARK_V001, along: [[38.42, 4], [121.58, 4]], spacing_m: 3.96}  # 21 件
+  - {id: sh_wall_s_bastion_e, art_id: ENV_TOWN01WALL_STRAIGHT_LANDMARK_V001, along: [[124, 7.1], [124, 14.9]], spacing_m: 2.6}  # 3 件
+  - {id: sh_wall_s_qh_w, art_id: ENV_TOWN01WALL_STRAIGHT_LANDMARK_V001, along: [[126.4, 18], [142.4, 18]], spacing_m: 4}  # 4 件
+  - {id: sh_wall_e_s, art_id: ENV_TOWN01WALL_STRAIGHT_LANDMARK_V001, along: [[156, 20.4], [156, 76.4]], spacing_m: 4}  # 14 件
+  - {id: sh_wall_e_n, art_id: ENV_TOWN01WALL_STRAIGHT_LANDMARK_V001, along: [[156, 90.1], [156, 154.1]], spacing_m: 4}  # 16 件
+  - {id: sh_wall_n_e, art_id: ENV_TOWN01WALL_STRAIGHT_LANDMARK_V001, along: [[153.55, 156.5], [87.25, 156.5]], spacing_m: 3.9}  # 17 件
+  - {id: sh_wall_n_w, art_id: ENV_TOWN01WALL_STRAIGHT_LANDMARK_V001, along: [[72.75, 156.5], [6.45, 156.5]], spacing_m: 3.9}  # 17 件
+  - {id: sh_wall_w, art_id: ENV_TOWN01WALL_STRAIGHT_LANDMARK_V001, along: [[4, 154.06], [4, 20.44]], spacing_m: 3.93}  # 34 件
