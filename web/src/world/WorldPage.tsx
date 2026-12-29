@@ -6,6 +6,7 @@ import { seenWaystonesOf } from "../app/panels/map/server-map-view";
 import type { ServerMapSource } from "../app/panels/map/GameMapWindow";
 import { minimapMarksFor, watchMinimapMarks } from "./minimap-marks";
 import { lookupCopy, t } from "../i18n";
+import { watchPushedErrors } from "./pushed-errors";
 import { createBufferedTelemetry } from "../telemetry/ui-events";
 import { HitVignette } from "./HitVignette";
 import { cssNumbers } from "../ui/css-vars";
@@ -360,6 +361,7 @@ export default function WorldPage(): ReactElement {
     let offMapSwitch: (() => void) | null = null;
     let offDisplay: (() => void) | null = null;
     let offMarks: (() => void) | null = null;
+    let offPushedErrors: (() => void) | null = null;
     let chat: ChatFeed | null = null;
     let worldAssets: WorldAssets | null = null;
     let worldHotbar: WorldHotbar | null = null;
@@ -508,6 +510,8 @@ export default function WorldPage(): ReactElement {
         const readLevel = (): HudView["net"] => (net === null ? "ok" : readNet(net.getState(), netConfig.weakRttMs).level);
         chat = createChatFeed({ subscribeDownlink: (l) => active.subscribeDownlink(l), readState: () => active.store.get(), max: hudConfig.chatMaxMessages, fullIntervalMs: hudConfig.chatCultivationFullIntervalMs, now: () => performance.now() });
         // 小地图地点随服务端地图视图与视野里的界碑刷新（P2-C10 接 S07h）。
+        // 服务端主动推送的错误（出口被挡、交接打断、过图与回城失败或超时复原 ISS-395）出提示。
+        offPushedErrors = watchPushedErrors((l) => active.subscribeDownlink(l), (key) => showNoticeText(lookupCopy(key)));
         offMarks = watchMinimapMarks(active.store, () => currentBake, (marks) => setHud((h) => (h === null ? h : { ...h, marks })));
         setHud({
           chat,
@@ -548,6 +552,7 @@ export default function WorldPage(): ReactElement {
       cancelled = true;
       offMapSwitch?.();
       offMarks?.();
+      offPushedErrors?.();
       stopReenter?.();
       offDisplay?.();
       chat?.dispose();

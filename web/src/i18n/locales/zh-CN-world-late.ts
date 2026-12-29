@@ -164,6 +164,8 @@ export const zhCNWorldLate = {
   "loc.err.quest_not_active": "这个任务不在进行中。",
   "loc.err.quest_not_completable": "任务目标还没有完成，不能提交。奖励没有发放。",
   "loc.err.quest_dialogue_invalid": "这个选项现在不能选，对话已刷新。",
+  // 交接（传送、回城、过图）超时后服务端复原，玩家仍在原地图原位置（ISS-395，后端 2026-12-30）。
+  "loc.err.timeout.travel": "传送超时，已回到原处。",
   "loc.err.world_in_combat.equip": "战斗中不能更换装备，脱离战斗后再试。装备没有变化。",
   // P2-S07e 交互与节点门槛。
   "loc.err.world_interact_out_of_range": "离得太远了，走近一些再试。",
