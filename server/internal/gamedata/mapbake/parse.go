@@ -118,6 +118,9 @@ var groundMaterials = map[string]bool{"grass": true, "dirt": true, "stone": true
 	"street": true, "plaza": true, "courtyard": true, "verge": true,
 	// Marsh ground (w02, ENV_W02_MARSH_ATLAS_V001): client-only too.
 	"dry": true, "mud": true, "bank": true, "bog": true, "deep": true,
+	// Plank road (w02, atlas row 6, 总指挥 2026-12-29): walkable paint, client-only; the
+	// transitions plank>shallow_water/bank/dry/mud are client-side pairs of existing materials.
+	"plank": true,
 	// Volcanic ground (w03 赤炎山, 总指挥 2026-12-25): client-only too; rift is
 	// the paint of a damage zone, magma only ever inside a blocker.
 	"ash": true, "cinder": true, "basalt": true, "crust": true, "magma": true, "rift": true, "slab": true}

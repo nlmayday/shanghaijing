@@ -189,3 +189,54 @@ func TestGroundVolcanoMaterials(t *testing.T) {
 		}
 	}
 }
+
+// The w02 plank road (ENV_W02_MARSH_ATLAS_V001 row 6) is walkable paint like
+// the rest of the ground layer: it parses, carries into the product, never
+// touches the navigation grid, never adds a slow zone, and the unknown-value
+// refusal still names it.
+func TestGroundPlankMaterial(t *testing.T) {
+	src := withGround(t, "ground:\n  default: shallow_water\n  areas:\n    - {material: plank, polygon: [[1, 1], [1, 5], [5, 5], [5, 1]]}\n"+
+		"  paths:\n    - {material: plank, width_m: 3, points: [[14, 14], [20, 14]]}\n")
+	p, _ := bakeGround(t, src)
+	if p.Ground == nil || p.Ground.Areas[0].Material != "plank" || p.Ground.Paths[0].Material != "plank" {
+		t.Fatalf("plank not carried into the product: %+v", p.Ground)
+	}
+	// Painting plank, over water or anywhere, is not walkability and not a slow zone.
+	water := withGround(t, "ground:\n  default: shallow_water\n")
+	var a, b struct {
+		Grid      map[string]any   `json:"grid"`
+		SlowZones []map[string]any `json:"slow_zones"`
+	}
+	_, x := bakeGround(t, water)
+	_, y := bakeGround(t, src)
+	if err := json.Unmarshal(x, &a); err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal(y, &b); err != nil {
+		t.Fatal(err)
+	}
+	ja, _ := json.Marshal(a.Grid)
+	jb, _ := json.Marshal(b.Grid)
+	if string(ja) != string(jb) {
+		t.Error("plank paint changed the navigation grid")
+	}
+	if len(b.SlowZones) != len(a.SlowZones) {
+		t.Errorf("plank paint changed slow zones: %d vs %d", len(a.SlowZones), len(b.SlowZones))
+	}
+	_, err := Parse([]byte(withGround(t, "ground:\n  default: lava\n")))
+	if err == nil || !strings.Contains(err.Error(), "plank") {
+		t.Errorf("unknown material error should name plank: %v", err)
+	}
+	// The plank transitions are pairs of existing materials; each partner parses next to plank.
+	for _, other := range []string{"shallow_water", "bank", "dry", "mud"} {
+		pair := withGround(t, "ground:\n  default: "+other+"\n  paths:\n    - {material: plank, width_m: 3, points: [[14, 14], [20, 14]]}\n")
+		if _, err := Parse([]byte(pair)); err != nil {
+			t.Errorf("plank over %s: %v", other, err)
+		}
+	}
+	for _, bad := range []string{"plank2", "Plank", "planks"} {
+		if _, err := Parse([]byte(withGround(t, "ground:\n  default: "+bad+"\n"))); err == nil {
+			t.Errorf("%q parsed", bad)
+		}
+	}
+}
