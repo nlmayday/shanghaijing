@@ -112,7 +112,7 @@
     - 基准：`BenchmarkAreaTick`（8/32/128 目标约 87 µs / 368 µs / 1.9 ms，含测试桩的伤害明细复制），`BenchmarkAreaTargets` 选目标 0 分配（M4 Pro）。
     - 临时口径登记 ISS-328。
 
-- [ ] **P2-A05 派生触发上限、稳定事件序与随机流分流**（M；依赖 P2-A01）
+- [x] **P2-A05 派生触发上限、稳定事件序与随机流分流**（M；依赖 P2-A01）
   - 依据：`02_requirements/05`§3.3、§4.4、§8.1；`05_technology/01`§4 第 5 条；FR-CBT-005、FR-CBT-006
   - 测试先行：
     - [x] 一次暴击普攻同时满足两个触发源，其中一个的派生伤害再次暴击：两个触发源各结算 1 次，派生伤害不再触发任何效果（TC-TRIG-001）（`scene` `TestTriggersTCTRIG001Runtime`，强制暴击下普攻与两条派生都暴击；已有内核首跑即绿）
@@ -129,6 +129,8 @@
     - [x] F04 御兽的派生触发受本机制约束（总指挥 2026-12-29 追加验收，`content/skill/wanling` `caps_test.go`）：契兽诀炼气的命中计数登记为默认间隔的触发源，计数的命中不算触发，成印那一击是唯一一次触发、带那一击的根事件（`TestQiLianqiTriggerCapped`）；御风诀筑基减冷却登记为声明间隔的触发源，灵弹命中不触发，缚灵术命中触发一次、带其根事件、在命中结算之后（`TestFengZhujiTriggerCapped`）；万灵同契三段打击同属施放的根事件，目标上的触发源只触发一次，打击不算派生结算（`TestStrikesShareOneRootForTriggers`）。三者原本就经内核钩子，没有绕开的；内容代码没改，只是计数调用不再占触发记录（内核按“产生派生效果才算触发”记）
   - 完成标准：TC-TRIG-001、TC-ORDER-001、TC-RNG-001 在运行时路径上通过；CBT-B10 的“派生触发不超过深度与频率上限”“表现事件不改变掉落结果”两项有测试证据
   - 对账 2026-12-29：没有按本任务交付的提交，各项均未勾。已有的相关部分：规则层的 TC-TRIG-001、TC-ORDER-001、TC-RNG-001（P0-A06，`rules/combat` `TestTriggersTCTRIG001`、`TestStableEventOrderTCORDER001`，`rules/loot` `TestReplayDeterministic`）；运行时 `world/scene/hooks.go` 已有触发深度上限、每秒派生上限（超出丢弃）、同根同目标只触发一次与 `icd_ms`（P1-A17 后续，`TestEffectHitHooks`、`TestDerivedHitsLimited`）。剩余：本任务的运行时测试（TC-TRIG-001 场景、多目标各触发 1 次、默认间隔与丢弃日志、根事件 ID、同刻事件序、战斗侧多耗随机后重放掉落、表现随机不读随机流）与事件队列排序、触发源登记表、筑基节点被动登记
+  - 进展（2026-12-29）：测试先行与实现完成，完成标准满足：TC-TRIG-001、TC-ORDER-001、TC-RNG-001 的运行时测试见上；CBT-B10“派生触发不超过深度与频率上限”的证据是 `TestTriggersTCTRIG001Runtime`、`TestDerivedHitsLimited`、`TestDerivedRateCapLogged`，“表现事件不改变掉落结果”的证据是 `TestLootUnmovedByCombatDrawsTCRNG001` 与 `TestClientFramesCarryNoSeed`。基准（M4 Pro，负载高时）：`BenchmarkEffectPhaseOrder200` 约 30 µs/tick、0 次分配，`BenchmarkTriggerHooks` 约 160 ns/次、0 次分配（`TestEffectPhaseOrderAllocs`、`TestTriggerHooksAllocs` 守零分配）。
+    - 剩余边界：同一时刻施放的命中（时间轴阶段）先于该时刻效果阶段的到期处理，阶段之间的顺序未改；地面区域的跳动仍在效果队列之后单独结算。
 
 - [ ] **P2-A06 完整仇恨与战斗上下文增量**（M；依赖 P2-A02、P2-A03、P2-A05）
   - 依据：`02_requirements/10`§4 仇恨段落；`02_requirements/04`§6.1–§6.3；`docs/tasks/P1/README.md` 的 P1-S06；FR-MOB-002、FR-CBT-002
