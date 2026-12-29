@@ -82,6 +82,7 @@ describe("黑水泽、山海城白盒的 NPC 与服务文案", () => {
   };
   const services: Readonly<Record<string, string>> = {
     svc_bs_01_quest: "任务",
+    svc_bs_01_shop: "基础补给",
     svc_bs_02_quest: "任务",
     svc_bs_02_transport: "区域传送",
     svc_bs_04_warehouse: "仓库",
@@ -103,8 +104,8 @@ describe("黑水泽、山海城白盒的 NPC 与服务文案", () => {
     expect(Object.fromEntries(Object.keys(names).map((id) => [id, npcName(id)]))).toEqual(names);
   });
 
-  it("15 个服务都有名字与“现在不能使用”提示，写法同青丘驿同类服务", () => {
-    expect(Object.keys(services)).toHaveLength(15);
+  it("16 个服务都有名字与“现在不能使用”提示，写法同青丘驿同类服务", () => {
+    expect(Object.keys(services)).toHaveLength(16);
     for (const [id, name] of Object.entries(services)) {
       expect(serviceName(`loc.npc.svc.${id}`, NpcServiceType.UNSPECIFIED), id).toBe(name);
       expect(hasNpcCopy(`loc.npc.error.${id}`), id).toBe(true);
