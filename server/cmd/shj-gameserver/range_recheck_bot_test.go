@@ -8,8 +8,10 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"math"
 	"net/http"
 	"os"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -90,16 +92,19 @@ type rbot struct {
 	castSeq uint32
 	moveSeq uint32
 
-	me     uint64
-	pos    geom.Pt
-	speed  int64
-	moving bool
-	from   geom.Pt
-	to     geom.Pt
-	moveAt time.Time
+	me       uint64
+	pos      geom.Pt
+	speed    int64
+	moving   bool
+	from     geom.Pt
+	to       geom.Pt
+	moveAt   time.Time
+	dashAt   int64 // own dash commit, server ms; 0 = none pending
+	dashLand geom.Pt
 
 	mp, mpMax, hp, hpMax int64
 	ents                 map[uint64]geom.Pt
+	hpMaxOf              map[uint64]int64 // HP max of the entities that entered view
 	readyAt              map[string]int64 // cooldown ends, server ms
 	lockedUntil          int64            // own cast's recovery end, server ms
 	lastCast             *pb.CastStarted
@@ -137,7 +142,7 @@ func enterBot(t *testing.T, game string) *rbot {
 	c.SetReadLimit(1 << 24)
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(func() { cancel(); _ = c.CloseNow() })
-	bot := &rbot{t: t, c: c, in: make(chan *pb.Envelope, 4096), char: e.CharacterID, ents: map[uint64]geom.Pt{},
+	bot := &rbot{t: t, c: c, in: make(chan *pb.Envelope, 4096), char: e.CharacterID, ents: map[uint64]geom.Pt{}, hpMaxOf: map[uint64]int64{},
 		readyAt: map[string]int64{}, rids: map[string]string{}}
 	go bot.read(ctx)
 	go bot.heartbeat(ctx)
@@ -264,6 +269,7 @@ func (b *rbot) onSnapshot(s *pb.WorldSnapshot) {
 func (b *rbot) onTick(u *pb.WorldTickUpdate) {
 	for _, e := range u.GetEntered() {
 		b.ents[e.GetRef().GetEntityId()] = ptOfV(e.GetMove().GetPosition())
+		b.hpMaxOf[e.GetRef().GetEntityId()] = e.GetHpMax()
 	}
 	for _, m := range u.GetMoves() {
 		b.ents[m.GetEntityId()] = ptOfV(m.GetPosition())
@@ -287,6 +293,11 @@ func (b *rbot) onEvent(ev *pb.WorldEvent) {
 	case ev.GetCastStarted() != nil && ev.GetCastStarted().GetCasterEntityId() == b.me:
 		b.lastCast = ev.GetCastStarted()
 		b.lockedUntil = b.lastCast.GetRecoveryEndUnixMs()
+		if d := skillDisplay(b, b.lastCast.GetSkillId()); d != nil && b.lastCast.GetWarning() != nil &&
+			(d.GetMovement() == pb.SkillMovement_SKILL_MOVEMENT_DASH || d.GetMovement() == pb.SkillMovement_SKILL_MOVEMENT_DASH_TO_TARGET) {
+			// a displacement skill's warning is drawn at its predicted landing (DEC-2026-140②)
+			b.dashLand, b.dashAt = ptOfV(b.lastCast.GetWarning().GetOrigin()), b.lastCast.GetCommitAtUnixMs()
+		}
 	case ev.GetSkillResolved() != nil && ev.GetSkillResolved().GetCasterEntityId() == b.me &&
 		ev.GetSkillResolved().GetOutcome() == pb.CastOutcome_CAST_OUTCOME_CANCELLED:
 		b.lockedUntil = 0
@@ -296,7 +307,9 @@ func (b *rbot) onEvent(ev *pb.WorldEvent) {
 	case ev.GetDamageDealt() != nil && ev.GetDamageDealt().GetTargetEntityId() == b.me:
 		b.hp = ev.GetDamageDealt().GetTargetHpAfter()
 	case ev.GetMoveLockSync() != nil:
-		b.stunned = len(ev.GetMoveLockSync().GetReasons()) > 0
+		b.stunned = slices.ContainsFunc(ev.GetMoveLockSync().GetReasons(), func(r pb.MoveLockReason) bool {
+			return r == pb.MoveLockReason_MOVE_LOCK_REASON_HARD_CONTROL || r == pb.MoveLockReason_MOVE_LOCK_REASON_NOT_ALIVE
+		})
 	case ev.GetAttributesSync() != nil && ev.GetAttributesSync().GetEffectiveMoveSpeedMmS() > 0:
 		b.speed = ev.GetAttributesSync().GetEffectiveMoveSpeedMmS()
 	}
@@ -305,6 +318,9 @@ func (b *rbot) onEvent(ev *pb.WorldEvent) {
 // at is the predicted own position (client-side prediction along the last
 // accepted path; corrections reset it).
 func (b *rbot) at() geom.Pt {
+	if b.dashAt > 0 && now() >= b.dashAt {
+		b.pos, b.moving, b.dashAt = b.dashLand, false, 0 // own dash: land where its warning was drawn
+	}
 	if !b.moving {
 		return b.pos
 	}
@@ -344,12 +360,25 @@ func (b *rbot) cast(skill string, target uint64, pos *geom.Pt) uint32 {
 	if pos != nil {
 		s.TargetPosition = vecOf(*pos)
 	}
+	if at, ok := b.ents[target]; ok && target != 0 {
+		s.Facing = &pb.Direction{AngleMdeg: angleTo(b.at(), at)} // aim like a client: face the target
+	}
 	b.send(&pb.Envelope{ProtocolVersion: 2, RequestId: rid, Payload: &pb.Envelope_SkillSubmit{SkillSubmit: s}})
 	return b.castSeq
 }
 
 func (b *rbot) cancelCast(seq uint32) {
 	b.send(&pb.Envelope{ProtocolVersion: 2, Payload: &pb.Envelope_SkillCancel{SkillCancel: &pb.SkillCancel{CastSeq: seq}}})
+}
+
+// angleTo is the facing from a to b in millidegrees (0 = +x, counter-
+// clockwise, as the protocol's Direction).
+func angleTo(a, b geom.Pt) uint32 {
+	deg := math.Atan2(float64(b.Y-a.Y), float64(b.X-a.X)) * 180 / math.Pi
+	if deg < 0 {
+		deg += 360
+	}
+	return uint32(math.Round(deg*1000)) % 360_000
 }
 
 // shapeOf is a warning as the hit test reads it.

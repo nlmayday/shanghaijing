@@ -122,6 +122,10 @@ func strikeRounds(t *testing.T, b *rbot, w *world.Service, by port.GMCaller, dum
 			Target: &pb.GmTarget{Target: &pb.GmTarget_CharacterId{CharacterId: b.char}}}); err != nil {
 			t.Fatal(err)
 		}
+		need := skillDisplay(b, "wly_q1").GetCost() + skillDisplay(b, "wly_q2").GetCost()
+		for i := 0; i < 600 && b.mp < need; i++ { // MP regenerates between rounds
+			b.pump(100 * time.Millisecond)
+		}
 		b.waitFree()
 		b.cast("wly_q1", dummy, nil)
 		b.pump(100 * time.Millisecond)
@@ -156,8 +160,8 @@ func strikeRounds(t *testing.T, b *rbot, w *world.Service, by port.GMCaller, dum
 		for _, h := range hits {
 			dmg = append(dmg, h.ev.GetDamageDealt().GetHpDamage())
 		}
-		t.Logf("%s %smarked round %d: %d strikes at +%v ms after CastStarted, damage %v, crits %d, distinct event IDs %d",
-			passFail(ok), label, round, len(hits), rel, dmg, nc, len(ids))
+		t.Logf("%s %smarked round %d: %d strikes at +%v ms after CastStarted, damage %v, crits %d, distinct event IDs %d; MP %d",
+			passFail(ok), label, round, len(hits), rel, dmg, nc, len(ids), b.mp)
 		if !ok {
 			t.Fail()
 		}

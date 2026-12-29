@@ -4,6 +4,9 @@ package main
 
 import (
 	"context"
+	"fmt"
+	"os"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -32,6 +35,10 @@ const (
 	a10RegenWait   = 90 * time.Second
 	a10FightLimit  = 120 * time.Second
 	a10DodgeTailMs = 150
+	a10ProbeMs     = 500
+	// envNoDodge runs the same fights with a bot that ignores E01 (stands in
+	// the fan and takes the stun), for comparison.
+	envNoDodge = "SHJ_RANGE_RECHECK_NODODGE"
 )
 
 type a10Result struct {
@@ -41,6 +48,8 @@ type a10Result struct {
 	e01Casts, e01Hits    int
 	stuns, dodgeMoves    int
 	hpStart, hpMax, hpLo int64
+	notes                []string
+	mobHPMax             int64
 }
 
 func (f a10Result) duration() int64 { return f.end - f.firstHit }
@@ -70,17 +79,24 @@ func TestRangeRecheckA10QmjElite(t *testing.T) {
 		b.snap.GetSelf().GetRealmNode(), b.snap.GetSelf().GetManualId(), b.snap.GetSelf().GetEquippedSkillIds(), basic,
 		reach, b.speed, b.hpMax, b.mpMax)
 	var ds []int64
-	for i := range a10Fights {
+	fights := a10Fights
+	if n, err := strconv.Atoi(os.Getenv("SHJ_RANGE_RECHECK_FIGHTS")); err == nil && n > 0 {
+		fights = n
+	}
+	for i := range fights {
 		f := a10Fight(t, b, bar, basic, reach, a10SeedBase+uint64(i))
-		t.Logf("fight %d seed %d: %.2f s first hit to kill (killed %v, player died %v); E01 %d cast, %d hit, %d stuns; dodge moves %d; HP start %d/%d, lowest %d",
-			i+1, f.seed, float64(f.duration())/1000, f.killed, f.died, f.e01Casts, f.e01Hits, f.stuns, f.dodgeMoves, f.hpStart, f.hpMax, f.hpLo)
+		t.Logf("fight %d seed %d: %.2f s first hit to kill (killed %v, player died %v); E01 %d cast, %d hit, %d stuns; dodge moves %d; HP start %d/%d, lowest %d; elite HP max %d",
+			i+1, f.seed, float64(f.duration())/1000, f.killed, f.died, f.e01Casts, f.e01Hits, f.stuns, f.dodgeMoves, f.hpStart, f.hpMax, f.hpLo, f.mobHPMax)
+		for _, n := range f.notes {
+			t.Log("  " + n)
+		}
 		if f.killed {
 			ds = append(ds, f.duration())
 		}
 	}
 	t.Logf("durations %v ms; median %.2f s over %d kills (target 20–45 s)", ds, float64(medianMs(ds))/1000, len(ds))
-	if len(ds) != a10Fights {
-		t.Errorf("%d of %d fights ended in a kill", len(ds), a10Fights)
+	if len(ds) != fights {
+		t.Errorf("%d of %d fights ended in a kill", len(ds), fights)
 	}
 }
 
@@ -134,6 +150,9 @@ type a10State struct {
 	reach            int64
 	f                a10Result
 	seen, errSeen    int
+	corrSeen         int
+	probe            int64
+	noDodge          bool
 	dodge            *combat.Shape
 	dodgeUntil       int64
 	dodged           bool
@@ -144,7 +163,7 @@ type a10State struct {
 func a10Fight(t *testing.T, b *rbot, bar []string, basic string, reach int64, seed uint64) a10Result {
 	t.Helper()
 	mob := a10Prepare(t, b, seed)
-	s := &a10State{b: b, mob: mob, bar: bar, basic: basic, reach: reach, held: map[string]int64{},
+	s := &a10State{noDodge: os.Getenv(envNoDodge) != "", b: b, mob: mob, bar: bar, basic: basic, reach: reach, held: map[string]int64{},
 		f: a10Result{seed: seed, hpStart: b.hp, hpMax: b.hpMax, hpLo: b.hp}, seen: len(b.log), errSeen: len(b.errs)}
 	limit := time.Now().Add(a10FightLimit)
 	for time.Now().Before(limit) && !s.f.killed && !s.f.died {
@@ -152,6 +171,7 @@ func a10Fight(t *testing.T, b *rbot, bar []string, basic string, reach int64, se
 		s.observe()
 		s.act()
 	}
+	s.f.mobHPMax = b.hpMaxOf[mob]
 	if !s.f.killed {
 		w, by := gmOf(b.r, b.char)
 		_, _ = w.Teleport(context.Background(), by, &pb.TeleportRequest{
@@ -169,6 +189,9 @@ func (s *a10State) observe() {
 			sh := shapeOf(c.GetWarning())
 			s.dodge, s.dodgeUntil, s.dodged = &sh, c.GetCommitAtUnixMs()+a10DodgeTailMs, false
 			s.f.e01Casts++
+			me := b.at()
+			s.f.notes = append(s.f.notes, fmt.Sprintf("E01#%d warn origin %v facing %d r %d angle %d remaining %d ms; me %v inside %v stunned %v locked %d ms moving %v",
+				s.f.e01Casts, sh.Origin, sh.Facing, sh.Radius, sh.AngleMdeg, c.GetWindupRemainingMs(), me, sh.Contains(me), b.stunned, max(b.lockedUntil-now(), 0), b.moving))
 		}
 		if d := ev.GetDamageDealt(); d != nil {
 			switch {
@@ -183,6 +206,7 @@ func (s *a10State) observe() {
 				s.f.hpLo = min(s.f.hpLo, d.GetTargetHpAfter())
 				if strings.HasPrefix(d.GetSkillId(), "e01") {
 					s.f.e01Hits++
+					s.f.notes = append(s.f.notes, fmt.Sprintf("  E01#%d hit; me (predicted) %v", s.f.e01Casts, b.at()))
 				}
 			}
 		}
@@ -200,6 +224,12 @@ func (s *a10State) observe() {
 		}
 	}
 	s.errSeen = len(b.errs)
+	for _, c := range b.corrections[s.corrSeen:] {
+		if s.dodge != nil {
+			s.f.notes = append(s.f.notes, fmt.Sprintf("  correction %s to %v during E01#%d", c.GetReason(), ptOfV(c.GetPosition()), s.f.e01Casts))
+		}
+	}
+	s.corrSeen = len(b.corrections)
 }
 
 // act is one step of the bot: dodge a live E01 fan, else close in, else
@@ -210,7 +240,7 @@ func (s *a10State) act() {
 	if !ok {
 		return
 	}
-	if s.dodge != nil && t < s.dodgeUntil {
+	if s.dodge != nil && t < s.dodgeUntil && !s.noDodge {
 		s.dodgeStep(t)
 		return
 	}
@@ -223,8 +253,11 @@ func (s *a10State) act() {
 		}
 		return
 	}
-	if b.moving {
+	if b.moving || (t-s.probe >= a10ProbeMs && t >= b.lockedUntil && !b.stunned) {
+		// stop, or report the predicted position now and then: the server
+		// corrects a drift (DRIFT), as it would for a real client
 		b.stop()
+		s.probe = t
 	}
 	if b.stunned || t-s.lastSubmit < a10SubmitMs {
 		return
