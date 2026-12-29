@@ -23,23 +23,25 @@
     - [ ] 背包与角色仓库的基础容量、突破加成、加成节点等于基础功能专项的值；免费容量、突破加成与付费扩展不重叠（CFG-CHK-022）
     - [ ] 功法切换的费用公式、冷却、免费条件有配置条目
     - [ ] `currencies`：灵石与玄玉互不可兑换；金额类型为 64 位整数
-    - [ ] 临时突破入口的开关在生产环境范围下为假
+    - [x] 临时突破入口的开关在生产环境范围下为假（对账 2026-12-29：`realm/temp_breakthrough` 唯一一行 `environment_scope: [dev, test]` / `gamedata/schema` `p2s02_test.go` 的 “switch enabled in production” 样例被拒）
   - 实现：
     - [ ] 境界成长域的 `realm_nodes.unlock_ids`；账号基础域的 `inventory_rules`；经济市场域的 `currencies`
   - 完成标准：`make data-check` 通过；CFG-CHK-022 对正式数据通过
+  - 对账 2026-12-29：本任务没有交付提交。`make data-check` 本次通过、CFG-CHK-022 对正式数据通过，但这只证明“不重叠”。剩余：节点 1–8 的 `unlock_ids` 与成长专项§9 一致（现配置注释写明只列了技能解锁，其余解锁项没有配置对象）、容量值等于设计值的测试、功法切换费用条目的测试、货币互不可兑换的测试、三域配置的实现项
 
 - [~] **P2-D03 物品配置：材料、消耗品、任务物与图标引用**（S；依赖 P2-S02）
   - 进展（2026-12-08，总指挥提前）：物品模板部分已录入并有“存在且等于设计值”的测试（`server/internal/gamedata/formal/p2d03_test.go`）：青石砂、玄水铁、归血散与回灵散各五阶、归营符、求援烟标、任务物行路玉牌，共 15 个；配套录入参数集 `ITEM-CONSUMABLES-V1`、`NPC-RECALL-V1`（只含归营符读条）和两个药品效果 `potion_hp_regen`、`potion_mp_regen`。名称键约定 `loc.item.<template_id>.name`，中文文案登记在 `C.md` 他方请求。设计没有给堆叠物品品阶，所以没有 `quality_id`。**未完成**：两个大境界教学过渡装模板与装备图标引用核对（设计里过渡装是奖励包按 G0 教学模板生成实例，没有独立的模板表，随 P2-D07 奖励包录入）
   - 依据：`02_requirements/24`§3；`02_requirements/21`§2.1、§2.2、§4；`02_requirements/25`§1.1；`02_requirements/15`§6.1；`06_data/04`§6.1、§12；FR-EQP-001、FR-NPC-001
   - 测试先行：
     - [ ] 炼气、筑基两个系列各 11 个装备模板的图标资源 ID 都已登记（模板本身 P0 已录，只核对与补引用）
-    - [ ] 物品模板存在：青石砂、玄水铁、归血散与回灵散（带境界阶）、归营符、求援烟标；堆叠上限、绑定策略等于设计值
+    - [x] 物品模板存在：青石砂、玄水铁、归血散与回灵散（带境界阶）、归营符、求援烟标；堆叠上限、绑定策略等于设计值（对账 2026-12-29：0be3a047 / `gamedata/formal` `TestP2D03ItemTemplatesMatchDesign`、`TestP2D03ConsumableTimingAndEffects`）
     - [ ] 两个大境界的教学过渡装模板：品阶表现、资质、固定词条、进度授权标记符合任务奖励目录§1.1；出售与分解价值为 0
-    - [ ] 主线第一章用到的任务物品进任务容器
+    - [x] 主线第一章用到的任务物品进任务容器（对账 2026-12-29：0be3a047 / `TestP2D03QuestItemsInQuestContainer`）
   - 实现：
     - [ ] 物品装备域：`item_templates` 的材料、消耗品、任务物；过渡装模板
     - [ ] 物品名称与描述文案键
   - 完成标准：`make data-check` 通过；CFG-CHK-003 仍然通过；CFG-CHK-021 中“教学装分解与祭品价值为 0”一项通过
+  - 对账 2026-12-29：剩余四项。装备图标：55 个装备模板都填了 `icon_asset_id`，但这些 ID 不在 `data/assets/registry.yaml`；教学过渡装模板；实现项里的过渡装；物品描述文案键（`item_templates` 只有名称键）
 
 - [~] **P2-D04 怪物与掉落配置：青丘完整、黑水泽**（M；依赖 P2-S02、P2-D05）
   - 进展（2026-12-14）：第一步 6f783bcc：青丘普通怪 m101–m103 从空占位 `loot_profile_p1_none` 改用正式档案 `normal`，实机打怪能出结算计划（`gamedata/formal/p2d04_test.go` 用 A12a 的 planner 验证），CFG-CHK-005 占位告警消失；掉落绑定改为活动行之外始终读草稿行。第二步：新表 `monster/contribution_rules`（Schema、样例、配置，参数在 `MONSTER-MONSTER-TEMPLATES-V1` 的 `contribution.*`），`monster_templates.contribution_rule_id` 加目标表；十四个怪物模板标 `soul_pool_p3`，草稿行 collision 填占位 BODY（同 ISS-148）。**未完成**：①怪物技能（E01 后摇、E02 与 P01 前摇、W01 与 W02 阶段技能的几何与时间轴设计缺口，待总指挥登记 ISS）；②六种异种词缀（`06_data/04` 没有词缀配置表的结构，效果的数值形式也未定，待登记 ISS）；③刷新池（精英点、稀有巡线、妖王场地的点位依赖 P2-D05）。因技能未录，M104–M106、M108、M201–M206、M208 仍是草稿
@@ -47,7 +49,7 @@
   - 进展（2026-12-14，第四步，按 ISS-299 裁决，配置注释标“总指挥定，待设计复核（ISS-299）”）：E02 施放距离 6 米（`e02_m105`、`e02_m205`、`w02_miasma_m208`）；W01 第二阶段 `w01_phantom_m108`（前摇 0.6 秒、不造成伤害、无命中区域与预警；效果 `w01_phantoms` 2 个、4 秒，无处理器，幻影生成待 A/F 线）与第三阶段 `w01_field_m108`（半径 3 米、前摇 0.9 秒、圆形预警、每秒 40% 共 4 跳、每跳 8 目标；以妖王自身为圆心）；P01 扑袭 `displacement_m` 6 米、遇墙停下（`TestISS118SkillDisplacement` 的有据表加入本行，依据 ISS-299③）；回响词缀半径 2 米；精英与妖王普攻 `n01_slash_m104`、`n02_bolt_m105`、`n01_bite_m108`、`n01_bite_m204`、`n02_bolt_m205`、`n02_bolt_m208`（E01/W01 近战取 N01，E02/W02 远程取 N02；放在 `skill_ids` 第一位，因运行时 AI 只施放第一个技能）；扑袭降攻走状态字典新行 `atk_down`（可普通净化、同源刷新不叠层；13 个分类里没有属性减益，暂归 MARK，待设计复核）。M105、M108、M205、M208 转 active；M107、M207 仍为草稿。怪物技能的“测试先行”除刷新池外都已覆盖
   - 依据：`02_requirements/10`§3.1、§3.2、§4、§5 的 W01 与 W02、§6、§7、§9、§10；`03_content/10`§5.1；`06_data/04`§6.2 的 `quality_pools`、§8.1、§8.3；FR-MOB-001、FR-SPAWN-001、FR-BOSS-001、FR-LOOT-002
   - 测试先行：
-    - [ ] 青丘 M101–M106、M108 与黑水 M201–M206、M208 的运行时字段齐全；M107、M207（洞天首领原型）本阶段不启用（层级、行为、节点、仇恨与追击、碰撞、贡献、掉落已测；技能缺，见进展①）
+    - [x] 青丘 M101–M106、M108 与黑水 M201–M206、M208 的运行时字段齐全；M107、M207（洞天首领原型）本阶段不启用（层级、行为、节点、仇恨与追击、碰撞、贡献、掉落已测；技能缺，见进展①）（对账 2026-12-29：技能已由第三、四步补齐，18e51aa1、b882c089 / `TestP2D04TemplatesLootAndRuntime`、`TestP2D04TemplateSkillLists`、`TestP2D04TemplateStatus`）
     - [ ] 怪物技能 E01、E02、P01 与 W01、W02 各阶段技能的几何、时间轴、冷却、目标上限等于怪物专项的值；前摇不低于 0.6 秒的都带预警资源（青丘、黑水启用的怪已测已录，见第三、四步进展；洞天首领 M107、M207 的 E01+P01 本阶段不启用，未录）
     - [x] 六种异种词缀的效果与禁用对象；节点 1 的怪不在“吸灵”的合法池里
     - [ ] 刷新池：精英点、稀有巡线、妖王场地的存活上限、刷新窗口、候选点位、回巢半径、预算（CFG-CHK-025）
@@ -58,6 +60,7 @@
   - 实现：
     - [ ] 怪物 AI 域、掉落域、世界地图域的 `spawn_groups` 增量
   - 完成标准：`make data-check` 通过；CFG-CHK-005、CFG-CHK-006、CFG-CHK-020、CFG-CHK-025 通过
+  - 对账 2026-12-29：剩余刷新池与 `spawn_groups` 两项。青丘精英只开了 EL-QH-1 的 m104（m105 的 EL-QH-2 未开），`heishui_elite`、`heishui_rare` 的 `map_id` 仍为 null（w02 地图里已有 `el_bs_1/2` 与 `rare_bs_m206`，刷新组没接上）；`make data-check` 与 CFG-CHK-025 本次通过
 
 - [ ] **P2-D05 地图数据：青丘外围完整、黑水泽、山海城**（M；依赖 P2-S02、P1-D02）
   - 依据：`03_content/10`§2.1、§3.1、§3.2、§3.6、§6、§7；`02_requirements/09`§3.1、§4.1、§4.2；FR-MAP-001、FR-WORLD-001
@@ -65,32 +68,34 @@
     - [ ] 烘焙工具增量检查：成对区域出口两端都存在且坐标在本图范围内；出口圆距怪物出生圆、精英点、妖王场地边缘不小于规定距离；每个出口可从本图营地步行到达
     - [ ] 减速区多边形可通行、不属于阻挡；不覆盖出口与地标
     - [ ] 精英点、妖王场地距安全区边缘不小于规定距离；两个精英点的直线距离不低于规定值
-    - [ ] 山海城：160 米见方，全图安全区，场景类型为“安全”，没有刷新池
+    - [x] 山海城：160 米见方，全图安全区，场景类型为“安全”，没有刷新池（对账 2026-12-29：`world/maps` town01 `scene_type: SAFE`、160×160 / `gamedata/mapbake` `TestW02AndTown01BakeWithDistanceRules`、`TestTown01HasTheWhiteBoxObjects`）
     - [ ] NPC 站位之间的间距不小于规定值，都不在阻挡多边形内
     - [ ] 三张地图各自从营地到每个刷新池、精英点、妖王场地、区域出口都可达
     - [ ] 洞天入口、撤离点、渡劫台只录位置并标记“未启用”
   - 实现：
     - [ ] 青丘外围：启用精英点、稀有巡线、妖王场地、地标、界碑、区域出口、主线交互点
-    - [ ] 黑水泽：营地、三环路、三个普通池、两个精英点、稀有巡线、妖王场地、深泽区、地标、区域出口、阻挡
-    - [ ] 山海城：城门、功能点、街道、阻挡、服务 NPC 站位、驿站传送台落点
-    - [ ] 三张地图的调试图
+    - [x] 黑水泽：营地、三环路、三个普通池、两个精英点、稀有巡线、妖王场地、深泽区、地标、区域出口、阻挡（对账 2026-12-29：28e13e4f、366dd12f、a08f5439 / `TestW02HasTheWhiteBoxObjects`、`TestNewMapsPointsAndGatesReachable`）
+    - [x] 山海城：城门、功能点、街道、阻挡、服务 NPC 站位、驿站传送台落点（对账 2026-12-29：947871b8 / `TestTown01HasTheWhiteBoxObjects`、`TestTown01BakeLayout`、`TestTown01NPCStands`）
+    - [x] 三张地图的调试图（对账 2026-12-29：`make maps` 为每张图写 `map.debug.svg`，`gamedata/mapbake` `debug_test.go`）
   - 完成标准：`make maps` 通过；CFG-CHK-009 对三张地图已启用的对象通过；调试图经主持人走查
+  - 对账 2026-12-29：剩余。测试先行七项里只有山海城一项有证据；成对出口、出口与刷怪圈距离、减速区不压出口地标、精英点与安全区距离、NPC 站位间距、到精英点与妖王场地的可达性、洞天入口等“未启用”这些烘焙检查在 `gamedata/mapbake` 里没找到（现有的是出生点与复活点可达、刷怪圈离安全区、出口落点不在出口圈内）。实现项里青丘外围未勾：w01 还没有界碑标记（`npc/transport` 注释写明）。调试图走查要主持人
 
 - [ ] **P2-D06 NPC、商店与传送配置**（M；依赖 P2-D03、P2-D05）
   - 依据：`02_requirements/24`§2、§3、§4、§6、§7、§8、§11；`03_content/10`§3.1、§3.2、§3.6；`06_data/04`§9.3；FR-NPC-001、FR-TELE-001
   - 测试先行：
     - [ ] 青丘驿 6 个、泽畔寨 4 个、山海城 12 个服务 NPC 逐个存在，服务权限与 NPC 专项§4 的表一致；本阶段未实现的服务（炼器、市场、兽魂维修、宗门、赛事）标记“未开放”，客户端不显示入口
-    - [ ] 第一章的任务 NPC（阿绫、鹿青崖、闻溪照）存在且站位在安全区内
+    - [x] 第一章的任务 NPC（阿绫、鹿青崖、闻溪照）存在且站位在安全区内（对账 2026-12-29：`gamedata/formal` `TestP2D06QingqiuNPCsExist`、`TestP2D06QingqiuStandMarkers`）
     - [ ] 商品：价格、限购、绑定、重置时间等于 NPC 专项§3 的值；药品带境界阶，价格倍率来源为药品自身境界；每家补给店的最高阶等于本区域境界对应阶
-    - [ ] 山海城不出售补差材料、归营符、求援烟标
+    - [x] 山海城不出售补差材料、归营符、求援烟标（对账 2026-12-29：def7546d，山海城的商品只有城中药铺 10 条药品 / `TestISS313cCityPharmacy`）
     - [ ] 传送路线：目的地费用按公式；回山海城取最低倍率
     - [ ] 回购规则：列表上限、有效期、不收购的物品过滤
     - [ ] 无正收益闭环：商店买入价高于同物品的 NPC 出售价（CFG-CHK-007 的商店与回购部分）
     - [ ] 测试配置夹具：含昆仑驿的一个商品和一条传送路线，只在测试环境范围生效，供 NS-01、NS-05、NS-06、NS-13 使用
   - 实现：
     - [ ] NPC 服务域：`npcs`、`shops`、`offers`、`transport`、`buyback`
-    - [ ] NPC 名称、服务菜单、拒绝原因的文案键
+    - [x] NPC 名称、服务菜单、拒绝原因的文案键（对账 2026-12-29：`npc/npcs` 的 `display_name_key`、`npc/shops` 的 `display_name_key` 与 `error_text`；`make data-check` 的 CFG-CHK-011 本次没有文案缺失告警）
   - 完成标准：`make data-check` 通过；CFG-CHK-010 对本阶段范围通过，报告里未录入的区域显示“尚无数据”
+  - 对账 2026-12-29：剩余。泽畔寨、山海城 NPC 已入库（4 名、12 名）但没有按 NPC 专项§4 逐个核对服务权限的测试；商品价格与限购的测试只覆盖青丘驿与山海城药铺；传送路线已录但没有对正式数据的费用测试；回购规则、无正收益闭环（CFG-CHK-007 现只看配方，不含商店与回购）、昆仑驿测试夹具、`buyback` 表都未见。CFG-CHK-010 本次告警 1 条（服务 NPC 34 个，目标 35）
   - 进展（2026-12-08，青丘驿部分）：已录青丘驿 6 名服务 NPC（`npcs`）、10 项服务（`shops`）、5 个商品（`offers`：顾长林的一阶归血散、回灵散、归营符、求援烟标，祁小锤的青石砂补差）、参数集 `NPC-SHOP-V1`（误购撤销窗口 5 分钟，24§8.1），w01 地图源加 6 个 `marker_type=NPC` 站位（坐标取 `03_content/10`§3.1 原文；站位按原文摆放，半径 1 米占位，待美术与地图复核）。`npc/shops` 加了可选布尔列 `open`（缺省 true），市场、炼器、兽魂维修三项标 false。测试 `formal/p2d06_test.go`。距离按 15§8 默认 3 米。设计缺口：①“帮助、本命试用入口、本命选择、图鉴、路线说明”没有服务类型，未录；②任务、传送的 state_requirements、permission、faction、risk_state 无取值，占位；③visual_id 暂用半身立绘 `CHR_NPC_QHnn_BUST_V001`（没有世界小人图）；④站位半径无原文。**未完成**：泽畔寨、山海城 NPC、传送路线、回购规则、测试夹具（随 P2-D06 其余部分）
   - 进展（2026-12-10，青丘驿部分上线）：按用户批准更新 w01 烘焙哈希（加 NPC 站位标记，不是几何，navmesh_version 不变）。驿卒程鹤的区域传送服务 `svc_qh_05_transport` **暂不上**：P2-B12 起 TRANSPORT 服务必须带非空 `route_ids`（ISS-280⑤），而正式路线的目的地图山海城、黑水泽还没进地图数据。待 P2-A14 把两张图和正式 `npc/transport` 路线做好后，把这项服务加回 `npc_qh_05.service_ids` 并填 `route_ids`，同时恢复 `p2d06_test.go` 里这一项期望。青丘驿现为 6 名 NPC、9 项服务
 
@@ -107,7 +112,7 @@
     - [x] 本阶段没有对应系统的奖励项（本命魂、图鉴、外观）在奖励包里标记为“待系统上线”
   - 实现：
     - [x] 任务内容域：`quests`、`reward_bundles`、对白表、教学步骤表
-    - [~] 对白与系统提示的文案（中文正式文本放文案资源，不进任务文件）
+    - [x] 对白与系统提示的文案（中文正式文本放文案资源，不进任务文件）（对账 2026-12-29：前端 20e1f503 录入；`d07-dialogue-keys.md` 列的 51 个键在 `web/src/i18n` 里都有）
   - 完成标准：`make data-check` 通过；CFG-CHK-015 对正式数据通过；CFG-CHK-008 对本阶段范围通过
   - 合入说明（d/P2-D07）：`data/config/quest` 新增 `quests`（MQ101–MQ106 成链）、`objectives`（13 个）、`dialogue_refs`（14 屏）与六个奖励包 `bundle_mq101`–`bundle_mq106`（QR-E/L/E/L/S/F，节点 1/1/2/2/3/4；修为灵石由 rules/econ 包公式核对；本命魂、图鉴、外观记 entitlements）。第一章合计修为 239、灵石 95、材料额度 3.75 份（到账 3 份），章节预算 1.5R_i 为 375/150/7.5，六包逐个过 `econ.CheckBundle`。Schema 加 `objectives.hint_key`、`objectives.alternative_for`、`quests.submit_dialogue_id`（服务端暂不读）。阶段范围清单加 `quests`，CFG-CHK-008 有任务清单时只核对清单、30/35 总数报“尚无数据”。w01 加 6 个交互点（`enabled: false`，坐标占位）并更新烘焙哈希，`world/landmarks` 加断尾石。中文文案清单 `docs/tasks/P2/d07-dialogue-keys.md`（前端照录，故“文案”一项为 [~]）。教学步骤表 B15 已齐，本任务未改。**跑不起来的目标见 ISS-333**：交互、普通地标发现、躲重击三类没有世界事件源，新角色目前只能做完 MQ101。测试 `gamedata/formal/p2d07_test.go`、`gamedata/check/p2d07_test.go`。
 
@@ -218,19 +223,20 @@
     - [ ] 观测页签加“与仿真对比”
   - 完成标准：拼一套八槽装备穿上，属性来源明细里每一条都能对到具体的装备和词条
 
-- [ ] **P2-D16 资源包管线：序列帧帧表、WebP 与内容哈希文件名、皮肤覆盖、对象存储发布**（M；用户 2026-12-16 要求，暂停令例外）
+- [x] **P2-D16 资源包管线：序列帧帧表、WebP 与内容哈希文件名、皮肤覆盖、对象存储发布**（M；用户 2026-12-16 要求，暂停令例外）
   - 依据：`docs/architecture/assets.md` 全文（§3 目录、§4 帧表、§5 发布、§6 换皮）；`03_content/13`§2、§12、§13
   - 测试先行：
-    - [ ] `art/sprites/<ID>.png` 加同名 `<ID>.json` 打进资源包：清单条目 `type: "atlas"`、`file` 指图片、可选字段 `frames` 指帧表；清单 `version` 仍为 1
-    - [ ] 帧表校验：格子、锚点在格内、方向 8 个且按 S、SW、W、NW、N、NE、E、SE 排、动作列不越出图集宽度、图集尺寸是格子整数倍；任一不合格构建失败并指出 ID 与原因
-    - [ ] 有 atlas 定稿的 ID 优先用定稿，没有的照旧用 Flare 或占位；只有 png 没有 json 的序列帧不当作正式图
-    - [ ] PNG 转无损带透明 WebP；文件名 `<ID>.<哈希8>.webp/json`，内容不变哈希不变；`manifest.json` 文件名不带哈希
-    - [ ] 皮肤：`art/_skins/<皮肤名>/` 打出 `packs/skins/<皮肤名>/manifest.json`，只含覆盖的 ID；规格（格子、锚点、方向、动作名）与基础资源不一致时报错；用测试数据里的皮肤目录证明
-    - [ ] 发布脚本 dry-run 列出上传顺序：先图片与帧表，最后 `manifest.json`；没配对象存储时照旧同域部署
+    - [x] `art/sprites/<ID>.png` 加同名 `<ID>.json` 打进资源包：清单条目 `type: "atlas"`、`file` 指图片、可选字段 `frames` 指帧表；清单 `version` 仍为 1（对账 2026-12-29：13231116 / `tools/placeholder` `atlas.test.ts`）
+    - [x] 帧表校验：格子、锚点在格内、方向 8 个且按 S、SW、W、NW、N、NE、E、SE 排、动作列不越出图集宽度、图集尺寸是格子整数倍；任一不合格构建失败并指出 ID 与原因（对账 2026-12-29：13231116、07562dca / `atlas.test.ts`）
+    - [x] 有 atlas 定稿的 ID 优先用定稿，没有的照旧用 Flare 或占位；只有 png 没有 json 的序列帧不当作正式图（对账 2026-12-29：13231116、dcabf9cf / `atlas.test.ts`、`p1d14.test.ts`）
+    - [x] PNG 转无损带透明 WebP；文件名 `<ID>.<哈希8>.webp/json`，内容不变哈希不变；`manifest.json` 文件名不带哈希（对账 2026-12-29：13231116 / `webp.test.ts`）
+    - [x] 皮肤：`art/_skins/<皮肤名>/` 打出 `packs/skins/<皮肤名>/manifest.json`，只含覆盖的 ID；规格（格子、锚点、方向、动作名）与基础资源不一致时报错；用测试数据里的皮肤目录证明（对账 2026-12-29：13231116、07562dca / `skins.test.ts`（测试数据皮肤 `fixtures/skins/xue`））
+    - [x] 发布脚本 dry-run 列出上传顺序：先图片与帧表，最后 `manifest.json`；没配对象存储时照旧同域部署（对账 2026-12-29：13231116、cbe1255e / `publish.test.ts`、`deploy/deploy_test.sh`）
   - 实现：
-    - [ ] `tools/placeholder` 认帧表、转 WebP、带哈希文件名、皮肤清单
-    - [ ] 部署脚本可选上传对象存储，地址与密钥只走环境变量，`.env.example` 写示例
+    - [x] `tools/placeholder` 认帧表、转 WebP、带哈希文件名、皮肤清单（对账 2026-12-29：13231116）
+    - [x] 部署脚本可选上传对象存储，地址与密钥只走环境变量，`.env.example` 写示例（对账 2026-12-29：cbe1255e / `deploy/deploy_test.sh`；`.env.example` 只写空占位）
   - 完成标准：狐灵定稿移入 `art/sprites/` 后 `make assets` 产出带帧表的 atlas 条目，游戏里不会被当成 Flare 格式的精灵；清单字段与帧表格式发给前端
+  - 对账 2026-12-29：`atlas`、`publish`、`skins`、`webp` 四个 vitest 文件 63 条与 `deploy/deploy_test.sh` 本次复跑通过；主检出 `web/public/packs/manifest.json` 里狐灵 `MON_M101_DEFAULT_SPRITE_V001` 是 `type: atlas` 条目、带 `frames` 帧表；清单与帧表格式前端已对齐（P2-C21，07562dca）。任务框勾上
 
 - [x] **P2-D17 青丘支线第一批：SQ103、SQ104 录入（只用现有目标来源）**（M；依赖 P2-D07；ISS-343，总指挥 2026-12-26 裁定提前到 P2：三道门槛期要有事可做；现在就做，不等事件源）
   - 依据：`03_content/08`§1、§2 SQ103、SQ104 两行；`03_content/11`§1、§2 两行、§7.1 SQ103 行（O01、O02 与 R01、R02）；`03_content/10`§3.1（任务 NPC 站位、叙事点 NP-QH-2、狐火迁徙三点）；`02_requirements/14`§5、§9；`02_requirements/25`§3.1（SQ103 QS-C、SQ104 QS-A）；`00`§3.4 QUEST-SIDE
