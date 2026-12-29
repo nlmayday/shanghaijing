@@ -2,6 +2,8 @@ package world
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"runtime"
 	"slices"
 	"testing"
@@ -224,6 +226,23 @@ func BenchmarkZoneTickDetail(b *testing.B) {
 	}
 }
 
+// zoneTickP99Max is the P1-G04 limit on one loop tick's P99 with 200
+// players and 60 monsters. It is an engineering initial value (ISS-046,
+// P1-G04, DEC-2026-142 item 4), not a number from the design documents.
+const zoneTickP99Max = 15 * time.Millisecond
+
+// checkTickP99 fails when the P99 of sorted tick durations exceeds
+// zoneTickP99Max.
+func checkTickP99(sorted []time.Duration) error {
+	if len(sorted) == 0 {
+		return errors.New("no tick samples")
+	}
+	if p99 := sorted[(len(sorted)*99)/100]; p99 > zoneTickP99Max {
+		return fmt.Errorf("zone tick P99 %v exceeds %v", p99, zoneTickP99Max)
+	}
+	return nil
+}
+
 // runZoneTick measures w's ticks.
 func runZoneTick(b *testing.B, w *benchWorld) {
 	for k := uint64(1); k <= 40; k++ { // warm up: everyone moving and casting
@@ -247,6 +266,9 @@ func runZoneTick(b *testing.B, w *benchWorld) {
 	slices.Sort(durs)
 	b.ReportMetric(float64(durs[len(durs)/2].Microseconds())/1000, "p50-ms")
 	b.ReportMetric(float64(durs[(len(durs)*99)/100].Microseconds())/1000, "p99-ms")
+	if err := checkTickP99(durs); err != nil {
+		b.Error(err)
+	}
 	m := w.in.z.Metrics()
 	if m.Players != benchPlayers || m.Monsters != benchMonsters {
 		b.Fatalf("population %d players %d monsters", m.Players, m.Monsters)

@@ -183,6 +183,57 @@ func TestBenchRegression(t *testing.T) {
 	}
 }
 
+// bench5 renders runs of one benchmark.
+func bench5(name string, ns ...string) string {
+	out := "pkg: example.com/x\n"
+	for _, v := range ns {
+		out += name + "-8   \t 1000\t " + v + " ns/op\t 0 B/op\n"
+	}
+	return out + "PASS\n"
+}
+
+// ISS-170 / DEC-2026-142: best of five, threshold 30%.
+func TestBenchThirtyPercent(t *testing.T) {
+	old := writeFile(t, "old.txt", bench5("BenchmarkA", "1000", "1000", "1000", "1000", "1000"))
+	for _, c := range []struct {
+		ns   string
+		fail bool
+	}{{"1290", false}, {"1310", true}} {
+		cur := writeFile(t, "new"+c.ns+".txt", bench5("BenchmarkA", c.ns, c.ns, c.ns, c.ns, c.ns))
+		code, out := run(t, "bench", "-old", old, "-new", cur)
+		if (code != 0) != c.fail {
+			t.Fatalf("%s ns vs 1000: exit %d, fail want %v:\n%s", c.ns, code, c.fail, out)
+		}
+	}
+}
+
+func TestBenchBestOfFive(t *testing.T) {
+	// The noisy runs are ignored; the minimum decides.
+	old := writeFile(t, "old.txt", bench5("BenchmarkA", "1000", "3000", "1100", "5000", "1200"))
+	cur := writeFile(t, "new.txt", bench5("BenchmarkA", "9000", "1250", "4000", "1300", "8000"))
+	code, out := run(t, "bench", "-old", old, "-new", cur)
+	if code != 0 || !strings.Contains(out, "1000.0 -> 1250.0") {
+		t.Fatalf("minimum not used: exit %d\n%s", code, out)
+	}
+}
+
+func TestBenchMissingBaselineSkipped(t *testing.T) {
+	cur := writeFile(t, "new.txt", bench5("BenchmarkA", "1000"))
+	code, out := run(t, "bench", "-old", filepath.Join(t.TempDir(), "baseline.txt"), "-new", cur)
+	if code != 0 || !strings.Contains(out, "no baseline, skipped") {
+		t.Fatalf("missing baseline: exit %d\n%s", code, out)
+	}
+}
+
+func TestBenchMalformedLine(t *testing.T) {
+	old := writeFile(t, "old.txt", bench5("BenchmarkA", "1000"))
+	cur := writeFile(t, "new.txt", "pkg: example.com/x\nBenchmarkA-8 \t 1000\t fast ns/op\n")
+	code, out := run(t, "bench", "-old", old, "-new", cur)
+	if code == 0 || !strings.Contains(out, "new.txt:2") || !strings.Contains(out, "malformed") {
+		t.Fatalf("malformed line: exit %d\n%s", code, out)
+	}
+}
+
 func TestBenchNoRegression(t *testing.T) {
 	old := writeFile(t, "old.txt", benchOld)
 	if code, out := run(t, "bench", "-old", old, "-new", old, "-max-slowdown", "20"); code != 0 {

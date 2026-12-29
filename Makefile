@@ -31,9 +31,9 @@ COVER_DIRS := internal/rules,internal/asset,internal/domain
 COVER_MIN := 80
 # 出覆盖率的包（check-go-norace 不带 -race 跑它们并写 reports/cover.out），与 COVER_DIRS 保持一致。
 COVER_PKGS := ./internal/rules/... ./internal/asset/... ./internal/domain/...
-# 基准回退门槛：比基线慢超过 20% 即失败（docs/tasks/README.md §5）。基线按平台分文件。
+# 基准回退门槛：比基线慢超过 30% 即失败，每个基准跑 5 次取最小值（DEC-2026-142，ISS-170）。基线按平台分文件，只在开发机生成。
 BENCH_BASELINE := tools/bench/baseline-$(GOOS_ARCH).txt
-BENCH_MAX_SLOWDOWN := 20
+BENCH_MAX_SLOWDOWN := 30
 
 # 构建产物的版本信息（server/cmd/internal/buildinfo）。
 BUILDINFO := github.com/nlmayday/shanghaijing/server/cmd/internal/buildinfo
@@ -225,7 +225,7 @@ check-size: ## 客户端包体积预算（P0-C02 的 budget 脚本，读 check-t
 	@if grep -q '"budget"' web/package.json 2>/dev/null; then pnpm -C web run budget; \
 	else echo "包体积预算：web 还没有 budget 脚本（P0-C02 提供），本步跳过"; fi
 
-check-bench: ## 基准回退：与 tools/bench/ 下本平台的基线比较，慢超过 20% 失败
+check-bench: ## 基准回退：与 tools/bench/ 下本平台的基线比较，慢超过 30% 失败，没有基线则跳过
 	@if ! grep -rqs --include='*_test.go' '^func Benchmark' $(GO_DIR); then echo "基准回退：仓库里还没有基准测试，本步跳过"; exit 0; fi; \
 	if [ ! -f $(BENCH_BASELINE) ]; then echo "基准回退：没有 $(BENCH_BASELINE)，本步跳过（make bench-baseline 生成）"; exit 0; fi; \
 	$(MAKE) -s bench && $(CHECK) bench -old ../$(BENCH_BASELINE) -new ../$(REPORTS)/bench.txt -max-slowdown $(BENCH_MAX_SLOWDOWN)
@@ -259,7 +259,7 @@ check-selftest: ## make check 的自检：未格式化的 Go 文件、有类型�
 
 bench: ## 跑全部 Go 基准测试，结果写到 reports/bench.txt
 	@mkdir -p $(REPORTS)
-	go -C $(GO_DIR) test -run '^$$' -bench . -benchmem -count 6 ./... > $(REPORTS)/bench.txt
+	go -C $(GO_DIR) test -run '^$$' -bench . -benchmem -count 5 ./... > $(REPORTS)/bench.txt
 
 bench-baseline: bench ## 把本次基准结果存成本平台的基线（提交前确认机器空闲）
 	@mkdir -p tools/bench

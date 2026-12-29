@@ -2,12 +2,14 @@ package main
 
 import (
 	"bufio"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
+	iofs "io/fs"
 	"os"
 	"regexp"
-	"sort"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -17,16 +19,22 @@ var benchLine = regexp.MustCompile(`^(Benchmark\S+?)(?:-\d+)?\s+\d+\s+([0-9.]+) 
 
 // runBench compares two `go test -bench` outputs and fails when a benchmark
 // present in both got slower by more than -max-slowdown percent
-// (docs/tasks/README.md §5: CI fails on a regression above 20%). Repeated
-// runs of one benchmark (-count) are reduced to their median.
+// (DEC-2026-142: threshold 30%, ISS-170). Repeated runs of one benchmark
+// (-count 5) are reduced to their minimum, the least noisy value on a shared
+// machine. A missing baseline file is not a failure: the comparison is
+// skipped.
 func runBench(args []string, out io.Writer) int {
 	fs := flag.NewFlagSet("bench", flag.ContinueOnError)
 	fs.SetOutput(out)
 	oldFile := fs.String("old", "", "baseline go test -bench output")
 	newFile := fs.String("new", "", "current go test -bench output")
-	maxSlow := fs.Float64("max-slowdown", 20, "allowed slowdown, percent")
+	maxSlow := fs.Float64("max-slowdown", 30, "allowed slowdown, percent")
 	if err := fs.Parse(args); err != nil {
 		return exitUsage
+	}
+	if _, err := os.Stat(*oldFile); *oldFile != "" && errors.Is(err, iofs.ErrNotExist) {
+		fmt.Fprintf(out, "bench: no baseline, skipped (%s)\n", *oldFile)
+		return exitOK
 	}
 	base, err := readBench(*oldFile)
 	if err != nil {
@@ -60,7 +68,7 @@ func runBench(args []string, out io.Writer) int {
 	return exitOK
 }
 
-// readBench returns the median ns/op of each benchmark in a go test output.
+// readBench returns the minimum ns/op of each benchmark in a go test output.
 func readBench(file string) (map[string]float64, error) {
 	if file == "" {
 		return nil, fmt.Errorf("both -old and -new are required")
@@ -73,7 +81,7 @@ func readBench(file string) (map[string]float64, error) {
 	samples := map[string][]float64{}
 	pkg := ""
 	sc := bufio.NewScanner(f)
-	for sc.Scan() {
+	for line := 1; sc.Scan(); line++ {
 		text := strings.TrimSpace(sc.Text())
 		if rest, ok := strings.CutPrefix(text, "pkg: "); ok {
 			pkg = rest
@@ -81,11 +89,14 @@ func readBench(file string) (map[string]float64, error) {
 		}
 		m := benchLine.FindStringSubmatch(text)
 		if m == nil {
+			if strings.HasPrefix(text, "Benchmark") && strings.Contains(text, "ns/op") {
+				return nil, fmt.Errorf("%s:%d: malformed benchmark line %q", file, line, text)
+			}
 			continue
 		}
 		v, err := strconv.ParseFloat(m[2], 64)
 		if err != nil {
-			return nil, fmt.Errorf("%s: %w", file, err)
+			return nil, fmt.Errorf("%s:%d: malformed ns/op: %w", file, line, err)
 		}
 		key := m[1]
 		if pkg != "" {
@@ -96,10 +107,9 @@ func readBench(file string) (map[string]float64, error) {
 	if err := sc.Err(); err != nil {
 		return nil, fmt.Errorf("read bench output: %w", err)
 	}
-	medians := make(map[string]float64, len(samples))
+	best := make(map[string]float64, len(samples))
 	for k, vs := range samples {
-		sort.Float64s(vs)
-		medians[k] = vs[len(vs)/2]
+		best[k] = slices.Min(vs)
 	}
-	return medians, nil
+	return best, nil
 }
