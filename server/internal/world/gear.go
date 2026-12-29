@@ -60,7 +60,7 @@ func (s *Service) reloadGear(c port.CharacterID) {
 		}
 		in := p.in
 		if err := in.z.Exec(func(t zone.Tick) { in.sc.GearLoaded(t, c, g, nil) }); err != nil {
-			s.deps.Log.Warn(ctx, "gear not queued", slog.Int64("character_id", int64(c)), slog.String("error", err.Error()))
+			s.noticeLost(ctx, "gear not queued", err, slog.Int64("character_id", int64(c)))
 		}
 	}()
 }
@@ -79,7 +79,6 @@ func (s *Service) compareItem(in *instance, q scene.CompareRequest) {
 			slog.String("request_id", q.RequestID), slog.String("error", err.Error()))
 	}
 	if err := in.z.Exec(func(t zone.Tick) { in.sc.Compared(t, q, p, code) }); err != nil {
-		s.deps.Log.Warn(ctx, "item compare not queued", slog.Int64("character_id", int64(q.Character)),
-			slog.String("error", err.Error()))
+		s.noticeLost(ctx, "item compare not queued", err, slog.Int64("character_id", int64(q.Character)))
 	}
 }

@@ -23,3 +23,4 @@ params:
   asset_tx.unknown_query_backoff_ms: {type: _ms, value: 200}
   asset_tx.cleanup_interval_ms: {type: _ms, value: 60000}
   asset_tx.cleanup_batch_count: {type: _count, value: 100}
+  asset_tx.loop_outcome_timeout_ms: {type: _ms, value: 15000}

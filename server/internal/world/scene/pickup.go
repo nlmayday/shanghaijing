@@ -62,6 +62,10 @@ type pickWait struct {
 	order []string
 	items map[string]*pb.PickupItemResult
 	res   []*pb.AssetCommandResult
+	// q is the request handed out, deadline when it is handed out again
+	// if its outcome has not come back (0: no outcome wait; ISS-394).
+	q        PickupRequest
+	deadline int64
 }
 
 func refusal(drop string, r pb.AssetResult, code pb.ErrorCode) *pb.PickupItemResult {
@@ -107,6 +111,10 @@ func (s *Scene) pickupCommand(t zone.Tick, cmd *port.Command, e *entity.Entity) 
 		}
 		s.PickupDone(t, q, outs)
 		return true
+	}
+	w.q = q
+	if s.gnd.rules.OutcomeWait > 0 {
+		w.deadline = int64(t.At) + s.gnd.rules.OutcomeWait
 	}
 	s.cfg.Pickup(q)
 	return true
@@ -166,7 +174,10 @@ func (s *Scene) precheckDrops(t zone.Tick, e *entity.Entity, w *pickWait) []int6
 // PickupDone takes the outcomes of a forwarded pickup on the loop: a drop
 // picked (by this player or, as the kernel says, already by someone) or
 // expired leaves the ground; bag full, protected or unknown keep it. The
-// player gets the merged result. Call it on the loop.
+// player gets the merged result. A late duplicate (the request was handed
+// out again after the outcome wait and already answered; ISS-394) only
+// brings the ground in line with the kernel: no second answer, no second
+// quest count. Call it on the loop.
 func (s *Scene) PickupDone(t zone.Tick, q PickupRequest, outs []PickupOutcome) {
 	s.begin(t)
 	if s.gnd == nil {
@@ -174,23 +185,14 @@ func (s *Scene) PickupDone(t zone.Tick, q PickupRequest, outs []PickupOutcome) {
 	}
 	key := pickKey{q.Character, q.RequestID}
 	w := s.gnd.picks[key]
-	delete(s.gnd.picks, key)
 	if w == nil {
-		w = &pickWait{items: map[string]*pb.PickupItemResult{}}
-		for _, d := range q.Drops {
-			w.order = append(w.order, strconv.FormatInt(d, 10))
-		}
+		s.latePickup(t, q, outs)
+		return
 	}
+	delete(s.gnd.picks, key)
 	for _, o := range outs {
 		s.gnd.table.EndPick(o.DropID)
-		res := o.Result
-		if res == nil {
-			r := pb.AssetResult_ASSET_RESULT_UNKNOWN
-			if pe := (*port.Error)(nil); errors.As(o.Err, &pe) {
-				r = pb.AssetResult_ASSET_RESULT_REJECTED // a definite refusal: nothing changed
-			}
-			res = &pb.AssetCommandResult{RequestId: q.RequestID, Result: r, ErrorCode: port.CodeOf(o.Err)}
-		}
+		res := o.result(q.RequestID)
 		s.closeByPickup(o.DropID, res, int64(t.At))
 		s.questsAfterPickup(q.Character, res)
 		ids := strconv.FormatInt(o.DropID, 10)
@@ -198,6 +200,27 @@ func (s *Scene) PickupDone(t zone.Tick, q PickupRequest, outs []PickupOutcome) {
 		w.res = append(w.res, res)
 	}
 	s.answerPickup(t, q.Character, q.RequestID, w, pb.ErrorCode_ERROR_CODE_UNSPECIFIED)
+}
+
+// result is the kernel's result of o, or one made from its error: a
+// *port.Error is a definite refusal (nothing changed), anything else
+// unknown.
+func (o PickupOutcome) result(req string) *pb.AssetCommandResult {
+	if o.Result != nil {
+		return o.Result
+	}
+	r := pb.AssetResult_ASSET_RESULT_UNKNOWN
+	if pe := (*port.Error)(nil); errors.As(o.Err, &pe) {
+		r = pb.AssetResult_ASSET_RESULT_REJECTED
+	}
+	return &pb.AssetCommandResult{RequestId: req, Result: r, ErrorCode: port.CodeOf(o.Err)}
+}
+
+// latePickup applies a late duplicate pickup outcome to the ground only.
+func (s *Scene) latePickup(t zone.Tick, q PickupRequest, outs []PickupOutcome) {
+	for _, o := range outs {
+		s.closeByPickup(o.DropID, o.result(q.RequestID), int64(t.At))
+	}
 }
 
 // closeByPickup applies one drop's pickup outcome to the ground.

@@ -212,6 +212,14 @@ type Metrics struct {
 	// the store's retries (alerted in the log).
 	Saved        int64
 	SaveFailures int64
+	// AssetOutcomesLost counts outcomes of asset or drop work (a kill
+	// settlement, a pickup, an expiry, a live drop load or placement) the
+	// map loop's task queue refused (ISS-394); the loop hands that work
+	// out again after asset_tx.loop_outcome_timeout_ms. NoticesLost counts
+	// refused presentation notices (answers, reloads, view refreshes),
+	// which change no facts and are not resent.
+	AssetOutcomesLost int64
+	NoticesLost       int64
 }
 
 // Service is the world runtime facade.
@@ -236,6 +244,10 @@ type Service struct {
 	dropped  atomic.Int64
 	saved    atomic.Int64
 	failures atomic.Int64
+	// outcomesLost and noticesLost count outcomes the loops' task queues
+	// refused (Metrics; outcome_lost.go).
+	outcomesLost atomic.Int64
+	noticesLost  atomic.Int64
 	// pause waits between resends of a position transaction whose outcome
 	// is unknown (relocate_retry.go; tests replace it before any handoff).
 	pause func(context.Context, num.Millis) error
@@ -303,6 +315,7 @@ func (s *Service) addInstance(id port.MapID, seed uint64) error {
 	}
 	out.pickup = func(q scene.PickupRequest) { go s.pickup(in, q) }
 	out.expireDrop = func(q lootplan.ExpireRequest) { go s.expireDrop(in, q) }
+	out.loadDrops = func(gen uint64) { go s.loadDrops(in, gen) }
 	if s.deps.Waystones != nil {
 		out.discover = func(d scene.DiscoverRequest) { go s.activate(in, d) }
 	}
@@ -381,6 +394,8 @@ type sceneOutputs struct {
 	// the loop (P2-A13).
 	pickup     func(scene.PickupRequest)
 	expireDrop func(lootplan.ExpireRequest)
+	// loadDrops answers a loop's live drop load (P2-A13, ISS-394).
+	loadDrops func(gen uint64)
 }
 
 // Run runs every map loop on a real ticker and the save workers until ctx
@@ -416,9 +431,6 @@ func (s *Service) startLoop(in *instance) {
 		defer s.loopsWG.Done()
 		_ = in.z.RunTicker(ctx)
 	}()
-	if in.rng == nil {
-		go s.restoreDrops(in) // P2-A13: the map instance's live drops come back
-	}
 }
 
 // runSavers drains exported snapshots into the store until ctx ends.
@@ -468,7 +480,8 @@ func (s *Service) save(ctx context.Context, st port.CharacterState) error {
 
 // Metrics returns the save path counters. Safe for concurrent use.
 func (s *Service) Metrics() Metrics {
-	return Metrics{SnapshotsDropped: s.dropped.Load(), Saved: s.saved.Load(), SaveFailures: s.failures.Load()}
+	return Metrics{SnapshotsDropped: s.dropped.Load(), Saved: s.saved.Load(), SaveFailures: s.failures.Load(),
+		AssetOutcomesLost: s.outcomesLost.Load(), NoticesLost: s.noticesLost.Load()}
 }
 
 // LoopMetrics returns every map loop's metrics, by map (P1-D11 /healthz,

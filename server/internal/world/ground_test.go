@@ -2,6 +2,7 @@ package world
 
 import (
 	"context"
+	"slices"
 	"sync"
 	"testing"
 
@@ -20,6 +21,10 @@ type fakeGround struct {
 	lives   []port.MapInstanceID
 	pick    func(n int, r lootplan.PickupRequest) (*pb.AssetCommandResult, error)
 	live    []lootplan.GroundDropRecord
+	// liveOf, when set, is the only map instance with live drops.
+	liveOf port.MapInstanceID
+	// asked, when set, receives each LiveDrops map instance (a test signal).
+	asked chan port.MapInstanceID
 }
 
 func (f *fakeGround) Pickup(_ context.Context, r lootplan.PickupRequest) (*pb.AssetCommandResult, error) {
@@ -40,6 +45,12 @@ func (f *fakeGround) LiveDrops(_ context.Context, m port.MapInstanceID) ([]lootp
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.lives = append(f.lives, m)
+	if f.asked != nil {
+		f.asked <- m
+	}
+	if f.liveOf != "" && m != f.liveOf {
+		return nil, nil
+	}
 	return f.live, nil
 }
 
@@ -69,8 +80,7 @@ func TestPickupResendsUnknownPerDrop(t *testing.T) {
 		}
 		return picked(r), nil
 	}}
-	r := handoffHarness(t)
-	r.s.deps.Ground = f
+	r := groundHarness(t, f)
 	p := &pauses{}
 	r.s.pause = p.wait
 	outs := r.s.pickupAll(context.Background(), scene.PickupRequest{Character: 9, RequestID: "q", Drops: []int64{1, 2}})
@@ -97,24 +107,23 @@ func TestGroundDefaultsToUnavailable(t *testing.T) {
 // A starting loop loads its live drops from the database (LiveDrops by map
 // instance) and an overdue one is expired through the B line.
 func TestLoopStartRestoresAndExpires(t *testing.T) {
-	r := handoffHarness(t)
-	in := r.s.instances[cityMap]
-	now := r.clk.Now().UnixMilli()
-	f := &fakeGround{live: []lootplan.GroundDropRecord{
+	now := epoch.UnixMilli()
+	f := &fakeGround{liveOf: port.MapInstanceID(cityMap + "#1"), live: []lootplan.GroundDropRecord{
 		{DropID: 1, DeathEvent: 5, Kind: lootplan.RollMaterial, ItemID: 11, TemplateID: "mat_ref_lq", Amount: 1,
 			Owner: lootplan.Owner{Kind: lootplan.OwnerNone}, State: lootplan.StatePublic, ExpiresAtUnixMs: now + 60_000},
 		{DropID: 2, DeathEvent: 5, Kind: lootplan.RollMaterial, ItemID: 12, TemplateID: "mat_ref_lq", Amount: 1,
 			Owner: lootplan.Owner{Kind: lootplan.OwnerNone}, State: lootplan.StatePublic, ExpiresAtUnixMs: now - 1},
 	}}
-	r.s.deps.Ground = f
-	r.s.restoreDrops(in)
+	r := groundHarness(t, f)
+	in := r.s.instances[cityMap]
+	r.awaitDropsLoaded(cityMap)
 	r.settle(20)
 	var n int
 	r.onMap(cityMap, func(_ zone.Tick, sc *scene.Scene) { n = sc.GroundDrops() })
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	if len(f.lives) != 1 || f.lives[0] != in.id {
-		t.Fatalf("LiveDrops calls %v", f.lives)
+	if n := slices.Index(f.lives, in.id); n < 0 || slices.Contains(f.lives[n+1:], in.id) {
+		t.Fatalf("LiveDrops calls %v, want %s once", f.lives, in.id)
 	}
 	if len(f.expires) != 1 || f.expires[0].DropID != 2 {
 		t.Fatalf("expiries %+v", f.expires)

@@ -72,8 +72,7 @@ func (s *Service) handoff(src *instance, r scene.ExitRequest) {
 func (s *Service) endHandoff(src *instance, r scene.ExitRequest, code pb.ErrorCode) {
 	c := r.Character
 	if err := src.z.Exec(func(t zone.Tick) { src.sc.EndHandoff(t, c, r.ID, code) }); err != nil {
-		s.deps.Log.Warn(context.Background(), "handoff end not queued", slog.Int64("character_id", int64(c)),
-			slog.String("error", err.Error()))
+		s.noticeLost(context.Background(), "handoff end not queued", err, slog.Int64("character_id", int64(c)))
 	}
 }
 

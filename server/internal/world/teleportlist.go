@@ -30,8 +30,7 @@ func (s *Service) listTeleports(in *instance, q scene.TeleportListRequest) {
 	}
 	view := &pb.TeleportDestinationsView{Destinations: list, ConfigHash: s.deps.Runtime.bundle.Combat.Params.ConfigHash}
 	if err := in.z.Exec(func(t zone.Tick) { in.sc.TeleportListed(t, q, view, code) }); err != nil {
-		s.deps.Log.Warn(ctx, "teleport destinations not queued", slog.Int64("character_id", int64(q.Character)),
-			slog.String("error", err.Error()))
+		s.noticeLost(ctx, "teleport destinations not queued", err, slog.Int64("character_id", int64(q.Character)))
 	}
 }
 

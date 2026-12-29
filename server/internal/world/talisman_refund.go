@@ -65,7 +65,7 @@ func (s *Service) refundTalisman(in *instance, q scene.TalismanRefund) {
 			slog.Any("error", err))...)
 	}
 	if err := in.z.Exec(func(t zone.Tick) { in.sc.TalismanRefunded(t, q.Character, code) }); err != nil {
-		s.deps.Log.Warn(ctx, "talisman refund outcome not queued", append(attrs, slog.String("error", err.Error()))...)
+		s.noticeLost(ctx, "talisman refund outcome not queued", err, attrs...)
 	}
 }
 

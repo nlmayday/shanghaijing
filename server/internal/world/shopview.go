@@ -27,7 +27,6 @@ func (s *Service) viewShop(in *instance, viewer port.ShopViewer, q scene.ShopVie
 			slog.String("shop_id", q.ShopID), slog.String("request_id", q.RequestID), slog.String("error", err.Error()))
 	}
 	if err := in.z.Exec(func(t zone.Tick) { in.sc.ShopViewed(t, q, view, code) }); err != nil {
-		s.deps.Log.Warn(ctx, "shop view not queued", slog.Int64("character_id", int64(q.Character)),
-			slog.String("error", err.Error()))
+		s.noticeLost(ctx, "shop view not queued", err, slog.Int64("character_id", int64(q.Character)))
 	}
 }

@@ -5,14 +5,16 @@ import (
 	"time"
 
 	"github.com/nlmayday/shanghaijing/server/internal/asset/lootplan"
+	"github.com/nlmayday/shanghaijing/server/internal/world/scene"
+	"github.com/nlmayday/shanghaijing/server/internal/world/zone"
 )
 
 // groundCrowd is the ground rig with n drops spread in a 20 m square
 // around the players (all in view), half protected, every drop's expiry
 // far ahead.
-func groundCrowd(tb testing.TB, n int) *groundRig {
+func groundCrowd(tb testing.TB, n int, opts ...func(*scene.Config)) *groundRig {
 	tb.Helper()
-	g := newGroundRig(tb)
+	g := newGroundRig(tb, opts...)
 	recs := make([]lootplan.GroundDropRecord, n)
 	for i := range n {
 		r := g.record(int64(1000 + i))
@@ -55,6 +57,26 @@ func TestTwoHundredDropsWithinTickBudget(t *testing.T) {
 // view of two players.
 func BenchmarkGroundTick200(b *testing.B) {
 	g := groundCrowd(b, 200)
+	b.ReportAllocs()
+	b.ResetTimer()
+	for i := 0; i < b.N; i++ {
+		g.tick()
+		g.fr.take()
+	}
+}
+
+// BenchmarkGroundTick200Waiting is BenchmarkGroundTick200 with the outcome
+// waits on (ISS-394): a pickup in flight and the live drop load answered,
+// so each tick also scans the pickups and the load state. It must allocate
+// no more than BenchmarkGroundTick200.
+func BenchmarkGroundTick200Waiting(b *testing.B) {
+	g := groundCrowd(b, 200, withOutcomeWait, func(cfg *scene.Config) { cfg.LoadDrops = func(uint64) {} })
+	g.sc.DropsLoaded(zone.Tick{Seq: g.n, At: g.at()}, 1, nil)
+	g.tick(pickupEnv("r1", "1190")) // 1 m from the player, its own
+	g.fr.take()
+	if len(g.pickups) != 1 {
+		b.Fatalf("pickups in flight %d", len(g.pickups))
+	}
 	b.ReportAllocs()
 	b.ResetTimer()
 	for i := 0; i < b.N; i++ {

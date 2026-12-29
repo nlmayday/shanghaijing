@@ -55,7 +55,7 @@ func (r *Runtime) lootBook(ids loot.IDSource) *loot.Book {
 	if r.loot == nil || ids == nil {
 		return nil
 	}
-	return loot.NewBook(lootPlanner(*r.loot), ids, int64(r.handoffWait))
+	return loot.NewBook(lootPlanner(*r.loot), ids, int64(r.handoffWait)).WithOutcomeWait(int64(r.outcomeWait))
 }
 
 // lootPlanner is the game server's kill settlement planner: the default

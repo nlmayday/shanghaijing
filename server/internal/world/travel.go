@@ -36,8 +36,7 @@ func (s *Service) recallCommit(in *instance, q scene.RecallRequest) {
 		}
 	}
 	if err := in.z.Exec(func(t zone.Tick) { in.sc.RecallCommitted(t, q, code) }); err != nil {
-		s.deps.Log.Warn(context.Background(), "recall landing not queued", slog.Int64("character_id", int64(q.Character)),
-			slog.String("error", err.Error()))
+		s.noticeLost(context.Background(), "recall landing not queued", err, slog.Int64("character_id", int64(q.Character)))
 	}
 	if code != 0 && q.UseRequestID != "" {
 		s.refundTalisman(in, scene.TalismanRefund{Character: q.Character, UseRequestID: q.UseRequestID,
@@ -72,8 +71,7 @@ func (s *Service) activate(in *instance, d scene.DiscoverRequest) {
 	s.deps.Log.Warn(ctx, "waystone activation failed", slog.Int64("character_id", int64(d.Character)),
 		slog.String("landmark_id", d.Waystone), slog.String("error", err.Error()))
 	if err := in.z.Exec(func(t zone.Tick) { in.sc.WaystoneFailed(t, d.Character, d.Waystone) }); err != nil {
-		s.deps.Log.Warn(ctx, "waystone failure not queued", slog.Int64("character_id", int64(d.Character)),
-			slog.String("error", err.Error()))
+		s.noticeLost(ctx, "waystone failure not queued", err, slog.Int64("character_id", int64(d.Character)))
 	}
 }
 
@@ -85,7 +83,6 @@ func (s *Service) waystoneCommitted(ctx context.Context, in *instance, d scene.D
 		return
 	}
 	if err := in.z.Exec(func(t zone.Tick) { in.sc.WaystoneActivated(t, d.Character, d.Waystone) }); err != nil {
-		s.deps.Log.Warn(ctx, "waystone activation not queued", slog.Int64("character_id", int64(d.Character)),
-			slog.String("landmark_id", d.Waystone), slog.String("error", err.Error()))
+		s.noticeLost(ctx, "waystone activation not queued", err, slog.Int64("character_id", int64(d.Character)), slog.String("landmark_id", d.Waystone))
 	}
 }

@@ -101,7 +101,7 @@ func (s *Service) applyTutorial(ctx context.Context, c port.CharacterID, st port
 		return
 	}
 	if err := in.z.Exec(func(t zone.Tick) { in.sc.TutorialLoaded(t, c, st) }); err != nil {
-		s.deps.Log.Warn(ctx, "tutorial not queued", slog.Int64("character_id", int64(c)), slog.String("error", err.Error()))
+		s.noticeLost(ctx, "tutorial not queued", err, slog.Int64("character_id", int64(c)))
 	}
 	s.placeTutorialDrop(ctx, in, st.Drop)
 }
@@ -119,7 +119,8 @@ func (s *Service) placeTutorialDrop(ctx context.Context, cur *instance, d *lootp
 	}
 	rec := []lootplan.GroundDropRecord{*d}
 	if err := in.z.Exec(func(t zone.Tick) { in.sc.RestoreDrops(t, rec) }); err != nil {
-		s.deps.Log.Warn(ctx, "tutorial drop not queued", slog.Int64("drop_id", d.DropID), slog.String("error", err.Error()))
+		in.sc.DropsStale() // the loop loads its live drops again (ISS-394)
+		s.outcomeLost(ctx, "tutorial drop not queued", err, slog.Int64("drop_id", d.DropID))
 	}
 }
 
@@ -157,7 +158,6 @@ func (s *Service) tutorialRequest(in *instance, q scene.TutorialRequest) {
 		}
 		in.sc.TutorialAnswered(t, q, receipt, help, code)
 	}); err != nil {
-		s.deps.Log.Warn(ctx, "tutorial answer not queued", slog.Int64("character_id", int64(q.Character)),
-			slog.String("error", err.Error()))
+		s.noticeLost(ctx, "tutorial answer not queued", err, slog.Int64("character_id", int64(q.Character)))
 	}
 }

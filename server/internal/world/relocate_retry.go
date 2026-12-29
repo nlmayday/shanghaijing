@@ -31,6 +31,9 @@ import (
 const (
 	relocRetriesParam = "param:ASSET-TX-V1/asset_tx.unknown_query_attempts_count"
 	relocBackoffParam = "param:ASSET-TX-V1/asset_tx.unknown_query_backoff_ms"
+	// outcomeWaitParam bounds a map loop's wait for an outcome it handed
+	// out (ISS-394; outcome_lost.go).
+	outcomeWaitParam = "param:ASSET-TX-V1/asset_tx.loop_outcome_timeout_ms"
 )
 
 // bindRelocRetry reads the resend bounds: a count of at least 0 and a
@@ -53,6 +56,24 @@ func (r *Runtime) bindRelocRetry(src bind.Source) error {
 		return fmt.Errorf("%s: %v is not a positive integer", relocBackoffParam, v)
 	}
 	r.relocRetries, r.relocBackoff = int(n), num.Millis(ms)
+	return r.bindOutcomeWait(src)
+}
+
+// bindOutcomeWait reads the loop's outcome wait (after the resend bounds
+// and the commit timeout): it must exceed one send's worst case, the
+// commit timeout for the first send and each resend plus the backoffs, so
+// the loop never hands out again work whose sends may still be running.
+func (r *Runtime) bindOutcomeWait(src bind.Source) error {
+	v, err := bind.Resolver{Src: src}.Value(outcomeWaitParam)
+	if err != nil {
+		return err
+	}
+	ms, ok := intOf(v)
+	worst := int64(r.relocRetries+1)*int64(r.handoffWait) + int64(r.relocRetries)*int64(r.relocBackoff)
+	if !ok || ms <= worst {
+		return fmt.Errorf("%s: %v is not above a send's worst case %d ms", outcomeWaitParam, v, worst)
+	}
+	r.outcomeWait = num.Millis(ms)
 	return nil
 }
 

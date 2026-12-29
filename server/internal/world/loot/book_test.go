@@ -22,7 +22,7 @@ func (e env) TestAccount(c int64) bool { return e.test[c] }
 
 const assetWait = 5000 // fixture for asset_tx.commit_timeout_ms
 
-func newBook(t *testing.T) (*Book, Rules) {
+func newBook(t testing.TB) (*Book, Rules) {
 	t.Helper()
 	_, r := repoConfig(t)
 	rules := r

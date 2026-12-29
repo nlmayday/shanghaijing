@@ -51,10 +51,23 @@ type Book struct {
 	fights    *Fights
 	ids       IDSource
 	assetWait int64
-	booked    map[uint64]bool // monster entities whose death is waiting
-	waiting   []waitingDeath
-	open      map[lootplan.DeathEventID]*openPlan
-	due       []lootplan.DeathEventID // plans to (re)submit, in order
+	// outcomeWait: a submitted plan whose outcome has not come back after
+	// this long goes due again (asset_tx.loop_outcome_timeout_ms; ISS-394:
+	// an outcome the loop's task queue refused is lost). 0 waits forever.
+	outcomeWait int64
+	booked      map[uint64]bool // monster entities whose death is waiting
+	waiting     []waitingDeath
+	open        map[lootplan.DeathEventID]*openPlan
+	due         []lootplan.DeathEventID // plans to (re)submit, in order
+	// sent are the submitted plans in send order with the deadline of
+	// that send (send time + outcomeWait, so ascending). An entry whose
+	// plan left the book or was sent again since is stale and skipped.
+	sent []sentPlan
+}
+
+type sentPlan struct {
+	death    lootplan.DeathEventID
+	deadline int64
 }
 
 type waitingDeath struct {
@@ -65,6 +78,17 @@ type waitingDeath struct {
 type openPlan struct {
 	plan lootplan.Plan
 	test bool
+	// deadline is the latest send's outcome deadline, 0 while due or
+	// without an outcome wait.
+	deadline int64
+}
+
+// WithOutcomeWait sets how long a submitted plan waits for its outcome
+// before it goes due again (asset_tx.loop_outcome_timeout_ms; ISS-394);
+// 0 waits forever. Call it before the book is used; it returns b.
+func (b *Book) WithOutcomeWait(ms int64) *Book {
+	b.outcomeWait = ms
+	return b
 }
 
 // NewBook returns an empty book. assetWait bounds the wait for pending
@@ -141,14 +165,48 @@ func (b *Book) Step(now int64, env Env) ([]lootplan.Plan, []error) {
 		}
 	}
 	b.waiting = keep
+	b.overdue(now)
 	out := make([]lootplan.Plan, 0, len(b.due))
 	for _, d := range b.due {
-		if op, ok := b.open[d]; ok {
+		if op, ok := b.open[d]; ok && op.deadline == 0 {
 			out = append(out, op.plan)
+			b.sentAt(op, d, now)
 		}
 	}
 	b.due = b.due[:0]
 	return out, errs
+}
+
+// sentAt records a send of op at now: its outcome is awaited until now +
+// outcomeWait.
+func (b *Book) sentAt(op *openPlan, d lootplan.DeathEventID, now int64) {
+	if b.outcomeWait <= 0 {
+		return
+	}
+	op.deadline = now + b.outcomeWait
+	b.sent = append(b.sent, sentPlan{death: d, deadline: op.deadline})
+}
+
+// overdue makes due every plan whose latest send's outcome has not come
+// back by its deadline (ISS-394). Deadlines ascend, so only the head is
+// read; no allocation.
+func (b *Book) overdue(now int64) {
+	i := 0
+	for ; i < len(b.sent); i++ {
+		s := b.sent[i]
+		op, ok := b.open[s.death]
+		if !ok || op.deadline != s.deadline {
+			continue // settled, or sent again since: stale
+		}
+		if now < s.deadline {
+			break
+		}
+		op.deadline = 0
+		b.due = append(b.due, s.death)
+	}
+	if i > 0 {
+		b.sent = b.sent[:copy(b.sent, b.sent[i:])]
+	}
 }
 
 func pendingAny(e Engagement, env Env) bool {
@@ -208,6 +266,7 @@ func (b *Book) Settled(death lootplan.DeathEventID, res lootplan.SettleResult, e
 	case errors.As(err, &pe):
 		s = Settled{Plan: op.plan, Refused: pe, TestMarked: op.test}
 	default:
+		op.deadline = 0
 		b.due = append(b.due, death)
 		return Settled{}, false
 	}

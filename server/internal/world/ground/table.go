@@ -97,7 +97,8 @@ type entry struct {
 	d Drop
 	// picker is the character whose pickup is in flight, 0 for none.
 	picker int64
-	// expiring: an expiry is in flight; retryAt: not before this time.
+	// expiring: an expiry is in flight; retryAt: not before this time (in
+	// flight: its outcome deadline, with an expiry wait).
 	expiring bool
 	retryAt  int64
 }
@@ -113,11 +114,23 @@ type Table struct {
 	changed []int64
 	removed []Removed
 	due     []int64
+	// expiryWait: an expiry handed out whose outcome has not come back
+	// after this long is asked again (asset_tx.loop_outcome_timeout_ms;
+	// ISS-394). 0 waits forever.
+	expiryWait int64
 }
 
 // NewTable returns an empty table.
 func NewTable() *Table {
 	return &Table{drops: map[int64]*entry{}, tombs: map[int64]int64{}}
+}
+
+// WithExpiryWait sets the wait for an expiry outcome before the expiry is
+// asked again; 0 waits forever. Call it before the table is used; it
+// returns t.
+func (t *Table) WithExpiryWait(ms int64) *Table {
+	t.expiryWait = ms
+	return t
 }
 
 // Len is the number of drops on the ground (planned ones excluded).
@@ -258,8 +271,11 @@ func (t *Table) Advance(now int64) []int64 {
 			e.d.State = lootplan.StatePublic
 			t.changed = append(t.changed, id)
 		}
-		if now >= e.d.ExpiresAt && !e.expiring && now >= e.retryAt {
+		if now >= e.d.ExpiresAt && now >= e.retryAt && (!e.expiring || t.expiryWait > 0) {
 			e.expiring = true
+			if t.expiryWait > 0 {
+				e.retryAt = now + t.expiryWait
+			}
 			t.due = append(t.due, id)
 		}
 	}

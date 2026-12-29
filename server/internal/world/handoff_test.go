@@ -191,6 +191,20 @@ func handoffHarness(t *testing.T) *handoffRig {
 // fixture's) after patch edited the fixture rows (nil: none).
 func handoffHarnessWith(t *testing.T, opt Options, patch func(fixtureSource)) *handoffRig {
 	t.Helper()
+	return handoffHarnessDeps(t, opt, patch, nil)
+}
+
+// groundHarness is handoffHarness with f as the ground drop port, wired
+// before any loop runs (a loop asks for its live drops on its first tick).
+func groundHarness(t *testing.T, f *fakeGround) *handoffRig {
+	t.Helper()
+	return handoffHarnessDeps(t, Options{}, nil, func(d *Deps) { d.Ground = f })
+}
+
+// handoffHarnessDeps is handoffHarnessWith whose service dependencies dep
+// edits (nil: none) before the service is made.
+func handoffHarnessDeps(t *testing.T, opt Options, patch func(fixtureSource), dep func(*Deps)) *handoffRig {
+	t.Helper()
 	src, maps := handoffFixture(t)
 	if patch != nil {
 		patch(src)
@@ -202,8 +216,12 @@ func handoffHarnessWith(t *testing.T, opt Options, patch func(fixtureSource)) *h
 	}
 	r := &handoffRig{reloc: &fakeRelocator{}, kernel: &heldKernel{}}
 	r.harness = &harness{t: t, clk: newFakeClock(), store: newMemStore(), dl: &frames{}, ev: &events{}, rt: rt}
-	r.s, err = NewService(Deps{Clock: r.clk, Downlink: r.dl, Store: r.store, Telemetry: r.ev, Runtime: rt,
-		Assets: r.kernel, Relocator: r.reloc})
+	deps := Deps{Clock: r.clk, Downlink: r.dl, Store: r.store, Telemetry: r.ev, Runtime: rt,
+		Assets: r.kernel, Relocator: r.reloc}
+	if dep != nil {
+		dep(&deps)
+	}
+	r.s, err = NewService(deps)
 	if err != nil {
 		t.Fatal(err)
 	}

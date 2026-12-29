@@ -60,7 +60,7 @@ func (s *Service) reloadLoadout(c port.CharacterID) {
 		}
 		in := p.in
 		if err := in.z.Exec(func(t zone.Tick) { in.sc.LoadoutLoaded(t, c, l, nil) }); err != nil {
-			s.deps.Log.Warn(ctx, "skill loadout not queued", slog.Int64("character_id", int64(c)), slog.String("error", err.Error()))
+			s.noticeLost(ctx, "skill loadout not queued", err, slog.Int64("character_id", int64(c)))
 		}
 	}()
 }

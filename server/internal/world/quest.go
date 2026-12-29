@@ -61,7 +61,7 @@ func (s *Service) loadQuests(ctx context.Context, c port.CharacterID) {
 	}
 	in := pr.in
 	if err := in.z.Exec(func(t zone.Tick) { in.sc.QuestsLoaded(t, c, l, nil) }); err != nil {
-		s.deps.Log.Warn(ctx, "quests not queued", slog.Int64("character_id", int64(c)), slog.String("error", err.Error()))
+		s.noticeLost(ctx, "quests not queued", err, slog.Int64("character_id", int64(c)))
 	}
 }
 
@@ -79,8 +79,7 @@ func (s *Service) interact(in *instance, q scene.InteractRequest) {
 		code = pb.ErrorCode_ERROR_CODE_UNAVAILABLE
 	}
 	if err := in.z.Exec(func(t zone.Tick) { in.sc.Interacted(t, q, code) }); err != nil {
-		s.deps.Log.Warn(ctx, "interact receipt not queued", slog.Int64("character_id", int64(q.Character)),
-			slog.String("error", err.Error()))
+		s.noticeLost(ctx, "interact receipt not queued", err, slog.Int64("character_id", int64(q.Character)))
 	}
 }
 

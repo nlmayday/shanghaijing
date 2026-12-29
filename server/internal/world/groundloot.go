@@ -52,7 +52,7 @@ func (r *Runtime) bindGround(src bind.Source, _ Options) error {
 	}
 	rules := *r.loot
 	r.ground = &scene.GroundRules{PickupRange: rng, WarningLead: lead, RetryMs: int64(r.relocBackoff),
-		Kind: rules.DropKind, Names: rules.Names, Icons: rules.Icons}
+		OutcomeWait: int64(r.outcomeWait), Kind: rules.DropKind, Names: rules.Names, Icons: rules.Icons}
 	return nil
 }
 
@@ -67,8 +67,7 @@ func (s *Service) groundLoot() port.GroundLoot {
 func (s *Service) pickup(in *instance, q scene.PickupRequest) {
 	outs := s.pickupAll(context.Background(), q)
 	if err := in.z.Exec(func(t zone.Tick) { in.sc.PickupDone(t, q, outs) }); err != nil {
-		s.deps.Log.Warn(context.Background(), "pickup outcome not queued", slog.String("request_id", q.RequestID),
-			slog.String("error", err.Error()))
+		s.outcomeLost(context.Background(), "pickup outcome not queued", err, slog.String("request_id", q.RequestID))
 	}
 }
 
@@ -95,15 +94,15 @@ func (s *Service) expireDrop(in *instance, q lootplan.ExpireRequest) {
 		return s.groundLoot().Expire(ctx, q)
 	})
 	if xerr := in.z.Exec(func(t zone.Tick) { in.sc.DropExpired(t, q.DropID, res, err) }); xerr != nil {
-		s.deps.Log.Warn(context.Background(), "drop expiry outcome not queued", slog.Int64("drop_id", q.DropID),
-			slog.String("error", xerr.Error()))
+		s.outcomeLost(context.Background(), "drop expiry outcome not queued", xerr, slog.Int64("drop_id", q.DropID))
 	}
 }
 
-// restoreDrops loads in's live drops and puts them back on its loop
-// (CONTRACT.md §5 循环重启). A failed load is logged; the drops stay in
-// the database and come back on the next start.
-func (s *Service) restoreDrops(in *instance) {
+// loadDrops answers in's loop's live drop load gen (CONTRACT.md §5 循环
+// 重启; the loop asks on its first tick and after a lost placement). A
+// failed load or a refused answer is logged; the loop asks again after
+// asset_tx.loop_outcome_timeout_ms (ISS-394).
+func (s *Service) loadDrops(in *instance, gen uint64) {
 	ctx, cancel := s.commitCtx(context.Background())
 	defer cancel()
 	recs, err := s.groundLoot().LiveDrops(ctx, in.id)
@@ -112,13 +111,9 @@ func (s *Service) restoreDrops(in *instance) {
 			slog.String("error", err.Error()))
 		return
 	}
-	if len(recs) == 0 {
-		return
-	}
 	recs = slices.Clone(recs)
-	if err := in.z.Exec(func(t zone.Tick) { in.sc.RestoreDrops(t, recs) }); err != nil {
-		s.deps.Log.Error(ctx, "live ground drops not queued", slog.String("map_instance", string(in.id)),
-			slog.String("error", err.Error()))
+	if err := in.z.Exec(func(t zone.Tick) { in.sc.DropsLoaded(t, gen, recs) }); err != nil {
+		s.outcomeLost(ctx, "live ground drops not queued", err, slog.String("map_instance", string(in.id)))
 	}
 }
 

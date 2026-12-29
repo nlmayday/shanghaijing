@@ -84,7 +84,7 @@ func (s *Service) reloadProgress(c port.CharacterID, why scene.GrowthCause) {
 		}
 		in := pr.in
 		if err := in.z.Exec(func(t zone.Tick) { in.sc.ProgressLoaded(t, c, p, why, nil) }); err != nil {
-			s.deps.Log.Warn(ctx, "progress not queued", slog.Int64("character_id", int64(c)), slog.String("error", err.Error()))
+			s.noticeLost(ctx, "progress not queued", err, slog.Int64("character_id", int64(c)))
 		}
 	}()
 }

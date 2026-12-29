@@ -277,6 +277,13 @@ type Config struct {
 	// (it must not block): the world destroys it through port.GroundLoot
 	// and hands the outcome back with DropExpired. nil asks nothing.
 	ExpireDrop func(lootplan.ExpireRequest)
+	// LoadDrops receives a request (generation gen) to load this map
+	// instance's live drops, on the loop (it must not block): the world
+	// reads them through port.GroundLoot and hands them back with
+	// DropsLoaded. The loop asks on its first tick, again after
+	// GroundRules.OutcomeWait while no answer came back, and after
+	// DropsStale. nil loads nothing.
+	LoadDrops func(gen uint64)
 }
 
 // Scene implements zone.Stepper.

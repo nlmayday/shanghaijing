@@ -20,15 +20,16 @@ import (
 // asset_tx.unknown_query_attempts_count and unknown_query_backoff_ms), each
 // send bounded by the asset commit timeout. The outcome goes back to the
 // loop (scene.KillSettled); still unknown after the resends, the loop keeps
-// the plan and submits it again.
+// the plan and submits it again. An outcome the loop's task queue refuses
+// is lost; the loop's book submits the plan again after
+// asset_tx.loop_outcome_timeout_ms (ISS-394).
 
 // settleKill commits plan and hands the outcome to in's loop.
 func (s *Service) settleKill(in *instance, plan lootplan.Plan) {
 	ctx := context.Background()
 	res, err := s.settleResend(ctx, plan)
 	if xerr := in.z.Exec(func(t zone.Tick) { in.sc.KillSettled(t, plan.DeathEvent, res, err) }); xerr != nil {
-		s.deps.Log.Warn(ctx, "kill settlement outcome not queued", slog.String("death_event_id", plan.DeathEvent.String()),
-			slog.String("error", xerr.Error()))
+		s.outcomeLost(ctx, "kill settlement outcome not queued", xerr, slog.String("death_event_id", plan.DeathEvent.String()))
 	}
 }
 

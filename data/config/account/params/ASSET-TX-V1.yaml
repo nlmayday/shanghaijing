@@ -27,3 +27,6 @@ params:
   asset_tx.unknown_query_backoff_ms: {type: _ms, value: 500}
   asset_tx.cleanup_interval_ms: {type: _ms, value: 600000}
   asset_tx.cleanup_batch_count: {type: _count, value: 1000}
+  # 占位，设计未给（ISS-394）：地图循环等一次循环外资产结果（击杀结算、拾取、过期、在地掉落加载）的上限，
+  # 超过就用同一幂等键重新交出。须大于一次提交连同重发的最坏耗时（data-check CFG-X-ASSET-TX）。
+  asset_tx.loop_outcome_timeout_ms: {type: _ms, value: 30000}

@@ -28,7 +28,6 @@ func (s *Service) previewSale(in *instance, previews port.SellPreviewer, q scene
 			slog.String("request_id", q.RequestID), slog.String("error", err.Error()))
 	}
 	if err := in.z.Exec(func(t zone.Tick) { in.sc.SellPreviewed(t, q, preview, code) }); err != nil {
-		s.deps.Log.Warn(ctx, "sell preview not queued", slog.Int64("character_id", int64(q.Character)),
-			slog.String("error", err.Error()))
+		s.noticeLost(ctx, "sell preview not queued", err, slog.Int64("character_id", int64(q.Character)))
 	}
 }

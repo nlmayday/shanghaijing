@@ -39,6 +39,11 @@ type GroundRules struct {
 	// RetryMs is the wait before an unanswered expiry is asked again
 	// (asset_tx.unknown_query_backoff_ms).
 	RetryMs int64
+	// OutcomeWait is how long the loop waits for the outcome of an
+	// expiry, a pickup or a live drop load it handed out before it asks
+	// again with the same idempotency key (asset_tx.loop_outcome_timeout_ms;
+	// ISS-394: an outcome the task queue refused is lost). 0 waits forever.
+	OutcomeWait int64
 	// Kind classifies a drop (world/loot Rules.DropKind); Names are the
 	// templates' display name keys.
 	Kind  func(lootplan.RollKind, string) string
@@ -56,6 +61,7 @@ type groundState struct {
 	picks   map[pickKey]*pickWait
 	viewers []ground.Viewer
 	sink    groundSink
+	load    dropLoad
 }
 
 func newGroundState(s *Scene, r GroundRules) *groundState {
@@ -66,8 +72,12 @@ func newGroundState(s *Scene, r GroundRules) *groundState {
 			}
 			return 0
 		}}
-	return &groundState{rules: r, table: ground.NewTable(), views: ground.NewViews(show),
+	g := &groundState{rules: r, table: ground.NewTable().WithExpiryWait(r.OutcomeWait), views: ground.NewViews(show),
 		picks: map[pickKey]*pickWait{}, sink: groundSink{s: s}}
+	if s.cfg.LoadDrops != nil {
+		g.load.wanted.Store(1) // a starting loop loads its live drops
+	}
+	return g
 }
 
 var dropKinds = map[string]pb.DropKind{
@@ -200,6 +210,8 @@ func (s *Scene) groundTimers(t zone.Tick) {
 	if s.gnd == nil {
 		return
 	}
+	s.groundLoad(int64(t.At))
+	s.pickupsOverdue(int64(t.At))
 	for _, id := range s.gnd.table.Advance(int64(t.At)) {
 		d, _ := s.gnd.table.Get(id)
 		if s.cfg.ExpireDrop == nil {

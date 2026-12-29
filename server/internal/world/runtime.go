@@ -148,6 +148,9 @@ type Runtime struct {
 	// transaction whose outcome is unknown (relocate_retry.go).
 	relocRetries int
 	relocBackoff num.Millis
+	// outcomeWait is how long a map loop waits for an outcome it handed
+	// out before it hands the work out again (ISS-394).
+	outcomeWait num.Millis
 	// recall, waystones and teleports are the recall rules, each map's camp
 	// waystones and the teleport landings by origin map and route (P2-A15).
 	recall    travel.Rules
@@ -478,7 +481,7 @@ func (r *Runtime) buildScene(sp sceneSpec, out sceneOutputs) (*scene.Scene, erro
 	}
 	return scene.New(sp.terrain, scene.Config{
 		Region: r.regions[sp.mapID], Loot: book, SettleKill: out.settleKill,
-		Ground: gnd, Pickup: out.pickup, ExpireDrop: out.expireDrop,
+		Ground: gnd, Pickup: out.pickup, ExpireDrop: out.expireDrop, LoadDrops: out.loadDrops,
 		MapID: string(sp.mapID), Guard: &guard, BodyRadius: int64(r.rt.BodyRadius),
 		ClaimResync: scene.ClaimResync{Drops: r.rt.ClaimResyncDrops, After: r.rt.ClaimResyncAfter}, Telemetry: out.telemetry, Downlink: out.downlink,
 		AOI: aoi.Config{Enter: int64(r.rt.AOIEnterRadius), Leave: int64(r.rt.AOILeaveRadius), Size: size},
