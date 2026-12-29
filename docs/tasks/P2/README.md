@@ -170,7 +170,7 @@
     - [x] 写明哪些列是绝对到期时间戳
   - 完成标准：草案写入 `server/internal/persist/README.md`；数据库层面的约束能独立挡住“实例两个位置”和“余额为负”
 
-- [ ] **P2-S04 A 线与 B 线之间的 Go 接口**（M；依赖 P2-S01、P2-S03）
+- [x] **P2-S04 A 线与 B 线之间的 Go 接口**（M；依赖 P2-S01、P2-S03）
   - 依据：`05_technology/02`§1.1 全节；`AGENTS.md`§4“资产”、§5 依赖方向；FR-ASSET-001、FR-LOOT-003、FR-EQP-002、NFR-REL-002
   - 实现：
     - [x] 资产命令流：客户端命令经网关进入角色所在地图循环；循环做世界态前置检查，给涉及的实例打待处理标记、给涉及的余额记预留，然后通过 `world` 里定义的“提交资产命令”接口交给 B 线异步执行；结果作为一条命令投回循环（对账 2026-12-29：028bdd04 `world/assets.Gate` + `port.AssetKernel`（`asset/commitpool` 实现）；P2-B04 子项全勾）
@@ -180,9 +180,9 @@
     - [x] 领域事件：A 线发布击杀资格、交互完成、进入区域、发现地标、机制完成；B 线任务域订阅。击杀类进度随击杀结算事务提交，其他类型各自一个事务，幂等键是根事件 ID 加目标 ID（对账 2026-12-29：`port.QuestEvent`（`RootEventID` 幂等）与 P2-B13、P2-S07e 4de1e449；击杀进度随 `asset/loot` 结算事务提交）
     - [x] 位置类事务：传送与跨图由 B 线在一个事务里提交扣费和角色所在地图与落点，再由 A 线执行交接（对账 2026-12-29：c2d4e8e8 `persist/relocdb` 实现 `port.Relocator`，扣费随 P2-B12）
     - [x] 前置检查清单：每个资产命令需要的世界态条件（距离某类 NPC、不在战斗、未死亡、不在读条）写成一张表，A 线按表实现（对账 2026-12-29：`world/npc/need.go`（命令到 NPC 服务类型的表）+ `npc/shops` 的 `state_requirements`，`scene/npc.go` `assetPrecheck`；cea9d26e、a33970ae）
-  - 完成标准：各接口有空实现，`go build ./...` 通过；`asset` 与 `domain` 不导入 `world`
+  - [x] 完成标准：各接口有空实现，`go build ./...` 通过；`asset` 与 `domain` 不导入 `world`（2026-12-29 达成：`domain` 见下一条进展；`asset` 生产代码本来就没有 `world` 导入，`asset/loot`、`asset/lootplan` 里出现的 `internal/world` 只是注释里的文档路径，上一条进展把它们当成导入是误读；`make check-imports` 的 `domain-import`、`asset-import` 两条规则守住，各有夹具测试，真实代码树通过）
   - 对账 2026-12-29：剩“装备属性快照”一项和完成标准未勾。①实现与条文不同：B 线不回“带版本号的属性来源列表”，而是 `port.Equipment.Gear` 回穿戴件的生成输入加装配版本号，由世界按 `rules/item` 重算（同一版本不重复加成）；这是 `combat-and-items.md` 规则 I1 的口径，条文是否改写请主持人定。②完成标准“`domain` 不导入 `world`”现不成立：`domain/reward/reward.go`、`domain/transport/teleport.go` 导入了 `world/port`（`port.CultivationGrantKey`、`port.Relocation`、`port.Error`）
-  - 进展 2026-12-29（总指挥裁定）：`domain` 已不导入 `world`（生产代码）：`domain/reward` 的修为行键移到叶子包 `domain/reward/grantkey`（`port.CultivationGrantKey` 改为它的别名常量），`domain/transport` 自己定义 `Mover` 接口（`persist/relocdb.Mover` 实现），导入检查 `make check-imports` 加规则 `domain-import`（`_test.go` 豁免）防回退。完成标准仍不成立的一半：`asset/loot`、`asset/lootplan` 仍导入 `world`，完成标准暂不勾
+  - 进展 2026-12-29（总指挥裁定）：`domain` 已不导入 `world`（生产代码）：`domain/reward` 的修为行键移到叶子包 `domain/reward/grantkey`（`port.CultivationGrantKey` 改为它的别名常量），`domain/transport` 自己定义 `Mover` 接口（`persist/relocdb.Mover` 实现），导入检查 `make check-imports` 加规则 `domain-import`（`_test.go` 豁免）防回退。`asset` 一侧原本就不导入 `world`（只在注释里写了文档路径），已由 `asset-import` 规则守住，完成标准已勾
 
 - [x] **P2-S05 击杀结算与掉落合同**（M；依赖 P2-S04）
   - 依据：`02_requirements/10`§7、§8、§9、§12、§13.3；`02_requirements/05`§3.3；`02_requirements/07`§15；`05_technology/02`§5；`06_data/03`§5；FR-LOOT-001、FR-LOOT-002、FR-CBT-006

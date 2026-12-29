@@ -226,3 +226,15 @@ func TestImportsRepoDomainNoWorld(t *testing.T) {
 		t.Fatalf("repo import check failed:\n%s", out)
 	}
 }
+
+// P2-S04: no asset package imports world either.
+func TestImportsCheckAssetNoWorld(t *testing.T) {
+	code, out := run(t, "imports", "-root", "testdata/badassetworld")
+	if code == 0 {
+		t.Fatalf("asset importing world passed:\n%s", out)
+	}
+	want := filepath.Join("asset", "loot", "loot.go") + ":3:8: asset-import: example.com/fixture/internal/world/port"
+	if !strings.Contains(out, want) {
+		t.Fatalf("report lacks %q:\n%s", want, out)
+	}
+}

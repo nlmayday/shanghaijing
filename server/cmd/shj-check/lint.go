@@ -28,6 +28,11 @@ var edgePackages = []string{"internal/gateway", "internal/api", "internal/gmapi"
 // real stores to the world's types.
 var domainForbidden = []string{"internal/world"}
 
+// assetForbidden: asset is the kernel world and domain both build on, so it
+// never imports world either (AGENTS.md §5; P2-S04 完成标准). Test files are
+// exempt for the same reason as above.
+var assetForbidden = []string{"internal/world"}
+
 // runImports checks the import direction: the formula library rules and
 // the content rules (platform/importcheck, P0-S04 and P1-S06) plus the
 // edge-layer rule above.
@@ -168,11 +173,18 @@ func edgeViolations(root, modPath, file string) ([]string, error) {
 		if !ok {
 			continue
 		}
-		if underPath(own, "internal/domain") && !strings.HasSuffix(file, "_test.go") {
-			for _, bad := range domainForbidden {
+		for _, r := range []struct {
+			layer, rule string
+			forbidden   []string
+		}{{"internal/domain", "domain-import", domainForbidden}, {"internal/asset", "asset-import", assetForbidden}} {
+			if !underPath(own, r.layer) || strings.HasSuffix(file, "_test.go") {
+				continue
+			}
+			for _, bad := range r.forbidden {
 				if underPath(target, bad) {
 					pos := fset.Position(imp.Pos())
-					vs = append(vs, fmt.Sprintf("%s:%d:%d: domain-import: %s: domain must not import %s", file, pos.Line, pos.Column, ip, bad))
+					vs = append(vs, fmt.Sprintf("%s:%d:%d: %s: %s: %s must not import %s", file, pos.Line, pos.Column,
+						r.rule, ip, r.layer, bad))
 				}
 			}
 		}
