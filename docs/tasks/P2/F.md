@@ -47,7 +47,7 @@
     - [ ] 行为模块放 `server/internal/content/skill/zhenyue/` 与 `qingming/`；减伤、格挡、伤害分担、受击触发、击退用 P2-A06 提供的上下文能力
   - 完成标准：测试通过；60 秒木桩上金刚、血煞两套循环的系数每秒与 P0 仿真内核在同一配置下的结果偏差不超过 3%
 
-- [x] **P2-F03 丹修技能**（M；依赖 P2-A04、P2-A05、P2-F01）
+- [ ] **P2-F03 丹修技能**（M；依赖 P2-A04、P2-A05、P2-F01）
   - 依据：`02_requirements/04`§7.1–§7.3 炼气与筑基两行、§9.2；`02_requirements/05`§6、§7.0.1；FR-CLASS-001、FR-ART-001、FR-CBT-004
   - 测试先行：
     - [x] 8 个技能逐个：数值字段等于配置（`server/internal/content/skill/baicao/contract_test.go` `TestSkillContracts`：提交点、耗蓝、冷却、结算系数或区域首跳、施放距离外 0.1 米被拒；`TestCombinedRows` 守住合成行与配置一致）
@@ -62,7 +62,7 @@
   - 实现：
     - [x] 行为模块里实现（`server/internal/content/skill/baicao/`；按状态层数结算、提前结算剩余持续伤害两项按合同变更加进战斗上下文，见 `docs/architecture/combat-and-items.md` 规则 D6 后的合同变更）（放 `server/internal/content/skill/`，测试用 `combattest` 夹具；需要新的上下文能力时向 A 线提他方请求）：友方目标选择、条件施放（要求目标带某状态）、按状态层数结算、提前结算剩余持续伤害
   - 完成标准：测试通过；毒经、回春两套循环的系数每秒与 P0 仿真内核结果偏差不超过 3%
-  - 对账 2026-12-30（P2-F03b 后）：子项全勾；`content/skill/baicao` `TestRotationMatchesTimeline` 毒经 1.6183 对仿真 1.6023（+1.00%）、回春 0.9500 对 0.9500（+0.00%），回春经两节点不改输出伤害，仿真不受影响。另：本任务依赖的 P2-A05、P2-F01 在任务表上仍未勾
+  - 对账 2026-12-30（P2-F03b 后）：测试先行与实现全部完成；整条待依赖 P2-F01 完成（只差 CBT-B05，ISS-182）后勾（总指挥 2026-12-30）。`content/skill/baicao` `TestRotationMatchesTimeline` 毒经 1.6183 对仿真 1.6023（+1.00%）、回春 0.9500 对 0.9500（+0.00%），回春经两节点不改输出伤害，仿真不受影响
 
 - [ ] **P2-F04 御兽技能**（M；依赖 P2-A04、P2-A05、P2-F01）
   - 依据：`02_requirements/04`§8.1–§8.3 炼气与筑基两行、§9.2；`02_requirements/05`§7.0.1、§10.3“单次位移”一行；FR-CLASS-001、FR-ART-001

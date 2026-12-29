@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/nlmayday/shanghaijing/server/internal/rules/attr"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/api"
 )
 
@@ -178,5 +179,68 @@ func TestF03bHealAreaTicksCallNothing(t *testing.T) {
 	}
 	if len(evs) != 0 {
 		t.Fatalf("heal area ticks called the post-heal timing: %+v", evs)
+	}
+}
+
+// groupHealer heals each of its targets in order at the commit, all under
+// the cast's one root event (a group heal).
+type groupHealer struct {
+	api.BaseSkill
+	targets *[]api.EntityID
+}
+
+func (g groupHealer) OnCommit(ctx api.Context, _ api.Cast) error {
+	for _, t := range *g.targets {
+		if _, err := ctx.Heal(api.HealSpec{Target: t, From: api.SettleRef{Effect: f03bHeal}}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// One window, one fire (总指挥 2026-12-30 ④): a group heal under one root
+// event gives the watcher's follow-up only to the first target that meets
+// its condition; the interval comes before the once-per-target rule of hit
+// hooks.
+func TestF03bGroupHealOneFirePerWindow(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		shares []int64 // each target's HP before the heal, percent of max
+		want   int     // index of the target that gets the shield
+	}{{"both low: the first", []int64{20, 10}, 0}, {"first high: the second", []int64{50, 10}, 1}} {
+		t.Run(tc.name, func(t *testing.T) {
+			var evs []api.HealEvent
+			var hps []int64
+			var targets []api.EntityID
+			reg := api.NewRegistry()
+			if err := reg.RegisterEffect("f03b_probe", healProbe{evs: &evs, hps: &hps, shield: f03bShield}); err != nil {
+				t.Fatal(err)
+			}
+			if err := reg.RegisterSkill("f03b_group", groupHealer{targets: &targets}); err != nil {
+				t.Fatal(err)
+			}
+			f := New(t, Options{Registry: reg, Behaviors: map[api.SkillID]api.BehaviorID{"qmj_a0": "f03b_group"}, Effects: []map[string]any{
+				{"id": "f03b_probe", "effect_id": "f03b_probe", "effect_kind": "TAG", "handler_id": "f03b_probe", "duration_ms": int64(600_000),
+					"trigger": map[string]any{"event": "HEAL", "condition": "TARGET_HP_BELOW_30", "icd_ms": int64(10_000)}},
+			}}).(*fixture)
+			me := f.Caster(CasterSpec{Class: "qmj", Node: 5})
+			d := f.Dummy(DummySpec{HPMax: 1 << 40, At: api.Vec2{X: 1500}})
+			for i, pct := range tc.shares {
+				p := f.Caster(CasterSpec{Class: "bcd", Node: 5, At: api.Vec2{Y: 2000 * num.Millimetres(i+1)}})
+				f.SetHP(p, f.Stat(p, attr.StatHPMax)*pct/100)
+				targets = append(targets, p)
+			}
+			f.ApplyEffect(me, me, "f03b_probe")
+			f.Cast(me, "qmj_a0", Aim{Target: d})
+			f.Advance(300)
+			if len(evs) == 0 {
+				t.Fatal("the group heal called no post-heal timing")
+			}
+			for i, p := range targets {
+				if got := f.Shield(p); (i == tc.want) != (got > 0) {
+					t.Errorf("target %d (%d%% HP) shield %d; want only target %d shielded", i, tc.shares[i], got, tc.want)
+				}
+			}
+		})
 	}
 }

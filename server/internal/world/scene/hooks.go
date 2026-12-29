@@ -244,6 +244,12 @@ func (s *Scene) letThrough(t zone.Tick, holder, other *entity.Entity, x *entity.
 	if !conditionHolds(&tr, other, otherHP) {
 		return false
 	}
+	if k == hookHeal {
+		// One window, one fire (总指挥 2026-12-30): a group heal under one
+		// root fires the post-heal source once in all, on the first target
+		// meeting its condition, not once per target.
+		tr.Self = true
+	}
 	fires := holder.Combat.Fires[:0]
 	ok := true
 	for _, f := range holder.Combat.Fires {
