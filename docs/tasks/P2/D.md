@@ -60,7 +60,7 @@
   - 实现：
     - [ ] 怪物 AI 域、掉落域、世界地图域的 `spawn_groups` 增量
   - 完成标准：`make data-check` 通过；CFG-CHK-005、CFG-CHK-006、CFG-CHK-020、CFG-CHK-025 通过
-  - 对账 2026-12-29：剩余刷新池与 `spawn_groups` 两项。青丘精英只开了 EL-QH-1 的 m104（m105 的 EL-QH-2 未开），`heishui_elite`、`heishui_rare` 的 `map_id` 仍为 null（w02 地图里已有 `el_bs_1/2` 与 `rare_bs_m206`，刷新组没接上）；`make data-check` 与 CFG-CHK-025 本次通过
+  - 对账 2026-12-29：剩余刷新池与 `spawn_groups` 两项。青丘精英只开了 EL-QH-1 的 m104（m105 的 EL-QH-2 未开），`heishui_elite`、`heishui_rare` 的 `map_id` 仍为 null（w02 地图里已有 `el_bs_1/2` 与 `rare_bs_m206`，刷新组没接上）；`make data-check` 与 CFG-CHK-025 本次通过。2026-12-29 青丘补齐（a126ccb9，总指挥认可）：EL-QH-2 开 m105（`qingqiu_el2_elite`，出生节点 3），w01 哈希 931df628；m107 是洞天首领，不进野外，等 P4 洞天。黑水泽待做
 
 - [ ] **P2-D05 地图数据：青丘外围完整、黑水泽、山海城**（M；依赖 P2-S02、P1-D02）
   - 依据：`03_content/10`§2.1、§3.1、§3.2、§3.6、§6、§7；`02_requirements/09`§3.1、§4.1、§4.2；FR-MAP-001、FR-WORLD-001
