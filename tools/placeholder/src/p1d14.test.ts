@@ -29,7 +29,16 @@ const SPRITES = [
   "CHR_QMJ_DEFAULT_SPRITE_V001",
 ];
 /** Sprites whose own licence row is an original final atlas (18d2ebb0); without art/sprites they still fall back to Flare. */
-const FINAL_ATLASES = new Set(["MON_M101_DEFAULT_SPRITE_V001", "MON_M102_DEFAULT_SPRITE_V001", "CHR_QMJ_DEFAULT_SPRITE_V001"]);
+const FINAL_ATLASES = new Set([
+  "MON_M101_DEFAULT_SPRITE_V001",
+  "MON_M102_DEFAULT_SPRITE_V001",
+  "MON_M103_DEFAULT_SPRITE_V001",
+  "MON_M105_DEFAULT_SPRITE_V001",
+  "MON_M106_DEFAULT_SPRITE_V001",
+  "MON_M107_DEFAULT_SPRITE_V001",
+  "MON_M108_DEFAULT_SPRITE_V001",
+  "CHR_QMJ_DEFAULT_SPRITE_V001",
+]);
 
 /** A converted Flare pack with just the sprites the aliases name. */
 function fakeFlare(root: string, paths: readonly string[]): string {
