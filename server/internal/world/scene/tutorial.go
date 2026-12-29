@@ -114,6 +114,11 @@ func (s *Scene) TutorialLoaded(t zone.Tick, c port.CharacterID, st port.Tutorial
 	if e.Skills.TutorialLoaded && st.Version <= held.Version {
 		return
 	}
+	if st.Update == nil && held.Update.GetStep() != nil {
+		// A reload that ended the flow (一键跳过教学) carries no update:
+		// push the end the command call would have pushed.
+		st.Update = &pb.TutorialStepUpdate{FlowId: held.Update.GetFlowId()}
+	}
 	st.Update = s.placeMarkers(st.Update)
 	st.Grant = nil
 	e.Skills.Tutorial, e.Skills.TutorialLoaded = st, true

@@ -67,6 +67,34 @@ func moveStep(markers ...string) port.TutorialState {
 			RadiusMM: 3000}}
 }
 
+// A reload that ends the flow (一键跳过教学) carries no update; the loop
+// that held an active step pushes the flow's end (no step) and clears it,
+// and a loop that held no step pushes nothing.
+func TestTutorialReloadEndingFlowPushesEnd(t *testing.T) {
+	var l tutorialLog
+	g := newGroundRig(t, withTutorials(&l))
+	g.sc.TutorialLoaded(gnow(g), 9, port.TutorialState{Version: 1}) // nothing held, nothing to end
+	if ups := tutorialUpdates(gstep(g)); len(ups) != 0 {
+		t.Fatalf("no step held, pushed %v", ups)
+	}
+	st := moveStep("lm_t")
+	st.Version = 2
+	g.sc.TutorialLoaded(gnow(g), 9, st)
+	gstep(g)
+	g.sc.TutorialLoaded(gnow(g), 9, port.TutorialState{Version: 3})
+	ups := tutorialUpdates(gstep(g))
+	if len(ups) != 1 || ups[0].GetFlowId() != "tut_forced" || ups[0].GetStep() != nil {
+		t.Fatalf("end updates %v", ups)
+	}
+	if s := g.sc.Snapshot(g.pl, pb.SnapshotReason_SNAPSHOT_REASON_RESUME).GetSelf(); s.GetTutorial() != nil {
+		t.Fatalf("self tutorial %v", s.GetTutorial())
+	}
+	g.sc.TutorialLoaded(gnow(g), 9, port.TutorialState{Version: 4})
+	if ups := tutorialUpdates(gstep(g)); len(ups) != 0 {
+		t.Fatalf("ended twice: %v", ups)
+	}
+}
+
 // A newer state pushes one TutorialStepUpdate with the marker's world
 // position filled in and becomes SelfState.tutorial; the same or an
 // older version pushes nothing.
