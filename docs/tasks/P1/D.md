@@ -215,6 +215,7 @@
     - 检查：`make check-range`（`-tags shjrange` 的 vet、staticcheck、`TestRange*` 带 -race），已接进 `check-go-tests` 与 `check-quick-go`（改动涉及 shj-gameserver 或 memstore 时）。memstore 自测在 `server/internal/persist/memstore`。
     - 为补依赖缺口多做的：`settings.go` 抽出 `withDataDirs`（行为不变）。试验场里不装资产内核、任务、教程、成长等 B 线读写（世界按 nil 用默认：无装备、出生节点、默认功法与技能栏），所以试验场里不能测背包、商店、任务；D16 的试验场页要用自己的 GM 会话开场地，与这里按角色开的场地不是同一张（D16 可改为调 `range-local-<角色>` 或在入口上加选项）。
 
+  - 已知范围（总指挥 2026-12-29）：本机试验场不装资产内核、任务、成长，世界用默认值，不能测背包、商店、任务，等有具体验证需求再单独提；web 一键进入（调用 `/range/v1/enter`）交前端；D16 试验场页用 gmapi 会话开的场地与本模式按角色开的不是同一张，留到 D16 处理。
 - [ ] **P1-D16 试验场页第一版**（M；依赖 P1-D08、P1-D15、P1-A20）
   - 依据：`docs/architecture/test-range.md`§2、§3 的 TR-05、TR-06、TR-09、TR-14 至 TR-17、TR-19 至 TR-24、TR-31、TR-32；`02_requirements/04`§4、§10；FR-GM-002
   - 测试先行：
