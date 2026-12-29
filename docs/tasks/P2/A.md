@@ -372,7 +372,7 @@
     - [x] 归营符：触发与回城相同的读条与中断规则；消耗事务在读条完成时与位置转移一起提交，读条被中断时不消耗（按 FR-TELE-001“失败不扣费”处理；符的消耗时点与回城键的关系原文没有单独写明，见 P2-S00 待裁决项）
   - 实现：
     - [x] 消耗品效果表（数据驱动）；循环内前置检查后提交 B 线的消耗事务（对账 2026-12-29：af6074cc、0cf47920 / `world/itemuse` `TestFormalPotionRules`，`scene` `TestPotionUseAppliesAfterCommit`、`TestTalismanConsumedWhenChannelCompletes`）
-    - [ ] 落地时去掉 `item/item_templates` 里各消耗品的 `use_closed: true` 标记（总指挥 2026-12-08 裁决：P2-A16 前 ITEM_USE 拒绝读条类与带冷却组的消耗品，B 线 P2-B05 已按此标记拒绝）
+    - [x] 落地时去掉 `item/item_templates` 里各消耗品的 `use_closed: true` 标记（总指挥 2026-12-08 裁决：P2-A16 前 ITEM_USE 拒绝读条类与带冷却组的消耗品，B 线 P2-B05 已按此标记拒绝）；求援烟标按 ISS-263⑤ 暂时保持关闭（条文 2026-12-29 补，总指挥裁定；药品 af6074cc、归营符 662142e2 已去掉）
     - [ ] 药品冷却组接通时，归营符同时查模板上的 CONSUMABLE 冷却组（ISS-275③，现只有归营符自己的打断冷却）
     - [x] ISS-274②④、ISS-275② 裁决落地：自己取消不进冷却；硬控按状态字典“打断施法”标记打断；读条被打断统一回 `CHANNEL_INTERRUPTED`（进展见 P2-A15 “ISS-274、ISS-275 裁决落地”）
     - [x] ISS-275① 位置失败退还 1 张符（派生 request_id、原绑定、账本记退还）：B 线退还接口（ad4afa6e、02208396）由世界侧接上（进展见下“ISS-275① 世界侧接线”）
