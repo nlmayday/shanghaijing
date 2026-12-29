@@ -132,19 +132,12 @@ func holderStat(c combat.StatusCategory) bool {
 	return c == combat.CategorySlow || c == combat.CategoryAntiHeal || c == combat.CategoryStatDebuff
 }
 
-// slowSource appends the attribute source of a generic slow instance (a
-// status of category SLOW applied by a STAT effect without a handler): its
-// effect's flat_value on its stat_id, combat layer (DEC-2026-092: a slow
-// is a negative MOVE_SPEED_BONUS source). Other generic instances add no
-// source.
-func (s *Scene) slowSource(x *entity.Effect, dst []attr.Source) []attr.Source {
-	return s.statSource(x, dst, false)
-}
-
-// genericSource is the row stat of a generic instance: the holder-stat
-// statuses (slowSource) and BUFF_STAT (P2-A06: 金身诀's damage reduction,
-// 不动壁's block rate and block reduction are rows the kernel reads; rule
-// D3 way 1).
+// genericSource appends the row stat of a generic instance (a STAT effect
+// without a handler): its effect's flat_value on its stat_id, combat
+// layer. The holder-stat statuses (DEC-2026-092: a slow is a negative
+// MOVE_SPEED_BONUS source) and BUFF_STAT (P2-A06: 金身诀's damage
+// reduction, 不动壁's block rate and block reduction are rows the kernel
+// reads; rule D3 way 1).
 func (s *Scene) genericSource(x *entity.Effect, dst []attr.Source) []attr.Source {
 	return s.statSource(x, dst, true)
 }

@@ -18,7 +18,7 @@ import (
 //     set at spawn (affix.Provider, spawn.Affixed);
 //   - ON_HIT_STATUS: each settled hit of the monster lands the modifier's
 //     effects row on the target (a generic status whose stat source the
-//     panel picks up, slowSource);
+//     panel picks up, genericSource);
 //   - NTH_BASIC_EXTRA_HIT: every n-th committed basic attack (the first of
 //     the template's skill_ids, ISS-299⑤) spawns a one-tick damage area
 //     of radius r on the monster's spot that lands after the warning;

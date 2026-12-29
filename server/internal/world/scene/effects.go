@@ -554,7 +554,7 @@ func (p effectSources) AppendSources(dst []attr.Source) ([]attr.Source, error) {
 }
 
 // effectsChanged rebuilds e's effect source provider from its handler
-// instances and its generic slows (slowSource) when their sources changed;
+// instances and its generic slows (genericSource) when their sources changed;
 // the panel is then recomputed at the next movement phase (P1-A08 ①).
 func (s *Scene) effectsChanged(e *entity.Entity) {
 	s.controlLocks(e)
