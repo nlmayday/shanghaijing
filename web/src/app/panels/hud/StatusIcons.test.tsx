@@ -44,8 +44,25 @@ describe("状态图标", () => {
       act(() => vi.advanceTimersByTime(uiConfig.tooltipDelayMs));
       const tip = screen.getByRole("tooltip");
       expect(tip.textContent).toContain(lookupCopy("loc.status.slow.name"));
-      expect(tip.textContent).toContain(th("loc.ui.hud.status.category.slow"));
+      // 名称与类别常同字（减速／减速），类别一行带标签（实机 2026-12-29）。
+      expect(tip.textContent).toContain(th("loc.ui.hud.status.category_line", { category: th("loc.ui.hud.status.category.slow") }));
       expect(tip.textContent).toContain(th("loc.ui.hud.status.remaining", { seconds: 5 }));
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("自身框下的状态图标：提示框放在两行格右侧（不盖住头像，实机 2026-12-29）", () => {
+    vi.useFakeTimers();
+    try {
+      render(
+        <div className="hud-buffs">
+          <StatusIcons icon={icon} statuses={[{ statusId: "slow", stacks: 1, harmful: true }]} />
+        </div>,
+      );
+      fireEvent.pointerEnter(screen.getByRole("listitem").querySelector(".ui-tip-anchor") ?? screen.getByRole("listitem"));
+      act(() => vi.advanceTimersByTime(uiConfig.tooltipDelayMs));
+      expect(screen.getByRole("tooltip").getAttribute("data-side")).toBe("right");
     } finally {
       vi.useRealTimers();
     }

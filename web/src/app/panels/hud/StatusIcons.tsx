@@ -40,14 +40,14 @@ function StatusTip({ status, name }: { readonly status: HudStatus; readonly name
       <strong className="hud-status-tip__name" data-harmful={status.harmful === true ? true : undefined}>
         {name}
       </strong>
-      {category === undefined ? null : <span>{th(category)}</span>}
+      {category === undefined ? null : <span>{th("loc.ui.hud.status.category_line", { category: th(category) })}</span>}
       {status.timer === undefined ? null : <span>{th("loc.ui.hud.status.remaining", { seconds: status.timer.remainingS })}</span>}
     </span>
   );
 }
 
 // 状态图标（总指挥 2026-12-29，C14）：浅色图标在深色底板上，减益与增益边框分色；有时限的画转圈遮罩与剩余秒数，
-// 无时限的（如地形减速在区域内一直生效）不画；悬停用通用提示框。
+// 无时限的（如地形减速在区域内一直生效）不画；悬停用通用提示框，自身框下的放在两行格右侧（不盖住头像），目标框里的照常在上方。
 export function StatusIcons({ statuses, icon }: { readonly statuses: readonly HudStatus[]; readonly icon: HudIconRenderer }): ReactElement | null {
   if (statuses.length === 0) return null;
   return (
@@ -56,7 +56,7 @@ export function StatusIcons({ statuses, icon }: { readonly statuses: readonly Hu
         const name = statusName(s.statusId);
         return (
           <li key={s.statusId} className="hud-status" data-control={CONTROL_STATUS_IDS.has(s.statusId) ? true : undefined} data-harmful={s.harmful === true ? true : undefined}>
-            <Tooltip block content={<StatusTip status={s} name={name} />}>
+            <Tooltip block besideClosest=".hud-buffs" content={<StatusTip status={s} name={name} />}>
               {icon(statusIconId(s.statusId), name)}
               <StatusGlyph name={name} />
               {s.timer === undefined ? null : <span className="hud-status__sweep" style={cssNumbers({ "--status-left": s.timer.fraction })} aria-hidden="true" />}
