@@ -22,14 +22,15 @@
     - [ ] 四门派各 8 个主动技能、各 2 条功法都存在；每个技能的解锁节点与门派专项§2.2 的表一致（CFG-CHK-002 的技能与功法部分）
     - [ ] 32 个技能的运行时字段齐全：命中几何、时间轴、指向方式、可打断标记、预警资源引用、挂的状态、位移规则；数值字段与 P0 已录的一致（逐字段比对）
     - [ ] 灵力消耗等于按门派专项§9.2 公式算出的值（调 P0 的公式函数）
-    - [ ] 状态字典每一类都有条目，分类、叠加、净化级别、递减组、到期与死亡处理齐全；技能引用的状态都已登记
+    - [x] 状态字典每一类都有条目，分类、叠加、净化级别、递减组、到期与死亡处理齐全；技能引用的状态都已登记（对账 2026-12-29：P2-A01 / `world/combat/status` `TestDictionaryOnePerCategory`（正式配置）、`world/combat/cast` `TestBookRefusesUnregisteredStatus`；字段必填由 P2-S02 的 Schema 管）
     - [ ] 八条功法的炼气、筑基节点被动各一条；触发类被动声明了触发间隔且不低于默认下限
-    - [ ] 任何触发链能回到自身的配置被校验器拒绝（`02_requirements/05`§8.1 末句）
+    - [x] 任何触发链能回到自身的配置被校验器拒绝（`02_requirements/05`§8.1 末句）（对账 2026-12-29：`gamedata/check/rules.go` 调 `combat.ValidateTriggerGraph` / `TestTriggerCycle`）
     - [ ] 预算例外：偏离门派专项§4.1 建议区间的技能都在例外登记表里，未登记的偏离校验失败
   - 实现：
     - [ ] 技能与状态域：`skills` 补运行时字段、`effects`、`status`、`manuals`
     - [ ] 技能、状态、功法节点的名称与描述文案键
   - 完成标准：`make data-check` 通过；P0 仿真内核能读这份配置跑八条功法的 60 秒木桩
+  - 对账 2026-12-29：没有按本任务交付的提交。剩余：32 个技能与 8 条功法逐个对照门派专项§2.2 的测试（现有逐字段测试只有剑修，`TestP1F01SwordSkillsMatchDesign`；CFG-CHK-002 只报“范围内通过”）、运行时字段齐全、灵力消耗按§9.2 公式（只有剑修 `TestP1F01SwordManaCost`）、八条功法节点被动与触发间隔、预算例外登记表、两项实现。`make data-check` 本次通过，CFG-X-SKILL-BUDGET 仍有 6 条“字段在效果里”的告警（ISS-105）
 
 - [ ] **P2-F02 剑修筑基节点与体修技能**（M；依赖 P2-A02、P2-A03、P2-A05、P2-A06、P2-F01）
   - 依据：`02_requirements/04`§5.3 筑基一行、§6.1–§6.3 炼气与筑基两行、§9.2；FR-CLASS-001、FR-ART-001
@@ -55,6 +56,7 @@
     - [ ] 百毒归炉：范围内目标的毒蚀剩余伤害按比例立即结算并移除对应层
     - [ ] 生息阵：区域治疗，目标上限生效；还阳印：护盾与受疗提升
     - [ ] 回春经筑基节点：治疗低血目标时额外护盾，规定时间内只触发一次
+    - [ ] 用正式配置真实施放腐灵毒雾（bcd_a1）和生息阵（bcd_h1）：分别下发 GroundArea（DAMAGE 和 HEAL），形状、持续时间、跳动间隔取自配置，敌我按施放者判定（总指挥 2026-12-29：现在只有风缚场有这种测试 `TestGroundAreaWindFieldTwoAreasOneRoot`，bcd_h1 的现有测试用的是测试夹具的效果行）
   - 实现：
     - [ ] 行为模块里实现（放 `server/internal/content/skill/`，测试用 `combattest` 夹具；需要新的上下文能力时向 A 线提他方请求）：友方目标选择、条件施放（要求目标带某状态）、按状态层数结算、提前结算剩余持续伤害
   - 完成标准：测试通过；毒经、回春两套循环的系数每秒与 P0 仿真内核结果偏差不超过 3%
@@ -74,6 +76,7 @@
   - 实现：
     - [x] 行为模块里实现（放 `server/internal/content/skill/`，测试用 `combattest` 夹具；需要新的上下文能力时向 A 线提他方请求）：标记、多段连击、二段释放、落点范围控制
   - 完成标准：测试通过；契兽、御风两套循环的系数每秒与 P0 仿真内核结果偏差不超过 3%；SEC-003 对御风步、破阵冲、乘风返影都通过
+  - 对账 2026-12-29：代码与测试已完成（子项全勾；bd9d86b7、9de62b07 已合入 main；`content/skill/wanling` 本次离线复跑通过；3% 对照与 SEC-003 有测试），只差开发机实机验收（等 GM 钥匙授权；本机试验场复核已做，见下）。另：本任务依赖的 P2-A05、P2-F01 仍未勾
   - 进展（2026-12-29，分支 f/P2-F04-yushou）：`content/skill/wanling` 完成，测试全绿；筑基顶节点 8 上契兽 1.3935 对仿真 1.3965（−0.21%）、御风 1.0967 对 1.0965（+0.02%）；SEC-003 三个技能通过（`sec003_test.go`）。万灵同契按总指挥裁定 ISS-374：无兽印起手拒绝（新错误码 `ERROR_CODE_SKILL_TARGET_NOT_MARKED` = 1024，文案待前端），三击间隔 300 毫秒暂定。新增上下文能力 `HasEffect`、`RefreshStatus`、`ReduceCooldown`、`FollowUp` 与 `api.ErrNotFired`。实机验收等 GM 钥匙授权。
   - 本机试验场复核（2026-12-29，分支 `a/range-recheck`，总指挥裁定本机试验场替开发机试验场做这几项；开发机试验场复核仍等 GM 钥匙授权）：
     - 复现：`cd server && SHJ_RANGE_RECHECK=1 go test -tags shjrange ./cmd/shj-gameserver -run 'TestRangeRecheckF04' -v -count=1`（`range_recheck_f04_test.go`，默认跳过）。无头客户端走免登录入口与 WebSocket，对试验场木桩（生命 1000000、防御 0）施放。
