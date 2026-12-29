@@ -239,7 +239,7 @@
     - 验证：Go 路由测试（gmapi 与 `-tags shjrange` 的 `TestRangeGMForward`、`TestRangeRunCase`）；vitest `RangePage.test.tsx` 三个按钮（本机与开发机两种保存、重放用例、导出记录，接口替身）；本机起 `shj-range` 与 ops vite，经 vite 代理实测 session、SetRangeTime、SetRangeRandom、GetSettlementDetails、ExportRangeRecord、RunRangeCase（仓库里的 `qmj_a3_dummy` 用例 PASS）。**开发机未验证**（开发机数据库磁盘满停着）；真浏览器里点页面未人工走。
     - 未做：TR-09 挂状态与改门派（无接口，待 A 线）；木桩还手、移动、成群；时间轴（TR-16）；统计只到伤害合计（每秒伤害、承伤、仇恨、资源曲线未做）；无限资源、一击必杀；开发机页面上的重新加载配置；自动循环（TR-24）；页面重放与试验场逐字相同的随机流口径（P1-D17 交付说明②，待 A 线统一）。注意：页面一旦用本机测试角色的 GM 会话发过请求，会话空闲 30 分钟后 gmapi 会结束该会话、收掉其试验场，角色需重新进入。
   - 剩余（总指挥 2026-12-29：按工作台界面低优先，等对账总表统一排期；资产传不出试验场的端到端测试属资产红线，排得靠前）：
-    - [ ] 资产传不出试验场的端到端测试（TR-32，资产红线，排前）：试验场里产生的物品与货币进不了市场、交易、正式合成，带测试标记
+    - [ ] 资产传不出试验场的端到端测试（TR-32，资产红线，排前）：试验场里产生的物品与货币进不了市场、交易、正式合成，带测试标记（2026-12-29 进展：离线部分已过，DB 部分已写未跑，开发机数据库恢复后跑通再勾。现状：试验场场景不装资产网关、击杀结算、地面掉落、归营符退还、任务记录，击杀不产出任何资产；`TestRangeReachesNoAssetPort`（world，离线）在接齐全部资产端口的世界里核：场内击杀、12 种资产命令、拾取、视图请求、资产刷新、死亡与复活、离场都不触达任何资产端口，资产命令答 NOT_IMPLEMENTED，同样动作在开放地图触达（对照）；试验场角色唯一能拿到的资产是 GM 测试发放（只发给测试账号，来源 TEST）：`TestTR32GrantedAssetsRefusedAtTransferEntries`、`TestTR32GrantedStackNeverMergesIntoFormal`（gmgrant，`*_db_test.go`）核发放实例带测试标记、四个转移入口都拒、不与正式堆叠合并；NPC 回收与测试来源入正式钱包分别由 shop `TestSellRefusals`、wallet `TestLedgerRejectionsLeaveNoTrace` 覆盖。市场、交易、邮件、正式合成尚无调用点（P5 起），落地时须调 `asset/eligibility`）
     - [ ] 挂状态（TR-09）：给自己或目标挂任意状态、设层数与时长（无服务端接口，待 A 线）
     - [ ] 改门派（TR-05）：页面设门派（无接口，门派建角时定）；节点目前只能经 `SetTestRealmNode`，页面未接
     - [ ] 木桩参数（TR-02）：还手、移动、成群，怪物境界节点（`PlaceDummy`/`SpawnMonster` 无这些参数）
