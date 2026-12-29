@@ -5,12 +5,14 @@ import (
 	"fmt"
 	"log/slog"
 	"path/filepath"
+	"slices"
 	"sync"
 	"testing"
 	"time"
 
 	"github.com/nlmayday/shanghaijing/server/internal/asset/eligibility"
 	"github.com/nlmayday/shanghaijing/server/internal/asset/tx"
+	"github.com/nlmayday/shanghaijing/server/internal/domain/reward"
 	"github.com/nlmayday/shanghaijing/server/internal/domain/starter"
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata"
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata/bind"
@@ -86,7 +88,11 @@ type env struct {
 // newEnv builds a qmj character with a bag of bagCap slots, an equipment
 // container, a character warehouse and an account warehouse; test is the
 // account's is_test mark.
-func newEnv(t *testing.T, test bool, bagCap int) *env {
+func newEnv(t *testing.T, test bool, bagCap int) *env { return newEnvWith(t, test, bagCap, false) }
+
+// newEnvWith is newEnv with the reward stash wired as the grant's overflow
+// (as the game server does) when stash is set.
+func newEnvWith(t *testing.T, test bool, bagCap int, stash bool) *env {
 	t.Helper()
 	b := formal(t)
 	if !b.Item.OK() {
@@ -107,7 +113,17 @@ func newEnv(t *testing.T, test bool, bagCap int) *env {
 		t.Fatal(err)
 	}
 	reg := tx.NewRegistry()
-	if err := starter.Register(reg, starter.Deps{Kits: kits, Item: b.Item.Params}); err != nil {
+	d := starter.Deps{Kits: kits, Item: b.Item.Params}
+	if stash {
+		rules, err := reward.BindRules(cfgSnap, b.Econ.Params, b.Item.Params)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if d.Stash, err = reward.NewRefundStash(func() reward.Rules { return rules }); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := starter.Register(reg, d); err != nil {
 		t.Fatal(err)
 	}
 	e, err := tx.NewExecutor(tx.Deps{Store: requestdb.New(f.Pool), Registry: reg, Clock: clock.NewFake(t0),
@@ -305,6 +321,92 @@ func TestStarterGrantBagFull(t *testing.T) {
 	want(t, v.grant(t, reqID), pb.AssetResult_ASSET_RESULT_REJECTED, pb.ErrorCode_ERROR_CODE_BAG_FULL)
 	if n := v.weapons(t); n != 0 {
 		t.Errorf("%d weapons created by a refused grant", n)
+	}
+}
+
+// 总指挥 2026-12-30: a one-off grant is never lost to one refusal. With the
+// stash wired, a full bag sends the weapon to pending claims in the same
+// transaction: SUCCESS, the same binding, source STARTER, CREATED ledger
+// row, the bag and PENDING_CLAIMS views and one grant line; a resend
+// replays and grants nothing more.
+func TestStarterGrantBagFullGoesToPendingClaims(t *testing.T) {
+	v := newEnvWith(t, false, 1, true)
+	v.held(t, "eq_lq_wpn_zy", "BAG")
+	rep := v.grant(t, reqID)
+	want(t, rep, pb.AssetResult_ASSET_RESULT_SUCCESS, pb.ErrorCode_ERROR_CODE_UNSPECIFIED)
+	item := v.int(t, `SELECT item_id FROM items WHERE template_id = 'eq_lq_wpn_qm' AND location = 'PENDING_CLAIM'
+		AND binding = 'CHARACTER' AND bound_owner_id = $1 AND source_class = 'STARTER' AND NOT test_marked
+		AND root_event_id = $2 AND owner_character_id = $1`, char, reqID)
+	if n := v.int(t, `SELECT count(*) FROM equipment_instances WHERE item_id = $1 AND node = 1 AND quality_id = 'ling'
+		AND jsonb_array_length(affixes) = 1 AND seed_branch = $2`, item,
+		fmt.Sprintf("RNG_GEN/%d", starter.GenEvent(char))); n != 1 {
+		t.Error("stashed weapon lacks the QR-E equipment input")
+	}
+	if n := v.int(t, `SELECT count(*) FROM item_events WHERE item_id = $1 AND event_type = 'CREATED'
+		AND business_type = 'STARTER_GRANT' AND business_id = $2 AND request_id = $2`, item, reqID); n != 1 {
+		t.Errorf("%d STARTER_GRANT ledger rows", n)
+	}
+	vw := rep.Result.GetViews()
+	if !slices.Contains(vw.GetKindsIncluded(), pb.AssetViewKind_ASSET_VIEW_KIND_PENDING_CLAIMS) {
+		t.Errorf("views kinds %v lack PENDING_CLAIMS", vw.GetKindsIncluded())
+	}
+	if es := vw.GetPendingClaims().GetEntries(); len(es) != 1 || !slices.Contains(es[0].GetItemIds(), fmt.Sprint(item)) {
+		t.Errorf("stash entries %v, want one holding %d", es, item)
+	}
+	g := rep.Result.GetGrants()
+	if len(g) != 1 || g[0].GetRefId() != "eq_lq_wpn_qm" || !g[0].GetBound() || g[0].GetNameKey() == "" {
+		t.Errorf("grants %v", g)
+	}
+	if again := v.grant(t, reqID); !again.Replayed {
+		t.Error("a resend did not replay")
+	}
+	v.exec(t, `DELETE FROM asset_requests WHERE request_id = $1`, reqID)
+	if len(v.grant(t, reqID).Result.GetGrants()) != 0 || v.weapons(t) != 1 {
+		t.Error("the ledger did not stop a second grant")
+	}
+	if n := v.int(t, `SELECT count(*) FROM pending_claims WHERE character_id = $1`, char); n != 1 {
+		t.Errorf("stash entries %d, want 1", n)
+	}
+}
+
+// With room the grant is unchanged even with the stash wired: bag slot, no
+// stash entry, no PENDING_CLAIMS view.
+func TestStarterGrantWithRoomUnchangedWithStash(t *testing.T) {
+	v := newEnvWith(t, false, 20, true)
+	rep := v.grant(t, reqID)
+	want(t, rep, pb.AssetResult_ASSET_RESULT_SUCCESS, pb.ErrorCode_ERROR_CODE_UNSPECIFIED)
+	if n := v.int(t, `SELECT count(*) FROM items WHERE source_class = 'STARTER' AND location = 'BAG'`); n != 1 {
+		t.Errorf("%d starter weapons in the bag", n)
+	}
+	if n := v.int(t, `SELECT count(*) FROM pending_claims`); n != 0 {
+		t.Errorf("%d stash entries", n)
+	}
+	if slices.Contains(rep.Result.GetViews().GetKindsIncluded(), pb.AssetViewKind_ASSET_VIEW_KIND_PENDING_CLAIMS) {
+		t.Error("PENDING_CLAIMS view without a stash entry")
+	}
+}
+
+// A test account's stashed weapon is marked exactly as its bag grant is
+// (same source class STARTER; the owner's test mark keeps it out of
+// transfers through eligibility, TestStarterGrantTestAccount).
+func TestStarterGrantStashedTestMark(t *testing.T) {
+	mark := func(v *env) bool {
+		var m bool
+		if err := v.f.Pool.QueryRow(context.Background(), `SELECT test_marked FROM items WHERE source_class = 'STARTER'`).Scan(&m); err != nil {
+			t.Fatal(err)
+		}
+		return m
+	}
+	room := newEnvWith(t, true, 20, true)
+	want(t, room.grant(t, reqID), pb.AssetResult_ASSET_RESULT_SUCCESS, pb.ErrorCode_ERROR_CODE_UNSPECIFIED)
+	full := newEnvWith(t, true, 1, true)
+	full.held(t, "eq_lq_wpn_zy", "BAG")
+	want(t, full.grant(t, reqID), pb.AssetResult_ASSET_RESULT_SUCCESS, pb.ErrorCode_ERROR_CODE_UNSPECIFIED)
+	if n := full.int(t, `SELECT count(*) FROM items WHERE source_class = 'STARTER' AND location = 'PENDING_CLAIM'`); n != 1 {
+		t.Fatalf("%d stashed starter weapons", n)
+	}
+	if mark(full) != mark(room) {
+		t.Error("the stashed weapon's test mark differs from the bag grant's")
 	}
 }
 

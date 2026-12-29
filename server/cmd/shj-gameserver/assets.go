@@ -152,7 +152,7 @@ func newAssetKernel(p *prepared, pool *pgxpool.Pool, clk clock.Clock, ids id.Gen
 	if err := registerLoot(k.registry, p, k.granter, questPickupHook{}); err != nil {
 		return nil, err
 	}
-	kits, err := registerStarter(k.registry, p)
+	kits, err := registerStarter(k.registry, p, stash)
 	if err != nil {
 		return nil, err
 	}

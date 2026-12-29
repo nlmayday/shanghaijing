@@ -19,7 +19,7 @@ import (
 // registerStarter adds the starter weapon command (ISS-305①) in every
 // environment and returns the bound kits; none when no class names a
 // starting bundle.
-func registerStarter(reg *tx.Registry, p *prepared) (bind.StarterKits, error) {
+func registerStarter(reg *tx.Registry, p *prepared, stash starter.Overflow) (bind.StarterKits, error) {
 	b := bind.Bind(p.snap)
 	if !b.Item.OK() {
 		return nil, fmt.Errorf("starter: item package: %w", b.Item.Err)
@@ -28,7 +28,7 @@ func registerStarter(reg *tx.Registry, p *prepared) (bind.StarterKits, error) {
 	if err != nil || len(kits) == 0 {
 		return nil, err
 	}
-	return kits, starter.Register(reg, starter.Deps{Kits: kits, Item: b.Item.Params})
+	return kits, starter.Register(reg, starter.Deps{Kits: kits, Item: b.Item.Params, Stash: stash})
 }
 
 // newStarterEnsurer wraps the initial-asset back-fill with the starter

@@ -59,6 +59,19 @@ func GenEvent(character int64) uint64 {
 type Deps struct {
 	Kits bind.StarterKits
 	Item item.Params
+	// Stash takes the weapon when the bag has no free slot (总指挥
+	// 2026-12-30: domain/reward.RefundStash, the reward stash), so a full
+	// bag never turns the one-off grant into a stored refusal. nil keeps
+	// the BAG_FULL refusal (offline tests).
+	Stash Overflow
+}
+
+// Overflow creates a new piece that does not fit the bag in the reward
+// stash (pending claims) inside the command's transaction, through op (its
+// CREATED ledger row and created event), and returns the stash view and
+// the piece's grant line. domain/reward implements it.
+type Overflow interface {
+	StashNew(ctx context.Context, w *tx.Work, op *instance.Op, it instance.Item, eq *instance.Equipment) (*pb.AssetViewSync, *pb.RewardGrant, error)
 }
 
 // Register adds the STARTER_GRANT handler to reg.
@@ -100,7 +113,8 @@ func (h handler) run(ctx context.Context, w *tx.Work) (tx.Outcome, error) {
 		return h.done(ctx, w, nil, nil, err)
 	}
 	slot, bagID, out, err := freeSlot(ctx, st, actor, w.Cmd.Account)
-	if out != nil || err != nil {
+	full := out != nil && out.Code == pb.ErrorCode_ERROR_CODE_BAG_FULL && h.d.Stash != nil
+	if (out != nil && !full) || err != nil {
 		return deref(out), err
 	}
 	eq, err := h.generate(kit, GenEvent(actor), actor)
@@ -112,12 +126,37 @@ func (h handler) run(ctx context.Context, w *tx.Work) (tx.Outcome, error) {
 	it := instance.Item{ID: int64(w.IDs.Next()), Kind: instance.KindEquipment, TemplateID: string(kit.Template), Amount: 1,
 		Binding: instance.BoundToCharacter, BoundOwnerID: actor, Source: instance.Source{Class: sourceClass, EventID: root},
 		RootEventID: root, Place: instance.InSlot(instance.LocBag, bagID, bagKind, slot, actor)}
+	if full {
+		return h.stash(ctx, w, op, it, eq, kit)
+	}
 	if _, err := instance.Create(ctx, st, op, it, eq); err != nil {
 		return fail(err)
 	}
 	g := &pb.RewardGrant{NameKey: kit.NameKey, Amount: 1, Bound: true, RefId: string(kit.Template),
 		IconAssetId: kit.IconAssetID}
 	return h.done(ctx, w, op, g, nil)
+}
+
+// stash creates the weapon in the reward stash because the bag is full:
+// SUCCESS with the bag and PENDING_CLAIMS views and the grant line (the
+// same line as a bag grant); binding, source and ledger as for a bag grant.
+func (h handler) stash(ctx context.Context, w *tx.Work, op *instance.Op, it instance.Item, eq *instance.Equipment,
+	kit bind.StarterClass) (tx.Outcome, error) {
+	pending, g, err := h.d.Stash.StashNew(ctx, w, op, it, eq)
+	if err != nil {
+		return fail(fmt.Errorf("starter: grant to the stash: %w", err))
+	}
+	g.NameKey, g.IconAssetId = kit.NameKey, kit.IconAssetID
+	out, err := h.done(ctx, w, op, g, nil)
+	if err != nil {
+		return out, err
+	}
+	v := out.Views
+	v.Items = append(v.Items, pending.GetItems()...)
+	v.Stacks = append(v.Stacks, pending.GetStacks()...)
+	v.PendingClaims = pending.GetPendingClaims()
+	v.KindsIncluded = append(v.KindsIncluded, pb.AssetViewKind_ASSET_VIEW_KIND_PENDING_CLAIMS)
+	return out, nil
 }
 
 func templateIDs(ts []build.TemplateID) []string {

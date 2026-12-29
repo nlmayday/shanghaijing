@@ -37,6 +37,15 @@ func NewRefundStash(rules func() Rules) (*RefundStash, error) {
 // the stash view and the grant line.
 func (s *RefundStash) StashRefund(ctx context.Context, w *tx.Work, op *instance.Op,
 	it instance.Item) (*pb.AssetViewSync, *pb.RewardGrant, error) {
+	return s.StashNew(ctx, w, op, it, nil)
+}
+
+// StashNew is StashRefund for any new piece, equipment included: eq is the
+// equipment input of an equipment piece (nil for a stack). It implements
+// domain/starter.Overflow (the starter weapon whose bag is full, 总指挥
+// 2026-12-30).
+func (s *RefundStash) StashNew(ctx context.Context, w *tx.Work, op *instance.Op,
+	it instance.Item, eq *instance.Equipment) (*pb.AssetViewSync, *pb.RewardGrant, error) {
 	rules := s.rules()
 	t := rules.templates[it.TemplateID]
 	grant := &pb.RewardGrant{NameKey: t.nameKey, Amount: it.Amount, Bound: it.Binding != instance.Unbound,
@@ -50,7 +59,7 @@ func (s *RefundStash) StashRefund(ctx context.Context, w *tx.Work, op *instance.
 		return nil, nil, err
 	}
 	it.Place = instance.AtRef(instance.LocPendingClaim, claim, w.Cmd.Actor)
-	if _, err := instance.Create(ctx, newStore(w), op, it, nil); err != nil {
+	if _, err := instance.Create(ctx, newStore(w), op, it, eq); err != nil {
 		return nil, nil, fmt.Errorf("reward: refund stash %s: %w", it.TemplateID, err)
 	}
 	v := &pb.AssetViewSync{Full: true}
