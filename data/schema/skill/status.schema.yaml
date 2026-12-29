@@ -6,9 +6,11 @@ $ref: ../_common/meta.schema.yaml
 type: object
 x-sources: [06_data/04§5.8]
 x-primary: status_id
-required: [status_id, category, stack_rule, dispel_level, end_rules, death_map_change, super_armor_immune]
+required: [status_id, desc_key, category, stack_rule, dispel_level, end_rules, death_map_change, super_armor_immune]
 properties:
   status_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+  # 状态说明文案键（P2-F01）：loc.status.<id>.desc，与 display_name_key 配对。
+  desc_key: {$ref: ../_common/types.schema.yaml#/$defs/key}
   category:
     enum: [HARD_CC, ROOT, KNOCKBACK, BEHAVIOR_LIMIT, SLOW, ANTI_HEAL, DOT, MARK, SHIELD, SUPER_ARMOR, BUFF_STAT,
       SCHOOL_RESOURCE, INSTANCE_MECHANIC, STAT_DEBUFF]

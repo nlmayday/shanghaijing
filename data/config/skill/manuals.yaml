@@ -16,6 +16,7 @@ defaults:
 rows:
 - id: qmj_sha
   display_name_key: loc.manual.qmj_sha.name
+  desc_key: loc.manual.qmj_sha.desc
   manual_id: qmj_sha
   icon_id: SKL_QMJSHA_DEFAULT_ICON_V001
   class_id: qmj
@@ -39,6 +40,7 @@ rows:
     free_on: [FIRST_TRIAL, FIRST_AFTER_BREAKTHROUGH]
 - id: qmj_qing
   display_name_key: loc.manual.qmj_qing.name
+  desc_key: loc.manual.qmj_qing.desc
   manual_id: qmj_qing
   icon_id: SKL_QMJQING_DEFAULT_ICON_V001
   class_id: qmj
@@ -62,6 +64,7 @@ rows:
     free_on: [FIRST_TRIAL, FIRST_AFTER_BREAKTHROUGH]
 - id: zyw_jin
   display_name_key: loc.manual.zyw_jin.name
+  desc_key: loc.manual.zyw_jin.desc
   manual_id: zyw_jin
   icon_id: SKL_ZYWJIN_DEFAULT_ICON_V001
   class_id: zyw
@@ -85,6 +88,7 @@ rows:
     free_on: [FIRST_TRIAL, FIRST_AFTER_BREAKTHROUGH]
 - id: zyw_xue
   display_name_key: loc.manual.zyw_xue.name
+  desc_key: loc.manual.zyw_xue.desc
   manual_id: zyw_xue
   icon_id: SKL_ZYWXUE_DEFAULT_ICON_V001
   class_id: zyw
@@ -108,6 +112,7 @@ rows:
     free_on: [FIRST_TRIAL, FIRST_AFTER_BREAKTHROUGH]
 - id: bcd_du
   display_name_key: loc.manual.bcd_du.name
+  desc_key: loc.manual.bcd_du.desc
   manual_id: bcd_du
   icon_id: SKL_BCDDU_DEFAULT_ICON_V001
   class_id: bcd
@@ -131,6 +136,7 @@ rows:
     free_on: [FIRST_TRIAL, FIRST_AFTER_BREAKTHROUGH]
 - id: bcd_hui
   display_name_key: loc.manual.bcd_hui.name
+  desc_key: loc.manual.bcd_hui.desc
   manual_id: bcd_hui
   icon_id: SKL_BCDHUI_DEFAULT_ICON_V001
   class_id: bcd
@@ -154,6 +160,7 @@ rows:
     free_on: [FIRST_TRIAL, FIRST_AFTER_BREAKTHROUGH]
 - id: wly_qi
   display_name_key: loc.manual.wly_qi.name
+  desc_key: loc.manual.wly_qi.desc
   manual_id: wly_qi
   icon_id: SKL_WLYQI_DEFAULT_ICON_V001
   class_id: wly
@@ -177,6 +184,7 @@ rows:
     free_on: [FIRST_TRIAL, FIRST_AFTER_BREAKTHROUGH]
 - id: wly_feng
   display_name_key: loc.manual.wly_feng.name
+  desc_key: loc.manual.wly_feng.desc
   manual_id: wly_feng
   icon_id: SKL_WLYFENG_DEFAULT_ICON_V001
   class_id: wly

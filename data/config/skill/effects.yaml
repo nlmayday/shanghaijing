@@ -472,6 +472,7 @@ rows:
   handler_id: return_point
 - id: qmj_sha_lianqi
   display_name_key: loc.effect.qmj_sha_lianqi.name
+  desc_key: loc.effect.qmj_sha_lianqi.desc
   effect_id: qmj_sha_lianqi
   effect_kind: TAG
   tick_count_rounding: FLOOR
@@ -487,6 +488,7 @@ rows:
   trigger: {event: HIT, acts_on: TARGET, counting: true}
 - id: qmj_sha_zhuji
   display_name_key: loc.effect.qmj_sha_zhuji.name
+  desc_key: loc.effect.qmj_sha_zhuji.desc
   effect_id: qmj_sha_zhuji
   effect_kind: TAG
   tick_count_rounding: FLOOR
@@ -541,6 +543,7 @@ rows:
   trigger: {event: HIT}
 - id: qmj_qing_lianqi
   display_name_key: loc.effect.qmj_qing_lianqi.name
+  desc_key: loc.effect.qmj_qing_lianqi.desc
   effect_id: qmj_qing_lianqi
   effect_kind: TAG
   tick_count_rounding: FLOOR
@@ -556,6 +559,7 @@ rows:
   trigger: {event: HIT, acts_on: SELF, counting: true}
 - id: qmj_qing_zhuji
   display_name_key: loc.effect.qmj_qing_zhuji.name
+  desc_key: loc.effect.qmj_qing_zhuji.desc
   effect_id: qmj_qing_zhuji
   effect_kind: TAG
   tick_count_rounding: FLOOR
@@ -613,6 +617,7 @@ rows:
   flat_value: 1
 - id: zyw_jin_lianqi
   display_name_key: loc.effect.zyw_jin_lianqi.name
+  desc_key: loc.effect.zyw_jin_lianqi.desc
   effect_id: zyw_jin_lianqi
   effect_kind: TAG
   tick_count_rounding: FLOOR
@@ -627,6 +632,7 @@ rows:
   trigger: {event: TAKE_HIT}
 - id: zyw_jin_zhuji
   display_name_key: loc.effect.zyw_jin_zhuji.name
+  desc_key: loc.effect.zyw_jin_zhuji.desc
   effect_id: zyw_jin_zhuji
   effect_kind: SHIELD
   tick_count_rounding: FLOOR
@@ -682,6 +688,7 @@ rows:
   coefficient_fp: 2000
 - id: zyw_xue_lianqi
   display_name_key: loc.effect.zyw_xue_lianqi.name
+  desc_key: loc.effect.zyw_xue_lianqi.desc
   effect_id: zyw_xue_lianqi
   effect_kind: TAG
   tick_count_rounding: FLOOR
@@ -696,6 +703,7 @@ rows:
   trigger: {event: TAKE_HIT}
 - id: zyw_xue_zhuji
   display_name_key: loc.effect.zyw_xue_zhuji.name
+  desc_key: loc.effect.zyw_xue_zhuji.desc
   effect_id: zyw_xue_zhuji
   effect_kind: TAG
   tick_count_rounding: FLOOR
@@ -751,6 +759,7 @@ rows:
   trigger: {event: HIT}
 - id: bcd_du_lianqi
   display_name_key: loc.effect.bcd_du_lianqi.name
+  desc_key: loc.effect.bcd_du_lianqi.desc
   effect_id: bcd_du_lianqi
   effect_kind: DAMAGE
   tick_count_rounding: FLOOR
@@ -767,6 +776,7 @@ rows:
   trigger: {event: HIT, condition: TARGET_IN_POISON_FIELD}
 - id: bcd_du_zhuji
   display_name_key: loc.effect.bcd_du_zhuji.name
+  desc_key: loc.effect.bcd_du_zhuji.desc
   effect_id: bcd_du_zhuji
   effect_kind: STAT
   tick_count_rounding: FLOOR
@@ -821,6 +831,7 @@ rows:
   trigger: {event: HIT}
 - id: bcd_hui_lianqi
   display_name_key: loc.effect.bcd_hui_lianqi.name
+  desc_key: loc.effect.bcd_hui_lianqi.desc
   effect_id: bcd_hui_lianqi
   effect_kind: TAG
   tick_count_rounding: FLOOR
@@ -834,6 +845,7 @@ rows:
   duration_ms: 8000
 - id: bcd_hui_zhuji
   display_name_key: loc.effect.bcd_hui_zhuji.name
+  desc_key: loc.effect.bcd_hui_zhuji.desc
   effect_id: bcd_hui_zhuji
   effect_kind: SHIELD
   tick_count_rounding: FLOOR
@@ -889,6 +901,7 @@ rows:
   flat_value: 100
 - id: wly_qi_lianqi
   display_name_key: loc.effect.wly_qi_lianqi.name
+  desc_key: loc.effect.wly_qi_lianqi.desc
   effect_id: wly_qi_lianqi
   effect_kind: TAG
   tick_count_rounding: FLOOR
@@ -904,6 +917,7 @@ rows:
   trigger: {event: HIT, acts_on: TARGET, counting: true}
 - id: wly_qi_zhuji
   display_name_key: loc.effect.wly_qi_zhuji.name
+  desc_key: loc.effect.wly_qi_zhuji.desc
   effect_id: wly_qi_zhuji
   effect_kind: TAG
   tick_count_rounding: FLOOR
@@ -958,6 +972,7 @@ rows:
   trigger: {event: HIT, icd_ms: 10000}
 - id: wly_feng_lianqi
   display_name_key: loc.effect.wly_feng_lianqi.name
+  desc_key: loc.effect.wly_feng_lianqi.desc
   effect_id: wly_feng_lianqi
   effect_kind: STAT
   tick_count_rounding: FLOOR
@@ -973,6 +988,7 @@ rows:
   flat_value: 1000
 - id: wly_feng_zhuji
   display_name_key: loc.effect.wly_feng_zhuji.name
+  desc_key: loc.effect.wly_feng_zhuji.desc
   effect_id: wly_feng_zhuji
   effect_kind: TAG
   tick_count_rounding: FLOOR

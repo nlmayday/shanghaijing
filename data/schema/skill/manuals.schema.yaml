@@ -6,9 +6,11 @@ $ref: ../_common/meta.schema.yaml
 type: object
 x-sources: [06_data/04§5.8]
 x-primary: manual_id
-required: [manual_id, class_id, shallow_skill_id, finisher_skill_id, passive_nodes, switch_rule]
+required: [manual_id, desc_key, class_id, shallow_skill_id, finisher_skill_id, passive_nodes, switch_rule]
 properties:
   manual_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+  # 功法说明文案键（P2-F01）：loc.manual.<id>.desc，与 display_name_key 配对。
+  desc_key: {$ref: ../_common/types.schema.yaml#/$defs/key}
   class_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: class/classes}
   shallow_skill_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: skill/skills}
   finisher_skill_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: skill/skills}

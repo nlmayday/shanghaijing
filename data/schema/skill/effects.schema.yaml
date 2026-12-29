@@ -10,6 +10,8 @@ required: [effect_id, effect_kind, tick_count_rounding, snapshot_on_commit, can_
   independent_multiplier]
 properties:
   effect_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+  # 说明文案键（P2-F01，可选）：功法节点被动效果必填（loc.effect.<id>.desc，由 Go 测试保证），其余效果不展示说明可省略。
+  desc_key: {$ref: ../_common/types.schema.yaml#/$defs/key}
   effect_kind: {enum: [DAMAGE, HEAL, SHIELD, STAT, TAG, TRANSFER]}
   status_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id, x-target: skill/status}
   duration_ms: {$ref: ../_common/types.schema.yaml#/$defs/ms}

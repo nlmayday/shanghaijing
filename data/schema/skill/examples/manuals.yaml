@@ -15,6 +15,7 @@ defaults:
 rows:
   - id: qmj_shafa
     display_name_key: loc.manual.qmj_shafa.name
+    desc_key: loc.manual.qmj_shafa.desc
     manual_id: qmj_shafa
     class_id: qingming
     shallow_skill_id: qmj_s1

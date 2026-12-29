@@ -15,6 +15,7 @@ defaults:
 rows:
   - id: stun
     display_name_key: loc.status.stun.name
+    desc_key: loc.status.stun.desc
     status_id: stun
     category: HARD_CC
     stack_rule: SAME_GROUP_DR
@@ -26,6 +27,7 @@ rows:
     super_armor_immune: true
   - id: knockback
     display_name_key: loc.status.knockback.name
+    desc_key: loc.status.knockback.desc
     status_id: knockback
     category: KNOCKBACK
     stack_rule: NO_STACK
