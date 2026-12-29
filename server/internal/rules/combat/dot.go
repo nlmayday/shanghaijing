@@ -101,3 +101,28 @@ func (d DotInstance) HitInput(in DotTickInput) HitInput {
 		CanCrit:       d.CanCrit,
 	}
 }
+
+// SettleRemaining turns the ticks of d not landed yet into the one
+// instance whose single DotTick settles them early (04 §7.2 百毒归炉;
+// combat-and-items.md 合同变更 2026-12-30): the per-tick coefficient and
+// flat damage times the remaining ticks, times ratio, rounded down. The
+// attacker snapshot, layers and flags stay (DotTick multiplies the layers
+// as for a tick). It returns the remaining tick count; nothing left, a
+// ratio outside (0, 1] or a negative count is refused.
+func SettleRemaining(d DotInstance, landed int64, ratio num.RatioFP) (DotInstance, int64, error) {
+	left := d.TotalTicks() - landed
+	if landed < 0 || left <= 0 || ratio <= 0 || ratio > num.RatioOne {
+		return d, 0, fmt.Errorf("%w: settle %d of %d ticks at ratio %d", ErrInvalidInput, left, d.TotalTicks(), ratio)
+	}
+	coef, err := (d.Coefficient * num.RatioFP(left)).Mul(ratio, num.Floor)
+	if err != nil {
+		return d, 0, fmt.Errorf("combat: settle remaining coefficient: %w", err)
+	}
+	flat, err := ratio.Apply(d.Flat*left, num.Floor)
+	if err != nil {
+		return d, 0, fmt.Errorf("combat: settle remaining flat: %w", err)
+	}
+	out := d
+	out.Coefficient, out.Flat = coef, flat
+	return out, left, nil
+}

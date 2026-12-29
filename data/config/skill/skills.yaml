@@ -1136,7 +1136,7 @@ rows:
   pvp_self_effect_scale_ref: null
   healing_formula: null
   shield_formula: null
-  apply_effect_ids: [bcd_a1_field]
+  apply_effect_ids: [bcd_a1_field, bcd_a1_poison_field]
   duration_ms: null
   stack_rule: null
   dispel_tags: []

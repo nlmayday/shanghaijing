@@ -180,7 +180,7 @@ func (f *fixture) newScene(opts Options) (*scene.Scene, error) {
 func (f *fixture) logged(t zone.Tick, d *resolve.Detail) {
 	c := d.Clone()
 	f.details = append(f.details, c)
-	f.hits = append(f.hits, Hit{At: t.At, Source: api.EntityID(c.Attacker), Ref: api.SettleRef{Skill: c.Skill},
+	f.hits = append(f.hits, Hit{At: t.At, Source: api.EntityID(c.Attacker), Ref: api.SettleRef{Skill: c.Skill, Effect: api.EffectID(c.Effect)},
 		Report: api.DamageReport{Target: api.EntityID(c.Target), Hit: c.Hit, Applied: c.Applied, BaseCoefficient: c.BaseCoefficient,
 			Mods: c.Mods}, idx: len(f.hits)})
 }
@@ -410,6 +410,13 @@ func (f *fixture) runAfter() {
 func (f *fixture) Now() num.Millis { return f.at }
 
 func (f *fixture) HP(id api.EntityID) int64 { return f.ent(id).Combat.HP }
+
+// SetHP sets e's current HP (a wounded ally for heal tests), within 1 and
+// its max HP.
+func (f *fixture) SetHP(id api.EntityID, hp int64) {
+	e := f.ent(id)
+	e.Combat.HP = min(max(hp, 1), f.Stat(id, attr.StatHPMax))
+}
 func (f *fixture) MP(id api.EntityID) int64 { return f.ent(id).Combat.MP }
 func (f *fixture) Position(id api.EntityID) api.Vec2 {
 	p := f.ent(id).Move.Pos()

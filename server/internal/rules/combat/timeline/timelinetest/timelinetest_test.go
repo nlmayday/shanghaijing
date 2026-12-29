@@ -1,6 +1,11 @@
 package timelinetest
 
-import "testing"
+import (
+	"slices"
+	"testing"
+
+	"github.com/nlmayday/shanghaijing/server/internal/rules/combat/timeline"
+)
 
 // The loader turns the timeline testdata into valid parameters, the
 // standard anchor and the eight formal manuals with their bars and
@@ -12,7 +17,11 @@ func TestLoad(t *testing.T) {
 	}
 	ms := Manuals(t, "../testdata")
 	du := ms["bcd_du"]
-	if len(du.Bar) != 3 || len(du.Mechanics.Resources) != 2 || du.Mechanics.Resources[0].TickInterval != 1000 || du.AssumeTarget[0] != "in_poison_field" {
+	// 毒蚀 ticks; the in_poison_field mark comes first since bcd_a1 carries
+	// its own TAG row (P2-F03, the P2-A04 request).
+	poison := slices.IndexFunc(du.Mechanics.Resources, func(r timeline.ResourceDef) bool { return r.Status == "poison_dot" })
+	if len(du.Bar) != 3 || len(du.Mechanics.Resources) != 2 || poison < 0 || du.Mechanics.Resources[poison].TickInterval != 1000 ||
+		du.AssumeTarget[0] != "in_poison_field" {
 		t.Fatalf("毒经 %+v", du)
 	}
 	if c, ok := du.Skill("bcd_d1"); !ok || c.Cost != 9 || c.Windup != 300 {

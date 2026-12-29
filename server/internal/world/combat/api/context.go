@@ -111,6 +111,18 @@ type Context interface {
 	// player caster no longer sees it. Only a skill hook may call it.
 	FollowUp(target EntityID, delay num.Millis) error
 
+	// SettleDot settles early, as one hit, the ticks not landed yet of every
+	// damage-over-time instance of effects row spec.Dot on spec.Target
+	// (P2-F03 合同变更 2026-12-30, 百毒归炉): per instance the remaining
+	// ticks' coefficient and flat damage times spec.Ratio's coefficient_fp
+	// (rules/combat SettleRemaining), at the instance's locked snapshot and
+	// layers, through the same pipeline as a tick (rule D1), credited to
+	// the instance's source, with a detail naming the DoT row, the ticks
+	// left and the ratio (rule D2). Like a tick it is not a root event (no
+	// hit hooks). Each settled instance is then removed (CONSUMED). It
+	// returns how many instances settled (0: none on the target).
+	SettleDot(spec DotSettleSpec) (int, error)
+
 	// Displace asks the kernel to move spec.Mover by the current skill's
 	// movement_rule. The path and destination are checked like any move: a
 	// blocked or unstandable destination fails with ErrDestinationBlocked and
@@ -169,6 +181,12 @@ const (
 	// ModDamageBonus adds the row's coefficient_fp, read as basis points,
 	// to this hit's attacker output group (the 输出增幅 step).
 	ModDamageBonus
+	// ModStacks multiplies this hit's skill coefficient by the layers of the
+	// row's status_id on the hit target (every source), at most the row's
+	// flat_value when it is set (the 技能系数 step; P2-F03 合同变更
+	// 2026-12-30, 蚀骨引). The kernel reads the layers itself and changes
+	// nothing: consuming them is the module's (RemoveStatus).
+	ModStacks
 )
 
 // HitMod is a single-hit modifier: which effects row and which use. It
@@ -184,6 +202,17 @@ type HitModStep struct {
 	Effect      EffectID
 	Use         HitModUse
 	Coefficient num.RatioFP
+	// Stacks is the layer count a ModStacks step read (its Coefficient is
+	// Stacks × 1.0); 0 for the other uses.
+	Stacks int
+}
+
+// DotSettleSpec settles early the damage over time of effects row Dot on
+// Target at the share Ratio's coefficient_fp (Context.SettleDot).
+type DotSettleSpec struct {
+	Target EntityID
+	Dot    EffectID
+	Ratio  EffectID
 }
 
 // ShieldSpec grants the shield of From to Target.

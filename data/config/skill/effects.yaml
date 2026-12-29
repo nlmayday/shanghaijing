@@ -287,6 +287,18 @@ rows:
   duration_ms: 4000
   tick_interval_ms: 1000
   coefficient_fp: 4000
+- id: bcd_a1_poison_field
+  display_name_key: loc.effect.bcd_a1_poison_field.name
+  effect_id: bcd_a1_poison_field
+  effect_kind: TAG
+  tick_count_rounding: FLOOR
+  snapshot_on_commit: [ATTACK, DAMAGE_BONUS]
+  can_crit: false
+  can_lifesteal: false
+  can_trigger: false
+  independent_multiplier: false
+  status_id: in_poison_field # 毒雾内标记（04§7.2 BCD-A1 与 §7.3 毒经炼气 TARGET_IN_POISON_FIELD）：内核做成与毒雾同形的区域标记，离开即除（P2-A04 他方请求）
+  duration_ms: 4000 # 同 bcd_a1_field 的持续 4 秒
 - id: bcd_a2_heal
   display_name_key: loc.effect.bcd_a2_heal.name
   effect_id: bcd_a2_heal

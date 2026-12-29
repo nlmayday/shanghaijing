@@ -95,6 +95,12 @@ type Detail struct {
 	Transfer bool
 	Tick     combat.DotTickInput
 	Dot      combat.DotInstance
+	// Effect is the effects row an early settlement settled (the DoT row,
+	// Context.SettleDot) and Early its remaining ticks and ratio: Dot is
+	// then the combined instance its one tick resolved (rules/combat
+	// SettleRemaining). Empty for every other hit.
+	Effect string
+	Early  Early
 	// RNGEvent is the combat event ID the RNG_COMBAT streams were seeded
 	// with: EventID, or the test range's fixed seed. Control is the test
 	// range's random control in force and Forced reports that it changed
@@ -102,6 +108,13 @@ type Detail struct {
 	RNGEvent uint64
 	Control  Control
 	Forced   bool
+}
+
+// Early is what an early settlement of a damage over time combined: the
+// ticks left and the share settled (P2-F03 合同变更 2026-12-30).
+type Early struct {
+	Remaining int64
+	Ratio     num.RatioFP
 }
 
 // Clone returns a copy that owns its step and roll slices.
@@ -206,7 +219,7 @@ func modified(coef num.RatioFP, atk *attr.Snapshot, bonus attr.StatIndex, mods [
 	for _, m := range mods {
 		var err error
 		switch m.Use {
-		case api.ModFactor:
+		case api.ModFactor, api.ModStacks:
 			factor, err = factor.Mul(m.Coefficient, num.Floor)
 		case api.ModDamageBonus:
 			atk.Values[bonus] += int64(m.Coefficient)

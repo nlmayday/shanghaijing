@@ -702,6 +702,41 @@
    "Mechanics": {
     "Resources": [
      {
+      "Status": "in_poison_field",
+      "OnTarget": true,
+      "Duration": 4000,
+      "Gains": [
+       {
+        "Skills": [
+         "bcd_a1"
+        ],
+        "HitsPerStack": 0,
+        "Stacks": 0,
+        "RequireTarget": "",
+        "OnTakeHitAfter": null,
+        "Window": 0,
+        "WhileBuff": "",
+        "MinDamage": 0
+       },
+       {
+        "Skills": [
+         "bcd_a1"
+        ],
+        "HitsPerStack": 0,
+        "Stacks": 0,
+        "RequireTarget": "",
+        "OnTakeHitAfter": null,
+        "Window": 0,
+        "WhileBuff": "",
+        "MinDamage": 0
+       }
+      ],
+      "Consumes": null,
+      "TickInterval": 0,
+      "TickCoef": 0,
+      "TickFlat": 0
+     },
+     {
       "Status": "poison_dot",
       "OnTarget": true,
       "Duration": 6000,
@@ -734,29 +769,6 @@
       ],
       "TickInterval": 1000,
       "TickCoef": 1000,
-      "TickFlat": 0
-     },
-     {
-      "Status": "in_poison_field",
-      "OnTarget": true,
-      "Duration": 4000,
-      "Gains": [
-       {
-        "Skills": [
-         "bcd_a1"
-        ],
-        "HitsPerStack": 0,
-        "Stacks": 0,
-        "RequireTarget": "",
-        "OnTakeHitAfter": null,
-        "Window": 0,
-        "WhileBuff": "",
-        "MinDamage": 0
-       }
-      ],
-      "Consumes": null,
-      "TickInterval": 0,
-      "TickCoef": 0,
       "TickFlat": 0
      }
     ],
@@ -1028,7 +1040,31 @@
     }
    ],
    "Mechanics": {
-    "Resources": null,
+    "Resources": [
+     {
+      "Status": "in_poison_field",
+      "OnTarget": true,
+      "Duration": 0,
+      "Gains": [
+       {
+        "Skills": [
+         "bcd_a1"
+        ],
+        "HitsPerStack": 0,
+        "Stacks": 0,
+        "RequireTarget": "",
+        "OnTakeHitAfter": null,
+        "Window": 0,
+        "WhileBuff": "",
+        "MinDamage": 0
+       }
+      ],
+      "Consumes": null,
+      "TickInterval": 0,
+      "TickCoef": 0,
+      "TickFlat": 0
+     }
+    ],
     "Cooldowns": null,
     "Skills": [
      {
@@ -1082,7 +1118,9 @@
     "Shields": null,
     "Interrupts": null
    },
-   "AssumeTarget": null
+   "AssumeTarget": [
+    "in_poison_field"
+   ]
   },
   {
    "Manual": "qmj_qing",

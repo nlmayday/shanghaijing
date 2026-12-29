@@ -168,7 +168,7 @@ func (c *kctx) SettleDefault(target api.EntityID, mods ...api.HitMod) (api.Damag
 	if err != nil {
 		return api.DamageReport{}, err
 	}
-	steps, err := c.s.hitMods(mods)
+	steps, err := c.s.hitMods(mods, tgt)
 	if err != nil {
 		return api.DamageReport{}, err
 	}
@@ -183,9 +183,11 @@ func report(target api.EntityID, d resolve.Detail) api.DamageReport {
 }
 
 // hitMods reads the single-hit modifiers' values from their effects rows
-// (rule D6: the module names rows and uses, never numbers). The slice is
+// (rule D6: the module names rows and uses, never numbers); a ModStacks
+// modifier reads the layers of its row's status on tgt (every source),
+// capped at the row's flat_value when set (P2-F03 合同变更). The slice is
 // the scene's scratch buffer, valid until the next call.
-func (s *Scene) hitMods(mods []api.HitMod) ([]api.HitModStep, error) {
+func (s *Scene) hitMods(mods []api.HitMod, tgt *entity.Entity) ([]api.HitModStep, error) {
 	if len(mods) == 0 {
 		return nil, nil
 	}
@@ -195,10 +197,22 @@ func (s *Scene) hitMods(mods []api.HitMod) ([]api.HitModStep, error) {
 		if !ok {
 			return nil, fmt.Errorf("%w: hit modifier effect %s", errNoRow, m.Effect)
 		}
-		if m.Use != api.ModFactor && m.Use != api.ModDamageBonus {
+		step := api.HitModStep{Effect: m.Effect, Use: m.Use, Coefficient: d.Coef}
+		switch m.Use {
+		case api.ModFactor, api.ModDamageBonus:
+		case api.ModStacks:
+			if d.Status == "" {
+				return nil, fmt.Errorf("scene: stacks modifier effect %s names no status", m.Effect)
+			}
+			n := tgt.StacksOf(d.Status, 0)
+			if d.Flat > 0 {
+				n = min(n, int(d.Flat))
+			}
+			step.Stacks, step.Coefficient = n, num.RatioFP(n)*num.RatioOne
+		default:
 			return nil, fmt.Errorf("%w: %d (effect %s)", resolve.ErrBadMod, m.Use, m.Effect)
 		}
-		out = append(out, api.HitModStep{Effect: m.Effect, Use: m.Use, Coefficient: d.Coef})
+		out = append(out, step)
 	}
 	s.fight.modBuf = out
 	return out, nil
@@ -215,7 +229,7 @@ func (c *kctx) Damage(spec api.DamageSpec) (api.DamageReport, error) {
 	if !hit.Hostile(c.self, tgt) {
 		return api.DamageReport{}, fmt.Errorf("%w: %d", errNotHostle, spec.Target)
 	}
-	steps, err := c.s.hitMods(spec.Mods)
+	steps, err := c.s.hitMods(spec.Mods, tgt)
 	if err != nil {
 		return api.DamageReport{}, err
 	}

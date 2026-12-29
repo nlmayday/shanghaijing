@@ -164,6 +164,7 @@ func (c *Container) Add(p combat.Params, in Instance, buf *Scratch) (before, aft
 	}
 	if len(out) > len(cur) {
 		in.Stacks = out[len(out)-1].Stacks
+		in.Dot.Stacks = in.Stacks
 		c.Effects = append(c.Effects, in)
 	}
 	for k := range cur {
@@ -185,6 +186,9 @@ func refreshed(old, in Instance) Instance {
 		if d, err := combat.RefreshDot(old.Dot, in.Dot); err == nil {
 			x.Dot, x.Ticked, x.Root, x.Seq, x.AppliedAt = d, old.Ticked, old.Root, old.Seq, old.AppliedAt
 		}
+	}
+	if x.Periodic {
+		x.Dot.Stacks = x.Stacks // a layered damage over time ticks at its layers (04 §7.3)
 	}
 	return x
 }

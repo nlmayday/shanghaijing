@@ -55,11 +55,16 @@ func (f *fixture) assertMods(h Hit) {
 	bonus := d.BaseDamageBonus
 	for _, m := range d.Mods {
 		row, ok := f.book.Effect(string(m.Effect))
-		if !ok || row.Coef != m.Coefficient {
+		switch {
+		case !ok:
+			f.fatalf("hit %d: modifier step %+v names no effects row", h.idx, m)
+		case m.Use == api.ModStacks && (m.Coefficient != num.RatioFP(m.Stacks)*num.RatioOne || row.Flat > 0 && int64(m.Stacks) > row.Flat):
+			f.fatalf("hit %d: stacks step %+v is not its layers within the row's flat_value %d", h.idx, m, row.Flat)
+		case m.Use != api.ModStacks && row.Coef != m.Coefficient:
 			f.fatalf("hit %d: modifier step %+v is not its effects row's coefficient_fp", h.idx, m)
 		}
 		switch m.Use {
-		case api.ModFactor:
+		case api.ModFactor, api.ModStacks:
 			factor, _ = factor.Mul(m.Coefficient, num.Floor)
 		case api.ModDamageBonus:
 			bonus += int64(m.Coefficient)

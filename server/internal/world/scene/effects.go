@@ -219,6 +219,9 @@ func (s *Scene) applyEffect(t zone.Tick, src, tgt *entity.Entity, d *cast.Effect
 		inst.ExpiresAt = t.At + d.Duration
 	}
 	inst.SelfScaled = s.selfScaled(src, tgt, d)
+	if d.Kind == kindDamage && d.Interval > 0 {
+		return s.applyDot(t, src, tgt, d, inst, marked)
+	}
 	if h := s.handlerOf(d); h != nil {
 		inst.Handler = d.Handler
 		return s.applyHandler(t, src, tgt, d, h, inst, fr, marked)
@@ -232,9 +235,6 @@ func (s *Scene) applyEffect(t zone.Tick, src, tgt *entity.Entity, d *cast.Effect
 		return err
 	case d.Kind == kindHeal:
 		return s.applyHeal(t, fr, src, tgt, d, inst, marked)
-	case d.Kind == kindDamage && d.Interval > 0:
-		inst.Periodic = true
-		inst.Dot = combat.NewDot(strconv.FormatUint(uint64(src.ID), 10), d.Status, src.Stats, d.Coef, d.Flat, t.At, d.Duration, d.Interval)
 	case d.Kind == kindDamage:
 		c := s.effectContract(fr, d)
 		s.strike(t, src, tgt, &c, api.SettleRef{Effect: api.EffectID(d.ID)}, nil, root, seq, marked, !d.CanCrit)
@@ -250,6 +250,30 @@ func (s *Scene) applyEffect(t zone.Tick, src, tgt *entity.Entity, d *cast.Effect
 		return err
 	}
 	if !s.justHeld(tgt) { // held: reported when it takes over (held.go)
+		s.emitApplied(t, src, tgt, d.ID, d.Status, d.Duration, before, after, marked)
+	}
+	return nil
+}
+
+// applyDot lands DAMAGE row d with ticks on tgt as a damage over time
+// with src's snapshot locked now, stacked by its status (rule D1: its
+// ticks go through the pipeline). A row with a handler is a node passive
+// whose trigger part lives on its holder's mounted instance (毒经炼气
+// applies its own row): what lands on tgt is still the plain damage over
+// time, and the row's flat_value is the handler's quantity (ISS-101 ③,
+// the layer cap), never flat damage.
+func (s *Scene) applyDot(t zone.Tick, src, tgt *entity.Entity, d *cast.EffectDef, inst entity.Effect, marked bool) error {
+	flat := d.Flat
+	if d.Handler != "" {
+		flat = 0
+	}
+	inst.Periodic = true
+	inst.Dot = combat.NewDot(strconv.FormatUint(uint64(src.ID), 10), d.Status, src.Stats, d.Coef, flat, t.At, d.Duration, d.Interval)
+	before, after, err := s.addInstance(tgt, inst)
+	if err != nil {
+		return err
+	}
+	if !s.justHeld(tgt) {
 		s.emitApplied(t, src, tgt, d.ID, d.Status, d.Duration, before, after, marked)
 	}
 	return nil

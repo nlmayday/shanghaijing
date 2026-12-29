@@ -143,6 +143,9 @@ type Fixture interface {
 
 	// Observations.
 	HP(e api.EntityID) int64
+	// SetHP sets e's current HP within 1 and its max HP (wounding a target
+	// for heal and shield tests).
+	SetHP(e api.EntityID, hp int64)
 	MP(e api.EntityID) int64
 	Position(e api.EntityID) api.Vec2
 	Stacks(e api.EntityID, s api.StatusID) int

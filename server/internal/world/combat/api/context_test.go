@@ -55,9 +55,10 @@ func (*stubContext) HP(EntityID) (int64, int64, bool)    { return 0, 0, false }
 func (*stubContext) AddFixedThreat(EntityID, EntityID, EffectID) (int64, error) {
 	return 0, nil
 }
-func (*stubContext) Threat(EntityID, EntityID) int64     { return 0 }
-func (*stubContext) FollowUp(EntityID, num.Millis) error { return nil }
-func (*stubContext) Emit(Event)                          {}
+func (*stubContext) Threat(EntityID, EntityID) int64      { return 0 }
+func (*stubContext) FollowUp(EntityID, num.Millis) error  { return nil }
+func (*stubContext) Emit(Event)                           {}
+func (*stubContext) SettleDot(DotSettleSpec) (int, error) { return 0, nil }
 
 // BaseSkill's hit timing is the generic settlement; its errors fail the
 // cast.
