@@ -143,6 +143,10 @@
         "number": 1023
       },
       {
+        "name": "ERROR_CODE_SKILL_TARGET_NOT_MARKED",
+        "number": 1024
+      },
+      {
         "name": "ERROR_CODE_RESPAWN_NOT_DEAD",
         "number": 1030
       },
@@ -1818,6 +1822,13 @@
       "type": "shj.v1.ErrorReply",
       "json": {
         "code": "ERROR_CODE_SKILL_TARGET_NOT_IN_SAFE_ZONE"
+      }
+    },
+    {
+      "name": "ErrorReply/code/ERROR_CODE_SKILL_TARGET_NOT_MARKED",
+      "type": "shj.v1.ErrorReply",
+      "json": {
+        "code": "ERROR_CODE_SKILL_TARGET_NOT_MARKED"
       }
     },
     {
