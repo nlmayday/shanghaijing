@@ -235,13 +235,18 @@
 - [ ] **P1-D17 用例保存、重放与持续集成执行**（M；依赖 P1-D16、P1-A18）
   - 依据：`docs/architecture/test-range.md`§4、TR-25；`docs/tasks/README.md`§5
   - 测试先行：
-    - [ ] 在页面里保存的用例文件通过 Schema 校验，在页面里重放与在 `combattest` 里无头执行的结果相同
-    - [ ] 用例的配置哈希与当前不一致时给出提示并仍可执行
-    - [ ] 期望写成“等于公式库结果”的用例，在数值配置调整后不需要改文件就能通过
+    - [ ] 在页面里保存的用例文件通过 Schema 校验，在页面里重放与在 `combattest` 里无头执行的结果相同（后端部分已做：`TestRangeSaveCaseRunsHeadless` 在本机试验场施放后经保存接口存出的用例通过 Schema 校验、无头执行通过；页面按钮与页面重放留给 P1-D16，见交付说明）
+    - [x] 用例的配置哈希与当前不一致时给出提示并仍可执行（`caserun.TestConfigHashMismatchWarnsAndStillRuns`、`shj-cases` 的 WARN 行；`on_mismatch: fail` 照常失败）
+    - [x] 期望写成“等于公式库结果”的用例，在数值配置调整后不需要改文件就能通过（`caserun.TestFormulaCaseSurvivesCoefficientChange`：配置副本里把 `qmj_a3` 系数减半，只写公式期望的版本照常通过）
   - 实现：
-    - [ ] “保存为用例”：把当前装配、场地、最近一段操作和观测到的结果整理成用例文件，下载或写到指定目录
-    - [ ] `make check` 增加一步：执行仓库里全部用例文件（P0 的 `make data-check` 只做用例的 Schema 校验，不执行）
-  - 完成标准：存一条剑修技能的用例，故意把该技能系数改错，`make check` 失败并指出是哪条用例
+    - [ ] “保存为用例”：把当前装配、场地、最近一段操作和观测到的结果整理成用例文件，下载或写到指定目录（后端已做：GM 调试服务 `SaveRangeCase` 与本机 `POST /range/v1/save-case`，返回用例全文供下载；**页面上的“保存为用例”按钮留给 P1-D16**）
+    - [x] `make check` 增加一步：执行仓库里全部用例文件（P0 的 `make data-check` 只做用例的 Schema 校验，不执行）（`make check-cases`，在 `check-misc` 组；check-quick 在 Go 或 data/ 有改动时跑；本机约 0.8 秒）
+  - 完成标准：存一条剑修技能的用例，故意把该技能系数改错，`make check` 失败并指出是哪条用例（已演示：把 `qmj_a3` 的 `coefficient_fp` 18000 改成 9000，`make check-cases` 报 `FAIL qingming.qmj_a3_dummy (server/internal/content/skill/qingming/testdata/qmj_a3_dummy.testcase.yaml): combattest: dps on "dummy" = 17, want in [27, 41]`，已改回；同一演示由 `TestFormulaCaseSurvivesCoefficientChange` 在配置副本里自动做）
+  - 交付说明（2026-12-29，页面部分待 P1-D16）：
+    - 用例格式沿用 P0-S08（`data/schema/testcase`），未改 Schema。用例放在所测内容旁边：剑修 `server/internal/content/skill/qingming/testdata/qmj_a3_dummy.testcase.yaml`（`qmj_a3` 一次伤害等于公式库结果，整段每秒伤害在保存时观测值 ±20% 内：公式期望经得起调数值，区间期望抓系数写错）。
+    - 无头执行：`server/cmd/internal/caserun` 找出仓库里全部 `*.testcase.yaml`（跳过点目录、`node_modules`、`dist`、`design`、`art`、`reports`，与 `shj-cfg check` 同），在 `go test` 之外经 `combattest.RunCase` 用正式配置与 `contentreg` 的内容模块执行（只用 Helper/Fatalf/Logf 的 TB 适配，失败与崩溃都收成该用例的失败）；`server/cmd/shj-cases` 逐条报 PASS / WARN / FAIL。
+    - 保存：`server/internal/gmapi/rangecase` 把试验场输入记录（P1-A20 `ExportRangeRecord`）与保留的结算明细整理成用例：进场装配（含调试切功法）、木桩与怪物及其到施法者的距离、无敌与施放期间的清冷却、结算了的施放（被拒的不进）、每次命中一条公式期望、可选的 dps 观测区间（`dps_band_bps`；装备、GM 改属性、固定种子或强制暴击下不加并提示）。只存一个施法者原地施放（可先传送定位），走动、施放中途传送或离场、记录截断时拒绝并写明原因。
+    - 留给 P1-D16：页面“保存为用例”按钮（调 `SaveRangeCase`，下载返回的文件）与页面里重放用例。注意两处口径：①开发机的 GM 会话与本机试验场的会话（`range-local-<角色>`）不同，页面在本机试验场应调 `/range/v1/save-case`；②试验场的随机流按事件 ID 走，固定种子是“替换事件 ID”，`combattest` 的 `seed` 是“异或进事件 ID”，两边逐次伤害的数值只有随机流对齐后才会逐字相同，目前保证的是同一批施放、观测到的每次命中在无头执行里都有且等于公式库结果；要逐字相同需 A 线统一两边的种子口径（页面重放时一并处理）。A20 他方请求里 `ExportRangeRecord` 等 7 个路由仍待 D16 接。
 
 > P1-D18 至 P1-D20 由 P1-S00 新增（P0 门禁结转，DEC-2026-104、105）。三条都只动仿真、报告与配置，不碰游戏服务，可与上面的任务并行。
 
