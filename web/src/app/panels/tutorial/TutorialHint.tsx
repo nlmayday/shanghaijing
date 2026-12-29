@@ -1,6 +1,6 @@
 // 教学提示条：教学名、第几步、这一步的关键操作提示、跳过入口。
 // 独立于对话框（DialogueBox）：对白可以跳过，关键操作提示一直在这里（02_requirements/14 §7.2 对话可立即跳过）。
-import { useState, type ReactElement } from "react";
+import { useEffect, useRef, useState, type ReactElement } from "react";
 import { tt } from "../../../i18n/tutorial";
 import { Button, ConfirmDialog } from "../../../ui";
 import type { TutorialGrant, TutorialSkipOffer, TutorialStep } from "./tutorial-model";
@@ -33,6 +33,12 @@ interface SkipForcedProps {
 /** 一键跳过强制教学：先用确认框说明还剩几步、直接获得什么，确认才报告。 */
 function SkipForced({ step, offer, skip, resolve, onSkip }: SkipForcedProps): ReactElement {
   const [confirming, setConfirming] = useState(false);
+  // 请求处理中结束且没有错误：跳过成功，关掉确认框，教学画面等服务端推教学结束后撤（C16 第 20 步，2026-12-30）。
+  const wasPending = useRef(false);
+  useEffect(() => {
+    if (wasPending.current && !skip.pending && skip.error === undefined) setConfirming(false);
+    wasPending.current = skip.pending;
+  }, [skip.pending, skip.error]);
   const result = offer.grants.length > 0 ? tt("loc.ui.tutorial.skip_confirm.result", { grants: grantText(offer.grants, resolve) }) : tt("loc.ui.tutorial.skip_confirm.result_none");
   const facts = { object: tt("loc.ui.tutorial.skip_confirm.object", { left: step.total - step.index + 1 }), result };
   return (

@@ -4,6 +4,7 @@
 import { useEffect, useMemo, useReducer, useRef, useSyncExternalStore, type ReactElement } from "react";
 import type { HudElement } from "../app/panels/hud/hud-elements";
 import { TutorialOverlay } from "../app/panels/tutorial/TutorialOverlay";
+import { worldTutorialText } from "./tutorial-text";
 import type { EmptyHud, MarkerProjector } from "../app/panels/tutorial/TutorialMarks";
 import { currentStep, type TutorialView } from "../app/panels/tutorial/tutorial-model";
 import { lookupCopy } from "../i18n";
@@ -75,6 +76,7 @@ export default function WorldTutorial({ view, project, session, commands, teleme
       skipPending={skip.button.state === "pending"}
       {...(skip.button.state === "error" ? { skipError: skip.button.errorText } : {})}
       onFlowProgressed={() => undefined}
+      resolve={worldTutorialText}
       onSkipForced={skip.submit}
       onSkipOptional={(flowId) => commands.skipItem(flowId)}
     />

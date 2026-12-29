@@ -182,6 +182,23 @@ describe("一键跳过强制教学", () => {
     expect(h.props.onSkipForced).not.toHaveBeenCalled();
   });
 
+  it("跳过请求成功（处理中结束且没有错误）：确认框关闭，等服务端推教学结束（C16 第 20 步，2026-12-30 实跑框一直不关）", () => {
+    const h = show(ready(step("s2"), { grants: [] }));
+    fireEvent.click(screen.getByRole("button", { name: tt("loc.ui.tutorial.skip_forced") }));
+    h.rerender(<TutorialOverlay {...h.props} skipPending />);
+    expect(screen.getByRole("dialog")).toBeTruthy();
+    h.rerender(<TutorialOverlay {...h.props} skipPending={false} />);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("跳过请求失败：处理中结束后确认框留着显示原因", () => {
+    const h = show(ready(step("s2"), { grants: [] }));
+    fireEvent.click(screen.getByRole("button", { name: tt("loc.ui.tutorial.skip_forced") }));
+    h.rerender(<TutorialOverlay {...h.props} skipPending />);
+    h.rerender(<TutorialOverlay {...h.props} skipPending={false} skipError="skip failed" />);
+    expect(within(screen.getByRole("dialog")).getByText("skip failed")).toBeTruthy();
+  });
+
   it("跳过请求失败：确认框显示原因，可再试", () => {
     show(ready(step("s2"), { grants: [] }), { skipError: "skip failed" });
     fireEvent.click(screen.getByRole("button", { name: tt("loc.ui.tutorial.skip_forced") }));
