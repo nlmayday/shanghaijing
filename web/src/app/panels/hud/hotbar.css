@@ -50,6 +50,20 @@
   opacity: 0.7;
 }
 
+/* 未开放的空位（9、0、Q–P 里没接物品快捷栏的格）与可放物品的空格：淡边框空槽，不画锁、不压暗底色，整条技能栏的视觉重量降下来（UI 逐屏第 8 条，总指挥 2026-12-30）。 */
+.hud-skill.hud-skill--closed,
+.hud-skill.hud-skill--free {
+  border-color: var(--c-border);
+  background: var(--c-scrim);
+  box-shadow: none;
+  cursor: default;
+}
+
+.hud-skill--closed .hud-skill__key,
+.hud-skill--free .hud-skill__key {
+  color: var(--c-text-disabled);
+}
+
 /* 空的可放格：虚线环（不画锁），拖入时高亮。 */
 .hud-skill--free {
   cursor: default;

@@ -42,6 +42,19 @@ describe("角色总览 UI-CHAR-001 外壳（P2 界面骨架）", () => {
     expect(left.querySelectorAll("[data-side='right'] [data-slot]")).toHaveLength(4);
   });
 
+  // UI 逐屏第 10 条（总指挥 2026-12-30）：空装备格原来只是深色方块，画上该部位的灰色线描剪影（SVG，不用图）；穿了装备的格不画。
+  it("空装备格画部位线描剪影，已穿戴的格不画", () => {
+    open();
+    const slots = screen.getByTestId("char-slots");
+    const weapon = slots.querySelector("[data-slot='weapon']") as HTMLElement;
+    expect(weapon.querySelector("[data-silhouette]")).toBeNull();
+    for (const slot of EQUIP_SLOTS.filter((x) => x !== "weapon")) {
+      const sil = slots.querySelector(`[data-slot='${slot}'] svg[data-silhouette]`);
+      expect(sil?.getAttribute("data-silhouette"), slot).toBe(slot);
+      expect(sil?.querySelector("path")?.getAttribute("d"), slot).toBeTruthy();
+    }
+  });
+
   it("已穿戴装备按资源 ID 显示图标，图标的无障碍名是装备名", () => {
     open();
     expect(within(screen.getByTestId("char-slots")).getByRole("img", { name: "青锋剑" })).toBeTruthy();

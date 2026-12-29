@@ -120,7 +120,7 @@ function EmptySlot({ slot, reason, onBlocked }: EmptySlotProps): ReactElement {
   );
 }
 
-/** 1–8 之外的格（第一排 9、0，第二排 Q–P）：DEC-2026-167 的 20 格技能栏里暂未开放的位置，只显示键名与锁。 */
+/** 1–8 之外的格（第一排 9、0，第二排 Q–P）：DEC-2026-167 的 20 格技能栏里暂未开放的位置，只显示键名，画成淡边框空槽、不放锁（UI 逐屏第 8 条，总指挥 2026-12-30：锁只给境界锁住的位）。 */
 const EXTRA_KEYS: readonly string[] = [...ROW1_KEYS.slice(BAR_SLOTS.length), ...ROW2_KEYS];
 
 function ExtraSlot({ keyName, reason, onBlocked }: { readonly keyName: string; readonly reason: Reason | null; readonly onBlocked: (key: string, text: string) => void }): ReactElement {
@@ -138,15 +138,14 @@ function ExtraSlot({ keyName, reason, onBlocked }: { readonly keyName: string; r
       <Tooltip block content={tip}>
         <button
           type="button"
-          className="hud-skill hud-skill--empty"
+          className="hud-skill hud-skill--empty hud-skill--closed"
           data-testid={`skill-slot-extra-${keyName.toLowerCase()}`}
-          data-state="locked"
+          data-state="closed"
           aria-label={th("loc.ui.hud.skill.slot_closed")}
           aria-disabled={true}
           onPointerDown={tell}
           onClick={(e) => (e.detail === 0 ? tell() : undefined)}
         >
-          <span className="hud-skill__lock" aria-hidden="true" />
           <span className="hud-skill__key" aria-hidden="true">
             {keyName}
           </span>

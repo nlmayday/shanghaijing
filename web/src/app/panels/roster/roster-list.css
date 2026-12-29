@@ -66,6 +66,7 @@
 }
 
 .role-row__avatar {
+  position: relative;
   flex: none;
   width: calc(40 * var(--u));
   height: calc(40 * var(--u));
@@ -77,6 +78,23 @@
 
 /* 头像取立绘头部（取脸样式见 ui/art-image.css 的 .ui-art--face）。 */
 .role-row__avatar-img {
+  width: 100%;
+  height: 100%;
+}
+
+/* 头像右下角的小门派徽记（UI 逐屏第 9 条，总指挥 2026-12-30）：现有徽记图，深底圆托，压在头像角上。 */
+.role-row__emblem {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: calc(18 * var(--u));
+  height: calc(18 * var(--u));
+  border: var(--border-hairline) solid var(--c-gold-line);
+  border-radius: var(--r-pill);
+  background: var(--c-scrim);
+}
+
+.role-row__emblem-img {
   width: 100%;
   height: 100%;
 }

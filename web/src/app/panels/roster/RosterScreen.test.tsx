@@ -104,7 +104,9 @@ describe("UI-ROLE-001 门派立绘与徽记（P1 界面打磨）", () => {
     show();
     const row = screen.getByTestId("role-card-c1");
     const ids = [...row.querySelectorAll("[data-asset-id]")].map((e) => e.getAttribute("data-asset-id"));
-    expect(ids).toEqual(["CHR_QMJ_DEFAULT_PORTRAIT_V001"]);
+    // UI 逐屏第 9 条（总指挥 2026-12-30）：头像角上加小门派徽记（上线标准选角“门派徽记”），用现有徽记图。
+    expect(ids).toEqual(["CHR_QMJ_DEFAULT_PORTRAIT_V001", "UI_QMJ_DEFAULT_EMBLEM_V001"]);
+    expect(row.querySelector(".role-row__avatar .role-row__emblem [data-asset-id]")?.getAttribute("data-asset-id")).toBe("UI_QMJ_DEFAULT_EMBLEM_V001");
     expect(screen.getByTestId("role-info").querySelector("[data-asset-id]")?.getAttribute("data-asset-id")).toBe("UI_QMJ_DEFAULT_EMBLEM_V001");
     expect(row.dataset["sect"]).toBe("qingming");
     const stage = screen.getByTestId("role-showcase");

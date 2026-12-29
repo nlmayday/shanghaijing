@@ -125,13 +125,16 @@ const skill = (slot: HudSkill["slot"], id: string): HudSkill => ({
 });
 
 describe("20 格技能栏", () => {
-  it("普攻之外两排 20 格：1–8 号照旧，9、0 与 Q–P 是未开放空位，显示键名与锁", () => {
+  // 总指挥 2026-12-30 UI 逐屏第 8 条：两排常显，没开放的格画成淡边框空槽、不放锁；锁只给境界锁住的门派技能位。
+  it("普攻之外两排 20 格：1–8 号照旧，9、0 与 Q–P 是未开放空位，显示键名、不放锁", () => {
     const bar = { ...EMPTY_SKILL_BAR, skills: [skill("basic", "a0"), skill("s1", "a1")] };
     render(<SkillBar bar={bar} phase="ready" net="ok" alive icon={(id, label) => <Icon id={id} label={label} />} onCast={vi.fn()} onAim={vi.fn()} />);
     for (const key of ["9", "0", "Q", "W", "E", "R", "T", "Y", "U", "I", "O", "P"]) {
       const cell = screen.getByTestId(`skill-slot-extra-${key.toLowerCase()}`);
       expect(cell.textContent).toContain(key);
       expect(cell.getAttribute("aria-disabled")).toBe("true");
+      expect(cell.querySelector(".hud-skill__lock"), key).toBeNull();
+      expect(cell.classList.contains("hud-skill--closed"), key).toBe(true);
     }
     expect(screen.getAllByTestId(/^hud-slot-skill-(?!basic|cancel|dock)/u)).toHaveLength(20);
   });

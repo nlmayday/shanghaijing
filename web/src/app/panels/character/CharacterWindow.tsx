@@ -8,6 +8,7 @@ import { ArtImage, Button, ItemHoverTip, ItemSlot, Tooltip, Window, type WindowP
 import { sectArt } from "../roster/sect-art";
 import { WINDOW_SIZE } from "../window-layout";
 import { statLabel } from "../item-tip";
+import { SlotSilhouette } from "./SlotSilhouette";
 import { formatAttr, SLOT_SIDES, type AttrRow, type AttrSource, type CharacterView, type EquipSlot, type EquippedItem, type SecondaryGroup, type SecondaryStat } from "./character-model";
 import "./character.css";
 
@@ -114,7 +115,10 @@ function SlotCell({ slot, item, active, onPick, onUnequip }: SlotCellProps): Rea
   return (
     <div className="char__slot" data-slot={slot} data-active={active ? true : undefined} title={item?.detail === undefined ? item?.name : undefined}>
       {item === undefined ? (
-        <ItemSlot view="empty" />
+        <span className="char__slot-empty">
+          <ItemSlot view="empty" />
+          <SlotSilhouette slot={slot} />
+        </span>
       ) : (
         <ItemHoverTip tip={item.detail === undefined ? null : { kind: "equipment", detail: item.detail }}>
           <ItemSlot view="ready" item={item} onPress={onPick} {...(unequip === undefined ? {} : { onContextMenu: unequip, onDoubleClick: unequip })} {...(item.iconId === undefined ? {} : { iconId: item.iconId })} placeholder={{ category: "equipment", name: item.name }} />
