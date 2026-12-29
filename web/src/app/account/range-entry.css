@@ -1,0 +1,12 @@
+/* 本机试验场入口（开发用）：登录页右上角，压在背景之上。 */
+.range-entry {
+  position: fixed;
+  top: var(--sp-3);
+  right: var(--sp-3);
+  z-index: var(--z-toast);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--sp-1);
+}
+

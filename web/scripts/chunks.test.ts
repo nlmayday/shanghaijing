@@ -49,6 +49,13 @@ describe("构建分包", () => {
     expect(enter, "进入世界装配分包").toBeDefined();
   }, 60_000);
 
+  // 总指挥 2026-12-29：本机试验场的“进入试验场”入口只在 make range 的开发服务里有，正式包里既没有入口也没有这段代码。
+  it("试验场入口（range-entry、/range/v1/enter）不进正式构建", async () => {
+    const chunks = await buildChunks();
+    expect(chunks.flatMap((c) => Object.keys(c.modules)).filter((id) => /\/src\/app\/account\/(range-entry|RangeEntry)/u.test(id))).toEqual([]);
+    expect(chunks.filter((c) => c.code.includes("/range/v1/enter")).map((c) => c.fileName)).toEqual([]);
+  }, 60_000);
+
   it("测试用假服务器、假时钟和测试文件不进正式构建", async () => {
     const chunks = await buildChunks();
     const leaked = chunks.flatMap((c) => Object.keys(c.modules)).filter((id) => /\/src\/.*\/testing\/|\.test\.tsx?$/u.test(id));

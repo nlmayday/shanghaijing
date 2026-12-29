@@ -4,6 +4,7 @@ import { fileURLToPath } from "node:url";
 import { defineConfig } from "vitest/config";
 import { budgetManifest } from "./scripts/budget-plugin.ts";
 import { devPagesFor } from "./scripts/dev-pages.ts";
+import { rangeEntryFor } from "./scripts/range-entry.ts";
 import { bakedMaps } from "./scripts/maps-plugin.ts";
 import { stripJsonNotesPlugin } from "./scripts/strip-json-notes.ts";
 
@@ -30,6 +31,8 @@ export default defineConfig(({ mode }) => ({
   base: "./",
   define: {
     __SHJ_DEV_PAGES__: JSON.stringify(devPagesFor(mode)),
+    // 本机试验场入口：只在 make range 的开发服务里（scripts/range-entry.ts）。
+    __SHJ_RANGE__: JSON.stringify(rangeEntryFor(mode, process.env["VITE_SHJ_RANGE"])),
     __SHJ_VERSION__: JSON.stringify(packageVersion()),
     __SHJ_ASSET_BUILD__: JSON.stringify(assetBuild()),
   },

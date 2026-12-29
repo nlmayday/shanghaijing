@@ -1,5 +1,8 @@
 // 控件样张页与整屏预览用的样例文案（只在开发构建里有路由）。随样张分包加载时登记进 t()（见 i18n/gallery-copy.ts）。
 export const zhCNGallery = {
+  // 本机试验场入口（只在 make range 的开发服务里有，随入口分包登记，见 i18n/range-copy.ts）。
+  "loc.ui.range.enter": "进入试验场",
+  "loc.ui.range.unavailable": "进不去试验场：请确认 make range 已启动。",
 
   "loc.ui.gallery.title": "控件样张",
   "loc.ui.gallery.viewport": "视口",

@@ -2,6 +2,7 @@
 
 /** 构建时常量：开发页（样张页等）是否打包。见 vite.config.ts。 */
 declare const __SHJ_DEV_PAGES__: boolean;
+declare const __SHJ_RANGE__: boolean;
 
 /** 构建时常量：客户端版本号（package.json 的 version）。见 vite.config.ts。 */
 declare const __SHJ_VERSION__: string;
