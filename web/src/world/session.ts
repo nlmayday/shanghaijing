@@ -290,6 +290,8 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
     selfPosition: () => ({ xMm: Math.round(position.x * 1000), yMm: Math.round(position.y * 1000) }),
     stopShortMm: Math.round(npcConfig.stopShortM * 1000),
     settleMs: npcConfig.settleMs,
+    rangeMarginMm: Math.round(npcConfig.rangeMarginM * 1000),
+    arriveSlackMm: Math.round(npcConfig.arriveSlackM * 1000),
   });
   const npc = npcSession.interaction;
   const questNav = createQuestNav({

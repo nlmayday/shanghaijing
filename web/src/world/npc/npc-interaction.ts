@@ -2,6 +2,8 @@
 // 服务距离是服务端配置（npc_service.distance），客户端不写距离：先发 NpcServiceOpen，回 WORLD_NPC_OUT_OF_RANGE
 // 才沿点地移动的同一条路走向 NPC，走路结束（到达或停下、走不过去）等 settleMs 再发一次（服务端按自己的位置严格判距离，
 // 移动中它的位置略慢于本地预测，后端 2026-12-29）；仍是 OUT_OF_RANGE 就再走一次、发最后一次，再失败才显示错误。
+// 停步点（总指挥 2026-12-29）：这个 NPC 开过菜单、知道服务距离时停在服务距离减 rangeMarginMm 处，不知道时停在 stopShortMm；
+// 走到停步点就立刻发，不等 settleMs——等待与第三次只兜底走路中途停下（被挡住）的情况，玩家点 NPC 不感觉到延迟。
 // 手动移动、点别处取消在途的打开与走路；NPC 离开可见范围或自己倒下时一切结束。
 // 请求发出后 openTimeoutMs 内没有任何回复，转成错误（UNSPECIFIED，文案“没有回应”），面板给重试，不会一直停在加载中。
 import { ErrorCode } from "../../gen/shj/v1/errors_pb";
@@ -44,8 +46,12 @@ export interface NpcInteractionDeps {
   now(): number;
   /** 打开请求等回复的最长时间（毫秒，界面参数）。 */
   readonly openTimeoutMs: number;
-  /** 走路结束后等多久再发（毫秒，界面参数，等服务端位置跟上）；不给为 0。 */
+  /** 走路中途停下（没走到停步点）时等多久再发（毫秒，界面参数，等服务端位置跟上）；不给为 0。 */
   readonly settleMs?: number;
+  /** 知道服务距离时停在离它多近（毫米，界面参数）；不给时只用 stopShortMm。 */
+  readonly rangeMarginMm?: number;
+  /** 判“走到了停步点”的容差（毫米，界面参数）；不给为 0。 */
+  readonly arriveSlackMm?: number;
 }
 
 export interface NpcInteraction {
@@ -80,6 +86,8 @@ export function createNpcInteraction(deps: NpcInteractionDeps): NpcInteraction {
   let phase: NpcPhase = IDLE;
   let wasAlive = deps.selfAlive();
   let sentAt = 0;
+  /** 开过菜单的 NPC 的服务距离（毫米，菜单里各服务距离的最小值）。 */
+  const reach = new Map<bigint, number>();
 
   const set = (next: NpcPhase): void => {
     phase = next;
@@ -89,22 +97,36 @@ export function createNpcInteraction(deps: NpcInteractionDeps): NpcInteraction {
     sentAt = deps.now();
     set({ kind: "opening", npcId, requestId: deps.send(npcId), attempt, shown });
   };
+  /** 停在离 NPC 多远：知道服务距离时减余量，不知道时 stopShortMm。 */
+  const stopFor = (npcId: bigint): number | undefined => {
+    const known = reach.get(npcId);
+    if (known === undefined || deps.rangeMarginMm === undefined) return deps.stopShortMm;
+    return Math.max(0, known - deps.rangeMarginMm);
+  };
   /** 走向 NPC，走完发第 next 次；走不过去（或已在停步距离内）直接发。 */
   const walk = (npcId: bigint, next: 2 | 3 = 2): void => {
     const at = deps.positionOf(npcId);
     const self = deps.selfPosition?.() ?? null;
-    const target = at !== null && self !== null && deps.stopShortMm !== undefined ? approachPoint(self, at, deps.stopShortMm) : at;
+    const stop = stopFor(npcId);
+    const target = at !== null && self !== null && stop !== undefined ? approachPoint(self, at, stop) : at;
     if (target !== null && deps.walkTo(target)) set(next === 3 ? { kind: "walking", npcId, next } : { kind: "walking", npcId });
     else open(npcId, next, true);
   };
-
+  /** 走完时是否已在停步点（含一点到达容差）；拿不到位置当作没走到。 */
+  const arrived = (npcId: bigint): boolean => {
+    const at = deps.positionOf(npcId);
+    const self = deps.selfPosition?.() ?? null;
+    const stop = stopFor(npcId);
+    if (at === null || self === null || stop === undefined) return false;
+    return Math.hypot(at.xMm - self.xMm, at.yMm - self.yMm) <= stop + (deps.arriveSlackMm ?? 0);
+  };
   const onError = (npcId: bigint, attempt: Attempt, code: number): void => {
     if (code === ErrorCode.WORLD_NPC_OUT_OF_RANGE && attempt < 3) walk(npcId, attempt === 1 ? 2 : 3);
     else set({ kind: "error", npcId, code });
   };
   /** 走完后发下一次：有 settleMs 就先等。 */
   const afterWalk = (p: Extract<NpcPhase, { kind: "walking" }>): void => {
-    const settle = deps.settleMs ?? 0;
+    const settle = arrived(p.npcId) ? 0 : (deps.settleMs ?? 0);
     if (settle <= 0) open(p.npcId, p.next ?? 2, true);
     else set({ ...p, sendAt: deps.now() + settle });
   };
@@ -123,7 +145,11 @@ export function createNpcInteraction(deps: NpcInteractionDeps): NpcInteraction {
     receive({ requestId, envelope }) {
       if (phase.kind !== "opening" || requestId !== phase.requestId) return;
       const { payload } = envelope;
-      if (payload.case === "npcServiceMenu" && payload.value.npcEntityId === phase.npcId) set({ kind: "menu", npcId: phase.npcId, menu: payload.value });
+      if (payload.case === "npcServiceMenu" && payload.value.npcEntityId === phase.npcId) {
+        const ranges = payload.value.services.map((x) => x.distanceMm).filter((d) => d > 0);
+        if (ranges.length > 0) reach.set(phase.npcId, Math.min(...ranges));
+        set({ kind: "menu", npcId: phase.npcId, menu: payload.value });
+      }
       else if (payload.case === "error") onError(phase.npcId, phase.attempt, payload.value.code);
     },
     walkEnded() {

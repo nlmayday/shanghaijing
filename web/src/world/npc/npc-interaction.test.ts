@@ -4,7 +4,7 @@ import { create } from "@bufbuild/protobuf";
 import { describe, expect, it } from "vitest";
 import { EnvelopeSchema } from "../../gen/shj/v1/common_pb";
 import { ErrorCode, ErrorReplySchema } from "../../gen/shj/v1/errors_pb";
-import { NpcServiceMenuSchema } from "../../gen/shj/v1/world_npc_pb";
+import { NpcServiceEntrySchema, NpcServiceMenuSchema } from "../../gen/shj/v1/world_npc_pb";
 import type { PositionMm } from "../../state/world/types";
 import { approachPoint, createNpcInteraction, npcMenuShown, type NpcDownlink, type NpcPhase } from "./npc-interaction";
 
@@ -23,7 +23,7 @@ function errorMessage(requestId: string, code: ErrorCode): NpcDownlink {
 
 const TIMEOUT_MS = 5000;
 
-function setup(opts: { reachable?: boolean; settleMs?: number } = {}) {
+function setup(opts: { reachable?: boolean; settleMs?: number; self?: () => PositionMm; stopShortMm?: number; marginMm?: number } = {}) {
   let clock = 0;
   const sent: bigint[] = [];
   const walks: PositionMm[] = [];
@@ -48,6 +48,8 @@ function setup(opts: { reachable?: boolean; settleMs?: number } = {}) {
     now: () => clock,
     openTimeoutMs: TIMEOUT_MS,
     ...(opts.settleMs === undefined ? {} : { settleMs: opts.settleMs }),
+    ...(opts.self === undefined ? {} : { selfPosition: opts.self, stopShortMm: opts.stopShortMm ?? 1500 }),
+    ...(opts.marginMm === undefined ? {} : { rangeMarginMm: opts.marginMm }),
   });
   const advance = (ms: number): void => {
     clock += ms;
@@ -400,5 +402,51 @@ describe("走向 NPC：知道自己位置时停在跟前", () => {
     npc.click(NPC);
     npc.receive({ requestId: req, envelope: { payload: { case: "error", value: create(ErrorReplySchema, { code: ErrorCode.WORLD_NPC_OUT_OF_RANGE }) } } as NpcDownlink["envelope"] });
     expect(walks).toEqual([{ xMm: 8500, yMm: 0 }]);
+  });
+});
+
+// 总指挥 2026-12-29：走过去停在服务距离减余量处，到了就发，不让玩家感觉到延迟；等待与重试只兜底（走路中途停下没走到）。
+describe("走向 NPC：停在服务距离以内，到了立刻发", () => {
+  const menuWith = (requestId: string, distanceMm: number): NpcDownlink => {
+    const services = [create(NpcServiceEntrySchema, { serviceId: "s1", distanceMm })];
+    const menu = create(NpcServiceMenuSchema, { npcEntityId: NPC, npcId: "npc_fx_merchant", services });
+    return { requestId, envelope: create(EnvelopeSchema, { requestId, payload: { case: "npcServiceMenu", value: menu } }) };
+  };
+
+  it("走到停步点就立刻发，不等 settleMs", () => {
+    let self: PositionMm = { xMm: 0, yMm: 25000 };
+    const { npc, sent, walks } = setup({ settleMs: 300, self: () => self });
+    npc.click(NPC);
+    npc.receive(errorMessage("req-1", ErrorCode.WORLD_NPC_OUT_OF_RANGE));
+    self = walks[0] ?? self;
+    npc.walkEnded();
+    expect(sent).toHaveLength(2);
+    expect(npc.state()).toMatchObject({ kind: "opening", attempt: 2 });
+  });
+
+  it("走路中途停下（没走到停步点）：兜底，等 settleMs 再发", () => {
+    const self: PositionMm = { xMm: 0, yMm: 25000 };
+    const { npc, sent, advance } = setup({ settleMs: 300, self: () => self });
+    npc.click(NPC);
+    npc.receive(errorMessage("req-1", ErrorCode.WORLD_NPC_OUT_OF_RANGE));
+    npc.walkEnded();
+    expect(sent).toHaveLength(1);
+    advance(300);
+    npc.tick();
+    expect(sent).toHaveLength(2);
+  });
+
+  it("这个 NPC 开过菜单、知道服务距离：停在服务距离减余量处；不知道时停在 stopShortMm", () => {
+    const self: PositionMm = { xMm: 0, yMm: 25000 };
+    const { npc, walks } = setup({ self: () => self, stopShortMm: 1500, marginMm: 500 });
+    npc.click(NPC);
+    npc.receive(errorMessage("req-1", ErrorCode.WORLD_NPC_OUT_OF_RANGE));
+    expect(walks[0]).toEqual({ xMm: NPC_AT.xMm - 1500, yMm: 25000 });
+    npc.walkEnded();
+    npc.receive(menuWith("req-2", 3000));
+    npc.dismiss();
+    npc.click(NPC);
+    npc.receive(errorMessage("req-3", ErrorCode.WORLD_NPC_OUT_OF_RANGE));
+    expect(walks[1]).toEqual({ xMm: NPC_AT.xMm - 2500, yMm: 25000 });
   });
 });

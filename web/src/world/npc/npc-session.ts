@@ -27,9 +27,12 @@ export interface NpcSessionDeps {
   readonly stopShortMm?: number;
   /** 走到 NPC 跟前后等多久再发打开请求（毫秒）。 */
   readonly settleMs?: number;
+  /** 知道服务距离时停在离它多近、判走到的容差（毫米）。 */
+  readonly rangeMarginMm?: number;
+  readonly arriveSlackMm?: number;
 }
 
-export function createNpcSession({ feed, walkTo, onChange, now, openTimeoutMs, selfPosition, stopShortMm, settleMs }: NpcSessionDeps): NpcSession {
+export function createNpcSession({ feed, walkTo, onChange, now, openTimeoutMs, selfPosition, stopShortMm, settleMs, rangeMarginMm, arriveSlackMm }: NpcSessionDeps): NpcSession {
   const npcAt = (id: bigint): PositionMm | null => {
     const e = feed.store.get().entities.get(id);
     return e !== undefined && e.kind === EntityKind.NPC ? e.position : null;
@@ -44,6 +47,8 @@ export function createNpcSession({ feed, walkTo, onChange, now, openTimeoutMs, s
     openTimeoutMs,
     ...(selfPosition !== undefined && stopShortMm !== undefined ? { selfPosition, stopShortMm } : {}),
     ...(settleMs !== undefined ? { settleMs } : {}),
+    ...(rangeMarginMm !== undefined ? { rangeMarginMm } : {}),
+    ...(arriveSlackMm !== undefined ? { arriveSlackMm } : {}),
   });
   const off = feed.subscribeDownlink((m) => interaction.receive(m));
   return { interaction, isNpc: (id) => npcAt(id) !== null, dispose: off };
