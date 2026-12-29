@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import fxConfig from "../fx/fx-config.json";
-import { actionAt, castStyleOf, castTiming, castTimingOf, frameOfProgress, frameOfProgressHit, legacyCastTimes, pickAction, type ActorAnimState } from "./action-timeline";
+import { actionAt, castStyleOf, castVariantOf, pickFrameAction, castTiming, castTimingOf, frameOfProgress, frameOfProgressHit, legacyCastTimes, pickAction, type ActorAnimState } from "./action-timeline";
 
 const cfg = fxConfig.actions;
 const idle: ActorAnimState = { cast: null, hitAtMs: null, diedAtMs: null };
@@ -156,5 +156,25 @@ describe("帧表给了 hit_frame：挥出那一刻正好显示命中帧（只对
   it("hit_frame 为 0：没有前摇帧，起手就停在第 0 帧", () => {
     expect(frameOfProgressHit(0.2, 4, 0)).toBe(0);
     expect(frameOfProgressHit(1, 4, 0)).toBe(3);
+  });
+});
+
+// 九尾狐王（总指挥 2026-12-29）：幻影、灵域两招播帧表里的专用动作，扇形那招照常 attack（swing）；精灵没有该动作时照旧回退。
+describe("技能专用动作（fx-config actions.skillActions）", () => {
+  it("按技能取专用动作名，没登记的没有", () => {
+    expect(castVariantOf("w01_phantom_m108")).toBe("attack_phantom");
+    expect(castVariantOf("w01_field_m108")).toBe("attack_field");
+    expect(castVariantOf("w01_fan_m108")).toBeUndefined();
+  });
+  it("出招期间动作帧带上专用动作名，出招外不带", () => {
+    const timing = { ...castTiming({ windupMs: 600, commitAtMs: 600, recoveryMs: 600, windupRemainingMs: 600 }, 0, "swing"), variant: "attack_phantom" };
+    const s: ActorAnimState = { cast: timing, hitAtMs: null, diedAtMs: null };
+    expect(actionAt(s, 300, false)).toMatchObject({ action: "swing", variant: "attack_phantom" });
+    expect(actionAt(s, 5000, false).variant).toBeUndefined();
+  });
+  it("精灵有专用动作就播它，没有就按原动作回退", () => {
+    const frame = { action: "swing" as const, mode: "progress" as const, progress: 0.2, elapsedMs: 100, variant: "attack_field" };
+    expect(pickFrameAction(frame, (n) => n === "attack_field" || n === "swing")).toBe("attack_field");
+    expect(pickFrameAction(frame, (n) => n === "swing")).toBe("swing");
   });
 });

@@ -51,6 +51,8 @@
     "minHoldMs": 120,
     "hitMs": 200,
     "swingSkills": ["qmj_a0"],
+    "skillActionsNote": "技能专用动作（总指挥 2026-12-29）：出这招时优先播精灵帧表里的这个动作（序列帧图集里 attack_ 开头的动作），精灵没有时照 swing/cast 回退。九尾狐王：狐影分身播 attack_phantom，狐火灵域播 attack_field，狐尾横扫照常 attack",
+    "skillActions": { "w01_phantom_m108": "attack_phantom", "w01_field_m108": "attack_field" },
     "monsterStyle": "swing",
     "deadAlpha": 0.75,
     "leanNote": "玩家出手的程序前倾（总指挥 2026-12-26 手感裁定⑨，没有施法动作帧前的通用表现）：起手到提交前倾到最大（leanPx 像素、leanTiltDeg 度），提交后 leanBackMs 内回正",

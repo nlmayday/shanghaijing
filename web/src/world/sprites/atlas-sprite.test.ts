@@ -158,3 +158,19 @@ describe("走路步频按单位实际移速（不打滑，主角定稿接入）"
     expect(runCycleMs({ ...run, strideM: undefined }, 3000, 0.9, 0)).toBe(300);
   });
 });
+
+// 九尾狐王 M108（总指挥 2026-12-29）：帧表多了 attack_phantom、attack_field 两个招式动作，按原名生成播放动作。
+describe("招式专用动作 attack_*", () => {
+  const withMoves = { ...TABLE, actions: { ...TABLE.actions, attack_phantom: { first: 24, frames: 6, ms: 700, loop: false, hit_frame: 3 }, extra: { first: 30, frames: 2, ms: 300, loop: true } } };
+  it("attack_ 开头的动作按原名生成，列号、命中帧、只播一次照帧表", () => {
+    const { file } = atlasToSpriteFile(parseAtlasTable(withMoves));
+    const a = file.actions["attack_phantom"];
+    expect(a?.frames.length).toBe(6);
+    expect(a?.frames[0]?.[0]?.[0]).toBe(24 * 224);
+    expect(a?.hitFrame).toBe(3);
+    expect(a?.loop).toBe("play_once");
+  });
+  it("其余不认识的动作名不生成", () => {
+    expect(atlasToSpriteFile(parseAtlasTable(withMoves)).file.actions["extra"]).toBeUndefined();
+  });
+});

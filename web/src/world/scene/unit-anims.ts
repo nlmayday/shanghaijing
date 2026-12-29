@@ -3,7 +3,7 @@
 import { hitReactPose, type HitStrength } from "../fx/anim";
 import type { CastFact } from "../fx/cues";
 import { knockbackPose, type HitFeel } from "../fx/hit-feel";
-import { actionAt, castStyleOf, castTiming, type ActionFrame, type CastTiming } from "./action-timeline";
+import { actionAt, castStyleOf, castVariantOf, castTiming, type ActionFrame, type CastTiming } from "./action-timeline";
 import fxConfig from "../fx/fx-config.json";
 
 /** 进入视野时已死：当作很久以前死的，死亡动作直接停在最后一帧。 */
@@ -86,7 +86,9 @@ export function createUnitAnims(): UnitAnims {
   return {
     cast(fact, nowMs, isPlayer, toLocal) {
       const a = of(fact.casterId);
-      a.cast = castTiming(fact, nowMs, castStyleOf(fact.skillId, isPlayer), toLocal);
+      const timing = castTiming(fact, nowMs, castStyleOf(fact.skillId, isPlayer), toLocal);
+      const variant = castVariantOf(fact.skillId);
+      a.cast = variant === undefined ? timing : { ...timing, variant };
       a.castByPlayer = isPlayer;
       a.castTarget = fact.targetId;
     },

@@ -90,13 +90,17 @@ function cycleMs(a: AtlasAction, opts: AtlasPlayOptions): number {
   return Math.round((stride * 1_000_000) / opts.moveSpeedMmPerS);
 }
 
+/** 招式专用动作（如九尾狐王的 attack_phantom、attack_field）：按原名生成，由 fx-config 的 skillActions 指给技能。 */
+const MOVE_PREFIX = "attack_";
+
 export function atlasToSpriteFile(t: AtlasTable, opts: AtlasPlayOptions = {}): { readonly file: SpriteFile; readonly scale: number } {
   const [w, h] = t.cell;
   const [ax, ay] = t.anchor;
   const sheetRows = PLAY_ROW_DIRECTIONS.map((d) => t.directions.indexOf(d));
   const column = (col: number): readonly FrameRect[] => sheetRows.map((r) => [col * w, r * h, w, h, ax, ay] as const);
   const actions: Record<string, SpriteAction> = {};
-  for (const [play, sources] of PLAY_ACTIONS) {
+  const moves = Object.keys(t.actions).filter((n) => n.startsWith(MOVE_PREFIX)).map((n): readonly [string, readonly string[]] => [n, [n]]);
+  for (const [play, sources] of [...PLAY_ACTIONS, ...moves]) {
     const src = sources.map((n) => t.actions[n]).find((a) => a !== undefined);
     if (src === undefined) continue;
     const loop: LoopType = src.loop ? "looped" : "play_once";

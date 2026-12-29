@@ -10,7 +10,7 @@ import config from "../render-config.json";
 import { directionRow, FACING_CAMERA_ROW, frameIndex, runCycleMs, type FrameRect, type SpriteAction, type SpriteFile } from "../sprites/flare-sprite";
 import { bodyExtent } from "../sprites/atlas-body";
 import type { LoadedSprite } from "../sprites/sprite-loader";
-import { frameOfProgress, frameOfProgressHit, pickAction, type ActionFrame } from "./action-timeline";
+import { frameOfProgress, frameOfProgressHit, pickFrameAction, type ActionFrame } from "./action-timeline";
 import { drawPlayerMarker, drawStake } from "./markers";
 import type { Palette } from "./palette";
 import { bodyHeightPx, referenceFootPx, spriteScaleFor, stakeShape, unitFitOf } from "./unit-fit";
@@ -132,7 +132,7 @@ export interface ActorOptions {
 
 /** 这一层精灵此刻的动作与帧号。 */
 function frameOf(file: SpriteFile, frame: ActionFrame): { a: SpriteAction; index: number } | null {
-  const name = pickAction(frame.action, (n) => file.actions[n] !== undefined);
+  const name = pickFrameAction(frame, (n) => file.actions[n] !== undefined);
   const a = file.actions[name] ?? file.actions["stance"];
   if (!a) return null;
   if (frame.mode === "progress" && name !== "stance") {

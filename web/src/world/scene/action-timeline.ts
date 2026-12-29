@@ -28,6 +28,8 @@ export interface CastTiming {
   readonly commitMs: number;
   /** 收招结束，之后回到站立或跑动。 */
   readonly endMs: number;
+  /** 这招的专用动作名（fx-config skillActions），精灵有就播它。 */
+  readonly variant?: string;
 }
 
 export interface ActorAnimState {
@@ -48,6 +50,8 @@ export interface ActionFrame {
   readonly strideM?: number;
   /** 跑动周期下限（毫秒）：世界里玩家给 render-config runCycleMinMs.player，怪物不给（照步距算）；验收页 &mincycle= 也走它。 */
   readonly minCycleMs?: number;
+  /** 出招中的专用动作名（CastTiming.variant）；精灵有就播它，没有按 action 回退。 */
+  readonly variant?: string;
 }
 
 const swingSkills: ReadonlySet<string> = new Set(cfg.swingSkills);
@@ -56,6 +60,13 @@ const swingSkills: ReadonlySet<string> = new Set(cfg.swingSkills);
 export function castStyleOf(skillId: string, isPlayer: boolean): CastStyle {
   if (!isPlayer) return cfg.monsterStyle as CastStyle;
   return swingSkills.has(skillId) ? "swing" : "cast";
+}
+
+const skillActions: Readonly<Record<string, string>> = cfg.skillActions;
+
+/** 这招的专用动作名（只有登记了的技能有）。 */
+export function castVariantOf(skillId: string): string | undefined {
+  return skillActions[skillId];
 }
 
 /**
@@ -122,7 +133,8 @@ export function actionAt(s: ActorAnimState, nowMs: number, moving: boolean): Act
   if (s.diedAtMs !== null) return clock("die", Math.max(0, nowMs - s.diedAtMs));
   const c = s.cast;
   if (c !== null && nowMs >= c.startMs && nowMs < c.endMs && !interruptedByMove(c, nowMs, moving)) {
-    return { action: c.style, mode: "progress", progress: castProgress(c, nowMs), elapsedMs: nowMs - c.startMs };
+    const frame: ActionFrame = { action: c.style, mode: "progress", progress: castProgress(c, nowMs), elapsedMs: nowMs - c.startMs };
+    return c.variant === undefined ? frame : { ...frame, variant: c.variant };
   }
   if (s.hitAtMs !== null && nowMs >= s.hitAtMs && nowMs - s.hitAtMs < cfg.hitMs) return clock("hit", nowMs - s.hitAtMs);
   return clock(moving ? "run" : "stance", nowMs);
@@ -152,4 +164,10 @@ const fallbacks: Readonly<Record<ActionName, readonly string[]>> = cfg.fallbacks
 export function pickAction(want: ActionName, has: (name: string) => boolean): string {
   for (const name of fallbacks[want]) if (has(name)) return name;
   return "stance";
+}
+
+/** 这一帧该取精灵的哪个动作：出招专用动作（精灵有时）优先，否则按动作回退链。 */
+export function pickFrameAction(frame: ActionFrame, has: (name: string) => boolean): string {
+  if (frame.variant !== undefined && has(frame.variant)) return frame.variant;
+  return pickAction(frame.action, has);
 }
