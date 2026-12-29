@@ -32,12 +32,21 @@ export function uiScaleFor(worldScale: number): number {
   return Math.min(config.uiScaleMax, Math.max(config.uiScaleMin, 1 / worldScale));
 }
 
+/**
+ * 名牌避让的优先级（越小越留在原位）。总指挥 2026-12-29（P1-C19 后续）：自己永远固定在头顶、不参与避让（0），
+ * 选中目标第二（1），其余单位照旧错开（2）。近战贴身打怪时自己的名牌不上下跳，挪的是目标的名牌。
+ */
+export function platePriority(id: bigint, selfId: bigint, selectedId: bigint | null): number {
+  if (id === selfId) return 0;
+  return id === selectedId ? 1 : 2;
+}
+
 export interface PlateAnchor {
   readonly id: bigint;
   /** 名字条中心的 x 与底边的 y（世界像素，y 向下）。 */
   readonly x: number;
   readonly y: number;
-  /** 越小越优先留在原位（选中目标 0、自己 1、其他 2）。 */
+  /** 越小越优先留在原位（自己 0、选中目标 1、其他 2，见 platePriority）。 */
   readonly priority: number;
   /** 名字实际宽度（屏幕像素，未乘界面系数）；比默认框宽时按它判断重叠（带词缀的名字更长）。 */
   readonly widthPx?: number;

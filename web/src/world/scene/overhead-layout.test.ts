@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import config from "../render-config.json";
-import { BODY_HEIGHT_PX, createStackTracker, floaterOffset, floaterOriginY, overheadTopPx, plateClusterRaise, staggerPlates, uiScaleFor } from "./overhead-layout";
+import { worldToScreen } from "../projection";
+import { BODY_HEIGHT_PX, createStackTracker, floaterOffset, floaterOriginY, overheadTopPx, plateClusterRaise, platePriority, staggerPlates, uiScaleFor } from "./overhead-layout";
 
 const cfg = config.damageNumbers;
 
@@ -211,5 +212,46 @@ describe("名字条避让的占位框", () => {
     );
     expect(lifts.get(1n)).toBe(0);
     expect(lifts.get(2n)).toBeLessThan(0);
+  });
+});
+
+// 总指挥 2026-12-29（P1-C19 后续）：自己的名牌永远固定在头顶、不参与避让；选中目标排第二，其余照旧错开。
+// 近战贴身打怪时自己的名牌不再上下跳，和选中目标重叠时挪目标的名牌。
+describe("名牌避让优先级：自己固定，选中目标第二", () => {
+  const SELF = 1n;
+  const STAKE = 9n;
+  const at = (xM: number, yM: number) => worldToScreen({ x: xM, y: yM, z: 0 });
+
+  it("优先级：自己 < 选中目标 < 其他", () => {
+    expect(platePriority(SELF, SELF, STAKE)).toBeLessThan(platePriority(STAKE, SELF, STAKE));
+    expect(platePriority(STAKE, SELF, STAKE)).toBeLessThan(platePriority(3n, SELF, STAKE));
+    expect(platePriority(3n, SELF, null)).toBe(platePriority(4n, SELF, null));
+  });
+
+  it("自己与选中的木桩相距 1.5 米：自己的名牌不动，木桩的名牌上移且两者不重叠", () => {
+    const me = at(50, 50);
+    const stake = at(51.5, 50);
+    const plates = [
+      { id: SELF, x: me.sx, y: me.sy - BODY_HEIGHT_PX, priority: platePriority(SELF, SELF, STAKE) },
+      { id: STAKE, x: stake.sx, y: stake.sy - BODY_HEIGHT_PX, priority: platePriority(STAKE, SELF, STAKE) },
+    ];
+    const out = staggerPlates(plates, 1);
+    expect(out.get(SELF)).toBe(0);
+    const lift = out.get(STAKE) ?? 0;
+    expect(lift).toBeLessThan(0);
+    const stakeBottom = stake.sy - BODY_HEIGHT_PX + lift;
+    expect(stakeBottom).toBeLessThanOrEqual(me.sy - BODY_HEIGHT_PX - config.plateHeightPx);
+  });
+
+  it("没有选中目标：其他单位之间照旧错开，自己仍不动", () => {
+    const plates = [
+      { id: SELF, x: 0, y: 0, priority: platePriority(SELF, SELF, null) },
+      { id: 3n, x: 2, y: 0, priority: platePriority(3n, SELF, null) },
+      { id: 4n, x: 4, y: 0, priority: platePriority(4n, SELF, null) },
+    ];
+    const out = staggerPlates(plates, 1);
+    expect(out.get(SELF)).toBe(0);
+    expect(out.get(3n)).toBeLessThan(0);
+    expect(out.get(4n)).toBeLessThan(out.get(3n) ?? 0);
   });
 });

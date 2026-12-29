@@ -30,13 +30,10 @@ import { needsOutline, sortByFoot, type Footprint, type Sortable } from "../sort
 import { runCycleFloorMs } from "../sprites/flare-sprite";
 import type { LoadedSprite } from "../sprites/sprite-loader";
 import { createActor, type Actor } from "./actor";
-import { staggerPlates, type PlateAnchor } from "./overhead-layout";
+import { platePriority, staggerPlates, type PlateAnchor } from "./overhead-layout";
 import { createPlateEase } from "./plate-ease";
 
 /** 名字条错开的优先级：越小越留在原位（选中目标、自己、其他）。 */
-const PLATE_SELECTED = 0;
-const PLATE_SELF = 1;
-const PLATE_OTHER = 2;
 import { layersFor, npcLookOf, PLAYER_LAYERS, type SpriteStatus } from "./appearance";
 import { facingScreenDir } from "./facing";
 import { hoverColorKey, markOf } from "./hover";
@@ -399,7 +396,7 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
       const isPlayer = e.kind === EntityKind.PLAYER;
       const shown = overheadShown({ isPlayer, isSelf: false, isNpc: e.kind === EntityKind.NPC, selected: id === selected, hovered: id === hovered, hp: e.hp, hpMax: e.hpMax, dead: e.lifeState !== LifeState.ALIVE });
       view.actor.setOverheadVisible(shown);
-      if (shown) plates.push({ id, x: foot.sx, y: foot.sy - view.actor.heightPx, priority: id === selected ? PLATE_SELECTED : PLATE_OTHER, actor: view.actor, widthPx: view.actor.nameWidthPx() });
+      if (shown) plates.push({ id, x: foot.sx, y: foot.sy - view.actor.heightPx, priority: platePriority(id, store.get().self?.entityId ?? 0n, selected ?? null), actor: view.actor, widthPx: view.actor.nameWidthPx() });
       if (e.kind === EntityKind.PLAYER) bindLayers(view, layersFor(e, statusOf));
       animate(id, view.actor, foot, e.lifeState === LifeState.ALIVE, e.moveState !== MoveState.IDLE ? dir : null, nowMs, e.speedMmS, runCycleFloorMs(kindOf(e.kind)));
       view.actor.node.alpha *= entityAlpha(e.kind);
@@ -424,7 +421,7 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
     selfFoot = foot;
     place(selfActor.ghost, self.x, self.y);
     selfActor.setInfo(me.name, me.hp, me.hpMax);
-    plates.push({ id: me.entityId, x: foot.sx, y: foot.sy - selfActor.heightPx, priority: PLATE_SELF, actor: selfActor, widthPx: selfActor.nameWidthPx() });
+    plates.push({ id: me.entityId, x: foot.sx, y: foot.sy - selfActor.heightPx, priority: platePriority(me.entityId, me.entityId, null), actor: selfActor, widthPx: selfActor.nameWidthPx() });
     bindLayers(selfView, layersFor({ kind: EntityKind.PLAYER, templateId: "", classId: me.classId }, statusOf));
     animate(me.entityId, selfActor, foot, me.lifeState === LifeState.ALIVE, screenDirOf(selfView, foot), nowMs, me.effectiveMoveSpeedMmS, runCycleFloorMs("player"));
     selfActor.ghost.visible = needsOutline({ x: self.x, y: self.y, halfWidthPx: selfActor.halfWidthPx, heightPx: selfActor.heightPx }, landmarkFoot);
