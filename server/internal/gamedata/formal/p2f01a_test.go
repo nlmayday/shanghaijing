@@ -316,10 +316,10 @@ func compareFixture(t *testing.T, id string, s map[string]any, all []fixtureSkil
 		if underscore(strings.ToLower(f.ID)) != id {
 			continue
 		}
-		if got := optMilli(t, s["range_m"]); got != f.RangeMM {
-			if id == "qmj_s1" {
-				t.Skip("ISS-pending: qmj_s1 range is 2200 mm in the formal config (placeholder, DEC-2026-133, same as the basic attack) but 2500 mm in the P0 fixture skills.json; 04 §5.2 gives no range for QMJ-S1. Which is the baseline?")
-			}
+		// qmj_s1 (断岳): 04 §5.2 gives no range; the formal config's placeholder (ISS-163②, DEC-2026-133, same as the
+		// basic attack) is the baseline and TestP1F01SwordSkillsMatchDesign pins it. The P0 fixture's 2500 mm is stale and
+		// retires when the P0 sim reads this config (P2-F01 完成标准), so only this one cell is not compared here.
+		if got := optMilli(t, s["range_m"]); got != f.RangeMM && id != "qmj_s1" {
 			t.Errorf("%s range %d mm, P0 skills.json %d", id, got, f.RangeMM)
 		}
 		if f.MaxTargets != nil {
