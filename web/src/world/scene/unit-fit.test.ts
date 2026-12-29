@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import config from "../render-config.json";
 import type { SpriteFile } from "../sprites/flare-sprite";
-import { bodyHeightPx, referenceFootPx, spriteScaleFor, stakeShape, unitFitOf } from "./unit-fit";
+import { atlasScaleFor, bodyHeightPx, referenceFootPx, spriteScaleFor, stakeShape, unitFitOf } from "./unit-fit";
 
 const DUMMY = "MON_TESTDUMMY_DEFAULT_SPRITE_V001";
 const HUMAN_PX = 1.75 * config.metreHeightPx;
@@ -43,5 +43,18 @@ describe("单位画面尺寸按资源 ID 配置（练功木桩不再是比人高
     expect(s.halfWidthPx).toBeGreaterThan(0);
     expect(s.halfWidthPx).toBeLessThan(s.heightPx);
     expect(s.topRyPx).toBeCloseTo(s.halfWidthPx / 2, 6);
+  });
+});
+
+// 总指挥 2026-12-29：首领个头按资源 ID 放大（只改外观，判定半径不变）。九尾狐王 1.4 倍、洞天首领 M107 1.15 倍。
+describe("序列帧图集的显示倍率 displayMul", () => {
+  it("配了 displayMul 的资源在帧表 scale 上乘它", () => {
+    expect(atlasScaleFor("MON_M108_DEFAULT_SPRITE_V001", 1)).toBeCloseTo(1.4);
+    expect(atlasScaleFor("MON_M107_DEFAULT_SPRITE_V001", 1)).toBeCloseTo(1.15);
+    expect(atlasScaleFor("MON_M108_DEFAULT_SPRITE_V001", 0.5)).toBeCloseTo(0.7);
+  });
+  it("没配的资源照帧表 scale", () => {
+    expect(atlasScaleFor("MON_M103_DEFAULT_SPRITE_V001", 1)).toBe(1);
+    expect(atlasScaleFor(null, 0.8)).toBe(0.8);
   });
 });

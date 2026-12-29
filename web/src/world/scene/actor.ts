@@ -13,7 +13,7 @@ import type { LoadedSprite } from "../sprites/sprite-loader";
 import { frameOfProgress, frameOfProgressHit, pickFrameAction, type ActionFrame } from "./action-timeline";
 import { drawPlayerMarker, drawStake } from "./markers";
 import type { Palette } from "./palette";
-import { bodyHeightPx, referenceFootPx, spriteScaleFor, stakeShape, unitFitOf } from "./unit-fit";
+import { atlasScaleFor, bodyHeightPx, referenceFootPx, spriteScaleFor, stakeShape, unitFitOf } from "./unit-fit";
 
 const OUTLINE_ALPHA = 0.45;
 /** 遮挡判断用的人体包围框：1.75 米高、左右各约 0.4 米（画面像素随投影常量换算）。 */
@@ -273,7 +273,7 @@ export function createActor(label: string, loader: AssetLoader<LoadedSprite>, pa
     const got = textureOf(r.value, frame) ?? textureOf(r.value, { ...frame, action: "stance", mode: "clock" });
     if (!got) return null;
     const { tex, rect } = got;
-    const k = r.value.scale ?? spriteScaleFor(layer.id, referenceFootPx(r.value.file));
+    const k = r.value.scale === undefined ? spriteScaleFor(layer.id, referenceFootPx(r.value.file)) : atlasScaleFor(layer.id, r.value.scale);
     for (const s of [layer.sprite, layer.ghost]) {
       s.texture = tex;
       s.pivot.set(rect[4], rect[5]);

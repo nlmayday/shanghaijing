@@ -8,6 +8,8 @@ import { FACING_CAMERA_ROW, type SpriteFile } from "../sprites/flare-sprite";
 export interface UnitFit {
   readonly heightM?: number;
   readonly draw?: "stake";
+  /** 序列帧图集的显示倍率：乘在帧表 scale 上（首领放大用），只改外观。 */
+  readonly displayMul?: number;
 }
 
 /** 人形单位的默认高度（米），与 actor 的头顶位置、遮挡包围框一致。 */
@@ -25,6 +27,12 @@ export function spriteScaleFor(id: string | null, footPx: number): number {
   const h = id === null ? undefined : unitFitOf(id)?.heightM;
   if (h === undefined || footPx <= 0) return config.flareSpriteScale;
   return (h * config.metreHeightPx) / footPx;
+}
+
+/** 序列帧图集的缩放：帧表 scale 乘该资源的 displayMul（没配为 1）。 */
+export function atlasScaleFor(id: string | null, atlasScale: number): number {
+  const mul = id === null ? undefined : unitFitOf(id)?.displayMul;
+  return atlasScale * (mul ?? 1);
 }
 
 /** 参考帧（站立第 0 帧面向镜头）的脚底以上像素；没有站立动作时为 0。 */
