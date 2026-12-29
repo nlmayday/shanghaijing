@@ -75,10 +75,9 @@ describe("按地图选图集（town01 2026-12-17：山海城用自己的铺地�
     expect(transitionFor("street", "plaza", town)?.tile).toEqual([0, 1]);
     expect(transitionFor("courtyard", "plaza", town)).toEqual({ key: transitionKey("plaza", "courtyard"), tile: [3, 1], flip: true });
     expect(transitionFor("grass", "stone", town)).toBeNull();
-    // street>courtyard 美术缺格，暂借 plaza>courtyard（P2-D17 他方请求②）
-    expect(transitionFor("street", "courtyard", town)?.tile).toEqual([3, 1]);
-    // plaza>verge 美术缺格，暂借 courtyard>verge（总指挥 2026-12-17，已登记 E 线）
-    expect(transitionFor("verge", "plaza", town)).toEqual({ key: transitionKey("plaza", "verge"), tile: [2, 1], flip: true });
+    // E 线 2026-12-29 补格：street>courtyard 在 [列4,行0]，plaza>verge 在 [列4,行1]（不再借格）
+    expect(transitionFor("street", "courtyard", town)?.tile).toEqual([4, 0]);
+    expect(transitionFor("verge", "plaza", town)).toEqual({ key: transitionKey("plaza", "verge"), tile: [4, 1], flip: true });
   });
 });
 
@@ -94,7 +93,7 @@ describe("按材质的贴图米数（town01 2026-12-17：主街、广场砖缝�
   });
 });
 
-// 黑水泽 w02 沼泽图集（总指挥 2026-12-17 定方案，后端改地表枚举）：ENV_W02_MARSH_ATLAS_V001 5×4 格，“A>B”是 A 在上半。
+// 黑水泽 w02 沼泽图集（总指挥 2026-12-17 定方案，后端改地表枚举）：ENV_W02_MARSH_ATLAS_V001 5×5 格（2026-12-29 由 5×4 扩，补 8 块过渡），“A>B”是 A 在上半。
 describe("w02 沼泽图集", () => {
   const marsh = atlasFor("w02");
   it("按地图选沼泽图集；六种材质各有一格", () => {
@@ -125,10 +124,20 @@ describe("w02 沼泽图集", () => {
     expect(transitionFor("shallow_water", "deep", marsh)?.tile).toEqual([4, 2]);
   });
 
-  it("缺格的材质对都借到相近的过渡，不出硬边", () => {
+  it("六种材质两两都有过渡，不出硬边", () => {
     const all = ["dry", "mud", "bank", "shallow_water", "bog", "deep"];
     for (const a of all) for (const b of all) if (a !== b) expect(transitionFor(a, b, marsh), `${a}|${b}`).not.toBeNull();
-    // dry>shallow_water 借 bank>shallow_water（干地直接下水，岸边那一格最接近）。
-    expect(transitionFor("dry", "shallow_water", marsh)?.tile).toEqual([2, 2]);
+  });
+
+  // 总指挥 2026-12-29：E 线补齐 8 块过渡（零基列、行），不再借格。
+  it("补齐的 8 块过渡各用自己的格", () => {
+    expect(transitionFor("dry", "shallow_water", marsh)?.tile).toEqual([2, 3]);
+    expect(transitionFor("dry", "bog", marsh)?.tile).toEqual([3, 3]);
+    expect(transitionFor("mud", "bog", marsh)?.tile).toEqual([4, 3]);
+    expect(transitionFor("bank", "bog", marsh)?.tile).toEqual([0, 4]);
+    expect(transitionFor("dry", "deep", marsh)?.tile).toEqual([1, 4]);
+    expect(transitionFor("mud", "deep", marsh)?.tile).toEqual([2, 4]);
+    expect(transitionFor("bank", "deep", marsh)?.tile).toEqual([3, 4]);
+    expect(transitionFor("bog", "deep", marsh)?.tile).toEqual([4, 4]);
   });
 });

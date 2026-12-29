@@ -452,6 +452,11 @@
   opacity: 0.6;
 }
 
+/* 底图到了（世界总览图在 ground 下面）：ground 只留一层很淡的青墨，让底图与界面配色协调，不盖住地貌。 */
+.map-chart__ground[data-art="ready"] {
+  opacity: 0.18;
+}
+
 /* 驿路：淡金虚线、圆头，像地图上的墨点路。 */
 .map-chart__road {
   fill: none;

@@ -15,6 +15,7 @@ import { SAMPLE_MAP, SAMPLE_MAP_MARKS, SAMPLE_READY_VIEW } from "./gallery-hud-s
 import { MapWindow } from "../panels/map/MapWindow";
 import { TeleportConfirm } from "../panels/map/TeleportConfirm";
 import type { HudRecall } from "../panels/hud/hud-types";
+import { worldChartOf } from "../panels/map/world-chart";
 import { mapSampleProps, SAMPLE_RECALL_NOW, SAMPLE_RECALLS, teleportSampleProps } from "./gallery-map-samples";
 import { BAG_FULLER, CHARACTER, SAMPLE_BAG_OPS } from "./gallery-panel-samples";
 import { windowOrigin, type WindowId } from "../panels/window-layout";
@@ -135,14 +136,16 @@ function PreviewQuest(): ReactElement {
   );
 }
 
-/** win=map：HUD 上叠地图窗口外壳（P2-C10），落在默认位置（水平居中）；&tab=region 直接打开区域地图。 */
+/** win=map：HUD 上叠地图窗口外壳（P2-C10），落在默认位置（水平居中）；&tab=region 直接打开区域地图；&chart=1 世界地图用示意图（带世界总览底图）。 */
 function PreviewMap(): ReactElement {
   const at = windowOrigin("map", { width: window.innerWidth, height: window.innerHeight });
-  const tab = new URLSearchParams(window.location.hash.split("?")[1] ?? "").get("tab");
+  const q = new URLSearchParams(window.location.hash.split("?")[1] ?? "");
+  const base = mapSampleProps(q.get("tab") === "region" ? "region" : "world");
+  const props = q.get("chart") === "1" ? { ...base, world: { ...base.world, chart: worldChartOf("w01", ["town01", "w02"]) } } : base;
   return (
     <div data-viewport="hud-pc">
       <WindowStack>
-        <MapWindow {...mapSampleProps(tab === "region" ? "region" : "world")} initial={at} />
+        <MapWindow {...props} initial={at} />
       </WindowStack>
     </div>
   );

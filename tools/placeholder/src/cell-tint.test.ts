@@ -58,20 +58,9 @@ describe("图集按格调色（cell_tints）", () => {
     expect(() => applyCellTint(grid(40), tint([{ col: 2, row: 0, part: "all" }]))).toThrow(/超出/);
   });
 
-  it("仓库配置：黑水泽图集只调带 bank 的格（bank、dry>bank 下半、mud>bank 下半、bank>浅水 上半），往夯土色提亮（总指挥 2026-12-18）", () => {
+  it("仓库配置：黑水泽 bank 格与带 bank 的过渡格都已由 E 线重画成夯土色，打包时不再调色（总指挥 2026-12-18 临时提亮，2026-12-29 去掉）", () => {
     const pipe = loadPipeline(join(repoRoot, "data", "assets", "pipeline.yaml"));
-    const marsh = pipe.cellTints.find((t) => t.id === "ENV_W02_MARSH_ATLAS_V001");
-    expect(marsh?.cellPx).toBe(512);
-    expect(marsh?.cells).toEqual([
-      { col: 2, row: 0, part: "all" },
-      { col: 4, row: 1, part: "bottom" },
-      { col: 0, row: 2, part: "bottom" },
-      { col: 2, row: 2, part: "top" },
-    ]);
-    // 原 bank 均色约 (40,34,30)；调后要落在 mud (49,41,34) 与 dry (120,101,80) 之间。
-    const after = [40, 34, 30].map((v, i) => v * marsh!.gain[i]! + marsh!.lift[i]!);
-    [49, 41, 34].forEach((lo, i) => expect(after[i]).toBeGreaterThan(lo));
-    [120, 101, 80].forEach((hi, i) => expect(after[i]).toBeLessThan(hi));
+    expect(pipe.cellTints.find((t) => t.id === "ENV_W02_MARSH_ATLAS_V001")).toBeUndefined();
   });
 
   it("只调正式原图：占位图与皮肤不调（占位图尺寸与格子表无关）", () => {

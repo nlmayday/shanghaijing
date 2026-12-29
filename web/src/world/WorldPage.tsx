@@ -1,4 +1,5 @@
 import { lateCopyReady } from "../i18n/world-copy";
+import { mockMapIdFrom } from "./mock-map";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactElement } from "react";
 import { IDLE_LINK, type HudMapMark, type HudMapShape, type HudView } from "../app/panels/hud/hud-types";
 import { seenWaystonesOf } from "../app/panels/map/server-map-view";
@@ -371,7 +372,7 @@ export default function WorldPage(): ReactElement {
       onNpcChange: (phase: NpcPhase) => npcChangeRef.current(phase),
       onSelfHit: () => hitRef.current(),
     };
-    const mapId = source.kind === "net" ? source.handoff.feed.store.get().mapId || MAP_ID : MAP_ID;
+    const mapId = source.kind === "net" ? source.handoff.feed.store.get().mapId || MAP_ID : mockMapIdFrom(window.location.hash, MAP_ID);
     loadBake(mapId)
       .then(async (loaded) => {
         const bake = __SHJ_DEV_PAGES__ && source.kind !== "net" ? withDevSpawn(loaded, window.location.hash) : loaded;
