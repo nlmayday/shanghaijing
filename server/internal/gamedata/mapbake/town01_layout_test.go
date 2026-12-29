@@ -50,6 +50,7 @@ var town01Art = map[string]townArt{
 	"ENV_TOWN01WALL_CORNERWS_LANDMARK_V001":      {3, 3, 2.5, 0, 0},
 	"ENV_TOWN01WALL_CORNERWN_LANDMARK_V001":      {3, 3, 2.5, 0, 0},
 	"ENV_TOWN01WALL_END_LANDMARK_V001":           {2, 1.2, 2.5, 0, 0},
+	"ENV_TOWN01WALL_ENDE_LANDMARK_V001":          {2, 1.2, 2.5, 0, 0},
 }
 
 const artWallStraight = "ENV_TOWN01WALL_STRAIGHT_LANDMARK_V001"
@@ -183,8 +184,8 @@ func TestTown01BakeLayout(t *testing.T) {
 			straight++
 		}
 	}
-	if len(b.Props) != 212 || straight != 137 {
-		t.Errorf("town01 bake has %d props (%d straight wall pieces), want 212 (137)", len(b.Props), straight)
+	if len(b.Props) != 217 || straight != 139 {
+		t.Errorf("town01 bake has %d props (%d straight wall pieces), want 217 (139)", len(b.Props), straight)
 	}
 	var ids []string
 	for _, s := range town01WallIDs {

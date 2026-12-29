@@ -2,8 +2,15 @@ package mapbake
 
 import (
 	"math"
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 )
+
+// wallEndEastID is the east-headed end post: pier at the east end, joint at
+// the west end; mirrored, the pier is at the north end (总指挥 2026-12-29).
+const wallEndEastID = "ENV_TOWN01WALL_ENDE_LANDMARK_V001"
 
 // 总指挥 2026-12-29：town01 门洞两侧的城墙端头。端墩图 ENV_TOWN01WALL_END 长 2 米，墩头在西端、接头在东端
 // （BATCH.md：终段东端接头相对锚点 (+1, 0)）；水平镜像后沿南北走向，墩头在南端、接头在北端。
@@ -32,6 +39,12 @@ var town01WallBreaks = []struct {
 // wallEndPierJoint: the pier (terminal) end and the joint end of an end post.
 func wallEndPierJoint(p Prop) (pier, joint [2]float64) {
 	c := mpt(p.At)
+	if p.ArtID == wallEndEastID {
+		if p.Mirror {
+			return [2]float64{c[0], c[1] + wallEndHalfM}, [2]float64{c[0], c[1] - wallEndHalfM}
+		}
+		return [2]float64{c[0] + wallEndHalfM, c[1]}, [2]float64{c[0] - wallEndHalfM, c[1]}
+	}
 	if p.Mirror {
 		return [2]float64{c[0], c[1] - wallEndHalfM}, [2]float64{c[0], c[1] + wallEndHalfM}
 	}
@@ -57,7 +70,7 @@ func straightEndAt(m *Map, at [2]float64) bool {
 func TestTown01GateEndPostsFaceTheOpening(t *testing.T) {
 	m := town01Map(t)
 	for _, p := range m.Props {
-		if p.ArtID != wallEndPostID {
+		if p.ArtID != wallEndPostID && p.ArtID != wallEndEastID {
 			continue
 		}
 		pier, joint := wallEndPierJoint(p)
@@ -77,13 +90,14 @@ func TestTown01GateEndPostsFaceTheOpening(t *testing.T) {
 func TestTown01GateBreaksCloseWithin5mm(t *testing.T) {
 	m := town01Map(t)
 	for _, b := range town01WallBreaks {
-		closed := straightEndAt(m, b.at)
+		closed := false
 		for _, p := range m.Props {
-			if p.ArtID != wallEndPostID {
+			if p.ArtID != wallEndPostID && p.ArtID != wallEndEastID {
 				continue
 			}
 			pier, joint := wallEndPierJoint(p)
-			if !near(pier, b.at, wallEndGapTol) {
+			dir := [2]float64{(joint[0] - pier[0]) / 2, (joint[1] - pier[1]) / 2}
+			if !near(pier, b.at, wallEndGapTol) || !near(dir, b.run, 1e-9) {
 				continue
 			}
 			if !straightEndAt(m, joint) {
@@ -92,7 +106,29 @@ func TestTown01GateBreaksCloseWithin5mm(t *testing.T) {
 			closed = true
 		}
 		if !closed {
-			t.Errorf("gate break (%g,%g): neither an end post nor a straight piece ends there (within 5 mm)", b.at[0], b.at[1])
+			t.Errorf("gate break (%g,%g): no end post with its pier head on the break facing the opening", b.at[0], b.at[1])
 		}
+	}
+}
+
+// ENDE is registered by ID with END's anchor row and footprint, and is in the stage scope.
+func TestTown01WallEndEastRegistered(t *testing.T) {
+	fits, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "data", "assets", "landmark_fits.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := wallEndEastID + ": { anchor_px: [768, 892], shadow_radii_m: [1.15, 0.7] }"
+	if !strings.Contains(string(fits), want) {
+		t.Errorf("landmark_fits.yaml lacks %q", want)
+	}
+	scope, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "data", "schema", "_common", "stage_scope.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(string(scope), "- "+wallEndEastID) {
+		t.Errorf("stage_scope.yaml does not list %s", wallEndEastID)
+	}
+	if a, ok := town01Art[wallEndEastID]; !ok || a != town01Art[wallEndPostID] {
+		t.Errorf("town01Art footprint for %s = %v, want the same as END (%v)", wallEndEastID, a, town01Art[wallEndPostID])
 	}
 }

@@ -257,22 +257,25 @@ props:
   - {id: sh_wallpost_124_4, art_id: ENV_TOWN01WALL_CORNERWN_LANDMARK_V001, x_m: 123.1, y_m: 4.9}
   - {id: sh_wallpost_124_18, art_id: ENV_TOWN01WALL_CORNERES_LANDMARK_V001, x_m: 124.9, y_m: 17.1}
   - {id: sh_wallpost_15_18, art_id: ENV_TOWN01WALL_END_LANDMARK_V001, x_m: 15, y_m: 18}
+  - {id: sh_wallpost_145_18, art_id: ENV_TOWN01WALL_ENDE_LANDMARK_V001, x_m: 145, y_m: 18}
   - {id: sh_wallpost_156_18, art_id: ENV_TOWN01WALL_CORNERWN_LANDMARK_V001, x_m: 155.1, y_m: 18.9}
   - {id: sh_wallpost_156_89, art_id: ENV_TOWN01WALL_END_LANDMARK_V001, x_m: 156, y_m: 89, mirror: true}
+  - {id: sh_wallpost_156_79, art_id: ENV_TOWN01WALL_ENDE_LANDMARK_V001, x_m: 156, y_m: 79, mirror: true}
   - {id: sh_wallpost_156_156.5, art_id: ENV_TOWN01WALL_CORNERWS_LANDMARK_V001, x_m: 155.1, y_m: 155.6}
   - {id: sh_wallpost_86_156.5, art_id: ENV_TOWN01WALL_END_LANDMARK_V001, x_m: 87, y_m: 156.5}
+  - {id: sh_wallpost_73_156.5, art_id: ENV_TOWN01WALL_ENDE_LANDMARK_V001, x_m: 73, y_m: 156.5}
   - {id: sh_wallpost_4_156.5, art_id: ENV_TOWN01WALL_CORNERES_LANDMARK_V001, x_m: 4.9, y_m: 155.6}
-  # 城墙直段：成排，4 米一件；接转角的一头正好接在转角臂端（墙中线交点沿臂 2.4 米）。门洞断口（总指挥 2026-12-29）：端墩墩头在西端、
-  # 镜像后在南端，只摆在墩头正好朝门洞的断口（赤炎门东侧、黑水门北侧、昆仑主门东侧），墩头压在断口上，直段接到端墩接头；
-  # 青丘门西侧、黑水门南侧、昆仑主门西侧要朝东或朝北的墩头，图里没有（待美术补），直段直接顶到断口。空隙都 ≤5 毫米。
+  # 城墙直段：成排，4 米一件；接转角的一头正好接在转角臂端（墙中线交点沿臂 2.4 米）。门洞断口（总指挥 2026-12-29）：六个断口各摆一个端墩，
+  # 墩头压在断口上、朝门洞，直段接到端墩接头，空隙都 ≤5 毫米。端墩 END 墩头在西端（镜像后在南端），用在赤炎门东侧、黑水门北侧、昆仑主门东侧；
+  # 端墩 ENDE 墩头在东端（镜像后在北端），用在青丘门西侧、黑水门南侧、昆仑主门西侧。
   # 两臂端之间的长度不是 4 的整数倍时，间距取 (长度 − 4) ÷ (件数 − 1)，相邻件略微重叠，首末两件正好顶到臂端。昆仑主门段不摆（门图占位）。
   - {id: sh_wall_s_cy_e, art_id: ENV_TOWN01WALL_STRAIGHT_LANDMARK_V001, along: [[16.3, 18], [33.3, 18]], spacing_m: 3.4}  # 5 件
   - {id: sh_wall_s_bastion_w, art_id: ENV_TOWN01WALL_STRAIGHT_LANDMARK_V001, along: [[36, 14.9], [36, 7.1]], spacing_m: 2.6}  # 3 件
   - {id: sh_wall_s_bastion, art_id: ENV_TOWN01WALL_STRAIGHT_LANDMARK_V001, along: [[38.42, 4], [121.58, 4]], spacing_m: 3.96}  # 21 件
   - {id: sh_wall_s_bastion_e, art_id: ENV_TOWN01WALL_STRAIGHT_LANDMARK_V001, along: [[124, 7.1], [124, 14.9]], spacing_m: 2.6}  # 3 件
-  - {id: sh_wall_s_qh_w, art_id: ENV_TOWN01WALL_STRAIGHT_LANDMARK_V001, along: [[126.45, 18], [145.95, 18]], spacing_m: 3.9}  # 5 件
-  - {id: sh_wall_e_s, art_id: ENV_TOWN01WALL_STRAIGHT_LANDMARK_V001, along: [[156, 20.41], [156, 79.99]], spacing_m: 3.972}  # 15 件
+  - {id: sh_wall_s_qh_w, art_id: ENV_TOWN01WALL_STRAIGHT_LANDMARK_V001, along: [[126.7, 18], [143.7, 18]], spacing_m: 3.4}  # 5 件
+  - {id: sh_wall_e_s, art_id: ENV_TOWN01WALL_STRAIGHT_LANDMARK_V001, along: [[156, 20.725], [156, 77.675]], spacing_m: 3.35}  # 17 件
   - {id: sh_wall_e_n, art_id: ENV_TOWN01WALL_STRAIGHT_LANDMARK_V001, along: [[156, 90.124], [156, 153.976]], spacing_m: 3.756}  # 17 件
   - {id: sh_wall_n_e, art_id: ENV_TOWN01WALL_STRAIGHT_LANDMARK_V001, along: [[153.525, 156.5], [88.075, 156.5]], spacing_m: 3.85}  # 17 件
-  - {id: sh_wall_n_w, art_id: ENV_TOWN01WALL_STRAIGHT_LANDMARK_V001, along: [[73.988, 156.5], [6.413, 156.5]], spacing_m: 3.975}  # 17 件
+  - {id: sh_wall_n_w, art_id: ENV_TOWN01WALL_STRAIGHT_LANDMARK_V001, along: [[71.925, 156.5], [6.475, 156.5]], spacing_m: 3.85}  # 17 件
   - {id: sh_wall_w, art_id: ENV_TOWN01WALL_STRAIGHT_LANDMARK_V001, along: [[4, 154.06], [4, 20.44]], spacing_m: 3.93}  # 34 件

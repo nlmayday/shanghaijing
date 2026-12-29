@@ -80,6 +80,7 @@ fits:
   ENV_TOWN01WALL_CORNERWS_LANDMARK_V001: { anchor_px: [768, 858], shadow_radii_m: [1.75, 1.75] }  # 占地 3×3m
   ENV_TOWN01WALL_CORNERWN_LANDMARK_V001: { anchor_px: [768, 858], shadow_radii_m: [1.75, 1.75] }  # 占地 3×3m
   ENV_TOWN01WALL_END_LANDMARK_V001: { anchor_px: [768, 892], shadow_radii_m: [1.15, 0.7] }  # 占地 2×1.2m
+  ENV_TOWN01WALL_ENDE_LANDMARK_V001: { anchor_px: [768, 892], shadow_radii_m: [1.15, 0.7] }  # 占地 2×1.2m，墩头在东端（同 END 镜像）
   # w02 断堤与芦荡（第 9 组；土堤端段 V002 同规格）
   ENV_W02BANK_EARTHSTRAIGHT_LANDMARK_V001: { anchor_px: [768, 863], shadow_radii_m: [2.3, 0.9] }  # 占地 4×1.6m
   ENV_W02BANK_EARTHEND_LANDMARK_V002: { anchor_px: [768, 878], shadow_radii_m: [1.55, 0.9] }  # 占地 2.7×1.6m
