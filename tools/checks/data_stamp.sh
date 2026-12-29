@@ -16,7 +16,7 @@ if [ "${1:-}" = "-C" ]; then
 	root="$(cd "$2" && pwd)"
 fi
 
-default_paths="data proto .env.example web/src/net/reconnect-policy.json web/src/i18n/locales/zh-CN.ts"
+default_paths="data proto .env.example web/src/net/reconnect-policy.json web/src/i18n/locales/zh-CN.ts tools/range/supervise.sh"
 paths="${SHJ_STAMP_PATHS:-${default_paths}}"
 
 cd "${root}"

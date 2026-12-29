@@ -104,6 +104,8 @@ cp -R "${root}/data" "${root}/proto" "${root}/.env.example" "${tmp}/tree/"
 mkdir -p "${tmp}/tree/web/src/net" "${tmp}/tree/web/src/i18n/locales"
 cp "${root}/web/src/net/reconnect-policy.json" "${tmp}/tree/web/src/net/"
 cp "${root}/web/src/i18n/locales/zh-CN.ts" "${tmp}/tree/web/src/i18n/locales/"
+mkdir -p "${tmp}/tree/tools/range"
+cp "${root}/tools/range/supervise.sh" "${tmp}/tree/tools/range/"
 base="$("${root}/tools/checks/data_stamp.sh" -C "${tmp}/tree")"
 [ "${base}" = "${a}" ] && pass "拷贝出的树与仓库的戳一致" || bad "拷贝出的树戳不同，路径表漏了文件"
 for f in data/config/skill/skills.yaml proto/shj/v1/world_combat.proto web/src/net/reconnect-policy.json; do
@@ -128,6 +130,9 @@ names="$(
 unstamped=""
 for name in ${names}; do
 	case "${name}" in internal | cmd | ..) continue ;; esac
+	# 仓库根下没有这个目录：是 server/ 模块里的路径（例如 world/combat/api 读 ../../../content 即
+	# server/internal/content），Go 测试缓存自己会跟踪，不需要数据戳
+	[ -e "${root}/${name}" ] || continue
 	covered=0
 	for p in ${default_paths}; do
 		case "${p}" in "${name}" | "${name}"/*) covered=1 ;; esac
