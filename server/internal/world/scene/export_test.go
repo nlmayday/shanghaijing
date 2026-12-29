@@ -3,6 +3,7 @@ package scene
 import (
 	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
+	"github.com/nlmayday/shanghaijing/server/internal/world/combat/api"
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/resolve"
 	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
 	"github.com/nlmayday/shanghaijing/server/internal/world/zone"
@@ -87,4 +88,11 @@ func (s *Scene) AreaTargetsForBench() int {
 func (s *Scene) AreaSyncForTest(t zone.Tick) {
 	s.begin(t)
 	s.areaSync(t)
+}
+
+// HitHooksForBench runs the hit hooks of one settled hit of atk on tgt
+// under root (P2-A05 benchmark).
+func (s *Scene) HitHooksForBench(t zone.Tick, atk, tgt *entity.Entity, root uint64) {
+	var d resolve.Detail
+	s.hitHooks(t, atk, tgt, &d, api.SettleRef{Skill: "qmj_a0"}, root, 1, false, 0)
 }

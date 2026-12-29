@@ -2,7 +2,6 @@ package scene
 
 import (
 	"fmt"
-	"slices"
 	"strconv"
 	"strings"
 
@@ -206,12 +205,16 @@ func (s *Scene) applyEffect(t zone.Tick, src, tgt *entity.Entity, d *cast.Effect
 	if d.Handler == cast.HandlerPhantoms { // a kernel primitive (phantom.go)
 		return s.spawnPhantoms(t, src, d, fr)
 	}
-	if seq == 0 && fr != nil {
+	switch {
+	case seq != 0:
+	case fr != nil:
 		seq = fr.nextSeq()
+	default:
+		seq = s.derivedSeq()
 	}
 	root, skill, marked := s.rootOf(fr)
 	inst := entity.Effect{Effect: d.ID, Status: d.Status, Source: src.ID, Skill: skill, Stacks: 1, Value: magnitude(d), AppliedAt: t.At,
-		Interval: d.Interval, Root: root, Seq: seq}
+		Interval: d.Interval, Root: root, Seq: seq, Depth: uint8(s.fight.trigDepth)}
 	if d.Duration > 0 {
 		inst.ExpiresAt = t.At + d.Duration
 	}
@@ -277,8 +280,8 @@ func (s *Scene) applyHandler(t zone.Tick, src, tgt *entity.Entity, d *cast.Effec
 // rootOf is the root event, skill and test mark of the frame (zero
 // without one).
 func (s *Scene) rootOf(fr *frame) (uint64, api.SkillID, bool) {
-	if fr == nil {
-		return 0, "", false
+	if fr == nil { // a hit hook's or a ticking effect's settlement: its root (P2-A05)
+		return s.fight.chain.root, "", s.fight.chain.marked
 	}
 	return fr.cast.Root, fr.cast.Skill, fr.cast.TestMarked
 }
@@ -508,9 +511,11 @@ func (s *Scene) handlerEnd(t zone.Tick, e *entity.Entity, x *entity.Effect, reas
 	if cleanup {
 		s.fight.cleaning++
 	}
+	saved := s.periodicChain(x, 0)
 	ctx := s.acquire(t, e, nil)
 	err := callExpire(h, ctx, s.apiInstance(e, x), reason)
 	s.release()
+	s.fight.chain = saved
 	if cleanup {
 		s.fight.cleaning--
 	}
@@ -615,66 +620,16 @@ func cloneSources(src []attr.Source) []attr.Source {
 	return out
 }
 
-// effectTicks is the effect phase's container work: damage over time
-// lands every tick due by now (05 §8: the first one interval after
-// application, floor(duration ÷ interval) in all), handler effects tick,
-// expired instances and shields end, ground zones tick.
-func (s *Scene) effectTicks(t zone.Tick) {
-	for _, e := range s.ents.All() {
-		if e.Alive && (len(e.Combat.Effects) > 0 || len(e.Combat.Shields) > 0) {
-			s.entityEffects(t, e)
-		} else if len(e.Combat.Shields) > 0 {
-			e.Combat.Shields = combat.ExpireShields(combat.TargetState{HP: e.Combat.HP, Shields: e.Combat.Shields}, t.At).Shields
-		}
-	}
-	s.zoneTicks(t)
-}
-
-// entityEffects advances e's container (status.Container.Update) and runs
-// what fell due, in container order: damage-over-time ticks while e lives,
-// handler ticks, then OnExpire EXPIRE of the expired handler instances.
-func (s *Scene) entityEffects(t zone.Tick, e *entity.Entity) {
-	due := &s.fight.due
-	if e.Combat.Update(t.At, due) {
-		s.effectsChanged(e)
-		s.emitPromoted(t, e)
-	}
-	if len(due.Dots) == 0 && len(due.Handlers) == 0 && len(due.Regens) == 0 && len(due.Ended) == 0 {
-		return
-	}
-	for i := range due.Regens { // settles nothing that reaches another update
-		s.regenTick(t, e, &due.Regens[i].X, due.Regens[i].K)
-	}
-	if len(due.Dots) == 0 && len(due.Handlers) == 0 && len(due.Ended) == 0 {
-		return
-	}
-	// Hooks may settle again and reach another entity's update: run copies.
-	dots, ticks := slices.Clone(due.Dots), slices.Clone(due.Handlers)
-	ended := slices.Clone(due.Ended)
-	for i := range dots {
-		if !e.Alive {
-			break
-		}
-		s.dotTick(t, e, &dots[i].X)
-	}
-	for i := range ticks {
-		s.handlerTick(t, e, &ticks[i].X, ticks[i].K)
-	}
-	for i := range ended {
-		if ended[i].Handler != "" {
-			s.handlerEnd(t, e, &ended[i], api.EndExpire)
-		}
-	}
-}
-
 func (s *Scene) handlerTick(t zone.Tick, e *entity.Entity, x *entity.Effect, k int) {
 	h, ok := s.cfg.Behaviors.Effect(api.HandlerID(x.Handler))
 	if !ok {
 		return
 	}
+	saved := s.periodicChain(x, uint64(k))
 	ctx := s.acquire(t, e, nil)
 	err := callTick(h, ctx, s.apiInstance(e, x), k)
 	s.release()
+	s.fight.chain = saved
 	if err != nil {
 		s.failed("OnTick", x.Handler, e.ID, err)
 	}
@@ -697,4 +652,15 @@ func (s *Scene) dotTick(t zone.Tick, e *entity.Entity, x *entity.Effect) {
 		return
 	}
 	s.damaged(t, x.Root, false, &det)
+}
+
+// periodicChain puts the settlements a ticking or ending instance x makes
+// (tick k; 0 at its end) under x's root event as non-root events: they
+// call no hit hooks (05 §8.1: periodic and derived damage are never root
+// events) and roll on hit sequences of their own. It returns the chain to
+// restore after the call.
+func (s *Scene) periodicChain(x *entity.Effect, k uint64) chainState {
+	saved := s.fight.chain
+	s.fight.chain = chainState{root: x.Root, base: x.Seq<<dotSeqBase + k, nonRoot: true}
+	return saved
 }

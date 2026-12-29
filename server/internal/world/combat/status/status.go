@@ -60,6 +60,9 @@ type Instance struct {
 	Dot       combat.DotInstance
 	Ticked    int64
 	Root, Seq uint64
+	// Depth is the trigger depth of the event that applied the instance
+	// (05 §8.1: 0 from a cast, 1 from a hit hook; P2-A05).
+	Depth uint8
 	// Passive marks a manual node effect kept on its holder while the
 	// manual and realm grant it (no expiry, no status).
 	Passive bool

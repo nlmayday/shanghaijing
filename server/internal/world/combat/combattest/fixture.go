@@ -134,7 +134,7 @@ func newFixture(tb testing.TB, opts Options, loop bool) *fixture {
 	for k, v := range opts.Behaviors {
 		over[string(k)] = string(v)
 	}
-	bk, err := e.book(over)
+	bk, err := e.book(over, opts.Effects)
 	if err != nil {
 		tb.Fatalf("combattest: %v", err)
 	}
@@ -438,3 +438,25 @@ func (f *fixture) Stat(id api.EntityID, stat attr.StatID) int64 {
 
 func (f *fixture) Hits() []Hit     { return append([]Hit(nil), f.hits...) }
 func (f *fixture) Events() []Event { return append([]Event(nil), f.events...) }
+
+func (f *fixture) Fires(holder api.EntityID) []Fire {
+	var out []Fire
+	for _, x := range f.ent(holder).Combat.Fires {
+		out = append(out, Fire{Effect: api.EffectID(x.Effect), Target: api.EntityID(x.Target), Root: x.Root, At: x.At})
+	}
+	return out
+}
+
+func (f *fixture) TriggerSource(effect api.EffectID) (TriggerSource, bool) {
+	s, ok := f.book.TriggerSource(string(effect))
+	return TriggerSource{Event: s.Event, Condition: s.Condition, Interval: s.Interval, Declared: s.Declared}, ok
+}
+
+func (f *fixture) DerivedDropped() uint64 { return f.sc.DerivedDropped() }
+
+func (f *fixture) ApplyEffect(src, tgt api.EntityID, effect api.EffectID) {
+	f.tb.Helper()
+	if err := f.sc.ApplyEffect(f.cur(), f.ent(src), f.ent(tgt), string(effect)); err != nil {
+		f.fatalf("apply %s from %d to %d: %v", effect, src, tgt, err)
+	}
+}

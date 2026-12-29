@@ -103,7 +103,7 @@ func TestRuntimeMatchesTimelineOnDummy(t *testing.T) {
 
 // bodyOf gives e the swordsman's bare body at node through the realm
 // provider and fills HP and MP.
-func bodyOf(t *testing.T, b bindBundle, e *entity.Entity, node build.Node) {
+func bodyOf(t testing.TB, b bindBundle, e *entity.Entity, node build.Node) {
 	t.Helper()
 	ag, err := attrs.New(b.Attr.Params)
 	if err != nil {

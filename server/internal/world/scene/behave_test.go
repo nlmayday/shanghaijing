@@ -93,6 +93,8 @@ type behaveRig struct {
 	log  *[]resolve.Detail
 	logs *logSink
 	evs  *[]api.Event
+	// res is the scene's resolver (tests force crits with SetControl).
+	res *resolve.Resolver
 }
 
 type behaveOpts struct {
@@ -103,7 +105,7 @@ type behaveOpts struct {
 	attr      bool
 }
 
-func newBehaveRig(t *testing.T, o behaveOpts) *behaveRig {
+func newBehaveRig(t testing.TB, o behaveOpts) *behaveRig {
 	t.Helper()
 	_, b, kit := combatKit(t)
 	bk, err := cast.NewBook(overlaySource{Source: formalCombat.snap, behaviors: o.behaviors, effects: o.effects}, b, kit)
@@ -114,7 +116,7 @@ func newBehaveRig(t *testing.T, o behaveOpts) *behaveRig {
 	if err != nil {
 		t.Fatal(err)
 	}
-	br := &behaveRig{log: &[]resolve.Detail{}, logs: &logSink{}, evs: &[]api.Event{}}
+	br := &behaveRig{log: &[]resolve.Detail{}, logs: &logSink{}, evs: &[]api.Event{}, res: res}
 	rules := testSession
 	cfg := scene.Config{MapID: "w01", Resolver: res, Session: &rules, Skills: cast.New(bk, cast.Config{}),
 		Behaviors: o.reg, Log: br.logs, Events: func(_ num.Millis, ev api.Event) { *br.evs = append(*br.evs, ev) },
@@ -178,7 +180,7 @@ func (p probe) OnHit(ctx api.Context, c api.Cast, tgt api.EntityID) error {
 
 func (p probe) OnEnd(ctx api.Context, c api.Cast, o api.CastOutcome) { p.rec("end %d %d", c.Caster, o) }
 
-func registry(t *testing.T, mods map[api.BehaviorID]api.SkillBehavior, handlers map[api.HandlerID]api.EffectHandler) *api.Registry {
+func registry(t testing.TB, mods map[api.BehaviorID]api.SkillBehavior, handlers map[api.HandlerID]api.EffectHandler) *api.Registry {
 	t.Helper()
 	reg := api.NewRegistry()
 	for k, m := range mods {

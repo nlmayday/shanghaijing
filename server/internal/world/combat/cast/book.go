@@ -168,6 +168,8 @@ type Book struct {
 	// active slots' unlock nodes (P2-A09b), shared by every skill view.
 	manuals   map[build.ClassID][]*pb.ManualDisplay
 	slotNodes []uint32
+	// triggers is the derived trigger source table by effect ID (P2-A05).
+	triggers []TriggerSource
 }
 
 // NewBook builds the book from the configuration: b must have bound attr,
@@ -205,6 +207,9 @@ func NewBook(src bind.Source, b bind.Bundle, kit bind.TimelineKit) (*Book, error
 		return nil, err
 	}
 	var err error
+	if bk.triggers, err = registerTriggers(bk.effects, bk.combat.Triggers); err != nil {
+		return nil, err
+	}
 	if bk.passives, err = passiveNodes(src, kit.Realms, bk.effects); err != nil {
 		return nil, err
 	}

@@ -1,8 +1,9 @@
 package scene
 
 import (
+	"context"
 	"errors"
-	"slices"
+	"log/slog"
 	"strings"
 
 	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
@@ -15,13 +16,42 @@ import (
 )
 
 // fireRetention is how long a trigger fire is remembered for the
-// once-per-effect-target-root rule when the row's ICD is shorter (longer
-// than any windup plus projectile flight; engineering constant).
+// once-per-effect-target-root rule when the row's interval is shorter
+// (longer than any windup plus projectile flight; engineering constant).
 const fireRetention num.Millis = 10_000
+
+// derivedSeqBase starts the hit sequences of settlements made without a
+// cast frame under a root (hit hooks, ticking effects): derivedSeqBase |
+// base<<8 | n, base the sequence they hang off (P2-A05: their RNG_COMBAT
+// draws are their own, never another hit's).
+const derivedSeqBase uint64 = 1 << 62
 
 // errRateCap: a derived settlement over the character's trigger rate cap
 // (05 §8.1: dropped, not queued).
 var errRateCap = errors.New("scene: derived settlement over the trigger rate cap")
+
+// chainState is the trigger chain the settlements made now belong to
+// (05 §8.1, P2-A05). root, marked and base give settlements without a
+// cast frame their root event, test mark and hit sequences (extra numbers
+// them); nonRoot marks settlements that are not root events (a ticking
+// effect's, an expiring one's): they call no hit hooks; effect is the
+// trigger source whose hook runs (drop logs).
+type chainState struct {
+	root, base, extra uint64
+	marked, nonRoot   bool
+	effect            string
+}
+
+// derivedSeq is the hit sequence of the next settlement made without a
+// cast frame: 0 outside any chain (a GM or item application, as before).
+func (s *Scene) derivedSeq() uint64 {
+	c := &s.fight.chain
+	if c.root == 0 {
+		return 0
+	}
+	c.extra++
+	return derivedSeqBase | c.base<<8 | c.extra
+}
 
 // hookKind is a hit hook timing.
 type hookKind uint8
@@ -36,18 +66,20 @@ const (
 // atk on tgt (P1-A17 follow-up ②): OnTakeHit of tgt's handler instances,
 // then OnHit of atk's, then, when the hit was lethal, OnKill of atk's;
 // each holder's instances in container order. Events at depth ≥
-// trigger.max_depth call nothing (05 §8.1); a row's trigger lets through
-// only its event, its TARGET_HAS_<S> condition and its icd_ms, once per
-// target and root. Settlements made inside the hooks are derived: depth+1.
-func (s *Scene) hitHooks(t zone.Tick, atk, tgt *entity.Entity, d *resolve.Detail, ref api.SettleRef, root uint64, depth int) {
+// trigger.max_depth call nothing (05 §8.1); each instance is a registered
+// trigger source (cast.TriggerSource) let through by letThrough.
+// Settlements made inside the hooks are derived: depth+1, root and test
+// mark of the hit, hit sequences hanging off seq.
+func (s *Scene) hitHooks(t zone.Tick, atk, tgt *entity.Entity, d *resolve.Detail, ref api.SettleRef, root, seq uint64, marked bool, depth int) {
 	if !s.hooksAt(depth) {
 		return
 	}
 	ev := api.HitEvent{Attacker: api.EntityID(atk.ID), Target: api.EntityID(tgt.ID), Ref: ref, Critical: d.Applied.Critical,
 		HPDamage: d.Applied.HPDamage, Lethal: d.Applied.Lethal, Root: root, Depth: depth}
-	saved := s.fight.trigDepth
+	saved, savedChain := s.fight.trigDepth, s.fight.chain
 	s.fight.trigDepth = depth + 1
-	defer func() { s.fight.trigDepth = saved }()
+	s.fight.chain = chainState{root: root, base: seq, marked: marked}
+	defer func() { s.fight.trigDepth, s.fight.chain = saved, savedChain }()
 	s.holderHooks(t, tgt, atk, hookTakeHit, &ev)
 	s.holderHooks(t, atk, tgt, hookHit, &ev)
 	if ev.Lethal {
@@ -56,9 +88,11 @@ func (s *Scene) hitHooks(t zone.Tick, atk, tgt *entity.Entity, d *resolve.Detail
 }
 
 // hooksAt reports whether an event at depth calls hooks: there are
-// modules and depth is below trigger.max_depth.
+// modules, depth is below trigger.max_depth and the settlement is a root
+// event or derived from one (a ticking effect's is neither).
 func (s *Scene) hooksAt(depth int) bool {
-	return s.cfg.Behaviors != nil && s.cfg.Skills != nil && depth < s.cfg.Skills.Book().Combat().Triggers.MaxDepth
+	return s.cfg.Behaviors != nil && s.cfg.Skills != nil && !s.fight.chain.nonRoot &&
+		depth < s.cfg.Skills.Book().Combat().Triggers.MaxDepth
 }
 
 // hasHandlers reports whether e holds a handler instance.
@@ -94,30 +128,46 @@ func (s *Scene) holderHooks(t zone.Tick, holder, other *entity.Entity, k hookKin
 		}
 		h, ok := s.cfg.Behaviors.Effect(api.HandlerID(x.Handler))
 		if !ok {
-			continue
-		}
-		ctx := s.acquire(t, holder, nil)
-		err := callHitHook(h, ctx, s.apiInstance(holder, x), k, ev)
-		s.release()
-		if errors.Is(err, api.ErrNotFired) {
 			unfire(holder, x.Effect, other.ID, ev.Root, t.At)
 			continue
 		}
-		if err != nil {
-			s.failed(hookName(k), x.Handler, holder.ID, err)
-		}
+		s.callHook(t, holder, other, h, x, k, ev)
 	}
 }
 
-// unfire forgets the fire letThrough just recorded for a hook that
-// returned api.ErrNotFired: its own condition did not hold, so the row's
-// ICD and the once per target and root rule stay as they were (P2-F04).
+// callHook runs one let-through hook. The call is a fire of its trigger
+// source only when it made a derived effect (05 §8.1: a derived trigger is
+// the extra effect a hit brings about; a hook that only counts, or whose
+// own condition did not hold, api.ErrNotFired, or whose effect the rate
+// cap dropped, fired nothing): otherwise the fire letThrough recorded is
+// forgotten, so the interval and the once per target and root rule stay
+// as they were (P2-F04, P2-A05).
+func (s *Scene) callHook(t zone.Tick, holder, other *entity.Entity, h api.EffectHandler, x *entity.Effect, k hookKind, ev *api.HitEvent) {
+	made := s.fight.derivedMade
+	s.fight.chain.effect = x.Effect
+	ctx := s.acquire(t, holder, nil)
+	err := callHitHook(h, ctx, s.apiInstance(holder, x), k, ev)
+	s.release()
+	s.fight.chain.effect = ""
+	if errors.Is(err, api.ErrNotFired) || (err == nil && s.fight.derivedMade == made) {
+		unfire(holder, x.Effect, other.ID, ev.Root, t.At)
+		return
+	}
+	if err != nil && !errors.Is(err, errRateCap) { // a drop is logged where it happens
+		s.failed(hookName(k), x.Handler, holder.ID, err)
+	}
+}
+
+// unfire forgets the fire letThrough recorded for effect on target under
+// root at at (in place: the hot path does not allocate).
 func unfire(holder *entity.Entity, effect string, target entity.ID, root uint64, at num.Millis) {
 	fires := holder.Combat.Fires
 	for i := len(fires) - 1; i >= 0; i-- {
 		f := fires[i]
 		if f.Effect == effect && f.Target == target && f.Root == root && f.At == at {
-			holder.Combat.Fires = slices.Delete(slices.Clone(fires), i, i+1)
+			copy(fires[i:], fires[i+1:])
+			fires[len(fires)-1] = entity.TriggerFire{}
+			holder.Combat.Fires = fires[:len(fires)-1]
 			return
 		}
 	}
@@ -144,18 +194,18 @@ func callHitHook(h api.EffectHandler, ctx api.Context, x api.EffectInstance, k h
 	return h.OnHit(ctx, x, *ev)
 }
 
-// letThrough applies a row's trigger before its hook (rule D3 way 2): a
-// row without trigger event gets every timing; with one, only the
+// letThrough applies a row's trigger before its hook (rule D3 way 2, 05
+// §8.1): a row without trigger event gets every timing; with one, only the
 // matching timing (CRIT: a critical hit's OnHit), only when the other
-// party carries the condition's status, at most once per target and root
-// event and not within icd_ms of the last call. A call let through is
-// recorded on the holder.
+// party carries the condition's status. Then the trigger source's limits:
+// within one root event at most once per target (a multi-target skill
+// fires it on each target), across root events not within its interval
+// (the declared icd_ms, else trigger.default_icd_ms; cast.TriggerSource).
+// A call let through is recorded on the holder.
 func (s *Scene) letThrough(t zone.Tick, holder, other *entity.Entity, x *entity.Effect, d *cast.EffectDef, k hookKind, ev *api.HitEvent) bool {
 	tr := d.Trigger
-	if tr.Event == "" {
-		return true
-	}
 	switch {
+	case tr.Event == "":
 	case k == hookTakeHit && tr.Event == combat.TriggerOnTakeHit:
 	case k == hookKill && tr.Event == combat.TriggerOnKill:
 	case k == hookHit && (tr.Event == combat.TriggerOnHit || tr.Event == combat.TriggerOnCrit && ev.Critical):
@@ -172,10 +222,7 @@ func (s *Scene) letThrough(t zone.Tick, holder, other *entity.Entity, x *entity.
 			continue // forgotten (the slice is reused in place)
 		}
 		fires = append(fires, f)
-		if f.Effect != x.Effect {
-			continue
-		}
-		if (ev.Root != 0 && f.Root == ev.Root && f.Target == other.ID) || (tr.ICD > 0 && t.At < f.At+tr.ICD) {
+		if f.Effect == x.Effect && blocked(f, other.ID, ev.Root, t.At, tr.Interval) {
 			ok = false
 		}
 	}
@@ -186,11 +233,21 @@ func (s *Scene) letThrough(t zone.Tick, holder, other *entity.Entity, x *entity.
 	return ok
 }
 
-// retention is how long a fire of effect id is remembered: its ICD, at
-// least fireRetention.
+// blocked reports whether past fire f of a source keeps it from firing on
+// target under root at at (rules/combat EvaluateTriggers): the same root
+// once per target; another root (or none) within the interval.
+func blocked(f entity.TriggerFire, target entity.ID, root uint64, at, interval num.Millis) bool {
+	if root != 0 && f.Root == root {
+		return f.Target == target
+	}
+	return at < f.At+interval
+}
+
+// retention is how long a fire of effect id is remembered: its interval,
+// at least fireRetention.
 func (s *Scene) retention(id string) num.Millis {
 	if d, ok := s.cfg.Skills.Book().Effect(id); ok {
-		return max(fireRetention, d.Trigger.ICD)
+		return max(fireRetention, d.Trigger.Interval)
 	}
 	return fireRetention
 }
@@ -207,9 +264,10 @@ func conditionStatusOf(cond string) string {
 	return ""
 }
 
-// derivedOK admits one derived settlement of e (made inside a hit hook)
-// under trigger.rate_per_second (05 §8.1); settlements at depth 0 always
-// pass.
+// derivedOK admits one derived effect of e (made inside a hit hook) under
+// trigger.rate_per_second (05 §8.1): the excess is dropped (not queued,
+// not delayed) and logged with the character, the root and the trigger
+// source. Effects at depth 0 always pass.
 func (s *Scene) derivedOK(t zone.Tick, e *entity.Entity) error {
 	if s.fight.trigDepth == 0 || s.cfg.Skills == nil {
 		return nil
@@ -223,8 +281,26 @@ func (s *Scene) derivedOK(t zone.Tick, e *entity.Entity) error {
 	}
 	e.Combat.Derived = kept
 	if len(kept) >= p.RatePerWindow {
+		s.dropped(t, e)
 		return errRateCap
 	}
 	e.Combat.Derived = append(e.Combat.Derived, t.At)
+	s.fight.derivedMade++
 	return nil
 }
+
+// dropped counts and logs a derived effect of e the rate cap dropped.
+func (s *Scene) dropped(t zone.Tick, e *entity.Entity) {
+	s.fight.derivedDropped++
+	if s.cfg.Log == nil {
+		return
+	}
+	s.cfg.Log.Warn(context.Background(), "combat: derived settlement dropped", slog.Uint64("entity", uint64(e.ID)),
+		slog.Int64("character_id", int64(e.Character)), slog.Uint64("root_event_id", s.fight.chain.root),
+		slog.String("effect", s.fight.chain.effect), slog.String("reason", combat.DropRateCap),
+		slog.Int64("at", int64(t.At)), slog.String("map_id", s.cfg.MapID))
+}
+
+// DerivedDropped is the number of derived settlements the per-character
+// rate cap dropped (05 §8.1).
+func (s *Scene) DerivedDropped() uint64 { return s.fight.derivedDropped }

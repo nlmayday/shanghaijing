@@ -245,6 +245,8 @@ func (c *kctx) Damage(spec api.DamageSpec) (api.DamageReport, error) {
 	var seq uint64
 	if fr != nil {
 		seq = fr.nextSeq()
+	} else {
+		seq = c.s.derivedSeq()
 	}
 	d, _ := c.s.strike(c.t, c.self, tgt, &k, spec.From, steps, root, seq, marked, noCrit)
 	return report(spec.Target, d), nil
@@ -355,6 +357,9 @@ func (c *kctx) AddSchoolResource(id api.EntityID, st api.StatusID, delta int) (i
 	if n == before {
 		return n, nil
 	}
+	if err := c.s.derivedOK(c.t, c.self); err != nil {
+		return before, err
+	}
 	_, _, marked := c.s.rootOf(c.fr)
 	if n == 0 {
 		c.s.removeStatus(c.t, e, string(st), c.self.ID, api.EndConsumed)
@@ -461,9 +466,14 @@ func (c *kctx) SpawnZone(spec api.ZoneSpec) (api.ZoneID, error) {
 	if !ok {
 		return 0, fmt.Errorf("%w: zone effect %q", errNoRow, spec.Effect)
 	}
+	if err := c.s.derivedOK(c.t, c.self); err != nil {
+		return 0, err
+	}
 	var seq uint64
 	if c.fr != nil {
 		seq = c.fr.nextSeq()
+	} else {
+		seq = c.s.derivedSeq()
 	}
 	id, err := c.s.spawnZone(c.t, c.self, d, string(spec.Apply), shapeOf(spec.Shape), c.fr, seq)
 	return api.ZoneID(id), err

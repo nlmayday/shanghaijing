@@ -36,6 +36,9 @@ func (c *kctx) RefreshStatus(id api.EntityID, st api.StatusID) (bool, error) {
 	if err != nil {
 		return false, err
 	}
+	if err := c.s.derivedOK(c.t, c.self); err != nil {
+		return false, err
+	}
 	refreshed := false
 	for i := range e.Combat.Effects {
 		x := &e.Combat.Effects[i]
@@ -57,6 +60,9 @@ func (c *kctx) RefreshStatus(id api.EntityID, st api.StatusID) (bool, error) {
 func (c *kctx) ReduceCooldown(skill api.SkillID, d num.Millis) (num.Millis, error) {
 	if d < 0 {
 		return 0, fmt.Errorf("scene: negative cooldown reduction %d of %s", d, skill)
+	}
+	if err := c.s.derivedOK(c.t, c.self); err != nil {
+		return 0, err
 	}
 	cd, ok := c.self.Combat.CooldownOf(string(skill))
 	if !ok || cd.ReadyAt <= c.t.At {

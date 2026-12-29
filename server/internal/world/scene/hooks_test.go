@@ -23,6 +23,14 @@ var hookRows = []map[string]any{
 	probeRow("probe_any", nil),
 	probeRow("probe_icd", map[string]any{"event": "HIT", "icd_ms": int64(1000)}),
 	probeRow("probe_cond", map[string]any{"event": "HIT", "condition": "TARGET_HAS_FLAW"}),
+	{"id": "probe_note", "effect_id": "probe_note", "effect_kind": "TAG"},
+}
+
+// noteHit is a hook body making a derived effect (a no-op row on the
+// target), so the call counts as a fire of its trigger source (P2-A05: a
+// call that makes nothing fired nothing and leaves the interval alone).
+func noteHit(ctx api.Context, _ api.EffectInstance, ev api.HitEvent) error {
+	return ctx.ApplyEffect(api.EffectSpec{Target: ev.Target, Effect: "probe_note"})
 }
 
 // hookRig is a behave rig whose 斩风 (qmj_a1) puts probe_any on the
@@ -46,7 +54,7 @@ func hookRig(t *testing.T, calls *[]string, onHit func(api.Context, api.EffectIn
 	}}
 	hs := map[api.HandlerID]api.EffectHandler{
 		"probe_any":  recorder{id: "probe_any", calls: calls, hit: onHit},
-		"probe_icd":  recorder{id: "probe_icd", calls: calls},
+		"probe_icd":  recorder{id: "probe_icd", calls: calls, hit: noteHit},
 		"probe_cond": recorder{id: "probe_cond", calls: calls},
 	}
 	reg := registry(t, map[api.BehaviorID]api.SkillBehavior{"setup": setup}, hs)

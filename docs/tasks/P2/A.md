@@ -115,17 +115,18 @@
 - [ ] **P2-A05 派生触发上限、稳定事件序与随机流分流**（M；依赖 P2-A01）
   - 依据：`02_requirements/05`§3.3、§4.4、§8.1；`05_technology/01`§4 第 5 条；FR-CBT-005、FR-CBT-006
   - 测试先行：
-    - [ ] 一次暴击普攻同时满足两个触发源，其中一个的派生伤害再次暴击：两个触发源各结算 1 次，派生伤害不再触发任何效果（TC-TRIG-001）
-    - [ ] 同一根事件、同一触发源对同一目标只触发 1 次；多目标技能对不同目标各触发 1 次
-    - [ ] 触发源未声明间隔时用默认间隔；单角色每秒派生结算超过上限的部分丢弃并记日志，不排队
-    - [ ] 每个派生事件带根事件 ID；持续伤害、转移伤害、派生伤害本身不作为根事件
-    - [ ] 同一时刻的状态到期、治疗、致死伤害：按固定事件序结算，同一输入重放两次结果相同（TC-ORDER-001）
-    - [ ] 同一死亡事件，战斗侧多消耗 10 次随机后重放掉落：掉落与实例生成结果不变（TC-RNG-001）
-    - [ ] 客户端表现用的随机不读也不推进三条随机流（协议里没有下发种子）
+    - [x] 一次暴击普攻同时满足两个触发源，其中一个的派生伤害再次暴击：两个触发源各结算 1 次，派生伤害不再触发任何效果（TC-TRIG-001）（`scene` `TestTriggersTCTRIG001Runtime`，强制暴击下普攻与两条派生都暴击；已有内核首跑即绿）
+    - [x] 同一根事件、同一触发源对同一目标只触发 1 次；多目标技能对不同目标各触发 1 次（`TestTriggerOncePerTargetPerRoot`：破军斩打两个目标、每个目标两次结算，声明 1 秒间隔的触发源两个目标各 1 次；间隔只在根事件之间算，与规则层 `EvaluateTriggers` 一致）
+    - [x] 触发源未声明间隔时用默认间隔；单角色每秒派生结算超过上限的部分丢弃并记日志，不排队（`TestTriggerDefaultInterval`：两名攻击者同一 tick 两个根事件只触发 1 次，过 `trigger.default_icd_ms` 后再触发；`TestDerivedRateCapLogged`：超出的丢弃、Warn 日志带实体、角色、根事件、触发源，不算行为失败，`Scene.DerivedDropped` 计数）
+    - [x] 每个派生事件带根事件 ID；持续伤害、转移伤害、派生伤害本身不作为根事件（`TestDerivedEventsCarryRoot`：派生伤害用根事件 ID 和自己的命中序号取随机，派生状态实例带根事件；`TestPeriodicSettlementsAreNotRoots`：持续伤害与处理器跳动的结算不调命中类触发，带挂上它的施放的根事件；派生伤害不再触发见 `TestDerivedHitsLimited`。转移伤害要等 P2-A06 的伤害分担才有，届时同走本机制）
+    - [x] 同一时刻的状态到期、治疗、致死伤害：按固定事件序结算，同一输入重放两次结果相同（TC-ORDER-001）（`TestEffectPhaseOrderTCORDER001`：同刻到期的状态先离开、致死的持续伤害先于药品跳动的治疗，玩家死亡不被治疗；重放两次事件相同）
+    - [x] 同一死亡事件，战斗侧多消耗 10 次随机后重放掉落：掉落与实例生成结果不变（TC-RNG-001）（`TestLootUnmovedByCombatDrawsTCRNG001`：击杀前多打 10 次普攻，掉落抽取、发放、掉落物与实例生成逐项相同；首跑即绿）
+    - [x] 客户端表现用的随机不读也不推进三条随机流（协议里没有下发种子）（`world/sync` `TestClientFramesCarryNoSeed`：从 Envelope 可达的全部消息没有 seed、rng、random 字段；首跑即绿）
   - 实现：
-    - [ ] 事件队列带根事件 ID 与派生深度；同刻事件按（时刻、类别序、实体 ID、事件序号）排序
-    - [ ] 触发源登记表与间隔、频率计数
-    - [ ] 筑基节点被动里的触发类效果都通过本机制登记，不直接互相调用
+    - [x] 事件队列带根事件 ID 与派生深度；同刻事件按（时刻、类别序、实体 ID、事件序号）排序（`world/scene/effect_order.go`：效果阶段先推进全部容器，到期的状态与护盾当即离开，再把各实体到期的持续伤害、处理器跳动、药品跳动与处理器 OnExpire 排进同一队列，按到期时刻、类别（伤害 30 先于治疗 40，OnExpire 作派生 60，类别取 `rules/combat`）、来源实体、实例创建序号与跳数排序；队列项带实例的根事件与派生深度 `status.Instance.Depth`）
+    - [x] 触发源登记表与间隔、频率计数（`cast.Book.TriggerSources`/`TriggerSource`：有触发事件或处理器的效果行都登记，间隔取声明的 `icd_ms`，没声明取 `trigger.default_icd_ms`，低于 `trigger.min_icd_ms` 拒绝建书；`TestTriggerSourceRegistry`、`TestTriggerIntervalBelowFloorRefused`。计数：持有者的触发记录（同根同目标、跨根间隔）与角色的派生窗口；钩子调用只有产生了派生效果才算一次触发，只计数或 `api.ErrNotFired` 或被频率上限丢弃的不算）
+    - [x] 筑基节点被动里的触发类效果都通过本机制登记，不直接互相调用（`TestZhujiNodePassivesRegistered`；`world/combat/api` `TestContentNeverCallsHooksDirectly` 扫描 content/ 源码，没有模块直接调钩子）
+    - [x] F04 御兽的派生触发受本机制约束（总指挥 2026-12-29 追加验收，`content/skill/wanling` `caps_test.go`）：契兽诀炼气的命中计数登记为默认间隔的触发源，计数的命中不算触发，成印那一击是唯一一次触发、带那一击的根事件（`TestQiLianqiTriggerCapped`）；御风诀筑基减冷却登记为声明间隔的触发源，灵弹命中不触发，缚灵术命中触发一次、带其根事件、在命中结算之后（`TestFengZhujiTriggerCapped`）；万灵同契三段打击同属施放的根事件，目标上的触发源只触发一次，打击不算派生结算（`TestStrikesShareOneRootForTriggers`）。三者原本就经内核钩子，没有绕开的；内容代码没改，只是计数调用不再占触发记录（内核按“产生派生效果才算触发”记）
   - 完成标准：TC-TRIG-001、TC-ORDER-001、TC-RNG-001 在运行时路径上通过；CBT-B10 的“派生触发不超过深度与频率上限”“表现事件不改变掉落结果”两项有测试证据
   - 对账 2026-12-29：没有按本任务交付的提交，各项均未勾。已有的相关部分：规则层的 TC-TRIG-001、TC-ORDER-001、TC-RNG-001（P0-A06，`rules/combat` `TestTriggersTCTRIG001`、`TestStableEventOrderTCORDER001`，`rules/loot` `TestReplayDeterministic`）；运行时 `world/scene/hooks.go` 已有触发深度上限、每秒派生上限（超出丢弃）、同根同目标只触发一次与 `icd_ms`（P1-A17 后续，`TestEffectHitHooks`、`TestDerivedHitsLimited`）。剩余：本任务的运行时测试（TC-TRIG-001 场景、多目标各触发 1 次、默认间隔与丢弃日志、根事件 ID、同刻事件序、战斗侧多耗随机后重放掉落、表现随机不读随机流）与事件队列排序、触发源登记表、筑基节点被动登记
 

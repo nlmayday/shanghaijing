@@ -134,7 +134,7 @@ func (s *Scene) strike(t zone.Tick, e, tgt *entity.Entity, c *skill.Contract, re
 		// A hook may settle again and reuse the resolver's buffers the
 		// detail's slices point into: hand the caller its own copy.
 		d = d.Clone()
-		s.hitHooks(t, e, tgt, &d, ref, root, s.fight.trigDepth)
+		s.hitHooks(t, e, tgt, &d, ref, root, seq, marked, s.fight.trigDepth)
 	}
 	return d, true
 }

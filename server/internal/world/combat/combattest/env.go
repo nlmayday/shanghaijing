@@ -5,6 +5,7 @@ import (
 	"maps"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strconv"
 	"sync"
 	"time"
@@ -140,10 +141,10 @@ func (e *env) readCharacters() {
 
 // book builds a cast book, with behavior_id overrides on top of the
 // configuration.
-func (e *env) book(over map[string]string) (*cast.Book, error) {
+func (e *env) book(over map[string]string, effects []map[string]any) (*cast.Book, error) {
 	var src bind.Source = e.src
-	if len(over) > 0 {
-		src = overlay{Source: e.src, behaviors: over}
+	if len(over) > 0 || len(effects) > 0 {
+		src = overlay{Source: e.src, behaviors: over, effects: effects}
 	}
 	return cast.NewBook(src, e.bundle, e.kit)
 }
@@ -164,14 +165,19 @@ func intOf(v any) (int64, bool) {
 	return 0, false
 }
 
-// overlay sets behavior_id on skills rows (Options.Behaviors).
+// overlay sets behavior_id on skills rows (Options.Behaviors) and adds
+// effects rows (Options.Effects).
 type overlay struct {
 	bind.Source
 	behaviors map[string]string
+	effects   []map[string]any
 }
 
 func (o overlay) ActiveRows(table string) []map[string]any {
 	rows := o.Source.ActiveRows(table)
+	if table == "skill/effects" && len(o.effects) > 0 {
+		return append(slices.Clone(rows), o.effects...)
+	}
 	if table != "skill/skills" {
 		return rows
 	}

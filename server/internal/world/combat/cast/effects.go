@@ -26,7 +26,8 @@ type EffectDef struct {
 	CanCrit    bool
 	// Trigger is effects.trigger: the hook timing the kernel lets through
 	// (HIT, CRIT, TAKE_HIT, KILL; empty: every timing), its condition code
-	// and its internal cooldown (0: none declared).
+	// and its internal cooldown (0: none declared); Interval is resolved
+	// by the trigger source table (registerTriggers).
 	Trigger Trigger
 	// EndOnCasterDeath and EndOnCasterLeave end a ground area of this row
 	// early (CANCELLED) when its caster dies or leaves the map (logs off,
@@ -39,6 +40,9 @@ type EffectDef struct {
 type Trigger struct {
 	Event, Condition string
 	ICD              num.Millis
+	// Interval is the interval the kernel holds between fires across
+	// root events: ICD, or trigger.default_icd_ms when none is declared.
+	Interval num.Millis
 }
 
 // effectDefs reads every effects row.

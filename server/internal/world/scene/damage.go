@@ -54,6 +54,12 @@ type fightState struct {
 	// are the hooks' instance copies by level.
 	trigDepth int
 	hookBufs  [][]entity.Effect
+	// chain is the trigger chain of the settlements made now (P2-A05);
+	// derivedMade counts the derived effects admitted (a hook call that
+	// made none is no fire) and derivedDropped those the rate cap dropped.
+	chain          chainState
+	derivedMade    uint64
+	derivedDropped uint64
 	// cleaning counts the OnExpire(DEATH / MAP_CHANGE) calls running now:
 	// while it is above 0 every settling context call is refused
 	// (ISS-271③), in nested hooks too.
@@ -65,6 +71,7 @@ type fightState struct {
 	// phase's due ticks and the instances an event ended.
 	stack  status.Scratch
 	due    status.Due
+	phase  phaseQueue
 	ended  []entity.Effect
 	srcBuf []attr.Source
 	cands  []hit.Cand

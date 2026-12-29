@@ -48,6 +48,9 @@ type Options struct {
 	// Terrain puts walls and unstandable areas on the flat arena (SEC-003
 	// in content tests); nil keeps every point standable and no wall.
 	Terrain *Terrain
+	// Effects are extra skill/effects rows on top of the configuration
+	// (test trigger sources and their marks, P2-A05).
+	Effects []map[string]any
 }
 
 // Terrain is the fixture's optional ground: Walls are polygons (vertices
@@ -99,6 +102,23 @@ type Hit struct {
 	idx int
 }
 
+// Fire is one trigger fire the kernel recorded on a holder.
+type Fire struct {
+	Effect api.EffectID
+	Target api.EntityID
+	Root   uint64
+	At     num.Millis
+}
+
+// TriggerSource is a registered trigger source: its timing, condition
+// and the interval between fires across root events (declared, or
+// trigger.default_icd_ms).
+type TriggerSource struct {
+	Event, Condition string
+	Interval         num.Millis
+	Declared         bool
+}
+
 // Event is one entry of the fixture's event stream, in kernel order.
 type Event struct {
 	At    num.Millis
@@ -130,6 +150,19 @@ type Fixture interface {
 	Stat(e api.EntityID, stat attr.StatID) int64
 	Hits() []Hit
 	Events() []Event
+	// Fires are the kernel's recent trigger fire records of holder's
+	// effects (05 §8.1: once per target and root, interval): what each
+	// trigger source fired on, under which root event, when.
+	Fires(holder api.EntityID) []Fire
+	// TriggerSource is the kernel's registered trigger source of effects
+	// row effect (P2-A05).
+	TriggerSource(effect api.EffectID) (TriggerSource, bool)
+	// DerivedDropped counts derived settlements the per-character rate
+	// cap dropped.
+	DerivedDropped() uint64
+	// ApplyEffect applies effects row effect from src to tgt outside a
+	// cast (the test range's tool).
+	ApplyEffect(src, tgt api.EntityID, effect api.EffectID)
 
 	// Assertions.
 	// AssertFormula checks a hit against the formula library recomputed
