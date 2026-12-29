@@ -28,8 +28,10 @@ type EliteFight struct {
 // EliteFights runs `seeds` seeded fights of the field monster at its spawn
 // node against the G1 ruler (23 §6, the standard build of 10 §2) at
 // playerNode, for every class's first manual: the same cell the shj-sim
-// ttk field-monster section reports as P50, here run by run.
-func EliteFights(e *CombatEnv, monster string, spawn, playerNode build.Node, o CombatOptions) ([]EliteFight, error) {
+// ttk field-monster section reports as P50, here run by run. The seeds
+// depend on the monster, nodes and class only, so every mode replays the
+// same seeds.
+func EliteFights(e *CombatEnv, monster string, spawn, playerNode build.Node, mode FightMode, o CombatOptions) ([]EliteFight, error) {
 	if e.ttkErr != nil {
 		return nil, e.ttkErr
 	}
@@ -42,12 +44,16 @@ func EliteFights(e *CombatEnv, monster string, spawn, playerNode build.Node, o C
 	if m == nil {
 		return nil, fmt.Errorf("sim: %s is no field monster spawned at node %d", monster, spawn)
 	}
+	d, err := e.fightDowntime(*m, mode)
+	if err != nil {
+		return nil, err
+	}
 	var out []EliteFight
 	for _, c := range e.ttk.Classes {
 		cell := ttkCell{Node: playerNode, MonsterNode: m.Spawn, Tier: m.Rank, Loadout: loadG1, Class: c}
 		key := fmt.Sprintf("a10/%s/%d/%d/%s", monster, spawn, playerNode, c.Class)
 		for i := range max(o.Seeds, 1) {
-			f, err := e.eliteFight(cell, runSeed(o.Seed, key, i))
+			f, err := e.eliteFight(cell, mode, d, runSeed(o.Seed, key, i))
 			if err != nil {
 				return nil, fmt.Errorf("sim: %s: %w", key, err)
 			}
@@ -57,12 +63,13 @@ func EliteFights(e *CombatEnv, monster string, spawn, playerNode build.Node, o C
 	return out, nil
 }
 
-func (e *CombatEnv) eliteFight(c ttkCell, seed uint64) (EliteFight, error) {
+func (e *CombatEnv) eliteFight(c ttkCell, mode FightMode, d downtime, seed uint64) (EliteFight, error) {
 	cs, err := e.ttkCombatants(c)
 	if err != nil {
 		return EliteFight{}, err
 	}
 	sc := e.scenario(kindTTK, combat.ScenePVE, e.Matrix.Cells.PVELimit, 1, seed)
+	e.place(&sc, cs, mode, d)
 	res, err := timeline.Run(e.Kit.Params, sc, cs)
 	if err != nil {
 		return EliteFight{}, err

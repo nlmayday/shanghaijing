@@ -57,6 +57,64 @@ func TestMedianMillis(t *testing.T) {
 	}
 }
 
+// ISS-375: the 10 §2.1 hit utilisation as a periodic pause. 7500 bps of an
+// 8000 ms period leaves 6000 ms of casting, then 2000 ms paused.
+func TestNewDowntime(t *testing.T) {
+	d, err := newDowntime(7500, 8000, 50)
+	if err != nil || d.Period != 8000 || d.Off != 2000 {
+		t.Fatalf("downtime %+v %v, want period 8000 off 2000", d, err)
+	}
+	if d, err := newDowntime(10000, 8000, 50); err != nil || d.Off != 0 {
+		t.Fatalf("full utilisation %+v %v, want no pause", d, err)
+	}
+	for _, c := range []struct {
+		util         num.BPS
+		period, step num.Millis
+	}{
+		{0, 8000, 50},     // never casts
+		{10001, 8000, 50}, // above 1
+		{7500, 0, 50},     // no period
+		{7500, 8010, 50},  // period off the step
+		{7300, 8000, 50},  // pause 2160 ms off the step
+		{7500, 8000, 0},   // no step
+	} {
+		if _, err := newDowntime(c.util, c.period, c.step); err == nil {
+			t.Errorf("newDowntime(%d, %d, %d): want an error", c.util, c.period, c.step)
+		}
+	}
+}
+
+func TestDowntimePaused(t *testing.T) {
+	d := downtime{Period: 8000, Off: 2000}
+	for at, want := range map[num.Millis]bool{
+		0: false, 5950: false, 6000: true, 7950: true, 8000: false, 13999: false, 14000: true, 16000: false,
+	} {
+		if got := d.Paused(at); got != want {
+			t.Errorf("Paused(%d) = %v, want %v", at, got, want)
+		}
+	}
+	if (downtime{Period: 8000}).Paused(7000) {
+		t.Error("no pause: never paused")
+	}
+	held, run := d.intent(timeline.View{At: 7000}), d.intent(timeline.View{At: 1000})
+	if !held.HoldCasts || held.Kind != timeline.MoveStop || run.HoldCasts || run.Kind != timeline.MoveApproach {
+		t.Fatalf("intents paused %+v, casting %+v", held, run)
+	}
+}
+
+// The pause period is the longest cooldown among the monster's skills
+// (m104: N01 and E01 8000 ms).
+func TestLongestCooldown(t *testing.T) {
+	e := formalCombat(t)
+	got, err := e.longestCooldown([]string{"n01_slash_m104", "e01_m104"})
+	if err != nil || got != 8000 {
+		t.Fatalf("longest cooldown %d %v, want 8000", got, err)
+	}
+	if _, err := e.longestCooldown([]string{"no_such_skill"}); err == nil {
+		t.Fatal("unknown skill: want an error")
+	}
+}
+
 // TestA10EliteFightMeasure is the P2-A10 completion measurement: the elite
 // m104 at its spawn node 2 (spawn_groups qingqiu_elite) against the G1
 // ruler (23 §6, the standard build of 10 §2) at node 2, ten seeds per
@@ -74,12 +132,20 @@ func TestA10EliteFightMeasure(t *testing.T) {
 		seeds   = 10
 	)
 	e := formalCombat(t)
-	fs, err := EliteFights(e, monster, node, node, CombatOptions{Seed: 1, Seeds: seeds})
-	if err != nil {
-		t.Fatal(err)
-	}
 	target := e.ttk.Targets["ELITE"]
 	t.Logf("config %s; target %s–%s s", e.Bundle.ConfigHash, s2(target[0]), s2(target[1]))
+	for _, mode := range []FightMode{FightStanding, FightNear, FightUptime} {
+		fs, err := EliteFights(e, monster, node, node, mode, CombatOptions{Seed: 1, Seeds: seeds})
+		if err != nil {
+			t.Fatal(err)
+		}
+		logFights(t, mode, fs, seeds, target)
+	}
+}
+
+func logFights(t *testing.T, mode FightMode, fs []EliteFight, seeds int, target [2]num.Millis) {
+	t.Helper()
+	t.Logf("== mode %s", mode)
 	by := map[build.ClassID][]num.Millis{}
 	var order []build.ClassID
 	for i, f := range fs {

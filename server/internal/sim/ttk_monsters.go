@@ -32,6 +32,8 @@ type ttkMonster struct {
 	Lo, Hi build.Node
 	Spawn  build.Node
 	Groups string
+	// Skills are the template's skill_ids (ISS-375 pause period).
+	Skills []string
 }
 
 // ttkNoGroup is the pool column of a monster in no spawn pool.
@@ -51,7 +53,11 @@ func bindTTKMonsters(src bind.Source, targets map[string][2]num.Millis) []ttkMon
 		if lo <= 0 || hi < lo {
 			continue
 		}
-		out = append(out, spawnEntries(src, ttkMonster{ID: str(r["id"]), Rank: rank, Lo: build.Node(lo), Hi: build.Node(hi)})...)
+		var skills []string
+		for _, s := range list(r["skill_ids"]) {
+			skills = append(skills, str(s))
+		}
+		out = append(out, spawnEntries(src, ttkMonster{ID: str(r["id"]), Rank: rank, Lo: build.Node(lo), Hi: build.Node(hi), Skills: skills})...)
 	}
 	slices.SortFunc(out, func(a, b ttkMonster) int {
 		if c := strings.Compare(a.ID, b.ID); c != 0 {
