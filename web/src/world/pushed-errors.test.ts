@@ -40,9 +40,20 @@ describe("世界里主动推送的错误", () => {
     expect(lookupCopy(key)).toMatch(/原处/u);
   });
 
+  // 总指挥 2026-12-30 定稿：战斗中出口被挡或交接被打断（同一个码）、交接失败已回到原处，用具体文案。
+  it("推送的战斗中用“不能离开此地，传送已取消”", () => {
+    expect(pushedErrorCopyKey(ErrorCode.WORLD_IN_COMBAT)).toBe("loc.err.world_in_combat.travel");
+    expect(lookupCopy("loc.err.world_in_combat.travel")).toBe("战斗中不能离开此地，传送已取消。脱离战斗后再试。");
+  });
+
+  it("推送的地图繁忙、服务不可用、内部错误都用“传送未完成，已回到原处”", () => {
+    for (const code of [ErrorCode.WORLD_BUSY, ErrorCode.UNAVAILABLE, ErrorCode.INTERNAL]) expect(pushedErrorCopyKey(code)).toBe("loc.err.world_busy.travel");
+    expect(lookupCopy("loc.err.world_busy.travel")).toBe("传送未完成，已回到原处。请稍后再试。");
+  });
+
   it("其余推送的错误码用该码的通用文案", () => {
-    expect(pushedErrorCopyKey(ErrorCode.WORLD_IN_COMBAT)).toBe(errorCopyKey(ErrorCode.WORLD_IN_COMBAT));
-    expect(pushedErrorCopyKey(ErrorCode.UNAVAILABLE)).toBe(errorCopyKey(ErrorCode.UNAVAILABLE));
+    expect(pushedErrorCopyKey(ErrorCode.WORLD_MAP_UNAVAILABLE)).toBe(errorCopyKey(ErrorCode.WORLD_MAP_UNAVAILABLE));
+    expect(pushedErrorCopyKey(ErrorCode.BAG_FULL)).toBe(errorCopyKey(ErrorCode.BAG_FULL));
   });
 
   it("推送的错误出一条提示；对某个请求的应答不管（各自的发起方已经处理）", () => {
