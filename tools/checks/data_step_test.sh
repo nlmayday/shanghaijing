@@ -54,4 +54,16 @@ else
 	bad "quick.sh 没有按 DATA_CHECK 加入 check-data"
 fi
 
+# P1-D17：试验场用例执行在完整检查里，check-quick 在 Go 或 data/ 有改动时跑。
+if grep -Eq 'for t in [a-z ]* cases [a-z ]*;' <<<"${misc_plan}" && grep -q 'shj-cases' <<<"$(make -n check-cases 2>/dev/null || true)"; then
+	ok "make check 的 check-misc 组含 cases 步骤（shj-cases）"
+else
+	bad "make check 的 check-misc 组没有 cases 步骤"
+fi
+if grep -q 'targets+=(check-cases)' tools/checks/quick.sh; then
+	ok "quick.sh 加入 check-cases"
+else
+	bad "quick.sh 没有加入 check-cases"
+fi
+
 exit "${fail}"

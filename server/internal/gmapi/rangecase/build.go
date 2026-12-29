@@ -72,11 +72,6 @@ func Build(recordJSON []byte, details []*pb.SettlementDetail, opt Options) (Resu
 	return Result{YAML: y, FileName: opt.ID + fileSuffix, ConfigHash: r.ConfigHash, Warnings: warnings}, nil
 }
 
-// CheckOptions checks a save request's case id, band and window start.
-func CheckOptions(id string, bandBP, since int64) error {
-	return Options{ID: id, DPSBandBP: bandBP, SinceUnixMs: since}.check()
-}
-
 func (o Options) check() error {
 	switch {
 	case !idPattern.MatchString(o.ID):

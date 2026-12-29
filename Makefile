@@ -118,7 +118,7 @@ check-web:
 	@rc=0; for t in ts size; do $(STEP) check-$$t $(MAKE) -s check-$$t || rc=1; done; exit $$rc
 
 check-misc:
-	@rc=0; for t in guard scripts data cases; do $(STEP) check-$$t $(MAKE) -s check-$$t || rc=1; done; exit $$rc
+	@rc=0; for t in guard scripts cases data; do $(STEP) check-$$t $(MAKE) -s check-$$t || rc=1; done; exit $$rc
 
 # data-check 作为检查步骤（DEC-2026-153③）：完整 make check 总跑，check-quick 在 data/ 有改动时跑。
 check-data:

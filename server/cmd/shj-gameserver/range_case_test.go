@@ -3,6 +3,7 @@
 package main
 
 import (
+	"encoding/json"
 	"io"
 	"net/http"
 	"os"
@@ -10,17 +11,15 @@ import (
 	"strings"
 	"testing"
 
-	"google.golang.org/protobuf/encoding/protojson"
-
 	"github.com/nlmayday/shanghaijing/server/cmd/internal/caserun"
 	"github.com/nlmayday/shanghaijing/server/cmd/internal/contentreg"
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata/schema"
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata/yamlx"
-	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
+	"github.com/nlmayday/shanghaijing/server/internal/gmapi/rangecase"
 )
 
 // saveCase posts a save request to the range and decodes the reply.
-func saveCase(t *testing.T, game, body string) (int, *pb.SaveRangeCaseResponse, string) {
+func saveCase(t *testing.T, game, body string) (int, *rangecase.SaveResponse, string) {
 	t.Helper()
 	res, err := http.Post("http://"+game+rangeSaveCasePath, "application/json", strings.NewReader(body))
 	if err != nil {
@@ -28,9 +27,9 @@ func saveCase(t *testing.T, game, body string) (int, *pb.SaveRangeCaseResponse, 
 	}
 	b, _ := io.ReadAll(res.Body)
 	_ = res.Body.Close()
-	out := &pb.SaveRangeCaseResponse{}
+	out := &rangecase.SaveResponse{}
 	if res.StatusCode == http.StatusOK {
-		if err := protojson.Unmarshal(b, out); err != nil {
+		if err := json.Unmarshal(b, out); err != nil {
 			t.Fatalf("reply %s: %v", b, err)
 		}
 	}
@@ -56,11 +55,11 @@ func TestRangeSaveCaseRunsHeadless(t *testing.T) {
 	if code != http.StatusOK {
 		t.Fatalf("save: %d %s", code, body)
 	}
-	y := res.GetCaseYaml()
-	t.Logf("saved %s (warnings %q):\n%s", res.GetFileName(), res.GetWarnings(), y)
-	if res.GetFileName() != "range.saved.testcase.yaml" || strings.Count(y, "equals_formula: combat.ResolveHit") < 2 ||
+	y := res.CaseYAML
+	t.Logf("saved %s (warnings %q):\n%s", res.FileName, res.Warnings, y)
+	if res.FileName != "range.saved.testcase.yaml" || strings.Count(y, "equals_formula: combat.ResolveHit") < 2 ||
 		!strings.Contains(y, "skill_id: "+skill) || strings.Count(y, "op: cast") < 2 {
-		t.Fatalf("saved case (warnings %q):\n%s", res.GetWarnings(), y)
+		t.Fatalf("saved case (warnings %q):\n%s", res.Warnings, y)
 	}
 	reg, err := schema.Load(filepath.Join(dataDir, "schema"))
 	if err != nil {
@@ -70,10 +69,10 @@ func TestRangeSaveCaseRunsHeadless(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if is := reg.ValidateDocument("testcase/testcase", res.GetFileName(), doc); len(is) != 0 {
+	if is := reg.ValidateDocument("testcase/testcase", res.FileName, doc); len(is) != 0 {
 		t.Fatalf("schema: %+v\n%s", is, y)
 	}
-	p := filepath.Join(t.TempDir(), res.GetFileName())
+	p := filepath.Join(t.TempDir(), res.FileName)
 	if err := os.WriteFile(p, []byte(y), 0o644); err != nil {
 		t.Fatal(err)
 	}

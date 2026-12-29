@@ -239,7 +239,7 @@
     - [x] 用例的配置哈希与当前不一致时给出提示并仍可执行（`caserun.TestConfigHashMismatchWarnsAndStillRuns`、`shj-cases` 的 WARN 行；`on_mismatch: fail` 照常失败）
     - [x] 期望写成“等于公式库结果”的用例，在数值配置调整后不需要改文件就能通过（`caserun.TestFormulaCaseSurvivesCoefficientChange`：配置副本里把 `qmj_a3` 系数减半，只写公式期望的版本照常通过）
   - 实现：
-    - [ ] “保存为用例”：把当前装配、场地、最近一段操作和观测到的结果整理成用例文件，下载或写到指定目录（后端已做：GM 调试服务 `SaveRangeCase` 与本机 `POST /range/v1/save-case`，返回用例全文供下载；**页面上的“保存为用例”按钮留给 P1-D16**）
+    - [ ] “保存为用例”：把当前装配、场地、最近一段操作和观测到的结果整理成用例文件，下载或写到指定目录（后端已做：GM 调试路由 `POST /shj.v1.GmDebugService/SaveRangeCase` 与本机 `POST /range/v1/save-case`，请求与回复是纯 JSON（`rangecase.SaveRequest`/`SaveResponse`，不进 gm.proto：协议消息要走合同任务，D16 需要时在合同变更里提），返回用例全文供下载；**页面上的“保存为用例”按钮留给 P1-D16**）
     - [x] `make check` 增加一步：执行仓库里全部用例文件（P0 的 `make data-check` 只做用例的 Schema 校验，不执行）（`make check-cases`，在 `check-misc` 组；check-quick 在 Go 或 data/ 有改动时跑；本机约 0.8 秒）
   - 完成标准：存一条剑修技能的用例，故意把该技能系数改错，`make check` 失败并指出是哪条用例（已演示：把 `qmj_a3` 的 `coefficient_fp` 18000 改成 9000，`make check-cases` 报 `FAIL qingming.qmj_a3_dummy (server/internal/content/skill/qingming/testdata/qmj_a3_dummy.testcase.yaml): combattest: dps on "dummy" = 17, want in [27, 41]`，已改回；同一演示由 `TestFormulaCaseSurvivesCoefficientChange` 在配置副本里自动做）
   - 交付说明（2026-12-29，页面部分待 P1-D16）：

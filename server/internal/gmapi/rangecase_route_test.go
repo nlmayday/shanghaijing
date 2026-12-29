@@ -7,10 +7,10 @@ import (
 	"strings"
 	"testing"
 
-	"google.golang.org/protobuf/encoding/protojson"
 	"google.golang.org/protobuf/proto"
 
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
+	"github.com/nlmayday/shanghaijing/server/internal/gmapi/rangecase"
 	"github.com/nlmayday/shanghaijing/server/internal/world/port"
 )
 
@@ -63,13 +63,13 @@ func TestSaveRangeCaseRoute(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("status %d: %s", rec.Code, rec.Body.String())
 	}
-	var res pb.SaveRangeCaseResponse
-	if err := protojson.Unmarshal(rec.Body.Bytes(), &res); err != nil {
+	var res rangecase.SaveResponse
+	if err := json.Unmarshal(rec.Body.Bytes(), &res); err != nil {
 		t.Fatal(err)
 	}
-	if res.GetFileName() != "qingming.saved.testcase.yaml" || !strings.Contains(res.GetCaseYaml(), "equals_formula: combat.ResolveHit") ||
-		!strings.Contains(res.GetCaseYaml(), "metric: dps") || res.GetConfigHash() != "abc" {
-		t.Fatalf("reply %v", &res)
+	if res.FileName != "qingming.saved.testcase.yaml" || !strings.Contains(res.CaseYAML, "equals_formula: combat.ResolveHit") ||
+		!strings.Contains(res.CaseYAML, "metric: dps") || res.ConfigHash != "abc" {
+		t.Fatalf("reply %+v", res)
 	}
 	calls := w.snapshot()
 	if len(calls) != 2 || calls[0].by != (port.GMCaller{SessionID: testSession, Operator: testOperator}) {
