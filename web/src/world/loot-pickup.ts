@@ -26,6 +26,11 @@ export interface LootPickupDeps {
   readonly onChange: () => void;
   /** 一条拾取有了结果：ok 为逐件全部成功；错误应答或有任何一件被拒为 false（自动拾取据此退避）。 */
   readonly onSettled?: (requestId: string, ok: boolean) => void;
+  /**
+   * 两人同时点同一件时，后到的一方被告知“对方的拾取还在处理”（ASSET_PENDING，可重试），不知道结果。
+   * 配了就等 ms 毫秒用新的 request_id 把这几件重发一次，拿到“已被拾取”或真的捡到（C16 第 6 步，2026-12-30）。
+   */
+  readonly pendingRetry?: { readonly ms: number; readonly schedule: (fn: () => void, ms: number) => void };
 }
 
 export interface LootPickup {
@@ -39,7 +44,7 @@ export interface LootPickup {
 }
 
 /** 逐件结果码 → 拾取列表的结果；不提示的返回 null。 */
-function pickResultOf(result: AssetResult, code: ErrorCode): PickResult | null {
+function pickResultOf(result: AssetResult, code: ErrorCode, retried: boolean): PickResult | null {
   if (result === AssetResult.SUCCESS) return "ok";
   switch (code) {
     case ErrorCode.LOOT_ALREADY_PICKED:
@@ -48,6 +53,9 @@ function pickResultOf(result: AssetResult, code: ErrorCode): PickResult | null {
       return "protected";
     case ErrorCode.BAG_FULL:
       return "bag_full";
+    case ErrorCode.ASSET_PENDING:
+      // 第一次先等重发的结果；重发后仍在处理才提示（总指挥 2026-12-30）。
+      return retried ? "pending" : null;
     default:
       return null;
   }
@@ -58,6 +66,8 @@ interface Sent {
   readonly names: ReadonlyMap<string, string>;
   /** 发出时的掉落（名称、品质、数量），成功后进拾取提示。 */
   readonly drops: ReadonlyMap<string, Gain>;
+  /** 这是 ASSET_PENDING 后的重发（只重发一次）。 */
+  readonly retry: boolean;
 }
 
 interface TimedNotice {
@@ -68,11 +78,13 @@ interface TimedNotice {
 export function createLootPickup(deps: LootPickupDeps): LootPickup {
   const inFlight = new Map<string, Sent>();
   let pendingIds: ReadonlySet<string> = new Set();
+  /** 等着重发的条目（仍算在途，按钮保持等待）。 */
+  let waiting: ReadonlySet<string> = new Set();
   let timed: readonly TimedNotice[] = [];
   let toasts: readonly GainToast[] = [];
 
   const refreshPending = (): void => {
-    pendingIds = new Set([...inFlight.values()].flatMap((s) => s.dropIds));
+    pendingIds = new Set([...[...inFlight.values()].flatMap((s) => s.dropIds), ...waiting]);
   };
 
   const settle = (requestId: string, r: AssetCommandResult | null): void => {
@@ -83,7 +95,7 @@ export function createLootPickup(deps: LootPickupDeps): LootPickup {
     const untilMs = deps.now() + deps.noticeMs;
     const fresh = (r?.pickups ?? []).flatMap((p) => {
       const name = sent.names.get(p.dropId);
-      const res = pickResultOf(p.result, p.errorCode);
+      const res = pickResultOf(p.result, p.errorCode, sent.retry);
       if (name === undefined || res === null) return [];
       const notice = noticeOf({ dropId: p.dropId, name } as LootDrop, res);
       return notice === null ? [] : [{ notice, untilMs }];
@@ -91,10 +103,32 @@ export function createLootPickup(deps: LootPickupDeps): LootPickup {
     timed = [...timed.filter((t) => !fresh.some((f) => f.notice.dropId === t.notice.dropId)), ...fresh];
     const won = (r?.pickups ?? []).flatMap((p) => (p.result === AssetResult.SUCCESS ? [sent.drops.get(p.dropId)].filter((g): g is Gain => g !== undefined) : []));
     if (won.length > 0) toasts = addGains(toasts, won, deps.now(), deps.toast.ms, deps.toast.max);
+    scheduleRetry(sent, r);
     const ok = r !== null && r.pickups.length > 0 && r.pickups.every((p) => p.result === AssetResult.SUCCESS);
     deps.onSettled?.(requestId, ok);
     deps.onChange();
   };
+
+  const send = (ids: readonly string[], base: Pick<Sent, "names" | "drops">, retry: boolean, requestId?: string): string => {
+    const id = deps.send({ case: "pickupRequest", value: create(PickupRequestSchema, { dropIds: [...ids] }) }, requestId);
+    inFlight.set(id, { dropIds: ids, names: base.names, drops: base.drops, retry });
+    refreshPending();
+    return id;
+  };
+
+  function scheduleRetry(sent: Sent, r: AssetCommandResult | null): void {
+    const cfg = deps.pendingRetry;
+    if (cfg === undefined || sent.retry || r === null) return;
+    const ids = r.pickups.filter((p) => p.result === AssetResult.FAILED_RETRYABLE && p.errorCode === ErrorCode.ASSET_PENDING).map((p) => p.dropId);
+    if (ids.length === 0) return;
+    waiting = new Set([...waiting, ...ids]);
+    refreshPending();
+    cfg.schedule(() => {
+      waiting = new Set([...waiting].filter((id) => !ids.includes(id)));
+      send(ids, sent, true);
+      deps.onChange();
+    }, cfg.ms);
+  }
 
   const unsubscribe = deps.subscribeDownlink((m) => {
     if (m.kind !== "response" || !inFlight.has(m.requestId)) return;
@@ -114,9 +148,7 @@ export function createLootPickup(deps: LootPickupDeps): LootPickup {
       });
       const names = new Map(known.map((d) => [d.dropId, d.name] as const));
       const drops = new Map(known.map((d) => [d.dropId, { name: d.name, quality: d.quality, count: d.count }] as const));
-      const id = deps.send({ case: "pickupRequest", value: create(PickupRequestSchema, { dropIds: ids }) }, requestId);
-      inFlight.set(id, { dropIds: ids, names, drops });
-      refreshPending();
+      const id = send(ids, { names, drops }, false, requestId);
       deps.onChange();
       return id;
     },

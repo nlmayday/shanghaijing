@@ -44,6 +44,7 @@ export function createWorldLoot(deps: WorldLootDeps): WorldLoot {
     toast: lootConfig.toast,
     onChange: () => undefined,
     onSettled: (requestId, ok) => onSettled(requestId, ok),
+    pendingRetry: { ms: lootConfig.pendingRetryMs, schedule: (fn, ms) => void setTimeout(fn, ms) },
   });
   const hud = createLootHud({
     read: deps.read,

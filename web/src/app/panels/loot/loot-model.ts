@@ -44,7 +44,7 @@ export interface PickContext {
 }
 
 export type PickBlock = "protected" | "bag_full";
-export type PickResult = "ok" | "taken" | "protected" | "bag_full" | "expired";
+export type PickResult = "ok" | "taken" | "protected" | "bag_full" | "expired" | "pending";
 export type PickFailure = Exclude<PickResult, "ok" | "taken">;
 
 export type LootNotice =

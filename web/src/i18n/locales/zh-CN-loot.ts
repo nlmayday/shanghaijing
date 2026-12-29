@@ -25,6 +25,7 @@ export const zhCNLoot = {
   "loc.ui.loot.reason.bag_full": "背包已满",
   "loc.ui.loot.reason.protected": "他人归属保护中",
   "loc.ui.loot.reason.expired": "已消失",
+  "loc.ui.loot.reason.pending": "拾取处理中，请稍后再试",
   "loc.ui.loot.loading": "正在确认附近的掉落…",
   "loc.ui.loot.world.protect": "保护 {seconds} 秒",
   "loc.ui.loot.world.expire": "剩 {seconds} 秒",
