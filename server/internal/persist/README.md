@@ -299,6 +299,7 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 | 00051 | `00051_accounts_agreement.sql` | `accounts` 加 `agreement_version`、`agreement_accepted_at`（注册时接受的协议版本与时刻，成对有值或成对为空） | P2-B18 | 已落地（§8.17） |
 | 00052 | `00052_announcements.sql` | `announcements`（GM 发布的登录页公告；版本上升、撤回后冻结、不许删除） | P2-B18 | 已落地（§8.18） |
 | 00053 | `00053_character_skill_loadouts.sql` | `character_skill_loadouts`（功法、技能栏与功法切换记录）；`wallet_entries` 去向子类加 `MANUAL_SWITCH` | P2-A09 | 已落地（§8.10.7、§8.8） |
+| 00054 | `00054_items_acquired_at.sql` | `items` 加列 `acquired_at`（获得时间，旧行为空） | P2-S07i | 已落地（§8.6） |
 
 编号连续是检查脚本的硬要求（§1）。00014 起的号是按任务依赖排的建议顺序：B 线某个任务先于排在它前面的任务合入时，取当时下一个空号，并在本表把后面的号顺延，不留空号；表名与归属任务不变。
 
@@ -424,6 +425,7 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 | `owner_character_id` / `owner_account_id` | `bigint NULL`，外键，最多一个 | 当前所有者 |
 | `locked` | `boolean NOT NULL DEFAULT false` | 玩家锁定 |
 | `expires_at` | `timestamptz NULL` | **绝对到期**：有时限物品 |
+| `acquired_at` | `timestamptz NULL`（00054） | **获得时间**（P2-S07i）：进入本人持有（背包、穿戴、角色仓库、账号仓库）的绝对时刻，命令时钟；在持有内移动不变，从持有之外进入或换角色所有者时更新（`instance.AcquiredAfter`）；旧行与从未进入持有的行为空（`ItemInstanceView.acquired_at_unix_ms` = 0，未知、不算新） |
 | `version` | `bigint NOT NULL DEFAULT 0` | 乐观版本 |
 | `created_at` / `updated_at` | `timestamptz NOT NULL` | |
 

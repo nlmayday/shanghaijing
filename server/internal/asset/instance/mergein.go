@@ -41,6 +41,7 @@ func MergeIn(ctx context.Context, st Store, op *Op, itemID, expected, amount, li
 	}
 	next := cur
 	next.Amount = cur.Amount + amount
+	next.AcquiredAt = AcquiredAfter(Place{}, cur.AcquiredAt, cur.Place, op.Now) // newly produced pieces
 	if next, err = update(ctx, st, next, cur.Version, op.Now); err != nil {
 		return cur, err
 	}

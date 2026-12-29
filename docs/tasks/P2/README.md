@@ -265,14 +265,14 @@
     - [x] 地图视图只给本人已发现、已到达、已激活的内容；未发现区域只给“未知”占位；进入世界与激活、发现、任务变化时更新
   - 完成标准：`make gen` 两端编译通过；字段一览登记到 `docs/tasks/P2/C.md` 他方请求
   - 实现（2026-12-27）：`EntityKind.WAYSTONE = 6`，`EntityAppearance.landmark_id 26`、`landmark_name_key 27`、`waystone_active 28`（按观察者）；新文件 `world_map.proto`（`MapView`、`MapRegionView`、`MapWaystone`、`MapSite`/`MapSiteKind`、`MapQuestMark`），`WorldSnapshot.map_view = 15`、`WorldEvent.map_view = 37`。世界：场景把 is_waystone 的地标放成不可攻击的实体；进世界前经 `port.WaystoneReader`（cmd 适配 `landmarkdb.Activated`）读已激活界碑进装配，激活事务提交后回循环（`Scene.WaystoneActivated`）重发该界碑外观给本人（`Syncer.Reshow`）并发地图视图；任务追踪变化同一 tick 发地图视图。纯函数 `world/mapview` 组视图。“已到达营地”按 24§6.1 取该区域已激活的界碑（同一事实）；风险、关闭、容量没有按地图或区域的配置与数据，本合同不带（见 C.md 他方请求）。字段一览见 `C.md` 他方请求
-- [ ] **P2-S07i 物品获得时间（客户端判断“新获得”）**（S；依赖 P2-S01；总指挥 2026-12-26：做轻，不做服务端已读状态）
+- [x] **P2-S07i 物品获得时间（客户端判断“新获得”）**（S；依赖 P2-S01；总指挥 2026-12-26：做轻，不做服务端已读状态）
   - 依据：P2-C02“新获得”角标；总指挥 2026-12-26 裁定
   - 测试先行：
-    - [ ] 契约测试：`ItemInstanceView` 只增获得时间（Unix 毫秒，实例进入本角色名下的时刻），`published.txt` 只追加
-    - [ ] 掉落拾取、任务奖励、购买、交易与邮件领取等进入背包的路径都写获得时间；同一实例在本人仓库、背包间移动不改；换所有者时更新
+    - [x] 契约测试：`ItemInstanceView` 只增获得时间（Unix 毫秒，实例进入本角色名下的时刻），`published.txt` 只追加
+    - [x] 掉落拾取、任务奖励、购买、交易与邮件领取等进入背包的路径都写获得时间；同一实例在本人仓库、背包间移动不改；换所有者时更新
   - 说明：“新”由客户端判断（获得时间晚于本机记录的上次打开背包时间），跨设备不一致可接受
   - 完成标准：`make gen` 两端编译通过；前端接角标
-  - 对账 2026-12-29：未开工，`asset.proto` 的 `ItemInstanceView` 还没有获得时间字段
+  - 实现（2026-12-29）：`ItemInstanceView.acquired_at_unix_ms = 34`（契约测试 `p2_s07i_contract_test.go`）。迁移 00054 给 `items` 加 `acquired_at timestamptz NULL`，与位置、所有者在同一条 UPDATE、同一个资产事务里写，时间取命令时钟（执行器的 platform 时钟）。规则在 `asset/instance.AcquiredAfter`：进入本人持有（背包、穿戴、角色仓库、账号仓库）时，若来自持有之外（新建、地面、托管、待领取、宗门仓库）或另一个角色，记为当前时刻；持有内移动与移出持有不变。覆盖的路径全部经 `instance` 原语：新建进背包（商店购买、任务奖励落地、出生装、GM 测试发放、使用退款）、拾取（地面 → 背包，含并入已有堆叠）、待领取领取（含教学武器）、回购（回购托管 → 背包）、商店与退款的并入（MergeIn）；邮件、交易、市场、炼器产出等后续阶段的边经同一规则自动覆盖（规则表测试）。账号仓库算本账号的持有，同一账号的角色之间经账号仓库转手不算新获得（总指挥 2026-12-29 裁定）。从别的角色那里经交易、邮件、市场得到的物品都算新获得（总指挥 2026-12-29）：P2 还没有这几条位置迁移的边，由规则表 `TestAcquiredAfterRule` 逐行断言（对方背包、穿戴、角色仓库与交易托管 → 本人为交易；邮件托管与附件待领取 → 本人为邮件；市场托管与购买待领取 → 本人为市场）。旧行回填为空（视图 0＝未知、不算新），理由见迁移注释。测试：`instance/acquired_test.go`（离线）、`assetview/acquired_test.go`（离线）、`itemdb/acquired_db_test.go`（要开发机数据库）。字段登记到 `C.md` 他方请求
 
 - [x] **P2-S07j 控制被抵抗事件 ControlResisted**（S；依赖 P2-S07g；排在 P2-A09 之前；总指挥 2026-12-26，前端霸体“免控”飘字用）
   - 依据：`02_requirements/05`§7.1（霸体、递减免疫、击退窗口）；`rules/combat/control.go` `ApplyControl` 已返回原因 SUPER_ARMOR、DR_IMMUNE、KNOCKBACK_WINDOW

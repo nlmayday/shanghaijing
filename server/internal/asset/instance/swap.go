@@ -98,6 +98,7 @@ func swapStep(ctx context.Context, st Store, op *Op, cur Item, old int64, to Pla
 	from := cur.Place
 	next := cur
 	next.Place = to
+	next.AcquiredAt = AcquiredAfter(from, cur.AcquiredAt, to, op.Now)
 	next, err := update(ctx, st, next, old, op.Now)
 	if err != nil {
 		return cur, err

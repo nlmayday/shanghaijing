@@ -91,7 +91,10 @@ type Item struct {
 	Place          Place
 	Locked         bool
 	ExpiresAt      time.Time // absolute expiry; zero when the item never expires
-	Version        int64
+	// AcquiredAt is when the instance entered its owner's holding
+	// (AcquiredAfter); zero when unknown or never held (P2-S07i).
+	AcquiredAt time.Time
+	Version    int64
 }
 
 // TestMarked mirrors items.test_marked (GM and TEST sources).

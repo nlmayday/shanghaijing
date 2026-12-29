@@ -3,6 +3,7 @@ package instance
 import (
 	"context"
 	"fmt"
+	"time"
 )
 
 // sourceClasses are the twelve source_class values (06_data/03 §2) and
@@ -55,6 +56,7 @@ func Create(ctx context.Context, st Store, op *Op, it Item, eq *Equipment) (Item
 		return Item{}, err
 	}
 	it.Version = 0
+	it.AcquiredAt = AcquiredAfter(Place{}, time.Time{}, it.Place, op.Now)
 	if err := st.Insert(ctx, it, op.Now); err != nil {
 		return Item{}, err
 	}

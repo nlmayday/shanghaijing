@@ -47,6 +47,7 @@ func Split(ctx context.Context, st Store, op *Op, itemID, expected, amount, newI
 	}
 	child := cur
 	child.ID, child.Amount, child.Place, child.Version, child.ReplacesItemID = newID, amount, to, 0, 0
+	child.AcquiredAt = AcquiredAfter(cur.Place, cur.AcquiredAt, to, op.Now)
 	if err := st.Insert(ctx, child, op.Now); err != nil {
 		return cur, Item{}, err
 	}
@@ -147,6 +148,7 @@ func ownerlessGround(p Place) bool {
 func applyMerge(ctx context.Context, st Store, op *Op, s, d Item, amount int64) (Item, Item, error) {
 	ns, nd := s, d
 	nd.Amount = d.Amount + amount
+	nd.AcquiredAt = AcquiredAfter(s.Place, d.AcquiredAt, d.Place, op.Now) // pieces arriving from outside the holding
 	ns.Amount = s.Amount - amount
 	if ns.Amount == 0 {
 		ns.Amount = s.Amount // the CHECK keeps amounts positive; the ledger shows 0

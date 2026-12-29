@@ -142,7 +142,7 @@ func readItems(ctx context.Context, tx Querier, ids []int64, byKind map[pb.Conta
 	}
 	rows, err := tx.Query(ctx, `SELECT i.item_id, i.kind, i.template_id, i.amount, i.binding, i.source_class, i.test_marked,
 		i.expires_at, i.version, i.location, i.container_kind, i.slot, i.equip_slot, i.locked, i.created_at, i.source_region,
-		i.source_event_id, i.source_monster_template_id, i.source_map_id, `+equipmentColumns+`
+		i.source_event_id, i.source_monster_template_id, i.source_map_id, i.acquired_at, `+equipmentColumns+`
 		FROM items i LEFT JOIN equipment_instances e ON e.item_id = i.item_id
 		WHERE i.container_id = ANY($1) ORDER BY i.container_id, i.slot NULLS LAST, i.equip_slot, i.item_id`, ids)
 	if err != nil {
@@ -170,7 +170,7 @@ func ItemsByID(ctx context.Context, tx Querier, ids []int64) (*pb.AssetViewSync,
 	}
 	rows, err := tx.Query(ctx, `SELECT i.item_id, i.kind, i.template_id, i.amount, i.binding, i.source_class, i.test_marked,
 		i.expires_at, i.version, i.location, coalesce(i.container_kind, ''), i.slot, i.equip_slot, i.locked, i.created_at,
-		i.source_region, i.source_event_id, i.source_monster_template_id, i.source_map_id, `+equipmentColumns+`
+		i.source_region, i.source_event_id, i.source_monster_template_id, i.source_map_id, i.acquired_at, `+equipmentColumns+`
 		FROM items i LEFT JOIN equipment_instances e ON e.item_id = i.item_id
 		WHERE i.item_id = ANY($1) ORDER BY i.item_id`, ids)
 	if err != nil {
@@ -214,7 +214,7 @@ type itemRow struct {
 	kind, template, binding, source      string
 	location, containerKind              string
 	testMarked, locked                   bool
-	expires                              *time.Time
+	expires, acquired                    *time.Time
 	created                              time.Time
 	slot                                 *int32
 	equipSlot, region, event, mob, mapID *string
@@ -224,7 +224,7 @@ type itemRow struct {
 func (it *itemRow) scan(rows pgx.Rows) error {
 	return rows.Scan(append([]any{&it.id, &it.kind, &it.template, &it.amount, &it.binding, &it.source, &it.testMarked,
 		&it.expires, &it.version, &it.location, &it.containerKind, &it.slot, &it.equipSlot, &it.locked, &it.created,
-		&it.region, &it.event, &it.mob, &it.mapID}, it.eq.targets()...)...)
+		&it.region, &it.event, &it.mob, &it.mapID, &it.acquired}, it.eq.targets()...)...)
 }
 
 // place adds the row to its container's slots and to the stacks or items.
@@ -253,6 +253,9 @@ func (it *itemRow) place(c *pb.ContainerView, v *pb.AssetViewSync) error {
 		SourceRegion: str(it.region), SourceEventId: str(it.event), SourceMonsterTemplateId: str(it.mob), SourceMapId: str(it.mapID),
 		CreatedAtUnixMs: it.created.UnixMilli(), Locked: it.locked, Version: uint64(it.version), TestMarked: it.testMarked,
 		Location: loc}
+	if it.acquired != nil {
+		iv.AcquiredAtUnixMs = it.acquired.UnixMilli()
+	}
 	v.Items = append(v.Items, iv)
 	return it.eq.apply(iv)
 }

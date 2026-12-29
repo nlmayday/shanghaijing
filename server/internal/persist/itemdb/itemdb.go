@@ -37,21 +37,25 @@ const itemColumns = `item_id, kind, template_id, amount, binding, coalesce(bound
 	root_event_id, coalesce(replaces_item_id, 0), coalesce(source_event_id, ''), coalesce(source_map_id, ''),
 	coalesce(source_region, ''), coalesce(source_monster_template_id, ''), location, coalesce(container_id, 0),
 	coalesce(container_kind, ''), coalesce(slot, -1), coalesce(equip_slot, ''), coalesce(location_ref_id, 0),
-	coalesce(owner_character_id, 0), coalesce(owner_account_id, 0), locked, expires_at, version`
+	coalesce(owner_character_id, 0), coalesce(owner_account_id, 0), locked, expires_at, version, acquired_at`
 
 func scanItem(row pgx.Row) (instance.Item, error) {
 	var it instance.Item
 	var loc string
-	var expires *time.Time
+	var expires, acquired *time.Time
 	err := row.Scan(&it.ID, &it.Kind, &it.TemplateID, &it.Amount, &it.Binding, &it.BoundOwnerID, &it.Source.Class,
 		&it.RootEventID, &it.ReplacesItemID, &it.Source.EventID, &it.Source.MapID, &it.Source.Region,
 		&it.Source.MonsterTemplateID, &loc, &it.Place.ContainerID, &it.Place.ContainerKind, &it.Place.Slot,
-		&it.Place.EquipSlot, &it.Place.RefID, &it.Place.OwnerChar, &it.Place.OwnerAccount, &it.Locked, &expires, &it.Version)
+		&it.Place.EquipSlot, &it.Place.RefID, &it.Place.OwnerChar, &it.Place.OwnerAccount, &it.Locked, &expires, &it.Version,
+		&acquired)
 	if err != nil {
 		return it, err
 	}
 	if expires != nil {
 		it.ExpiresAt = expires.UTC()
+	}
+	if acquired != nil {
+		it.AcquiredAt = acquired.UTC()
 	}
 	// An unknown stored value is refused, never read as the bag (TX-014).
 	if it.Place.Location, err = instance.ParseLocation(loc); err != nil {
@@ -125,13 +129,14 @@ func (s *Store) Insert(ctx context.Context, it instance.Item, now time.Time) err
 	_, err := s.tx.Exec(ctx, `INSERT INTO items (item_id, kind, template_id, amount, binding, bound_owner_id,
 		source_class, root_event_id, replaces_item_id, source_event_id, source_map_id, source_region,
 		source_monster_template_id, location, container_id, container_kind, slot, equip_slot, location_ref_id,
-		owner_character_id, owner_account_id, locked, expires_at, version, created_at, updated_at)
+		owner_character_id, owner_account_id, locked, expires_at, version, created_at, updated_at, acquired_at)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21,
-		$22, $23, 0, $24, $24)`,
+		$22, $23, 0, $24, $24, $25)`,
 		it.ID, it.Kind, it.TemplateID, it.Amount, it.Binding, nz(it.BoundOwnerID), it.Source.Class, it.RootEventID,
 		nz(it.ReplacesItemID), ns(it.Source.EventID), ns(it.Source.MapID), ns(it.Source.Region),
 		ns(it.Source.MonsterTemplateID), p.Location, nz(p.ContainerID), ns(p.ContainerKind), nslot(p.Slot),
-		ns(p.EquipSlot), nz(p.RefID), nz(p.OwnerChar), nz(p.OwnerAccount), it.Locked, ntime(it.ExpiresAt), now)
+		ns(p.EquipSlot), nz(p.RefID), nz(p.OwnerChar), nz(p.OwnerAccount), it.Locked, ntime(it.ExpiresAt), now,
+		ntime(it.AcquiredAt))
 	if err != nil {
 		return fmt.Errorf("itemdb: insert item %d: %w", it.ID, slotTaken(err))
 	}
@@ -143,9 +148,9 @@ func (s *Store) Update(ctx context.Context, it instance.Item, old int64, now tim
 	p := it.Place
 	tag, err := s.tx.Exec(ctx, `UPDATE items SET amount = $3, location = $4, container_id = $5, container_kind = $6,
 		slot = $7, equip_slot = $8, location_ref_id = $9, owner_character_id = $10, owner_account_id = $11,
-		locked = $13, version = version + 1, updated_at = $12 WHERE item_id = $1 AND version = $2`,
+		locked = $13, acquired_at = $14, version = version + 1, updated_at = $12 WHERE item_id = $1 AND version = $2`,
 		it.ID, old, it.Amount, p.Location, nz(p.ContainerID), ns(p.ContainerKind), nslot(p.Slot), ns(p.EquipSlot),
-		nz(p.RefID), nz(p.OwnerChar), nz(p.OwnerAccount), now, it.Locked)
+		nz(p.RefID), nz(p.OwnerChar), nz(p.OwnerAccount), now, it.Locked, ntime(it.AcquiredAt))
 	if err != nil {
 		return fmt.Errorf("itemdb: update item %d: %w", it.ID, slotTaken(err))
 	}

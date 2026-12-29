@@ -35,6 +35,7 @@ func Move(ctx context.Context, st Store, op *Op, itemID, expected int64, to Plac
 	}
 	next := cur
 	next.Place = to
+	next.AcquiredAt = AcquiredAfter(cur.Place, cur.AcquiredAt, to, op.Now)
 	if next, err = update(ctx, st, next, cur.Version, op.Now); err != nil {
 		return cur, err
 	}
