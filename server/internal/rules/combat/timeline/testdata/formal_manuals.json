@@ -1033,7 +1033,7 @@
      "InterruptByDamagePct": 0,
      "PVPSelfEffectScaleRef": "param:COMBAT-COMBAT-RULES-V1/pvp_self_effect_scale",
      "ApplyEffectIDs": null,
-     "Duration": 0,
+     "Duration": 5000,
      "StackRule": "",
      "DispelTags": null,
      "DRGroup": ""

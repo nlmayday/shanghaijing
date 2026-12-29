@@ -228,3 +228,24 @@ func TestRevivalSealShieldAndHealBoost(t *testing.T) {
 		t.Fatalf("heal received %d after the buff, want %d", got, base)
 	}
 }
+
+// 还阳印's shield lasts the shield row's duration_ms (placeholder, 总指挥
+// 2026-12-30) and is gone after it.
+func TestRevivalSealShieldExpires(t *testing.T) {
+	f := fixture(t, nil)
+	me := caster(f, manualHui, 0, "bcd_h2")
+	friend := ally(f, east(3000))
+	dur := configRow(t, "bcd_h2_shield").ms(t, "duration_ms")
+	castAt(t, f, me, "bcd_h2", combattest.Aim{Target: friend})
+	if f.Shield(friend) <= 0 {
+		t.Fatal("还阳印 gave no shield")
+	}
+	f.Advance(dur - tick(t))
+	if f.Shield(friend) <= 0 {
+		t.Fatalf("shield gone before its %d ms", dur)
+	}
+	f.Advance(2 * tick(t))
+	if got := f.Shield(friend); got != 0 {
+		t.Fatalf("shield %d after its %d ms", got, dur)
+	}
+}

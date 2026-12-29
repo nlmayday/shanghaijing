@@ -113,6 +113,15 @@ func TestHuiZhujiShieldOnLowTarget(t *testing.T) {
 	if n := applied(f, rowHuiZhuji, friend); n != 1 || f.Shield(friend) != want {
 		t.Fatalf("below the threshold: %d applied, shield %d, want %d", n, f.Shield(friend), want)
 	}
+	dur := configRow(t, string(rowHuiZhuji)).ms(t, "duration_ms") // placeholder, 总指挥 2026-12-30
+	f.Advance(dur - tick(t))
+	if f.Shield(friend) != want {
+		t.Fatalf("shield %d before its %d ms, want %d", f.Shield(friend), dur, want)
+	}
+	f.Advance(2 * tick(t))
+	if got := f.Shield(friend); got != 0 {
+		t.Fatalf("shield %d after its %d ms", got, dur)
+	}
 	waitReady(f, me, "bcd_a2")
 	if f.Now() >= start+src.Interval {
 		t.Fatalf("回春术 cooldown %d not shorter than the interval %d: the window case is untestable", f.Now()-start, src.Interval)

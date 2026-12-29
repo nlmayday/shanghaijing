@@ -21,8 +21,12 @@ import (
 // retaken only for a ruled change of the rules themselves: P2-F03 (总指挥
 // 2026-12-30) lets 蚀骨引 go from one 毒蚀 layer (timeline MinStacks 3 → 1;
 // was 943fa9892cbad933e820f06e5695fb3538c101a10871fc19a632b4bef11cf0ca,
-// which the old formal_manuals.json still reproduces).
-const legacyFingerprint = "3c90425aa09d23c7bf9617b37c72cb35d94c7784873eddf024618edbf6e1ffea"
+// which the old formal_manuals.json still reproduces). P2-F03b (总指挥
+// 2026-12-30) gives 还阳印's shield duration_ms 5000 (placeholder): only the
+// shield's ExpiresAt in the logged target state changes, no damage, heal,
+// end, duration or breakdown of any duel (was
+// 3c90425aa09d23c7bf9617b37c72cb35d94c7784873eddf024618edbf6e1ffea).
+const legacyFingerprint = "4e3d9bfd63c68c5dfc6f00973c254d009813999a904cc544b9d705bd8e53bdb0"
 
 // fingerprintEvent writes the fields of an event that existed before
 // P1-A21 (fields added later stay zero in a scenario without Space and are

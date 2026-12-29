@@ -391,6 +391,7 @@ rows:
   independent_multiplier: false
   status_id: shield
   max_hp_ratio_bps: 1000
+  duration_ms: 5000 # 占位，取 set_zy_4 盾时长，待设计（总指挥 2026-12-30）
   pvp_self_effect_scale_ref: param:COMBAT-COMBAT-RULES-V1/pvp_self_effect_scale
 - id: bcd_h2_heal_received
   display_name_key: loc.effect.bcd_h2_heal_received.name
@@ -886,6 +887,7 @@ rows:
   handler_id: bcd_hui_zhuji
   status_id: shield
   max_hp_ratio_bps: 400
+  duration_ms: 5000 # 占位，取 set_zy_4 盾时长，待设计（总指挥 2026-12-30）
   pvp_self_effect_scale_ref: param:COMBAT-COMBAT-RULES-V1/pvp_self_effect_scale
   trigger: {event: HEAL, condition: TARGET_HP_BELOW_30, icd_ms: 10000} # P2-F03b：治疗结算后的时机；30 是治疗前目标生命低于最大生命的百分数（04§7.3 回春经筑基）
 - id: bcd_hui_jindan
