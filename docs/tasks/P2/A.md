@@ -127,6 +127,7 @@
     - [ ] 触发源登记表与间隔、频率计数
     - [ ] 筑基节点被动里的触发类效果都通过本机制登记，不直接互相调用
   - 完成标准：TC-TRIG-001、TC-ORDER-001、TC-RNG-001 在运行时路径上通过；CBT-B10 的“派生触发不超过深度与频率上限”“表现事件不改变掉落结果”两项有测试证据
+  - 对账 2026-12-29：没有按本任务交付的提交，各项均未勾。已有的相关部分：规则层的 TC-TRIG-001、TC-ORDER-001、TC-RNG-001（P0-A06，`rules/combat` `TestTriggersTCTRIG001`、`TestStableEventOrderTCORDER001`，`rules/loot` `TestReplayDeterministic`）；运行时 `world/scene/hooks.go` 已有触发深度上限、每秒派生上限（超出丢弃）、同根同目标只触发一次与 `icd_ms`（P1-A17 后续，`TestEffectHitHooks`、`TestDerivedHitsLimited`）。剩余：本任务的运行时测试（TC-TRIG-001 场景、多目标各触发 1 次、默认间隔与丢弃日志、根事件 ID、同刻事件序、战斗侧多耗随机后重放掉落、表现随机不读随机流）与事件队列排序、触发源登记表、筑基节点被动登记
 
 - [ ] **P2-A06 完整仇恨与战斗上下文增量**（M；依赖 P2-A02、P2-A03、P2-A05）
   - 依据：`02_requirements/10`§4 仇恨段落；`02_requirements/04`§6.1–§6.3；`docs/tasks/P1/README.md` 的 P1-S06；FR-MOB-002、FR-CBT-002
@@ -138,6 +139,7 @@
     - [ ] 仇恨表补上治疗与承伤来源
     - [ ] 上述上下文能力，供 F 线的体修技能（P2-F02）使用；丹修、御兽技能（P2-F03、P2-F04）提出的上下文请求也在本任务里处理
   - 完成标准：测试通过；P2-F02 至 P2-F04 的“他方请求”全部关闭
+  - 对账 2026-12-29：没有按本任务交付的提交，仇恨的治疗与承伤来源、减伤增益、格挡、伤害分担、击退等上下文能力在代码里都没找到，各项均未勾
 
 - [x] **P2-A09 技能解锁、装配与功法切换**（M；依赖 P2-A06、P2-S04；灵石扣费依赖 P2-B02）
   - 依据：`02_requirements/04`§2.2、§2.4；`02_requirements/06`§9、§11；`04_ux/02`§4.3 的 UI-ART-001；FR-ART-001、FR-ART-002、FR-CLASS-001
@@ -206,6 +208,7 @@
       - 复现同上一条命令，测试一次输出站桩、近距不停手、按利用率停手三组（`sim/elite_uptime.go`）。
     - [ ] 标准构筑打精英 10 次取中位数落在 20–45 秒内（总指挥 2026-12-29 撤勾：本机试验场带走位 qmj 中位数 18.10 秒，低于下限；等数值决定，见 ISS-375）
     - [ ] 开发机试验场复核：本机试验场（P1-D15 `make range`）带走位复核已做（下一条，2026-12-29），开发机试验场复核仍待做，等 GM 钥匙授权（授权后抽 2–3 次与本机结果对照，不重做整项）
+  - 对账 2026-12-29：其余子项都已勾，代码与测试已完成，只差 ISS-375 的数值决定（标准构筑打精英中位数低于 20 秒）与开发机试验场复核（等 GM 钥匙授权）
     - 本机试验场带走位复核（2026-12-29，分支 `a/range-recheck`，总指挥裁定本机试验场替开发机试验场做这项检查；数值一个没改）：
       - 复现：`cd server && SHJ_RANGE_RECHECK=1 go test -tags shjrange ./cmd/shj-gameserver -run 'TestRangeRecheckA10' -v -count=1 -timeout 40m`（`range_recheck_a10_test.go`，默认跳过；`SHJ_RANGE_RECHECK_FIGHTS=n` 改场数，`SHJ_RANGE_RECHECK_NODODGE=1` 跑不躲对照）。无头机器人走免登录入口与 WebSocket，与 D15 的测试同一条路；GM 命令以角色自己的试验场会话（`range-local-<角色>`）直接调世界服务。
       - 角色：qmj，功法 qmj_sha，节点 2，技能栏 [qmj_a1, qmj_a2]、普攻 qmj_a0，全部取自仿真 `sim.G1RangeSetup`（与 `EliteFights` 同一格的 G1 标尺玩家）。试验场没有资产内核，节点与装配用试验场专用的 `SHJ_RANGE_NODE`/`SHJ_RANGE_MANUAL`/`SHJ_RANGE_BAR`（`range_loadout.go`，只在 `shjrange` 构建里，接世界的 Growth、Loadouts 读取口）；G1 标尺装备在仿真里本来就是三条固定永久属性来源（攻击、生命、防御的差值），用 GM `SetAttributes` 原样挂同样三条。核对：试验场角色 31 项属性与仿真玩家面板逐项相等，差 0 项。TR-05 一键标准构筑仍未实现，这里不需要它。
@@ -298,6 +301,7 @@
     - [x] 跨图交接编排（通过 P2-S04 的位置类事务）
     - [x] 减速区多边形的进入与离开检测
   - 完成标准：测试通过；试玩清单“走进山海城”“步行进入黑水泽”两步可完成
+  - 对账 2026-12-29：代码与测试已完成（子项全勾；`world` 的交接与回滚测试本次离线复跑通过；正式地图 w02、town01 与 `world/portals` 已入库，B 线位置类事务 c2d4e8e8 已合），只差试玩清单“走进山海城”“步行进入黑水泽”两步在开发机走通
   - 进展（2026-12-08，世界侧完成，任务框待 P2-D05 正式地图与 B 线位置类事务后勾）：
     - 测试在 `world/handoff_test.go`，用测试夹具 `world/testdata/handoff`（`test_city` 代山海城、`test_marsh` 代黑水泽，叠加的 portals、hazard_zones、效果行只在测试里用）；正式地图源 P2-D05 未交付，仓库只有 w01，未画正式图。试玩清单两步要等 D05 地图与 D06 的 portals、hazard_zones 数据。
     - 多地图：沿用每图一个 `zone` 循环与 `scene`，`Deliver` 按角色路由。出口读 `world/portals`（源图 GATE 标记的圆；落点是目的图 `arrival_point_id` 出生点），目的图不在本进程运行时出口保留、走入回 `WORLD_MAP_UNAVAILABLE`。
@@ -331,6 +335,7 @@
     - [x] 读条组件（可被 P4 的撤离复用）：开始、中断原因、完成
     - [x] 界碑范围检测与领域事件（领域事件由 B 线激活事务提交时发，见下）
   - 完成标准：测试通过；试玩清单“回城”“传送”两步可完成
+  - 对账 2026-12-29：代码与测试已完成（子项全勾；回城、界碑、传送测试本次离线复跑通过；P2-B12 已勾，`npc/transport` 路线与 `world/landmarks` 界碑已录），只差试玩清单“回城”“传送”两步在开发机走通
   - 进展（2026-12-08，世界侧完成；任务框待 B 线 P2-B12 实现界碑激活与传送扣费、D 线录入界碑与传送路线后勾）：
     - 配置：新表数据 `npc/recall_rules`（回城键、归营符两行），`NPC-RECALL-V1` 加 `hotkey_channel_ms` 10 秒、`interrupt_cooldown_ms` 30 秒（09§7）；成功冷却 null（ISS-196）。`world/travel` 读回城规则与 `npc/transport` 路线；装配读 `world/landmarks` 里 `is_waystone` 的行（标记取地图 LANDMARK 点，半径 `discover_radius_m`）与从各图出发的路线（落点取目的图 `spawn_id` 出生点；目的图不在本进程的保留、扣费前拒绝）。
     - 读条组件 `scene/channel.go`：实体 `Channel`（ID、种类、规则、开始与到期绝对时刻、物品与请求 ID）；开始发 `ChannelStarted`，中断发 `ChannelInterrupted`（本人那份带冷却到期），到期在时间线阶段完成发 `ChannelCompleted`；`SelfState.channel`、`recall_ready_at_unix_ms` 填上。读条不存档，离图即清（DEC-2026-108）。
@@ -366,12 +371,13 @@
     - [x] 使用是资产命令：先提交消耗事务，成功后才生效；同一 `request_id` 重复提交只消耗一份、只生效一次
     - [x] 归营符：触发与回城相同的读条与中断规则；消耗事务在读条完成时与位置转移一起提交，读条被中断时不消耗（按 FR-TELE-001“失败不扣费”处理；符的消耗时点与回城键的关系原文没有单独写明，见 P2-S00 待裁决项）
   - 实现：
-    - [ ] 消耗品效果表（数据驱动）；循环内前置检查后提交 B 线的消耗事务
+    - [x] 消耗品效果表（数据驱动）；循环内前置检查后提交 B 线的消耗事务（对账 2026-12-29：af6074cc、0cf47920 / `world/itemuse` `TestFormalPotionRules`，`scene` `TestPotionUseAppliesAfterCommit`、`TestTalismanConsumedWhenChannelCompletes`）
     - [ ] 落地时去掉 `item/item_templates` 里各消耗品的 `use_closed: true` 标记（总指挥 2026-12-08 裁决：P2-A16 前 ITEM_USE 拒绝读条类与带冷却组的消耗品，B 线 P2-B05 已按此标记拒绝）
     - [ ] 药品冷却组接通时，归营符同时查模板上的 CONSUMABLE 冷却组（ISS-275③，现只有归营符自己的打断冷却）
     - [x] ISS-274②④、ISS-275② 裁决落地：自己取消不进冷却；硬控按状态字典“打断施法”标记打断；读条被打断统一回 `CHANNEL_INTERRUPTED`（进展见 P2-A15 “ISS-274、ISS-275 裁决落地”）
     - [x] ISS-275① 位置失败退还 1 张符（派生 request_id、原绑定、账本记退还）：B 线退还接口（ad4afa6e、02208396）由世界侧接上（进展见下“ISS-275① 世界侧接线”）
   - 完成标准：测试通过；NS-02 的恢复折算部分通过
+  - 对账 2026-12-29：剩余两项。`use_closed`：药品（af6074cc）与归营符（662142e2）已去掉，求援烟标仍是 `use_closed: true`（ISS-263⑤，标记位置效果没有字段），所以这项未勾；归营符查 CONSUMABLE 冷却组（ISS-275③）未做
   - 进展（2026-12-08，药品部分；归营符留到 P2-A15 之后，`use_closed` 保持）：
     - 规则：`world/itemuse` 读 `item/item_templates` 里 `use_kind` 为 RECOVER_HP、RECOVER_MP 的模板（效果 `use_effect_id`、冷却组 `cooldown_group`、冷却 `cooldown_ms_ref`、阶数 `realm_tier`）；`rules/realm.TierMultiplier` 把阶数换成境界倍率。
     - 流程：资产网关（`world/assets`）从经手的视图记下每件物品的模板（`TemplateOf`）。ITEM_USE 进地图循环时，场景前置检查（`scene/itemuse.go`）：有使用规则的物品，角色须存活、一次只用一个（在途使用回 `ASSET_PENDING`）、冷却组未在冷却（回 `BAG_ITEM_ON_COOLDOWN`），被拒的命令照常交内核存档、不消耗、不打待处理标记。内核提交消耗成功后，网关对本循环提交的那条只回调一次（`SetUsed`；重发同一 `request_id` 得到的旧结果按“提交时刻早于这次收到时刻”识别，不回调），场景设冷却、发 `CooldownSync`、按物品境界施加效果（`PotionTotal` 传 r_item 与 r_角色）。
@@ -408,6 +414,7 @@
   - 进展（2026-12-08）：`world/npc` 读 `npc/npcs`（npc_definition）、`npc/shops`（npc_service），服务引用必须存在、类型与状态要求取 Schema 的封闭清单、距离按米（可 .5）换毫米；地图装配时站位取该图 `marker_type=NPC` 的标记，不在图内或在阻挡里装配失败。场景建好时放入 NPC 实体（`entity.NPC`，外观带 `npc_id` 与 `art_id`=visual_id，不进人口统计），`hit.Hostile` 对 NPC 一律为假（技能、自动攻击、冲刺、区域效果都不选它，怪物不打它）。`NpcServiceOpen` 逐项判定：本阶段未开放（市场、炼器、兽魂维修）标 `NOT_OPEN`；距离不够或状态不满足标 `BLOCKED` 与已有错误码；一项都够不着回 1060，够得着的已开放服务全被状态挡住回该状态码。资产网关的 `Precheck` 由场景接上：带 `npc_entity_id` 的命令（仓库存取、商店买与撤销、出售与回购、传送、任务接取与交付、对话选择）不合法一律 1060，经内核记拒绝、不打待处理标记。`data/config/npc/` 放了 `npcs`、`shops` 空表（正式数据 P2-D06）；测试夹具 `server/internal/world/npc/testdata/fixture.yaml`。测试：`world/npc` 4 项、`scene` `TestNPCStandsStillVisibleAndNeverATarget`、`TestOpenServicesChecksDistanceAndPhase`、`TestOpenServicesChecksStateRequirements`、`TestAssetCommandsNeedTheirNPCInRange`、`world` `TestMapLoadSpawnsConfiguredNPCs`、`TestWarehouseCommandNeedsTheNPCThroughTheLoop`。待裁决与未做见下方“待接”第③–⑥条。完成标准里“w01 可见、可点”等 P2-D06 录入青丘驿数据后成立。
   - 裁决与后续（总指挥 2026-12-08）：①资产命令也套用该服务的 `state_requirements`（战斗中不能存取仓库，15§7），被挡回该状态的错误码、不打待处理标记；`NO_OPEN_ASSET_TRANSACTION` 只用于打开服务，不用于资产命令（命令之间靠待处理标记串行）——已做，`TestAssetCommandsMeetTheServicesStateRequirements`；②站位标记 `enabled: false` 的 NPC 不刷出——已做，`TestDisabledStandMarkerSpawnsNoNPC`；③`ShopSell` 归 BUYBACK、任务与对话归 QUEST、地图迁移中暂用 `WORLD_BUSY` 1003，按暂定执行；④“未开放”改为配置开关，D 线在 `npc_service` 加列，落地后 A 线改读该列
   - 完成标准：测试通过；青丘驿 6 名 NPC 在开发机 w01 可见、可点；前端据此打开 P2-C03 仓库开关与 P2-C07 商店入口（P2-C14 的 NPC 显示与交互）
+  - 对账 2026-12-29：代码与测试已完成（子项全勾；`world/npc`、`scene` 的 NPC 测试本次离线复跑通过；青丘驿 NPC 数据由 P2-D06 录入），只差开发机 w01 上“可见、可点”的实机核对与前端入口确认
 
 - [x] **贴墙滑（总指挥 2026-12-08 裁决，用户反馈）**（S）
   - 起因：客户端预测（`web/src/world/predict/step.ts` 的 `walkDirection`）斜撞阻挡时贴墙滑，服务端在第一个被挡的步就停住，长时间斜推墙两边分叉、出现拉回。
