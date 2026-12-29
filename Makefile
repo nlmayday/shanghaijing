@@ -84,7 +84,7 @@ STEP := tools/checks/step.sh $(CHECK_LOG_DIR)
 	data-check design-check design-link maps assets asset-catalog assets-report \
 	sim-combat sim-extreme sim-loot loot-check sim-growth sim-graduation sim-economy sim-ledger sim-repair-cap \
 	deploy deploy-dry-run status logs down e2e hooks check-guard check-scripts ci workbench \
-	telemetry-tail run bot bot-provision load-p1
+	telemetry-tail run bot bot-provision load-p1 range range-restart check-range
 
 help: ## 列出全部目标
 	@grep -E '^[a-z][a-z-]*:.*## ' $(MAKEFILE_LIST) | sed 's/:.*## /\t/' | sort
@@ -111,6 +111,7 @@ check-go-lint:
 check-go-tests:
 	@rc=0; $(STEP) check-go-test $(MAKE) -s check-go-test || rc=1; \
 	$(STEP) check-go-norace $(MAKE) -s check-go-norace || rc=1; \
+	$(STEP) check-range $(MAKE) -s check-range || rc=1; \
 	if [ $$rc -eq 0 ]; then $(STEP) check-cover $(MAKE) -s check-cover || rc=1; fi; exit $$rc
 
 check-web:
@@ -157,7 +158,8 @@ check-quick-go:
 	$(STEP) check-staticcheck $(STATICCHECK) $(GO_TARGET) || rc=1; \
 	$(STEP) check-go-test $(OFFLINE_ENV) $(GO_TEST) -race $(QUICK_SHORT) -p $(QUICK_GO_P) $(STAMP_LDFLAGS) -- $(GO_TARGET) || rc=1; \
 	norace="$(if $(filter 1,$(GO_ALL)),$(NORACE_PKGS),$(GO_NORACE))"; \
-	if [ -n "$$norace" ]; then $(STEP) check-go-norace $(OFFLINE_ENV) $(GO_TEST) $(QUICK_SHORT) -p $(QUICK_GO_P) $(STAMP_LDFLAGS) -- $$norace || rc=1; fi; exit $$rc
+	if [ -n "$$norace" ]; then $(STEP) check-go-norace $(OFFLINE_ENV) $(GO_TEST) $(QUICK_SHORT) -p $(QUICK_GO_P) $(STAMP_LDFLAGS) -- $$norace || rc=1; fi; \
+	case " $(GO_TARGET) " in *shj-gameserver*|*memstore*|*" ./... "*) $(STEP) check-range $(MAKE) -s check-range || rc=1;; esac; exit $$rc
 
 check-quick-web:
 	@rc=0; for t in ts size; do $(STEP) check-$$t $(MAKE) -s check-$$t || rc=1; done; exit $$rc
@@ -195,6 +197,11 @@ check-cover: ## 覆盖率报告：rules、asset、domain 每个包对照 80%（�
 
 check-gate: ## 门禁检查：完整 make check，并强制覆盖率 80%（DEC-2026-172：阶段门禁、大版本、正式上线前跑）
 	@COVER_STRICT=1 $(MAKE) check
+
+check-range: ## 本机试验场构建（-tags shjrange，P1-D15）：vet、staticcheck 与 TestRange* 测试（内存存储只在这个构建里，见 server/cmd/shj-gameserver/storage.go）
+	go -C $(GO_DIR) vet -tags shjrange ./cmd/shj-gameserver/ ./internal/persist/memstore/
+	$(STATICCHECK) -tags shjrange ./cmd/shj-gameserver/
+	$(OFFLINE_ENV) go -C $(GO_DIR) test -race -count=1 -tags shjrange -run '^TestRange' ./cmd/shj-gameserver/
 
 check-imports: ## 导入方向：公式库只依赖标准库、platform 与公式库；content 只依赖 combat/api、rules、platform，只有 cmd 导入 content；谁也不依赖 gateway、api、gmapi
 	$(CHECK) imports -root .
@@ -327,6 +334,13 @@ run: build ## 本机起游戏服（P1-D11）：连开发机的 PostgreSQL 与 Re
 		SHJ_GAME_ADDR="$${SHJ_GAME_ADDR:-127.0.0.1:18030}" SHJ_GM_ADDR="$${SHJ_GM_ADDR:-127.0.0.1:18040}" \
 		SHJ_CONFIG_DIR="$(CURDIR)/data/config" SHJ_NODE_ID="$${SHJ_NODE_ID:-local}" SHJ_ID_NODE="$${SHJ_ID_NODE:-2}"; \
 		$(GO_DIR)/bin/shj-gameserver migrate && exec $(GO_DIR)/bin/shj-gameserver serve
+
+range: gen-ensure ## 本机试验场（P1-D15）：单进程游戏服（内存存储，不连数据库与 Redis，只听 127.0.0.1:18030 / 18040）、web（127.0.0.1:5173）与 ops（127.0.0.1:5174）开发服务；自动建测试角色进私有试验场并放一个木桩，免登录入口 POST /range/v1/enter，重新加载配置 POST /range/v1/reload-config；改了代码 make range-restart 重编重启；Ctrl-C 全部退出
+	@tools/range/run.sh
+
+range-restart: ## 让 make range 里的游戏服重新编译并重启（改了行为模块等代码后用）
+	@test -s var/range/server.pid || { echo "make range 没有在运行（var/range/server.pid 不存在）"; exit 1; }
+	@kill -TERM "$$(cat var/range/server.pid)" && echo "已通知重启：make range 的窗口里重新编译并启动"
 
 # ---------------------------------------------------------------- 配置与设计核对
 

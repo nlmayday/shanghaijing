@@ -199,17 +199,21 @@
     - [x] E 线交付的图片放进 `art/` 后，`make assets` 自动替换占位，代码不用改
   - 完成标准：`make assets-report` 列出本阶段全部资源及其占位状态；CFG-CHK-011 对本阶段资源通过
 （已完成；木桩 ID 与 Flare 映射、CFG-CHK-011 剩余的掉落光柱与图集告警见 ISS-149）
-- [ ] **P1-D15 本机试验场模式 `make range`**（M；依赖 P1-D11、P1-A19）
+- [x] **P1-D15 本机试验场模式 `make range`**（M；依赖 P1-D11、P1-A19）
   - 依据：`docs/tasks/README.md`§7；`AGENTS.md`§11；NFR-MAINT-003；`docs/architecture/test-range.md`§2、TR-23
   - 测试先行：
-    - [ ] 启动冒烟：一条命令在本机起单进程游戏服、`web` 和 `ops` 的开发服务，自动建一个测试角色并进入私有试验场
-    - [ ] 这个模式用内存存储实现持久化接口，不连数据库和 Redis；正式构建里打开内存存储会启动失败
-    - [ ] “重新加载配置”：先全量校验，通过才替换；校验失败保留旧配置并返回错误清单
+    - [x] 启动冒烟：一条命令在本机起单进程游戏服、`web` 和 `ops` 的开发服务，自动建一个测试角色并进入私有试验场
+    - [x] 这个模式用内存存储实现持久化接口，不连数据库和 Redis；正式构建里打开内存存储会启动失败
+    - [x] “重新加载配置”：先全量校验，通过才替换；校验失败保留旧配置并返回错误清单
   - 实现：
-    - [ ] 持久化接口的内存实现（只给本模式和测试用）
-    - [ ] 免登录入口，只监听本机地址
-    - [ ] 改了行为模块代码后重启并回到试验场不超过 10 秒
-  - 完成标准：在一台没有连开发机的电脑上，`make range` 后能在浏览器里放技能打木桩
+    - [x] 持久化接口的内存实现（只给本模式和测试用）
+    - [x] 免登录入口，只监听本机地址
+    - [x] 改了行为模块代码后重启并回到试验场不超过 10 秒
+  - 完成标准：在一台没有连开发机的电脑上，`make range` 后能在浏览器里放技能打木桩（无头验证：`TestRangeEnterCastNoStoreConnections` 经免登录入口、`TestRangeBrowserPathEntersRange` 经客户端的注册、登录、建角、选角，都走 WebSocket 进私有试验场、对木桩放 `qmj_a0` 收到 `DamageDealt`；真浏览器未人工走）
+  - 交付说明：`make range` → `tools/range/run.sh`：没有 `dist/maps` 先 `make maps`，缺 `node_modules` 先 `pnpm install`（首次需联网，与开发机无关；缺 `web/public/packs` 只提示 `make assets`）；起 web（127.0.0.1:5173，`VITE_SHJ_API_BASE` 指向本机游戏服）与 ops（127.0.0.1:5174）的 vite，端口可用 `RANGE_WEB_PORT`/`RANGE_OPS_PORT` 改；游戏服用 `-tags shjrange` 编到 `server/bin/shj-range`，跑 `shj-range range`（玩家 127.0.0.1:18030、GM 127.0.0.1:18040，GM 口令生成在 `var/range/gm-key`），在循环里跑：`make range-restart` 让它退出、重编、再起；Ctrl-C 全部退出。启动时用账号接口建测试账号 `range01`（口令每次随机、只在内存）与角色“试剑”（门派默认 qmj，`SHJ_RANGE_CLASS` 可改）。任何角色进世界后（`rangeSessions.Join`）以它自己的 GM 会话（`range-local-<角色>`）`OpenRange`、放一个木桩（生命 1000000、防御 0，工具值，试验场木桩死了原地满血复位）、`Teleport` 进去，客户端先收进图快照再收 `MAP_CHANGE` 快照。免登录入口 `POST /range/v1/enter` 回 `{ticket, gateway_path, character_id}`（自动顶掉前一次会话）；浏览器里客户端没有免登录按钮，注册任意账号建角进世界即进各自的试验场（内存里的账号一律带测试标记）。重新加载配置 `POST /range/v1/reload-config`：用当前文件整套 `prepare`（配置全量校验、绑定、地图烘焙、`world.Assemble`）并装好新的一套世界、账号接口、网关、GM 接口，成功才停旧的（在线角色断开重进）换新的，回 200 `{ok, config_hash}`；失败回 422 `{ok:false, config_hash:旧哈希, errors:[逐行]}`，旧的照跑。实测（本机负载高时）：首次 `make range` 到可进入 8 秒（已有依赖与编译缓存），改 `content/skill/qingming` 后 `make range-restart` 到免登录入口可用 1.5、1.5、3.6 秒；入口到进试验场再加不到 1 秒。
+    - 红线（总指挥，不让本机试验场的资产进开发机数据库）：内存存储 `server/internal/persist/memstore` 只被 `//go:build shjrange` 的 `range_*.go` 导入；`make build`/`make deploy` 的构建里 `range` 与 `SHJ_STORAGE=memory` 启动即失败（`storage.go`、`range_off.go`；`TestRangeNotInDefaultBuild`），且不链接 memstore（`TestRangeMemstoreLinkedOnlyWithTag` 用 `go list -deps` 双向核对）；试验场构建只跑 `range`，`serve`、`migrate` 拒绝（`TestRangeBuildRefusesStoreCommands`），`SHJ_DATABASE_URL`、`SHJ_REDIS_URL` 对它整体屏蔽（`hideStores`），测试把两者指向一个计数监听，进场、施法、停机后连接数为 0（`TestRangeEnterCastNoStoreConnections`），`run.sh` 也 `env -u` 掉两者；只监听回环地址、`SHJ_ENV` 只许空或 dev（`TestRangeRefusesPublicAddressAndFormalEnv`）。测试标记：memstore 建的账号一律 `is_test`，试验场场景本身照 P1-A19 全部带测试标记，测试核对 `combat.damage.applied` 埋点逐条 `test_marked`。
+    - 检查：`make check-range`（`-tags shjrange` 的 vet、staticcheck、`TestRange*` 带 -race），已接进 `check-go-tests` 与 `check-quick-go`（改动涉及 shj-gameserver 或 memstore 时）。memstore 自测在 `server/internal/persist/memstore`。
+    - 为补依赖缺口多做的：`settings.go` 抽出 `withDataDirs`（行为不变）。试验场里不装资产内核、任务、教程、成长等 B 线读写（世界按 nil 用默认：无装备、出生节点、默认功法与技能栏），所以试验场里不能测背包、商店、任务；D16 的试验场页要用自己的 GM 会话开场地，与这里按角色开的场地不是同一张（D16 可改为调 `range-local-<角色>` 或在入口上加选项）。
 
 - [ ] **P1-D16 试验场页第一版**（M；依赖 P1-D08、P1-D15、P1-A20）
   - 依据：`docs/architecture/test-range.md`§2、§3 的 TR-05、TR-06、TR-09、TR-14 至 TR-17、TR-19 至 TR-24、TR-31、TR-32；`02_requirements/04`§4、§10；FR-GM-002

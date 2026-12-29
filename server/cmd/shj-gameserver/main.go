@@ -6,6 +6,8 @@
 //	shj-gameserver [serve]   assemble and serve until SIGINT / SIGTERM
 //	shj-gameserver migrate   apply the database migrations and exit
 //	shj-gameserver version   print the build stamp
+//	shj-gameserver range     the local test range (make range, P1-D15): only
+//	                         in the shjrange build, which runs nothing else
 //
 // Configuration comes from the environment only (.env.example lists the
 // variables); a missing variable, an unsafe value or a configuration that
@@ -42,8 +44,16 @@ func run(ctx context.Context, args []string, getenv func(string) string, stderr 
 	if len(args) > 0 {
 		cmd = args[0]
 	}
+	if rangeBuild && cmd != "range" && cmd != "version" {
+		return errRangeOnly
+	}
 	switch cmd {
+	case "range":
+		return runRange(ctx, getenv, stderr)
 	case "serve":
+		if err := guardStorage(getenv); err != nil {
+			return err
+		}
 		return runServe(ctx, getenv, stderr)
 	case "migrate":
 		return runMigrate(ctx, getenv, stderr)
@@ -51,7 +61,7 @@ func run(ctx context.Context, args []string, getenv func(string) string, stderr 
 		_, err := fmt.Fprintln(stderr, buildinfo.Get().String())
 		return err
 	}
-	return fmt.Errorf("unknown command %q (serve, migrate, version)", cmd)
+	return fmt.Errorf("unknown command %q (serve, migrate, version, range)", cmd)
 }
 
 func discardLog() log.Logger { return log.Discard() }

@@ -103,11 +103,17 @@ func loadSettings(getenv func(string) string) (settings, error) {
 			return settings{}, err
 		}
 	}
+	return withDataDirs(s), nil
+}
+
+// withDataDirs fills the schema and map directories next to the
+// configuration directory and the region ID, when not set.
+func withDataDirs(s settings) settings {
 	root := filepath.Dir(filepath.Clean(s.configDir))
 	s.schemaDir = orDefault(s.schemaDir, filepath.Join(root, "schema"))
 	s.mapsDir = orDefault(s.mapsDir, filepath.Join(root, "maps"))
 	s.regionID = orDefault(s.regionID, string(s.env))
-	return s, nil
+	return s
 }
 
 func orDefault(v, d string) string {
