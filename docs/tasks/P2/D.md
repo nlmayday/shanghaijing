@@ -19,13 +19,13 @@
 - [ ] **P2-D02 成长与账号基础配置：节点解锁、容量、货币**（S；依赖 P2-S02）
   - 依据：`02_requirements/06`§6、§9、§11；`02_requirements/15`§6.1、§7；`06_data/04`§5.1、§10.1；FR-REALM-001、FR-BAG-001、FR-WH-001
   - 测试先行：
-    - [ ] 节点 1 到 8 的 `unlock_ids` 与成长专项§9 的解锁表、门派专项§2.2 一致
-    - [ ] 背包与角色仓库的基础容量、突破加成、加成节点等于基础功能专项的值；免费容量、突破加成与付费扩展不重叠（CFG-CHK-022）
-    - [ ] 功法切换的费用公式、冷却、免费条件有配置条目
-    - [ ] `currencies`：灵石与玄玉互不可兑换；金额类型为 64 位整数
+    - [~] 节点 1 到 8 的 `unlock_ids` 与成长专项§9 的解锁表、门派专项§2.2 一致（对账 2026-12-29：TestP2D02RealmNodeUnlocksMatchDesign；只含有清单项的解锁，其余解锁类别无配置对象，见缺口）
+    - [x] 背包与角色仓库的基础容量、突破加成、加成节点等于基础功能专项的值；免费容量、突破加成与付费扩展不重叠（CFG-CHK-022）（对账 2026-12-29：TestP2D02InventoryCapacityMatchesDesign；首跑即绿，数据本已一致）
+    - [x] 功法切换的费用公式、冷却、免费条件有配置条目（对账 2026-12-29：TestP2D02ManualSwitchRuleMatchesDesign；首跑即绿，条目已在 `skill/manuals` 与 SKILL-MANUALS-V1）
+    - [x] `currencies`：灵石与玄玉互不可兑换；金额类型为 64 位整数（对账 2026-12-29：TestP2D02CurrenciesNotConvertibleAndInt64；首跑即绿）
     - [x] 临时突破入口的开关在生产环境范围下为假（对账 2026-12-29：`realm/temp_breakthrough` 唯一一行 `environment_scope: [dev, test]` / `gamedata/schema` `p2s02_test.go` 的 “switch enabled in production” 样例被拒）
   - 实现：
-    - [ ] 境界成长域的 `realm_nodes.unlock_ids`；账号基础域的 `inventory_rules`；经济市场域的 `currencies`
+    - [x] 境界成长域的 `realm_nodes.unlock_ids`；账号基础域的 `inventory_rules`；经济市场域的 `currencies`（对账 2026-12-29：`realm_nodes.unlock_ids` 节点 1/2/3/5 补槽位、容量、功法试修与终式项；`inventory_rules`、`currencies` 本已录入）
   - 完成标准：`make data-check` 通过；CFG-CHK-022 对正式数据通过
   - 对账 2026-12-29：本任务没有交付提交。`make data-check` 本次通过、CFG-CHK-022 对正式数据通过，但这只证明“不重叠”。剩余：节点 1–8 的 `unlock_ids` 与成长专项§9 一致（现配置注释写明只列了技能解锁，其余解锁项没有配置对象）、容量值等于设计值的测试、功法切换费用条目的测试、货币互不可兑换的测试、三域配置的实现项
 
