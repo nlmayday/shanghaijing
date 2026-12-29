@@ -102,6 +102,9 @@ type Objective struct {
 	// (objectives.hint_key, P2-S07e); shown from the configuration in
 	// force, not frozen.
 	HintKey string
+	// AlternativeFor is the world event this objective is the personal
+	// investigation of (objectives.alternative_for, 14 §8.1); "" for none.
+	AlternativeFor string
 }
 
 // Quest is one configured quest with its objectives.
@@ -134,6 +137,10 @@ type Quest struct {
 	// The three versions frozen on acceptance (14 §4).
 	QuestVersion, ObjectiveVersion, RewardVersion string
 	Objectives                                    []Objective
+	// AlternativeFor is the world event the quest's objectives are the
+	// personal investigation of (P2-B15, 14 §8.1; see alternative.go); ""
+	// for an ordinary quest.
+	AlternativeFor string
 }
 
 // Rules are the bound quests and dialogues.
@@ -257,9 +264,13 @@ func BindRules(src Source) (Rules, error) {
 	for _, row := range src.ActiveRows(BundlesTable) {
 		bundles[str(row["id"])] = num(row["content_version"])
 	}
+	rare := bundleRareCounts(src)
 	for _, row := range src.ActiveRows(QuestsTable) {
 		q, err := r.bindQuest(row, objs, bundles)
 		if err != nil {
+			return Rules{}, err
+		}
+		if q, err = bindAlternative(q, rare); err != nil {
 			return Rules{}, err
 		}
 		r.quests[q.ID] = q
@@ -425,7 +436,7 @@ func bindObjectives(src Source, r Rules) (map[string]Objective, error) {
 	for _, row := range src.ActiveRows(ObjectivesTable) {
 		o := Objective{ID: str(row["id"]), EventType: str(row["event_type"]), DescKey: str(row["display_name_key"]),
 			Count: num(row["count"]), Order: int(num(row["order"])), Version: num(row["content_version"]),
-			HintKey: str(row["hint_key"])}
+			HintKey: str(row["hint_key"]), AlternativeFor: str(row["alternative_for"])}
 		if !slices.Contains(implemented, o.EventType) {
 			return nil, fmt.Errorf("quest: objective %s: event_type %s 本阶段未实现 (P2 implements %s)", o.ID, o.EventType,
 				strings.Join(implemented, ", "))

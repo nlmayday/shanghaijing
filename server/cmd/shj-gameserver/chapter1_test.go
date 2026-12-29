@@ -400,12 +400,29 @@ func (r *chapterRig) chapterTail() {
 		r.interact(m)
 	}
 	r.completable("mq106")
+	gear := r.equipmentCount()
 	r.ok("submit mq106", r.submit(submitNPC(r, "mq106"), "mq106"))
+	// P2-B15 (QUEST-B02 MQ106): completed by the personal investigation with
+	// no public event, it grants no equipment (none of the event's rare pool).
+	if got := r.equipmentCount(); got != gear {
+		r.t.Fatalf("mq106 by the personal investigation granted %d equipment pieces", got-gear)
+	}
 	var done int
 	if err := r.f.Pool.QueryRow(context.Background(), `SELECT count(*) FROM quest_instances WHERE character_id = $1
 		AND state = 'COMPLETED' AND quest_id LIKE 'mq10%'`, r.char).Scan(&done); err != nil || done != 6 {
 		r.t.Fatalf("%d chapter quests completed (%v), want 6", done, err)
 	}
+}
+
+// equipmentCount is the equipment pieces the character owns, wherever they lie.
+func (r *chapterRig) equipmentCount() int {
+	r.t.Helper()
+	var n int
+	if err := r.f.Pool.QueryRow(context.Background(), `SELECT count(*) FROM equipment_instances e
+		JOIN items i ON i.item_id = e.item_id WHERE i.owner_character_id = $1`, r.char).Scan(&n); err != nil {
+		r.t.Fatal(err)
+	}
+	return n
 }
 
 func submitNPC(r *chapterRig, questID string) string {

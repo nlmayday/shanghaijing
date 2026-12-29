@@ -465,21 +465,22 @@
   - 依据：`02_requirements/14`§7、§8.1、§16；`02_requirements/25`§3 中 MQ101–MQ106 六行；`03_content/09`§1、§2；`06_data/03`§3 的教学事件；`07_qa/02`§3.1 的 CORE-002、CORE-009；FR-TUTORIAL-001、FR-QUEST-001
   - 测试先行：
     - [x] 账号首个角色进入世界：强制教学五步按顺序激活，每步的完成条件由服务端判定
-    - [ ] 教学怪丢失时规定时间内重生；教学掉落的门派武器是任务生成物（来源分类 `QUEST`），不经过掉落概率
+    - [x] 教学怪丢失时规定时间内重生；教学掉落的门派武器是任务生成物（来源分类 `QUEST`），不经过掉落概率（重生：`scene` 的 `TestW01TutorialFoxPool`（死后恰 5 秒补刷、4950 毫秒时未补）与 `gamedata/formal/iss330_test.go` 的 `TestISS330TutorialPool`（重生窗口引用 `QUEST-TUTORIAL-V1/target_respawn_ms`）；“只为教学中角色刷”按 ISS-330 部分裁决仍是常驻点临时口径，裁决留到以后，本任务不做。武器：`domain/tutorial` 的 `TestTutorialWeaponIsQuestGeneratedWithoutDropRoll`（`QUEST/CHARACTER`、无 `kill_loot_audit` 行、一条 `TUTORIAL_REWARD` 账本）与 `drop_db_test.go` 四条，连库测试）
     - [x] 第三步背包满时武器直接进奖励暂存
     - [x] MQ101 提交时不再重复发放教学中已交付的门派武器
     - [x] 教学中断线：重连后回到当前步骤的安全检查点（CORE-002）
     - [x] 账号已有角色完成过教学：新角色可一键跳过，跳过后只发与教学等同的绑定基础装备，不发额外资源（CORE-009）
     - [x] 重看教学不重复发放任何奖励（CORE-009）
     - [x] 节点解锁后的可跳过教学本阶段有三项：精英预警（随 MQ105）、属性比较、锁定；每项可跳过、可重看
-    - [ ] MQ101 到 MQ106 的前置链、目标、奖励包与设计表一致；MQ106 在没有公共事件时可用“个人调查替代目标”完成，不发妖王稀有池奖励（QUEST-B02 的 MQ106 部分）（P2-D07：前置链、目标、奖励包已录并有数据测试；MQ106 替代目标是交互目标，世界没有交互事件源，“可完成”验不了，见 ISS-333）
+    - [x] MQ101 到 MQ106 的前置链、目标、奖励包与设计表一致；MQ106 在没有公共事件时可用“个人调查替代目标”完成，不发妖王稀有池奖励（QUEST-B02 的 MQ106 部分）（前置链、目标、奖励包：`gamedata/formal/p2d07_test.go` 的 `TestP2D07ChapterOneMatchesDesign`、`TestP2D07ReferencesAndGraph`、`TestP2D07BundlesPublishable`、`TestP2D07MQ106PersonalInvestigation`。替代目标：`domain/quest` 的 `TestBindRulesReadsTheAlternativeObjectives`、`TestBindRulesRefusesAnAlternativeWithRareRewardsOrMixedObjectives`，`gamedata/formal/b15_test.go` 的 `TestB15MQ106CompletesByThePersonalInvestigation`（正式配置下 MQ106 绑定为 `EVT_QH_FOX_KING` 的个人调查，三个交互目标即可完成）；交互事件源由 P2-S07e 提供（`world` 的 `TestInteractRecordsTheQuestFact`）；端到端 `cmd/shj-gameserver` 的 `TestP2S07eChapterOneOnDevStores` 走三处月祠残影完成并提交 MQ106，本任务加断言提交不发任何装备，连库测试）
     - [x] MQ104 本阶段只有对话与状态推进，本命魂奖励记为待发资格（P2-D07 数据：唯一目标是白砚的对话选择，奖励包只有 QR-L 资源与 NATAL_SOUL 资格；提交时记 AWAITING_SYSTEM 由 B14 的测试覆盖；`gamedata/formal/p2d07_test.go` 绑定真实数据核对）
     - [x] 自动校验：任务前置图无环、每条任务有可达入口、目标引用的地图、NPC、怪物都存在
   - 实现：
     - [x] `domain/tutorial`：教学步骤状态（按账号记录是否完成过）、跳过、重看
-    - [ ] 主线第一章的服务端触发器与替代目标
+    - [x] 主线第一章的服务端触发器与替代目标（触发器：第一章六节都是 NPC 接取，世界事实（交互、普通地标发现、躲开重击、击杀结算、对话选择）由 P2-S07e 接入任务域；替代目标：`domain/quest/alternative.go` 读 `objectives.alternative_for`，整条任务的目标都是同一事件的个人调查时记 `Quest.AlternativeFor`，按普通任务接取、推进、提交，不等事件；奖励包 `rare_asset_count` 必须显式为 0，否则绑定失败（不发稀有池）；替代目标与普通目标混搭或两个事件混搭也拒绝绑定（二选一目标组未实现，ISS-333④））
     - [x] 发 `tutorial.step.started`、`tutorial.step.completed`、`tutorial.step.skipped`
   - 完成标准：CORE-002、CORE-009 通过；QUEST-B02 的 MQ106 部分通过
+  - 剩余三项合入说明（b/P2-B15-rest，2026-12-29）：测试先行项与实现项全勾，只差开发机：CORE-002、CORE-009 与 QUEST-B02 的 MQ106 部分依赖的连库测试（`domain/tutorial` 的 `service_db_test.go`、`drop_db_test.go`，`cmd/shj-gameserver` 的 `TestP2S07eChapterOneOnDevStores`）在开发机库恢复后复跑，并在开发机走一遍第一章冒烟，通过后勾任务。
   - 对账 2026-12-29：剩余三项。教学怪重生：ISS-330 的常驻教学点仍是临时做法；MQ106 个人调查替代目标与“主线第一章的服务端触发器与替代目标”：`objectives.alternative_for` 只在配置与 `gamedata/formal/p2d07_test.go` 里，服务端没有读取它的代码（P2-S07e 已给交互事件源，替代目标本身未实现）
   - 合入说明（b/P2-B15，未勾的三项与一个半项见下）：
     - 教学状态按角色存 `tutorial_progress`（迁移 00046，persist README §8.10.16；迁移时现存角色补一行强制教学已完成），账号级“完成过”= 本账号任一角色 `completed_at` 非空。配置 `quest/tutorial_flows`、`quest/tutorial_steps`（schema 加目标怪、NPC、面板动作、交付奖励包字段与条件）、参数集 `QUEST-TUTORIAL-V1`（3 分钟上限、5 秒重生、3 m 区域，14§7.2）、奖励包 `bundle_tutorial_weapon`（MQ101 同款 QR-E 门派武器，绑定，`first_only`）。
