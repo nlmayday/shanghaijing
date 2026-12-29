@@ -516,3 +516,9 @@
   fill: var(--c-gold);
   font-family: var(--font-title);
 }
+
+/* 区域地图：方形地图放进宽框时两侧不再是纯黑，铺与窗口同一套的暗云纹底（巡检 2026-12-29，总指挥裁定 4）。 */
+.map-area__map .hud-map-wrap {
+  background: var(--pattern-cloud), var(--c-well);
+  background-size: var(--pattern-cloud-size), auto;
+}

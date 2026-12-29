@@ -834,6 +834,18 @@
   vector-effect: non-scaling-stroke;
 }
 
+/* 区域地图：自己的箭头垫一圈深色光晕、描边加粗，与营地、出口叠在一起时也认得出（巡检 2026-12-29）。 */
+.hud-map__self-halo {
+  fill: var(--c-scrim);
+  stroke: var(--rel-self);
+  stroke-width: var(--border-thick);
+  vector-effect: non-scaling-stroke;
+}
+
+.map-area__map .hud-map__arrow {
+  stroke-width: var(--border-thick);
+}
+
 /* 图例：小地图框内、地图下方，两行；每项前的小标记与地图上的同一套样式。 */
 .hud-map__legend {
   display: flex;

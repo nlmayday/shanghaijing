@@ -169,6 +169,13 @@ function Legend({ marks, variant }: { readonly marks: readonly HudMapMark[]; rea
 
 // 小地图：整张地图缩在一个方框里。地形底图、阻挡轮廓、营地与刷怪带、地点标记（营地、界碑、出口、任务目标）、视野内的实体点、自己的朝向箭头，底部图例。
 // 区域地图（UI-MAP-002）也用它，放大显示。
+/** 标记的上下层（巡检 2026-12-29，总指挥裁定 4）：营地在最下，复活点最上；自己的箭头另画在所有标记之后。 */
+const MARK_LAYER: Readonly<Record<HudMapMark["kind"], number>> = { camp: 0, waystone: 1, quest: 2, exit: 3, respawn: 4 };
+const layered = (marks: readonly HudMapMark[]): readonly HudMapMark[] => [...marks].sort((a, b) => MARK_LAYER[a.kind] - MARK_LAYER[b.kind]);
+
+/** 区域地图上垫在自己箭头下的深色光晕半径（相对箭头长度）。 */
+const SELF_HALO_SCALE = 0.75;
+
 export function MiniMap({ shape, self, facingMdeg, dots, marks = [], questPoints = [], variant = "hud", zoom = 1 }: MiniMapProps): ReactElement {
   const { widthM: w, heightM: h } = shape;
   // 标记按取景框大小定，放大后屏幕上的标记大小不变。
@@ -177,6 +184,7 @@ export function MiniMap({ shape, self, facingMdeg, dots, marks = [], questPoints
   const size = long * config.markRatio;
   const arrowLen = long * config.arrowRatio;
   const deg = -facingMdeg / MDEG_PER_DEG;
+  const drawn = layered(marks);
   return (
     <div className="hud-map-wrap">
       <svg className="hud-map" data-testid="hud-minimap" role="img" aria-label={th("loc.ui.hud.minimap.label")} data-zoom={zoom} viewBox={viewBoxOf(w, h, self, zoom, variant)} preserveAspectRatio={variant === "hud" ? "xMidYMid slice" : "xMidYMid meet"}>
@@ -190,7 +198,7 @@ export function MiniMap({ shape, self, facingMdeg, dots, marks = [], questPoints
         {shape.spawnAreas.map((a, i) => (
           <circle key={`spawn-${i}`} className="hud-map__spawn" data-zone="spawn" cx={a.x} cy={h - a.y} r={a.r} />
         ))}
-        {marks.map((mark, i) => (
+        {drawn.map((mark, i) => (
           <Mark key={`m${i}`} mark={mark} height={h} size={size} />
         ))}
         {variant === "region"
@@ -203,6 +211,7 @@ export function MiniMap({ shape, self, facingMdeg, dots, marks = [], questPoints
           <Dot key={i} dot={dot} height={h} size={size} />
         ))}
         <g className="hud-map__self" data-mark="self" transform={`translate(${self.x} ${h - self.y}) rotate(${deg === 0 ? 0 : deg})`}>
+          {variant === "region" ? <circle className="hud-map__self-halo" cx={0} cy={0} r={arrowLen * SELF_HALO_SCALE} /> : null}
           <polygon className="hud-map__arrow" data-mark="arrow" points={arrowPoints(arrowLen)} />
         </g>
       </svg>

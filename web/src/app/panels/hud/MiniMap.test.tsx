@@ -188,3 +188,35 @@ describe("小地图任务点（总指挥 2026-12-26）", () => {
     expect(container.querySelectorAll('[data-mark="quest-point"]')).toHaveLength(0);
   });
 });
+
+// 巡检 2026-12-29（总指挥裁定 4）：区域地图上自己的标记、营地、出口挤在一处时分层：营地在最下，传送石、任务、出口、复活点依次往上，自己的箭头最上并垫一圈深色光晕。
+describe("区域地图标记分层", () => {
+  it("标记按种类分层画（营地最下），与传入顺序无关；自己的箭头画在所有标记之后", () => {
+    render(
+      <MiniMap
+        shape={SHAPE}
+        self={{ x: 30, y: 30 }}
+        facingMdeg={0}
+        dots={[]}
+        variant="region"
+        marks={[
+          { x: 31, y: 30, kind: "respawn" },
+          { x: 30, y: 31, kind: "exit" },
+          { x: 30, y: 30, kind: "camp" },
+        ]}
+      />,
+    );
+    const svg = screen.getByTestId("hud-minimap");
+    const order = [...svg.querySelectorAll("[data-mark]")].map((e) => e.getAttribute("data-mark"));
+    expect(order.filter((k) => k === "camp" || k === "exit" || k === "respawn")).toEqual(["camp", "exit", "respawn"]);
+    expect(order.indexOf("self")).toBeGreaterThan(order.lastIndexOf("respawn"));
+  });
+
+  it("区域地图给自己的箭头垫一圈光晕；HUD 小地图不垫", () => {
+    const { unmount } = render(<MiniMap shape={SHAPE} self={{ x: 30, y: 30 }} facingMdeg={0} dots={[]} variant="region" />);
+    expect(screen.getByTestId("hud-minimap").querySelector("[data-mark='self'] .hud-map__self-halo")).not.toBeNull();
+    unmount();
+    render(<MiniMap shape={SHAPE} self={{ x: 30, y: 30 }} facingMdeg={0} dots={[]} />);
+    expect(screen.getByTestId("hud-minimap").querySelector(".hud-map__self-halo")).toBeNull();
+  });
+});
