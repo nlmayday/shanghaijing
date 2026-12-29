@@ -27,10 +27,11 @@
     - [x] 任何触发链能回到自身的配置被校验器拒绝（`02_requirements/05`§8.1 末句）（对账 2026-12-29：`gamedata/check/rules.go` 调 `combat.ValidateTriggerGraph` / `TestTriggerCycle`）
     - [x] 预算例外：偏离门派专项§4.1 建议区间的技能都在例外登记表里，未登记的偏离校验失败（P2-F01a：`TestP2F01aBudgetExceptions`；登记表即参数集 SKILL-SKILLS-V1 的 `budget.exceptions`，理由存 P0 catalog.json）
   - 实现：
-    - [ ] 技能与状态域：`skills` 补运行时字段、`effects`、`status`、`manuals`
+    - [x] 技能与状态域：`skills` 补运行时字段、`effects`、`status`、`manuals`（对账 2026-12-30：P2-F01a 8a6369bc、0bfe43cf 的逐字段测试全过，配置已在 main；F02、F03 在此配置上实现）
     - [ ] CBT-B05 判定口径改连续指标（ISS-182，DEC-2026-154②；总指挥 2026-12-29 裁定补入本任务，因本任务完成标准要求仿真内核读这份配置跑八条功法）：胜方剩余生命比例、双向击杀用时比的定义与目标区间由设计给出；策略接口补“扣住技能、读冷却”并导出施放距离与瞄准区域；用连续指标重跑 CBT-B05，并一并复核 ISS-383 的只记录项
-    - [ ] 技能、状态、功法节点的名称与描述文案键
+    - [x] 技能、状态、功法节点的名称与描述文案键（对账 2026-12-30：c08f4938 desc_key 与 Schema、`TestP2F01LocKeys`；客户端文案 17794a31 与 skill-desc.test，怪物与神通说明 450b60c7）
   - 完成标准：`make data-check` 通过；P0 仿真内核能读这份配置跑八条功法的 60 秒木桩
+  - 对账 2026-12-30：测试先行七项与两项实现已完成（总指挥验收 F01a 与文案）；整条仍不勾，只差 CBT-B05 连续指标（ISS-182，等设计给定义与目标区间）。
   - 对账 2026-12-29：没有按本任务交付的提交。剩余：32 个技能与 8 条功法逐个对照门派专项§2.2 的测试（现有逐字段测试只有剑修，`TestP1F01SwordSkillsMatchDesign`；CFG-CHK-002 只报“范围内通过”）、运行时字段齐全、灵力消耗按§9.2 公式（只有剑修 `TestP1F01SwordManaCost`）、八条功法节点被动与触发间隔、预算例外登记表、两项实现。`make data-check` 本次通过，CFG-X-SKILL-BUDGET 仍有 6 条“字段在效果里”的告警（ISS-105）
 
 - [ ] **P2-F02 剑修筑基节点与体修技能**（M；依赖 P2-A02、P2-A03、P2-A05、P2-A06、P2-F01）
