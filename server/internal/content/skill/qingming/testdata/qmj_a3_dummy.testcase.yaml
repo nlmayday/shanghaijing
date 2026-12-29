@@ -1,0 +1,33 @@
+# 剑修（qmj）节点 3 杀伐功法对防御 60 的木桩放一次 qmj_a3（行为模块：单目标折算）。
+# 期望一：这次伤害等于公式库结果（数值配置调整后不用改文件）。
+# 期望二：整段（1 秒）每秒伤害落在保存时观测值的 ±20% 内：系数被改错（例如减半）时失败。
+# 合理调整系数超出这个区间时，在试验场重存或改区间（P1-D17）。
+kind: testcase
+id: qingming.qmj_a3_dummy
+note: P1-D17 持续集成执行的剑修技能用例
+config:
+  config_hash: "dc508331ac7495a9c0b5d94b4f1a39dcaea2c0afee95cb6c0daa859d67fc1e41"
+  formula_version: combat.v1
+  on_mismatch: warn
+arena:
+  scene_type: PVE
+  targets:
+    - {name: dummy, kind: dummy, hp: 100000, def: 60, fights_back: false, moves: false, distance_mm: 2000}
+loadout:
+  inline:
+    kind: loadout
+    id: qingming.qmj_node3_sha
+    test_mark: true
+    class_id: qmj
+    node: 3
+    manual_id: qmj_sha
+    skill_bar: [qmj_a3]
+seed: 20261229
+script:
+  actions:
+    - {at_ms: 0, op: cast, skill_id: qmj_a3, target: dummy}
+    - {at_ms: 1000, op: wait}
+expect:
+  - select: {event: damage, index: 0, target: dummy, field: hp_damage}
+    equals_formula: combat.ResolveHit
+  - {metric: dps, target: dummy, min: 27, max: 41}

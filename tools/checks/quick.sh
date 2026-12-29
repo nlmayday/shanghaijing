@@ -71,6 +71,8 @@ if [ "${GO_ALL}" = 1 ] || [ -n "${GO_PKGS}" ]; then targets+=(check-quick-go); f
 if [ "${WEB}" = 1 ]; then targets+=(check-quick-web); fi
 # DEC-2026-153③：data/ 下有改动就跑 data-check。
 if [ "${DATA_CHECK}" = 1 ]; then targets+=(check-data); fi
+# P1-D17：Go 或 data/ 有改动就执行全部试验场用例（秒级）。
+if [ "${DATA_CHECK}" = 1 ] || [ "${GO_ALL}" = 1 ] || [ -n "${GO_PKGS}" ]; then targets+=(check-cases); fi
 
 rc=0
 make -s -k -j3 "${targets[@]}" GO_ALL="${GO_ALL}" GO_PKGS="${GO_PKGS}" GO_NORACE="${GO_NORACE}" SIM_FULL="${SIM_FULL}" || rc=1

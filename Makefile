@@ -84,14 +84,14 @@ STEP := tools/checks/step.sh $(CHECK_LOG_DIR)
 	data-check design-check design-link maps assets asset-catalog assets-report \
 	sim-combat sim-extreme sim-loot loot-check sim-growth sim-graduation sim-economy sim-ledger sim-repair-cap \
 	deploy deploy-dry-run status logs down e2e hooks check-guard check-scripts ci workbench \
-	telemetry-tail run bot bot-provision load-p1 range range-restart check-range
+	telemetry-tail run bot bot-provision load-p1 range range-restart check-range check-cases
 
 help: ## 列出全部目标
 	@grep -E '^[a-z][a-z-]*:.*## ' $(MAKEFILE_LIST) | sed 's/:.*## /\t/' | sort
 
 # ---------------------------------------------------------------- 检查
 
-check: gen-ensure ## 推送前的全部检查：格式、vet、staticcheck、-race 单测、rules、sim、shj-sim 非 race 大样本检验、覆盖率、导入方向、禁用调用、TS 类型与 vitest、包体积、基准回退、公开仓库检查、脚本测试、data-check。Go 静态检查、Go 测试、前端、其余脚本四组并行，日志在 reports/check-logs/，基准在并行组之后单独跑（不被抢 CPU）。本机同一时间只跑一套（tools/checks/lock.sh），后来的排队
+check: gen-ensure ## 推送前的全部检查：格式、vet、staticcheck、-race 单测、rules、sim、shj-sim 非 race 大样本检验、覆盖率、导入方向、禁用调用、TS 类型与 vitest、包体积、基准回退、公开仓库检查、脚本测试、data-check、试验场用例执行（check-cases）。Go 静态检查、Go 测试、前端、其余脚本四组并行，日志在 reports/check-logs/，基准在并行组之后单独跑（不被抢 CPU）。本机同一时间只跑一套（tools/checks/lock.sh），后来的排队
 	@tools/checks/lock.sh $(MAKE) -s check-body
 
 # 完整检查的正文，由 check 在拿到本机锁后调用；check-quick 不经过锁。
@@ -118,7 +118,7 @@ check-web:
 	@rc=0; for t in ts size; do $(STEP) check-$$t $(MAKE) -s check-$$t || rc=1; done; exit $$rc
 
 check-misc:
-	@rc=0; for t in guard scripts data; do $(STEP) check-$$t $(MAKE) -s check-$$t || rc=1; done; exit $$rc
+	@rc=0; for t in guard scripts data cases; do $(STEP) check-$$t $(MAKE) -s check-$$t || rc=1; done; exit $$rc
 
 # data-check 作为检查步骤（DEC-2026-153③）：完整 make check 总跑，check-quick 在 data/ 有改动时跑。
 check-data:
@@ -197,6 +197,9 @@ check-cover: ## 覆盖率报告：rules、asset、domain 每个包对照 80%（�
 
 check-gate: ## 门禁检查：完整 make check，并强制覆盖率 80%（DEC-2026-172：阶段门禁、大版本、正式上线前跑）
 	@COVER_STRICT=1 $(MAKE) check
+
+check-cases: ## 执行仓库里全部试验场用例（*.testcase.yaml，P1-D17、TR-25）：经 combattest 无头跑，逐条报 PASS/WARN/FAIL，失败写明用例 ID 与文件；配置哈希不一致只提示（data-check 只做 Schema 校验）
+	go -C $(GO_DIR) run ./cmd/shj-cases -root $(CURDIR)
 
 check-range: ## 本机试验场构建（-tags shjrange，P1-D15）：vet、staticcheck 与 TestRange* 测试（内存存储只在这个构建里，见 server/cmd/shj-gameserver/storage.go）
 	go -C $(GO_DIR) vet -tags shjrange ./cmd/shj-gameserver/ ./internal/persist/memstore/
