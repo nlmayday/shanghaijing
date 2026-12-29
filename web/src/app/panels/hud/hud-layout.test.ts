@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CENTER_FRACTION, HUD_EDGE, HUD_LAYOUT, placeRects, STATUS_ICON_MAX_PX, STATUS_ROW_GAP_PX, type PlacedRect } from "./hud-layout";
+import { CENTER_FRACTION, HUD_EDGE, HUD_LAYOUT, placeRects, STATUS_ICON_MAX_PX, STATUS_ROW_GAP_PX, TARGET_STATUS_ICON_MAX_PX, type PlacedRect } from "./hud-layout";
 
 // 画面比例基准（2026-12-02 用户定照 mir3 原型，docs/architecture/world-projection.md“画面比例基准（mir3 对照）”）：
 // HUD 是固定 CSS 像素（HUD 里 --u 固定为 1px），不随窗口缩放，窗口越大世界露出越多。布局测试按真实像素在
@@ -57,6 +57,7 @@ describe("布局规格", () => {
         "self-status",
         "safe-zone",
         "target",
+        "target-status",
         "quest-tracker",
         "map-name",
         "minimap",
@@ -81,7 +82,7 @@ describe("布局规格", () => {
         "skill-cancel",
       ].sort(),
     );
-    expect(HUD_LAYOUT.filter((r) => r.transient === true).map((r) => r.id).sort()).toEqual(["boss-bar", "interact", "loot-list", "net-banner", "pickup-toasts", "recall-bar", "skill-cancel"]);
+    expect(HUD_LAYOUT.filter((r) => r.transient === true).map((r) => r.id).sort()).toEqual(["boss-bar", "interact", "loot-list", "net-banner", "pickup-toasts", "recall-bar", "skill-cancel", "target-status"]);
     expect([...BACKDROPS].sort()).toEqual(["self", "skill-dock", "system-panel"]);
   });
 
@@ -249,6 +250,17 @@ describe.each(VIEWPORTS)("PC 布局各区位置：$name", ({ w, h }) => {
     expect(safe.top).toBeGreaterThanOrEqual(self.top);
     expect(safe.bottom).toBeLessThanOrEqual(self.bottom);
     expect(safe.right).toBeLessThanOrEqual(self.right);
+  });
+
+  // 总指挥 2026-12-29：目标的状态图标比自身小一档（1920 下 22），在目标框正下方、与目标框同宽，最多两行；只在有目标时出现（临时格）。
+  it("目标状态两行格在目标框正下方、同宽，装得下两行目标图标", () => {
+    const target = byId("target");
+    const st = byId("target-status");
+    expect(st.top).toBeGreaterThanOrEqual(target.bottom);
+    expect(st.top - target.bottom).toBeLessThanOrEqual(STATUS_ROW_GAP_PX);
+    expect(st.left).toBe(target.left);
+    expect(st.right).toBe(target.right);
+    expect(st.bottom - st.top).toBeGreaterThanOrEqual(2 * TARGET_STATUS_ICON_MAX_PX + STATUS_ROW_GAP_PX);
   });
 
   it("聊天框 360 宽在左下角，在任务追踪下方", () => {

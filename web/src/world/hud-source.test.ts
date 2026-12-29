@@ -657,3 +657,30 @@ describe("readHudView：状态的剩余时间与分类", () => {
     expect(readHudView(world([target]), 7n, AT, "ok").target?.statuses[0]?.timer).toBeUndefined();
   });
 });
+
+// 总指挥 2026-12-29：目标身上自己施加的效果边框加亮（看自己的持续伤害和兽印还在不在）。
+// 来源是自己时 source_entity_id 就是自己的实体 ID（自己永远看得见，ISS-366 的“0 表示看不见”不影响）。
+describe("readHudView：目标状态是不是自己施加的", () => {
+  const fx = (instanceId: bigint, statusId: string, sourceEntityId: bigint) =>
+    create(EffectStateSchema, { instanceId, statusId, stacks: 1, category: StatusCategory.DOT, targetEntityId: 7n, sourceEntityId });
+  const targetStatuses = (...effects: ReturnType<typeof fx>[]) => {
+    const target = create(EntityAppearanceSchema, { ...appearance(7n, 6000, 6000), effects });
+    return readHudView(world([target]), 7n, AT, "ok").target?.statuses ?? [];
+  };
+
+  it("来源是自己：带 mine；别人或看不见（0）：不带", () => {
+    const s = targetStatuses(fx(1n, "poison_dot", 1n), fx(2n, "mark", 9n), fx(3n, "slow", 0n));
+    expect(s.find((x) => x.statusId === "poison_dot")?.mine).toBe(true);
+    expect(s.find((x) => x.statusId === "mark")?.mine).toBeUndefined();
+    expect(s.find((x) => x.statusId === "slow")?.mine).toBeUndefined();
+  });
+
+  it("同一状态多份里有一份是自己的就算自己的", () => {
+    expect(targetStatuses(fx(1n, "poison_dot", 9n), fx(2n, "poison_dot", 1n))[0]?.mine).toBe(true);
+  });
+
+  it("自己身上的状态不标 mine", () => {
+    const state = world([], { effects: [] });
+    expect(readHudView(state, null, AT, "ok").self?.statuses.every((x) => x.mine === undefined)).toBe(true);
+  });
+});

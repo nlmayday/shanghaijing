@@ -7,7 +7,6 @@ import { HudBar } from "./HudBar";
 import { targetDisplayName, targetNameParts } from "./hud-model";
 import type { HudIconRenderer, HudTarget } from "./hud-types";
 import { HUD_ART, HudArt } from "./HudArt";
-import { StatusIcons } from "./StatusIcons";
 
 function TargetArt({ target }: { readonly target: HudTarget }): ReactElement | null {
   const art = targetArt(target);
@@ -134,7 +133,6 @@ export function TargetFrame({
               {th("loc.ui.hud.target.returning")}
             </span>
           ) : null}
-          <StatusIcons statuses={target.statuses} icon={icon} />
         </div>
       </div>
     </div>

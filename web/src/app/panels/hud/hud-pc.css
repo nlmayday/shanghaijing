@@ -171,6 +171,25 @@
   gap: var(--sp-1);
 }
 
+/* 目标状态两行格：同样横排换行。 */
+.hud-target-buffs {
+  display: flex;
+  align-items: flex-start;
+  width: 100%;
+  height: 100%;
+}
+
+.hud-target-buffs .hud-status-row {
+  flex-wrap: wrap;
+  margin: 0;
+  gap: var(--sp-1);
+}
+
+.hud-target-buffs .hud-status {
+  width: var(--hud-buff-target);
+  height: var(--hud-buff-target);
+}
+
 /* 图标边长 --hud-buff：1920 下 26 像素，1280 下 20 像素。 */
 .hud-buffs .hud-status {
   width: var(--hud-buff);

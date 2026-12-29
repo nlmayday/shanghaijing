@@ -159,6 +159,12 @@ function LeftColumn({ view, shows, icon, questTracker, onCycleTarget }: { readon
       <Gate on={shows("target") && view.target !== null} id="target">
         <TargetFrame target={view.target} icon={icon} />
       </Gate>
+      {/* 目标的状态图标（总指挥 2026-12-29）：目标框正下方两行，超出收成“+N”。 */}
+      <Gate on={shows("target") && view.target !== null && view.target.statuses.length > 0} id="target-status">
+        <div className="hud-target-buffs" data-testid="hud-target-buffs">
+          <StatusIcons statuses={view.target?.statuses ?? []} icon={icon} max={config.targetStatusMax} />
+        </div>
+      </Gate>
       <BossSlot bar={shows("target") ? (view.bossBar ?? null) : null} />
       <Gate on={shows("target-cycle")} id="target-cycle">
         <ReasonButton round label={th("loc.ui.hud.target.cycle")} icon={<CycleIcon />} onPress={onCycleTarget} {...(reason !== undefined ? { disabledReason: reason } : {})} />

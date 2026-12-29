@@ -53,6 +53,8 @@ export interface HudStatus {
   readonly category?: StatusCategory;
   /** 有时限的剩余时间：remainingS 剩余秒数（向上取整），fraction 剩余占总时长的比例（转圈遮罩）。无时限或服务端时刻未知时不带。 */
   readonly timer?: { readonly remainingS: number; readonly fraction: number };
+  /** 自己施加的（目标身上的状态，来源实体是自己）；边框加亮。 */
+  readonly mine?: boolean;
 }
 
 export interface HudSelf {

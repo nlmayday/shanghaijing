@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { STATUS_ICON_MAX_PX } from "./hud-layout";
+import { STATUS_ICON_MAX_PX, TARGET_STATUS_ICON_MAX_PX } from "./hud-layout";
 
 // 用户第二轮试玩：点小地图、目标框会被当成点地，角色往那里走。HUD 容器整体 pointer-events: none（空白处让给世界层），
 // 所以每一格（小地图、目标框、自身状态、技能区、网络与设置、目标切换）必须重新拦住指针与触摸，
@@ -59,5 +59,17 @@ describe("状态图标尺寸（总指挥 2026-12-29：1920 下 24–28 像素，
     expect(max).toBe(STATUS_ICON_MAX_PX);
     expect(Math.min(max, (1920 * vw) / 100)).toBeGreaterThanOrEqual(24);
     expect(Math.max(min, Math.min(max, (1280 * vw) / 100))).toBeLessThan(Math.min(max, (1920 * vw) / 100));
+  });
+
+  it("目标状态图标取 --hud-buff-target：比自身小一档，下限 18、上限与布局格同值（1920 下 22）", () => {
+    const body = /\.hud-target-buffs \.hud-status\s*\{([^}]*)\}/u.exec(pc)?.[1] ?? "";
+    expect(body).toMatch(/width:\s*var\(--hud-buff-target\)/u);
+    expect(body).toMatch(/height:\s*var\(--hud-buff-target\)/u);
+    const m = /--hud-buff-target:\s*clamp\((\d+)px,\s*([\d.]+)vw,\s*(\d+)px\);/u.exec(tokens);
+    expect(m).not.toBeNull();
+    const [min, vw, max] = [Number(m?.[1]), Number(m?.[2]), Number(m?.[3])];
+    expect(min).toBe(18);
+    expect(max).toBe(TARGET_STATUS_ICON_MAX_PX);
+    expect(Math.min(max, (1920 * vw) / 100)).toBeGreaterThanOrEqual(22);
   });
 });

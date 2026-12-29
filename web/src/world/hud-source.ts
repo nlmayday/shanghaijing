@@ -160,9 +160,10 @@ interface MergedStatus {
   readonly category: StatusCategory;
   /** 剩余最久的一份；有一份无时限就是 "forever"。 */
   readonly timer: StatusTimer | "forever";
+  readonly mine: boolean;
 }
 
-function mergeStatus(prev: MergedStatus | undefined, e: EffectState, serverUnixMs: number | null): MergedStatus {
+function mergeStatus(prev: MergedStatus | undefined, e: EffectState, serverUnixMs: number | null, selfId: bigint | null): MergedStatus {
   const own = timerOf(e, serverUnixMs) ?? "forever";
   const timer = prev === undefined ? own : prev.timer === "forever" || own === "forever" ? "forever" : own.remainingS > prev.timer.remainingS ? own : prev.timer;
   return {
@@ -170,12 +171,14 @@ function mergeStatus(prev: MergedStatus | undefined, e: EffectState, serverUnixM
     harmful: (prev?.harmful ?? false) || HARMFUL.has(e.category),
     category: prev?.category !== undefined && prev.category !== StatusCategory.UNSPECIFIED ? prev.category : e.category,
     timer,
+    mine: (prev?.mine ?? false) || (selfId !== null && selfId !== 0n && e.sourceEntityId === selfId),
   };
 }
 
-function statusesOf(effects: readonly EffectState[], serverUnixMs: number | null): readonly HudStatus[] {
+/** selfId：给了就标出自己施加的（只用于目标身上的状态）。 */
+function statusesOf(effects: readonly EffectState[], serverUnixMs: number | null, selfId: bigint | null = null): readonly HudStatus[] {
   const byId = new Map<string, MergedStatus>();
-  for (const e of effects) byId.set(e.statusId, mergeStatus(byId.get(e.statusId), e, serverUnixMs));
+  for (const e of effects) byId.set(e.statusId, mergeStatus(byId.get(e.statusId), e, serverUnixMs, selfId));
   return orderStatuses(
     [...byId].map(([statusId, v]) => ({
       statusId,
@@ -183,6 +186,7 @@ function statusesOf(effects: readonly EffectState[], serverUnixMs: number | null
       ...(v.harmful ? { harmful: true } : {}),
       ...(v.category !== StatusCategory.UNSPECIFIED ? { category: v.category } : {}),
       ...(v.timer !== "forever" ? { timer: v.timer } : {}),
+      ...(v.mine ? { mine: true } : {}),
     })),
   );
 }
@@ -280,7 +284,7 @@ function bossBarOf(state: WorldState, self: Metres): HudBossBar | null {
   return best === null ? null : bossBarView(best.e, state);
 }
 
-function targetOf(e: WorldEntity, self: Metres, serverUnixMs: number | null): HudTarget | null {
+function targetOf(e: WorldEntity, self: Metres, serverUnixMs: number | null, selfId: bigint): HudTarget | null {
   const kind = kindOf(e.kind);
   if (kind === null || e.lifeState !== LifeState.ALIVE) return null;
   return {
@@ -294,7 +298,7 @@ function targetOf(e: WorldEntity, self: Metres, serverUnixMs: number | null): Hu
     hpMax: e.hpMax,
     shield: e.shieldTotal,
     distanceM: round1(Math.hypot(e.position.xMm / MM_PER_M - self.x, e.position.yMm / MM_PER_M - self.y)),
-    statuses: statusesOf(e.effects, serverUnixMs),
+    statuses: statusesOf(e.effects, serverUnixMs, selfId),
     rank: rankOf(e),
     affixNameKey: e.affixNameKey,
     returning: e.returning,
@@ -348,7 +352,7 @@ export function readHudView(state: WorldState, selected: bigint | null, self: Me
   return {
     phase: "ready",
     self: me,
-    target: picked ? targetOf(picked, self, ext.serverUnixMs) : null,
+    target: picked ? targetOf(picked, self, ext.serverUnixMs, state.self.entityId) : null,
     bossBar: bossBarOf(state, self),
     escort: escortHudOf(state.escort, ext.serverUnixMs),
     net,

@@ -74,4 +74,33 @@ describe("状态图标", () => {
     expect(icons.map((i) => i.getAttribute("data-icon"))).toEqual(["UI_STATUSSLOW_DEFAULT_ICON_V001", "UI_STATUSBUFF_DEFAULT_ICON_V001"]);
     expect(icons.map((i) => i.querySelector("svg")?.getAttribute("data-glyph"))).toEqual(["slow", "buff"]);
   });
+
+  // 目标框（总指挥 2026-12-29）：最多两行，超出的收成“+N”，悬停展开；自己施加的边框加亮。
+  it("给了上限：超出时显示上限减一个图标加“+N”，悬停“+N”在提示框里展开其余图标", () => {
+    vi.useFakeTimers();
+    try {
+      const six = Array.from({ length: 6 }, (_, i) => ({ statusId: `s${i}`, stacks: 1 }));
+      render(<StatusIcons icon={(id, label, fallback) => <i data-icon={id}>{fallback ?? label}</i>} statuses={six} max={4} />);
+      const items = screen.getAllByRole("listitem");
+      expect(items).toHaveLength(4);
+      const more = items[3];
+      expect(more?.textContent).toBe(th("loc.ui.hud.status.more", { count: 3 }));
+      fireEvent.pointerEnter(more?.querySelector(".ui-tip-anchor") ?? more!);
+      act(() => vi.advanceTimersByTime(uiConfig.tooltipDelayMs));
+      expect(screen.getByRole("tooltip").querySelectorAll(".hud-status svg")).toHaveLength(3);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("不超过上限：全部显示，没有“+N”", () => {
+    render(<StatusIcons icon={icon} statuses={[{ statusId: "a", stacks: 1 }, { statusId: "b", stacks: 1 }]} max={4} />);
+    expect(screen.getAllByRole("listitem")).toHaveLength(2);
+    expect(document.querySelector(".hud-status--more")).toBeNull();
+  });
+
+  it("自己施加的状态带 data-mine（边框加亮）", () => {
+    render(<StatusIcons icon={icon} statuses={[{ statusId: "poison_dot", stacks: 1, harmful: true, mine: true }, { statusId: "slow", stacks: 1, harmful: true }]} />);
+    expect(screen.getAllByRole("listitem").map((li) => li.getAttribute("data-mine"))).toEqual(["true", null]);
+  });
 });

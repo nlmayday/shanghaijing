@@ -90,6 +90,7 @@ export const zhCNHud = {
   "loc.ui.hud.combat_ending": "脱战中",
   "loc.ui.hud.status.remaining": "剩余 {seconds} 秒",
   "loc.ui.hud.status.category_line": "效果类别：{category}",
+  "loc.ui.hud.status.more": "+{count}",
   "loc.ui.hud.status.category.hard_cc": "控制",
   "loc.ui.hud.status.category.root": "定身",
   "loc.ui.hud.status.category.knockback": "击退",

@@ -45,25 +45,47 @@ function StatusTip({ status, name }: { readonly status: HudStatus; readonly name
   );
 }
 
-// 状态图标（总指挥 2026-12-29，C14）：浅色图标在深色底板上，减益与增益边框分色；有时限的画转圈遮罩与剩余秒数，
-// 无时限的（如地形减速在区域内一直生效）不画；悬停用通用提示框，自身框下的放在两行格右侧（不盖住头像），目标框里的照常在上方。
-export function StatusIcons({ statuses, icon }: { readonly statuses: readonly HudStatus[]; readonly icon: HudIconRenderer }): ReactElement | null {
+function StatusIcon({ status: s, icon }: { readonly status: HudStatus; readonly icon: HudIconRenderer }): ReactElement {
+  const name = statusName(s.statusId);
+  const harmful = s.harmful === true;
+  return (
+    <li className="hud-status" data-control={CONTROL_STATUS_IDS.has(s.statusId) ? true : undefined} data-harmful={harmful ? true : undefined} data-mine={s.mine === true ? true : undefined}>
+      <Tooltip block besideClosest=".hud-buffs, .hud-target-buffs" content={<StatusTip status={s} name={name} />}>
+        {icon(statusIconIdOf(s.category, harmful), name, <StatusCategoryGlyph glyph={statusGlyphKey(s.category, harmful)} />)}
+        {s.timer === undefined ? null : <span className="hud-status__sweep" style={cssNumbers({ "--status-left": s.timer.fraction })} aria-hidden="true" />}
+        {s.timer === undefined ? null : <span className="hud-status__time">{s.timer.remainingS}</span>}
+        {s.stacks > 1 ? <span className="hud-status__stacks">{s.stacks}</span> : null}
+      </Tooltip>
+    </li>
+  );
+}
+
+interface StatusIconsProps {
+  readonly statuses: readonly HudStatus[];
+  readonly icon: HudIconRenderer;
+  /** 最多显示几格（默认 hud-config 的 statusIconMax）；超出时最后一格收成“+N”，悬停在提示框里展开其余图标（目标框，总指挥 2026-12-29）。 */
+  readonly max?: number;
+}
+
+// 状态图标（总指挥 2026-12-29，C14）：浅色字形在深色底格上，减益与增益边框分色，自己施加的再加一圈亮边；有时限的画转圈遮罩与剩余秒数，
+// 无时限的（如地形减速在区域内一直生效）不画；悬停用通用提示框，自身框与目标框下的放在格子右侧（不盖住头像与目标框）。
+export function StatusIcons({ statuses, icon, max = config.statusIconMax }: StatusIconsProps): ReactElement | null {
   if (statuses.length === 0) return null;
+  const overflow = statuses.length > max;
+  const shown = overflow ? statuses.slice(0, max - 1) : statuses;
+  const hidden = overflow ? statuses.slice(max - 1) : [];
   return (
     <ul className="hud-status-row">
-      {statuses.slice(0, config.statusIconMax).map((s) => {
-        const name = statusName(s.statusId);
-        return (
-          <li key={s.statusId} className="hud-status" data-control={CONTROL_STATUS_IDS.has(s.statusId) ? true : undefined} data-harmful={s.harmful === true ? true : undefined}>
-            <Tooltip block besideClosest=".hud-buffs" content={<StatusTip status={s} name={name} />}>
-              {icon(statusIconIdOf(s.category, s.harmful === true), name, <StatusCategoryGlyph glyph={statusGlyphKey(s.category, s.harmful === true)} />)}
-              {s.timer === undefined ? null : <span className="hud-status__sweep" style={cssNumbers({ "--status-left": s.timer.fraction })} aria-hidden="true" />}
-              {s.timer === undefined ? null : <span className="hud-status__time">{s.timer.remainingS}</span>}
-              {s.stacks > 1 ? <span className="hud-status__stacks">{s.stacks}</span> : null}
-            </Tooltip>
-          </li>
-        );
-      })}
+      {shown.map((s) => (
+        <StatusIcon key={s.statusId} status={s} icon={icon} />
+      ))}
+      {overflow ? (
+        <li className="hud-status hud-status--more">
+          <Tooltip block besideClosest=".hud-buffs, .hud-target-buffs" content={<StatusIcons statuses={hidden} icon={icon} max={hidden.length} />}>
+            {th("loc.ui.hud.status.more", { count: hidden.length })}
+          </Tooltip>
+        </li>
+      ) : null}
     </ul>
   );
 }

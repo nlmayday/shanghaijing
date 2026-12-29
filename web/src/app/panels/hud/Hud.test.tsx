@@ -269,11 +269,12 @@ describe("UI-HUD-002 目标框", () => {
     expect(screen.getByTestId("hud-slot-target-cycle")).toBeTruthy();
   });
 
-  it("目标有护盾时显示护盾量；状态图标在深色底板上", () => {
+  // 总指挥 2026-12-29：目标的状态图标移到目标框正下方的两行格（hud-target-buffs），目标框里不再放。
+  it("目标有护盾时显示护盾量；状态图标在目标框下方的格子里", () => {
     show({ ...READY, target: { ...TARGET, shield: 12 } });
     expect(screen.getByText(th("loc.ui.hud.target.shield", { value: 12 }))).toBeTruthy();
-    const plate = screen.getByTestId("hud-target").querySelector(".hud-status");
-    expect(plate).not.toBeNull();
+    expect(screen.getByTestId("hud-target").querySelector(".hud-status")).toBeNull();
+    expect(screen.getByTestId("hud-target-buffs").querySelector(".hud-status")).not.toBeNull();
   });
 });
 

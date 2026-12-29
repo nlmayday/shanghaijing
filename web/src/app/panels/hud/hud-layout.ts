@@ -132,6 +132,8 @@ const MAP_RECTS: readonly HudRect[] = [
 export const STATUS_ICON_MAX_PX = 26;
 export const STATUS_ROW_GAP_PX = 4;
 const STATUS_TOP = HUD_EDGE + 78 + STATUS_ROW_GAP_PX;
+/** 目标状态图标最大边长（比自身小一档，tokens.css 的 --hud-buff-target 上限同值）。 */
+export const TARGET_STATUS_ICON_MAX_PX = 22;
 const STATUS_H = 2 * STATUS_ICON_MAX_PX + STATUS_ROW_GAP_PX;
 
 export const HUD_LAYOUT: readonly HudRect[] = [
@@ -144,6 +146,8 @@ export const HUD_LAYOUT: readonly HudRect[] = [
   { id: "safe-zone", anchor: "top-left", x: HUD_EDGE + 206, y: HUD_EDGE + 58, w: 70, h: 18, interactive: false },
   // 目标框（mir3 对照宽 340）：自身框的缩小版，紧挨在它右侧；没选中目标时不显示（切换目标按钮在小地图左侧那一列）。
   { id: "target", anchor: "top-left", x: HUD_EDGE + 288, y: HUD_EDGE, w: 340, h: 56, interactive: false },
+  // 目标的状态图标（总指挥 2026-12-29）：目标框正下方、同宽，最多两行（超出收成“+N”）；只在有目标时出现。空处放行指针。
+  { id: "target-status", anchor: "top-left", x: HUD_EDGE + 288, y: HUD_EDGE + 56 + STATUS_ROW_GAP_PX, w: 340, h: 2 * TARGET_STATUS_ICON_MAX_PX + STATUS_ROW_GAP_PX, interactive: false, passThrough: true, transient: true },
   // 任务追踪（P2-C08，04_ux/02 §5.1 左侧）：带“任务”标题的面板，宽 220，按 3 条布局（条数读 hud-config.json 的 questTrackerVisible），在中央 60% 区域左边。
   { id: "quest-tracker", anchor: "top-left", x: HUD_EDGE, y: STATUS_TOP + STATUS_H + STATUS_ROW_GAP_PX, w: 220, h: 236, interactive: true },
   ...MAP_RECTS,

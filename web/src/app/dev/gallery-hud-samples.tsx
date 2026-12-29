@@ -69,6 +69,14 @@ const DOTS: HudView["dots"] = [
   { x: 40, y: 30, kind: "player" },
 ];
 
+// 目标状态（总指挥 2026-12-29）：自己的持续伤害与兽印（加亮）、别人的减速、目标自己的护盾。
+const TARGET_STATUSES = [
+  { statusId: "poison_dot", stacks: 2, harmful: true, category: StatusCategory.DOT, timer: { remainingS: 5, fraction: 0.5 }, mine: true },
+  { statusId: "mark", stacks: 1, harmful: true, category: StatusCategory.MARK, timer: { remainingS: 12, fraction: 0.8 }, mine: true },
+  { statusId: "slow", stacks: 1, harmful: true, category: StatusCategory.SLOW, timer: { remainingS: 2, fraction: 0.3 } },
+  { statusId: "shield", stacks: 1, category: StatusCategory.SHIELD },
+] as const;
+
 export const SAMPLE_READY_VIEW: HudView = {
   ...EMPTY_HUD_VIEW,
   phase: "ready",
@@ -83,7 +91,7 @@ export const SAMPLE_READY_VIEW: HudView = {
       { statusId: "sword_qi", stacks: 2, category: StatusCategory.SCHOOL_RESOURCE },
     ],
   },
-  target: { id: "7", kind: "monster", name: "", templateId: "m101", artId: "MON_M101_DEFAULT_ART_V001", classId: "", hp: 40, hpMax: 90, shield: 0, distanceM: 6.4, statuses: [{ statusId: "mark", stacks: 1, harmful: true, category: StatusCategory.MARK }], rank: "normal", returning: false },
+  target: { id: "7", kind: "monster", name: "", templateId: "m101", artId: "MON_M101_DEFAULT_ART_V001", classId: "", hp: 40, hpMax: 90, shield: 0, distanceM: 6.4, statuses: TARGET_STATUSES, rank: "normal", returning: false },
   selfPos: { x: 50, y: 40 },
   dots: DOTS,
   canCycle: true,
