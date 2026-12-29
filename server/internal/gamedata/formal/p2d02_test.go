@@ -12,16 +12,16 @@ import (
 // rows). The non-skill ids are the closed vocabulary of
 // data/schema/_common/check_targets.yaml (unlock_ids, P2-S02).
 //
-//	node 1: 第1主动槽, 背包与角色仓库（06§9 炼气初期 行）, A0、A1
-//	node 2: 第2主动槽, A2
+//	node 1: 第1主动槽, 地图进入（地图、普通野外）, 背包与角色仓库（06§9 炼气初期 行）, A0、A1
+//	node 2: 第2主动槽, NPC商店（ISS-385：地图、NPC商店有配置对象，P2 补进清单）, A2
 //	node 3: 第3主动槽, 功法试修（两条功法的浅层主动）, A3
 //	node 5: 两条功法的终式
 //
-// Other unlock kinds of 06§9 (地图, NPC商店, 组队, 市场, 洞天, 兽魂 ...) have no
-// vocabulary entry and so no config object; see the gap report of P2-D02.
+// Other unlock kinds of 06§9 (组队, 本命兽魂试用, 市场, 洞天, 构筑, 重铸, 悬赏 ...) have
+// no config object yet; ISS-385 lists the later task that adds each to the vocabulary.
 var p2d02ExtraUnlocks = map[int64][]string{
-	1: {"slot.active_1", "capacity.bag", "capacity.character_warehouse"},
-	2: {"slot.active_2"},
+	1: {"slot.active_1", "map.enter", "capacity.bag", "capacity.character_warehouse"},
+	2: {"slot.active_2", "shop.npc"},
 	3: {"slot.active_3", "manual.trial"},
 	5: {"manual.finisher"},
 }

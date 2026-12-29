@@ -1,6 +1,7 @@
 # cultivation_required 是本节点升到下一节点所需修为，节点 20 没有下一节点记 0。
 # unlock_ids：技能解锁（02_requirements/04§2.2）加 06§9 里已有清单项的解锁（槽位、功法试修与终式、容量，见 check_targets.unlock_ids）。
-# 其余解锁项（地图、NPC商店、组队、市场、洞天等）没有清单项，也没有配置对象，随各自域录入（P2-D02 缺口）。
+# 地图进入 map.enter（节点 1）、NPC 商店 shop.npc（节点 2）有配置对象，已入清单（ISS-385）。
+# 其余解锁项（组队、本命兽魂试用、市场、洞天、构筑、重铸、悬赏等）没有配置对象，由 P3–P6 的承接任务落地时补（ISS-385 表）。
 # capacity.* 列在节点 1（06§9 炼气初期行的背包与仓库）；突破加成节点在 account/inventory_rules；同一项只能出现在一个节点。
 table: realm_nodes
 sources: [02_requirements/06§3, 02_requirements/06§6, 02_requirements/04§2.2, 02_requirements/00§2]
@@ -26,7 +27,7 @@ rows:
   base_hp: 1200
   base_defense: 30
   K: 50
-  unlock_ids: [slot.active_1, capacity.bag, capacity.character_warehouse, qmj_a0, qmj_a1, zyw_a0, zyw_a1, bcd_a0, bcd_a1, wly_a0, wly_a1]
+  unlock_ids: [slot.active_1, map.enter, capacity.bag, capacity.character_warehouse, qmj_a0, qmj_a1, zyw_a0, zyw_a1, bcd_a0, bcd_a1, wly_a0, wly_a1]
 - id: node_02
   display_name_key: loc.realm.node_02.name
   node_id: 2
@@ -37,7 +38,7 @@ rows:
   base_hp: 1427
   base_defense: 36
   K: 59
-  unlock_ids: [slot.active_2, qmj_a2, zyw_a2, bcd_a2, wly_a2]
+  unlock_ids: [slot.active_2, shop.npc, qmj_a2, zyw_a2, bcd_a2, wly_a2]
 - id: node_03
   display_name_key: loc.realm.node_03.name
   node_id: 3

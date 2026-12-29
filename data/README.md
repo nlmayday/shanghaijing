@@ -279,7 +279,7 @@ ISS-052～055 已裁决（DEC-2026-046～048、055～072），字段已补进 `0
 
 - 坐标仍只在地图源文件。NPC 站位写 `map_id`＋`stand_marker_id`（`markers/NPC`），界碑写 `marker_id`（`markers/LANDMARK`），区域出口写 `gate_marker_id`（`markers/GATE`），教学世界标记写 `map_id`＋`world_marker_ids`。出口与传送的落点是目的地图 `spawn_points` 的 ID，由 `CFG-X-PORTAL` 核对。
 - 临时突破入口：`realm/temp_breakthrough` 的行 `enabled: true` 时 `environment_scope` 只能含 `dev`、`test`；P3 上线试炼资格后改 `false` 并发新内容版本。
-- `realm_nodes.unlock_ids` 除技能 ID 外只能取 `check_targets.yaml` 的 `unlock_ids` 七项；同一项只在一个节点解锁。
+- `realm_nodes.unlock_ids` 除技能 ID 外只能取 `check_targets.yaml` 的 `unlock_ids` 九项（含 `map.enter`、`shop.npc`，ISS-385）；同一项只在一个节点解锁。
 - 设置项的 `setting_name` 就是协议 `SettingValue.key` 的值，`default_is_placeholder=true` 表示默认值待设计确认。
 
 新增校验（`shj-cfg check` 的附加项）：`CFG-X-UNLOCK-IDS`、`CFG-X-DIALOGUE`（连续对话不超过 `check_targets.counts.dialogue_max_screens` 屏且无环）、`CFG-X-TUTORIAL`、`CFG-X-SETTINGS`、`CFG-X-HAZARD`、`CFG-X-PORTAL`。

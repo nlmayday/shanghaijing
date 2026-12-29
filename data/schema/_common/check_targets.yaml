@@ -71,5 +71,7 @@ quest_aggro_pending: []  # ISS-371 裁定后清零（总指挥 2026-12-28）：�
 # CFG-X-UNLOCK-IDS（P2-S02）：realm_nodes.unlock_ids 除技能 ID 外允许的解锁项（02_requirements/06§9）。
 # slot.active_N＝第 N 主动槽；manual.trial＝功法试修（两条功法的浅层主动同时解锁）；manual.finisher＝两条功法的终式开放；
 # capacity.bag、capacity.character_warehouse＝背包与角色仓库的突破扩容生效（数值在 account/inventory_rules，不在这里）。
+# map.enter＝地图与普通野外进入（对象 world/maps，06§9 节点 1）；shop.npc＝NPC 商店（对象 npc/shops 的 SHOP 服务，06§9 节点 2）。
+# 其余类别由所在阶段任务落地时补进（ISS-385 的“类别 → 承接任务”表）。
 unlock_ids: [slot.active_1, slot.active_2, slot.active_3, manual.trial, manual.finisher, capacity.bag,
-  capacity.character_warehouse]
+  capacity.character_warehouse, map.enter, shop.npc]

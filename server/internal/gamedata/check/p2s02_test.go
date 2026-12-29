@@ -145,7 +145,7 @@ func unlockFixture(t *testing.T, ids ...any) *fixture {
 
 func TestUnlockIDsAreFromTheVocabularyOrSkills(t *testing.T) {
 	_, tg, _ := repo(t)
-	for _, want := range []string{"slot.active_1", "slot.active_2", "slot.active_3", "manual.trial", "manual.finisher", "capacity.bag", "capacity.character_warehouse"} {
+	for _, want := range []string{"slot.active_1", "slot.active_2", "slot.active_3", "manual.trial", "manual.finisher", "capacity.bag", "capacity.character_warehouse", "map.enter", "shop.npc"} {
 		if !slices.Contains(tg.UnlockIDs, want) {
 			t.Errorf("unlock vocabulary lacks %s", want)
 		}

@@ -1,4 +1,6 @@
 # currency_id 是大写业务键（ISS-094 临时做法）。灵粹拾取即绑定、不可交易（08§12）。
+# 灵粹（SOUL_ESSENCE，scope CHARACTER；ISS-387，总指挥 2026-12-29）：绑定角色的钱包余额，不是物品实例，不占背包格，
+# 不能交易，不跨角色共享（11§2 写的“账户型余额”指记在钱包账本里的余额，不是账号共享）。
 table: currencies
 sources: [02_requirements/11§2]
 defaults:
