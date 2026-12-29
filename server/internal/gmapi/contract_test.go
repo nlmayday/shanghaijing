@@ -9,6 +9,10 @@ import (
 // world must keep implementing them.
 var _ rangecase.Source = (*world.Service)(nil)
 
+// The range observation and control routes (P1-A20, P1-D16) are served
+// when the world implements them; world.Service must keep doing so.
+var _ RangeObserver = (*world.Service)(nil)
+
 // The world runtime implements the GM debug interface (P1-S04). The check
 // lives here because world may not import gmapi.
 var _ WorldDebugger = (*world.Service)(nil)

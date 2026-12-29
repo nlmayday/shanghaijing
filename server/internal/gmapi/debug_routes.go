@@ -39,6 +39,8 @@ func (s *DebugServer) buildRoutes() map[string]handler {
 		s.announcementRoutes(routes)
 	}
 	s.rangeCaseRoutes(routes)
+	s.rangeRoutes(routes)
+	s.runCaseRoute(routes)
 	return routes
 }
 

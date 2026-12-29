@@ -108,7 +108,7 @@ func (c *rangeCore) finish(r *rangeProc) error {
 	var err error
 	if a.gm, err = gmapi.NewDebugServer(gmapi.DebugConfig{Token: a.p.s.gmKey, World: a.world, Telemetry: r.sink,
 		Clock: r.clk, Log: a.log, SessionIdle: gmSessionIdle, LogRetention: gmLogRetention, Loops: a.world,
-		Announcements: a.notices}); err != nil {
+		Announcements: a.notices, Cases: rangeCases{configDir: r.s.configDir}}); err != nil {
 		return err
 	}
 	a.health = newHealth(buildinfo.Get().Commit, a.p.configHash, func() []mapState {

@@ -100,6 +100,9 @@ type DebugConfig struct {
 	// Announcements, when set, enables the GM announcement writes
 	// (P2-B18). Like every method it is off when Disabled.
 	Announcements AnnouncementBoard
+	// Cases, when set, enables RunRangeCase (P1-D16: the range page's
+	// case replay; assembled by the local range).
+	Cases CaseRunner
 }
 
 func (c DebugConfig) check() error {
@@ -116,6 +119,8 @@ func (c DebugConfig) check() error {
 		return errors.New("gmapi: test item grants are for dev and test only and cannot be assembled with GM debug disabled")
 	case c.RealmNodes != nil && c.Disabled:
 		return errors.New("gmapi: test realm node sets are for dev and test only and cannot be assembled with GM debug disabled")
+	case c.Cases != nil && c.Disabled:
+		return errors.New("gmapi: case runs are for dev and test only and cannot be assembled with GM debug disabled")
 	case c.TestRename != nil && c.Disabled:
 		return errors.New("gmapi: test character rename is for dev and test only and cannot be assembled with GM debug disabled")
 	case c.TestRename != nil:
@@ -177,7 +182,7 @@ func (s *DebugServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusUnauthorized, port.Errorf(pb.ErrorCode_ERROR_CODE_PERMISSION_DENIED, "missing or wrong GM key"))
 		return
 	}
-	c, status, err := s.begin(r)
+	c, status, err := s.begin(r, bodyLimit(method))
 	if err != nil {
 		writeError(w, status, err)
 		return
@@ -193,7 +198,7 @@ func (s *DebugServer) keyOK(got string) bool {
 }
 
 // begin reads the session headers and the body and touches the session.
-func (s *DebugServer) begin(r *http.Request) (*callCtx, int, error) {
+func (s *DebugServer) begin(r *http.Request, limit int) (*callCtx, int, error) {
 	by := port.GMCaller{SessionID: r.Header.Get(HeaderSession), Operator: r.Header.Get(HeaderOperator)}
 	if !headerText(by.SessionID) || !headerText(by.Operator) {
 		return nil, http.StatusBadRequest, port.Errorf(pb.ErrorCode_ERROR_CODE_INVALID_ARGUMENT, "GM session and operator headers are required")
@@ -201,8 +206,8 @@ func (s *DebugServer) begin(r *http.Request) (*callCtx, int, error) {
 	if !s.sessions.touch(by, s.cfg.Clock.Now()) {
 		return nil, http.StatusForbidden, port.Errorf(pb.ErrorCode_ERROR_CODE_PERMISSION_DENIED, "session belongs to another operator")
 	}
-	body, err := io.ReadAll(io.LimitReader(r.Body, maxDebugBody+1))
-	if err != nil || len(body) > maxDebugBody {
+	body, err := io.ReadAll(io.LimitReader(r.Body, int64(limit)+1))
+	if err != nil || len(body) > limit {
 		return nil, http.StatusBadRequest, port.Errorf(pb.ErrorCode_ERROR_CODE_INVALID_ARGUMENT, "body unreadable or too large")
 	}
 	return &callCtx{by: by, body: body}, 0, nil
