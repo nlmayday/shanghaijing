@@ -74,10 +74,16 @@ func (s *Scene) areaSeq(p *combat.Params, src, tgt *entity.Entity, at num.Millis
 // base = flat_value + floor(max HP × max_hp_ratio_bps), then ResolveHeal
 // with the scene's heal coefficient, area falloff when area is set, the
 // missing HP and the five-second budget. Heals never crit; overhealing is
-// lost (no shield, no credit).
+// lost (no shield, no credit). Then the healer's post-heal timing
+// (healHooks, P2-F03b).
 func (s *Scene) heal(t zone.Tick, fr *frame, src, tgt *entity.Entity, d *cast.EffectDef, area bool) (combat.HealResult, error) {
 	_, _, marked := s.rootOf(fr)
-	return s.healAs(t, src, src.Stats, tgt, d, area, marked)
+	res, err := s.healAs(t, src, src.Stats, tgt, d, area, marked)
+	if err != nil {
+		return res, err
+	}
+	s.healHooks(t, fr, src, tgt, d.ID, &res)
+	return res, nil
 }
 
 // healAs is heal with the caster's panel given: a heal area's tick heals

@@ -97,6 +97,12 @@ func (s *Scene) HitHooksForBench(t zone.Tick, atk, tgt *entity.Entity, root uint
 	s.hitHooks(t, atk, tgt, &d, api.SettleRef{Skill: "qmj_a0"}, root, 1, false, 0)
 }
 
+// HealHooksForBench runs the post-heal timing of one settled heal of src
+// on tgt outside a cast (P2-F03b benchmark).
+func (s *Scene) HealHooksForBench(t zone.Tick, src, tgt *entity.Entity) {
+	s.healHooks(t, nil, src, tgt, "bcd_a2_heal", &combat.HealResult{Raw: 100, Effective: 80, Overheal: 20})
+}
+
 // HitModsForBench reads src's single-hit modifiers on tgt (P2-F03 benchmark).
 func (s *Scene) HitModsForBench(mods []api.HitMod, src, tgt *entity.Entity) ([]api.HitModStep, error) {
 	return s.hitMods(mods, src, tgt)

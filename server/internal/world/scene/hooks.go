@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"strings"
 
+	"github.com/nlmayday/shanghaijing/server/internal/rules/attr"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/api"
@@ -60,6 +61,7 @@ const (
 	hookTakeHit hookKind = iota + 1
 	hookHit
 	hookKill
+	hookHeal // the post-heal timing (P2-F03b)
 )
 
 // hitHooks runs the effect handler timings of one settled direct hit of
@@ -110,6 +112,26 @@ func hasHandlers(e *entity.Entity) bool {
 // the other party of the hit. The instances are copied first: a hook may
 // change the container.
 func (s *Scene) holderHooks(t zone.Tick, holder, other *entity.Entity, k hookKind, ev *api.HitEvent) {
+	buf := s.handlerCopies(holder)
+	for i := range buf {
+		x := &buf[i]
+		d, ok := s.cfg.Skills.Book().Effect(x.Effect)
+		if !ok || !s.letThrough(t, holder, other, x, d, k, ev.Root, ev.Critical, other.Combat.HP) {
+			continue
+		}
+		h, ok := s.cfg.Behaviors.Effect(api.HandlerID(x.Handler))
+		if !ok {
+			unfire(holder, x.Effect, other.ID, ev.Root, t.At)
+			continue
+		}
+		s.callHook(t, holder, other, h, x, k, ev)
+	}
+}
+
+// handlerCopies copies holder's handler instances into the hook buffer of
+// the current trigger depth (reused: the hot path does not allocate) and
+// returns it: a hook may change the container.
+func (s *Scene) handlerCopies(holder *entity.Entity) []entity.Effect {
 	lvl := s.fight.trigDepth
 	for len(s.fight.hookBufs) < lvl {
 		s.fight.hookBufs = append(s.fight.hookBufs, nil)
@@ -121,19 +143,7 @@ func (s *Scene) holderHooks(t zone.Tick, holder, other *entity.Entity, k hookKin
 		}
 	}
 	s.fight.hookBufs[lvl-1] = buf
-	for i := range buf {
-		x := &buf[i]
-		d, ok := s.cfg.Skills.Book().Effect(x.Effect)
-		if !ok || !s.letThrough(t, holder, other, x, d, k, ev) {
-			continue
-		}
-		h, ok := s.cfg.Behaviors.Effect(api.HandlerID(x.Handler))
-		if !ok {
-			unfire(holder, x.Effect, other.ID, ev.Root, t.At)
-			continue
-		}
-		s.callHook(t, holder, other, h, x, k, ev)
-	}
+	return buf
 }
 
 // callHook runs one let-through hook. The call is a fire of its trigger
@@ -150,12 +160,21 @@ func (s *Scene) callHook(t zone.Tick, holder, other *entity.Entity, h api.Effect
 	err := callHitHook(h, ctx, s.apiInstance(holder, x), k, ev)
 	s.release()
 	s.fight.chain.effect = ""
+	s.settleFire(t, holder, other.ID, x, hookName(k), ev.Root, made, err)
+}
+
+// settleFire closes one hook call made when derivedMade was made: the
+// call is a fire only when it made a derived effect, otherwise the fire
+// letThrough recorded is forgotten; a failure is logged (a rate-cap drop
+// is logged where it happens).
+func (s *Scene) settleFire(t zone.Tick, holder *entity.Entity, other entity.ID, x *entity.Effect, name string, root uint64, made uint64,
+	err error) {
 	if errors.Is(err, api.ErrNotFired) || (err == nil && s.fight.derivedMade == made) {
-		unfire(holder, x.Effect, other.ID, ev.Root, t.At)
+		unfire(holder, x.Effect, other, root, t.At)
 		return
 	}
-	if err != nil && !errors.Is(err, errRateCap) { // a drop is logged where it happens
-		s.failed(hookName(k), x.Handler, holder.ID, err)
+	if err != nil && !errors.Is(err, errRateCap) {
+		s.failed(name, x.Handler, holder.ID, err)
 	}
 }
 
@@ -180,6 +199,8 @@ func hookName(k hookKind) string {
 		return "OnTakeHit"
 	case hookKill:
 		return "OnKill"
+	case hookHeal:
+		return "OnHealed"
 	}
 	return "OnHit"
 }
@@ -208,17 +229,19 @@ func callHitHook(h api.EffectHandler, ctx api.Context, x api.EffectInstance, k h
 // its interval holds back only the payoff (countComplete), and its call
 // is recorded as a step until it pays off. A call let through is recorded
 // on the holder.
-func (s *Scene) letThrough(t zone.Tick, holder, other *entity.Entity, x *entity.Effect, d *cast.EffectDef, k hookKind, ev *api.HitEvent) bool {
+func (s *Scene) letThrough(t zone.Tick, holder, other *entity.Entity, x *entity.Effect, d *cast.EffectDef, k hookKind, root uint64,
+	crit bool, otherHP int64) bool {
 	tr := d.Trigger
 	switch {
 	case tr.Event == "":
 	case k == hookTakeHit && tr.Event == combat.TriggerOnTakeHit:
 	case k == hookKill && tr.Event == combat.TriggerOnKill:
-	case k == hookHit && (tr.Event == combat.TriggerOnHit || tr.Event == combat.TriggerOnCrit && ev.Critical):
+	case k == hookHit && (tr.Event == combat.TriggerOnHit || tr.Event == combat.TriggerOnCrit && crit):
+	case k == hookHeal && tr.Event == combat.TriggerOnHeal:
 	default:
 		return false
 	}
-	if st := conditionStatusOf(tr.Condition); st != "" && other.StacksOf(st, 0) == 0 {
+	if !conditionHolds(&tr, other, otherHP) {
 		return false
 	}
 	fires := holder.Combat.Fires[:0]
@@ -228,12 +251,12 @@ func (s *Scene) letThrough(t zone.Tick, holder, other *entity.Entity, x *entity.
 			continue // forgotten (the slice is reused in place)
 		}
 		fires = append(fires, f)
-		if f.Effect == x.Effect && blocked(f, other.ID, ev.Root, t.At, &tr, tr.Counting) {
+		if f.Effect == x.Effect && blocked(f, other.ID, root, t.At, &tr, tr.Counting) {
 			ok = false
 		}
 	}
 	if ok {
-		fires = append(fires, entity.TriggerFire{Effect: x.Effect, Target: other.ID, Root: ev.Root, At: t.At, Step: tr.Counting})
+		fires = append(fires, entity.TriggerFire{Effect: x.Effect, Target: other.ID, Root: root, At: t.At, Step: tr.Counting})
 	}
 	holder.Combat.Fires = fires
 	return ok
@@ -289,6 +312,25 @@ func (s *Scene) retention(id string) num.Millis {
 	}
 	return fireRetention
 }
+
+// conditionHolds reports whether trigger tr's condition holds on the
+// other party: TARGET_HP_BELOW_<percent> compares otherHP (its HP when
+// the condition is judged: after a hit, before a heal) with that share of
+// its max HP (P2-F03b); a status condition needs the status; other codes
+// are left to the handler.
+func conditionHolds(tr *cast.Trigger, other *entity.Entity, otherHP int64) bool {
+	if tr.HPBelow > 0 {
+		return otherHP*num.BPSScale < stat(other, attr.StatHPMax)*int64(tr.HPBelow)
+	}
+	if strings.HasPrefix(tr.Condition, conditionHPBelowPrefix) {
+		return false // a malformed threshold never holds
+	}
+	st := conditionStatusOf(tr.Condition)
+	return st == "" || other.StacksOf(st, 0) > 0
+}
+
+// conditionHPBelowPrefix is the HP-share condition code's prefix.
+const conditionHPBelowPrefix = "TARGET_HP_BELOW_"
 
 // conditionStatusOf is the status a trigger condition tests on the other
 // party: TARGET_HAS_<S> and TARGET_IN_<S> test status <s> (lower case,

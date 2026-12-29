@@ -33,16 +33,17 @@ const (
 	nodeDuLianqi api.EffectID = "bcd_du_lianqi" // 毒蚀: the node row is the damage over time
 	nodeDuZhuji  api.EffectID = "bcd_du_zhuji"
 
+	// skillRejuvenation is 回春术, the skill 回春经炼气 acts on
+	// (SKILL-MANUALS-V1 node.bcd_hui_lianqi.skill_ids; the tests hold it
+	// equal).
+	skillRejuvenation api.SkillID = "bcd_a2"
+
+	nodeHuiLianqi api.EffectID = "bcd_hui_lianqi" // 生息 after 回春术's effective heal
+	nodeHuiZhuji  api.EffectID = "bcd_hui_zhuji"  // shield on a low target healed
+
 	handlerDetonate api.HandlerID = "consume_layers_per_layer"
 	handlerSettle   api.HandlerID = "settle_remaining_dot"
 )
-
-// healTimingNodes are the 回春经 nodes that act on a heal's result (炼气:
-// 生息 after an effective heal; 筑基: a shield when healing a target below
-// 30% HP, once per window). The kernel calls no hook at a heal (hit
-// hooks only), so they cannot be expressed with the P2-F03 contract
-// change; reported to the controller. Mounting one fails loudly.
-var healTimingNodes = []api.HandlerID{"bcd_hui_lianqi", "bcd_hui_zhuji"}
 
 // laterNodes are node passives past 筑基: their realms open after P2 and are
 // not part of P2-F03. Registered so the configuration check passes; a
@@ -64,13 +65,12 @@ func Register(r *api.Registry) error {
 		}
 	}
 	effects := map[api.HandlerID]api.EffectHandler{
-		handlerDetonate:             rowOnly{},
-		handlerSettle:               rowOnly{},
-		api.HandlerID(nodeDuLianqi): duLianqi{},
-		api.HandlerID(nodeDuZhuji):  mounted{},
-	}
-	for _, k := range healTimingNodes {
-		effects[k] = unopened{key: k, why: "needs a heal timing the kernel does not call"}
+		handlerDetonate:              rowOnly{},
+		handlerSettle:                rowOnly{},
+		api.HandlerID(nodeDuLianqi):  duLianqi{},
+		api.HandlerID(nodeDuZhuji):   mounted{},
+		api.HandlerID(nodeHuiLianqi): huiLianqi{},
+		api.HandlerID(nodeHuiZhuji):  huiZhuji{},
 	}
 	for _, k := range laterNodes {
 		effects[k] = unopened{key: k, why: "is not implemented before its realm opens"}

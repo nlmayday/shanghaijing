@@ -113,12 +113,13 @@ func TestSealBelowZhujiPlain(t *testing.T) {
 	}
 }
 
-// The 回春经 nodes need a heal timing (no heal hook in the kernel) and the
-// nodes past 筑基 are not opened: they are registered (the configuration
-// check) and fail when mounted instead of silently doing nothing.
+// The nodes past 筑基 are not opened: they are registered (the
+// configuration check) and fail when mounted instead of silently doing
+// nothing. The 炼气 and 筑基 nodes of both manuals mount (回春经's since the
+// P2-F03b post-heal timing).
 func TestUnopenedNodesFail(t *testing.T) {
 	reg := registry(t, nil)
-	for _, k := range []string{"bcd_hui_lianqi", "bcd_hui_zhuji", "bcd_du_jindan", "bcd_hui_huashen"} {
+	for _, k := range []string{"bcd_du_jindan", "bcd_du_yuanying", "bcd_du_huashen", "bcd_hui_jindan", "bcd_hui_yuanying", "bcd_hui_huashen"} {
 		h, ok := reg.Effect(api.HandlerID(k))
 		if !ok {
 			t.Fatalf("%s not registered", k)
@@ -127,7 +128,7 @@ func TestUnopenedNodesFail(t *testing.T) {
 			t.Errorf("%s mounted without an error", k)
 		}
 	}
-	for _, k := range []string{"bcd_du_lianqi", "bcd_du_zhuji"} {
+	for _, k := range []string{"bcd_du_lianqi", "bcd_du_zhuji", "bcd_hui_lianqi", "bcd_hui_zhuji"} {
 		h, _ := reg.Effect(api.HandlerID(k))
 		if err := h.OnApply(nil, api.EffectInstance{Effect: api.EffectID(k)}); err != nil {
 			t.Errorf("%s: %v", k, err)

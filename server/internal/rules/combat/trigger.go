@@ -18,6 +18,9 @@ const (
 	TriggerOnCrit    = "CRIT"
 	TriggerOnTakeHit = "TAKE_HIT"
 	TriggerOnKill    = "KILL"
+	// TriggerOnHeal is the post-heal timing (P2-F03b): the holder's instant
+	// heal resolved.
+	TriggerOnHeal = "HEAL"
 )
 
 // Drop reasons of DroppedTrigger.

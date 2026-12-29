@@ -40,6 +40,8 @@ params:
   node.zyw_xue_zhuji.skill_ids: {type: _ids, value: [zyw_a0]}
   # 04§7.3 毒经：炼气 丹火命中毒雾内目标叠毒蚀（毒雾由腐灵毒雾提供）。
   node.bcd_du_lianqi.skill_ids: {type: _ids, value: [bcd_a0, bcd_a1]}
+  # 04§7.3 回春经炼气：回春术产生有效治疗后获得生息（P2-F03b）。
+  node.bcd_hui_lianqi.skill_ids: {type: _ids, value: [bcd_a2]}
   # 04§8.3 契兽：炼气 灵弹连续命中附兽印；筑基 灵兽扑袭命中兽印目标；金丹 兽印目标受职业兽灵攻击（扑袭、同契，04§9.1）叠协同。
   node.wly_qi_lianqi.skill_ids: {type: _ids, value: [wly_a0]}
   node.wly_qi_zhuji.skill_ids: {type: _ids, value: [wly_a1]}

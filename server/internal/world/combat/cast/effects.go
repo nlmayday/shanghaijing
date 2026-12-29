@@ -1,6 +1,9 @@
 package cast
 
 import (
+	"strconv"
+	"strings"
+
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 )
 
@@ -28,7 +31,7 @@ type EffectDef struct {
 	MaxMPRatio num.BPS
 	CanCrit    bool
 	// Trigger is effects.trigger: the hook timing the kernel lets through
-	// (HIT, CRIT, TAKE_HIT, KILL; empty: every timing), its condition code
+	// (HIT, CRIT, TAKE_HIT, KILL, HEAL; empty: every timing), its condition code
 	// and its internal cooldown (0: none declared); Interval is resolved
 	// by the trigger source table (registerTriggers).
 	Trigger Trigger
@@ -62,6 +65,11 @@ type Trigger struct {
 	// CountComplete) goes through the interval (ISS-380, 总指挥
 	// 2026-12-29).
 	Counting bool
+	// HPBelow is the threshold of condition TARGET_HP_BELOW_<percent>
+	// (percent 1–99) in basis points: the other party's HP (before the
+	// heal at the post-heal timing) must be below this share of its max
+	// HP (P2-F03b, 回春经筑基); 0 for any other condition.
+	HPBelow num.BPS
 	// Interval is the interval the kernel holds between fires across
 	// root events: ICD, or trigger.default_icd_ms when none is declared.
 	Interval num.Millis
@@ -78,12 +86,31 @@ func effectDefs(rows map[string]map[string]any) map[string]*EffectDef {
 			Coef: num.RatioFP(i64(e["coefficient_fp"])), Flat: i64(e["flat_value"]),
 			MaxHPRatio: num.BPS(i64(e["max_hp_ratio_bps"])), MaxMPRatio: num.BPS(i64(e["max_mp_ratio_bps"])), CanCrit: cc,
 			Trigger: Trigger{Event: str(tr["event"]), Condition: str(tr["condition"]), ICD: num.Millis(i64(tr["icd_ms"])),
-				Self: str(tr["acts_on"]) == actsOnSelf, Counting: flag(tr, "counting", false)},
+				Self: str(tr["acts_on"]) == actsOnSelf, Counting: flag(tr, "counting", false),
+				HPBelow: hpBelowOf(str(tr["condition"]))},
 			EndOnCasterDeath: flag(e, "end_on_caster_death", false), EndOnCasterLeave: flag(e, "end_on_caster_leave", true),
 			Cue:        str(e["vfx_cue"]),
 			SelfScaled: str(e["pvp_self_effect_scale_ref"]) != ""}
 	}
 	return out
+}
+
+// conditionHPBelow prefixes the trigger condition testing the other
+// party's HP share (TARGET_HP_BELOW_<percent>).
+const conditionHPBelow = "TARGET_HP_BELOW_"
+
+// hpBelowOf is the threshold of condition TARGET_HP_BELOW_<percent> in
+// basis points; 0 when cond is another code or the percent is not 1–99.
+func hpBelowOf(cond string) num.BPS {
+	rest, ok := strings.CutPrefix(cond, conditionHPBelow)
+	if !ok {
+		return 0
+	}
+	pct, err := strconv.Atoi(rest)
+	if err != nil || pct < 1 || pct > 99 {
+		return 0
+	}
+	return num.BPS(pct * 100)
 }
 
 // flag is boolean column k of row r, def when absent.

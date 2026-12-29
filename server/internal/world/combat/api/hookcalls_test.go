@@ -16,7 +16,7 @@ import (
 // a node passive's trigger effect is called by the kernel, through the
 // trigger source registry and its caps, never by another module.
 func TestContentNeverCallsHooksDirectly(t *testing.T) {
-	hooks := map[string]bool{"OnHit": true, "OnTakeHit": true, "OnKill": true, "OnApply": true, "OnTick": true, "OnExpire": true}
+	hooks := map[string]bool{"OnHit": true, "OnTakeHit": true, "OnKill": true, "OnApply": true, "OnTick": true, "OnExpire": true, "OnHealed": true}
 	root := filepath.Join("..", "..", "..", "content")
 	files := 0
 	err := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {

@@ -47,7 +47,7 @@
     - [ ] 行为模块放 `server/internal/content/skill/zhenyue/` 与 `qingming/`；减伤、格挡、伤害分担、受击触发、击退用 P2-A06 提供的上下文能力
   - 完成标准：测试通过；60 秒木桩上金刚、血煞两套循环的系数每秒与 P0 仿真内核在同一配置下的结果偏差不超过 3%
 
-- [ ] **P2-F03 丹修技能**（M；依赖 P2-A04、P2-A05、P2-F01）
+- [x] **P2-F03 丹修技能**（M；依赖 P2-A04、P2-A05、P2-F01）
   - 依据：`02_requirements/04`§7.1–§7.3 炼气与筑基两行、§9.2；`02_requirements/05`§6、§7.0.1；FR-CLASS-001、FR-ART-001、FR-CBT-004
   - 测试先行：
     - [x] 8 个技能逐个：数值字段等于配置（`server/internal/content/skill/baicao/contract_test.go` `TestSkillContracts`：提交点、耗蓝、冷却、结算系数或区域首跳、施放距离外 0.1 米被拒；`TestCombinedRows` 守住合成行与配置一致）
@@ -57,11 +57,12 @@
     - [x] 蚀骨引：没有毒蚀时不能使用；按层数结算后清空（`TestDetonateByLayers`；按层数修正与只清自己的层见 `combattest` `TestF03ModStacksScalesByLayers`、`TestF03RemoveOwnStatus`。总指挥 2026-12-30：有 1 层自己的毒蚀即可用，内核施放校验与时间轴同为最少 1 层；只计、只清施放者自己的层）
     - [x] 百毒归炉：范围内目标的毒蚀剩余伤害按比例立即结算并移除对应层（`TestFurnaceSettlesRemainingPoison`；提前结算见 `combattest` `TestF03SettleDotEarly`；只结算施放者自己的毒蚀，别人的不动）
     - [x] 生息阵：区域治疗，目标上限生效；还阳印：护盾与受疗提升（`TestLifeArrayTargetCap`、`TestRevivalSealShieldAndHealBoost`）
-    - [ ] 回春经筑基节点：治疗低血目标时额外护盾，规定时间内只触发一次（未做：内核在治疗时不调用任何钩子，回春经炼气、筑基都需要“治疗结算后”的时机，属于第三项上下文能力，已报总指挥；两节点已注册，挂上即报错 `TestUnopenedNodesFail`）
+    - [x] 回春经筑基节点：治疗低血目标时额外护盾，规定时间内只触发一次（P2-F03b，按总指挥 2026-12-30 裁定加“治疗结算后的回调”，见 `docs/architecture/combat-and-items.md` 规则 D6 后的第二段合同变更：`content/skill/baicao` `TestHuiZhujiShieldOnLowTarget`，治疗前生命低于 `bcd_hui_zhuji` 条件 `TARGET_HP_BELOW_30` 时给目标 4% 最大生命的盾，恰在 30% 不给、不占冷却，`icd_ms` 10 秒内只一次；回春经炼气 `TestHuiLianqiVitalityAfterEffectiveHeal`：回春术有效治疗后自己得 1 层生息 8 秒，治满血目标或回春术以外的治疗不给；回调本身见 `combattest` `TestF03bPostHealEvent`、`TestF03bPostHealReadOnlyFollowUp`、`TestF03bPostHealConditionAndInterval`、`TestF03bHealAreaTicksCallNothing`；两节点已从“挂上即报错”名单移出，`TestUnopenedNodesFail` 改为只守金丹及以上）
     - [x] 用正式配置真实施放腐灵毒雾（bcd_a1）和生息阵（bcd_h1）：分别下发 GroundArea（DAMAGE 和 HEAL），形状、持续时间、跳动间隔取自配置，敌我按施放者判定（总指挥 2026-12-29：现在只有风缚场有这种测试 `TestGroundAreaWindFieldTwoAreasOneRoot`，bcd_h1 的现有测试用的是测试夹具的效果行）（`server/internal/world/scene/f03_ground_area_test.go` `TestGroundAreaPoisonFog`、`TestGroundAreaLifeArray`）
   - 实现：
     - [x] 行为模块里实现（`server/internal/content/skill/baicao/`；按状态层数结算、提前结算剩余持续伤害两项按合同变更加进战斗上下文，见 `docs/architecture/combat-and-items.md` 规则 D6 后的合同变更）（放 `server/internal/content/skill/`，测试用 `combattest` 夹具；需要新的上下文能力时向 A 线提他方请求）：友方目标选择、条件施放（要求目标带某状态）、按状态层数结算、提前结算剩余持续伤害
   - 完成标准：测试通过；毒经、回春两套循环的系数每秒与 P0 仿真内核结果偏差不超过 3%
+  - 对账 2026-12-30（P2-F03b 后）：子项全勾；`content/skill/baicao` `TestRotationMatchesTimeline` 毒经 1.6183 对仿真 1.6023（+1.00%）、回春 0.9500 对 0.9500（+0.00%），回春经两节点不改输出伤害，仿真不受影响。另：本任务依赖的 P2-A05、P2-F01 在任务表上仍未勾
 
 - [ ] **P2-F04 御兽技能**（M；依赖 P2-A04、P2-A05、P2-F01）
   - 依据：`02_requirements/04`§8.1–§8.3 炼气与筑基两行、§9.2；`02_requirements/05`§7.0.1、§10.3“单次位移”一行；FR-CLASS-001、FR-ART-001

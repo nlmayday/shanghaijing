@@ -145,6 +145,39 @@ type HitEvent struct {
 	Depth       int
 }
 
+// HealEvent describes a settled heal for the post-heal timing (P2-F03b
+// 合同变更, 总指挥 2026-12-30). It is a copy: the heal is final when the
+// timing runs and nothing a handler does changes it. Effect is the HEAL
+// row settled; Skill the cast's skill when the heal came from a cast
+// (empty for one applied outside a cast or inside a hook). Raw is the
+// heal before the missing HP and the budget clipped it, Effective the HP
+// restored, Overheal what the missing HP clipped; HP and MaxHP are the
+// target's after the heal (its HP before is HP − Effective).
+type HealEvent struct {
+	Healer    EntityID
+	Target    EntityID
+	Effect    EffectID
+	Skill     SkillID
+	Raw       int64
+	Effective int64
+	Overheal  int64
+	HP        int64
+	MaxHP     int64
+	Root      uint64
+	Depth     int
+}
+
+// HealWatcher is the optional post-heal timing of an EffectHandler
+// (P2-F03b 合同变更, 总指挥 2026-12-30): the kernel calls OnHealed of the
+// healer's instances after an instant heal resolves (a heal area's ticks
+// are periodic settlements and call nothing, 05 §8.1), after the row's
+// trigger (event HEAL, condition, icd_ms) let it through. It only reads
+// the result; follow-ups go through the Context (ApplyEffect, Shield,
+// ...). Return ErrNotFired when its own condition does not hold.
+type HealWatcher interface {
+	OnHealed(ctx Context, e EffectInstance, ev HealEvent) error
+}
+
 // KillEvent describes a kill.
 type KillEvent struct {
 	Killer EntityID

@@ -30,9 +30,11 @@ properties:
     additionalProperties: false
     required: [event]
     properties:
-      event: {enum: [HIT, CRIT, TAKE_HIT, KILL]}
+      # HEAL：持有者的一次即时治疗结算之后（P2-F03b 合同变更，总指挥 2026-12-30）；只读治疗结果，地面治疗区域的每跳不算。
+      event: {enum: [HIT, CRIT, TAKE_HIT, KILL, HEAL]}
       chance_bps: {$ref: ../_common/types.schema.yaml#/$defs/bps}
-      # 触发条件的写法设计文档未给，暂用大写机器码。
+      # 触发条件的写法设计文档未给，暂用大写机器码。TARGET_HP_BELOW_<百分数>（1–99）由内核判定：对方生命低于最大生命的该比例
+      # （命中时机取命中后的生命，HEAL 时机取治疗前的生命）。
       condition: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
       icd_ms: {$ref: ../_common/types.schema.yaml#/$defs/ms}
       # 派生效果作用在谁身上（ISS-379，总指挥 2026-12-29）：SELF（自身增益、回自身资源、减自身冷却）每个根事件只触发 1 次，

@@ -868,9 +868,10 @@ rows:
   can_lifesteal: false
   can_trigger: false
   independent_multiplier: false
-  handler_id: bcd_hui_lianqi
+  handler_id: bcd_hui_lianqi # P2-F03b：回春术产生有效治疗后给施法者挂本行（1 层生息）
   status_id: vitality
   duration_ms: 8000
+  trigger: {event: HEAL}
 - id: bcd_hui_zhuji
   display_name_key: loc.effect.bcd_hui_zhuji.name
   desc_key: loc.effect.bcd_hui_zhuji.desc
@@ -886,7 +887,7 @@ rows:
   status_id: shield
   max_hp_ratio_bps: 400
   pvp_self_effect_scale_ref: param:COMBAT-COMBAT-RULES-V1/pvp_self_effect_scale
-  trigger: {event: HIT, condition: TARGET_HP_BELOW_30, icd_ms: 10000}
+  trigger: {event: HEAL, condition: TARGET_HP_BELOW_30, icd_ms: 10000} # P2-F03b：治疗结算后的时机；30 是治疗前目标生命低于最大生命的百分数（04§7.3 回春经筑基）
 - id: bcd_hui_jindan
   display_name_key: loc.effect.bcd_hui_jindan.name
   effect_id: bcd_hui_jindan
