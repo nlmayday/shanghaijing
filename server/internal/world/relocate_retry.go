@@ -74,7 +74,7 @@ func (r *Runtime) bindOutcomeWait(src bind.Source) error {
 		return fmt.Errorf("%s: %v is not above a send's worst case %d ms", outcomeWaitParam, v, worst)
 	}
 	r.outcomeWait = num.Millis(ms)
-	return nil
+	return r.bindHandoffRun(src)
 }
 
 // settle commits rel through the Relocator, each send bounded by the

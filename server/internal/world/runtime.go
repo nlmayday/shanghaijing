@@ -151,6 +151,8 @@ type Runtime struct {
 	// outcomeWait is how long a map loop waits for an outcome it handed
 	// out before it hands the work out again (ISS-394).
 	outcomeWait num.Millis
+	// handoffRun bounds one handoff run (ISS-395 补充; handoff_bound.go).
+	handoffRun num.Millis
 	// recall, waystones and teleports are the recall rules, each map's camp
 	// waystones and the teleport landings by origin map and route (P2-A15).
 	recall    travel.Rules

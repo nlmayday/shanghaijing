@@ -2,7 +2,8 @@
 # 不是玩法数值，直接取用，不经公式，无结算取整。全部键必填，代码不写默认值（缺键拒绝加载、执行器拒绝启动）。
 # 与 WORLD-NET-V1 的跨参数集约束由 data-check CFG-X-ASSET-TX 检查（JSON Schema 不能比较两个键）：
 #   result_retain_ms > commit_timeout_ms；commit_timeout_ms + unknown_query_attempts_count × unknown_query_backoff_ms < net.request_timeout_ms；
-#   loop_outcome_timeout_ms > (unknown_query_attempts_count + 1) × commit_timeout_ms + unknown_query_attempts_count × unknown_query_backoff_ms。
+#   loop_outcome_timeout_ms > (unknown_query_attempts_count + 1) × commit_timeout_ms + unknown_query_attempts_count × unknown_query_backoff_ms；
+#   handoff_run_timeout_ms > 2 × commit_timeout_ms + (unknown_query_attempts_count + 1) × commit_timeout_ms + unknown_query_attempts_count × unknown_query_backoff_ms。
 $schema: https://json-schema.org/draft/2020-12/schema
 x-sources: [05_technology/01§4.1, 05_technology/02§1.1, 00_governance/03 DEC-2026-168]
 type: object
@@ -12,7 +13,8 @@ properties:
     additionalProperties: false
     required: [asset_tx.commit_timeout_ms, asset_tx.result_retain_ms, asset_tx.commit_workers_count,
       asset_tx.commit_queue_count, asset_tx.unknown_query_attempts_count, asset_tx.unknown_query_backoff_ms,
-      asset_tx.cleanup_interval_ms, asset_tx.cleanup_batch_count, asset_tx.loop_outcome_timeout_ms]
+      asset_tx.cleanup_interval_ms, asset_tx.cleanup_batch_count, asset_tx.loop_outcome_timeout_ms,
+      asset_tx.handoff_run_timeout_ms]
     properties:
       # 资产事务提交超时（§4.1 原值）；超时按 05_technology/02§1.1 失败处理 2 查询结果。
       asset_tx.commit_timeout_ms:
@@ -47,5 +49,9 @@ properties:
       # 地图循环等一次循环外结果的上限（ISS-394、ISS-395）：结果送不回循环（任务队列满）时，循环到时用同一幂等键重新交出或重问交接结果。
       # 占位，设计未给。
       asset_tx.loop_outcome_timeout_ms:
+        $ref: ../../_common/param_entry.schema.yaml#/$defs/ms
+        properties: {value: {minimum: 1}}
+      # 一次交接运行（过图、传送、回城落点）的总截止（ISS-395 补充）：到期按库为准收尾，运行一定结束并记下结束。占位，设计未给。
+      asset_tx.handoff_run_timeout_ms:
         $ref: ../../_common/param_entry.schema.yaml#/$defs/ms
         properties: {value: {minimum: 1}}

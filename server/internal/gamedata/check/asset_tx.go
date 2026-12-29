@@ -9,6 +9,7 @@ const (
 	assetTxAttemptsKey  = "asset_tx.unknown_query_attempts_count"
 	assetTxBackoffKey   = "asset_tx.unknown_query_backoff_ms"
 	assetTxLoopKey      = "asset_tx.loop_outcome_timeout_ms"
+	assetTxRunKey       = "asset_tx.handoff_run_timeout_ms"
 	assetTxFile         = "account/params/" + assetTxSet + ".yaml"
 	assetTxResolveLabel = assetTxCommitKey + " + " + assetTxAttemptsKey + " × " + assetTxBackoffKey
 )
@@ -21,6 +22,10 @@ const (
 //     marks the request unknown: below WORLD-NET-V1 net.request_timeout_ms;
 //   - a map loop does not hand out again work whose sends may still be
 //     running (ISS-394): asset_tx.loop_outcome_timeout_ms above
+//     (attempts + 1) × commit timeout + attempts × backoff;
+//   - a handoff run's deadline (ISS-395 补充) leaves room for the wait for
+//     asset commands in flight, one position transaction's worst case and
+//     the join: asset_tx.handoff_run_timeout_ms above 2 × commit timeout +
 //     (attempts + 1) × commit timeout + attempts × backoff.
 //
 // Missing keys are the parameter-set Schema's finding, not this check's.
@@ -43,6 +48,13 @@ func checkAssetTx(c *Context) []Finding {
 			out = append(out, assetTxFinding(assetTxLoopKey,
 				fmt.Sprintf("%s = %d ms must be above a send's worst case (%s + 1) × %s + %s × %s = %d ms", assetTxLoopKey,
 					loop, assetTxAttemptsKey, assetTxCommitKey, assetTxAttemptsKey, assetTxBackoffKey, worst)))
+		}
+	}
+	if run, okH := paramInt(ps, assetTxRunKey); okC && okA && okB && okH {
+		if floor := 2*commit + (attempts+1)*commit + attempts*backoff; run <= floor {
+			out = append(out, assetTxFinding(assetTxRunKey,
+				fmt.Sprintf("%s = %d ms must be above the asset wait, a send's worst case and the join, 2 × %s + (%s + 1) × %s + %s × %s = %d ms",
+					assetTxRunKey, run, assetTxCommitKey, assetTxAttemptsKey, assetTxCommitKey, assetTxAttemptsKey, assetTxBackoffKey, floor)))
 		}
 	}
 	net, okN := c.Snap.ParamSet(worldNetSet)

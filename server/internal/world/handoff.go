@@ -41,7 +41,8 @@ import (
 
 // handoff runs one handoff from src.
 func (s *Service) handoff(src *instance, r scene.ExitRequest) {
-	ctx := context.Background()
+	ctx, cancel := s.handoffCtx(context.Background()) // the run's bound (handoff_bound.go)
+	defer cancel()
 	key := exitRunKey(src, r.ID)
 	s.runBegin(r.Character, key)
 	defer s.runEnd(r.Character, key, nil) // no end recorded: the character left src
@@ -172,6 +173,9 @@ func (s *Service) cross(ctx context.Context, src, dst *instance, r scene.ExitReq
 	p.in, p.entity = dst, a.id
 	s.mu.Unlock()
 	s.bindInstance(c, dst)
+	// Arrived: the last steps get their own bound, past the run's.
+	ctx, cancel := s.cleanupCtx(ctx)
+	defer cancel()
 	_ = s.save(ctx, st) // a failure is logged and counted; the periodic snapshot saves again
 	if _, err := onLoop(ctx, dst.z, func(zone.Tick) struct{} { dst.sc.RefreshAssets(c, nil); return struct{}{} }); err != nil {
 		s.deps.Log.Warn(ctx, "asset view load after handoff not run", slog.Int64("character_id", int64(c)),

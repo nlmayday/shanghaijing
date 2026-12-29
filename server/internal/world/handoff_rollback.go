@@ -48,6 +48,7 @@ func rollbackOf(r scene.ExitRequest, src, dst port.MapID) port.Relocation {
 // fail ends handoff r that does not go: with its position committed, after
 // rolling it back (a failed rollback strands the character); code is told.
 func (s *Service) fail(ctx context.Context, src *instance, r scene.ExitRequest, committed bool, code pb.ErrorCode) {
+	ctx = context.WithoutCancel(ctx) // the run's bound may be over; each send below has its own
 	if committed {
 		if err := s.rollBack(ctx, src, r); err != nil {
 			s.strand(ctx, src, r, r.Conn, err)
@@ -100,14 +101,21 @@ func (s *Service) emitCompensatedTrip(ctx context.Context, rb port.Relocation, r
 // tells it the handoff failed.
 func (s *Service) rejoin(ctx context.Context, p *presence, src *instance, r scene.ExitRequest, o leaveOut, cause error) {
 	c := r.Character
+	ctx = context.WithoutCancel(ctx) // the run's bound may be over; each step below has its own
 	s.deps.Log.Error(ctx, "region exit join failed", slog.Int64("character_id", int64(c)), slog.String("error", cause.Error()))
 	if err := s.rollBack(ctx, src, r); err != nil {
 		s.strand(ctx, src, r, o.cr.conn, err)
 		return
 	}
-	a, err := s.arrive(ctx, src, c, o.cr, o.st)
+	actx, cancel := s.cleanupCtx(ctx)
+	a, err := s.arrive(actx, src, c, o.cr, o.st) // the MAP_CHANGE snapshot ends the client's loading screen
+	cancel()
 	if err != nil {
+		// Off both maps after MapTransferNotice: without a snapshot the
+		// client would wait on its loading screen; disconnect it like a
+		// stranded character (the rolled back position stands).
 		s.deps.Log.Error(ctx, "region exit rejoin failed", slog.Int64("character_id", int64(c)), slog.String("error", err.Error()))
+		s.strand(ctx, src, r, o.cr.conn, err)
 		return
 	}
 	s.mu.Lock()
@@ -133,7 +141,9 @@ func (s *Service) strand(ctx context.Context, src *instance, r scene.ExitRequest
 		return
 	}
 	if p.in == src {
-		if _, err := onLoop(ctx, src.z, func(t zone.Tick) bool {
+		lctx, cancel := s.cleanupCtx(ctx)
+		defer cancel()
+		if _, err := onLoop(lctx, src.z, func(t zone.Tick) bool {
 			_, left := src.sc.Leave(t, c, "", true)
 			if left {
 				s.emitEnded(t, c, p, port.LeaveDisconnect)

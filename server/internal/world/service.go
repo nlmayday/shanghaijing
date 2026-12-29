@@ -187,6 +187,8 @@ func (s *Service) testCharacter(ctx context.Context, c port.CharacterID) bool {
 	if s.deps.TestMarks == nil {
 		return false
 	}
+	ctx, cancel := s.commitCtx(ctx) // bounded like the other reads off the loops
+	defer cancel()
 	test, err := s.deps.TestMarks.TestCharacter(ctx, c)
 	if err != nil {
 		s.deps.Log.Error(ctx, "test mark not read; event emitted unmarked", slog.Int64("character_id", int64(c)),
@@ -252,6 +254,10 @@ type Service struct {
 	// runMu guards runs, the handoff runs by character (handoff_wait.go).
 	runMu sync.Mutex
 	runs  map[port.CharacterID]*handoffRun
+	// handoffCtx bounds one handoff run (cross-map handoff, teleport,
+	// recall landing) by asset_tx.handoff_run_timeout_ms (handoff_bound.go;
+	// tests end it by signal).
+	handoffCtx func(context.Context) (context.Context, context.CancelFunc)
 	// pause waits between resends of a position transaction whose outcome
 	// is unknown (relocate_retry.go; tests replace it before any handoff).
 	pause func(context.Context, num.Millis) error
@@ -267,6 +273,7 @@ func NewService(deps Deps) (*Service, error) {
 	}
 	s := &Service{deps: deps, instances: map[port.MapID]*instance{}, byID: map[port.MapInstanceID]*instance{},
 		present: map[port.CharacterID]*presence{}, saves: make(chan port.CharacterState, saveQueueCap), pause: pauseFor}
+	s.handoffCtx = s.handoffDeadline
 	if deps.Runtime == nil {
 		return s, nil
 	}

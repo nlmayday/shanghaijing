@@ -30,3 +30,6 @@ params:
   # 占位，设计未给（ISS-394、ISS-395）：地图循环等一次循环外结果（击杀结算、拾取、过期、在地掉落加载、回城与过图交接的结束）的上限，
   # 超过就用同一幂等键重新交出。须大于一次提交连同重发的最坏耗时（data-check CFG-X-ASSET-TX）。
   asset_tx.loop_outcome_timeout_ms: {type: _ms, value: 30000}
+  # 占位，设计未给（ISS-395 补充）：一次交接运行（过图、传送、回城落点）的总截止，到期按库为准收尾、运行一定结束。
+  # 须大于等资产命令（一个 commit_timeout_ms）+ 位置事务最坏耗时 + 加入目的图（一个 commit_timeout_ms）（data-check CFG-X-ASSET-TX）。
+  asset_tx.handoff_run_timeout_ms: {type: _ms, value: 45000}

@@ -25,9 +25,11 @@ import (
 func (s *Service) recallCommit(in *instance, q scene.RecallRequest) {
 	key := recallRunKey(in, q.Channel)
 	s.runBegin(q.Character, key)
+	ctx, cancel := s.handoffCtx(context.Background()) // the run's bound (handoff_bound.go)
+	defer cancel()
 	var code pb.ErrorCode
 	if s.deps.Relocator != nil {
-		_, err := s.settle(context.Background(), port.Relocation{Character: q.Character,
+		_, err := s.settle(ctx, port.Relocation{Character: q.Character,
 			RequestID: fmt.Sprintf("recall:%s:%d:%d", in.id, q.Character, q.Channel),
 			Reason:    pb.MapTransferReason_MAP_TRANSFER_REASON_RECALL, From: in.mapID, To: in.mapID,
 			PosXMM: int32(q.Landing.X), PosYMM: int32(q.Landing.Y)})
