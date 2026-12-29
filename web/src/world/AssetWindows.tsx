@@ -52,6 +52,7 @@ export function AssetWindows({ state, assets, npc, at, telemetry }: AssetWindows
           catalog={catalog}
           cooldownOf={assets.cooldownOf}
           compare={assets.compare}
+          newMark={assets.newMark}
           initial={at("bag")}
           selfNode={identity.realmNode}
           onClose={() => state.close("bag")}

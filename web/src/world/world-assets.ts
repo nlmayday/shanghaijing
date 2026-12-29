@@ -17,6 +17,7 @@ import type { SelfStatus } from "../state/world/types";
 import { identityReader } from "./character-stats";
 import { realmLiveReader } from "./realm-live";
 import { questLiveReader, type QuestLive } from "./quest-live";
+import { browserNewItemStorage, createNewItemMark, type NewItemMark } from "../app/panels/bag/new-items";
 import type { RealmLive } from "../app/panels/realm/ConnectedRealmWindow";
 
 export interface WorldAssets {
@@ -40,6 +41,8 @@ export interface WorldAssets {
   readonly questLive: () => QuestLive;
   /** 物品冷却组此刻的剩余冷却（药品共享冷却，冷却列表键 "group:" + 组名）；不在冷却中为 undefined。 */
   readonly cooldownOf: (group: string) => ItemCooldown | undefined;
+  /** 背包“新获得”的本机记录（按角色，P2-S07i）。 */
+  readonly newMark?: NewItemMark;
   dispose(): void;
 }
 
@@ -58,7 +61,7 @@ export function itemName(nameKey: string): string {
   return hasCopy(nameKey) ? lookupCopy(nameKey) : nameKey;
 }
 
-export function createWorldAssets(net: NetClient, clientBuild: string, readSelf: () => SelfStatus | null, readServerMs: () => number | null, subscribeSelf: (listener: () => void) => () => void): WorldAssets {
+export function createWorldAssets(net: NetClient, clientBuild: string, readSelf: () => SelfStatus | null, readServerMs: () => number | null, subscribeSelf: (listener: () => void) => () => void, characterId = ""): WorldAssets {
   const session = createAssetSession({ net, clock: browserClock, requestIds: createRequestIdGenerator(), clientBuild });
   session.start();
   const shop = createShopStore(net);
@@ -66,6 +69,7 @@ export function createWorldAssets(net: NetClient, clientBuild: string, readSelf:
   const compare = createItemCompare(net);
   const attrDetail = createAttrDetailStore(net);
   return {
+    newMark: createNewItemMark(browserNewItemStorage(), characterId),
     session,
     shop,
     attrDetail,

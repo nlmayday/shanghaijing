@@ -454,7 +454,7 @@ export default function WorldPage(): ReactElement {
         if (net !== null) {
           const respawn = createRespawnController(net, (code) => lookupCopy(describeError(code).copyKey), hooks.onCombatChange);
           respawnRef.current = respawn;
-          worldAssets = createWorldAssets(net, CLIENT_BUILD, () => active.store.get().self, () => active.store.serverUnixMs(performance.now()), (l) => active.store.subscribe(l));
+          worldAssets = createWorldAssets(net, CLIENT_BUILD, () => active.store.get().self, () => active.store.serverUnixMs(performance.now()), (l) => active.store.subscribe(l), source.kind === "net" ? source.handoff.characterId : "");
           setAssets(worldAssets);
           settingsLink.attach(linkSessionOf(worldAssets.session));
           // 快捷栏布局按角色存服务端（P2-B16）；视图到达前读本地存的布局，老号第一次进世界时把本地布局迁移上去。
