@@ -58,7 +58,9 @@ function SaveCase({ conn, session, download }: TabProps): ReactNode {
   );
 }
 
+// RunRangeCase 只在本机试验场装配（总指挥 2026-12-29：开发机不装配），开发机模式直接置灰。
 function RunCase({ conn, session }: TabProps): ReactNode {
+  const localOnly = conn.kind !== "local";
   const [text, setText] = useState("");
   const [state, fire] = useCall();
   const off = !session;
@@ -71,7 +73,13 @@ function RunCase({ conn, session }: TabProps): ReactNode {
         <span className="field-label">{RANGE_TEXT.caseFile}</span>
         <input id="case-file" type="file" accept=".yaml,.yml" onChange={(e) => pick(e.target.files?.[0])} />
       </label>
-      <Act label={RANGE_TEXT.runCase} primary disabled={off || text === ""} onClick={() => void fire(() => gm(conn, "RunRangeCase", { caseYaml: text }))} />
+      <Act
+        label={RANGE_TEXT.runCase}
+        primary
+        disabled={off || localOnly || text === ""}
+        title={localOnly ? RANGE_TEXT.localOnly : undefined}
+        onClick={() => void fire(() => gm(conn, "RunRangeCase", { caseYaml: text }))}
+      />
       <CallView state={state} disabled={off}>
         {state.kind === "ok" ? (
           <div>

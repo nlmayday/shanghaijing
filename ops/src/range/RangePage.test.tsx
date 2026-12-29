@@ -108,6 +108,34 @@ describe("试验场页：用例与记录", () => {
     expect(seen.find((s) => s.url === "/range/v1/gm/ExportRangeRecord")?.body.mapInstanceId).toBe("range#7");
   });
 
+  it("开发机：重放用例只在本机试验场可用，按钮置灰并带悬停提示", async () => {
+    const seen = stub({ "/OpenRange": { mapInstanceId: "range#9" } });
+    render(<RangePage conn={DEV} download={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: RANGE_TEXT.connect }));
+    await screen.findByText("range#9");
+    await openCaseTab();
+    const file = new File(["id: a\n"], "a.testcase.yaml", { type: "text/yaml" });
+    fireEvent.change(screen.getByLabelText(RANGE_TEXT.caseFile), { target: { files: [file] } });
+    const run = screen.getByRole("button", { name: RANGE_TEXT.runCase }) as HTMLButtonElement;
+    await new Promise((r) => setTimeout(r, 50));
+    expect(run.disabled).toBe(true);
+    expect(run.title).toBe(RANGE_TEXT.localOnly);
+    fireEvent.click(run);
+    expect(seen.some((s) => s.url.endsWith("/RunRangeCase"))).toBe(false);
+  });
+
+  it("本机试验场：重放用例按钮可用、没有“仅本机”提示", async () => {
+    stub({ "/range/v1/session": SESSION });
+    render(<RangePage conn={LOCAL} download={vi.fn()} />);
+    await screen.findByText("range#7");
+    await openCaseTab();
+    const file = new File(["id: a\n"], "a.testcase.yaml", { type: "text/yaml" });
+    fireEvent.change(screen.getByLabelText(RANGE_TEXT.caseFile), { target: { files: [file] } });
+    const run = screen.getByRole("button", { name: RANGE_TEXT.runCase }) as HTMLButtonElement;
+    await waitFor(() => expect(run.disabled).toBe(false));
+    expect(run.title).not.toBe(RANGE_TEXT.localOnly);
+  });
+
   it("未连上试验场时按钮禁用；接口出错时显示错误码", async () => {
     stub({ "/OpenRange": { code: "ERROR_CODE_PERMISSION_DENIED" } });
     vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ code: "ERROR_CODE_PERMISSION_DENIED", detail: "wrong key" }), { status: 401 }));

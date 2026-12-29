@@ -81,6 +81,7 @@ export const RANGE_TEXT = {
   saveCase: "保存为用例",
   caseFile: "用例文件",
   runCase: "重放用例",
+  localOnly: "仅本机试验场可用",
   verdict: "结论",
   exportRecord: "导出重放记录",
   recordFile: "重放记录文件",

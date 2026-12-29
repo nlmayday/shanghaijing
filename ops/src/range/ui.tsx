@@ -78,11 +78,13 @@ interface ActProps {
   readonly onClick: () => void;
   readonly disabled?: boolean;
   readonly primary?: boolean;
+  /** 悬停提示（例如为什么置灰）。 */
+  readonly title?: string;
 }
 
-export function Act({ label, onClick, disabled, primary }: ActProps): ReactNode {
+export function Act({ label, onClick, disabled, primary, title }: ActProps): ReactNode {
   return (
-    <button type="button" className={primary ? "btn btn-primary" : "btn"} disabled={disabled} onClick={onClick}>
+    <button type="button" className={primary ? "btn btn-primary" : "btn"} disabled={disabled} title={title} onClick={onClick}>
       {label}
     </button>
   );

@@ -233,11 +233,23 @@
   - 完成标准：F 线的人只用这个页面就能完成“改配置或行为 → 重新加载 → 放技能 → 看明细”一轮；开发机和 `make range` 两种环境都能用
   - 交付说明（2026-12-29，第一版，只求能用，不做手机）：
     - 路由（A20 他方请求的 7 个）：`gmapi.RangeObserver`（`range_routes.go`）把 `GetSettlementDetails`、`GetAttributeSources`、`SubscribeCombatEvents`（按行流）、`SetRangeTime`、`SetRangeRandom`、`ExportRangeRecord`、`ReplayRangeRecord` 挂在 `POST /shj.v1.GmDebugService/<方法>`，请求与回复是 A 线 `world_range.proto` 已有消息的 protojson，按名字挂路由、不在 `gm.proto` 加 rpc（同 P1-D17 的 `SaveRangeCase`，不动协议合同）；要 GM 口令与会话，每次写 `ops.action.executed`；world 实现了才挂（`contract_test.go` 核 `world.Service`）。`ReplayRangeRecord` 请求体上限 16 MiB（其余仍 64 KiB），`deploy/nginx.conf` 给它单独一个 location。
-    - 页面重放用例：`RunRangeCase`（纯 JSON `{caseYaml}` → `{id, verdict: PASS|WARN|FAIL, error, warnings}`）经 `caserun` 走与 `make check-cases` 同一套无头执行，所以页面与持续集成结果一致；`DebugConfig.Cases` 目前只在本机试验场装配（开发机的游戏服不链接 combattest 夹具，页面上该按钮在开发机回 404，显示为错误）。
+    - 页面重放用例：`RunRangeCase`（纯 JSON `{caseYaml}` → `{id, verdict: PASS|WARN|FAIL, error, warnings}`）经 `caserun` 走与 `make check-cases` 同一套无头执行，所以页面与持续集成结果一致；`DebugConfig.Cases` 目前只在本机试验场装配（开发机的游戏服不链接 combattest 夹具，总指挥 2026-12-29 裁定开发机不装配；跟进后页面在开发机模式下按 range 模式判断直接置灰，悬停提示“仅本机试验场可用”，不再点了才回 404）。
     - 本机试验场：`POST /range/v1/session` 回测试角色与其试验场实例；`POST /range/v1/gm/<方法>` 由游戏服以该角色的 GM 会话（`range-local-<角色>`）加口令转给 GM 调试服务（浏览器不拿口令）；保存用例仍走 `/range/v1/save-case`。`make range` 起 ops 时设 `SHJ_RANGE_GAME`（vite 把 `/range/` 同源转给游戏服）、`VITE_SHJ_RANGE=1`、`VITE_SHJ_RANGE_WEB`（左侧嵌入的玩家网页）。
     - 页面：ops `#/range`（`ops/src/range/`，单独分包 gzip 约 5.7 KB，不进玩家包），左侧 iframe 嵌玩家网页，右侧“场地、装配、观测、控制、用例”五个页签；开发机模式填 GM 口令、会话、操作者后“连接试验场”（`OpenRange`），再填角色 ID 与坐标“传送进场”；本机模式打开即连。“用例”页签：保存为用例（下载返回的文件）、读入用例文件重放、导出重放记录（解码成 JSON 下载）、上传记录离线重放。文案在 `ops/src/i18n/range.ts`，样式只用 tokens（沿用 ops 自己的 `.btn`/`.result` 类，未引 `web/src/ui`）。
     - 验证：Go 路由测试（gmapi 与 `-tags shjrange` 的 `TestRangeGMForward`、`TestRangeRunCase`）；vitest `RangePage.test.tsx` 三个按钮（本机与开发机两种保存、重放用例、导出记录，接口替身）；本机起 `shj-range` 与 ops vite，经 vite 代理实测 session、SetRangeTime、SetRangeRandom、GetSettlementDetails、ExportRangeRecord、RunRangeCase（仓库里的 `qmj_a3_dummy` 用例 PASS）。**开发机未验证**（开发机数据库磁盘满停着）；真浏览器里点页面未人工走。
-    - 未做：TR-09 挂状态与改门派（无接口，待 A 线）；木桩还手、移动、成群；时间轴（TR-16）；统计只到伤害合计（每秒伤害、承伤、仇恨、资源曲线未做）；无限资源、一击必杀；开发机页面上的重新加载配置；自动循环（TR-24）；页面重放与试验场逐字相同的随机流口径（P1-D17 交付说明②，待 A 线统一）；开发机装配 `RunRangeCase`。注意：页面一旦用本机测试角色的 GM 会话发过请求，会话空闲 30 分钟后 gmapi 会结束该会话、收掉其试验场，角色需重新进入。
+    - 未做：TR-09 挂状态与改门派（无接口，待 A 线）；木桩还手、移动、成群；时间轴（TR-16）；统计只到伤害合计（每秒伤害、承伤、仇恨、资源曲线未做）；无限资源、一击必杀；开发机页面上的重新加载配置；自动循环（TR-24）；页面重放与试验场逐字相同的随机流口径（P1-D17 交付说明②，待 A 线统一）。注意：页面一旦用本机测试角色的 GM 会话发过请求，会话空闲 30 分钟后 gmapi 会结束该会话、收掉其试验场，角色需重新进入。
+  - 剩余（总指挥 2026-12-29：按工作台界面低优先，等对账总表统一排期；资产传不出试验场的端到端测试属资产红线，排得靠前）：
+    - [ ] 资产传不出试验场的端到端测试（TR-32，资产红线，排前）：试验场里产生的物品与货币进不了市场、交易、正式合成，带测试标记
+    - [ ] 挂状态（TR-09）：给自己或目标挂任意状态、设层数与时长（无服务端接口，待 A 线）
+    - [ ] 改门派（TR-05）：页面设门派（无接口，门派建角时定）；节点目前只能经 `SetTestRealmNode`，页面未接
+    - [ ] 木桩参数（TR-02）：还手、移动、成群，怪物境界节点（`PlaceDummy`/`SpawnMonster` 无这些参数）
+    - [ ] 时间轴（TR-16）：前摇、提交、命中、后摇、冷却，状态挂上与到期
+    - [ ] 统计（TR-17）：每秒伤害、每秒治疗、承伤、仇恨表、资源曲线（现在只有明细里的生命伤害合计与次数）
+    - [ ] 作弊开关（TR-22）：无限资源、一击必杀（无接口）
+    - [ ] 开发机页面上的重新加载配置（TR-23；现在开发机走部署）
+    - [ ] 自动循环（TR-24）：按出手策略打指定时长并出统计
+    - [ ] 页面重放与试验场逐字相同：试验场固定种子与 `combattest` 种子口径统一（P1-D17 交付说明②，待 A 线）
+    - [ ] 开发机真环境验证与真浏览器人工走一轮（开发机数据库恢复后）；“重放用例”开发机不装配，页面置灰（P1-D16 跟进已做）
 
 - [ ] **P1-D17 用例保存、重放与持续集成执行**（M；依赖 P1-D16、P1-A18）
   - 依据：`docs/architecture/test-range.md`§4、TR-25；`docs/tasks/README.md`§5
