@@ -42,8 +42,8 @@ func TestSlideWestAtCliffInnerCornerStaysOutside(t *testing.T) {
 func TestSlideAtCliffCornersNeverEndsInside(t *testing.T) {
 	walls, poly := edges(qhCliff), umPoly(qhCliff)
 	for _, v := range []geom.Pt{{X: 18_900, Y: 79_400}, {X: 18_800, Y: 76_300}} {
-		for dx := int64(-10_000); dx <= 10_000; dx += 500 {
-			for dy := int64(-10_000); dy <= 10_000; dy += 500 {
+		for dx := int64(-10_000); dx <= 10_000; dx += cornerGridStep {
+			for dy := int64(-10_000); dy <= 10_000; dy += cornerGridStep {
 				start := geom.Pt{X: v.X*geom.SlideUnit + dx, Y: v.Y*geom.SlideUnit + dy}
 				if geom.InsideOrOn(poly, start) {
 					continue

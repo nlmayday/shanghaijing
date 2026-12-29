@@ -317,15 +317,7 @@ func TestPlanLandmarkPrerequisite(t *testing.T) {
 // The real w01 configuration binds its side quests and every one the data
 // enters is one the bot can do (escorts excepted, which are not entered).
 func TestRealSideQuestsBind(t *testing.T) {
-	dir := filepath.Join("..", "..", "..", "data")
-	e, err := loadEnv(dir, "w01")
-	if err != nil {
-		t.Fatal(err)
-	}
-	d, err := loadCh1Data(dir, e.nv.m)
-	if err != nil {
-		t.Fatal(err)
-	}
+	d := w01Ch1Data(t)
 	if len(d.side) == 0 || len(d.groups) == 0 || d.stoneWallet == "" {
 		t.Fatalf("side %d groups %d stone %q", len(d.side), len(d.groups), d.stoneWallet)
 	}

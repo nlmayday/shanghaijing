@@ -3,20 +3,32 @@ package main
 import (
 	"fmt"
 	"path/filepath"
+	"sync"
 	"testing"
 
 	"github.com/nlmayday/shanghaijing/server/internal/account"
 	"github.com/nlmayday/shanghaijing/server/internal/domain/quest"
 )
 
+// formalMaps are the formal maps baked once per test binary (baking every
+// map took 10-15 s under -race and load; the maps are read-only).
+var formalMaps struct {
+	once sync.Once
+	maps []loadedMap
+	err  error
+}
+
 // formalQuestRules binds the formal quest rules with the formal maps.
 func formalQuestRules(t *testing.T) (quest.Rules, mapLandings) {
 	t.Helper()
 	p := formalPrepared(t, account.EnvDev)
-	maps, err := loadMaps(filepath.Join("..", "..", "..", "data", "maps"), p.snap)
-	if err != nil {
-		t.Fatal(err)
+	formalMaps.once.Do(func() {
+		formalMaps.maps, formalMaps.err = loadMaps(filepath.Join("..", "..", "..", "data", "maps"), p.snap)
+	})
+	if formalMaps.err != nil {
+		t.Fatal(formalMaps.err)
 	}
+	maps := formalMaps.maps
 	p.landings = mapLandings{}
 	for _, m := range maps {
 		p.landings[m.id] = m.input.Map

@@ -77,6 +77,12 @@ type Options struct {
 // envTest is the environment of a runtime assembled without one (tests).
 const envTest = "test"
 
+// newMesh builds a map's navigation mesh at assembly. A mesh is a pure,
+// read-only function of its map; the package's tests swap in a cache keyed
+// by map (mesh_cache_test.go), since their harnesses assemble the same
+// baked maps hundreds of times.
+var newMesh = nav.NewMesh
+
 func (o Options) environment() string {
 	if o.Environment == "" {
 		return envTest
@@ -340,7 +346,7 @@ func (r *Runtime) bindSpawns(src bind.Source, opt Options) error {
 		}
 		id := port.MapID(in.Map.ID())
 		if in.Map.IsTestRange() { // a test range field: no pools, no NPCs, no open line
-			r.rangeMaps[id] = &mapRuntime{in: in, mesh: nav.NewMesh(in.Map)}
+			r.rangeMaps[id] = &mapRuntime{in: in, mesh: newMesh(in.Map)}
 			continue
 		}
 		pools, err := spawn.PoolsFrom(src, string(id), in.Map, opt.environment())
@@ -351,7 +357,7 @@ func (r *Runtime) bindSpawns(src bind.Source, opt Options) error {
 		if err != nil {
 			return err
 		}
-		r.maps[id] = &mapRuntime{in: in, mesh: nav.NewMesh(in.Map), pools: pools, npcs: stands}
+		r.maps[id] = &mapRuntime{in: in, mesh: newMesh(in.Map), pools: pools, npcs: stands}
 		r.order = append(r.order, id)
 	}
 	return nil

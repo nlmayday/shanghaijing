@@ -4,26 +4,39 @@ import (
 	"context"
 	"errors"
 	"path/filepath"
+	"sync"
 	"testing"
 
 	"github.com/nlmayday/shanghaijing/server/internal/account"
 	"github.com/nlmayday/shanghaijing/server/internal/asset/tx"
 	"github.com/nlmayday/shanghaijing/server/internal/domain/realm"
+	"github.com/nlmayday/shanghaijing/server/internal/gamedata"
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/accountdb"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
 	"github.com/nlmayday/shanghaijing/server/internal/world/port"
 )
 
+// formalSnap is the formal data/config, loaded once per test binary through
+// loadConfig (which does not depend on the environment): eight tests loaded
+// it per call, 3-5 s each under -race and load. A Snapshot is read-only (its
+// accessors hand out deep copies), so the tests share it; each still gets a
+// fresh prepared.
+var formalSnap struct {
+	once sync.Once
+	snap *gamedata.Snapshot
+	err  error
+}
+
 func formalPrepared(t *testing.T, env account.Environment) *prepared {
 	t.Helper()
 	data := filepath.Join("..", "..", "..", "data")
 	s := settings{configDir: filepath.Join(data, "config"), schemaDir: filepath.Join(data, "schema"), env: env}
-	snap, err := loadConfig(s)
-	if err != nil {
-		t.Fatal(err)
+	formalSnap.once.Do(func() { formalSnap.snap, formalSnap.err = loadConfig(s) })
+	if formalSnap.err != nil {
+		t.Fatal(formalSnap.err)
 	}
-	return &prepared{s: s, snap: snap}
+	return &prepared{s: s, snap: formalSnap.snap}
 }
 
 // P2-B09: the formal configuration registers REALM_BREAKTHROUGH; the

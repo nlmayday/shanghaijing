@@ -2,7 +2,6 @@ package main
 
 import (
 	"math"
-	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -286,15 +285,8 @@ func TestBindCh1DataRestAndPotion(t *testing.T) {
 	if testing.Short() {
 		t.Skip("-short")
 	}
-	dir := filepath.Join("..", "..", "..", "data")
-	e, err := loadEnv(dir, "w01")
-	if err != nil {
-		t.Fatal(err)
-	}
-	d, err := loadCh1Data(dir, e.nv.m)
-	if err != nil {
-		t.Fatal(err)
-	}
+	d := w01Ch1Data(t)
+	e, _ := w01Env(t)
 	if d.aggroMm["m101"] != 8000 || d.aggroMm["m101_tut"] != 0 {
 		t.Fatalf("aggro: m101 %d m101_tut %d", d.aggroMm["m101"], d.aggroMm["m101_tut"])
 	}

@@ -234,7 +234,7 @@ func (f fastStreams) Gen(_, _ uint64) rng.Stream              { return f.s }
 func TestLevelAndSlotDistribution(t *testing.T) {
 	p, _ := testParams(t)
 	s := fastStreams{rng.NewLoot(42, 0)}
-	const n = 200_000
+	const n = levelSlotDraws
 	levels := map[int]int{}
 	slots := map[build.SlotID]int{}
 	classes := map[build.TemplateID]int{}
@@ -422,7 +422,7 @@ func TestReplacementRatesByFixedSeed(t *testing.T) {
 		kills     int
 		draws     int
 		pTreasure float64
-	}{{"RAID_BOSS", 250_000, 4, 1}, {"REGION_BOSS", 500_000, 2, 0.90}, {"ELITE", 1_000_000, 1, 0.35 * 0.50}}
+	}{{"RAID_BOSS", replacementKillsRaid, 4, 1}, {"REGION_BOSS", replacementKillsRegion, 2, 0.90}, {"ELITE", replacementKillsElite, 1, 0.35 * 0.50}}
 	for i, c := range cases {
 		t.Run(c.tier, func(t *testing.T) {
 			t.Parallel()

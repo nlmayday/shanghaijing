@@ -242,19 +242,20 @@ func TestDeterministicReplay(t *testing.T) {
 func TestBasicDuelMeanTTK(t *testing.T) {
 	p, f := loadKernel(t)
 	var sum float64
-	for seed := range f.TTK.Seeds {
+	seeds := min(f.TTK.Seeds, ttkSeedLimit)
+	for seed := range seeds {
 		r := run(t, p, pvp(uint64(seed), 120_000), anchorFighter(f, "a", 0), anchorFighter(f, "b", 1))
 		if r.EndReason != EndKill {
 			t.Fatalf("seed %d ended by %s", seed, r.EndReason)
 		}
 		sum += float64(r.Duration) / num.MillisPerSecond
 	}
-	mean := sum / float64(f.TTK.Seeds)
+	mean := sum / float64(seeds)
 	tol := num.BPS(f.TTK.ToleranceBPS).Float64()
 	if math.Abs(mean/f.TTK.ExpectedS-1) > tol {
 		t.Fatalf("mean TTK %.3f s, want %.2f s ± %.0f%%", mean, f.TTK.ExpectedS, tol*100)
 	}
-	t.Logf("mean TTK %.3f s over %d seeds", mean, f.TTK.Seeds)
+	t.Logf("mean TTK %.3f s over %d seeds", mean, seeds)
 }
 
 func dummy(f kernelFile, id string, side int) Combatant {

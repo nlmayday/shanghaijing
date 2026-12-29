@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"sync"
 	"testing"
 	"time"
 
@@ -15,18 +16,31 @@ import (
 
 var repoData = filepath.Join("..", "..", "..", "..", "data")
 
+// formal holds the formal data/config, loaded once per test binary: loading
+// it took 5-15 s under -race and machine load, and the package's tests
+// loaded it 35 times. A Snapshot is read-only (its accessors hand out deep
+// copies of rows and parameters), so the tests share one.
+var formal struct {
+	once sync.Once
+	snap *gamedata.Snapshot
+	err  error
+}
+
 func formalSnapshot(t *testing.T) *gamedata.Snapshot {
 	t.Helper()
-	reg, err := schema.Load(filepath.Join(repoData, "schema"))
-	if err != nil {
-		t.Fatal(err)
+	formal.once.Do(func() {
+		reg, err := schema.Load(filepath.Join(repoData, "schema"))
+		if err != nil {
+			formal.err = err
+			return
+		}
+		l := &gamedata.Loader{Schemas: reg, Clock: clock.NewFake(time.Date(2026, 11, 28, 0, 0, 0, 0, time.UTC))}
+		formal.snap, formal.err = l.Load(filepath.Join(repoData, "config"))
+	})
+	if formal.err != nil {
+		t.Fatal(formal.err)
 	}
-	l := &gamedata.Loader{Schemas: reg, Clock: clock.NewFake(time.Date(2026, 11, 28, 0, 0, 0, 0, time.UTC))}
-	s, err := l.Load(filepath.Join(repoData, "config"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	return s
+	return formal.snap
 }
 
 // checkInterruptsChannel: ISS-274④ — the status dictionary's

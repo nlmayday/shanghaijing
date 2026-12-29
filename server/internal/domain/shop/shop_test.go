@@ -1,8 +1,10 @@
 package shop
 
 import (
+	"errors"
 	"path/filepath"
 	"runtime"
+	"sync"
 	"testing"
 	"time"
 
@@ -16,23 +18,37 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 )
 
+// formal holds the formal data/config, loaded once per test binary: loading
+// it took 5-15 s under -race and machine load, and the package's tests
+// loaded it 4 times. A Snapshot is read-only (its accessors hand out deep
+// copies of rows and parameters), so the tests share one.
+var formal struct {
+	once sync.Once
+	snap *gamedata.Snapshot
+	err  error
+}
+
 func formalSnapshot(t *testing.T) *gamedata.Snapshot {
 	t.Helper()
-	_, file, _, ok := runtime.Caller(0)
-	if !ok {
-		t.Fatal("no caller")
+	formal.once.Do(func() {
+		_, file, _, ok := runtime.Caller(0)
+		if !ok {
+			formal.err = errors.New("no caller")
+			return
+		}
+		data := filepath.Join(filepath.Dir(file), "..", "..", "..", "..", "data")
+		reg, err := schema.Load(filepath.Join(data, "schema"))
+		if err != nil {
+			formal.err = err
+			return
+		}
+		l := &gamedata.Loader{Schemas: reg, Clock: clock.NewFake(time.Date(2026, 12, 14, 0, 0, 0, 0, time.UTC))}
+		formal.snap, formal.err = l.Load(filepath.Join(data, "config"))
+	})
+	if formal.err != nil {
+		t.Fatal(formal.err)
 	}
-	data := filepath.Join(filepath.Dir(file), "..", "..", "..", "..", "data")
-	reg, err := schema.Load(filepath.Join(data, "schema"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	l := &gamedata.Loader{Schemas: reg, Clock: clock.NewFake(time.Date(2026, 12, 14, 0, 0, 0, 0, time.UTC))}
-	snap, err := l.Load(filepath.Join(data, "config"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	return snap
+	return formal.snap
 }
 
 // The formal 青丘驿 shops (P2-D06) bind: 顾长林 sells tier-1 potions at 10

@@ -2,7 +2,6 @@ package main
 
 import (
 	"log/slog"
-	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -21,15 +20,7 @@ const serverStoneID = "spirit_stone"
 // bound, standing next to the shop NPC (entity 77), no potion in the bag.
 func restockBot(t *testing.T) (*ch1Bot, *session) {
 	t.Helper()
-	dir := filepath.Join("..", "..", "..", "data")
-	e, err := loadEnv(dir, "w01")
-	if err != nil {
-		t.Fatal(err)
-	}
-	d, err := loadCh1Data(dir, e.nv.m)
-	if err != nil {
-		t.Fatal(err)
-	}
+	d := w01Ch1Data(t)
 	if d.potion == nil {
 		t.Fatal("w01 must bind a potion shop")
 	}
