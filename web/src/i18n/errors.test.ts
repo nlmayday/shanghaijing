@@ -26,6 +26,12 @@ describe("错误码到文案键", () => {
     expect(zhCN["loc.err.unknown"]).toBeTruthy();
   });
 
+  // ISS-374（F04）：万灵同契打没有兽印的目标时起手被拒；技能栏的拒绝提示直接显示这句。
+  it("SKILL_TARGET_NOT_MARKED：写明目标身上没有兽印", () => {
+    expect(errorCopyKey(ErrorCode.SKILL_TARGET_NOT_MARKED)).toBe("loc.err.skill_target_not_marked");
+    expect(zhCN["loc.err.skill_target_not_marked"]).toMatch(/兽印/u);
+  });
+
   it("有中文的错误码各自对应不同文案", () => {
     const keys = allCodes.map(errorCopyKey).filter((k) => k !== "loc.err.unknown");
     expect(new Set(keys).size).toBe(keys.length);

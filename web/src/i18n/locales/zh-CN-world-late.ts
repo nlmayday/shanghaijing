@@ -71,6 +71,7 @@ export const zhCNWorldLate = {
   "loc.err.skill_action_locked": "当前动作中无法施放。",
   "loc.err.skill_no_line_of_sight": "视线被阻挡。",
   "loc.err.skill_in_safe_zone": "安全区内不能施放攻击技能。",
+  "loc.err.skill_target_not_marked": "目标身上没有兽印，无法施放。",
   "loc.ui.skill.condition.target": "需要目标带有{status}（{stacks} 层）",
   "loc.ui.skill.condition.self": "需要自身带有{status}（{stacks} 层）",
   "loc.ui.skill.condition.category.unspecified": "指定状态",
