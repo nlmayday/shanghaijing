@@ -144,13 +144,47 @@ const HARMFUL: ReadonlySet<StatusCategory> = new Set([
   StatusCategory.STAT_DEBUFF,
 ]);
 
-function statusesOf(effects: readonly EffectState[]): readonly HudStatus[] {
-  const byId = new Map<string, { stacks: number; harmful: boolean }>();
-  for (const e of effects) {
-    const prev = byId.get(e.statusId);
-    byId.set(e.statusId, { stacks: Math.max(prev?.stacks ?? 0, e.stacks), harmful: (prev?.harmful ?? false) || HARMFUL.has(e.category) });
-  }
-  return orderStatuses([...byId].map(([statusId, v]) => ({ statusId, stacks: v.stacks, ...(v.harmful ? { harmful: true } : {}) })));
+type StatusTimer = NonNullable<HudStatus["timer"]>;
+
+/** 一份效果的剩余时间；无时限（到期为 0）或服务端时刻未知为 null。 */
+function timerOf(e: EffectState, serverUnixMs: number | null): StatusTimer | null {
+  const expires = Number(e.expiresAtUnixMs);
+  if (expires === 0 || e.durationMs === 0 || serverUnixMs === null) return null;
+  const left = Math.max(0, expires - serverUnixMs);
+  return { remainingS: Math.ceil(left / MS_PER_S), fraction: Math.min(1, left / e.durationMs) };
+}
+
+interface MergedStatus {
+  readonly stacks: number;
+  readonly harmful: boolean;
+  readonly category: StatusCategory;
+  /** 剩余最久的一份；有一份无时限就是 "forever"。 */
+  readonly timer: StatusTimer | "forever";
+}
+
+function mergeStatus(prev: MergedStatus | undefined, e: EffectState, serverUnixMs: number | null): MergedStatus {
+  const own = timerOf(e, serverUnixMs) ?? "forever";
+  const timer = prev === undefined ? own : prev.timer === "forever" || own === "forever" ? "forever" : own.remainingS > prev.timer.remainingS ? own : prev.timer;
+  return {
+    stacks: Math.max(prev?.stacks ?? 0, e.stacks),
+    harmful: (prev?.harmful ?? false) || HARMFUL.has(e.category),
+    category: prev?.category !== undefined && prev.category !== StatusCategory.UNSPECIFIED ? prev.category : e.category,
+    timer,
+  };
+}
+
+function statusesOf(effects: readonly EffectState[], serverUnixMs: number | null): readonly HudStatus[] {
+  const byId = new Map<string, MergedStatus>();
+  for (const e of effects) byId.set(e.statusId, mergeStatus(byId.get(e.statusId), e, serverUnixMs));
+  return orderStatuses(
+    [...byId].map(([statusId, v]) => ({
+      statusId,
+      stacks: v.stacks,
+      ...(v.harmful ? { harmful: true } : {}),
+      ...(v.category !== StatusCategory.UNSPECIFIED ? { category: v.category } : {}),
+      ...(v.timer !== "forever" ? { timer: v.timer } : {}),
+    })),
+  );
 }
 
 /** 战斗中的剩余秒数：服务端时刻未知时按 0 算剩余（只显示“战斗中”）。 */
@@ -172,7 +206,7 @@ function selfOf(s: SelfStatus, serverUnixMs: number | null = null): HudSelf {
     shield: s.shieldTotal,
     alive: s.lifeState === LifeState.ALIVE,
     inSafeZone: s.inSafeZone,
-    statuses: statusesOf(s.effects),
+    statuses: statusesOf(s.effects, serverUnixMs),
     ...combatOf(s, serverUnixMs),
   };
 }
@@ -246,7 +280,7 @@ function bossBarOf(state: WorldState, self: Metres): HudBossBar | null {
   return best === null ? null : bossBarView(best.e, state);
 }
 
-function targetOf(e: WorldEntity, self: Metres): HudTarget | null {
+function targetOf(e: WorldEntity, self: Metres, serverUnixMs: number | null): HudTarget | null {
   const kind = kindOf(e.kind);
   if (kind === null || e.lifeState !== LifeState.ALIVE) return null;
   return {
@@ -260,7 +294,7 @@ function targetOf(e: WorldEntity, self: Metres): HudTarget | null {
     hpMax: e.hpMax,
     shield: e.shieldTotal,
     distanceM: round1(Math.hypot(e.position.xMm / MM_PER_M - self.x, e.position.yMm / MM_PER_M - self.y)),
-    statuses: statusesOf(e.effects),
+    statuses: statusesOf(e.effects, serverUnixMs),
     rank: rankOf(e),
     affixNameKey: e.affixNameKey,
     returning: e.returning,
@@ -314,7 +348,7 @@ export function readHudView(state: WorldState, selected: bigint | null, self: Me
   return {
     phase: "ready",
     self: me,
-    target: picked ? targetOf(picked, self) : null,
+    target: picked ? targetOf(picked, self, ext.serverUnixMs) : null,
     bossBar: bossBarOf(state, self),
     escort: escortHudOf(state.escort, ext.serverUnixMs),
     net,

@@ -495,7 +495,13 @@
   --hud-avatar: 64px;
   --hud-avatar-small: 44px;
   --hud-bar-h: 14px;
-  --hud-buff: 16px;
+  /* 头像下状态图标（总指挥 2026-12-29）：1920 下 26、1280 下 20；上限与 hud-layout.ts 的 STATUS_ICON_MAX_PX 同值。 */
+  --hud-buff: clamp(20px, 1.35vw, 26px);
+  /* 状态图标边框（总指挥 2026-12-29）：减益用危险色、增益用成功色，色盲模式随 --c-danger、--c-success 一起换。 */
+  --status-debuff: var(--c-danger);
+  --status-buff: var(--c-success);
+  /* 有时限状态的转圈遮罩（已过去的部分压暗）。 */
+  --status-sweep: rgb(0 0 0 / 55%);
   --hud-exp-track: 4px;
 }
 

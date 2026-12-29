@@ -68,13 +68,13 @@ describe.each(VIEWS)("系统窗口的默认落点（$name，固定像素）", (V
 
   it("允许盖住的：角色页（角色、境界与功法）盖左侧的任务追踪与聊天框；背包盖小地图左侧的按钮列；居中的大窗口盖聊天框右上角（DEC-2026-167，1280 宽放不下）", () => {
     expect(WINDOW_MAY_COVER).toEqual({
-      character: ["quest-tracker", "chat"],
+      character: ["quest-tracker", "self-status", "chat"],
       realm: ["chat"],
       settings: ["chat"],
       bag: ["map-zoom-in", "map-zoom-out", "map-world", "recall", "target-cycle"],
-      warehouse: ["chat", "quest-tracker", "map-zoom-in", "map-zoom-out", "map-world", "recall", "target-cycle"],
-      shop: ["chat", "quest-tracker", "minimap", "map-info", "map-zoom-in", "map-zoom-out", "map-world", "recall", "target-cycle"],
-      map: ["chat", "quest-tracker", "map-zoom-in", "map-zoom-out", "map-world", "recall", "target-cycle"],
+      warehouse: ["chat", "quest-tracker", "self-status", "map-zoom-in", "map-zoom-out", "map-world", "recall", "target-cycle"],
+      shop: ["chat", "quest-tracker", "self-status", "minimap", "map-info", "map-zoom-in", "map-zoom-out", "map-world", "recall", "target-cycle"],
+      map: ["chat", "quest-tracker", "self-status", "map-zoom-in", "map-zoom-out", "map-world", "recall", "target-cycle"],
     });
   });
 

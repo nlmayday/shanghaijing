@@ -19,6 +19,7 @@ export function Slot({ id, children, active, size }: { readonly id: string; read
       {...(active !== undefined ? { "data-active": active } : {})}
       {...(r.dockPush === true ? { "data-push": "dock" } : {})}
       {...(r.capCenter === true ? { "data-cap": "center" } : {})}
+      {...(r.passThrough === true ? { "data-pass": "through" } : {})}
       style={cssNumbers({ "--hx": r.x, "--hy": r.y, "--hw": r.w, "--hh": r.h, ...(r.dockPush === true ? { "--hpk": DOCK_PUSH_K } : {}), ...(scale === 1 ? {} : { "--hs": scale }) })}
     >
       {scale === 1 ? children : <div className="hud__slot-scale">{children}</div>}

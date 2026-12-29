@@ -21,6 +21,8 @@ export interface HudRect {
   readonly h: number;
   /** 常驻的可点按钮（必须不小于 28×28，PC 鼠标点按）。 */
   readonly interactive: boolean;
+  /** 格子空处放行指针（点地照常），只有格内标了接指针的部件拦截（状态图标的悬停）。 */
+  readonly passThrough?: true;
   /** 只在特定状态出现（如断线横幅），不算常驻，不计入常态遮挡与中央区域检查。 */
   readonly transient?: boolean;
   /** 底框（技能底座、系统按钮面板）：只画底与描边，框住别的格子；计入遮挡，不与框内的格子算重叠。 */
@@ -126,16 +128,24 @@ const MAP_RECTS: readonly HudRect[] = [
   ),
 ];
 
+/** 状态图标最大边长（像素，1920 下；tokens.css 的 --hud-buff 上限同值）与行间距；格子按两行定高。 */
+export const STATUS_ICON_MAX_PX = 26;
+export const STATUS_ROW_GAP_PX = 4;
+const STATUS_TOP = HUD_EDGE + 78 + STATUS_ROW_GAP_PX;
+const STATUS_H = 2 * STATUS_ICON_MAX_PX + STATUS_ROW_GAP_PX;
+
 export const HUD_LAYOUT: readonly HudRect[] = [
   // 自身框面板（mir3 对照 280×78、头像 64）：框住头像、名字与境界、两条横条（高 14）和下面的增益一排。
   { id: "self", anchor: "top-left", x: HUD_EDGE, y: HUD_EDGE, w: 280, h: 78, interactive: false, backdrop: true },
-  // 增益图标一排：固定高度，没有增益也占着位置；安全区标识在同一排右侧（都在自身框面板里）。
-  { id: "self-status", anchor: "top-left", x: HUD_EDGE + 74, y: HUD_EDGE + 58, w: 130, h: 18, interactive: false },
+  // 状态图标（总指挥 2026-12-29，C14）：自身框正下方、与任务追踪同宽，横排排满再换行，固定两行高（没有状态也占着位置）。
+  // 格子本身不接指针（空处照常点地），只有图标接悬停（hud-pc.css）。
+  { id: "self-status", anchor: "top-left", x: HUD_EDGE, y: STATUS_TOP, w: 220, h: STATUS_H, interactive: false, passThrough: true },
+  // 安全区与战斗中标识：自身框面板里条下方那一排的右侧。
   { id: "safe-zone", anchor: "top-left", x: HUD_EDGE + 206, y: HUD_EDGE + 58, w: 70, h: 18, interactive: false },
   // 目标框（mir3 对照宽 340）：自身框的缩小版，紧挨在它右侧；没选中目标时不显示（切换目标按钮在小地图左侧那一列）。
   { id: "target", anchor: "top-left", x: HUD_EDGE + 288, y: HUD_EDGE, w: 340, h: 56, interactive: false },
   // 任务追踪（P2-C08，04_ux/02 §5.1 左侧）：带“任务”标题的面板，宽 220，按 3 条布局（条数读 hud-config.json 的 questTrackerVisible），在中央 60% 区域左边。
-  { id: "quest-tracker", anchor: "top-left", x: HUD_EDGE, y: HUD_EDGE + 86, w: 220, h: 236, interactive: true },
+  { id: "quest-tracker", anchor: "top-left", x: HUD_EDGE, y: STATUS_TOP + STATUS_H + STATUS_ROW_GAP_PX, w: 220, h: 236, interactive: true },
   ...MAP_RECTS,
   // 聊天框：左下（mir3 对照 360×160），在任务追踪下方、技能底座左边；窗口矮时高度收到中央区域下沿为止。折叠后只剩标签条（格子不变）。
   { id: "chat", anchor: "bottom-left", x: CHAT.x, y: BOTTOM_LINE, w: CHAT.w, h: CHAT.h, interactive: true, capCenter: true },

@@ -144,14 +144,20 @@
 }
 
 /* —— 状态图标、安全区 —— */
+/* 状态图标（总指挥 2026-12-29）：增益与减益边框分色、加粗一档，一眼分清好坏。 */
 .hud-status {
-  border-color: var(--c-gold-line);
+  border-width: var(--border-thick);
+  border-color: var(--status-buff);
   background: var(--c-glass);
 }
 
-/* 减益（P2-S07g 分类为有害）：红色描边，与金边的增益区分。 */
+/* 减益（P2-S07g 分类为有害）。 */
 .hud-status[data-harmful="true"] {
-  border-color: var(--c-danger);
+  border-color: var(--status-debuff);
+}
+
+.hud-status-tip__name[data-harmful="true"] {
+  color: var(--status-debuff);
 }
 
 .hud-safe {

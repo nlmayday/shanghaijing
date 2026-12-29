@@ -1,3 +1,4 @@
+import type { StatusCategory } from "../../../gen/shj/v1/world_combat_pb";
 // HUD 的展示数据（P1-C09）。全是普通数据：由世界侧从状态层取出后交给 HUD，HUD 自己不引用状态层、协议与 PixiJS，
 // 这样 HUD 分包不会把世界模块拖进来。位置单位是米，生命等数值是服务端下发的原值。
 import type { ReactElement } from "react";
@@ -47,6 +48,10 @@ export interface HudStatus {
   readonly stacks: number;
   /** 有害状态（P2-S07g 的分类：控制、减速、禁疗、持续伤害、印记、属性减益等）；增益与未知分类不带。 */
   readonly harmful?: boolean;
+  /** 状态分类（EffectState.category）；未分类不带。提示框写效果类别。 */
+  readonly category?: StatusCategory;
+  /** 有时限的剩余时间：remainingS 剩余秒数（向上取整），fraction 剩余占总时长的比例（转圈遮罩）。无时限或服务端时刻未知时不带。 */
+  readonly timer?: { readonly remainingS: number; readonly fraction: number };
 }
 
 export interface HudSelf {

@@ -22,8 +22,9 @@ const OWN: AimGeometry = aimGeometry({ kind: "circle", radiusM: 3 }, ORIGIN, EAS
 const STATUSES: readonly HudStatus[] = [
   { statusId: "shield", stacks: 1 },
   { statusId: "super_armor", stacks: 1 },
-  { statusId: "flaw", stacks: 1 },
+  { statusId: "flaw", stacks: 1, harmful: true, timer: { remainingS: 4, fraction: 0.4 } },
   { statusId: "sword_qi", stacks: 3 },
+  { statusId: "slow", stacks: 1, harmful: true },
 ];
 
 const renderIcon = (id: Parameters<typeof Icon>[0]["id"], label: string): ReactElement => <Icon id={id} label={label} />;

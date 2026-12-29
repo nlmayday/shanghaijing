@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CENTER_FRACTION, HUD_EDGE, HUD_LAYOUT, placeRects, type PlacedRect } from "./hud-layout";
+import { CENTER_FRACTION, HUD_EDGE, HUD_LAYOUT, placeRects, STATUS_ICON_MAX_PX, STATUS_ROW_GAP_PX, type PlacedRect } from "./hud-layout";
 
 // 画面比例基准（2026-12-02 用户定照 mir3 原型，docs/architecture/world-projection.md“画面比例基准（mir3 对照）”）：
 // HUD 是固定 CSS 像素（HUD 里 --u 固定为 1px），不随窗口缩放，窗口越大世界露出越多。布局测试按真实像素在
@@ -234,15 +234,20 @@ describe.each(VIEWPORTS)("PC 布局各区位置：$name", ({ w, h }) => {
     expect(gap).toBeLessThanOrEqual(8);
   });
 
-  it("增益图标一排固定高度、在自身框面板里（条下方），安全区标识在同一排右侧", () => {
+  // 总指挥 2026-12-29（C14）：状态图标放大到 1920 下 26 像素，放不进自身框面板里那一排，改在自身框正下方、
+  // 与任务追踪同宽，横排排满再换行，固定两行高；任务追踪往下让，不被压住。安全区标识留在自身框里。
+  it("状态图标两行格在自身框下方、任务追踪上方，装得下两行最大图标；安全区标识仍在自身框里", () => {
     const self = byId("self");
     const buffs = byId("self-status");
-    expect(buffs.top).toBeGreaterThanOrEqual(self.top);
-    expect(buffs.bottom).toBeLessThanOrEqual(self.bottom);
-    expect(buffs.bottom - buffs.top).toBeGreaterThanOrEqual(16);
+    const quest = byId("quest-tracker");
+    expect(buffs.top).toBeGreaterThanOrEqual(self.bottom);
+    expect(buffs.bottom).toBeLessThanOrEqual(quest.top);
+    expect(buffs.left).toBe(quest.left);
+    expect(buffs.right - buffs.left).toBe(quest.right - quest.left);
+    expect(buffs.bottom - buffs.top).toBeGreaterThanOrEqual(2 * STATUS_ICON_MAX_PX + STATUS_ROW_GAP_PX);
     const safe = byId("safe-zone");
-    expect(safe.top).toBe(buffs.top);
-    expect(safe.left).toBeGreaterThanOrEqual(buffs.right);
+    expect(safe.top).toBeGreaterThanOrEqual(self.top);
+    expect(safe.bottom).toBeLessThanOrEqual(self.bottom);
     expect(safe.right).toBeLessThanOrEqual(self.right);
   });
 

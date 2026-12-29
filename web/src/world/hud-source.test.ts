@@ -626,3 +626,34 @@ describe("readHudView：状态的有害标记", () => {
     expect(statuses.find((x) => x.statusId === "x")?.harmful).toBeUndefined();
   });
 });
+
+// 总指挥 2026-12-29（C14 状态图标）：有时限的状态带剩余时间（剩余秒数与剩余比例，画转圈遮罩与角标）；
+// 无时限（到期时刻为 0，如地形减速“在区域内一直生效”）不带。分类随状态带出，提示框写效果类别。
+describe("readHudView：状态的剩余时间与分类", () => {
+  const NOW = 2_000_000;
+  const ext = { link: IDLE_LINK, respawn: { pending: false, failure: null }, serverUnixMs: NOW };
+  const fx = (instanceId: bigint, statusId: string, expiresAtUnixMs: number, durationMs: number, category = StatusCategory.SLOW) =>
+    create(EffectStateSchema, { instanceId, statusId, stacks: 1, category, targetEntityId: 7n, expiresAtUnixMs: BigInt(expiresAtUnixMs), durationMs });
+  const statusesWith = (...effects: ReturnType<typeof fx>[]) => {
+    const target = create(EntityAppearanceSchema, { ...appearance(7n, 6000, 6000), effects });
+    return readHudView(world([target]), 7n, AT, "ok", ext).target?.statuses ?? [];
+  };
+
+  it("有时限：剩余秒数向上取整、剩余比例按总时长；分类带出", () => {
+    expect(statusesWith(fx(1n, "slow", NOW + 4500, 10_000))).toEqual([{ statusId: "slow", stacks: 1, harmful: true, category: StatusCategory.SLOW, timer: { remainingS: 5, fraction: 0.45 } }]);
+  });
+
+  it("无时限（到期为 0）不带剩余时间；同一状态有一份无时限就按无时限显示", () => {
+    expect(statusesWith(fx(1n, "slow", 0, 0))[0]?.timer).toBeUndefined();
+    expect(statusesWith(fx(1n, "slow", NOW + 3000, 5000), fx(2n, "slow", 0, 0))[0]?.timer).toBeUndefined();
+  });
+
+  it("同一状态多份都有时限：取剩余最久的那份", () => {
+    expect(statusesWith(fx(1n, "slow", NOW + 3000, 5000), fx(2n, "slow", NOW + 8000, 10_000))[0]?.timer).toEqual({ remainingS: 8, fraction: 0.8 });
+  });
+
+  it("服务端时刻未知：不带剩余时间", () => {
+    const target = create(EntityAppearanceSchema, { ...appearance(7n, 6000, 6000), effects: [fx(1n, "slow", NOW + 3000, 5000)] });
+    expect(readHudView(world([target]), 7n, AT, "ok").target?.statuses[0]?.timer).toBeUndefined();
+  });
+});

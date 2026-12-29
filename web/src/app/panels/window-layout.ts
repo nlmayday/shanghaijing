@@ -22,8 +22,9 @@ export type WindowId = (typeof WINDOW_IDS)[number];
 /** 小地图左侧那一列按钮（缩放、世界地图、回城、切换目标）。 */
 const MAP_BUTTON_IDS = ["map-zoom-in", "map-zoom-out", "map-world", "recall", "target-cycle"] as const;
 
+// 状态图标两行格（总指挥 2026-12-29 放大后移到自身框下方、与任务追踪同宽）：能盖住任务追踪的窗口同样能盖住它。
 export const WINDOW_MAY_COVER: Readonly<Partial<Record<WindowId, readonly string[]>>> = {
-  character: ["quest-tracker", "chat"],
+  character: ["quest-tracker", "self-status", "chat"],
   realm: ["chat"],
   // 安全边距改 16 后聊天框右移 6（04_ux/02 §2，总指挥 2026-12-26）：1280 宽下居中的设置窗口（560）左下角盖住聊天框右上角约 16 像素，与境界窗口同理。
   settings: ["chat"],
@@ -31,11 +32,11 @@ export const WINDOW_MAY_COVER: Readonly<Partial<Record<WindowId, readonly string
   bag: [...MAP_BUTTON_IDS],
   // 方案 C 第三轮聊天框加宽（约 440 像素），居中的大窗口左下角会盖住它的右上角一小块。
   // 仓库连同停靠的背包约 960 宽（窗口规格 7），1280 宽下居中时盖住左侧任务追踪的右缘和小地图左侧的按钮列（与背包同，DEC-2026-167）；在仓库 NPC 处存取时可以接受。
-  warehouse: ["chat", "quest-tracker", "map-zoom-in", "map-zoom-out", "map-world", "recall", "target-cycle"],
+  warehouse: ["chat", "quest-tracker", "self-status", "map-zoom-in", "map-zoom-out", "map-world", "recall", "target-cycle"],
   // 商店连同停靠的背包约 1196 宽（商店 L 档 760 + 背包），与仓库同理（总指挥 2026-12-16 接受系统窗口在 1280 下盖住这些 HUD）；1280 下还压住小地图左缘与地图信息。
-  shop: ["chat", "quest-tracker", "minimap", "map-info", "map-zoom-in", "map-zoom-out", "map-world", "recall", "target-cycle"],
+  shop: ["chat", "quest-tracker", "self-status", "minimap", "map-info", "map-zoom-in", "map-zoom-out", "map-world", "recall", "target-cycle"],
   // 地图窗口 XL 档 960（四档，总指挥 2026-12-25）：1280 宽下居中时与仓库同理，盖住任务追踪右缘与小地图左侧的按钮列。
-  map: ["chat", "quest-tracker", ...MAP_BUTTON_IDS],
+  map: ["chat", "quest-tracker", "self-status", ...MAP_BUTTON_IDS],
 };
 
 export interface DesignRect {
@@ -97,8 +98,9 @@ export function defaultWindowRect(id: WindowId, view: ViewSize = HUD_DESIGN): De
   const rightOf = (ids: readonly string[]): number => Math.max(...pick(ids).map((r) => r.right));
   const leftOf = (ids: readonly string[]): number => Math.min(...pick(ids).map((r) => r.left));
   const barTop = skillBarTop(view);
-  // 系统窗口统一一条默认顶线：自身框、状态图标、安全区标记与目标框的下沿（总指挥 2026-12-16：同时开时顶边对齐）。
-  const topLine = bottomOf(["self", "self-status", "safe-zone", "target"]) + GAP;
+  // 系统窗口统一一条默认顶线：自身框、安全区标记与目标框的下沿（总指挥 2026-12-16：同时开时顶边对齐）。
+  // 状态图标两行格（总指挥 2026-12-29）在自身框正下方、只占左侧一列，与任务追踪同样处理：不压低顶线，左侧窗口可以盖住它。
+  const topLine = bottomOf(["self", "safe-zone", "target"]) + GAP;
   if (id === "character") return { x: EDGE, y: topLine, w, h: Math.min(h, barTop - topLine) };
   // 仓库、商店、地图、设置、NPC 服务菜单、区域传送水平居中，在自身框与目标框下方，高度不超过技能底座上方。
   // 境界与功法第一次打开也居中（总指挥 2026-12-16：开在左上挨着头像与目标框不好），拖动后由窗口记住位置。

@@ -157,19 +157,21 @@
   text-shadow: var(--sh-text), 0 0 var(--sp-1) var(--c-ink);
 }
 
-/* 增益一排：固定占位的格子，图标左对齐。 */
+/* 状态图标两行格（总指挥 2026-12-29）：图标左上对齐，横排排满再换行。 */
 .hud-buffs {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   width: 100%;
   height: 100%;
 }
 
 .hud-buffs .hud-status-row {
+  flex-wrap: wrap;
   margin: 0;
+  gap: var(--sp-1);
 }
 
-/* 增益图标 16 像素（固定像素）。 */
+/* 图标边长 --hud-buff：1920 下 26 像素，1280 下 20 像素。 */
 .hud-buffs .hud-status {
   width: var(--hud-buff);
   height: var(--hud-buff);
