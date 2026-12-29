@@ -17,8 +17,12 @@ import (
 // standard builds over seeds 1–3, taken on the kernel before P1-A21 gave it
 // positions. A scenario without Space is the P0 kernel: P1-A21's regression
 // requirement is that its event logs and results stay byte for byte the
-// same, so this digest must never change through position work.
-const legacyFingerprint = "943fa9892cbad933e820f06e5695fb3538c101a10871fc19a632b4bef11cf0ca"
+// same, so this digest must never change through position work. It is
+// retaken only for a ruled change of the rules themselves: P2-F03 (总指挥
+// 2026-12-30) lets 蚀骨引 go from one 毒蚀 layer (timeline MinStacks 3 → 1;
+// was 943fa9892cbad933e820f06e5695fb3538c101a10871fc19a632b4bef11cf0ca,
+// which the old formal_manuals.json still reproduces).
+const legacyFingerprint = "3c90425aa09d23c7bf9617b37c72cb35d94c7784873eddf024618edbf6e1ffea"
 
 // fingerprintEvent writes the fields of an event that existed before
 // P1-A21 (fields added later stay zero in a scenario without Space and are
