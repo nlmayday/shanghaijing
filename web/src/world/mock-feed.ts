@@ -23,6 +23,8 @@ import {
 } from "../gen/shj/v1/world_pb";
 import type { DownlinkMessage } from "../net";
 import { t } from "../i18n";
+// 示例角色名等样例文案在样张文案表里，世界分包不带它；模拟源只在开发构建里，登记进来，名牌与 HUD 不显示键名。
+import "../i18n/gallery-copy";
 import { areasFromHash, mockGroundAreas } from "./mock-areas";
 import { createMockCombat } from "./mock-combat";
 import { createDefaultWorldStore } from "../state/world";
