@@ -44,7 +44,7 @@ function useRegionArt(spec: RegionArtSpec | null): MiniMapArt | undefined {
 
 export function RegionMapTab({ region }: { readonly region: RegionMapView }): ReactElement {
   const points = shownPoints(region.points);
-  const art = useRegionArt(regionArtOf(region.regionId));
+  const art = useRegionArt(regionArtOf(region.mapId));
   return (
     <div className="map-area" data-screen={MAP_SCREEN.region}>
       <div className="map-area__map">

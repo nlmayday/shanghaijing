@@ -34,6 +34,8 @@ export const SAMPLE_WORLD: WorldMapView = {
 /** 区域地图：与 HUD 小地图同一张样张地图（青丘外围），自己的位置同 HUD 示例。 */
 export const SAMPLE_REGION: RegionMapView = {
   regionId: "qq",
+  // 样张地图不是真的 w01（尺寸不同），不垫手绘底图。
+  mapId: "sample",
   nameKey: "loc.ui.map.sample.region.qq",
   risk: "field",
   shape: SAMPLE_MAP,

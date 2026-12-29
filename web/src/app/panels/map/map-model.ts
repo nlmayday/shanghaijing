@@ -108,6 +108,8 @@ export type ShownPoint = RegionPoint & { readonly kind: ShownPointKind };
 
 export interface RegionMapView {
   readonly regionId: string;
+  /** 当前地图 ID（手绘区域底图按它查）；服务端视图里 regionId 是区域 ID，与它不同。 */
+  readonly mapId: string;
   readonly nameKey: string;
   readonly risk: MapRisk | null;
   readonly shape: HudMapShape;

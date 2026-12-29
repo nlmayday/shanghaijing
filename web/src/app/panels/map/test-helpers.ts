@@ -32,6 +32,7 @@ export const SHAPE: HudMapShape = {
 /** 区域地图：入口、复活点、任务目标、营地与界碑之外，还故意混进敌对玩家、未发现的稀有怪和隐蔽资源。 */
 export const REGION: RegionMapView = {
   regionId: "qq",
+  mapId: "test_map",
   nameKey: "test.region.qq",
   risk: "field",
   shape: SHAPE,

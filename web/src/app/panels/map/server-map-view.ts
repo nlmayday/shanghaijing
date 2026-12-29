@@ -96,6 +96,7 @@ export function regionMapFromView(view: MapViewState, bake: BakedMap, shape: Hud
   const region = regionOfMap(view, view.mapId);
   return {
     regionId: region?.regionId ?? view.mapId,
+    mapId: view.mapId,
     nameKey: region?.nameKey ?? `loc.world.map.${view.mapId}`,
     risk: null,
     shape,

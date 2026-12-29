@@ -130,6 +130,12 @@ describe("服务端地图视图 → 区域地图与小地图", () => {
     expect(region.points.length).toBeGreaterThan(0);
   });
 
+  // 手绘区域底图按 map_id 登记（region-art.json）；服务端视图里 regionId 是区域 ID（heishui），不是地图 ID（实机 2026-12-29 底图没垫上）。
+  it("区域地图带当前地图 ID（底图按它查），与区域 ID 分开", () => {
+    const region = regionMapFromView(VIEW, bake, SHAPE, { x: 0, y: 0 }, []);
+    expect(region).toMatchObject({ regionId: "heishui", mapId: "w02" });
+  });
+
   it("当前地图不在任何区域时用地图名", () => {
     const region = regionMapFromView({ ...VIEW, mapId: "w09" }, bake, SHAPE, { x: 0, y: 0 }, []);
     expect(region).toMatchObject({ regionId: "w09", nameKey: "loc.world.map.w09" });

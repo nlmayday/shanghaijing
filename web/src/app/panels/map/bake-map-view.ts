@@ -66,6 +66,7 @@ const regionNameKey = (mapId: string): string => `loc.world.map.${mapId}`;
 export function regionMapOf(bake: BakedMap, shape: HudMapShape, self: { readonly x: number; readonly y: number; readonly facingMdeg?: number }): RegionMapView {
   return {
     regionId: bake.mapId,
+    mapId: bake.mapId,
     nameKey: regionNameKey(bake.mapId),
     risk: null,
     shape,
