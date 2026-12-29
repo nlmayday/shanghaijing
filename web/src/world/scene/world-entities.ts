@@ -7,7 +7,7 @@ import type { Container, Graphics, RenderLayer } from "pixi.js";
 import type { AssetLoader } from "../../assets/loader";
 import type { ResourceId } from "../../assets/manifest";
 import { EntityKind } from "../../gen/shj/v1/common_types_pb";
-import { LifeState } from "../../gen/shj/v1/world_combat_pb";
+import { GroundAreaStance, LifeState } from "../../gen/shj/v1/world_combat_pb";
 import { MoveState } from "../../gen/shj/v1/world_pb";
 import type { WorldStore } from "../../state/world";
 import type { WorldEntity } from "../../state/world/types";
@@ -42,7 +42,7 @@ import { affixColor, entityNameParts } from "./overhead-label";
 import { createEntitySync } from "./entity-sync";
 import type { LimitFilter } from "./limit-filter";
 import type { Palette } from "./palette";
-import { occludersOf, occlusionAlpha, type OccluderBox } from "./occlusion";
+import { keepOpaque, occludersOf, occlusionAlpha, type OccluderBox } from "./occlusion";
 import renderConfig from "../render-config.json";
 import { createUnitAnims, type ScreenDir } from "./unit-anims";
 import { drawLandmark, LANDMARK_HALF_M } from "./whitebox";
@@ -77,16 +77,23 @@ interface Occluder {
   readonly box: OccluderBox;
   readonly node: Container;
   readonly landmark: boolean;
+  /** 挡住自己时也不淡化（当前目标、正在打自己的、近身敌对怪物，总指挥 2026-12-29）。 */
+  readonly keep?: boolean;
 }
 
-/** 遮挡半透明（P1-C19）：挡住自己的对象透明度乘配置系数；只检查自己附近 nearM 米内的对象。 */
-function fadeOccluders(self: OccluderBox | null, items: readonly Occluder[]): void {
+/** 遮挡半透明（P1-C19）：挡住自己的对象透明度乘配置系数；只检查自己附近 nearM 米内的对象。
+ *  标了 keep 的单位不淡化；返回自己是否被这样的单位挡住（要给自己画描边）。 */
+function fadeOccluders(self: OccluderBox | null, items: readonly Occluder[]): boolean {
   const hit = self === null ? new Set<string>() : occludersOf(self, items.map((o) => o.box), renderConfig.occlusion.nearM);
+  let hiddenByKept = false;
   for (const o of items) {
-    const k = occlusionAlpha(hit.has(o.box.id));
+    const covering = hit.has(o.box.id);
+    if (covering && o.keep === true) hiddenByKept = true;
+    const k = occlusionAlpha(covering && o.keep !== true);
     if (o.landmark) o.node.alpha = k;
     else o.node.alpha *= k;
   }
+  return hiddenByKept;
 }
 
 type ScreenPt = { sx: number; sy: number };
@@ -374,8 +381,10 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
   let picks: PickCandidate[] = [];
   /** 这一帧显示中的头顶名字条（错开用），每帧重填。 */
   const plates: (PlateAnchor & { readonly actor: Actor })[] = [];
+  /** 最近打中自己的单位与时刻（遮挡不淡化用）；只留 attackerMs 内的。 */
+  const attackers = new Map<bigint, number>();
 
-  const frameOthers = (nowMs: number, entries: Entry[], occluders: Occluder[], selected: bigint | null): void => {
+  const frameOthers = (nowMs: number, entries: Entry[], occluders: Occluder[], selected: bigint | null, me: SelfView | null): void => {
     const nextPicks: PickCandidate[] = [];
     players.clear();
     const inLimit = deps.inLimit?.() ?? ALWAYS;
@@ -403,7 +412,10 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
       if (e.kind === EntityKind.MONSTER && e.lifeState !== LifeState.ALIVE && !deaths.has(id)) deaths.set(id, { atMs: null, side: 1, killer: 0n });
       if (e.kind === EntityKind.MONSTER) poseDeath(id, view.actor, nowMs);
       entries.push({ id: String(id), x, y, node: view.actor.node });
-      occluders.push({ box: { id: String(id), x, y, ...view.actor.extentPx() }, node: view.actor.node, landmark: false });
+      const hostileMonster = e.kind === EntityKind.MONSTER && e.stance !== GroundAreaStance.FRIENDLY;
+      const distM = me === null ? Infinity : Math.hypot(x - me.x, y - me.y);
+      const keep = keepOpaque({ isTarget: id === selected, hostileMonster, distM, attackedMeAtMs: attackers.get(id) ?? null }, nowMs);
+      occluders.push({ box: { id: String(id), x, y, ...view.actor.extentPx() }, node: view.actor.node, landmark: false, keep });
       if (isPickable(e.kind)) nextPicks.push({ id, sx: foot.sx, sy: foot.sy });
     });
     picks = nextPicks;
@@ -433,6 +445,7 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
 
   return {
     hit(id, strength, nowMs, info) {
+      if (info !== undefined && id === store.get().self?.entityId) attackers.set(info.sourceId, nowMs);
       const feel = info?.feel ?? hitFeel(strength, false, false);
       const dir = info === undefined ? null : unitDir(feet.get(info.sourceId), feet.get(id));
       anims.hit(id, strength, feel, dir ?? DEFAULT_PUSH, nowMs);
@@ -475,8 +488,9 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
       sync.sync(unitEntities(store.get().entities));
       const entries: Entry[] = [...landmarkEntries];
       const occluders: Occluder[] = [...landmarkOccluders];
+      for (const [id, at] of attackers) if (nowMs - at > renderConfig.occlusion.attackerMs) attackers.delete(id);
       plates.length = 0;
-      frameOthers(nowMs, entries, occluders, selected);
+      frameOthers(nowMs, entries, occluders, selected, self);
       // 死亡移除后暂留的怪物：原地播完倒下淡出再归还。
       sync.forEachLingering((id, view, e) => {
         if (poseDeath(id, view.actor, nowMs)) {
@@ -486,7 +500,7 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
         }
         entries.push({ id: String(id), x: e.position.xMm / MM_PER_M, y: e.position.yMm / MM_PER_M, node: view.actor.node });
       });
-      fadeOccluders(frameSelf(nowMs, self, entries), occluders);
+      if (fadeOccluders(frameSelf(nowMs, self, entries), occluders)) selfActor.ghost.visible = true;
       // 投影过近的头顶名字条按屏幕上下错开，选中目标的留在原位（贴身打怪时名字与血条重叠，总指挥 2026-12-02）。
       const lifts = staggerPlates(plates, uiScale);
       plateIds.clear();

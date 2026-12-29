@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import config from "../render-config.json";
-import { occludersOf, occlusionAlpha, type OccluderBox } from "./occlusion";
+import { keepOpaque, occludersOf, occlusionAlpha, type KeepFacts, type OccluderBox } from "./occlusion";
 
 const HUMAN = { halfWidthPx: 17, heightPx: 64 };
 const self: OccluderBox = { id: "self", x: 20, y: 20, ...HUMAN };
@@ -30,5 +30,24 @@ describe("遮挡半透明：挡住自己的、画在自己前面的大物体变�
     expect(occlusionAlpha(false)).toBe(1);
     expect(config.occlusion.alpha).toBeGreaterThan(0);
     expect(config.occlusion.alpha).toBeLessThan(1);
+  });
+});
+
+// 总指挥 2026-12-29：当前目标、正在打你的敌人、3 米内的敌对怪物挡住自己时不淡化（改给自己画描边）；摆件照旧淡化。
+describe("哪些遮挡单位不淡化", () => {
+  const base: KeepFacts = { isTarget: false, hostileMonster: false, distM: 10, attackedMeAtMs: null };
+  const near = config.occlusion.keepHostileM;
+  it("当前目标不淡化，不论敌我与距离", () => {
+    expect(keepOpaque({ ...base, isTarget: true }, 0)).toBe(true);
+  });
+  it("敌对怪物在 keepHostileM 米内不淡化，外面照旧淡化；非敌对的近身单位照旧淡化", () => {
+    expect(keepOpaque({ ...base, hostileMonster: true, distM: near }, 0)).toBe(true);
+    expect(keepOpaque({ ...base, hostileMonster: true, distM: near + 0.5 }, 0)).toBe(false);
+    expect(keepOpaque({ ...base, distM: 1 }, 0)).toBe(false);
+  });
+  it("最近 attackerMs 毫秒内打过自己的不淡化，过了就照旧", () => {
+    const ms = config.occlusion.attackerMs;
+    expect(keepOpaque({ ...base, attackedMeAtMs: 1000 }, 1000 + ms)).toBe(true);
+    expect(keepOpaque({ ...base, attackedMeAtMs: 1000 }, 1001 + ms)).toBe(false);
   });
 });

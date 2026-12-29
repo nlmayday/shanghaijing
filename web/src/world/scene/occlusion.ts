@@ -35,3 +35,20 @@ export function occludersOf(self: OccluderBox, others: readonly OccluderBox[], n
 export function occlusionAlpha(occluding: boolean): number {
   return occluding ? config.occlusion.alpha : 1;
 }
+
+/** 判一个遮挡单位要不要保持不透明的事实（总指挥 2026-12-29）。 */
+export interface KeepFacts {
+  readonly isTarget: boolean;
+  readonly hostileMonster: boolean;
+  /** 与自己的世界距离（米）。 */
+  readonly distM: number;
+  /** 最近一次打中自己的表现时刻（毫秒）；没打过为 null。 */
+  readonly attackedMeAtMs: number | null;
+}
+
+/** 当前目标、正在打自己的、近身的敌对怪物挡住自己时不淡化（看不清对手比被挡住更糟），改给自己画描边。 */
+export function keepOpaque(f: KeepFacts, nowMs: number): boolean {
+  if (f.isTarget) return true;
+  if (f.hostileMonster && f.distM <= config.occlusion.keepHostileM) return true;
+  return f.attackedMeAtMs !== null && nowMs - f.attackedMeAtMs <= config.occlusion.attackerMs;
+}

@@ -65,9 +65,12 @@
     }
   },
   "occlusionNote": "遮挡半透明（P1-C19），只影响画面、不影响判定：自己被画在前面（脚底更靠近镜头）且屏幕包围框相交的单位或地标挡住时，把遮挡物透明度设为 alpha；每帧只检查离自己 nearM 米以内的对象",
+  "occlusionKeepNote": "总指挥 2026-12-29：当前目标、最近 attackerMs 毫秒内打过自己的单位、keepHostileM 米内的敌对怪物挡住自己时不淡化，改给自己画描边透出来；地标摆件照旧淡化",
   "occlusion": {
     "alpha": 0.45,
-    "nearM": 8
+    "nearM": 8,
+    "keepHostileM": 3,
+    "attackerMs": 3000
   },
   "overheadNote": "头顶名字与生命条的画面尺寸（基准像素），只影响画面",
   "labelFontPx": 14,
