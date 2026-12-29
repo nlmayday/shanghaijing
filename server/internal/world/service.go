@@ -212,10 +212,11 @@ type Metrics struct {
 	// the store's retries (alerted in the log).
 	Saved        int64
 	SaveFailures int64
-	// AssetOutcomesLost counts outcomes of asset or drop work (a kill
-	// settlement, a pickup, an expiry, a live drop load or placement) the
-	// map loop's task queue refused (ISS-394); the loop hands that work
-	// out again after asset_tx.loop_outcome_timeout_ms. NoticesLost counts
+	// AssetOutcomesLost counts outcomes of asset, drop or position work (a
+	// kill settlement, a pickup, an expiry, a live drop load or placement,
+	// a handoff's end or a recall's landing) the map loop's task queue
+	// refused (ISS-394, ISS-395); the loop asks for that work again after
+	// asset_tx.loop_outcome_timeout_ms. NoticesLost counts
 	// refused presentation notices (answers, reloads, view refreshes),
 	// which change no facts and are not resent.
 	AssetOutcomesLost int64
@@ -248,6 +249,9 @@ type Service struct {
 	// refused (Metrics; outcome_lost.go).
 	outcomesLost atomic.Int64
 	noticesLost  atomic.Int64
+	// runMu guards runs, the handoff runs by character (handoff_wait.go).
+	runMu sync.Mutex
+	runs  map[port.CharacterID]*handoffRun
 	// pause waits between resends of a position transaction whose outcome
 	// is unknown (relocate_retry.go; tests replace it before any handoff).
 	pause func(context.Context, num.Millis) error
@@ -316,6 +320,7 @@ func (s *Service) addInstance(id port.MapID, seed uint64) error {
 	out.pickup = func(q scene.PickupRequest) { go s.pickup(in, q) }
 	out.expireDrop = func(q lootplan.ExpireRequest) { go s.expireDrop(in, q) }
 	out.loadDrops = func(gen uint64) { go s.loadDrops(in, gen) }
+	out.handoffStale = func(q scene.HandoffQuery) { go s.resolveHandoff(in, q) }
 	if s.deps.Waystones != nil {
 		out.discover = func(d scene.DiscoverRequest) { go s.activate(in, d) }
 	}
@@ -396,6 +401,8 @@ type sceneOutputs struct {
 	expireDrop func(lootplan.ExpireRequest)
 	// loadDrops answers a loop's live drop load (P2-A13, ISS-394).
 	loadDrops func(gen uint64)
+	// handoffStale answers a loop asking about a handoff again (ISS-395).
+	handoffStale func(scene.HandoffQuery)
 }
 
 // Run runs every map loop on a real ticker and the save workers until ctx

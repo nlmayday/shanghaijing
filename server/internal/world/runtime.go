@@ -493,7 +493,7 @@ func (r *Runtime) buildScene(sp sceneSpec, out sceneOutputs) (*scene.Scene, erro
 		SnapshotInterval: r.rt.SnapshotInterval, Snapshots: out.snapshots,
 		Behaviors: out.behaviors, Log: out.log, InputBuffer: r.inputBuffer, Assets: gate, NPCs: sp.npcs, Items: r.items,
 		Exits: slices.Clone(sp.exits), ExitTo: out.exitTo, Hazards: sp.hazards,
-		Recall: sp.recall, RecallBlocks: sp.recallBlocks, RecallTo: out.recallTo, Waystones: slices.Clone(sp.waystones), Discover: out.discover,
+		Recall: sp.recall, RecallBlocks: sp.recallBlocks, RecallTo: out.recallTo, HandoffWait: int64(r.outcomeWait), HandoffStale: out.handoffStale, Waystones: slices.Clone(sp.waystones), Discover: out.discover,
 		MapView: sp.mapView, MapSites: sp.mapSites, Interacts: slices.Clone(sp.interacts), InteractGroups: r.igroups,
 		Observations: r.observations,
 		Escorts:      sp.escorts, Pather: sp.pather, PersonalUnits: sp.personal, Monsters: r.factory,

@@ -44,7 +44,7 @@ properties:
       asset_tx.cleanup_batch_count:
         $ref: ../../_common/param_entry.schema.yaml#/$defs/count
         properties: {value: {minimum: 1}}
-      # 地图循环等一次循环外资产结果的上限（ISS-394）：结果送不回循环（任务队列满）时，循环到时用同一幂等键重新交出。
+      # 地图循环等一次循环外结果的上限（ISS-394、ISS-395）：结果送不回循环（任务队列满）时，循环到时用同一幂等键重新交出或重问交接结果。
       # 占位，设计未给。
       asset_tx.loop_outcome_timeout_ms:
         $ref: ../../_common/param_entry.schema.yaml#/$defs/ms

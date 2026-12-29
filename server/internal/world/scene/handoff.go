@@ -106,6 +106,7 @@ func (s *Scene) EndHandoff(t zone.Tick, c port.CharacterID, id uint64, code pb.E
 	}
 	if id != 0 {
 		e.Handoff, e.HandoffID, e.HandoffCancelled = false, 0, false
+		delete(s.handoffs, c)
 	}
 	if code != 0 {
 		s.replyID(t, e, "", code)

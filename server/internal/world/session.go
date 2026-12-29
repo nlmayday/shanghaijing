@@ -56,6 +56,7 @@ func (s *Service) release(c port.CharacterID, p *presence) {
 	defer s.mu.Unlock()
 	if cur, ok := s.present[c]; ok && (p == nil || cur == p) {
 		delete(s.present, c)
+		s.runForget(c)
 	}
 }
 

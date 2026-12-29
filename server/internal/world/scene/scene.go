@@ -172,6 +172,13 @@ type Config struct {
 	// outside the loop and lands the player with RecallCommitted. nil
 	// lands at once.
 	RecallTo func(RecallRequest)
+	// HandoffWait is how long a handoff handed out (ExitTo, RecallTo) waits
+	// for its end before the loop asks again (asset_tx.loop_outcome_timeout_ms;
+	// ISS-395); 0 never asks. HandoffStale receives each handoff still
+	// waiting past it, on the loop (it must not block): the world answers
+	// with EndHandoff or RecallCommitted (handoff_wait.go).
+	HandoffWait  int64
+	HandoffStale func(HandoffQuery)
 	// Camp is the map's camp landing point (world/maps.camp_point_id,
 	// ISS-274①); nil: the respawn point nearest to the player. Town is
 	// world/maps.recall_mode IN_CITY: recall and the 归营符 are refused with
@@ -288,12 +295,15 @@ type Config struct {
 
 // Scene implements zone.Stepper.
 type Scene struct {
-	cfg     Config
-	ents    *entity.Table
-	terrain move.Terrain
-	reports []MoveReport
-	tick    uint64
-	at      num.Millis // time of the current tick
+	cfg Config
+	// handoffs are the handoffs handed out and waiting for their end, by
+	// character (handoff_wait.go).
+	handoffs map[port.CharacterID]*handoffWait
+	ents     *entity.Table
+	terrain  move.Terrain
+	reports  []MoveReport
+	tick     uint64
+	at       num.Millis // time of the current tick
 	// prevTick and prevAt are the previous tick's: the join snapshot is the
 	// state as of that tick's sync (P1-A16).
 	prevTick uint64
@@ -643,6 +653,7 @@ func (s *Scene) Phase(t zone.Tick, p zone.Phase) {
 		s.mobs()
 	case zone.PhaseDeath:
 		s.deaths(t)
+		s.handoffsOverdue(int64(t.At))
 		s.phantomsExpire(t)
 		if s.cfg.Spawner != nil {
 			s.cfg.Spawner.Step(t.At, s.ents)

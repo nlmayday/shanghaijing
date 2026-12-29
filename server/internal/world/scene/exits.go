@@ -125,7 +125,9 @@ func (s *Scene) tryExit(t zone.Tick, e *entity.Entity, x *Exit) {
 	}
 	from := e.Move.Pos()
 	id := s.beginHandoff(t, e)
-	s.cfg.ExitTo(ExitRequest{Character: e.Character, Conn: e.Conn, Exit: *x, Tick: t.Seq, At: t.At, ID: id, From: from})
+	r := ExitRequest{Character: e.Character, Conn: e.Conn, Exit: *x, Tick: t.Seq, At: t.At, ID: id, From: from}
+	s.awaitHandoff(int64(t.At), HandoffQuery{Character: e.Character, Exit: r})
+	s.cfg.ExitTo(r)
 }
 
 // PendingAssets is the number of character c's asset commands in flight

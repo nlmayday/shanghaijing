@@ -124,3 +124,10 @@ func (s *Scene) SettleDotsForBench(t zone.Tick, src, tgt *entity.Entity, effect 
 func (s *Scene) DotTickForBench(t zone.Tick, tgt *entity.Entity) {
 	s.dotTick(t, tgt, &tgt.Combat.Effects[0])
 }
+
+// HandoffsOverdueForBench runs the waiting handoffs' scan alone (ISS-395)
+// and returns how many handoffs wait.
+func (s *Scene) HandoffsOverdueForBench(now int64) int {
+	s.handoffsOverdue(now)
+	return len(s.handoffs)
+}

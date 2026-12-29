@@ -2,7 +2,6 @@ package world
 
 import (
 	"context"
-	"fmt"
 	"log/slog"
 	"slices"
 
@@ -43,8 +42,11 @@ import (
 // handoff runs one handoff from src.
 func (s *Service) handoff(src *instance, r scene.ExitRequest) {
 	ctx := context.Background()
+	key := exitRunKey(src, r.ID)
+	s.runBegin(r.Character, key)
+	defer s.runEnd(r.Character, key, nil) // no end recorded: the character left src
 	if r.RequestID == "" {
-		r.RequestID = fmt.Sprintf("handoff:%s:%d:%d", src.id, r.Character, r.Tick)
+		r.RequestID = exitRequestID(src, r)
 	}
 	dst, ok := s.instances[r.Exit.Destination]
 	switch {
@@ -68,11 +70,16 @@ func (s *Service) handoff(src *instance, r scene.ExitRequest) {
 }
 
 // endHandoff ends handoff r on src's loop; a zero code tells the player
-// nothing.
+// nothing. The end is recorded first: a refused hand-over is handed again
+// when the loop asks (handoff_wait.go, ISS-395).
 func (s *Service) endHandoff(src *instance, r scene.ExitRequest, code pb.ErrorCode) {
-	c := r.Character
-	if err := src.z.Exec(func(t zone.Tick) { src.sc.EndHandoff(t, c, r.ID, code) }); err != nil {
-		s.noticeLost(context.Background(), "handoff end not queued", err, slog.Int64("character_id", int64(c)))
+	c, id := r.Character, r.ID
+	end := func(t zone.Tick) { src.sc.EndHandoff(t, c, id, code) }
+	if id != 0 {
+		s.runEnd(c, exitRunKey(src, id), end)
+	}
+	if err := src.z.Exec(end); err != nil {
+		s.outcomeLost(context.Background(), "handoff end not queued", err, slog.Int64("character_id", int64(c)))
 	}
 }
 

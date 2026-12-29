@@ -23,6 +23,8 @@ import (
 // landing that failed (refused, or still unknown: the player is not
 // moved) then refunds the talisman (ISS-275①, talisman_refund.go).
 func (s *Service) recallCommit(in *instance, q scene.RecallRequest) {
+	key := recallRunKey(in, q.Channel)
+	s.runBegin(q.Character, key)
 	var code pb.ErrorCode
 	if s.deps.Relocator != nil {
 		_, err := s.settle(context.Background(), port.Relocation{Character: q.Character,
@@ -35,8 +37,10 @@ func (s *Service) recallCommit(in *instance, q scene.RecallRequest) {
 				slog.String("error", err.Error()))
 		}
 	}
-	if err := in.z.Exec(func(t zone.Tick) { in.sc.RecallCommitted(t, q, code) }); err != nil {
-		s.noticeLost(context.Background(), "recall landing not queued", err, slog.Int64("character_id", int64(q.Character)))
+	end := func(t zone.Tick) { in.sc.RecallCommitted(t, q, code) }
+	s.runEnd(q.Character, key, end) // handed again when the loop asks (ISS-395)
+	if err := in.z.Exec(end); err != nil {
+		s.outcomeLost(context.Background(), "recall landing not queued", err, slog.Int64("character_id", int64(q.Character)))
 	}
 	if code != 0 && q.UseRequestID != "" {
 		s.refundTalisman(in, scene.TalismanRefund{Character: q.Character, UseRequestID: q.UseRequestID,

@@ -92,7 +92,9 @@ func (s *Scene) committed(c port.CharacterID, ac *pb.AssetCommand, res *pb.Asset
 		return
 	}
 	from := e.Move.Pos()
-	s.cfg.ExitTo(ExitRequest{Character: e.Character, Conn: e.Conn, Exit: Exit{ID: d.Route, Destination: d.Map, Arrival: d.Arrival},
+	r := ExitRequest{Character: e.Character, Conn: e.Conn, Exit: Exit{ID: d.Route, Destination: d.Map, Arrival: d.Arrival},
 		Tick: t.Seq, At: t.At, Reason: pb.MapTransferReason_MAP_TRANSFER_REASON_TELEPORT, Committed: true,
-		ID: s.beginHandoff(t, e), From: from, RequestID: ac.GetRequestId(), Undo: !e.Alive, Risk: d.Risk})
+		ID: s.beginHandoff(t, e), From: from, RequestID: ac.GetRequestId(), Undo: !e.Alive, Risk: d.Risk}
+	s.awaitHandoff(int64(t.At), HandoffQuery{Character: e.Character, Exit: r})
+	s.cfg.ExitTo(r)
 }

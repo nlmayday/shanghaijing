@@ -48,13 +48,16 @@ type RecallRequest struct {
 
 // RecallCommitted ends the wait of recall q: with a zero code its
 // position committed and the player lands; otherwise it stays and is told
-// the code. The player waits as handing off (EndHandoff's mark).
+// the code. The player waits as handing off (EndHandoff's mark). Only the
+// recall q names ends: a late duplicate, or an older recall's outcome
+// while a newer one waits, changes nothing (ISS-395).
 func (s *Scene) RecallCommitted(t zone.Tick, q RecallRequest, code pb.ErrorCode) {
 	s.begin(t)
 	e, ok := s.ents.ByCharacter(q.Character)
-	if !ok || !e.Handoff {
+	if !ok || !e.Handoff || e.HandoffID != 0 || s.recallWaiting(q.Character, q.Channel) == nil {
 		return
 	}
+	delete(s.handoffs, q.Character)
 	e.Handoff = false
 	if code != 0 {
 		s.replyID(t, e, "", code)
@@ -253,7 +256,9 @@ func (s *Scene) recallLand(t zone.Tick, e *entity.Entity, channel uint64, use st
 		return
 	}
 	e.Handoff = true
-	s.cfg.RecallTo(RecallRequest{Character: e.Character, Channel: channel, Landing: p, Tick: t.Seq, UseRequestID: use})
+	q := RecallRequest{Character: e.Character, Channel: channel, Landing: p, Tick: t.Seq, UseRequestID: use}
+	s.awaitHandoff(int64(t.At), HandoffQuery{Character: e.Character, Recall: true, RecallReq: q})
+	s.cfg.RecallTo(q)
 }
 
 // campFor is the camp landing point of e's region (ISS-274①, ISS-279①):
