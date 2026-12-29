@@ -522,3 +522,16 @@
   background: var(--pattern-cloud), var(--c-well);
   background-size: var(--pattern-cloud-size), auto;
 }
+
+/* 手绘区域底图（总指挥 2026-12-29）：底图到了以后阻挡只留淡墨描边，营地与刷怪带只留淡描边不填色，标记照常。 */
+.map-area__map .hud-map[data-art="ready"] .hud-map__blocker {
+  fill: none;
+  stroke: var(--c-ink);
+  stroke-opacity: 0.35;
+}
+
+.map-area__map .hud-map[data-art="ready"] .hud-map__safe,
+.map-area__map .hud-map[data-art="ready"] .hud-map__spawn {
+  fill: none;
+  stroke-opacity: 0.35;
+}

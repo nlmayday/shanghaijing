@@ -17,6 +17,8 @@ interface MiniMapProps {
   readonly questPoints?: readonly { readonly x: number; readonly y: number }[];
   /** hud：HUD 右上角的小地图（图例悬停浮出）；region：区域地图里放大显示（图例常显）。 */
   readonly variant?: MiniMapVariant;
+  /** 手绘区域底图（区域地图用，总指挥 2026-12-29）：给了就垫在最底下、裁到地图范围，不画地表色块。 */
+  readonly art?: MiniMapArt | undefined;
   /** 缩放倍数（1 为整张地图大小的取景框）；HUD 小地图始终以自己为中心，区域地图放大时不出地图边界。 */
   readonly zoom?: number;
 }
@@ -61,6 +63,30 @@ function Zone({ zone, height }: { readonly zone: HudZone; readonly height: numbe
 }
 
 // 地形底图：默认材质铺满，再依次盖区域、路线（与世界地面同一份烘焙数据）。材质颜色在样式里按 data-material 取 tokens。
+/** 已加载的区域底图：资源 ID、图片地址、在小地图坐标（米，y 向下）里的位置。 */
+export interface MiniMapArt {
+  readonly id: string;
+  readonly src: string;
+  readonly rect: { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
+}
+
+const ART_CLIP_ID = "hud-map-art-clip";
+
+/** 底图裁到地图范围（图下方的图例带、四周留边都不露出来）。 */
+function RegionArt({ art, width, height }: { readonly art: MiniMapArt; readonly width: number; readonly height: number }): ReactElement {
+  const { x, y, width: aw, height: ah } = art.rect;
+  return (
+    <>
+      <defs>
+        <clipPath id={ART_CLIP_ID}>
+          <rect x={0} y={0} width={width} height={height} />
+        </clipPath>
+      </defs>
+      <image className="hud-map__art" data-asset-id={art.id} href={art.src} x={x} y={y} width={aw} height={ah} preserveAspectRatio="none" clipPath={`url(#${ART_CLIP_ID})`} />
+    </>
+  );
+}
+
 function Ground({ ground, width, height }: { readonly ground: HudGround; readonly width: number; readonly height: number }): ReactElement {
   // 路线在整图缩略里太细会看不见：宽度不小于长边的 pathMinRatio。
   const minPath = Math.max(width, height) * config.pathMinRatio;
@@ -181,7 +207,7 @@ const layered = (marks: readonly HudMapMark[]): readonly HudMapMark[] => [...mar
 /** 区域地图上垫在自己箭头下的深色光晕半径（相对箭头长度）。 */
 const SELF_HALO_SCALE = 0.75;
 
-export function MiniMap({ shape, self, facingMdeg, dots, marks = [], questPoints = [], variant = "hud", zoom = 1 }: MiniMapProps): ReactElement {
+export function MiniMap({ shape, self, facingMdeg, dots, marks = [], questPoints = [], variant = "hud", zoom = 1, art }: MiniMapProps): ReactElement {
   const { widthM: w, heightM: h } = shape;
   // 标记按取景框大小定，放大后屏幕上的标记大小不变。
   const base = hudBaseSpan(w, h, variant);
@@ -192,8 +218,8 @@ export function MiniMap({ shape, self, facingMdeg, dots, marks = [], questPoints
   const drawn = layered(marks);
   return (
     <div className="hud-map-wrap">
-      <svg className="hud-map" data-testid="hud-minimap" role="img" aria-label={th("loc.ui.hud.minimap.label")} data-zoom={zoom} viewBox={viewBoxOf(w, h, self, zoom, variant)} preserveAspectRatio={variant === "hud" ? "xMidYMid slice" : "xMidYMid meet"}>
-        <Ground ground={shape.ground} width={w} height={h} />
+      <svg className="hud-map" data-testid="hud-minimap" role="img" aria-label={th("loc.ui.hud.minimap.label")} data-zoom={zoom} data-art={art === undefined ? "none" : "ready"} viewBox={viewBoxOf(w, h, self, zoom, variant)} preserveAspectRatio={variant === "hud" ? "xMidYMid slice" : "xMidYMid meet"}>
+        {art === undefined ? <Ground ground={shape.ground} width={w} height={h} /> : <RegionArt art={art} width={w} height={h} />}
         {shape.blockers.map((b, i) => (
           <polygon key={`b${i}`} className="hud-map__blocker" data-zone="blocker" points={pts(b, h)} />
         ))}

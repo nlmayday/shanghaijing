@@ -1,0 +1,6 @@
+{
+  "note": "手绘区域底图（总指挥 2026-12-29）：键是 map_id。坐标与 tools/regionmap/export_layout_ref.py 导出的布局参考图同一套：pxPerM 像素一米、北在上，地图原点（西北角）在图上 originPx 像素，sizePx 是整张图的像素（图下方的图例带不属于地图，区域地图按地图范围裁掉）。没有列的图照旧画地表色块。资源按清单懒加载 WebP，不进脚本包。",
+  "maps": {
+    "w01": { "id": "ENV_W01_REGIONMAP_ART_V001", "pxPerM": 8, "originPx": [48, 48], "sizePx": [1856, 1976] }
+  }
+}

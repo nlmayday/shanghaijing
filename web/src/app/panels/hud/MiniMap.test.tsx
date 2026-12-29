@@ -219,4 +219,25 @@ describe("区域地图标记分层", () => {
     render(<MiniMap shape={SHAPE} self={{ x: 30, y: 30 }} facingMdeg={0} dots={[]} />);
     expect(screen.getByTestId("hud-minimap").querySelector(".hud-map__self-halo")).toBeNull();
   });
+
+  // 手绘区域底图（总指挥 2026-12-29）：垫在标记下面，裁在地图范围里；有底图时不画地表色块，阻挡、营地、刷怪带退成淡描边。
+  it("给了底图：画在最底下并裁到地图范围，地表色块不画，svg 标 data-art=ready", () => {
+    const art = { id: "ENV_TEST_REGIONMAP_ART_V001", src: "blob:art", rect: { x: -6, y: -6, width: 112, height: 92 } };
+    render(<MiniMap shape={SHAPE} self={{ x: 30, y: 30 }} facingMdeg={0} dots={[]} variant="region" art={art} />);
+    expect(map().getAttribute("data-art")).toBe("ready");
+    const img = map().querySelector("image[data-asset-id='ENV_TEST_REGIONMAP_ART_V001']");
+    expect(img?.getAttribute("href")).toBe("blob:art");
+    expect([img?.getAttribute("x"), img?.getAttribute("y"), img?.getAttribute("width"), img?.getAttribute("height")]).toEqual(["-6", "-6", "112", "92"]);
+    expect(img?.getAttribute("clip-path")).toMatch(/^url\(#/);
+    expect(map().firstElementChild?.tagName.toLowerCase()).toBe("defs");
+    expect(map().querySelector("[data-ground]")).toBeNull();
+    expect(map().querySelector("polygon[data-zone='blocker']")).not.toBeNull();
+  });
+
+  it("没有底图：照旧画地表色块，data-art=none", () => {
+    render(<MiniMap shape={SHAPE} self={{ x: 30, y: 30 }} facingMdeg={0} dots={[]} variant="region" />);
+    expect(map().getAttribute("data-art")).toBe("none");
+    expect(map().querySelector("image")).toBeNull();
+    expect(map().querySelector("[data-ground='default']")).not.toBeNull();
+  });
 });
