@@ -29,7 +29,7 @@ rows:
 # DEC-173（总指挥 2026-12-16）：黑水泽泽畔寨四名服务 NPC（24§4 NPC-BS-01/02/04/05）与两名任务 NPC（03_content/10§3.2“任务NPC”，
 # npc_id 按 03_content/08§7.1：石见微 NPC-ZY-02、乌照江 NPC-XS-01；鹿青崖已站在 w01，一个 npc_id 只能站一张图，未录第二个）。
 # 站位见 w02 地图源 markers（<npc_id>_stand，facing_deg 面朝营地中心）。
-- {id: npc_bs_01, display_name_key: loc.npc.bs_01.name, npc_id: npc_bs_01, region: heishui, map_id: w02, stand_marker_id: npc_bs_01_stand, faction: NEUTRAL, service_ids: [svc_bs_01_quest], risk_state: SAFE, visual_id: CHR_NPC_BS01_BUST_V001}
+- {id: npc_bs_01, display_name_key: loc.npc.bs_01.name, npc_id: npc_bs_01, region: heishui, map_id: w02, stand_marker_id: npc_bs_01_stand, faction: NEUTRAL, service_ids: [svc_bs_01_quest, svc_bs_01_shop], risk_state: SAFE, visual_id: CHR_NPC_BS01_BUST_V001}
 - {id: npc_bs_02, display_name_key: loc.npc.bs_02.name, npc_id: npc_bs_02, region: heishui, map_id: w02, stand_marker_id: npc_bs_02_stand, faction: NEUTRAL, service_ids: [svc_bs_02_quest, svc_bs_02_transport], risk_state: SAFE, visual_id: CHR_NPC_BS02_BUST_V001}
 - {id: npc_bs_04, display_name_key: loc.npc.bs_04.name, npc_id: npc_bs_04, region: heishui, map_id: w02, stand_marker_id: npc_bs_04_stand, faction: NEUTRAL, service_ids: [svc_bs_04_warehouse, svc_bs_04_market, svc_bs_04_buyback], risk_state: SAFE, visual_id: CHR_NPC_BS04_BUST_V001}
 - {id: npc_bs_05, display_name_key: loc.npc.bs_05.name, npc_id: npc_bs_05, region: heishui, map_id: w02, stand_marker_id: npc_bs_05_stand, faction: NEUTRAL, service_ids: [svc_bs_05_forge], risk_state: SAFE, visual_id: CHR_NPC_BS05_BUST_V001}

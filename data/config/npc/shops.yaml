@@ -37,8 +37,9 @@ rows:
 # DEC-173（总指挥 2026-12-16）：程鹤区域传送（24§4 NPC-QH-05“区域传送”，24§6）：去山海城、去黑水泽。传送的状态要求同 24§6.2（禁止战斗与迁移）。
 - {id: svc_qh_05_transport, display_name_key: loc.npc.svc.svc_qh_05_transport, service_id: svc_qh_05_transport, type: TRANSPORT, distance: 3, state_requirements: [OUT_OF_COMBAT, ALIVE, NOT_CHANNELING, NO_OPEN_ASSET_TRANSACTION, NOT_MAP_TRANSFER], permission: ALL, error_text: loc.npc.error.svc_qh_05_transport, route_ids: [route_qh_city, route_qh_bs]}
 # DEC-173：泽畔寨四名服务 NPC（24§4 NPC-BS-01/02/04/05），只录已有服务类型的服务。
-# 苏蘅的“基础补给”是 SHOP，要先有黑水泽药品 offers（npc/offers），本次未录（见报告）；“药品说明”“路线说明”没有服务类型。
+# 苏蘅的“基础补给”svc_bs_01_shop（ISS-313c，24§3.1/§4，tier_source REGION：黑水泽筑基＝二阶，offers 见 offers.yaml）；“药品说明”“路线说明”没有服务类型。
 - {id: svc_bs_01_quest, display_name_key: loc.npc.svc.svc_bs_01_quest, service_id: svc_bs_01_quest, type: QUEST, distance: 3, state_requirements: [ALIVE], permission: ALL, error_text: loc.npc.error.svc_bs_01_quest}
+- {id: svc_bs_01_shop, display_name_key: loc.npc.svc.svc_bs_01_shop, service_id: svc_bs_01_shop, type: SHOP, distance: 3, state_requirements: [OUT_OF_COMBAT, ALIVE, NOT_CHANNELING, NO_OPEN_ASSET_TRANSACTION, NOT_MAP_TRANSFER], permission: ALL, error_text: loc.npc.error.svc_bs_01_shop, purchase_undo_window_ms_ref: "param:NPC-SHOP-V1/undo_window_ms", tier_source: REGION}
 - {id: svc_bs_02_quest, display_name_key: loc.npc.svc.svc_bs_02_quest, service_id: svc_bs_02_quest, type: QUEST, distance: 3, state_requirements: [ALIVE], permission: ALL, error_text: loc.npc.error.svc_bs_02_quest}
 - {id: svc_bs_02_transport, display_name_key: loc.npc.svc.svc_bs_02_transport, service_id: svc_bs_02_transport, type: TRANSPORT, distance: 3, state_requirements: [OUT_OF_COMBAT, ALIVE, NOT_CHANNELING, NO_OPEN_ASSET_TRANSACTION, NOT_MAP_TRANSFER], permission: ALL, error_text: loc.npc.error.svc_bs_02_transport, route_ids: [route_bs_city, route_bs_qh]}
 - {id: svc_bs_04_warehouse, display_name_key: loc.npc.svc.svc_bs_04_warehouse, service_id: svc_bs_04_warehouse, type: WAREHOUSE, distance: 3, state_requirements: [OUT_OF_COMBAT, ALIVE, NOT_CHANNELING, NO_OPEN_ASSET_TRANSACTION, NOT_MAP_TRANSFER], permission: ALL, error_text: loc.npc.error.svc_bs_04_warehouse}

@@ -395,3 +395,64 @@ func TestISS313cCityPharmacy(t *testing.T) {
 		t.Errorf("%d offers on svc_sh_08_shop, want 10 (hp+mp, tiers 1..5)", got)
 	}
 }
+
+// 24§4 NPC-BS-01 + §3.1 + §2（ISS-313c 的黑水泽部分）：泽畔寨苏蘅的基础补给是 SHOP，
+// 卖归血散/回灵散一至二阶（黑水泽筑基＝二阶，不卖更高阶；价格读药品自身 r_item）、
+// 归营符与求援烟标（按商店所在区域黑水泽定价，SHOP_REGION），购买即角色绑定，限购同青丘驿。
+func TestISS313cZephyrCampSupply(t *testing.T) {
+	npcs := byKey(t, table(t, "npc/npcs"), "id")
+	n, ok := npcs["npc_bs_01"]
+	if !ok || str(n["region"]) != "heishui" {
+		t.Fatalf("npc_bs_01 = %v %v", n, ok)
+	}
+	linked := false
+	for _, v := range n["service_ids"].([]any) {
+		linked = linked || str(v) == "svc_bs_01_shop"
+	}
+	if !linked {
+		t.Errorf("npc_bs_01 service_ids %v lacks svc_bs_01_shop", n["service_ids"])
+	}
+	shop, ok := byKey(t, table(t, "npc/shops"), "id")["svc_bs_01_shop"]
+	if !ok || str(shop["type"]) != "SHOP" || str(shop["tier_source"]) != "REGION" {
+		t.Fatalf("svc_bs_01_shop = %v %v", shop, ok)
+	}
+	type spec struct {
+		item        string
+		base, limit int64
+		tier        int64 // 0: not a potion
+	}
+	want := map[string]spec{
+		"offer_bs_hp_t1": {"item_hp_potion_t1", 10, 30, 1}, "offer_bs_hp_t2": {"item_hp_potion_t2", 10, 30, 2},
+		"offer_bs_mp_t1": {"item_mp_potion_t1", 10, 30, 1}, "offer_bs_mp_t2": {"item_mp_potion_t2", 10, 30, 2},
+		"offer_bs_return": {"item_return_talisman", 25, 10, 0}, "offer_bs_flare": {"item_help_flare", 15, 10, 0},
+	}
+	got := 0
+	for _, o := range table(t, "npc/offers") {
+		if str(o["shop_id"]) != "svc_bs_01_shop" {
+			continue
+		}
+		got++
+		w, ok := want[str(o["id"])]
+		if !ok {
+			t.Errorf("unexpected offer %s on svc_bs_01_shop", str(o["id"]))
+			continue
+		}
+		if str(o["item_id"]) != w.item || ival(t, o["base_price"]) != w.base || ival(t, o["limit"]) != w.limit {
+			t.Errorf("%s: item/base/limit %v %v %v", str(o["id"]), o["item_id"], o["base_price"], o["limit"])
+		}
+		if w.tier > 0 {
+			if str(o["r_source"]) != "ITEM_REALM_TIER" || ival(t, o["realm_tier"]) != w.tier || ival(t, o["max_realm_tier"]) != 2 {
+				t.Errorf("%s: potion tier fields %v", str(o["id"]), o)
+			}
+		} else if str(o["r_source"]) != "SHOP_REGION" {
+			t.Errorf("%s: r_source %v, want SHOP_REGION", str(o["id"]), o["r_source"])
+		}
+		if str(o["limit_scope"]) != "CHARACTER" || str(o["reset"]) != "BUSINESS_DAY" ||
+			str(o["binding"]) != "CHARACTER_ON_PURCHASE" || o["buyback_eligible"] != false {
+			t.Errorf("%s: limits/binding %v", str(o["id"]), o)
+		}
+	}
+	if got != len(want) {
+		t.Errorf("%d offers on svc_bs_01_shop, want %d", got, len(want))
+	}
+}
