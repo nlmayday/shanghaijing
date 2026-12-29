@@ -392,6 +392,8 @@
   --world-safe: var(--risk-safe);
   --world-spawn: #8a7a3a;
   --world-elite: #c08a3e;
+  /* 精英点地面圈（总指挥 2026-12-29：危险提示用风险色，与出口圈的“去哪儿”分开）。 */
+  --world-site-elite: var(--risk-xuan);
   /* 稀有怪（异种）铭牌的词缀前缀色（P2-C24，总指挥 2026-12-26：稀有、精英前缀分色）；精英用 --world-elite。 */
   --world-rare: #7fb2f0;
   --world-boss: var(--risk-di);

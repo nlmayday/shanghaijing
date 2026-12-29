@@ -17,6 +17,7 @@ export const PALETTE_KEYS = [
   "safe",
   "spawn",
   "elite",
+  "site-elite",
   "rare",
   "boss",
   "extract",
