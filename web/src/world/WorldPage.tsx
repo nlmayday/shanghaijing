@@ -52,7 +52,7 @@ import { bindWorldControls } from "./world-controls";
 import { useGameWindows } from "./GameWindows";
 import { useNpcFlow } from "./npc/use-npc-flow";
 import type { NpcPhase } from "./npc/npc-interaction";
-import { skillBarTop, WINDOW_SIZE, windowOrigin } from "../app/panels/window-layout";
+import { skillBarTop, WINDOW_SIZE, windowOrigin, windowScale } from "../app/panels/window-layout";
 import npcConfig from "./npc/npc-config.json";
 import { npcMenuOrigin } from "./npc/npc-menu-place";
 import { NO_ASSET_WINDOWS, worldSystemHandlers } from "./asset-windows";
@@ -143,7 +143,9 @@ interface HudWiring {
 function npcMenuAt(phase: NpcPhase, session: Pick<WorldSession, "screenOf"> | null): { x: number; y: number } {
   const view = { width: window.innerWidth, height: window.innerHeight };
   const at = phase.kind === "idle" || session === null ? null : session.screenOf(phase.npcId, npcConfig.anchorHeightM);
-  const menu = { width: WINDOW_SIZE.npc.w, height: WINDOW_SIZE.npc.h };
+  // 窗口整体按视口缩放（巡检 2026-12-29）：菜单贴 NPC 放时按缩放后的屏幕大小算。
+  const scale = windowScale(view);
+  const menu = { width: WINDOW_SIZE.npc.w * scale, height: WINDOW_SIZE.npc.h * scale };
   return npcMenuOrigin(at, menu, view, npcConfig.menuGapPx, skillBarTop(view)) ?? windowOrigin("npc", view);
 }
 

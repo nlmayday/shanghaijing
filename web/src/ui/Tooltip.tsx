@@ -1,4 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactElement, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { cssNumbers } from "./css-vars";
 import config from "./ui-config.json";
 import "./tooltip.css";
@@ -90,11 +91,20 @@ export function Tooltip({ content, children, block = false, open: pinned = false
       onBlur={hide}
     >
       {children}
-      {open ? (
-        <div ref={tip} id={id} role="tooltip" className={pinned ? "ui-tip ui-tip--pinned" : "ui-tip"} data-side={place?.side ?? "top"} style={style}>
+      {open && pinned ? (
+        <div ref={tip} id={id} role="tooltip" className="ui-tip ui-tip--pinned" data-side={place?.side ?? "top"} style={style}>
           {content}
         </div>
       ) : null}
+      {/* 悬停提示挂到页面顶层（巡检 2026-12-29）：窗口面板带 backdrop-filter，放在窗口里按视口算的位置会偏、会被切。 */}
+      {open && !pinned
+        ? createPortal(
+            <div ref={tip} id={id} role="tooltip" className="ui-tip" data-viewport="hud-pc" data-side={place?.side ?? "top"} style={style}>
+              {content}
+            </div>,
+            document.body,
+          )
+        : null}
     </span>
   );
 }

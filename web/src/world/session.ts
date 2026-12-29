@@ -71,6 +71,7 @@ import { uiScaleFor } from "./scene/overhead-layout";
 import { createWorldEntities } from "./scene/world-entities";
 import { createWorldScene } from "./scene/world-scene";
 import { getSpriteLoader } from "./sprites/sprite-loader";
+import { createNavResume, navResumeFacts } from "./nav-resume";
 import { createQuestNav, type QuestNav } from "./quest-nav";
 import { createNpcSession } from "./npc/npc-session";
 import npcConfig from "./npc/npc-config.json";
@@ -268,11 +269,15 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
     notify: hooks.onNotice,
     onCombatChange: hooks.onCombatChange,
     onUnreachable: (x, y) => clickMark.show(x, y, now()),
-    onWalkEnd: (reason, replans) => {
+    onWalkEnd: (reason, replans, cause) => {
       if (reason !== "interrupted") npcSession.interaction.walkEnded();
+      const questId = questNav.get().navigatingId;
       questNav.walkEnded(reason, replans);
+      if (cause === "combat") navResume.combatInterrupted(questId);
     },
+    onPlayerMove: () => navResume.manual(),
   });
+  const navResume = createNavResume(combatConfig.navResume);
   const npcSession = createNpcSession({
     feed,
     walkTo: (p) => controller.walkTo(p),
@@ -366,7 +371,15 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
     if (targetId === st.self.entityId) recentAttackers.set(sourceId, now());
     const id = attackerToSelect({ selfId: st.self.entityId, selected: controller.combat.state().selected, sourceId, targetId, kindOf: (e) => st.entities.get(e)?.kind });
     if (id === null || !controller.combat.select(id)) return;
-    if (shouldAttackOnSelect(autoAttackOnSelect, true)) controller.combat.attackKey();
+    if (!shouldAttackOnSelect(autoAttackOnSelect, true)) return;
+    navResume.autoEngaged();
+    controller.combat.attackKey();
+  };
+  /** 打完自动续走：每帧看追击、目标与近处挨打的情况，到点续走同一任务。 */
+  const tickNavResume = (t: number): void => {
+    const facts = navResumeFacts(feed.store.get(), controller.combat.state(), recentAttackers, position, t, combatConfig.navResume);
+    const questId = navResume.tick(t, facts);
+    if (questId !== null) questNav.navigate(questId);
   };
   // 伤害数字：下行到达时只记事实，下一帧按受击者当时的位置生成。
   /** 待画的伤害与治疗数字；sourceId 是出手者（斜飘方向用，治疗没有）。 */
@@ -419,6 +432,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
 
   /** Tab 或目标按钮切换目标；设置开了“选中后自动普攻”且选中的是怪物时立即普攻（左键点怪不经过这里）。 */
   const cycleTarget = (): void => {
+    navResume.manual();
     const id = pickCycleTarget(feed.store.get(), position, controller.combat.state().selected, { attackers: attackersNow(), maxRangeMm: combatConfig.cycleRangeM * 1000 });
     if (id === null || !controller.combat.select(id)) return;
     const hostile = feed.store.get().entities.get(id)?.kind === EntityKind.MONSTER;
@@ -463,9 +477,13 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
           return;
         }
         npc.cancel();
+        navResume.manual();
         controller.combat.clickEntity(id);
       },
-      attackKey: () => controller.combat.attackKey(),
+      attackKey: () => {
+        navResume.manual();
+        controller.combat.attackKey();
+      },
       clickMove: () => clickMove,
       cycleTarget: () => cycleTarget(),
       recallKey: (code) => recall.key(code),
@@ -630,6 +648,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
     perf.frame(dt, t);
     controller.frame(dt, t);
     npc.tick();
+    tickNavResume(t);
     const state = feed.store.get();
     if (!mismatchReported && state.phase === "ready" && state.mapContentHash !== bake.contentHash) {
       mismatchReported = true;

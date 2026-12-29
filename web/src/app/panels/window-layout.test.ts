@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { HUD_LAYOUT, placeRects } from "./hud/hud-layout";
 import { DOCK, DOCK_GAP } from "./dock/dock-size";
-import { defaultWindowRect, skillBarTop, windowHeight, windowOrigin, WINDOW_IDS, WINDOW_MAY_COVER, WINDOW_SIZE, type DesignRect } from "./window-layout";
+import { defaultWindowRect, skillBarTop, windowHeight, windowOrigin, windowScale, WINDOW_IDS, WINDOW_MAY_COVER, WINDOW_SIZE, type DesignRect } from "./window-layout";
 
 const overlaps = (a: DesignRect, b: { left: number; top: number; right: number; bottom: number }): boolean =>
   a.x < b.right && a.x + a.w > b.left && a.y < b.bottom && a.y + a.h > b.top;
@@ -18,8 +18,9 @@ describe("固定像素：落点按真实窗口算", () => {
       expect(windowHeight(id, { width: 1920, height: 1080 })).toBe(WINDOW_SIZE[id].h);
       const small = { width: 1280, height: 720 };
       const r = defaultWindowRect(id, small);
-      expect(windowHeight(id, small)).toBe(Math.floor(r.h));
-      expect(windowHeight(id, small)).toBeLessThan(WINDOW_SIZE[id].h);
+      // 高度按设计单位给窗口（窗口整体按 windowScale 缩放，巡检 2026-12-29）。
+      expect(windowHeight(id, small)).toBe(Math.floor(r.h / windowScale(small)));
+      expect(windowHeight(id, small)).toBeLessThanOrEqual(WINDOW_SIZE[id].h);
     }
     // 仓库、商店与停靠背包同高，规格高度就是实际渲染的 DOCK.h。
     expect(WINDOW_SIZE.warehouse.h).toBe(DOCK.h);
@@ -68,12 +69,10 @@ describe.each(VIEWS)("系统窗口的默认落点（$name，固定像素）", (V
 
   it("允许盖住的：角色页（角色、境界与功法）盖左侧的任务追踪与聊天框；背包盖小地图左侧的按钮列；居中的大窗口盖聊天框右上角（DEC-2026-167，1280 宽放不下）", () => {
     expect(WINDOW_MAY_COVER).toEqual({
-      character: ["quest-tracker", "self-status", "chat"],
-      realm: ["chat"],
-      settings: ["chat"],
+      character: ["quest-tracker", "self-status"],
       bag: ["map-zoom-in", "map-zoom-out", "map-world", "recall", "target-cycle"],
-      warehouse: ["chat", "quest-tracker", "self-status", "map-zoom-in", "map-zoom-out", "map-world", "recall", "target-cycle"],
-      shop: ["chat", "quest-tracker", "self-status", "minimap", "map-info", "map-zoom-in", "map-zoom-out", "map-world", "recall", "target-cycle"],
+      warehouse: ["quest-tracker", "self-status", "map-zoom-in", "map-zoom-out", "map-world", "recall", "target-cycle"],
+      shop: ["quest-tracker", "self-status", "map-zoom-in", "map-zoom-out", "map-world", "recall", "target-cycle"],
       map: ["chat", "quest-tracker", "self-status", "map-zoom-in", "map-zoom-out", "map-world", "recall", "target-cycle"],
     });
   });
@@ -97,8 +96,8 @@ describe.each(VIEWS)("系统窗口的默认落点（$name，固定像素）", (V
     expect(bag.x + bag.w).toBeLessThanOrEqual(minimap?.left ?? 0);
     expect(bag.y).toBeGreaterThanOrEqual(plate?.bottom ?? Number.POSITIVE_INFINITY);
     expect(bag.y + bag.h).toBeLessThanOrEqual(bar?.top ?? 0);
-    // 顶边与其他系统窗口对齐后（总指挥 2026-12-16），720 高下背包约 495，格子区在里面滚动一点。
-    expect(bag.h).toBeGreaterThanOrEqual(VIEW.height >= 1080 ? 500 : 480);
+    // 顶边与其他系统窗口对齐后（总指挥 2026-12-16）格子区至少 4 行；1280 下窗口整体缩到 0.8（巡检 2026-12-29），按设计单位看高度。
+    expect(windowHeight("bag", VIEW)).toBeGreaterThanOrEqual(VIEW.height >= 1080 ? 500 : 480);
   });
 
   it("1920 下背包让开小地图左侧那列按钮与小地图，留一个窗口间距（总指挥 2026-12-16）", () => {
@@ -182,5 +181,30 @@ describe("技能栏上沿（窗口下沿的上限）", () => {
     const view = { width: 1280, height: 720 };
     const map = defaultWindowRect("map", view);
     expect(skillBarTop(view)).toBe(map.y + map.h);
+  });
+});
+
+// 巡检 2026-12-29（总指挥裁定 2）：1280 下窗口不缩小，角色窗口盖住聊天页签，商店加背包铺满全宽连小地图也盖住。
+describe("窗口随视口等比缩小", () => {
+  it("1600 宽及以上不缩；1280 缩到 0.8；之间按宽度线性", () => {
+    expect(windowScale({ width: 1920, height: 1080 })).toBe(1);
+    expect(windowScale({ width: 1600, height: 900 })).toBe(1);
+    expect(windowScale({ width: 1280, height: 720 })).toBe(0.8);
+    expect(windowScale({ width: 1440, height: 900 })).toBe(0.9);
+  });
+
+  it("1280 下落点按缩放后的大小算：单扇窗口不超过视口宽的 45%，停靠的一对不超过 90%", () => {
+    const view = { width: 1280, height: 720 };
+    for (const id of ["character", "realm", "settings", "bag"] as const) expect(defaultWindowRect(id, view).w, id).toBeLessThanOrEqual(view.width * 0.45);
+    for (const id of ["warehouse", "shop"] as const) expect(defaultWindowRect(id, view).w, id).toBeLessThanOrEqual(view.width * 0.9);
+  });
+
+  it("1280 下角色、境界、设置、仓库、商店都不压聊天框；商店不压小地图", () => {
+    const view = { width: 1280, height: 720 };
+    const hud = placeRects(HUD_LAYOUT.filter((r) => r.transient !== true), view.width, view.height);
+    const chat = hud.find((h) => h.id === "chat")!;
+    const minimap = hud.find((h) => h.id === "minimap")!;
+    for (const id of ["character", "realm", "settings", "warehouse", "shop"] as const) expect(overlaps(defaultWindowRect(id, view), chat), `${id} 压住聊天框`).toBe(false);
+    expect(overlaps(defaultWindowRect("shop", view), minimap)).toBe(false);
   });
 });

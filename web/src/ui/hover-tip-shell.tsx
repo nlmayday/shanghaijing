@@ -1,6 +1,8 @@
 // 悬停提示的外壳（P2-C02）：移上即出、跟随光标、移开即消失；锚点不占盒子（display: contents），不改格子布局。
+// 提示框挂到页面顶层（巡检 2026-12-29）：窗口面板带 backdrop-filter，会成为固定定位的参照并裁掉溢出，放在窗口里会偏位、被切。
 // 内容由调用方给（物品卡片静态或懒加载），外壳本身不引物品提示的组件。
 import { useLayoutEffect, useRef, useState, type PointerEvent, type ReactElement, type ReactNode, type RefObject } from "react";
+import { createPortal } from "react-dom";
 import { cssNumbers } from "./css-vars";
 import config from "./ui-config.json";
 import "./tooltip.css";
@@ -60,11 +62,14 @@ export function HoverTipShell({ hasContent, content, suppressed = false, childre
   return (
     <span className="ui-hover-tip-anchor" onPointerEnter={(e) => setCursor(pointOf(e))} onPointerMove={(e) => setCursor(pointOf(e))} onPointerLeave={() => setCursor(null)}>
       {children}
-      {open ? (
-        <div ref={ref} role="tooltip" className="ui-hover-tip" style={style} data-placed={style === undefined ? undefined : true}>
-          {content}
-        </div>
-      ) : null}
+      {open
+        ? createPortal(
+            <div ref={ref} role="tooltip" className="ui-hover-tip" data-viewport="hud-pc" style={style} data-placed={style === undefined ? undefined : true}>
+              {content}
+            </div>,
+            document.body,
+          )
+        : null}
     </span>
   );
 }

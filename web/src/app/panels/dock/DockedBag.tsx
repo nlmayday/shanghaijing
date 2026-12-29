@@ -4,6 +4,7 @@ import { useState, type ReactElement, type ReactNode } from "react";
 import { Window } from "../../../ui";
 import { NO_FILTER, type BagFilter, type BagItem } from "../bag/bag-model";
 import { DockGrid, type DockBagView } from "./dock-grid";
+import { windowScale } from "../../../ui/window-scale";
 import { BAG_GRID, DOCK, DOCK_GAP, dockedBagAt } from "./dock-size";
 import "./dock.css";
 import { Capacity, FilterToolbar } from "./dock-toolbar";
@@ -33,7 +34,7 @@ export function DockedBag<T extends BagItem>(props: DockedBagProps<T>): ReactEle
   const [open, setOpen] = useState(true);
   const [filter, setFilter] = useState<BagFilter>(NO_FILTER);
   if (!open) return null;
-  const at = props.inline ? { x: props.beside.x + props.beside.w + DOCK_GAP, y: props.beside.y } : dockedBagAt(props.beside, window.innerWidth);
+  const at = props.inline ? { x: props.beside.x + props.beside.w + DOCK_GAP, y: props.beside.y } : dockedBagAt(props.beside, window.innerWidth, windowScale({ width: window.innerWidth }));
   const receive = props.onReceive === undefined ? {} : { onReceive: props.onReceive };
   const pick = props.onPick === undefined ? {} : { onPick: props.onPick, picked: props.picked ?? new Set<string>() };
   return (

@@ -3,6 +3,9 @@
 // 并整块落在技能栏右边，不压底部技能栏；境界与功法窗口（角色页）与角色窗口同一落点；仓库（仓库与背包两栏并排）、商店、地图与设置水平居中，在目标框下方、技能栏上方；任务窗口在左侧中部任务追踪的右边。改 HUD 布局时 window-layout.test.ts 会检查是否还避得开。
 import { DOCK, DOCK_GAP } from "./dock/dock-size";
 import { HUD_LAYOUT, placeRects, type PlacedRect } from "./hud/hud-layout";
+import { windowScale } from "../../ui/window-scale";
+
+export { windowScale };
 
 /** 最小支持的窗口（PC 1280×720）：没给窗口大小时按它算。 */
 export const HUD_DESIGN = { width: 1280, height: 720 } as const;
@@ -24,17 +27,16 @@ const MAP_BUTTON_IDS = ["map-zoom-in", "map-zoom-out", "map-world", "recall", "t
 
 // 状态图标两行格（总指挥 2026-12-29 放大后移到自身框下方、与任务追踪同宽）：能盖住任务追踪的窗口同样能盖住它。
 export const WINDOW_MAY_COVER: Readonly<Partial<Record<WindowId, readonly string[]>>> = {
-  character: ["quest-tracker", "self-status", "chat"],
-  realm: ["chat"],
+  // 1280 下窗口缩到 0.8 后（巡检 2026-12-29）角色、境界、设置、仓库、商店都不再压聊天框，商店也不再压小地图与地图信息。
+  character: ["quest-tracker", "self-status"],
   // 安全边距改 16 后聊天框右移 6（04_ux/02 §2，总指挥 2026-12-26）：1280 宽下居中的设置窗口（560）左下角盖住聊天框右上角约 16 像素，与境界窗口同理。
-  settings: ["chat"],
   // DEC-2026-167：小地图左侧一列地图按钮与角色窗口（700 宽）之间放不下背包（340 宽），背包打开时盖住这一列。
   bag: [...MAP_BUTTON_IDS],
   // 方案 C 第三轮聊天框加宽（约 440 像素），居中的大窗口左下角会盖住它的右上角一小块。
   // 仓库连同停靠的背包约 960 宽（窗口规格 7），1280 宽下居中时盖住左侧任务追踪的右缘和小地图左侧的按钮列（与背包同，DEC-2026-167）；在仓库 NPC 处存取时可以接受。
-  warehouse: ["chat", "quest-tracker", "self-status", "map-zoom-in", "map-zoom-out", "map-world", "recall", "target-cycle"],
+  warehouse: ["quest-tracker", "self-status", "map-zoom-in", "map-zoom-out", "map-world", "recall", "target-cycle"],
   // 商店连同停靠的背包约 1196 宽（商店 L 档 760 + 背包），与仓库同理（总指挥 2026-12-16 接受系统窗口在 1280 下盖住这些 HUD）；1280 下还压住小地图左缘与地图信息。
-  shop: ["chat", "quest-tracker", "self-status", "minimap", "map-info", "map-zoom-in", "map-zoom-out", "map-world", "recall", "target-cycle"],
+  shop: ["quest-tracker", "self-status", "map-zoom-in", "map-zoom-out", "map-world", "recall", "target-cycle"],
   // 地图窗口 XL 档 960（四档，总指挥 2026-12-25）：1280 宽下居中时与仓库同理，盖住任务追踪右缘与小地图左侧的按钮列。
   map: ["chat", "quest-tracker", "self-status", ...MAP_BUTTON_IDS],
 };
@@ -91,7 +93,9 @@ export function skillBarTop(view: ViewSize): number {
 
 /** 默认落点（像素，按窗口 view 算）。 */
 export function defaultWindowRect(id: WindowId, view: ViewSize = HUD_DESIGN): DesignRect {
-  const { w, h } = WINDOW_SIZE[id];
+  const scale = windowScale(view);
+  const w = WINDOW_SIZE[id].w * scale;
+  const h = WINDOW_SIZE[id].h * scale;
   const hud = placedAt(view);
   const pick = (ids: readonly string[]): readonly PlacedRect[] => hud.filter((r) => ids.includes(r.id));
   const bottomOf = (ids: readonly string[]): number => Math.max(...pick(ids).map((r) => r.bottom));
@@ -116,7 +120,7 @@ export function defaultWindowRect(id: WindowId, view: ViewSize = HUD_DESIGN): De
   // 背包：小地图左边，顶边与其他系统窗口同一条线，向下到技能底座上方（总指挥 2026-12-02、12-16；DEC-2026-167 后盖住小地图左侧的按钮列）。
   // 顶线下移后背包会压到小地图左侧的按钮列：让开这一列（总指挥 2026-12-16）；1280 宽下放不下时仍允许盖住（DEC-2026-167）。
   const clear = leftOf(["minimap", ...MAP_BUTTON_IDS]) - GAP - w;
-  const x = clear >= EDGE + WINDOW_SIZE.character.w + GAP ? clear : leftOf(["minimap"]) - GAP - w;
+  const x = clear >= EDGE + WINDOW_SIZE.character.w * scale + GAP ? clear : leftOf(["minimap"]) - GAP - w;
   return { x, y: topLine, w, h: Math.min(h, barTop - topLine) };
 }
 
@@ -126,9 +130,12 @@ export function windowOrigin(id: WindowId, view: ViewSize): { readonly x: number
   return { x: Math.round(r.x), y: Math.round(r.y) };
 }
 
-/** 定高窗口的渲染高度（像素，向下取整）：规格高度与“顶线到技能栏上方”取小（总指挥 2026-12-28：1280 下不压技能栏，正文区滚动）。 */
+/**
+ * 定高窗口的高度（设计单位，向下取整）：规格高度与“顶线到技能栏上方”取小（总指挥 2026-12-28：1280 下不压技能栏，正文区滚动）。
+ * 窗口整体按 windowScale 缩放，所以把屏幕像素除回设计单位。
+ */
 export function windowHeight(id: WindowId, view: ViewSize): number {
-  return Math.floor(defaultWindowRect(id, view).h);
+  return Math.floor(defaultWindowRect(id, view).h / windowScale(view));
 }
 
 /** 当前浏览器视口里的渲染高度；内嵌（样张页、预览）照规格高度。 */

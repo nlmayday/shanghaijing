@@ -162,6 +162,32 @@ describe("窗口式面板（Window，P1-C19）", () => {
 });
 
 describe("样张预览", () => {
+  // 巡检 2026-12-29（总指挥裁定 2）：1280 下窗口整体缩到 0.8，浏览器窗口尺寸变了跟着变；就地排版（样张页）不缩。
+  it("窗口按视口宽度整体缩放（--win-scale）；视口变化时跟着变；inline 不缩", () => {
+    const was = window.innerWidth;
+    try {
+      Object.defineProperty(window, "innerWidth", { configurable: true, value: 1280 });
+      render(
+        <>
+          <Window title="背包" view="ready" initial={{ x: 10, y: 10 }} widthU={240}>
+            <p>内容</p>
+          </Window>
+          <Window inline title="样张" view="ready" initial={{ x: 0, y: 0 }} widthU={240}>
+            <p>内容</p>
+          </Window>
+        </>,
+      );
+      const bag = screen.getByRole("dialog", { name: "背包" });
+      expect(bag.style.getPropertyValue("--win-scale")).toBe("0.8");
+      expect(screen.getByRole("dialog", { name: "样张" }).style.getPropertyValue("--win-scale")).toBe("1");
+      Object.defineProperty(window, "innerWidth", { configurable: true, value: 1920 });
+      act(() => void window.dispatchEvent(new Event("resize")));
+      expect(bag.style.getPropertyValue("--win-scale")).toBe("1");
+    } finally {
+      Object.defineProperty(window, "innerWidth", { configurable: true, value: was });
+    }
+  });
+
   it("inline 时就地排版（不固定定位），标题栏仍可见", () => {
     render(
       <Window inline title="背包" view="ready" initial={{ x: 0, y: 0 }} widthU={240}>

@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactElement } from "react";
+import { createPortal } from "react-dom";
 import { cssNumbers } from "./css-vars";
 import "./context-menu.css";
 
@@ -74,11 +75,12 @@ export function ContextMenu({ label, x, y, items, onSelect, onClose, inline = fa
   };
 
   const style = inline ? undefined : cssNumbers({ "--menu-x": place.left, "--menu-y": place.top });
-  return (
+  const menu = (
     // 菜单自己的点击不能被“点菜单外关闭”当成菜单外：pointerdown 在 document 上监听，这里先拦住。
     <div
       ref={root}
       className={inline ? "ui-menu ui-menu--inline" : "ui-menu"}
+      data-viewport={inline ? undefined : "hud-pc"}
       role="menu"
       aria-label={label}
       style={style}
@@ -107,4 +109,6 @@ export function ContextMenu({ label, x, y, items, onSelect, onClose, inline = fa
       ))}
     </div>
   );
+  // 挂到页面顶层（巡检 2026-12-29）：窗口面板的 backdrop-filter 与窗口缩放会让按视口坐标放的菜单偏位；样张页就地画。
+  return inline ? menu : createPortal(menu, document.body);
 }

@@ -34,6 +34,30 @@ describe("提示框（Tooltip，P1-C19）", () => {
     expect(screen.queryByRole("tooltip")).toBeNull();
   });
 
+  // 巡检 2026-12-29：窗口面板带 backdrop-filter，是固定定位的参照，提示框按视口算的位置画在窗口里会偏、会被切。
+  it("悬停提示挂到页面顶层、用 HUD 设计单位；钉住的提示仍贴着锚点画在原处", () => {
+    render(
+      <div className="ui-panel">
+        <Tooltip content={<span>破军斩</span>}>
+          <button type="button">技能</button>
+        </Tooltip>
+        <Tooltip content={<span>钉住</span>} open>
+          <button type="button">钉</button>
+        </Tooltip>
+      </div>,
+    );
+    const anchor = screen.getByRole("button", { name: "技能" }).parentElement as HTMLElement;
+    fireEvent.pointerEnter(anchor);
+    act(() => void vi.advanceTimersByTime(config.tooltipDelayMs));
+    const tips = screen.getAllByRole("tooltip");
+    const hover = tips.find((t) => t.textContent === "破军斩") as HTMLElement;
+    const pinned = tips.find((t) => t.textContent === "钉住") as HTMLElement;
+    expect(hover.parentElement).toBe(document.body);
+    expect(hover.getAttribute("data-viewport")).toBe("hud-pc");
+    expect(anchor.getAttribute("aria-describedby")).toBe(hover.id);
+    expect(pinned.closest(".ui-panel")).not.toBeNull();
+  });
+
   it("键盘聚焦立即出现，失焦消失", () => {
     show();
     fireEvent.focus(screen.getByRole("button"));

@@ -178,6 +178,24 @@ describe("一个悬停提示组件给所有物品格用", () => {
     expect(screen.queryByRole("tooltip")).toBeNull();
   });
 
+  // 巡检 2026-12-29：窗口面板带 backdrop-filter，成了固定定位的参照并按溢出裁剪，提示框在 1920 偏到屏幕左边、1280 被窗口切掉。
+  it("提示框挂到页面顶层（不在窗口里），用 HUD 同一套设计单位，已按视口放好", () => {
+    render(
+      <div className="ui-panel">
+        <ItemHoverTip tip={equipTip}>
+          <button type="button">cell</button>
+        </ItemHoverTip>
+      </div>,
+    );
+    fireEvent.pointerEnter(screen.getByRole("button"), { clientX: 50, clientY: 60 });
+    const tip = screen.getByRole("tooltip");
+    expect(tip.parentElement).toBe(document.body);
+    expect(tip.closest(".ui-panel")).toBeNull();
+    expect(tip.getAttribute("data-viewport")).toBe("hud-pc");
+    // 位置计算见 placeAtCursor 的用例（jsdom 的指针事件不带 clientX）；这里只看已按视口放好。
+    expect(tip.getAttribute("data-placed")).toBe("true");
+  });
+
   it("没有提示内容时不出现", () => {
     render(
       <ItemHoverTip tip={null}>

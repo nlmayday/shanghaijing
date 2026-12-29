@@ -1,8 +1,10 @@
 /* 窗口式面板（P1-C19）：固定定位，位置与叠放由 Window.tsx 经变量给出；标题栏可拖。 */
+/* 整体缩放（巡检 2026-12-29）：zoom 连同格子、字号、内边距一起缩；zoom 也作用于自身的 top、left，位置除回去，落在给定的屏幕像素上。 */
 .ui-window {
   position: fixed;
-  top: calc(var(--win-y) * var(--px));
-  left: calc(var(--win-x) * var(--px));
+  top: calc(var(--win-y) * var(--px) / var(--win-scale, 1));
+  left: calc(var(--win-x) * var(--px) / var(--win-scale, 1));
+  zoom: var(--win-scale, 1);
   z-index: calc(var(--z-panel) + var(--win-z));
   width: calc(var(--win-w) * var(--u));
   max-width: 100vw;

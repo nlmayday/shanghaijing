@@ -9,13 +9,16 @@ export interface PickCandidate {
 export interface PickBox {
   readonly halfWidthPx: number;
   readonly heightPx: number;
+  /** 脚底以下这么多像素内也算命中（点脚底与影子时像素取整不落空）；不给为 0。 */
+  readonly footSlackPx?: number;
 }
 
 export function pickEntity(candidates: readonly PickCandidate[], click: { readonly sx: number; readonly sy: number }, box: PickBox): bigint | null {
   let best: PickCandidate | null = null;
+  const slack = box.footSlackPx ?? 0;
   for (const c of candidates) {
     const inX = Math.abs(click.sx - c.sx) <= box.halfWidthPx;
-    const inY = click.sy <= c.sy && click.sy >= c.sy - box.heightPx;
+    const inY = click.sy <= c.sy + slack && click.sy >= c.sy - box.heightPx;
     if (inX && inY && (!best || c.sy > best.sy)) best = c;
   }
   return best ? best.id : null;

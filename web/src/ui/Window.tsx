@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type PointerEvent, type ReactElement, type ReactNode } from "react";
 import { cssNumbers } from "./css-vars";
 import { Panel, type PanelProps } from "./Panel";
+import { windowScale } from "./window-scale";
 import config from "./ui-config.json";
 import "./window.css";
 
@@ -106,6 +107,8 @@ export function Window(props: WindowProps): ReactElement {
   const raise = stack.raise;
   const [pos, setPos] = useState(() => (memoryKey === undefined ? undefined : remembered.get(memoryKey)) ?? initial);
   const [z, setZ] = useState(() => raise());
+  // 整体缩放（巡检 2026-12-29）：按视口宽度，浏览器窗口尺寸变化时跟着变；就地排版不缩。
+  const [scale, setScale] = useState(() => (inline ? 1 : windowScale({ width: window.innerWidth })));
   const top = useSyncExternalStore(stack.subscribe, stack.top, stack.top);
   const drag = useRef<Drag | null>(null);
   const el = useRef<HTMLElement>(null);
@@ -133,11 +136,13 @@ export function Window(props: WindowProps): ReactElement {
   // 浏览器窗口尺寸变化：超出视口的收回视口内，没超出的保持原位（总指挥 2026-12-02）。
   useEffect(() => {
     if (inline) return undefined;
-    const onResize = (): void =>
+    const onResize = (): void => {
+      setScale(windowScale({ width: window.innerWidth }));
       setPos((p) => {
         const next = clampWindow(p, sizeNow(), viewNow(), config.windowMinVisiblePx);
         return next.x === p.x && next.y === p.y ? p : next;
       });
+    };
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
   }, [inline]);
@@ -177,7 +182,7 @@ export function Window(props: WindowProps): ReactElement {
       data-focused={z === top ? true : undefined}
       data-fixed-height={heightU === undefined ? undefined : true}
       data-fit-height={fit ? true : undefined}
-      style={cssNumbers({ "--win-x": pos.x, "--win-y": pos.y, "--win-z": z, "--win-w": widthU, ...sizeVars })}
+      style={cssNumbers({ "--win-x": pos.x, "--win-y": pos.y, "--win-z": z, "--win-w": widthU, "--win-scale": scale, ...sizeVars })}
       onPointerDown={down}
       onPointerMove={move}
       onPointerUp={up}

@@ -30,6 +30,9 @@ import {
   type Predictor,
 } from "./predict";
 
+/** 打断原因：玩家移动输入，或追击接管移动、停步。 */
+export type WalkInterruptCause = "input" | "combat";
+
 export type ControllerNotice = "unreachable" | "path-failed" | "target-too-far";
 
 export interface WorldControllerDeps {
@@ -48,7 +51,9 @@ export interface WorldControllerDeps {
   readonly onCombatChange: (state: CombatInputState) => void;
   /** 一段寻路走路结束：arrived 到达，failed 被挡且重算到上限后停下（NPC 交互据此再发打开请求，P2-C14）。 */
   /** walkTo 发起的走路结束：到达、走不过去、途中被手动移动打断；replans 是这段走路里的重算次数。 */
-  readonly onWalkEnd?: (reason: "arrived" | "failed" | "interrupted", replans: number) => void;
+  readonly onWalkEnd?: (reason: "arrived" | "failed" | "interrupted", replans: number, cause?: WalkInterruptCause) => void;
+  /** 玩家自己移动（方向键、点地面、按住鼠标）；打完自动续走据此取消。 */
+  readonly onPlayerMove?: () => void;
   /** 点地不可达时点下的世界坐标（米），世界层在落点画红叉（手感裁定⑦）。 */
   readonly onUnreachable?: (x: number, y: number) => void;
 }
@@ -119,10 +124,11 @@ export function createWorldController(deps: WorldControllerDeps): WorldControlle
   /** 在途的走路是 walkTo 发起的（走向 NPC、任务导航）；只有它结束时才通知 onWalkEnd。 */
   let routed = false;
   /** walkTo 的走路结束：通知一次并清掉标记。 */
-  const endRoute = (reason: "arrived" | "failed" | "interrupted"): void => {
+  const endRoute = (reason: "arrived" | "failed" | "interrupted", cause?: WalkInterruptCause): void => {
     if (!routed) return;
     routed = false;
-    deps.onWalkEnd?.(reason, replans);
+    if (cause === undefined) deps.onWalkEnd?.(reason, replans);
+    else deps.onWalkEnd?.(reason, replans, cause);
   };
 
   const predictor: Predictor = createPredictor({
@@ -150,7 +156,8 @@ export function createWorldController(deps: WorldControllerDeps): WorldControlle
 
   function onMoveIntent(intent: MoveIntent): void {
     const now = deps.now();
-    if (intent.kind !== "stop" || intent.reason !== "lost-focus") endRoute("interrupted");
+    if (intent.kind !== "stop") deps.onPlayerMove?.();
+    if (intent.kind !== "stop" || intent.reason !== "lost-focus") endRoute("interrupted", "input");
     if (intent.kind === "target") {
       replans = 0;
       plan(intent.x, intent.y);
@@ -200,8 +207,16 @@ export function createWorldController(deps: WorldControllerDeps): WorldControlle
     monsterKind: EntityKind.MONSTER,
     npcKind: EntityKind.NPC,
     aliveState: LifeState.ALIVE,
-    moveTo: (p) => plan(p.xMm / MM_PER_M, p.yMm / MM_PER_M),
-    stopMove: () => predictor.apply({ kind: "stop" }, deps.now()),
+    // 追击接管移动或停步：在途的 walkTo（走向 NPC、任务导航）就此结束，报 interrupted；否则任务追踪一直停在“寻路中”
+    // （2026-12-29 试玩脚本实跑：寻路途中被怪打、自动选中追击，打死后停在原地）。
+    moveTo: (p) => {
+      endRoute("interrupted", "combat");
+      plan(p.xMm / MM_PER_M, p.yMm / MM_PER_M);
+    },
+    stopMove: () => {
+      endRoute("interrupted", "combat");
+      predictor.apply({ kind: "stop" }, deps.now());
+    },
     // 持续普攻（P1-S07）：服务端按攻速出手、按冷却节奏，客户端只开关。
     attack: (intent) => {
       if (intent.skillId === "") return;

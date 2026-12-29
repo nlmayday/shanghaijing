@@ -4,6 +4,9 @@
   "tooltipGapPx": 8,
   "windowMinVisiblePx": 48,
   "dragThresholdPx": 4,
+  "windowScaleNote": "窗口式面板随视口等比缩小（巡检 2026-12-29，总指挥裁定）：视口宽 windowScaleFullWidthPx 及以上不缩，往下按宽度线性缩，最小 windowScaleMin（1280 宽时 0.8）",
+  "windowScaleFullWidthPx": 1600,
+  "windowScaleMin": 0.8,
   "dialogueNote": "对白的内容规则（03_content/09 §1、02_requirements/14 §13）：单屏不超过 70 个汉字、单次连续不超过 4 屏。客户端只在开发构建里校验并警告，不截断；正式校验在配置检查",
   "dialogueMaxHanPerScreen": 70,
   "dialogueMaxScreens": 4

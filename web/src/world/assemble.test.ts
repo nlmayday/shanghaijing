@@ -22,6 +22,8 @@ function setup(monsters = [appearance(7n, 6500, 6000)], skills: readonly Message
   const sent: KnownPayload[] = [];
   const notices: ControllerNotice[] = [];
   const walkEnds: string[] = [];
+  const walkCauses: string[] = [];
+  const playerMoves: string[] = [];
   const unreachable: { x: number; y: number }[] = [];
   const listeners: ((m: DownlinkMessage) => void)[] = [];
   let t = 0;
@@ -36,7 +38,11 @@ function setup(monsters = [appearance(7n, 6500, 6000)], skills: readonly Message
     now: () => t,
     notify: (n) => notices.push(n),
     onCombatChange: () => undefined,
-    onWalkEnd: (r) => walkEnds.push(r),
+    onWalkEnd: (r, _n, cause) => {
+      walkEnds.push(r);
+      walkCauses.push(cause ?? "");
+    },
+    onPlayerMove: () => playerMoves.push("move"),
     onUnreachable: (x, y) => unreachable.push({ x, y }),
   });
   const self = create(SelfStateSchema, {
@@ -73,7 +79,7 @@ function setup(monsters = [appearance(7n, 6500, 6000)], skills: readonly Message
     t += ms;
     vi.advanceTimersByTime(ms);
   };
-  return { store, c, sent, notices, walkEnds, unreachable, step, autoAttackStopped, advanceClock };
+  return { store, c, sent, notices, walkEnds, walkCauses, playerMoves, unreachable, step, autoAttackStopped, advanceClock };
 }
 
 const cases = (sent: readonly KnownPayload[]): string[] => sent.map((p) => p.case ?? "");
@@ -274,6 +280,42 @@ describe("走向 NPC（P2-C14）：与点地移动同一条路，走路结束通
     clicked.c.moveInput.pointerUp("left");
     clicked.c.moveInput.pointerDown("left", { x: 6, y: 7 });
     expect(clicked.walkEnds).toEqual(["interrupted"]);
+  });
+
+  // 2026-12-29 试玩脚本实跑：任务寻路途中被怪打，自动选中并追击，打死后停步，寻路既没走完也没报结束，追踪栏一直“寻路中”。
+  it("walkTo 途中被追击接管移动（被打自动选中、攻击键）：通知 interrupted 一次，原因 combat；不算玩家移动", () => {
+    const { c, walkEnds, walkCauses, playerMoves, step } = setup([appearance(7n, 12000, 12500)]);
+    c.walkTo({ xMm: 7000, yMm: 6000 });
+    step(16);
+    c.combat.select(7n);
+    c.combat.attackKey();
+    for (let i = 0; i < 20; i += 1) step(50);
+    expect(walkEnds).toEqual(["interrupted"]);
+    expect(walkCauses).toEqual(["combat"]);
+    expect(playerMoves).toEqual([]);
+  });
+
+  it("玩家按方向键、点地面：通知 onPlayerMove（打完续走据此取消）；打断原因 input", () => {
+    const keyed = setup([]);
+    keyed.c.walkTo({ xMm: 7000, yMm: 6000 });
+    keyed.step(16);
+    keyed.c.moveInput.keyDown("KeyD");
+    keyed.step(16);
+    expect(keyed.playerMoves.length).toBeGreaterThan(0);
+    expect(keyed.walkCauses).toEqual(["input"]);
+    keyed.c.moveInput.releaseAll();
+    const clicked = setup([]);
+    clicked.c.moveInput.pointerDown("left", { x: 5, y: 8 });
+    expect(clicked.playerMoves.length).toBeGreaterThan(0);
+  });
+
+  it("walkTo 途中选中近处的怪直接普攻（不追击、不停步）：寻路照走，到达时通知 arrived", () => {
+    const { c, walkEnds, step } = setup([appearance(7n, 6000, 6000)]);
+    c.walkTo({ xMm: 7000, yMm: 6000 });
+    step(16);
+    c.combat.select(7n);
+    for (let i = 0; i < 200 && walkEnds.length === 0; i++) step(16);
+    expect(walkEnds).toEqual(["arrived"]);
   });
 
   it("走不过去：walkTo 返回 false，不发移动意图", () => {
