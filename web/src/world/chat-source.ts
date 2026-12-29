@@ -11,7 +11,7 @@ import { EntityKind } from "../gen/shj/v1/common_types_pb";
 import { EffectRemoveReason, type DamageDealt, type EntityDied } from "../gen/shj/v1/world_combat_pb";
 import type { SelfSkillsChanged, WorldEvent } from "../gen/shj/v1/world_pb";
 import { hasCopy, lookupCopy } from "../i18n";
-import type { CultivationChanged } from "../gen/shj/v1/world_progress_pb";
+import type { CultivationChanged, QuestTrackerUpdate } from "../gen/shj/v1/world_progress_pb";
 import type { ChatActor, ChatBody, ChatChannel, ChatDone, ChatWalletReason, HudChatFeed, HudChatMessage } from "../app/panels/hud/chat-types";
 import { describeError, type DownlinkMessage } from "../net";
 import type { WorldState } from "../state/world";
@@ -130,6 +130,8 @@ const SILENT_OPS: ReadonlySet<AssetOperation> = new Set([
   AssetOperation.SETTINGS_WRITE,
   AssetOperation.HOTBAR_WRITE,
   AssetOperation.QUEST_PIN_SET,
+  // 接取结果不带任务 ID；“已接取任务「…」”由追踪更新里新出现的任务写（巡检 2026-12-29）。
+  AssetOperation.QUEST_ACCEPT,
 ]);
 
 /** 常用命令没有到手清单时的专门文案（总指挥 2026-12-26，替代笼统的“操作已完成”）。 */
@@ -217,6 +219,13 @@ interface Stateful {
   readonly skills: (e: SelfSkillsChanged) => readonly Entry[];
   /** 自己身上的效果挂上与移除：被驱散时返回一条（P2-C12 被净化提示）。 */
   readonly effect: (selfId: bigint, ev: WorldEvent) => readonly Entry[];
+  /** 任务追踪更新：新出现的任务返回“已接取”一条（巡检 2026-12-29）。 */
+  readonly quests: (u: QuestTrackerUpdate) => readonly Entry[];
+}
+
+/** 任务名：任务文案表；没有文案时退回任务 ID。 */
+function questName(id: string, titleKey: string): string {
+  return titleKey !== "" && hasCopy(titleKey) ? lookupCopy(titleKey) : id;
 }
 
 /** 状态名：状态文案表；没有文案时退回状态 ID。 */
@@ -243,6 +252,7 @@ function tickEntries(state: WorldState, events: readonly WorldEvent[], s: Statef
     if (ev.event.case === "cultivationChanged") return s.cultivation(ev.event.value);
     if (ev.event.case === "selfSkillsChanged") return s.skills(ev.event.value);
     if (ev.event.case === "effectApplied" || ev.event.case === "effectRemoved") return s.effect(state.self?.entityId ?? 0n, ev);
+    if (ev.event.case === "questTrackerUpdate") return s.quests(ev.event.value);
     const e = worldEntry(state, ev);
     return e === null ? [] : [e];
   });
@@ -318,11 +328,21 @@ export function createChatFeed(deps: ChatFeedDeps): ChatFeed {
     selfEffects.delete(ev.event.value.instanceId);
     return ev.event.value.reason === EffectRemoveReason.DISPELLED && statusId !== undefined ? [["combat", { kind: "dispelled", name: statusName(statusId) }]] : [];
   };
+  // 已知任务：进世界的快照里的算已有；之后追踪更新里新出现的写“已接取”，领奖或放弃后移除的忘掉。
+  let knownQuests: ReadonlySet<string> | null = null;
+  const quests = (u: QuestTrackerUpdate): readonly Entry[] => {
+    const known = knownQuests ?? new Set<string>();
+    const fresh = u.upserts.filter((q) => !known.has(q.questId));
+    const removed = new Set(u.removedQuestIds);
+    knownQuests = new Set([...[...known].filter((id) => !removed.has(id)), ...u.upserts.map((q) => q.questId)]);
+    return fresh.map((q): Entry => ["system", { kind: "quest_accepted", name: questName(q.questId, q.titleKey) }]);
+  };
   const off = deps.subscribeDownlink((message) => {
     const state = deps.readState();
+    if (message.envelope.payload.case === "worldSnapshot" || (knownQuests === null && state.self !== null)) knownQuests = new Set((state.self?.quests ?? []).map((q) => q.questId));
     if (manual === null && state.self !== null) manual = state.self.manualId;
     for (const fx of state.self?.effects ?? []) selfEffects.set(fx.instanceId, fx.statusId);
-    const entries = entriesOf(message, state, { wallet, isCurrency, cultivation, result, skills, effect });
+    const entries = entriesOf(message, state, { wallet, isCurrency, cultivation, result, skills, effect, quests });
     if (entries.length === 0) return;
     const added = entries.map(([channel, body]): HudChatMessage => {
       seq += 1;

@@ -374,6 +374,7 @@ export const zhCNHud = {
   "loc.ui.hud.chat.msg.realm_up": "境界提升：{realm}",
   "loc.ui.hud.chat.msg.cultivation_full": "修为已满，需突破",
   "loc.ui.hud.chat.msg.asset_ok": "操作已完成",
+  "loc.ui.hud.chat.msg.quest_accepted": "已接取任务「{name}」",
   "loc.ui.hud.chat.msg.done.loadout_saved": "技能装配已保存",
   "loc.ui.hud.chat.msg.done.sorted": "整理完成",
   "loc.ui.hud.chat.msg.done.claim_empty": "奖励暂存里没有可领取的物品",

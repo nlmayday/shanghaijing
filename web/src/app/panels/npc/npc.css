@@ -211,3 +211,13 @@
 .npc-talk__actions .ui-button {
   white-space: nowrap;
 }
+
+/* 末尾固定的“离开”（巡检 2026-12-29）：与选项同一行样式，颜色降一档，和服务区分开。 */
+.npc-option--leave {
+  margin-top: var(--sp-1);
+  color: var(--c-text);
+}
+
+.npc-option--leave .npc-option__mark {
+  background: var(--c-text-dim);
+}

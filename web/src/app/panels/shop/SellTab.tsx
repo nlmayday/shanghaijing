@@ -77,10 +77,11 @@ export function SellTab({ view, submit, inline, focus = null, onSell, onSelectio
             {tsp("loc.ui.shop.sell.scope_note")}
           </p>
           <ul className="shop__list" aria-label={tsp("loc.ui.shop.sell.list")}>
-            {/* NPC 只收装备（24§7）：不收购的物品排到最后、整行灰掉（data-blocked），能卖的在前面。 */}
-            {[...view.items].sort((a, b) => Number(a.block === "not_accepted") - Number(b.block === "not_accepted")).map((item) => (
+            {/* NPC 只收装备（24§7）：不收购的物品不逐行列出，末尾折成一行“n 件不可出售”（巡检 2026-12-29，总指挥裁定 5）。 */}
+            {view.items.filter((i) => i.block !== "not_accepted").map((item) => (
               <SellRow key={item.instanceId} item={item} checked={selected.includes(item.instanceId)} onToggle={() => toggle(item.instanceId)} />
             ))}
+            <UnsellableRow count={view.items.filter((i) => i.block === "not_accepted").length} />
           </ul>
         </>
       )}
@@ -138,9 +139,8 @@ function sellButton(count: number, verifying: boolean, error: string | null, onS
   return verifying ? off(tsp("loc.ui.shop.sell.verifying")) : { label, state: "idle", onPress: onSell };
 }
 
-const quiet = (label: string): ButtonProps => ({ label, state: "disabled", disabledReason: "", hideNote: true, variant: "secondary", onPress: () => undefined });
-
 function SellToolbar({ count, sellable, verifying, error, confirming, onReset, onClear, onSell, onRetry }: ToolbarProps): ReactElement {
+  // 没有能卖的：只有“出售已选”禁用并写原因，重选与全不选保持正常（巡检 2026-12-29，总指挥裁定 5）。
   if (!sellable) {
     return (
       <div className="shop__toolbar">
@@ -148,8 +148,8 @@ function SellToolbar({ count, sellable, verifying, error, confirming, onReset, o
           {tsp("loc.ui.shop.sell.selected", { count })}
         </span>
         <span className="shop__toolbar-actions">
-          <Button {...quiet(tsp("loc.ui.shop.sell.reset"))} />
-          <Button {...quiet(tsp("loc.ui.shop.sell.clear"))} />
+          <Button label={tsp("loc.ui.shop.sell.reset")} state="idle" variant="secondary" onPress={onReset} />
+          <Button label={tsp("loc.ui.shop.sell.clear")} state="idle" variant="secondary" onPress={onClear} />
           <Button label={tsp("loc.ui.shop.sell.button")} state="disabled" disabledReason={tsp("loc.ui.shop.sell.nothing_sellable")} onPress={() => undefined} />
         </span>
       </div>
@@ -170,6 +170,16 @@ function SellToolbar({ count, sellable, verifying, error, confirming, onReset, o
         <Button key={`sell-${confirming ? "c" : "i"}-${count}-${verifying ? "v" : "r"}-${error === null ? "" : "e"}`} {...sell} />
       </span>
     </div>
+  );
+}
+
+/** 不收购物品折成的一行；没有就不显示。 */
+function UnsellableRow({ count }: { readonly count: number }): ReactElement | null {
+  if (count === 0) return null;
+  return (
+    <li className="shop-row shop-row--fold" data-testid="shop-sell-unsellable" data-tone="muted">
+      {tsp("loc.ui.shop.sell.unsellable", { count })}
+    </li>
   );
 }
 

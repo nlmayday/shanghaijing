@@ -47,6 +47,20 @@ describe("NPC 服务菜单窗口", () => {
     expect(onChoose).not.toHaveBeenCalled();
   });
 
+  // 巡检 2026-12-29（总指挥裁定 8）：选项列表末尾固定一行“离开”，点了关窗；没有服务的 NPC 也有。
+  it("给了离开文案：选项末尾固定一行“离开”，点了关窗；没有服务的 NPC 也显示", () => {
+    const onClose = vi.fn();
+    open({ leaveLabel: "离开", onClose });
+    const leave = screen.getByRole("button", { name: "离开" });
+    const menu = screen.getByRole("menu");
+    expect(menu.compareDocumentPosition(leave) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    fireEvent.click(leave);
+    expect(onClose).toHaveBeenCalledTimes(1);
+    cleanup();
+    open({ rows: [], leaveLabel: "离开" });
+    expect(screen.getByRole("button", { name: "离开" })).toBeTruthy();
+  });
+
   it("加载中", () => {
     open({ phase: "loading" });
     expect(state()).toBe("loading");

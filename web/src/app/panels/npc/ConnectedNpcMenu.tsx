@@ -91,7 +91,7 @@ const greetingOf = (npcId: string): string => npcGreeting(npcId) || tn("loc.ui.n
 export default function ConnectedNpcMenu({ phase, npcId, supports, onChoose, onRetry, onClose, initial, assets = null, selfNode = null, telemetry = noopTelemetry }: ConnectedNpcMenuProps): ReactElement | null {
   const [picked, setPicked] = useState<string | null>(null);
   if (!npcMenuShown(phase)) return null;
-  const common = { initial, onClose, onChoose: () => undefined, rows: [], greeting: greetingOf(npcId), bust: npcBustId(npcId) } as const;
+  const common = { initial, onClose, onChoose: () => undefined, rows: [], greeting: greetingOf(npcId), bust: npcBustId(npcId), leaveLabel: tn("loc.ui.npc.leave") } as const;
   if (phase.kind === "error") return <NpcMenuWindow {...common} title={npcName(npcId)} phase="error" errorText={npcErrorText(phase.code)} onRetry={onRetry} />;
   if (phase.kind !== "menu") return <NpcMenuWindow {...common} title={npcName(npcId)} phase="loading" />;
   const { menu } = phase;

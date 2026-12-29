@@ -25,7 +25,8 @@
   color: var(--c-text);
   font: inherit;
   font-size: var(--fs-body);
-  letter-spacing: var(--sp-1);
+  /* 字距去掉（巡检 2026-12-29，总指挥裁定 6）：两字按钮拉开后像两个字，不像一个词。 */
+  letter-spacing: 0;
   text-shadow: var(--sh-text);
   cursor: pointer;
   user-select: none;

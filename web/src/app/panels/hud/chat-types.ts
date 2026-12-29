@@ -31,6 +31,8 @@ export type ChatBody =
   /** 修为已满、需突破：入账被封顶截掉时提示（P2-B09c；同一节点内按 hud-config 的间隔节流）。 */
   | { readonly kind: "cultivation_full" }
   | { readonly kind: "asset_ok" }
+  /** 接取了任务（巡检 2026-12-29）：任务名取追踪更新的文案键。 */
+  | { readonly kind: "quest_accepted"; readonly name: string }
   | { readonly kind: "bought"; readonly items: readonly ChatGrant[] }
   | { readonly kind: "buy_undone"; readonly refund: readonly ChatGrant[] }
   | { readonly kind: "obtained"; readonly items: readonly ChatGrant[] }

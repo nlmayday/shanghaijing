@@ -250,3 +250,11 @@
   margin: 0;
   color: var(--c-text-dim);
 }
+
+/* 不收购物品折成的一行（巡检 2026-12-29）：次要灰色，居中，不像可点的物品行。 */
+.shop-row--fold {
+  justify-content: center;
+  min-height: var(--row-list);
+  color: var(--c-text-dim);
+  font-size: var(--fs-body);
+}

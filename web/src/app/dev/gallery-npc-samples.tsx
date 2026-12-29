@@ -31,7 +31,7 @@ export function npcMenuSample(state: SampleState): ReactNode {
 }
 
 function npcMenuState(state: SampleState): ReactNode {
-  const common: NpcMenuWindowProps = { title: tn("loc.ui.npc.sample.name"), greeting: tn("loc.ui.npc.greet"), bust: npcBustId("npc_qh_01"), phase: "ready", rows: rows(), inline: true, initial: { x: 0, y: 0 }, onClose: noop, onChoose: noop };
+  const common: NpcMenuWindowProps = { title: tn("loc.ui.npc.sample.name"), greeting: tn("loc.ui.npc.greet"), bust: npcBustId("npc_qh_01"), phase: "ready", rows: rows(), inline: true, initial: { x: 0, y: 0 }, onClose: noop, onChoose: noop, leaveLabel: tn("loc.ui.npc.leave") };
   switch (state) {
     case "loading":
       return <NpcMenuWindow {...common} phase="loading" />;

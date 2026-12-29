@@ -33,6 +33,8 @@ export interface NpcMenuWindowProps {
   readonly initial: WindowProps["initial"];
   readonly inline?: boolean;
   readonly onClose: () => void;
+  /** 选项末尾固定的“离开”（巡检 2026-12-29，总指挥裁定 8）；不给不显示（样张页）。点了关窗。 */
+  readonly leaveLabel?: string;
 }
 
 /** 全部不可用时的总原因：只写一条，被挡的（战斗中、读条等）优先于“即将开放”。 */
@@ -135,6 +137,12 @@ function MenuBody(props: NpcMenuWindowProps & { readonly allClosed: boolean }): 
             </ul>
           )}
           {allClosed ? <p className="npc-dialog__note">{disabledReasonOf(props.rows)}</p> : null}
+          {props.leaveLabel === undefined ? null : (
+            <button type="button" className="npc-option npc-option--leave" onClick={props.onClose}>
+              <span className="npc-option__mark" aria-hidden="true" />
+              <span className="npc-option__label">{props.leaveLabel}</span>
+            </button>
+          )}
     </>
   );
 }

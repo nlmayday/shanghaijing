@@ -318,8 +318,9 @@ describe("商店窗口接资产会话（P2-C07）", () => {
   it("出售阻止原因按服务端预览显示（任务物品、测试标记等），不能勾选", () => {
     const { net } = mount({ tab: "sell" });
     act(() => net.deliver({ case: "shopSellPreview", value: create(ShopSellPreviewSchema, { total: 5n, lines: [{ itemId: "eq-1", amount: 1n, unitPrice: 5n, subtotal: 5n }, { itemId: "st-1", amount: 12n, blockReason: SellBlockReason.NOT_BUYABLE }] }) }, net.sentOf("shopSellPreviewRequest")[0]?.requestId));
-    expect((screen.getByRole("checkbox", { name: "名:cfg.item.mat_herb" }) as HTMLInputElement).disabled).toBe(true);
-    expect(document.querySelector("[data-sell-id='st-1']")?.textContent).toContain(tsp("loc.ui.shop.sell.block.not_accepted"));
+    // 不收购的折进末尾一行“n 件不可出售”（巡检 2026-12-29）。
+    expect(screen.queryByRole("checkbox", { name: "名:cfg.item.mat_herb" })).toBeNull();
+    expect(screen.getByTestId("shop-sell-unsellable").textContent).toBe(tsp("loc.ui.shop.sell.unsellable", { count: 1 }));
   });
 
   it("回购：条目、回购价、数量取服务端视图；确认后命令带条目 ID 与回购价；用量取服务端的 count 与 limit", () => {

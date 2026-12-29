@@ -42,6 +42,12 @@
   width: 100%;
 }
 
+/* 系统菜单按钮降一档（巡检 2026-12-29，总指挥裁定 6）：高度用列表行高，不用触控最小高度；左右内边距收窄。 */
+.system-menu .system-menu__item {
+  min-height: var(--row-list);
+  padding: 0 var(--sp-3);
+}
+
 /* 没有后端的入口（UI-LOGOUT-001 注销账号）：禁用按钮下面一行“未开放”说明。 */
 .system-menu__unopened {
   display: flex;

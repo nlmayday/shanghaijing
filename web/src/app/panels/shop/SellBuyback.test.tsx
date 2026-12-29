@@ -44,17 +44,18 @@ describe("出售页 UI-SHOP-002（P2 界面骨架）", () => {
     expect(sellRow("s3").textContent).toContain(tsp("loc.ui.shop.sell.block.high_value"));
     expect(box("locked-blade").disabled).toBe(true);
     expect(sellRow("s4").textContent).toContain(tsp("loc.ui.shop.sell.block.locked"));
-    expect(sellRow("s5").textContent).toContain(tsp("loc.ui.shop.sell.block.not_accepted"));
+    expect(screen.getByTestId("shop-sell-unsellable").textContent).toBe(tsp("loc.ui.shop.sell.unsellable", { count: 1 }));
     expect(screen.getByTestId("shop-sell-count").textContent).toBe(tsp("loc.ui.shop.sell.selected", { count: 2 }));
     expect(sellRow("s2").textContent).toContain(tsp("loc.ui.shop.sell.price", { price: lingshi(2) }));
   });
 
-  it("NPC 只收装备（后端 2026-12-25，24§7）：工具栏下写明收购范围；不收购的物品排在最后", () => {
+  // 巡检 2026-12-29（总指挥裁定 5）：不收购的物品不再一行行列出，折叠成列表末尾一行“n 件不可出售”。
+  it("NPC 只收装备（后端 2026-12-25，24§7）：工具栏下写明收购范围；不收购的物品不逐行列出，末尾折成一行", () => {
     open({ sell: { ...SELL, items: [SELL.items[4]!, ...SELL.items.slice(0, 4)] } });
     expect(screen.getByTestId("shop-sell-scope").textContent).toBe(tsp("loc.ui.shop.sell.scope_note"));
     const ids = [...document.querySelectorAll("[data-sell-id]")].map((e) => e.getAttribute("data-sell-id"));
-    expect(ids.at(-1)).toBe("s5");
-    expect(ids.slice(0, 4)).toEqual(["s1", "s2", "s3", "s4"]);
+    expect(ids).toEqual(["s1", "s2", "s3", "s4"]);
+    expect(document.querySelector(".shop__list > li:last-child")?.getAttribute("data-testid")).toBe("shop-sell-unsellable");
   });
 
   it("宝品以上点了也选不进；清空后按默认重选只回到凡品与灵品", () => {
@@ -183,16 +184,19 @@ describe("回购页 UI-SHOP-002（P2 界面骨架）", () => {
 });
 
 describe("出售页：不收购的行与没有可卖物品（总指挥 2026-12-25）", () => {
-  it("不收购的行：复选框禁用，不写“所得 灵石 0”，原因用次要灰色", () => {
-    open();
-    expect(box("hp-powder").disabled).toBe(true);
-    expect(sellRow("s5").textContent).not.toContain(tsp("loc.ui.shop.sell.price", { price: "" }).trim());
-    expect(sellRow("s5").querySelector(".shop-row__block")?.getAttribute("data-tone")).toBe("muted");
+  it("不收购的物品：没有复选框、不写价格，只计入末尾“n 件不可出售”（次要灰色）", () => {
+    open({ sell: { ...SELL, items: [...SELL.items, sellItem("s6", { name: "herb", block: "not_accepted", price: 0n })] } });
+    expect(screen.queryByRole("checkbox", { name: "hp-powder" })).toBeNull();
+    const fold = screen.getByTestId("shop-sell-unsellable");
+    expect(fold.textContent).toBe(tsp("loc.ui.shop.sell.unsellable", { count: 2 }));
+    expect(fold.getAttribute("data-tone")).toBe("muted");
   });
-  it("没有可出售的物品：三个按钮整组禁用，提示“暂无可出售的装备”", () => {
+  // 巡检 2026-12-29（总指挥裁定 5）：三个按钮都灰看起来像整页坏了；只有“出售已选”禁用，另外两个保持正常。
+  it("没有可出售的物品：只有“出售已选”禁用，提示“暂无可出售的装备”；重选与全不选保持正常", () => {
     open({ sell: { ...SELL, items: [sellItem("s5", { name: "hp-powder", block: "not_accepted", price: 0n })] } });
-    for (const key of ["loc.ui.shop.sell.reset", "loc.ui.shop.sell.clear", "loc.ui.shop.sell.button"] as const) {
-      expect(screen.getByRole("button", { name: tsp(key) }).getAttribute("aria-disabled")).toBe("true");
+    expect(screen.getByRole("button", { name: tsp("loc.ui.shop.sell.button") }).getAttribute("aria-disabled")).toBe("true");
+    for (const key of ["loc.ui.shop.sell.reset", "loc.ui.shop.sell.clear"] as const) {
+      expect(screen.getByRole("button", { name: tsp(key) }).getAttribute("aria-disabled")).toBe("false");
     }
     expect(screen.getByText(tsp("loc.ui.shop.sell.nothing_sellable"))).toBeTruthy();
     expect(screen.queryByText(tsp("loc.ui.shop.sell.none_selected"))).toBeNull();

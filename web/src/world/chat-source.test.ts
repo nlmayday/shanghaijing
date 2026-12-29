@@ -6,7 +6,7 @@ import { EnvelopeSchema, type Envelope } from "../gen/shj/v1/common_pb";
 import { ErrorCode } from "../gen/shj/v1/errors_pb";
 import { DamageDealtSchema, EffectAppliedSchema, EffectRemovedSchema, EffectRemoveReason, EntityDiedSchema, LifeState } from "../gen/shj/v1/world_combat_pb";
 import { ManualDisplaySchema, SelfSkillsChangedSchema, SelfStateSchema, WorldEventSchema } from "../gen/shj/v1/world_pb";
-import { CultivationChangedSchema, RealmNodeChangedSchema } from "../gen/shj/v1/world_progress_pb";
+import { CultivationChangedSchema, QuestTrackerUpdateSchema, QuestTrackSchema, RealmNodeChangedSchema } from "../gen/shj/v1/world_progress_pb";
 import type { DownlinkMessage } from "../net";
 import { describeError } from "../net";
 import { lookupCopy } from "../i18n";
@@ -146,6 +146,17 @@ describe("聊天框本地消息（DEC-2026-167）：只取服务端事件，不�
       { kind: "grant_capped", names: ["修为"] },
       { kind: "obtained", items: [{ name: "cfg.item.herb", amount: 3 }] },
     ]);
+  });
+
+  // 巡检 2026-12-29（总指挥裁定）：接取任务写“已接取任务「…」”，替代笼统的“操作已完成”。
+  // 接取结果不带任务 ID，任务名取随后（或之前）到的追踪更新里新出现的任务；进度更新不再写。
+  it("任务追踪里新出现的任务写“已接取”，接取命令的结果本身不写；同一任务的进度更新不重复", () => {
+    const { feed, push } = setup();
+    const track = (questId: string) => events({ event: { case: "questTrackerUpdate", value: create(QuestTrackerUpdateSchema, { upserts: [create(QuestTrackSchema, { questId, titleKey: `loc.quest.${questId}.title` })] }) } });
+    push(create(EnvelopeSchema, { payload: { case: "assetCommandResult", value: create(AssetCommandResultSchema, { result: AssetResult.SUCCESS, operation: AssetOperation.QUEST_ACCEPT }) } }));
+    push(track("mq_t1"));
+    push(track("mq_t1"));
+    expect(feed.get().map((m) => [m.channel, m.body])).toEqual([["system", { kind: "quest_accepted", name: "mq_t1" }]]);
   });
 
   it("修为变化、资产结果、钱包变动进系统类", () => {
