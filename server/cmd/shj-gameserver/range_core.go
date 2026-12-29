@@ -71,9 +71,13 @@ func (r *rangeProc) build(p *prepared) (*rangeCore, error) {
 	if err := cast.CheckRegistryCreatable(p.snap, reg); err != nil {
 		return nil, err
 	}
+	growth, loadouts, err := rangeProgression(r.s.getenv)
+	if err != nil {
+		return nil, err
+	}
 	dl := &laterDownlink{}
 	if a.world, err = world.NewService(world.Deps{Clock: r.clk, Downlink: dl, Store: r.mem.WorldState(),
-		Telemetry: r.sink, Log: a.log, Behaviors: reg, Runtime: p.runtime,
+		Telemetry: r.sink, Log: a.log, Behaviors: reg, Runtime: p.runtime, Growth: growth, Loadouts: loadouts,
 		TestMarks: characterTestMarks{store: memMarks{r.mem.Characters(), r.mem.Accounts()}}}); err != nil {
 		return nil, err
 	}
