@@ -314,6 +314,7 @@ exports[`tokens 清单 > 清单快照 1`] = `
   "--world-mat-grass",
   "--world-mat-magma",
   "--world-mat-mud",
+  "--world-mat-plank",
   "--world-mat-plaza",
   "--world-mat-rift",
   "--world-mat-shallow-water",
