@@ -104,7 +104,7 @@ func w01Spawn(tb testing.TB) (*mapdata.Map, []spawn.Pool, map[string]spawn.Templ
 // m108 (P2-A11, world TestRegionBossPools).
 func TestW01SpawnPools(t *testing.T) {
 	_, pools, _, _ := w01Spawn(t)
-	if len(pools) != 7 {
+	if len(pools) != 8 {
 		t.Fatalf("pools %+v", pools)
 	}
 	if r := pools[4]; r.ID != "qingqiu_rare" || r.AliveLimit != 1 || len(r.Route) == 0 || len(r.Monsters) != 1 || r.Monsters[0] != "m106" {
@@ -309,7 +309,7 @@ func TestDevOnlyPoolRefusedInFormalEnvironments(t *testing.T) {
 			t.Fatalf("%s with a dev_only pool in scope: %v", env, err)
 		}
 	}
-	if pools, err := spawn.PoolsFrom(src, "w01", m, "dev"); err != nil || len(pools) != 9 { // + the region boss (P2-A11)
+	if pools, err := spawn.PoolsFrom(src, "w01", m, "dev"); err != nil || len(pools) != 10 { // + the region boss (P2-A11), + EL-QH-2 (P2-D04)
 		t.Fatalf("dev: %d pools %v", len(pools), err)
 	}
 }
@@ -411,7 +411,7 @@ func runBands(t *testing.T, d num.Millis) {
 		t.Fatalf("%d spawns over %d ms with a kill per second, want at least %d", len(spawned), d, want)
 	}
 	// three bands, the elite spot, the rare (P2-A10), the tutorial foxes (ISS-330) and the region boss (P2-A11)
-	if sp.Errors() != 0 || len(byHour) != 7 {
+	if sp.Errors() != 0 || len(byHour) != 8 {
 		t.Fatalf("spawner errors %d, pools seen %d", sp.Errors(), len(byHour))
 	}
 }

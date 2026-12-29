@@ -152,6 +152,20 @@ rows:
   respawn_window_ref: param:WORLD-SPAWN-GROUPS-V1/respawn.region_boss
   budget_id: SPAWN-REGION-BOSS
   budget: {cap_ref: 'param:WORLD-SPAWN-GROUPS-V1/cap.region_boss', unit: PER_HOUR_PER_LINE, on_exhausted: DEFER, scale_with_population: false}
+- id: qingqiu_el2_elite
+  # P2-D04：精英点 EL-QH-2 (144,172,8) 刷黑水玄蛇 m105（03_content/10§3.1）；做法同 qingqiu_elite：存活 1、回巢 30 m、刷新窗 respawn.elite、预算 cap.elite。
+  # 三个 r1 固定点在 r8 圈内，每次刷在其中一点。出生节点 3（总指挥 2026-12-26：EL-QH-2 取 3–4，此处取 3，古祠环线一侧）。
+  display_name_key: loc.world.spawn.qingqiu_el2_elite
+  pool_id: qingqiu_el2_elite
+  map_id: w01
+  monster_pool: [m105]
+  spawn_node: 3
+  points: [sc_el_qh_2_a, sc_el_qh_2_b, sc_el_qh_2_c]
+  alive_limit: 1
+  return_radius_m: 30
+  respawn_window_ref: param:WORLD-SPAWN-GROUPS-V1/respawn.elite
+  budget_id: SPAWN-ELITE
+  budget: {cap_ref: 'param:WORLD-SPAWN-GROUPS-V1/cap.elite', unit: PER_HOUR_PER_LINE, on_exhausted: DEFER, scale_with_population: false}
 - id: heishui_a_normal
   display_name_key: loc.world.spawn.heishui_a_normal
   pool_id: heishui_a_normal

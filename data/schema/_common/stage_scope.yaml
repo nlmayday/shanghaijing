@@ -33,7 +33,8 @@ maps:
     # 2026-12-28 P2-D19（ISS-343）：青丘支线 SQ105、SQ106 四个交互点 int_qh_sq105_scar、int_qh_sq106_damage_1..3 与两个个人任务单位触发标记 ev_qh_sq105_echo、ev_qh_sq106_guard（EVENT，启用；标记不是几何，navmesh_version 不变）。后端协调按授权批准更新哈希。
     # 2026-12-28 ISS-371 裁定（总指挥）：m106 稀有巡线 rare_qh_m106 改走狐火林腹地，SP-QH-C 西沿三个刷怪点 c_04、c_08、c_13 挪到格子相邻空位（巡线与刷怪圆都不是几何，navmesh_version 不变）。总指挥已批准更新哈希。
     # 2026-12-28 ISS-371c（总指挥）：刷怪带圈按实际刷新点最小外接圆重算（半径=最远点+2 米向上取整），带圈只做小地图展示，刷新点不动（刷怪圆不是几何，navmesh_version 不变）。总指挥已批准更新哈希。
-    bake_content_hash: 762e72cbf481f70eb9b292367bbc51b6f8634952b5dc9b14d688f716a767fe07
+    # 2026-12-29 P2-D04：精英点 EL-QH-2 启用，三个刷怪点 sc_el_qh_2_a/b/c 与标记 el_qh_2 enabled（刷怪圆、标记不是几何，navmesh_version 不变，仍为 3）。哈希更新待总指挥批准（后端 agent 只报告）。
+    bake_content_hash: 931df6283bced85bb796ebd372663d4c2707932197e6f1c671a2af0a95570712
   # DEC-173（总指挥 2026-12-16）：黑水泽 w02、山海城 town01 白盒；用户 2026-12-16 批准哈希。
   - id: w02
     navmesh_version: 2
@@ -78,6 +79,7 @@ range_maps:
   - id: test_range
     navmesh_version: 1
     bake_content_hash: 0fe27c6bf6de12258cec355d0644dacb3738dcb38ae75958b30635c98000fc40
+# 2026-12-29 P2-D04：黑水玄蛇 m105 进本阶段（w01 精英点 EL-QH-2，qingqiu_el2_elite 池启用）。
 # 2026-12-16 总指挥：青丘妖卫 m104 进本阶段（精英点 EL-QH-1）。
 # 2026-12-17 总指挥：黑水泽普通怪 m201–m203 进本阶段（w02 三个普通带）。
 # 2026-12-25 总指挥：赤炎山普通怪 m301–m303 进本阶段（w03 三个普通带）。
@@ -90,7 +92,7 @@ quests: [mq101, mq102, mq103, mq104, mq105, mq106, sq102, sq103, sq104, sq105, s
 # 2026-12-25 ISS-330（总指挥）：教学狐灵 m101_tut 进本阶段（w01 教学点 qingqiu_tutorial）。
 # 2026-12-26 P2-A11：区域妖王 m108（w01 qingqiu_region_boss）、m208（w02 heishui_region_boss）进本阶段，连同各自普攻与三阶段技能。
 # 2026-12-28 P2-D19：SQ105、SQ106 的个人任务单位 m106_sq105、m104_sq106 进本阶段（quest/personal_units）。
-monsters: [m101, m101_tut, m102, m103, m104, m104_sq106, m106, m106_sq105, m108, m201, m202, m203, m208, m301, m302, m303]
+monsters: [m101, m101_tut, m102, m103, m104, m104_sq106, m105, m106, m106_sq105, m108, m201, m202, m203, m208, m301, m302, m303]
 skills:
   - qmj_a0
   - qmj_a1

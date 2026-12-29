@@ -174,6 +174,11 @@ spawn_circles:
   - {id: sc_el_qh_1_a, x_m: 118, y_m: 76, radius_m: 1}
   - {id: sc_el_qh_1_b, x_m: 114.5, y_m: 70, radius_m: 1}
   - {id: sc_el_qh_1_c, x_m: 121.5, y_m: 70, radius_m: 1}
+  # P2-D04：精英点 EL-QH-2 (144,172,8):M105（03_content/10§3.1）的三个固定刷怪点，做法同 EL-QH-1：r1，三角排布在 ELITE 标记 el_qh_2 的 r8 圈内
+  # （离中心约 4 米，两两约 7 米）。圈心离古祠环路最近点约 20 米、离安全区 100 米以上、离 BOSS-QH 场地边缘约 20 米。坐标为占位。
+  - {id: sc_el_qh_2_a, x_m: 144, y_m: 176, radius_m: 1}
+  - {id: sc_el_qh_2_b, x_m: 140.5, y_m: 170, radius_m: 1}
+  - {id: sc_el_qh_2_c, x_m: 147.5, y_m: 170, radius_m: 1}
   # P2-A11 区域妖王（03_content/10§5.1“区域妖王”行：存活 1、点位 3 含场地中心；09§6 第 5 条精确点位只在出现后显示）：
   # 妖王场地 boss_qh（r14）内三个 r1 固定刷怪点，中心一点、中心偏北两侧各一点（离中心约 7 米），每次刷在其中一点。
   - {id: sc_boss_qh_a, x_m: 184, y_m: 170, radius_m: 1}
@@ -225,7 +230,7 @@ markers:
   # 精英点 EL-QH-1 已开放（三个固定刷怪点 sc_el_qh_1_a/b/c），标记跟着启用。服务端刷怪只读刷怪圆，客户端小地图只画 GATE，两边都不读 ELITE 标记；
   # 启用只表示“这个精英点在用”（README：enabled: false 是本阶段不启用），烘焙对 ELITE 标记不做占地检查。
   - {id: el_qh_1, marker_type: ELITE, x_m: 118, y_m: 72, radius_m: 8, enabled: true}
-  - {id: el_qh_2, marker_type: ELITE, x_m: 144, y_m: 172, radius_m: 8, enabled: false}
+  - {id: el_qh_2, marker_type: ELITE, x_m: 144, y_m: 172, radius_m: 8, enabled: true}
   # P2-A11：妖王刷怪点 sc_boss_qh_a/b/c 在场地内。BOSS_ARENA 是战斗区域、不是占地建筑体，场地标记启用（ISS-337⑥，总指挥 2026-12-26）。
   - {id: boss_qh, marker_type: BOSS_ARENA, x_m: 184, y_m: 170, radius_m: 14}
   - {id: cave_qh_moon, marker_type: CAVE_ENTRANCE, x_m: 52, y_m: 176, radius_m: 5, enabled: false}

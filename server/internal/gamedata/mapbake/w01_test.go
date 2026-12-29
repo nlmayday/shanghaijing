@@ -213,7 +213,7 @@ func TestW01HasTheWhiteBoxObjects(t *testing.T) {
 	// fixed points of elite spot EL-QH-1 (controller 2026-12-16), plus the
 	// tutorial fox circle (sp_qh_tut_fox, ISS-330), plus the three region
 	// boss points in arena boss_qh (sc_boss_qh_a/b/c, P2-A11).
-	const elitePoints, tutorialPoints, bossPoints = 3, 1, 3
+	const elitePoints, tutorialPoints, bossPoints = 6, 1, 3 // EL-QH-1 and EL-QH-2 (P2-D04), three fixed points each
 	src := len(b.Blockers) - len(propBlockerIDs(b.Blockers))
 	if want := 3 + 3*bandPoints + 2 + elitePoints + tutorialPoints + bossPoints; src != 5+len(w01CampFillIDs) || len(b.SpawnCircles) != want {
 		t.Errorf("%d source blockers, %d spawn circles, want %d and %d", src, len(b.SpawnCircles), 5+len(w01CampFillIDs), want)
@@ -232,7 +232,7 @@ func TestW01HasTheWhiteBoxObjects(t *testing.T) {
 	// are enabled; every other marker only records its position.
 	// The region boss arena boss_qh is enabled since ISS-337⑥ (an area
 	// marker around the boss spawn circles, no footprint).
-	opened := map[string]bool{"gate_qh_city": true, "gate_qh_bs": true, "el_qh_1": true, "lm_qh_tut_fox": true, "lm_qh_yi_rest": true,
+	opened := map[string]bool{"gate_qh_city": true, "gate_qh_bs": true, "el_qh_1": true, "el_qh_2": true, "lm_qh_tut_fox": true, "lm_qh_yi_rest": true,
 		"boss_qh": true}
 	for id := range w01Interacts {
 		opened[id] = true
