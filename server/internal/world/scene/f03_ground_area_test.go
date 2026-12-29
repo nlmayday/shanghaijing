@@ -30,8 +30,8 @@ func f03Areas(t *testing.T, r *castRig, skill build.SkillID, target *entity.Enti
 }
 
 // checkArea compares a GroundArea with its effects row and the skill's
-// circle.
-func checkArea(t *testing.T, a *pb.GroundArea, skill build.SkillID, effect string) {
+// circle, and its shape's cue with cue ("": the skill's telegraph_asset).
+func checkArea(t *testing.T, a *pb.GroundArea, skill build.SkillID, effect, cue string) {
 	t.Helper()
 	bk, _, _ := combatKit(t)
 	d, _ := bk.Effect(effect)
@@ -44,6 +44,12 @@ func checkArea(t *testing.T, a *pb.GroundArea, skill build.SkillID, effect strin
 	}
 	if sh := a.GetShape(); sh.GetKind() != pb.ShapeKind_SHAPE_KIND_CIRCLE || int64(sh.GetRadiusMm()) != int64(en.Contract.Radius) {
 		t.Errorf("%s: shape %v, skill radius %d", effect, sh, en.Contract.Radius)
+	}
+	if cue == "" {
+		cue = en.Telegraph
+	}
+	if got := a.GetShape().GetCueId(); got != cue {
+		t.Errorf("%s: cue %q, want %q", effect, got, cue)
 	}
 }
 
@@ -61,12 +67,12 @@ func TestGroundAreaPoisonFog(t *testing.T) {
 	for _, a := range ups {
 		switch a.GetKind() {
 		case pb.GroundAreaKind_GROUND_AREA_KIND_DAMAGE:
-			checkArea(t, a, "bcd_a1", "bcd_a1_field")
+			checkArea(t, a, "bcd_a1", "bcd_a1_field", "")
 			if a.GetTickIntervalMs() != uint32(field.Interval) {
 				t.Errorf("damage area tick %d, row %d", a.GetTickIntervalMs(), field.Interval)
 			}
 		case pb.GroundAreaKind_GROUND_AREA_KIND_SLOW:
-			checkArea(t, a, "bcd_a1", "bcd_a1_poison_field")
+			checkArea(t, a, "bcd_a1", "bcd_a1_poison_field", "fx_zone_poison_field") // the mark area's own key (前端与总指挥 2026-12-30)
 			if a.GetTickIntervalMs() != 0 {
 				t.Errorf("mark area tick %d, want 0", a.GetTickIntervalMs())
 			}
@@ -103,7 +109,7 @@ func TestGroundAreaLifeArray(t *testing.T) {
 	if len(ups) != 1 || ups[0].GetKind() != pb.GroundAreaKind_GROUND_AREA_KIND_HEAL {
 		t.Fatalf("onlooker got %v, want one heal area", ups)
 	}
-	checkArea(t, ups[0], "bcd_h1", "bcd_h1_field")
+	checkArea(t, ups[0], "bcd_h1", "bcd_h1_field", "")
 	bk, _, _ := combatKit(t)
 	field, _ := bk.Effect("bcd_h1_field")
 	if ups[0].GetTickIntervalMs() != uint32(field.Interval) {

@@ -63,6 +63,13 @@ properties:
   # 结束（缺省 true，结束）。提前结束的区域按 CANCELLED 通知客户端。只配在会生成地面区域、带 duration_ms 的行上。
   end_on_caster_death: {type: boolean, default: false}
   end_on_caster_leave: {type: boolean, default: true}
+  # 地面区域的表现键（P2-F03，前端与总指挥 2026-12-30）：这一行生成的地面区域下发时填 GroundArea.shape.cue_id，
+  # 留空用技能的 telegraph_asset。只引用客户端特效注册表条目（fx_…，登记在 _common/fx_keys.yaml，CFG-CHK-011）。
+  vfx_cue:
+    oneOf:
+      - {type: "null"}
+      - {$ref: ../_common/types.schema.yaml#/$defs/resource_id}
+      - {type: string, pattern: "^fx_[a-z0-9_]+$"}
 allOf:
   # 提前结束开关只配在有时长的行上（地面区域行都带 duration_ms）。
   - if:

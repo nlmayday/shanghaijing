@@ -85,7 +85,13 @@ func (s *Scene) areaCue(spec AreaSpec) string {
 	if spec.Warning != nil {
 		return spec.Warning.Cue
 	}
-	if spec.Skill == "" || s.cfg.Skills == nil {
+	if s.cfg.Skills == nil {
+		return ""
+	}
+	if d, ok := s.cfg.Skills.Book().Effect(spec.Effect); ok && d.Cue != "" {
+		return d.Cue // the row's own presentation (vfx_cue)
+	}
+	if spec.Skill == "" {
 		return ""
 	}
 	if en, ok := s.cfg.Skills.Book().Entry(spec.Skill); ok {

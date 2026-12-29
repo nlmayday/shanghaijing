@@ -329,8 +329,10 @@ func TestXueShaCounter(t *testing.T) {
 	}
 }
 
-// 04 §7.3, §4.3: 蚀骨引 needs three full 毒蚀 layers and clears them.
-func TestDuShiFullBeforeShiGuYin(t *testing.T) {
+// 04 §7.2, §7.3 (总指挥 2026-12-30: 无毒蚀不能使用, from one layer):
+// 蚀骨引 is cast as soon as one 毒蚀 layer is on the target, settles 70%
+// per layer consumed, and clears them.
+func TestDuShiOneLayerBeforeShiGuYin(t *testing.T) {
 	p, f := loadKernel(t)
 	m := manual(t, "bcd_du")
 	c := striker(f, m, 10000)
@@ -340,8 +342,8 @@ func TestDuShiFullBeforeShiGuYin(t *testing.T) {
 	if !ok {
 		t.Fatal("蚀骨引 never cast")
 	}
-	if h.At < 2000 || h.Damage.HPDamage != 21000 {
-		t.Fatalf("蚀骨引 at %d for %d, want after 3 layers (≥ 2 s) and 3 × 70%%", h.At, h.Damage.HPDamage)
+	if h.At >= 2000 || h.Damage.HPDamage != 7000 {
+		t.Fatalf("蚀骨引 at %d for %d, want at the first layer (< 2 s) and 1 × 70%%", h.At, h.Damage.HPDamage)
 	}
 	evs := resourceEvents(r, "poison_dot")
 	cleared := false

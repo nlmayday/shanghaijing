@@ -54,7 +54,7 @@ func BenchmarkSettleDotKernel(b *testing.B) {
 	b.ReportAllocs()
 	for b.Loop() {
 		f03Poisoned(src, tgt)
-		if _, err := s.settleDots(zone.Tick{}, tgt, f03DotRow, 5000, false); err != nil {
+		if _, err := s.settleDots(zone.Tick{}, src.ID, tgt, f03DotRow, 5000, false); err != nil {
 			b.Fatal(err)
 		}
 	}
@@ -65,7 +65,7 @@ func TestSettleDotKernelAllocs(t *testing.T) {
 	n := 0
 	step := func() {
 		f03Poisoned(src, tgt)
-		k, _ := s.settleDots(zone.Tick{}, tgt, f03DotRow, 5000, false)
+		k, _ := s.settleDots(zone.Tick{}, src.ID, tgt, f03DotRow, 5000, false)
 		n += k
 	}
 	step()

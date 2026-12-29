@@ -16,7 +16,8 @@ import (
 // 2026-12-30): settling a damage over time early.
 
 // SettleDot settles the remaining ticks of every instance of row spec.Dot
-// on spec.Target now, one hit each, and removes the instances.
+// that Self put on spec.Target now, one hit each, and removes them; other
+// sources' instances are not touched.
 func (c *kctx) SettleDot(spec api.DotSettleSpec) (int, error) {
 	if err := c.settling(); err != nil {
 		return 0, err
@@ -38,16 +39,16 @@ func (c *kctx) SettleDot(spec api.DotSettleSpec) (int, error) {
 		return 0, err
 	}
 	_, _, marked := c.s.rootOf(c.fr)
-	return c.s.settleDots(c.t, tgt, dot, ratio.Coef, marked)
+	return c.s.settleDots(c.t, c.self.ID, tgt, dot, ratio.Coef, marked)
 }
 
-// settleDots settles and removes tgt's instances of DoT row d in
-// container order (hot path: no allocation).
-func (s *Scene) settleDots(t zone.Tick, tgt *entity.Entity, d *cast.EffectDef, ratio num.RatioFP, marked bool) (int, error) {
+// settleDots settles and removes the instances of DoT row d that src put
+// on tgt, in container order (hot path: no allocation).
+func (s *Scene) settleDots(t zone.Tick, src entity.ID, tgt *entity.Entity, d *cast.EffectDef, ratio num.RatioFP, marked bool) (int, error) {
 	n := 0
 	for i := 0; i < len(tgt.Combat.Effects); {
 		x := tgt.Combat.Effects[i]
-		if x.Effect != d.ID || !x.Periodic {
+		if x.Effect != d.ID || !x.Periodic || x.Source != src {
 			i++
 			continue
 		}

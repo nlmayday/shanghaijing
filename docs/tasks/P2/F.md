@@ -53,8 +53,8 @@
     - [x] 腐灵毒雾：区域持续伤害；丹火命中毒雾内目标叠毒蚀，层数有上限，叠层刷新持续时间（`TestFogPoisonStacksWithBasicAttacks`、`TestPoisonTicksPerLayer`、`TestDuLianqiOnlyBasicInFog`）
     - [x] 回春术：对友方或自身治疗并净化 1 个普通减益；受禁疗与恢复预算约束（`TestRejuvenationHealsWithinAntiHealAndBudget`、`TestRejuvenationCleansesOneDebuff`；先治疗后净化）
     - [x] 封脉术：禁疗状态同组取最高，可被普通净化；毒经筑基节点对有毒蚀目标提高禁疗（`TestSealAntiHeal`、`TestSealDuZhuji`、`TestSealBelowZhujiPlain`；提高后的禁疗是合计行 `bcd_du_zhuji_anti_heal`，持续时间不延长）
-    - [x] 蚀骨引：没有毒蚀时不能使用；按层数结算后清空（`TestDetonateByLayers`；按层数修正见 `combattest` `TestF03ModStacksScalesByLayers`。内核施放校验沿用时间轴的“叠满 3 层才能用”，与“无毒蚀不能使用”的差别已报总指挥）
-    - [x] 百毒归炉：范围内目标的毒蚀剩余伤害按比例立即结算并移除对应层（`TestFurnaceSettlesRemainingPoison`；提前结算见 `combattest` `TestF03SettleDotEarly`）
+    - [x] 蚀骨引：没有毒蚀时不能使用；按层数结算后清空（`TestDetonateByLayers`；按层数修正与只清自己的层见 `combattest` `TestF03ModStacksScalesByLayers`、`TestF03RemoveOwnStatus`。总指挥 2026-12-30：有 1 层自己的毒蚀即可用，内核施放校验与时间轴同为最少 1 层；只计、只清施放者自己的层）
+    - [x] 百毒归炉：范围内目标的毒蚀剩余伤害按比例立即结算并移除对应层（`TestFurnaceSettlesRemainingPoison`；提前结算见 `combattest` `TestF03SettleDotEarly`；只结算施放者自己的毒蚀，别人的不动）
     - [x] 生息阵：区域治疗，目标上限生效；还阳印：护盾与受疗提升（`TestLifeArrayTargetCap`、`TestRevivalSealShieldAndHealBoost`）
     - [ ] 回春经筑基节点：治疗低血目标时额外护盾，规定时间内只触发一次（未做：内核在治疗时不调用任何钩子，回春经炼气、筑基都需要“治疗结算后”的时机，属于第三项上下文能力，已报总指挥；两节点已注册，挂上即报错 `TestUnopenedNodesFail`）
     - [x] 用正式配置真实施放腐灵毒雾（bcd_a1）和生息阵（bcd_h1）：分别下发 GroundArea（DAMAGE 和 HEAL），形状、持续时间、跳动间隔取自配置，敌我按施放者判定（总指挥 2026-12-29：现在只有风缚场有这种测试 `TestGroundAreaWindFieldTwoAreasOneRoot`，bcd_h1 的现有测试用的是测试夹具的效果行）（`server/internal/world/scene/f03_ground_area_test.go` `TestGroundAreaPoisonFog`、`TestGroundAreaLifeArray`）

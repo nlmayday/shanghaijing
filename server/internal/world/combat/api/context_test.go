@@ -29,11 +29,12 @@ func (c *stubContext) SettleDefault(t EntityID, _ ...HitMod) (DamageReport, erro
 	c.settled = append(c.settled, t)
 	return DamageReport{Target: t}, c.fail
 }
-func (*stubContext) Damage(DamageSpec) (DamageReport, error)       { return DamageReport{}, nil }
-func (*stubContext) Shield(ShieldSpec) (ShieldReport, error)       { return ShieldReport{}, nil }
-func (*stubContext) Heal(HealSpec) (HealReport, error)             { return HealReport{}, nil }
-func (*stubContext) ApplyEffect(EffectSpec) error                  { return nil }
-func (*stubContext) RemoveStatus(EntityID, StatusID) (bool, error) { return false, nil }
+func (*stubContext) Damage(DamageSpec) (DamageReport, error)         { return DamageReport{}, nil }
+func (*stubContext) Shield(ShieldSpec) (ShieldReport, error)         { return ShieldReport{}, nil }
+func (*stubContext) Heal(HealSpec) (HealReport, error)               { return HealReport{}, nil }
+func (*stubContext) ApplyEffect(EffectSpec) error                    { return nil }
+func (*stubContext) RemoveStatus(EntityID, StatusID) (bool, error)   { return false, nil }
+func (*stubContext) RemoveOwnStatus(EntityID, StatusID) (int, error) { return 0, nil }
 func (*stubContext) AddSchoolResource(EntityID, StatusID, int) (int, error) {
 	return 0, nil
 }

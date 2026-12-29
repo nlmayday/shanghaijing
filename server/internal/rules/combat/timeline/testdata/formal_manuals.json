@@ -758,7 +758,7 @@
        {
         "Skill": "bcd_d1",
         "Mode": "ALL",
-        "MinStacks": 3,
+        "MinStacks": 1,
         "Group": 0,
         "GroupPerStack": 0,
         "CoefPerStack": 7000,

@@ -86,50 +86,52 @@ func TestPoisonTicksPerLayer(t *testing.T) {
 	}
 }
 
-// 蚀骨引 (bcd_d1, 04 §7.2, §7.3): refused without 毒蚀 (nothing spent);
-// with layers it settles coefficient_fp per layer (at most the detonate
-// row's flat_value) and clears the layers. The kernel's ready check still
-// holds the cast until the layers are full (the timeline binding's
-// MinStacks = flat_value, P0-A.md "毒蚀叠满后才能使用蚀骨引"; reported as a
-// gap against 04 §7.2 "无毒蚀不能使用"), so the full layers are cast here;
-// the per-layer scaling below the cap is the ModStacks capability's test
-// (combattest TestF03ModStacksScalesByLayers).
+// 蚀骨引 (bcd_d1, 04 §7.2, §7.3; 总指挥 2026-12-30): refused without the
+// caster's own 毒蚀 (nothing spent; another alchemist's layers do not make
+// it castable); from one own layer it settles coefficient_fp per own layer
+// (at most the detonate row's flat_value) and clears the caster's layers
+// only: another alchemist's layers neither count nor go.
 func TestDetonateByLayers(t *testing.T) {
-	rec := &refusals{TB: t}
-	f0 := combattest.New(rec, combattest.Options{Registry: registry(t, nil)})
-	me0 := caster(f0, manualDu, 0, "bcd_d1")
-	d0 := dummy(f0, east(3000))
-	mp := f0.MP(me0)
-	f0.Cast(me0, "bcd_d1", combattest.Aim{Target: d0})
-	f0.Advance(500)
-	if len(rec.msgs) != 1 || !strings.Contains(rec.msgs[0], "CONDITION") || f0.MP(me0) != mp {
-		t.Fatalf("蚀骨引 without 毒蚀: refusals %v, mana %d→%d", rec.msgs, mp, f0.MP(me0))
+	for _, others := range []int{0, 3} {
+		rec := &refusals{TB: t}
+		f0 := combattest.New(rec, combattest.Options{Registry: registry(t, nil)})
+		me0 := caster(f0, manualDu, 0, "bcd_d1")
+		d0 := dummy(f0, east(3000))
+		poison(f0, caster(f0, manualDu, 0), d0, others)
+		mp := f0.MP(me0)
+		f0.Cast(me0, "bcd_d1", combattest.Aim{Target: d0})
+		f0.Advance(500)
+		if len(rec.msgs) != 1 || !strings.Contains(rec.msgs[0], "CONDITION") || f0.MP(me0) != mp {
+			t.Fatalf("蚀骨引 without own 毒蚀 (%d others'): refusals %v, mana %d→%d", others, rec.msgs, mp, f0.MP(me0))
+		}
 	}
 	coef := configRow(t, "bcd_d1").i64(t, "coefficient_fp")
 	limit := int(configRow(t, "bcd_d1_detonate").i64(t, "flat_value"))
-	for layers := limit; layers <= limit+1; layers++ {
-		f := fixture(t, nil)
-		me := caster(f, manualDu, 0, "bcd_d1")
-		d := dummy(f, east(3000))
-		poison(f, me, d, min(layers, limit))
-		if layers > limit { // another alchemist's layer: every source counts, the row caps
-			poison(f, caster(f, manualDu, 0), d, layers-limit)
-		}
-		castAt(t, f, me, "bcd_d1", combattest.Aim{Target: d})
-		hs := hitsBy(f, me, "bcd_d1")
-		if len(hs) != 1 || coefOf(t, hs[0]) != coef*int64(min(layers, limit)) || hs[0].Report.Mods[0].Stacks != min(layers, limit) {
-			t.Fatalf("%d layers: hits %+v", layers, hs)
-		}
-		f.AssertFormula(hs[0])
-		if f.Stacks(d, statusPoison) != 0 {
-			t.Fatalf("%d layers: %d left after 蚀骨引", layers, f.Stacks(d, statusPoison))
+	for layers := 1; layers <= limit; layers++ {
+		for _, others := range []int{0, 2} {
+			f := fixture(t, nil)
+			me := caster(f, manualDu, 0, "bcd_d1")
+			d := dummy(f, east(3000))
+			poison(f, me, d, layers)
+			poison(f, caster(f, manualDu, 0), d, others)
+			castAt(t, f, me, "bcd_d1", combattest.Aim{Target: d})
+			hs := hitsBy(f, me, "bcd_d1")
+			if len(hs) != 1 || coefOf(t, hs[0]) != coef*int64(layers) || hs[0].Report.Mods[0].Stacks != layers {
+				t.Fatalf("%d own layers, %d others': hits %+v", layers, others, hs)
+			}
+			f.AssertFormula(hs[0])
+			if got := f.Stacks(d, statusPoison); got != others {
+				t.Fatalf("%d own layers, %d others': %d left after 蚀骨引, want the others'", layers, others, got)
+			}
 		}
 	}
 }
 
-// 百毒归炉 (bcd_d2, 04 §7.2): every enemy within its radius settles the
-// remaining 毒蚀 damage now at the settle row's ratio, one hit per
-// instance, and loses those layers; an enemy outside keeps its poison.
+// 百毒归炉 (bcd_d2, 04 §7.2; 总指挥 2026-12-30): every enemy within its
+// radius settles the remaining damage of the caster's own 毒蚀 now at the
+// settle row's ratio and loses those layers; another alchemist's 毒蚀 on
+// the same enemy is not settled and stays; an enemy outside keeps its
+// poison.
 func TestFurnaceSettlesRemainingPoison(t *testing.T) {
 	f := fixture(t, nil)
 	me := caster(f, manualDu, 0, "bcd_d2")
@@ -139,6 +141,8 @@ func TestFurnaceSettlesRemainingPoison(t *testing.T) {
 	for _, d := range []api.EntityID{in1, in2, out} {
 		poison(f, me, d, 3)
 	}
+	other := caster(f, manualDu, 0)
+	poison(f, other, in1, 2)
 	row := configRow(t, string(rowPoison))
 	f.Advance(row.ms(t, "tick_interval_ms")*2 + 200) // two ticks landed
 	castAt(t, f, me, "bcd_d2", combattest.Aim{})
@@ -153,9 +157,16 @@ func TestFurnaceSettlesRemainingPoison(t *testing.T) {
 		if got := coefOf(t, hs[0]); got != 3*int64(want) {
 			t.Fatalf("target %d: early coefficient %d, want 3 layers × %d", d, got, want)
 		}
+		if hs[0].Source != me {
+			t.Fatalf("target %d: early hit from %d, want the caster", d, hs[0].Source)
+		}
 		f.AssertFormula(hs[0])
-		if f.Stacks(d, statusPoison) != 0 {
-			t.Fatalf("target %d keeps %d layers", d, f.Stacks(d, statusPoison))
+		want0 := 0
+		if d == in1 {
+			want0 = 2 // the other alchemist's layers stay
+		}
+		if f.Stacks(d, statusPoison) != want0 {
+			t.Fatalf("target %d keeps %d layers, want %d", d, f.Stacks(d, statusPoison), want0)
 		}
 	}
 	if len(earlyHits(f, out, rowPoison)) != 0 || f.Stacks(out, statusPoison) != 3 {

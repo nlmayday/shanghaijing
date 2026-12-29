@@ -97,9 +97,9 @@ func (s *Scene) HitHooksForBench(t zone.Tick, atk, tgt *entity.Entity, root uint
 	s.hitHooks(t, atk, tgt, &d, api.SettleRef{Skill: "qmj_a0"}, root, 1, false, 0)
 }
 
-// HitModsForBench reads single-hit modifiers on tgt (P2-F03 benchmark).
-func (s *Scene) HitModsForBench(mods []api.HitMod, tgt *entity.Entity) ([]api.HitModStep, error) {
-	return s.hitMods(mods, tgt)
+// HitModsForBench reads src's single-hit modifiers on tgt (P2-F03 benchmark).
+func (s *Scene) HitModsForBench(mods []api.HitMod, src, tgt *entity.Entity) ([]api.HitModStep, error) {
+	return s.hitMods(mods, src, tgt)
 }
 
 // PoisonForBench puts three layers of 毒蚀 from src on tgt (P2-F03
@@ -108,9 +108,9 @@ func PoisonForBench(src, tgt *entity.Entity) { f03Poisoned(src, tgt) }
 
 // SettleDotsForBench settles tgt's instances of DoT row effect early at
 // ratio (P2-F03 benchmark).
-func (s *Scene) SettleDotsForBench(t zone.Tick, tgt *entity.Entity, effect string, ratio num.RatioFP) (int, error) {
+func (s *Scene) SettleDotsForBench(t zone.Tick, src, tgt *entity.Entity, effect string, ratio num.RatioFP) (int, error) {
 	d, _ := s.cfg.Skills.Book().Effect(effect)
-	return s.settleDots(t, tgt, d, ratio, false)
+	return s.settleDots(t, src.ID, tgt, d, ratio, false)
 }
 
 // DotTickForBench lands one tick of tgt's first instance (P2-F03 baseline

@@ -23,7 +23,7 @@ import (
 // changes (AGENTS.md §4). The live kernel must agree within
 // rotationTolerance (P2-F03 完成标准).
 var simCoefPerSecond = map[string]float64{
-	manualDu:  1.6139,
+	manualDu:  1.6023, // 1.6139 before 蚀骨引 from one layer (总指挥 2026-12-30)
 	manualHui: 0.9500,
 }
 
@@ -50,7 +50,7 @@ func TestRotationMatchesTimeline(t *testing.T) {
 // rotation runs the timeline kernel's dummy policy on the live kernel: one
 // cast at a time, the first castable skill of the manual's standard bar,
 // else the basic attack; the next choice comes one tick after a commit.
-// 蚀骨引 waits for full layers, as the timeline binding's MinStacks does;
+// 蚀骨引 waits for one own layer, as the timeline binding's MinStacks does;
 // heals aim at the caster (target 0) and 生息阵 at the dummy's point (it
 // heals no enemy). Like the timeline's AssumeTarget (04 §9.1 "目标始终…处于
 // 毒雾内"), the dummy is held in the fog's mark for the whole run (its
@@ -103,7 +103,7 @@ func countBySkill(hs []combattest.Hit) map[string]int {
 func choose(t *testing.T, f combattest.Fixture, me, d api.EntityID, bar []api.SkillID, step num.Millis) num.Millis {
 	t.Helper()
 	now := f.Now()
-	full := int(configRow(t, "bcd_d1_detonate").i64(t, "flat_value"))
+	full := 1 // 蚀骨引 from one own layer (总指挥 2026-12-30), as the timeline binding
 	for _, s := range bar {
 		r := configRow(t, string(s))
 		if f.CooldownEnd(me, s) > now || f.MP(me) < r.i64(t, "cost") || s == "bcd_d1" && f.Stacks(d, statusPoison) < full {

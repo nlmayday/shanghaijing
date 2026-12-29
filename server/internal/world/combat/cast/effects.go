@@ -37,6 +37,10 @@ type EffectDef struct {
 	// changes map): end_on_caster_death (default false) and
 	// end_on_caster_leave (default true; P2-C12, 总指挥 2026-12-26).
 	EndOnCasterDeath, EndOnCasterLeave bool
+	// Cue is vfx_cue: the presentation key a ground area of this row shows
+	// with (GroundArea.shape.cue_id) instead of its skill's telegraph_asset;
+	// empty: the skill's (P2-F03, 前端与总指挥 2026-12-30: 毒雾标记区).
+	Cue string
 	// SelfScaled is a row with pvp_self_effect_scale_ref: applied by its
 	// holder in player combat (or a scene that always scales) its stat
 	// counts at the PVP self-effect scale (05 §6.5; 04 §6.2 金身诀,
@@ -76,6 +80,7 @@ func effectDefs(rows map[string]map[string]any) map[string]*EffectDef {
 			Trigger: Trigger{Event: str(tr["event"]), Condition: str(tr["condition"]), ICD: num.Millis(i64(tr["icd_ms"])),
 				Self: str(tr["acts_on"]) == actsOnSelf, Counting: flag(tr, "counting", false)},
 			EndOnCasterDeath: flag(e, "end_on_caster_death", false), EndOnCasterLeave: flag(e, "end_on_caster_leave", true),
+			Cue:        str(e["vfx_cue"]),
 			SelfScaled: str(e["pvp_self_effect_scale_ref"]) != ""}
 	}
 	return out

@@ -168,7 +168,7 @@ func (c *kctx) SettleDefault(target api.EntityID, mods ...api.HitMod) (api.Damag
 	if err != nil {
 		return api.DamageReport{}, err
 	}
-	steps, err := c.s.hitMods(mods, tgt)
+	steps, err := c.s.hitMods(mods, c.self, tgt)
 	if err != nil {
 		return api.DamageReport{}, err
 	}
@@ -184,10 +184,11 @@ func report(target api.EntityID, d resolve.Detail) api.DamageReport {
 
 // hitMods reads the single-hit modifiers' values from their effects rows
 // (rule D6: the module names rows and uses, never numbers); a ModStacks
-// modifier reads the layers of its row's status on tgt (every source),
-// capped at the row's flat_value when set (P2-F03 合同变更). The slice is
-// the scene's scratch buffer, valid until the next call.
-func (s *Scene) hitMods(mods []api.HitMod, tgt *entity.Entity) ([]api.HitModStep, error) {
+// modifier reads the layers of its row's status that src put on tgt
+// (other sources' do not count), capped at the row's flat_value when set
+// (P2-F03 合同变更). The slice is the scene's scratch buffer, valid until
+// the next call.
+func (s *Scene) hitMods(mods []api.HitMod, src, tgt *entity.Entity) ([]api.HitModStep, error) {
 	if len(mods) == 0 {
 		return nil, nil
 	}
@@ -204,7 +205,7 @@ func (s *Scene) hitMods(mods []api.HitMod, tgt *entity.Entity) ([]api.HitModStep
 			if d.Status == "" {
 				return nil, fmt.Errorf("scene: stacks modifier effect %s names no status", m.Effect)
 			}
-			n := tgt.StacksOf(d.Status, 0)
+			n := tgt.StacksOf(d.Status, src.ID)
 			if d.Flat > 0 {
 				n = min(n, int(d.Flat))
 			}
@@ -229,7 +230,7 @@ func (c *kctx) Damage(spec api.DamageSpec) (api.DamageReport, error) {
 	if !hit.Hostile(c.self, tgt) {
 		return api.DamageReport{}, fmt.Errorf("%w: %d", errNotHostle, spec.Target)
 	}
-	steps, err := c.s.hitMods(spec.Mods, tgt)
+	steps, err := c.s.hitMods(spec.Mods, c.self, tgt)
 	if err != nil {
 		return api.DamageReport{}, err
 	}
@@ -351,6 +352,21 @@ func (c *kctx) RemoveStatus(id api.EntityID, st api.StatusID) (bool, error) {
 		return false, fmt.Errorf("%w: %d", errNoEntity, id)
 	}
 	return c.s.removeStatus(c.t, e, string(st), 0, api.EndRemoved), nil
+}
+
+// RemoveOwnStatus removes Self's instances of st from e, ended as consumed,
+// and returns the layers removed (P2-F03 合同变更).
+func (c *kctx) RemoveOwnStatus(id api.EntityID, st api.StatusID) (int, error) {
+	e, ok := c.ent(id)
+	if !ok {
+		return 0, fmt.Errorf("%w: %d", errNoEntity, id)
+	}
+	n := e.StacksOf(string(st), c.self.ID)
+	if n == 0 {
+		return 0, nil
+	}
+	c.s.removeStatus(c.t, e, string(st), c.self.ID, api.EndConsumed)
+	return n, nil
 }
 
 // AddSchoolResource changes the layers of a SCHOOL_RESOURCE status that

@@ -59,6 +59,11 @@ type Context interface {
 	// reports whether it was present.
 	ApplyEffect(spec EffectSpec) error
 	RemoveStatus(e EntityID, s StatusID) (bool, error)
+	// RemoveOwnStatus removes from e only the instances of s whose source
+	// is Self (ended as consumed) and returns how many layers went; other
+	// sources' instances stay (P2-F03 合同变更 2026-12-30: 蚀骨引 clears
+	// the caster's own 毒蚀 after its ModStacks hit).
+	RemoveOwnStatus(e EntityID, s StatusID) (int, error)
 	// AddSchoolResource adds delta layers (negative consumes) of a
 	// SCHOOL_RESOURCE status on e, within status.max_stacks, and returns
 	// the new count (破绽, 剑气; 06_data/04 §5.6).
@@ -112,7 +117,8 @@ type Context interface {
 	FollowUp(target EntityID, delay num.Millis) error
 
 	// SettleDot settles early, as one hit, the ticks not landed yet of every
-	// damage-over-time instance of effects row spec.Dot on spec.Target
+	// damage-over-time instance of effects row spec.Dot on spec.Target whose
+	// source is Self, the caster; other sources' instances are not touched
 	// (P2-F03 合同变更 2026-12-30, 百毒归炉): per instance the remaining
 	// ticks' coefficient and flat damage times spec.Ratio's coefficient_fp
 	// (rules/combat SettleRemaining), at the instance's locked snapshot and
@@ -182,10 +188,11 @@ const (
 	// to this hit's attacker output group (the 输出增幅 step).
 	ModDamageBonus
 	// ModStacks multiplies this hit's skill coefficient by the layers of the
-	// row's status_id on the hit target (every source), at most the row's
-	// flat_value when it is set (the 技能系数 step; P2-F03 合同变更
-	// 2026-12-30, 蚀骨引). The kernel reads the layers itself and changes
-	// nothing: consuming them is the module's (RemoveStatus).
+	// row's status_id on the hit target that the caster (Self) put there,
+	// at most the row's flat_value when it is set (the 技能系数 step; P2-F03
+	// 合同变更 2026-12-30, 蚀骨引); other sources' layers do not count. The
+	// kernel reads the layers itself and changes nothing: consuming them is
+	// the module's (Context.RemoveOwnStatus).
 	ModStacks
 )
 

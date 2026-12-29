@@ -71,26 +71,18 @@ func poisonOf(ctx api.Context) api.StatusID {
 	return d.Status
 }
 
-// detonate is 蚀骨引 (bcd_d1, 04 §7.2, §7.3): refused on a target without
-// the detonate row's status (毒蚀; nothing spent). The hit settles the
-// skill coefficient once per layer, at most the row's flat_value (a
-// ModStacks single-hit modifier: the kernel reads the layers), then the
-// layers are cleared (consumed).
+// detonate is 蚀骨引 (bcd_d1, 04 §7.2, §7.3; 总指挥 2026-12-30): the hit
+// settles the skill coefficient once per layer of the detonate row's
+// status (毒蚀) the caster put on the target, at most the row's flat_value
+// (a ModStacks single-hit modifier: the kernel reads the caster's layers),
+// then the caster's layers are cleared (consumed); another alchemist's
+// layers neither count nor go. "无毒蚀不能使用" is the kernel's ready check:
+// the row's consume rule requires one layer of the caster's own
+// (gamedata/bind consume_layers_per_layer, MinStacks 1), so the cast is
+// refused, nothing spent, before any hook runs.
 type detonate struct{ api.BaseSkill }
 
 var _ api.SkillBehavior = detonate{}
-
-// Validate implements api.SkillBehavior.
-func (detonate) Validate(ctx api.Context, c api.Cast) error {
-	row, ok := ctx.Effect(rowDetonate)
-	if !ok {
-		return fmt.Errorf("baicao: unknown effect %s", rowDetonate)
-	}
-	if ctx.Stacks(c.Target, row.Status) == 0 {
-		return api.Reject(api.RejectConditionUnmet, "蚀骨引 needs 毒蚀 on the target")
-	}
-	return nil
-}
 
 // OnHit implements api.SkillBehavior.
 func (detonate) OnHit(ctx api.Context, _ api.Cast, target api.EntityID) error {
@@ -98,25 +90,23 @@ func (detonate) OnHit(ctx api.Context, _ api.Cast, target api.EntityID) error {
 	if !ok {
 		return fmt.Errorf("baicao: unknown effect %s", rowDetonate)
 	}
-	if ctx.Stacks(target, row.Status) == 0 {
-		return nil // the layers ran out during the windup: nothing to settle
-	}
 	if _, err := ctx.SettleDefault(target, api.HitMod{Effect: rowDetonate, Use: api.ModStacks}); err != nil {
 		return fmt.Errorf("baicao: 蚀骨引 on %d: %w", target, err)
 	}
 	if !ctx.Alive(target) {
 		return nil
 	}
-	if _, err := ctx.RemoveStatus(target, row.Status); err != nil {
+	if _, err := ctx.RemoveOwnStatus(target, row.Status); err != nil {
 		return fmt.Errorf("baicao: 蚀骨引 clears %s on %d: %w", row.Status, target, err)
 	}
 	return nil
 }
 
-// furnace is 百毒归炉 (bcd_d2, 04 §7.2): on each enemy the kernel selects
-// within its radius, the remaining ticks of every 毒蚀 instance settle now
-// at the settle row's share and those layers go (Context.SettleDot). The
-// skill row itself deals nothing; an enemy without 毒蚀 takes nothing.
+// furnace is 百毒归炉 (bcd_d2, 04 §7.2; 总指挥 2026-12-30): on each enemy
+// the kernel selects within its radius, the remaining ticks of the
+// caster's own 毒蚀 settle now at the settle row's share and those layers
+// go (Context.SettleDot); another alchemist's 毒蚀 stays. The skill row
+// itself deals nothing; an enemy without the caster's 毒蚀 takes nothing.
 type furnace struct{ api.BaseSkill }
 
 var _ api.SkillBehavior = furnace{}

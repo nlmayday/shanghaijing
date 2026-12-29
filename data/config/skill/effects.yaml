@@ -299,6 +299,7 @@ rows:
   independent_multiplier: false
   status_id: in_poison_field # 毒雾内标记（04§7.2 BCD-A1 与 §7.3 毒经炼气 TARGET_IN_POISON_FIELD）：内核做成与毒雾同形的区域标记，离开即除（P2-A04 他方请求）
   duration_ms: 4000 # 同 bcd_a1_field 的持续 4 秒
+  vfx_cue: fx_zone_poison_field # 毒雾标记区的表现键（前端与总指挥 2026-12-30）；伤害区仍用技能的 telegraph_asset
 - id: bcd_a2_heal
   display_name_key: loc.effect.bcd_a2_heal.name
   effect_id: bcd_a2_heal

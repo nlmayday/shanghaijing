@@ -11,6 +11,7 @@ keys:
   - fx_telegraph_zone_poison
   - fx_telegraph_zone_fire
   - fx_telegraph_zone_heal
+  - fx_zone_poison_field
   - fx_hit_default
   - fx_qmj_cast_slash
   - fx_qmj_cast_dash

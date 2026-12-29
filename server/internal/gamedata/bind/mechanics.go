@@ -131,7 +131,7 @@ var skillHandlers = map[string]mechHandler{
 		return nil
 	},
 	"consume_layers_per_layer": func(b *mechBuilder, x mechCtx, e effect) error {
-		b.consume(e.Status, timeline.ConsumeRule{Skill: x.owner, Mode: timeline.ConsumeAll, MinStacks: int(e.Flat), CoefPerStack: x.ownerCoef, Require: true})
+		b.consume(e.Status, timeline.ConsumeRule{Skill: x.owner, Mode: timeline.ConsumeAll, MinStacks: 1, CoefPerStack: x.ownerCoef, Require: true}) // from one layer (04 §7.2 无毒蚀不能使用; 总指挥 2026-12-30); flat_value caps the layers the live module counts
 		return nil
 	},
 	// 血战印: the next take-hit within the effect's duration forms the

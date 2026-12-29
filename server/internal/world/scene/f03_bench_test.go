@@ -18,7 +18,7 @@ func BenchmarkModStacksRead(b *testing.B) {
 	scene.PoisonForBench(r.pl, r.dummy)
 	b.ReportAllocs()
 	for b.Loop() {
-		if _, err := r.sc.HitModsForBench(f03Mods, r.dummy); err != nil {
+		if _, err := r.sc.HitModsForBench(f03Mods, r.pl, r.dummy); err != nil {
 			b.Fatal(err)
 		}
 	}
@@ -28,7 +28,7 @@ func TestModStacksReadAllocs(t *testing.T) {
 	r := newBehaveRig(t, behaveOpts{})
 	scene.PoisonForBench(r.pl, r.dummy)
 	var steps []api.HitModStep
-	read := func() { steps, _ = r.sc.HitModsForBench(f03Mods, r.dummy) }
+	read := func() { steps, _ = r.sc.HitModsForBench(f03Mods, r.pl, r.dummy) }
 	read()
 	if a := testing.AllocsPerRun(200, read); a != 0 {
 		t.Fatalf("ModStacks read allocates %v times", a)
@@ -46,7 +46,7 @@ func BenchmarkSettleDotPipeline(b *testing.B) {
 	b.ReportAllocs()
 	for b.Loop() {
 		scene.PoisonForBench(r.pl, r.dummy)
-		if _, err := r.sc.SettleDotsForBench(zone.Tick{At: 100}, r.dummy, "bcd_du_lianqi", 5000); err != nil {
+		if _, err := r.sc.SettleDotsForBench(zone.Tick{At: 100}, r.pl, r.dummy, "bcd_du_lianqi", 5000); err != nil {
 			b.Fatal(err)
 		}
 		*r.log = (*r.log)[:0]
