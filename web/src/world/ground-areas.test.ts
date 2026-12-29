@@ -52,7 +52,7 @@ describe("持续地面区域：画哪些", () => {
     const areas = replaceGroundAreas([area(1n), area(2n, { startedAtUnixMs: 4000 }), area(3n, { expiresAtUnixMs: 2000 })]);
     const views = groundAreaViews(areas, 3000);
     expect(views.map((v) => v.areaId)).toEqual([1n]);
-    expect(views[0]).toMatchObject({ progress: 0.5, remainingMs: 2000, stance: "hostile", kind: "slow" });
+    expect(views[0]).toMatchObject({ progress: 0.5, remainingMs: 2000, elapsedMs: 2000, tickIntervalMs: 500, stance: "hostile", kind: "slow" });
   });
 
   it("同一根事件的几块区域相邻排列（风缚场两块合在一起画），根事件内按 area_id 排", () => {

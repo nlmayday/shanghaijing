@@ -15,6 +15,7 @@ import {
   SelfStateSchema,
   SnapshotReason,
   WorldSnapshotSchema,
+  WorldEventSchema,
   WorldTickUpdateSchema,
   type EntityAppearance,
   type EntityMove,
@@ -22,6 +23,7 @@ import {
 } from "../gen/shj/v1/world_pb";
 import type { DownlinkMessage } from "../net";
 import { t } from "../i18n";
+import { areasFromHash, mockGroundAreas } from "./mock-areas";
 import { createMockCombat } from "./mock-combat";
 import { createDefaultWorldStore } from "../state/world";
 import protoConfig from "./data/proto-config.json";
@@ -99,9 +101,13 @@ export interface MockFeedOptions {
   readonly aroundSelfM?: number;
   /** 在出生点附近刷这么多个练功木桩（不走动、不参与假战斗，画面截图用）；不给时读 URL 参数 dummies。 */
   readonly dummies?: number;
+  /** 在自己身边摆四块持续地面区域（P2-C12 样式预览）；不给时读 URL 参数 areas=1。 */
+  readonly areas?: boolean;
 }
 
 const FIRST_DUMMY_ID = 900n;
+/** 开发预览地面区域（&areas=1）一轮的时长：到期后按新时刻重发，收缩环与淡出循环可看。 */
+const AREA_CYCLE_MS = 8000;
 const DUMMY_HP = 1000n;
 /** 木桩相对出生点的位置（毫米）：第一个在自己正前方（离镜头更近，看遮挡），其余绕一圈。 */
 const DUMMY_OFFSETS_MM: readonly (readonly [number, number])[] = [[-800, -800], [2000, -600], [-600, 2000], [1800, 1800]];
@@ -170,6 +176,15 @@ export function createMockFeed(bake: BakedMap, initialMonsters: number, options:
 
   const envelope = (payload: Envelope["payload"]): Envelope => create(EnvelopeSchema, { serverTick: BigInt(tick), payload });
 
+  const areasOn = options.areas ?? areasFromHash(globalThis.location?.hash ?? "");
+  let areasUntil = 0;
+  const renewAreas = (): WorldEvent[] => {
+    const now = Date.now();
+    if (!areasOn || now < areasUntil) return [];
+    areasUntil = now + AREA_CYCLE_MS;
+    return mockGroundAreas(spawnPoint, now, AREA_CYCLE_MS).map((value) => create(WorldEventSchema, { event: { case: "groundAreaUpsert", value } }));
+  };
+
   const start = (): void => {
     const dummies = options.dummies ?? dummiesFromHash(globalThis.location?.hash ?? "");
     const visible = [...add(initialMonsters).map(appearanceOf), ...dummyAppearances(dummies, spawnPoint)];
@@ -194,6 +209,7 @@ export function createMockFeed(bake: BakedMap, initialMonsters: number, options:
       effectiveMoveSpeedMmS: BigInt(protoConfig.moveSpeedMmPerS),
       basicAttackSkillId: BASIC_ATTACK_SKILL,
     });
+    if (areasOn) areasUntil = Date.now() + AREA_CYCLE_MS;
     const snapshot = create(WorldSnapshotSchema, {
       reason: SnapshotReason.ENTER,
       mapId: bake.mapId,
@@ -203,6 +219,7 @@ export function createMockFeed(bake: BakedMap, initialMonsters: number, options:
       serverTimeUnixMs: BigInt(Date.now()),
       self,
       visible,
+      groundAreas: areasOn ? mockGroundAreas(spawnPoint, areasUntil - AREA_CYCLE_MS, AREA_CYCLE_MS) : [],
     });
     store.applyEnvelope(envelope({ case: "worldSnapshot", value: snapshot }), performance.now());
   };
@@ -239,7 +256,7 @@ export function createMockFeed(bake: BakedMap, initialMonsters: number, options:
 
   const onTick = (): void => {
     tick += 1;
-    const events = fight();
+    const events = [...fight(), ...renewAreas()];
     const entered = pendingEntered.map(appearanceOf);
     const left = pendingLeft.map((id) => create(EntityLeftSchema, { entityId: id, reason: LeaveReason.OUT_OF_RANGE }));
     pendingEntered = [];

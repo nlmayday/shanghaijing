@@ -66,3 +66,30 @@ describe("模拟源：示例数据（HUD 截图与方案 C 对照用，只在开
     }
   });
 });
+
+describe("模拟源：开发预览的地面区域（P2-C12，&areas=1）", () => {
+  it("areas 打开时进世界的快照就带四块区域，服务端时钟下都在生效期内", () => {
+    const feed = createMockFeed(bake, 0, { areas: true });
+    try {
+      const s = feed.store.get();
+      expect(s.groundAreas.size).toBe(4);
+      const now = feed.store.serverUnixMs(performance.now());
+      for (const a of s.groundAreas.values()) {
+        expect(now).toBeGreaterThanOrEqual(Number(a.startedAtUnixMs) - 50);
+        expect(now).toBeLessThan(Number(a.expiresAtUnixMs));
+      }
+    } finally {
+      feed.dispose();
+    }
+  });
+
+  it("不打开时没有区域", () => {
+    const feed = createMockFeed(bake, 0);
+    try {
+      expect(feed.store.get().groundAreas.size).toBe(0);
+    } finally {
+      feed.dispose();
+    }
+  });
+});
+

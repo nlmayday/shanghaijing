@@ -53,6 +53,10 @@ export interface GroundAreaView {
   /** 0 到 1：开始到到期。 */
   readonly progress: number;
   readonly remainingMs: number;
+  /** 开始以来的毫秒数（跳动脉冲按它对齐）。 */
+  readonly elapsedMs: number;
+  /** 跳动间隔；0 表示不跳。 */
+  readonly tickIntervalMs: number;
 }
 
 const byRootThenId = (a: GroundArea, b: GroundArea): number => (a.rootEventId === b.rootEventId ? Number(a.areaId - b.areaId) : Number(a.rootEventId - b.rootEventId));
@@ -74,6 +78,8 @@ export function groundAreaViews(table: GroundAreaTable, serverNowMs: number | nu
         stance: a.stance,
         progress: span > 0 ? (serverNowMs - a.startedAtUnixMs) / span : 1,
         remainingMs: a.expiresAtUnixMs - serverNowMs,
+        elapsedMs: serverNowMs - a.startedAtUnixMs,
+        tickIntervalMs: a.tickIntervalMs,
       };
     });
 }

@@ -12,11 +12,28 @@ describe("持续地面区域的样式", () => {
     expect(readAreaPalette((n) => css[n] ?? "")).toEqual(PALETTE);
   });
 
-  it("敌方：敌方色加斜纹；友方：友方色不加斜纹；中立与未知：中立色", () => {
-    expect(areaStyle("hostile", PALETTE)).toMatchObject({ color: PALETTE.hostile, hatched: true });
-    expect(areaStyle("friendly", PALETTE)).toMatchObject({ color: PALETTE.friendly, hatched: false });
-    expect(areaStyle("neutral", PALETTE)).toMatchObject({ color: PALETTE.neutral, hatched: false });
-    expect(areaStyle("unknown", PALETTE)).toMatchObject({ color: PALETTE.neutral, hatched: false });
+  it("颜色按敌我：敌方 --rel-enemy、友方 --rel-party、中立与未知 --rel-neutral", () => {
+    expect(areaStyle("hostile", "damage", PALETTE).color).toBe(PALETTE.hostile);
+    expect(areaStyle("friendly", "heal", PALETTE).color).toBe(PALETTE.friendly);
+    expect(areaStyle("neutral", "damage", PALETTE).color).toBe(PALETTE.neutral);
+    expect(areaStyle("unknown", "damage", PALETTE).color).toBe(PALETTE.neutral);
+  });
+
+  // 总指挥 2026-12-29：按 kind 与 stance 统一做，不按技能分支；不能只靠颜色区分。
+  it("纹理按种类与敌我：敌对伤害斜纹，减速一律点阵（与斜纹不同），治疗与友方伤害无纹理", () => {
+    expect(areaStyle("hostile", "damage", PALETTE).pattern).toBe("hatch");
+    expect(areaStyle("hostile", "status", PALETTE).pattern).toBe("hatch");
+    expect(areaStyle("hostile", "slow", PALETTE).pattern).toBe("dots");
+    expect(areaStyle("friendly", "slow", PALETTE).pattern).toBe("dots");
+    expect(areaStyle("friendly", "heal", PALETTE).pattern).toBe("none");
+    expect(areaStyle("friendly", "damage", PALETTE).pattern).toBe("none");
+  });
+
+  it("治疗区柔边，其余实线外沿", () => {
+    expect(areaStyle("friendly", "heal", PALETTE).edge).toBe("soft");
+    expect(areaStyle("hostile", "heal", PALETTE).edge).toBe("soft");
+    expect(areaStyle("hostile", "damage", PALETTE).edge).toBe("solid");
+    expect(areaStyle("hostile", "slow", PALETTE).edge).toBe("solid");
   });
 
   it("比技能预警淡：填充低于预警起始填充，外沿透明度与线宽都低于预警线，斜纹淡于预警斜纹", () => {
@@ -26,6 +43,9 @@ describe("持续地面区域的样式", () => {
     expect(a.strokeAlpha).toBeLessThan(1);
     expect(a.strokePx).toBeLessThan(t.lineWidthPx);
     expect(a.hatchAlpha).toBeLessThan(t.hatchAlpha);
-    expect(areaStyle("hostile", PALETTE)).toMatchObject({ fillAlpha: a.fillAlpha, strokeAlpha: a.strokeAlpha, strokePx: a.strokePx, hatchAlpha: a.hatchAlpha });
+    expect(a.dotAlpha).toBeLessThan(t.hatchAlpha);
+    expect(a.fillAlpha * (1 + a.pulseGain)).toBeLessThan(t.fillAlphaStart);
+    expect(areaStyle("hostile", "damage", PALETTE)).toMatchObject({ fillAlpha: a.fillAlpha, strokeAlpha: a.strokeAlpha, strokePx: a.strokePx, patternAlpha: a.hatchAlpha });
+    expect(areaStyle("hostile", "slow", PALETTE)).toMatchObject({ patternAlpha: a.dotAlpha });
   });
 });

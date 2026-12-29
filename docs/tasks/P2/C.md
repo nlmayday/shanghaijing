@@ -244,7 +244,7 @@
     - [x] 条件技能（需要目标带某状态）在条件不满足时禁用并说明（对账 2026-12-29：41031055 施放条件（26）与 world/skill-conditions.ts 文案，F04 兽印拒绝文案 b9be74d5，测试 skill-display.test、i18n/errors.test）
     - [x] 状态图标：自身与目标的增益、减益、控制；层数与剩余时间来自服务端；被控制时技能键显示“被控”（总指挥 2026-12-02 打磨：自身状态框下的剑气层数现在只是方框里一个数字，做这一项时换成正式状态图标加层数角标）（2026-12-26 补上技能键“被控”：硬控全部键、沉默只禁技能、缴械只禁普攻，键面写“被控”，取服务端控制状态）
     - [x] 治疗数字、护盾条、被净化提示（2026-12-08 治疗数字已做：接 HealDone，“+”号加治疗色，暴击加感叹号，全部溢出不出数字，目标生命取 target_hp_after；护盾条、被净化提示待做；2026-12-26 补上：护盾量画在生命条上（自身与目标，接在生命后面、超出上限从右端往回画，斜纹），ShieldChanged 原来没接、护盾吸收后数字不变，接上；自己身上的状态被驱散写战斗消息“××已被驱散”）
-    - [ ] 敌方危险区域、友方治疗区域、自身状态用不同的形状语法；非关键的友方特效默认降低不透明度
+    - [x] 敌方危险区域、友方治疗区域、自身状态用不同的形状语法；非关键的友方特效默认降低不透明度（2026-12-29：地面区域按种类与敌我统一做——敌对伤害与状态斜纹、减速一律点阵、治疗柔边，ground-area-style.test、dots.test；技能预警按 cue 分边缘 87c30021；自身状态不画地面形状，用 HUD 状态字形加增减益边框与自己施加的金圈（3f0881c3、3e9a7c85），与地面区域语法不同；别的玩家非关键特效默认调淡 f7d39880。样张：mock 世界 #/world?mock=1&areas=1，截图 /private/tmp/claude-501/-Volumes-ExtSSD-Projects-games-shanghaijing/d4419b7b-c415-4df0-8e86-9074c70e602c/scratchpad/live/c12/areas-0.png）
     - [x] 药品键：共享冷却显示（2026-12-08 背包部分已做：`StackView.cooldown_group` 接上，按冷却列表 `group:<组名>` 取服务端到期时刻，背包格转圈遮罩加剩余秒数，冷却中“使用”禁用写剩余秒数、双击不发；HUD 药品位待做） 完成：002ba106
   - 实现：
     - [x] 技能区按门派与当前装配渲染；药品位启用 完成：002ba106
@@ -318,7 +318,7 @@
   - 完成：8334a9cf；页签固定宽度靠左排随后补上。鼠标不在聊天框上时背景淡到半透明
   - 完成标准：测试通过；1920 截图经总指挥确认（2026-12-16）
 
-- [x] **P2-C21 资源发布（客户端）：资源包根地址可配、按序列帧帧表播放、皮肤清单覆盖**（M；用户 2026-12-16 要求，总指挥派，见 P2 README“合同变更”）（2026-12-29 验收：狐灵 MON_M101_DEFAULT_SPRITE_V001 图集按帧表 8 方向 × 待机、走路、攻击、受击、死亡，本机构建精灵验收页截图 /private/tmp/claude-501/-Volumes-ExtSSD-Projects-games-shanghaijing/d4419b7b-c415-4df0-8e86-9074c70e602c/scratchpad/live/c21/m101-1.png、m101-zoom.png，控制台无告警）
+- [x] **P2-C21 资源发布（客户端）：资源包根地址可配、按序列帧帧表播放、皮肤清单覆盖**（M；用户 2026-12-16 要求，总指挥派，见 P2 README“合同变更”）（2026-12-29 验收：狐灵 MON_M101_DEFAULT_SPRITE_V001 图集按帧表 8 方向 × 待机、走路、攻击、受击、死亡，开发机已部署版本（开发机静态页，未登录）的精灵验收页截图 /private/tmp/claude-501/-Volumes-ExtSSD-Projects-games-shanghaijing/d4419b7b-c415-4df0-8e86-9074c70e602c/scratchpad/live/c21/m101-1.png、m101-zoom.png，控制台无告警）
   - 依据：`docs/architecture/assets.md` §4–§6
   - 测试先行（vitest）：`pack-config.test.ts`（默认同域 packs/、桶地址补斜杠、不合法地址退回默认、皮肤名校验）、`skin.test.ts`（同 ID 覆盖且路径相对皮肤目录、基础清单没有的 ID 不加、皮肤清单读不到或不合格用基础清单只上报）、`atlas-sprite.test.ts`（识别帧表、校验、动作名映射、方向行按 directions 对上、缺的动作不生成、run 优先于 walk、stride_m 按移动速度定跑动周期）、`action-timeline.test.ts`（hit_frame：挥出那一刻显示命中帧）（`qmj-dev.ts` 及其测试已随主角正式序列帧接入删除）
   - 实现：`index.html` 的 `meta shj-pack-base`、`meta shj-skin`，部署时改这两行不用重新构建；各加载器共用一次清单读取（`runtime.ts` `sharedManifest`）；图片匿名跨域；精灵加载器认帧表（有 `cell` 与 `directions` 的 json），QMJ 开发预览改读图集旁的帧表，走同一条路
