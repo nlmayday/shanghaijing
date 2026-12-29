@@ -483,4 +483,4 @@ test("17 步行进黑水泽激活泽畔寨界碑；回山海城传送黑水泽�
 });
 test.skip("18 炼气圆满突破筑基（GM 给修为，" + GM_PENDING + "）", () => undefined);
 test.skip("19 断网 5 秒资产不变（见 p2/1-asset-once 最后一条）", () => undefined);
-test.skip("20 一键跳过教学、删除与恢复角色、设置跨设备（下一批）", () => undefined);
+test.skip("20 一键跳过教学、删除与恢复角色、设置跨设备（见 p2/6-playtest-roster）", () => undefined);
