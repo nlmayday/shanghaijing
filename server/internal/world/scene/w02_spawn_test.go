@@ -94,9 +94,15 @@ func TestW02SpawnPools(t *testing.T) {
 		{"heishui_b_normal", []string{"m201", "m203"}},
 		{"heishui_c_normal", []string{"m202", "m203"}},
 	}
-	// + the region boss m208 last (P2-A11, TestW02RegionBossPool).
-	if len(pools) != len(want)+1 || pools[len(want)].ID != "heishui_region_boss" {
-		t.Fatalf("w02 pools %+v, want %d and the region boss", pools, len(want))
+	// + the two elite spots, the rare patrol (P2-D04) and the region boss m208 last (P2-A11, TestW02RegionBossPool).
+	extra := []string{"heishui_el1_elite", "heishui_el2_elite", "heishui_rare", "heishui_region_boss"}
+	if len(pools) != len(want)+len(extra) {
+		t.Fatalf("w02 pools %+v, want %d and %v", pools, len(want), extra)
+	}
+	for i, id := range extra {
+		if pools[len(want)+i].ID != id {
+			t.Fatalf("w02 pool %d is %s, want %s", len(want)+i, pools[len(want)+i].ID, id)
+		}
 	}
 	for i, w := range want {
 		p := pools[i]
