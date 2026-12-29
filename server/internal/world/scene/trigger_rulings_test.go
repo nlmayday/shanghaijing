@@ -161,6 +161,50 @@ func TestCountingPayoffRespectsInterval(t *testing.T) {
 	}
 }
 
+// ISS-380 (addendum): while the payoff is held back by the interval the
+// count stops at the cap (the row's flat_value) and never grows past it;
+// the next hit after the interval pays off and the count starts over.
+func TestCountingCountStopsAtCap(t *testing.T) {
+	cases := []struct {
+		name      string
+		gaps      []num.Millis // gap before each hit after the first
+		wantCount int
+		wantFires int
+	}{
+		{"held back by interval, hits keep coming", []num.Millis{100, 100, 100, 100}, 1, 1},
+		{"held back, then interval passes", []num.Millis{100, 100, 100, 100, 600}, 0, 2},
+		{"normal path unchanged", []num.Millis{600, 600}, 0, 3},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			counts := 0
+			r := newBehaveRig(t, behaveOpts{reg: registry(t, nil, map[api.HandlerID]api.EffectHandler{
+				"trig_count1": firer{id: "trig_count1", calls: &[]string{}, do: counter(&counts)},
+			}), effects: rulingRows})
+			r.apply(t, r.pl, r.pl, "trig_count1")
+			at, root := r.at(), uint64(1000)
+			hit := func(gap num.Millis) {
+				at += gap
+				root++
+				r.sc.HitHooksForBench(zone.Tick{Seq: root, At: at}, r.pl, r.dummy, root)
+				if n := r.pl.HitCount("trig_count1", r.dummy.ID); n > 1 {
+					t.Fatalf("count %d above the cap 1", n)
+				}
+			}
+			hit(0)
+			for _, g := range c.gaps {
+				hit(g)
+			}
+			if got := r.pl.HitCount("trig_count1", r.dummy.ID); got != c.wantCount {
+				t.Fatalf("count %d, want %d", got, c.wantCount)
+			}
+			if fires := firesOn(r.pl, "trig_count1"); fires != c.wantFires {
+				t.Fatalf("payoffs %d, want %d", fires, c.wantFires)
+			}
+		})
+	}
+}
+
 func firesOn(e *entity.Entity, effect string) int {
 	n := 0
 	for _, f := range e.Combat.Fires {

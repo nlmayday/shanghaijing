@@ -387,7 +387,16 @@ func (c *kctx) HitCount(effect api.EffectID, target api.EntityID) int {
 }
 
 // IncHitCount counts one more hit on target for Self's instance of effect.
+//
+// A counting trigger source's count stops at its cap, the row's flat_value
+// (ISS-380): while the payoff is held back by the interval further hits
+// leave the count there; the payoff resets it.
 func (c *kctx) IncHitCount(effect api.EffectID, target api.EntityID) (int, error) {
+	if d, ok := c.s.cfg.Skills.Book().Effect(string(effect)); ok && d.Trigger.Counting && d.Flat > 0 {
+		if n := c.self.HitCount(string(effect), entity.ID(target)); int64(n) >= d.Flat {
+			return n, nil
+		}
+	}
 	n, ok := c.self.IncHitCount(string(effect), entity.ID(target))
 	if !ok {
 		return 0, fmt.Errorf("scene: entity %d holds no instance of effect %s", c.self.ID, effect)
