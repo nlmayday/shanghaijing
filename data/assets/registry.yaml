@@ -13,6 +13,9 @@ ids:
   - UI_LOGIN_KEYARTDIM_ILLUST_V001
   # P1 界面打磨，青丘外围地表图集（w01 的 art_bundle_id），美术未交付前占位。
   - ENV_QINGQIU_OUTER_ATLAS_V001
+  # 2026-12-29 E 线他方请求 6：黑水泽铺板路地表单格（512×512 / 4 米，四向平铺，未入图集）。地图里还没有引用它的材质：
+  # 铺在哪、怎样进地表材质与图集，待前端对齐（总指挥）；先登记，资源包里按 ID 可取。
+  - ENV_W02_PLANKROAD_GROUND_V001
 # 精灵映射到转换后的 Flare 素材（占位，P9 统一替换）。每个 ID 在 ASSET_LICENSES.csv 有自己的一行。
 # 已有原创定稿的 ID（自己那行许可是原创）写成 { path, license }，回退到 Flare 时用 <ID>@flare 那行 Flare 许可（P2-D16，总指挥 2026-12-16）。
 # 路径是 make assets 生成的 Flare 包里的 sprites/<组>/<名>.json；Flare 包不存在时退回生成的占位图。
