@@ -89,17 +89,6 @@ func hitsBy(f combattest.Fixture, src api.EntityID, skill api.SkillID) []combatt
 	return out
 }
 
-// modsOf is a hit's single-hit modifier rows by use.
-func modsOf(h combattest.Hit, use api.HitModUse) []api.EffectID {
-	var out []api.EffectID
-	for _, m := range h.Report.Mods {
-		if m.Use == use {
-			out = append(out, m.Effect)
-		}
-	}
-	return out
-}
-
 // coefOf is the coefficient (fixed point) a hit settled at the skill
 // coefficient step: its value over the attack sample (05 §4.4). Damage over
 // time ticks carry no BaseCoefficient, so the step is the common reading.

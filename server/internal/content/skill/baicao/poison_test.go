@@ -74,10 +74,7 @@ func TestPoisonTicksPerLayer(t *testing.T) {
 	poison(f, me, d, 3)
 	row := configRow(t, string(rowPoison))
 	f.Advance(row.ms(t, "duration_ms") + 1000)
-	var ticks []combattest.Hit
-	for _, h := range hitsBy(f, me, "") {
-		ticks = append(ticks, h)
-	}
+	ticks := hitsBy(f, me, "")
 	if want := row.i64(t, "duration_ms") / row.i64(t, "tick_interval_ms"); int64(len(ticks)) != want {
 		t.Fatalf("%d ticks, want %d", len(ticks), want)
 	}
