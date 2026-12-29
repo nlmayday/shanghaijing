@@ -430,7 +430,8 @@ export default function WorldPage(): ReactElement {
         adopt(first);
         // 过城门、传送换图：一换图先停掉旧会话的一切移动输出（halt），再按新图的烘焙重建世界画面与小地图
         // （town01 2026-12-17，原先一直画着进世界时那张图；旧会话在新图加载期间还按旧图坐标重发点地路径）。
-        offMapSwitch = watchMapSwitch(active.store, bake.mapId, async (mapId) => {
+        // 比对用服务端的地图 ID（试验场实例带 #rN 后缀，烘焙里是原图 ID），不然进试验场会多重建一次。
+        offMapSwitch = watchMapSwitch(active.store, mapId, async (mapId) => {
           // P2-A19：交互组的中间步骤只在服务端那张图的循环里，换图后整组按未完成显示。
           interactCmds?.clearGroups();
           const nextBake = await loadBake(mapId);

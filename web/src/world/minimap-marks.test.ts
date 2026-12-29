@@ -25,6 +25,11 @@ describe("小地图地点", () => {
     expect(minimapMarksFor(state(view), bake("w02")).map((m) => m.kind)).toEqual(["exit", "quest"]);
   });
 
+  // 试验场实例（w02#r1）用 w02 的烘焙：视图的地图 ID 带后缀也算本图。
+  it("视图的地图 ID 带 #rN 后缀：仍按本图的视图", () => {
+    expect(minimapMarksFor(state({ ...view, mapId: "w02#r1" }), bake("w02")).map((m) => m.kind)).toContain("exit");
+  });
+
   it("没有视图或视图是别的图：按烘焙数据", () => {
     expect(minimapMarksFor(state(null), bake("w02")).map((m) => m.kind)).toEqual(["camp"]);
     expect(minimapMarksFor(state(view), bake("w01")).map((m) => m.kind)).toEqual(["camp"]);

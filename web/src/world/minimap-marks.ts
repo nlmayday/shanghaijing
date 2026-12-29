@@ -4,11 +4,12 @@ import { minimapMarksOf } from "../app/panels/map/bake-map-view";
 import { minimapMarksFromView, seenWaystonesOf, type SeenWaystone } from "../app/panels/map/server-map-view";
 import type { HudMapMark } from "../app/panels/hud/hud-types";
 import type { WorldState } from "../state/world/types";
+import { baseMapId } from "./load-bake";
 import type { BakedMap } from "./predict/bake-types";
 
 export function minimapMarksFor(state: Pick<WorldState, "mapView" | "entities">, bake: BakedMap): readonly HudMapMark[] {
   const view = state.mapView;
-  if (view === null || view.mapId !== bake.mapId) return minimapMarksOf(bake);
+  if (view === null || baseMapId(view.mapId) !== bake.mapId) return minimapMarksOf(bake);
   return minimapMarksFromView(view, bake, seenWaystonesOf(state.entities));
 }
 
