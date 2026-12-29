@@ -156,7 +156,7 @@
   - 交前端：SelfState 37、SelfSkillsChanged 6 新增 `ManualSwitchState`（冷却到期时刻、下次费用、是否免费、货币、试修节点）；新错误码 `WORLD_NOT_IN_SAFE_ZONE`（1067）、`REALM_MANUAL_SWITCH_COOLDOWN`（2223），文案键 `loc.err.world_not_in_safe_zone`、`loc.err.realm_manual_switch_cooldown`。试玩清单那一步等前端的功法与装配界面接上。
   - [x] P2-A09b 功法页与装配拒绝理由下发（总指挥 2026-12-26）：SkillDisplay 的 unlock_node、manual_id、is_finisher；SelfState 与 SelfSkillsChanged 的 manuals（本门派功法，配置顺序，被动带 `PassiveEffectDisplay` 显示数值）与 slot_unlock_nodes；SKILL_LOADOUT_SET 被拒时 AssetCommandResult.loadout_rejected（按槽位顺序第一处违反，rules/skill 返回带类别的 `*Violation`），同一 `request_id` 重发带同样的理由。
 
-- [x] **P2-A10 精英、稀有巡游与异种词缀**（M；依赖 P2-A02、P2-A04、P2-D04）
+- [ ] **P2-A10 精英、稀有巡游与异种词缀**（M；依赖 P2-A02、P2-A04、P2-D04）
   - 依据：`02_requirements/10`§2、§3.1、§3.2、§4 的 E01、E02 两行与仇恨段落、§6、§7；`03_content/10`§5.1；`02_requirements/09`§3.3；FR-MOB-001、FR-MOB-002、FR-SPAWN-001、FR-CBT-003
   - 测试先行：
     - [x] E01 扇形重击：前摇、角度、距离、目标上限等于配置；命中附眩晕；前摇期间侧移出扇形则不命中
@@ -204,7 +204,7 @@
         - zyw（zyw_jin）：26.95、27.85、27.85、26.05、27.85、27.85、28.75、27.85、27.85、27.85，中位数 27.85，在区间内
       - 提交与配置：基于 `origin/main` 71bc16e8，配置哈希 `3cc2fe9c…02db`（与第一轮相同）。
       - 复现同上一条命令，测试一次输出站桩、近距不停手、按利用率停手三组（`sim/elite_uptime.go`）。
-    - [x] 标准构筑打精英 10 次取中位数落在 20–45 秒内（按利用率重跑；qmj 恰在下限，见上）
+    - [ ] 标准构筑打精英 10 次取中位数落在 20–45 秒内（总指挥 2026-12-29 撤勾：本机试验场带走位 qmj 中位数 18.10 秒，低于下限；等数值决定，见 ISS-375）
     - [ ] 开发机试验场复核：本机试验场（P1-D15 `make range`）带走位复核已做（下一条，2026-12-29），开发机试验场复核仍待做，等 GM 钥匙授权（授权后抽 2–3 次与本机结果对照，不重做整项）
     - 本机试验场带走位复核（2026-12-29，分支 `a/range-recheck`，总指挥裁定本机试验场替开发机试验场做这项检查；数值一个没改）：
       - 复现：`cd server && SHJ_RANGE_RECHECK=1 go test -tags shjrange ./cmd/shj-gameserver -run 'TestRangeRecheckA10' -v -count=1 -timeout 40m`（`range_recheck_a10_test.go`，默认跳过；`SHJ_RANGE_RECHECK_FIGHTS=n` 改场数，`SHJ_RANGE_RECHECK_NODODGE=1` 跑不躲对照）。无头机器人走免登录入口与 WebSocket，与 D15 的测试同一条路；GM 命令以角色自己的试验场会话（`range-local-<角色>`）直接调世界服务。
