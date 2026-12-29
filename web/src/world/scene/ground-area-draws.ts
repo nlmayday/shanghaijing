@@ -44,7 +44,7 @@ export function groundAreaDraws(views: readonly GroundAreaView[], palette: AreaP
   for (const v of views) {
     const geometry = telegraphGeometry(v.shape, null);
     if (geometry === null || !geometry.closed || geometry.points.length < 3) continue;
-    const style = areaStyle(v.stance, v.kind, palette);
+    const style = areaStyle(v.stance, v.kind, palette, v.shape.cueId);
     const first = !ringed.has(v.rootEventId);
     ringed.add(v.rootEventId);
     out.push({

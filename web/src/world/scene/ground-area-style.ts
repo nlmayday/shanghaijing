@@ -10,10 +10,21 @@ export interface AreaPalette {
   readonly hostile: number;
   readonly friendly: number;
   readonly neutral: number;
+  /** 按表现键着色的区域（render-config groundAreas.byCue 的 tintVar 读出的颜色）。 */
+  readonly cue: Readonly<Record<string, number>>;
 }
 
+interface CueSpec {
+  readonly tintVar: string;
+  readonly pattern: string;
+}
+
+const BY_CUE: Readonly<Record<string, CueSpec>> = config.groundAreas.byCue;
+const PATTERNS: readonly AreaPattern[] = ["hatch", "dots", "none"];
+
 export function readAreaPalette(read: (name: string) => string): AreaPalette {
-  return { hostile: parseCssColor(read("--rel-enemy")), friendly: parseCssColor(read("--rel-party")), neutral: parseCssColor(read("--rel-neutral")) };
+  const cue = Object.fromEntries(Object.entries(BY_CUE).map(([id, spec]) => [id, parseCssColor(read(spec.tintVar))]));
+  return { hostile: parseCssColor(read("--rel-enemy")), friendly: parseCssColor(read("--rel-party")), neutral: parseCssColor(read("--rel-neutral")), cue };
 }
 
 export function readDocumentAreaPalette(): AreaPalette {
@@ -42,16 +53,25 @@ function patternOf(stance: Stance, kind: GroundAreaKind): AreaPattern {
   return stance === "hostile" ? "hatch" : "none";
 }
 
-export function areaStyle(stance: Stance, kind: GroundAreaKind, palette: AreaPalette): AreaStyle {
+/** 表现键在表里且读到了颜色时的颜色与纹理；否则 null（照种类与敌我）。 */
+function cueLook(cueId: string, palette: AreaPalette): { readonly color: number; readonly pattern: AreaPattern } | null {
+  const spec = BY_CUE[cueId];
+  const color = palette.cue[cueId];
+  if (spec === undefined || color === undefined) return null;
+  return { color, pattern: PATTERNS.find((p) => p === spec.pattern) ?? "hatch" };
+}
+
+export function areaStyle(stance: Stance, kind: GroundAreaKind, palette: AreaPalette, cueId = ""): AreaStyle {
   const a = config.groundAreas;
-  const pattern = patternOf(stance, kind);
+  const look = cueLook(cueId, palette);
+  const pattern = look?.pattern ?? patternOf(stance, kind);
   return {
-    color: colorOf(stance, palette),
+    color: look?.color ?? colorOf(stance, palette),
     fillAlpha: a.fillAlpha,
     strokeAlpha: a.strokeAlpha,
     strokePx: a.strokePx,
     pattern,
     patternAlpha: pattern === "dots" ? a.dotAlpha : a.hatchAlpha,
-    edge: kind === "heal" ? "soft" : "solid",
+    edge: look === null && kind === "heal" ? "soft" : "solid",
   };
 }

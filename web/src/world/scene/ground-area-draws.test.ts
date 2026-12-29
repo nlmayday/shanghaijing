@@ -6,7 +6,7 @@ import config from "../render-config.json";
 import type { GroundAreaView } from "../ground-areas";
 import { groundAreaDraws } from "./ground-area-draws";
 
-const PALETTE = { hostile: 0xff0000, friendly: 0x00ff00, neutral: 0x888888 };
+const PALETTE = { hostile: 0xff0000, friendly: 0x00ff00, neutral: 0x888888, cue: { fx_zone_poison_field: 0x99cc33 } };
 const view = (stance: GroundAreaView["stance"], kind = ShapeKind.CIRCLE, over: Partial<GroundAreaView> = {}): GroundAreaView => ({
   areaId: 1n,
   rootEventId: 1n,
@@ -33,6 +33,12 @@ describe("持续地面区域绘制数据", () => {
   it("友方、中立各用自己的颜色，不叠斜纹", () => {
     const draws = groundAreaDraws([view("friendly"), view("neutral")], PALETTE);
     expect(draws.map((d) => [d.style.color, d.style.pattern])).toEqual([[0x00ff00, "none"], [0x888888, "none"]]);
+  });
+
+  it("区域形状带表现键（shape.cue_id）时按表现键着色：毒雾标记区（kind SLOW）画成毒雾，不是减速点阵", () => {
+    const shape = create(WarningShapeSchema, { kind: ShapeKind.CIRCLE, origin: { xMm: 10_000, yMm: 20_000 }, radiusMm: 3000, cueId: "fx_zone_poison_field" });
+    const [d] = groundAreaDraws([view("hostile", ShapeKind.CIRCLE, { kind: "slow", shape })], PALETTE);
+    expect(d?.style).toMatchObject({ color: 0x99cc33, pattern: "hatch" });
   });
 
   it("没有范围的形状（单体）不画", () => {
