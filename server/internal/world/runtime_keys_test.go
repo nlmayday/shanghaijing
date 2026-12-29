@@ -31,7 +31,7 @@ func TestRuntimeReadsWorldRuntimeKeys(t *testing.T) {
 	if rt.inputBuffer != 150 {
 		t.Errorf("cast input buffer %d, want 150", rt.inputBuffer)
 	}
-	want := ai.Rules{Threat: combat.ThreatParams{DecayBPS: 200, DecayInterval: 1000, SwitchBPS: 1000},
+	want := ai.Rules{Threat: combat.ThreatParams{DecayBPS: 200, DecayInterval: 1000, SwitchBPS: 1000, HealBPS: 5000, TakenBPS: 2500}, // threat weights 10 §4 (P2-A06)
 		OutOfZone: 3000, Stuck: 3000, Repath: 500, Budget: 64,
 		Spread: ai.Spread{Slots: 8, Ring: 8000, Min: 1000}, Contact: 1000,
 		Phases: [ai.MaxPhaseThresholds]num.BPS{7000, 3500}} // 10 §5 boss phases (ISS-316)

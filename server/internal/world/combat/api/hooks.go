@@ -124,15 +124,25 @@ type EffectInstance struct {
 
 // HitEvent describes a settled hit for trigger timings. Root and Depth are
 // the trigger chain the kernel limits (02_requirements/05 §8.1).
+//
+// The take-hit timing (P2-A06) reads what the holder took: HPDamage its
+// effective HP damage, Shielded what its shields absorbed, Transferred
+// what its damage sharing passed to its protector, Blocked whether the hit
+// was blocked (only blockable direct hits are, 05 §4.3); Final is the
+// damage after block, before transfer and shields.
 type HitEvent struct {
-	Attacker EntityID
-	Target   EntityID
-	Ref      SettleRef
-	Critical bool
-	HPDamage int64
-	Lethal   bool
-	Root     uint64
-	Depth    int
+	Attacker    EntityID
+	Target      EntityID
+	Ref         SettleRef
+	Critical    bool
+	Blocked     bool
+	Final       int64
+	HPDamage    int64
+	Shielded    int64
+	Transferred int64
+	Lethal      bool
+	Root        uint64
+	Depth       int
 }
 
 // KillEvent describes a kill.

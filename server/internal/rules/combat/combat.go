@@ -102,8 +102,11 @@ type HitResult struct {
 	Critical             bool
 	Blocked              bool
 	Final                int64 // after block, before transfer and shield
-	Steps                []StepValue
-	Rolls                []contract.RollStep
+	// Transfer marks transferred damage (TransferHit): ApplyDamage never
+	// transfers it again (02_requirements/04 §6.2 承山护).
+	Transfer bool
+	Steps    []StepValue
+	Rolls    []contract.RollStep
 }
 
 // Shield is one active shield on a target.
@@ -118,6 +121,10 @@ type Shield struct {
 type TargetState struct {
 	HP      int64
 	Shields []Shield
+	// TransferBPS is the share of a hit's final damage the target's damage
+	// sharing takes away before shields (05 §4.3 转移; 04 §6.2 承山护). It
+	// is an input only: the state after a hit carries 0.
+	TransferBPS num.BPS
 }
 
 // DamageApplied fills combat.damage.applied (06_data/03 §4).
@@ -129,10 +136,13 @@ type DamageApplied struct {
 	Mitigated      int64
 	Shielded       int64
 	HPDamage       int64
-	Critical       bool
-	Blocked        bool
-	Lethal         bool
-	Target         TargetState // state after application
+	// Transferred is the damage the transfer step took to the protector
+	// (TargetState.TransferBPS); the kernel lands it with TransferHit.
+	Transferred int64
+	Critical    bool
+	Blocked     bool
+	Lethal      bool
+	Target      TargetState // state after application
 }
 
 // RecoveryEntry is one recovery inside the rolling budget window.

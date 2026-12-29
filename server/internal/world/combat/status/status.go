@@ -76,6 +76,11 @@ type Instance struct {
 	// inside (a slow area, P2-A04): leaving the area ends it (LEAVE_AREA).
 	// 0 for every other instance.
 	Area uint64
+	// SelfScaled marks a stat instance its holder applied in player combat
+	// from a row with the PVP self-effect scale: its stat counts scaled
+	// (05 §6.5, DEC-2026-073: decided by the caster's state at
+	// application; P2-A06).
+	SelfScaled bool
 }
 
 // Regen is a timed heal by share of HP or MP max (24 §3.1, ISS-266): the

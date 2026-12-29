@@ -80,7 +80,8 @@ const maxSlots = 64
 // placeholders the configuration carries.
 func RulesFrom(rt bind.WorldRuntime) (Rules, error) {
 	r := Rules{
-		Threat:    combat.ThreatParams{DecayBPS: rt.AggroDecayPerSec, DecayInterval: perSecond, SwitchBPS: rt.AggroHysteresis},
+		Threat: combat.ThreatParams{DecayBPS: rt.AggroDecayPerSec, DecayInterval: perSecond, SwitchBPS: rt.AggroHysteresis,
+			HealBPS: rt.ThreatHeal, TakenBPS: rt.ThreatTaken},
 		OutOfZone: rt.LeashReturn,
 		Stuck:     rt.StuckDetect,
 		Repath:    rt.RepathInterval,

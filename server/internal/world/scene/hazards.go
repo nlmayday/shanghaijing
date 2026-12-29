@@ -141,6 +141,14 @@ func (s *Scene) slowSource(x *entity.Effect, dst []attr.Source) []attr.Source {
 	return s.statSource(x, dst, false)
 }
 
+// genericSource is the row stat of a generic instance: the holder-stat
+// statuses (slowSource) and BUFF_STAT (P2-A06: 金身诀's damage reduction,
+// 不动壁's block rate and block reduction are rows the kernel reads; rule
+// D3 way 1).
+func (s *Scene) genericSource(x *entity.Effect, dst []attr.Source) []attr.Source {
+	return s.statSource(x, dst, true)
+}
+
 // handlerStatSource is the row stat of a handler instance: a STAT row's
 // own stat_id and flat_value, for the holder-stat statuses and BUFF_STAT
 // (the kernel reads the row, the handler adds only extra Sources; P2-F04
@@ -161,8 +169,12 @@ func (s *Scene) statSource(x *entity.Effect, dst []attr.Source, withBuff bool) [
 	if !ok || d.Kind != kindStat || d.StatID == "" {
 		return dst
 	}
+	raw := d.Flat
+	if x.SelfScaled { // applied by its holder in player combat (05 §6.5)
+		raw = combat.SelfScaledStat(s.cfg.Skills.Book().Combat(), raw)
+	}
 	src := attr.Source{ID: attr.SourceID(fmt.Sprintf("effect:%s@%d", d.ID, x.Source)), Group: attr.Group(x.Status),
-		Stat: attr.StatID(d.StatID), Kind: attr.KindFixed, Layer: attr.LayerCombat, Raw: d.Flat}
+		Stat: attr.StatID(d.StatID), Kind: attr.KindFixed, Layer: attr.LayerCombat, Raw: raw}
 	if d.Coef != 0 { // coefficient_fp is a ratio of the stat (W02 atk_down -10%, ISS-302)
 		src.Kind, src.Raw = attr.KindRatio, int64(d.Coef)*num.BPSScale/num.RatioScale
 	}

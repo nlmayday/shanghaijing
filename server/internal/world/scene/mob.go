@@ -84,10 +84,3 @@ func (s *Scene) mobs() {
 		s.cfg.AI.Step(s, s.at)
 	}
 }
-
-// threat hands a hit's effective HP damage on a monster to the AI.
-func (s *Scene) threat(attacker, target *entity.Entity, hpDamage int64) {
-	if s.cfg.AI != nil && target.Kind == entity.Monster {
-		s.cfg.AI.Hit(s, target, attacker, hpDamage, s.at)
-	}
-}

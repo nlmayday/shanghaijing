@@ -37,6 +37,11 @@ type EffectDef struct {
 	// changes map): end_on_caster_death (default false) and
 	// end_on_caster_leave (default true; P2-C12, 总指挥 2026-12-26).
 	EndOnCasterDeath, EndOnCasterLeave bool
+	// SelfScaled is a row with pvp_self_effect_scale_ref: applied by its
+	// holder in player combat (or a scene that always scales) its stat
+	// counts at the PVP self-effect scale (05 §6.5; 04 §6.2 金身诀,
+	// 不动壁 格挡率; P2-A06).
+	SelfScaled bool
 }
 
 // Trigger is an effects row's trigger block (06_data/04 §5.8).
@@ -70,7 +75,8 @@ func effectDefs(rows map[string]map[string]any) map[string]*EffectDef {
 			MaxHPRatio: num.BPS(i64(e["max_hp_ratio_bps"])), MaxMPRatio: num.BPS(i64(e["max_mp_ratio_bps"])), CanCrit: cc,
 			Trigger: Trigger{Event: str(tr["event"]), Condition: str(tr["condition"]), ICD: num.Millis(i64(tr["icd_ms"])),
 				Self: str(tr["acts_on"]) == actsOnSelf, Counting: flag(tr, "counting", false)},
-			EndOnCasterDeath: flag(e, "end_on_caster_death", false), EndOnCasterLeave: flag(e, "end_on_caster_leave", true)}
+			EndOnCasterDeath: flag(e, "end_on_caster_death", false), EndOnCasterLeave: flag(e, "end_on_caster_leave", true),
+			SelfScaled: str(e["pvp_self_effect_scale_ref"]) != ""}
 	}
 	return out
 }

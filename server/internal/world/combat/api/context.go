@@ -23,6 +23,10 @@ type Context interface {
 	// this map instance.
 	Position(e EntityID) (pos Vec2, ok bool)
 	Alive(e EntityID) bool
+	// HP is e's current HP and max HP (its combat panel's HP_MAX); ok is
+	// false for an entity not in this map instance (P2-A06: 金刚诀炼气
+	// compares one hit with a share of max HP).
+	HP(e EntityID) (hp, maxHP int64, ok bool)
 	// Stacks is the current layer count of status s on e (0: absent).
 	Stacks(e EntityID, s StatusID) int
 	// HasTag reports a kernel tag on e (super armour, in combat, ...).
@@ -118,6 +122,15 @@ type Context interface {
 	// AddThreat adds threat from source on a monster holder; non-monster
 	// holders ignore it.
 	AddThreat(holder, source EntityID, amount int64)
+	// AddFixedThreat adds the fixed threat of effects row from for source
+	// on monster holder: the row's coefficient_fp of holder's current
+	// highest threat (镇岳击 20%, 02_requirements/04 §6.1), not multiplied
+	// by any class hit factor (10 §4). It returns the threat added in
+	// thousandths of a point (0 on a non-monster holder; P2-A06).
+	AddFixedThreat(holder, source EntityID, from EffectID) (int64, error)
+	// Threat is source's threat on monster holder, in thousandths of a
+	// point (rules/combat ThreatScale); 0 off its table (P2-A06).
+	Threat(holder, source EntityID) int64
 	// Emit publishes a combat event (combat.effect.applied, ...) to the
 	// event stream, combat log and telemetry.
 	Emit(ev Event)

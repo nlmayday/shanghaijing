@@ -218,6 +218,7 @@ func (s *Scene) applyEffect(t zone.Tick, src, tgt *entity.Entity, d *cast.Effect
 	if d.Duration > 0 {
 		inst.ExpiresAt = t.At + d.Duration
 	}
+	inst.SelfScaled = s.selfScaled(src, tgt, d)
 	if h := s.handlerOf(d); h != nil {
 		inst.Handler = d.Handler
 		return s.applyHandler(t, src, tgt, d, h, inst, fr, marked)
@@ -561,7 +562,7 @@ func (s *Scene) effectsChanged(e *entity.Entity) {
 	for i := range e.Combat.Effects {
 		x := &e.Combat.Effects[i]
 		if x.Handler == "" {
-			buf = s.slowSource(x, buf)
+			buf = s.genericSource(x, buf)
 			continue
 		}
 		if s.cfg.Behaviors == nil {
@@ -645,13 +646,16 @@ func (s *Scene) dotTick(t zone.Tick, e *entity.Entity, x *entity.Effect) {
 	if a, ok := s.ents.Get(x.Source); ok {
 		src = a
 	}
+	share, guard := s.sharing(t, e)
 	det, err := s.cfg.Resolver.Tick(resolve.TickInput{EventID: x.Root, HitSeq: x.Seq<<dotSeqBase + uint64(x.Ticked), Dot: &x.Dot,
-		Attacker: x.Source, Skill: x.Skill, Target: e, Scene: s.combatScene(src, e)})
+		Attacker: x.Source, Skill: x.Skill, Target: e, Scene: s.combatScene(src, e), TransferBPS: share})
 	if err != nil {
 		s.fight.errs++
 		return
 	}
 	s.damaged(t, x.Root, false, &det)
+	s.shareOut(t, src, guard, &det, x.Skill, false)
+	s.threat(src, e, det.Applied.HPDamage, num.RatioOne) // 10 §4: every effective HP damage (P2-A06)
 }
 
 // periodicChain puts the settlements a ticking or ending instance x makes

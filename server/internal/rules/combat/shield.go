@@ -128,7 +128,18 @@ func ApplyDamageInto(p Params, hit HitResult, target TargetState, buf *ApplyBuf)
 	if buf == nil {
 		buf = &local
 	}
-	left := hit.Final
+	if !target.TransferBPS.IsProbability() {
+		return DamageApplied{}, fmt.Errorf("%w: transfer ratio %d", ErrInvalidInput, target.TransferBPS)
+	}
+	share := int64(target.TransferBPS)
+	if hit.Transfer {
+		share = 0
+	}
+	transferred, err := num.MulDiv(hit.Final, share, num.BPSScale, num.Floor)
+	if err != nil {
+		return DamageApplied{}, fmt.Errorf("%w: transfer: %w", ErrInvalidInput, err)
+	}
+	left := hit.Final - transferred
 	steps := append(buf.Steps[:0], StepValue{StepTransfer, float64(left)})
 	shields := append(buf.Shields[:0], target.Shields...)
 	slices.SortStableFunc(shields, compareShieldExpiry)
@@ -159,6 +170,7 @@ func ApplyDamageInto(p Params, hit HitResult, target TargetState, buf *ApplyBuf)
 		Mitigated:      hit.Mitigated,
 		Shielded:       absorbed,
 		HPDamage:       hpLoss,
+		Transferred:    transferred,
 		Critical:       hit.Critical,
 		Blocked:        hit.Blocked,
 		Lethal:         lethal,
@@ -183,8 +195,19 @@ func compareShieldExpiry(a, b Shield) int {
 	return 0
 }
 
+// TransferHit is the hit transferred damage lands as on the protector
+// (05 §4.3 转移): the amount as it left the protected target, no crit, no
+// block (05 §4.3: 转移伤害不进行格挡判定). ApplyDamage never transfers it again,
+// whatever the protector's own TransferBPS (04 §6.2).
+// The step is built in buf (nil: a fresh slice).
+func TransferHit(p Params, amount int64, buf []StepValue) HitResult {
+	amount = max(amount, 0)
+	return HitResult{FormulaVersion: p.FormulaVersion, ConfigHash: p.ConfigHash, Raw: amount, Final: amount, Transfer: true,
+		Steps: append(buf[:0], StepValue{StepTransfer, float64(amount)})}
+}
+
 // ApplyDamage applies a resolved hit to the target (§4.3 after block):
-// transfer (no transfer source in P0), shields by earliest expiry, then HP.
+// transfer (TargetState.TransferBPS), shields by earliest expiry, then HP.
 // HPDamage is the actual HP lost (overflow beyond current HP excluded); it
 // is what lifesteal reads (§6.3). The input state is not modified.
 func ApplyDamage(p Params, hit HitResult, target TargetState) (DamageApplied, error) {

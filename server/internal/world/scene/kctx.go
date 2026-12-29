@@ -502,7 +502,7 @@ func (c *kctx) AddThreat(holder, source api.EntityID, amount int64) {
 	h, okH := c.ent(holder)
 	src, okS := c.ent(source)
 	if okH && okS {
-		c.s.threat(src, h, amount)
+		c.s.addThreat(src, h, amount)
 	}
 }
 

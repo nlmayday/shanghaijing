@@ -43,6 +43,11 @@ type WorldRuntime struct {
 	// AIDecisionBudget (ai_decision_budget_per_tick) are placeholders.
 	AggroDecayPerSec num.BPS
 	AggroHysteresis  num.BPS
+	// ThreatHeal (world_runtime.threat_heal_bps, 0.5) and ThreatTaken
+	// (threat_damage_taken_bps, 0.25) weigh effective healing and effective
+	// damage taken in threat (02_requirements/10§4, P2-A06).
+	ThreatHeal       num.BPS
+	ThreatTaken      num.BPS
 	LeashReturn      num.Millis
 	StuckDetect      num.Millis
 	RepathInterval   num.Millis
@@ -247,6 +252,8 @@ func BindWorldRuntime(src Source) (WorldRuntime, error) {
 
 		AggroDecayPerSec: num.BPS(p.int("world_runtime.aggro_decay_per_s_bps")),
 		AggroHysteresis:  num.BPS(p.int("world_runtime.aggro_hysteresis_bps")),
+		ThreatHeal:       num.BPS(p.int("world_runtime.threat_heal_bps")),
+		ThreatTaken:      num.BPS(p.int("world_runtime.threat_damage_taken_bps")),
 		LeashReturn:      p.millis("world_runtime.leash_return_ms"),
 		StuckDetect:      p.millis("world_runtime.stuck_detect_ms"),
 		RepathInterval:   p.millis("world_runtime.repath_interval_ms"),
@@ -277,7 +284,7 @@ func BindWorldRuntime(src Source) (WorldRuntime, error) {
 		return WorldRuntime{}, fmt.Errorf("bind %s: tick_hz %d, AOI radii %d..%d mm", WorldRuntimeSet, out.TickHz, out.AOIEnterRadius, out.AOILeaveRadius)
 	}
 	if out.LeashReturn < 1 || out.StuckDetect < 1 || out.RepathInterval < 1 || out.AIDecisionBudget < 1 ||
-		out.AggroDecayPerSec > 10000 || out.AggroHysteresis > 10000 {
+		out.AggroDecayPerSec > 10000 || out.AggroHysteresis > 10000 || !out.ThreatHeal.IsProbability() || !out.ThreatTaken.IsProbability() {
 		return WorldRuntime{}, fmt.Errorf("bind %s: monster AI parameters out of range: %+v", WorldRuntimeSet, out)
 	}
 	if out.MobSpreadSlots < 1 || out.MobSpreadSlots > 64 || out.MobSpreadRing < 1 || out.MobSpreadRing > 10000 {

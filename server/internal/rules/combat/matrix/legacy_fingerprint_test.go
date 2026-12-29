@@ -5,6 +5,8 @@ import (
 	"encoding/hex"
 	"fmt"
 	"hash"
+	"io"
+	"strings"
 	"testing"
 
 	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
@@ -22,9 +24,16 @@ const legacyFingerprint = "943fa9892cbad933e820f06e5695fb3538c101a10871fc19a632b
 // P1-A21 (fields added later stay zero in a scenario without Space and are
 // left out, so the digest only sees the old content).
 func fingerprintEvent(h hash.Hash, e timeline.Event) {
-	fmt.Fprintf(h, "%d|%d|%s|%s|%s|%s|%s|%+v|%+v|%+v|%+v|%+v\n", e.At, e.Seq, e.Kind, e.Source, e.Target, e.Skill, e.Note,
+	line := fmt.Sprintf("%d|%d|%s|%s|%s|%s|%s|%+v|%+v|%+v|%+v|%+v\n", e.At, e.Seq, e.Kind, e.Source, e.Target, e.Skill, e.Note,
 		e.Hit, e.Damage, e.Heal, e.Shield, e.Control)
+	_, _ = io.WriteString(h, laterZeroFields.Replace(line))
 }
+
+// laterZeroFields are the zero values of combat fields added after the
+// digest was taken (P2-A06 damage sharing): a scenario without sharing
+// prints them as zero, and they are cut out so the digest sees the old
+// content only.
+var laterZeroFields = strings.NewReplacer(" Transfer:false", "", " Transferred:0", "", " TransferBPS:0", "")
 
 func fingerprintResult(h hash.Hash, r timeline.Result) {
 	for _, e := range r.Events {

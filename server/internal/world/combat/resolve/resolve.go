@@ -56,6 +56,11 @@ type Input struct {
 	// Mods are the hit's single-hit modifiers with the values read from
 	// their effects rows (combat-and-items.md rule D6).
 	Mods []api.HitModStep
+	// TransferBPS is the target's damage sharing (05 §4.3 转移; P2-A06):
+	// the share of the final damage the transfer step takes away
+	// (Detail.Applied.Transferred), for the caller to land on the
+	// protector with Transfer.
+	TransferBPS num.BPS
 }
 
 // Detail is the full record of one settlement (rule D2): every step's
@@ -85,8 +90,11 @@ type Detail struct {
 	BaseCoefficient num.RatioFP
 	BaseDamageBonus int64
 	Periodic        bool
-	Tick            combat.DotTickInput
-	Dot             combat.DotInstance
+	// Transfer marks damage transferred from a protected target (Transfer,
+	// P2-A06): no draws, no block, not transferred again.
+	Transfer bool
+	Tick     combat.DotTickInput
+	Dot      combat.DotInstance
 	// RNGEvent is the combat event ID the RNG_COMBAT streams were seeded
 	// with: EventID, or the test range's fixed seed. Control is the test
 	// range's random control in force and Forced reports that it changed
@@ -113,6 +121,10 @@ type Resolver struct {
 	rolls []contract.RollStep
 	mods  []api.HitModStep
 	buf   combat.ApplyBuf
+	// tsteps and tbuf hold transferred hits (Transfer), so the protected
+	// target's Detail stays valid while its share lands.
+	tsteps []combat.StepValue
+	tbuf   combat.ApplyBuf
 	// lazy derives the crit and block streams on demand (DEC-2026-135①).
 	lazy lazyStreams
 	// ctl is the test range's random control (control.go).
@@ -174,7 +186,7 @@ func (r *Resolver) Resolve(in Input) (Detail, error) {
 		DamageType: c.DamageType, Scene: in.Scene, Hit: hit, In: hin, Mods: r.mods, BaseCoefficient: c.Coefficient,
 		BaseDamageBonus: baseBonus}
 	r.stamp(&d, rngEv)
-	return r.apply(d, in.Target)
+	return r.apply(d, in.Target, in.TransferBPS)
 }
 
 // ErrBadMod: a single-hit modifier with an unknown use.
@@ -222,6 +234,8 @@ type TickInput struct {
 	Skill           build.SkillID
 	Target          *entity.Entity
 	Scene           combat.SceneType
+	// TransferBPS is the target's damage sharing, as Input.TransferBPS.
+	TransferBPS num.BPS
 }
 
 // Tick settles one DOT tick through the same pipeline (combat.DotTick,
@@ -248,14 +262,48 @@ func (r *Resolver) Tick(in TickInput) (Detail, error) {
 	d := Detail{EventID: in.EventID, HitSeq: in.HitSeq, Attacker: in.Attacker, Target: in.Target.ID, Skill: in.Skill,
 		Scene: in.Scene, Hit: hit, Periodic: true, Tick: tin, Dot: *in.Dot}
 	r.stamp(&d, rngEv)
-	return r.apply(d, in.Target)
+	return r.apply(d, in.Target, in.TransferBPS)
+}
+
+// TransferInput is damage a protected target's sharing took away
+// (Detail.Applied.Transferred), landing on its protector Target.
+type TransferInput struct {
+	EventID, HitSeq uint64
+	Attacker        entity.ID
+	Skill           build.SkillID
+	Target          *entity.Entity
+	Scene           combat.SceneType
+	Amount          int64
+}
+
+// Transfer lands transferred damage on the protector through the same
+// pipeline's tail (combat.TransferHit, then ApplyDamage: shields, HP): no
+// draws, no block, never transferred again (02_requirements/04 §6.2). Its
+// Detail lives in buffers of its own: the protected target's Detail from
+// the last Resolve or Tick stays valid.
+func (r *Resolver) Transfer(in TransferInput) (Detail, error) {
+	if in.Target == nil {
+		return Detail{}, fmt.Errorf("%w: transfer target required", ErrInvalidInput)
+	}
+	hit := combat.TransferHit(r.cfg.Combat, in.Amount, r.tsteps)
+	r.tsteps = hit.Steps
+	d := Detail{EventID: in.EventID, HitSeq: in.HitSeq, Attacker: in.Attacker, Target: in.Target.ID, Skill: in.Skill,
+		Scene: in.Scene, Hit: hit, Transfer: true}
+	r.stamp(&d, r.rngEvent(in.EventID))
+	return r.applyInto(d, in.Target, 0, &r.tbuf)
 }
 
 // apply lands d.Hit on target (shields first, then HP) and completes d.
-func (r *Resolver) apply(d Detail, target *entity.Entity) (Detail, error) {
+func (r *Resolver) apply(d Detail, target *entity.Entity, transfer num.BPS) (Detail, error) {
 	r.steps, r.rolls = d.Hit.Steps, d.Hit.Rolls
+	return r.applyInto(d, target, transfer, &r.buf)
+}
+
+// applyInto runs the pipeline's tail on target with the applied steps in
+// buf.
+func (r *Resolver) applyInto(d Detail, target *entity.Entity, transfer num.BPS, buf *combat.ApplyBuf) (Detail, error) {
 	t := &target.Combat
-	app, err := combat.ApplyDamageInto(r.cfg.Combat, d.Hit, combat.TargetState{HP: t.HP, Shields: t.Shields}, &r.buf)
+	app, err := combat.ApplyDamageInto(r.cfg.Combat, d.Hit, combat.TargetState{HP: t.HP, Shields: t.Shields, TransferBPS: transfer}, buf)
 	if err != nil {
 		return Detail{}, fmt.Errorf("resolve: %s %d→%d: %w", d.Skill, d.Attacker, d.Target, err)
 	}

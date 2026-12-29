@@ -74,8 +74,9 @@ func (s *Scene) hitHooks(t zone.Tick, atk, tgt *entity.Entity, d *resolve.Detail
 	if !s.hooksAt(depth) {
 		return
 	}
-	ev := api.HitEvent{Attacker: api.EntityID(atk.ID), Target: api.EntityID(tgt.ID), Ref: ref, Critical: d.Applied.Critical,
-		HPDamage: d.Applied.HPDamage, Lethal: d.Applied.Lethal, Root: root, Depth: depth}
+	a := &d.Applied
+	ev := api.HitEvent{Attacker: api.EntityID(atk.ID), Target: api.EntityID(tgt.ID), Ref: ref, Critical: a.Critical, Blocked: a.Blocked,
+		Final: d.Hit.Final, HPDamage: a.HPDamage, Shielded: a.Shielded, Transferred: a.Transferred, Lethal: a.Lethal, Root: root, Depth: depth}
 	saved, savedChain := s.fight.trigDepth, s.fight.chain
 	s.fight.trigDepth = depth + 1
 	s.fight.chain = chainState{root: root, base: seq, marked: marked}

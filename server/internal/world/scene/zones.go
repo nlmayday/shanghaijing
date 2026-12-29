@@ -336,14 +336,17 @@ func (s *Scene) zoneDamage(t zone.Tick, z *groundZone, owner, tgt *entity.Entity
 	if s.cfg.Resolver == nil {
 		return
 	}
+	share, guard := s.sharing(t, tgt)
 	det, err := s.cfg.Resolver.Tick(resolve.TickInput{EventID: z.root, HitSeq: seq, Dot: &z.dot, Attacker: z.owner,
-		Skill: z.skill, Target: tgt, Scene: s.combatScene(owner, tgt)})
+		Skill: z.skill, Target: tgt, Scene: s.combatScene(owner, tgt), TransferBPS: share})
 	if err != nil {
 		s.fight.errs++
 		return
 	}
 	s.damaged(t, z.root, z.marked, &det)
-	s.threat(owner, tgt, det.Applied.HPDamage)
+	hp := det.Applied.HPDamage
+	s.shareOut(t, owner, guard, &det, z.skill, z.marked)
+	s.threat(owner, tgt, hp, num.RatioOne)
 }
 
 // zoneHeal heals tgt with one tick of z unless a same-skill heal area

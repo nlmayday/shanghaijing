@@ -170,6 +170,8 @@ type Book struct {
 	slotNodes []uint32
 	// triggers is the derived trigger source table by effect ID (P2-A05).
 	triggers []TriggerSource
+	// threat is each class's skill hit threat factor (P2-A06).
+	threat map[string]num.RatioFP
 }
 
 // NewBook builds the book from the configuration: b must have bound attr,
@@ -217,6 +219,9 @@ func NewBook(src bind.Source, b bind.Bundle, kit bind.TimelineKit) (*Book, error
 		return nil, err
 	}
 	bk.slotNodes = slotNodes(bk.skill.SlotUnlockNodes)
+	if bk.threat, err = classThreatFactors(src); err != nil {
+		return nil, err
+	}
 	if bk.runtime, err = bind.BindWorldRuntime(src); err != nil {
 		return nil, fmt.Errorf("cast: book: %w", err)
 	}

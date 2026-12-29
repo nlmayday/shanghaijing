@@ -32,6 +32,9 @@ params:
   world_runtime.aggro_decay_per_s_bps: {type: _bps, value: 200}
   world_runtime.aggro_hysteresis_bps: {type: _bps, value: 1000}
   world_runtime.leash_return_ms: {type: _ms, value: 3000}
+  # 仇恨值 H = 有效生命伤害 + 0.5×有效治疗 + 0.25×有效承伤 + 技能固定仇恨（02_requirements/10§4，P2-A06）：治疗与承伤两项的权重。
+  world_runtime.threat_heal_bps: {type: _bps, value: 5000}
+  world_runtime.threat_damage_taken_bps: {type: _bps, value: 2500}
   # 占位，设计未给（DEC-2026-136①）：卡住判定、重寻路间隔、每 tick 的 AI 决策预算。
   world_runtime.stuck_detect_ms: {type: _ms, value: 3000}
   world_runtime.repath_interval_ms: {type: _ms, value: 500}

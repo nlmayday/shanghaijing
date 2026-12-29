@@ -118,15 +118,17 @@ func (s *Scene) strike(t zone.Tick, e, tgt *entity.Entity, c *skill.Contract, re
 	if s.cfg.Resolver == nil || !resolve.Deals(c) {
 		return resolve.Detail{}, false
 	}
+	share, guard := s.sharing(t, tgt)
 	d, err := s.cfg.Resolver.Resolve(resolve.Input{EventID: root, HitSeq: seq, Attacker: e, Target: tgt,
-		Contract: c, Scene: s.combatScene(e, tgt), Conditions: s.conditionsOn(e, tgt), NoCrit: noCrit, Mods: mods})
+		Contract: c, Scene: s.combatScene(e, tgt), Conditions: s.conditionsOn(e, tgt), NoCrit: noCrit, Mods: mods, TransferBPS: share})
 	if err != nil {
 		s.fight.errs++
 		return resolve.Detail{}, false
 	}
 	s.damaged(t, root, marked, &d)
+	s.shareOut(t, e, guard, &d, c.SkillID, marked)
 	s.lifesteal(t, e, tgt, c, d.Applied.HPDamage, seq, marked)
-	s.threat(e, tgt, d.Applied.HPDamage)
+	s.threat(e, tgt, d.Applied.HPDamage, s.hitThreatFactor(c))
 	if e.Kind == entity.Monster {
 		s.affixOnHit(t, e, tgt)
 	}

@@ -133,17 +133,24 @@
     - 剩余边界：同一时刻施放的命中（时间轴阶段）先于该时刻效果阶段的到期处理，阶段之间的顺序未改；地面区域的跳动仍在效果队列之后单独结算。
   - 总指挥裁定落实（2026-12-29，ISS-379–381，分支 `a/P2-A05-rulings`）：效果行 `trigger.acts_on`（SELF 每个根事件 1 次、TARGET 每个目标 1 次，省略按 TARGET）与 `trigger.counting`（计数每次命中都放行，只有 `Context.CountComplete` 兑现走间隔，间隔内计数保留）进 Schema 与配置，内核 `world/scene/hooks.go` 只按这两列判断；御风诀筑基、青元炼气写 SELF，杀伐炼气、契兽诀炼气写 TARGET，三条炼气计数行写 counting；同一时刻命中先于到期维持现状并写进 `docs/architecture/combat-and-items.md`。测试 `TestTriggerActsOnSelfOncePerRoot`、`TestCountingTriggerCountsEveryHit`、`TestCountingPayoffRespectsInterval`、`TestHitAtExpiryInstantKeepsBuff`、`TestCountingTriggerAllocs`（计数路径零分配）、`content/skill/wanling` `TestFengZhujiSelfOncePerRoot`。
 
-- [ ] **P2-A06 完整仇恨与战斗上下文增量**（M；依赖 P2-A02、P2-A03、P2-A05）
+- [x] **P2-A06 完整仇恨与战斗上下文增量**（M；依赖 P2-A02、P2-A03、P2-A05）
   - 依据：`02_requirements/10`§4 仇恨段落；`02_requirements/04`§6.1–§6.3；`docs/tasks/P1/README.md` 的 P1-S06；FR-MOB-002、FR-CBT-002
   - 测试先行：
-    - [ ] 仇恨：有效生命伤害、有效治疗的一半、有效承伤的四分之一、技能固定仇恨相加；体修技能命中产生的仇恨乘 3；镇岳击另加的固定仇恨不乘 3
-    - [ ] 同预算下体修正常循环的仇恨稳定高于剑修输出循环（用 P0 仿真内核给出的两条循环做输入）
-    - [ ] 战斗上下文新增能力各一条测试：减伤增益、格挡判定、伤害分担（转移来的伤害不再转移）、受击时机回调、击退
+    - [x] 仇恨：有效生命伤害、有效治疗的一半、有效承伤的四分之一、技能固定仇恨相加；体修技能命中产生的仇恨乘 3；镇岳击另加的固定仇恨不乘 3（`rules/combat` 的 `TestThreatOfHitFactor`、`TestThreatOfHealAndTaken`、`TestFixedThreat`、`TestThreatWeightsValidate`；`combattest` 的 `TestA06ThreatConfiguration`、`TestA06ThreatTankHitTripled`、`TestA06FixedThreatNotTripled`、`TestA06HealThreat`、`TestA06TakenThreat`）
+    - [x] 同预算下体修正常循环的仇恨稳定高于剑修输出循环（`sim` 的 `TestTankRotationOutThreatsDamageRotation`：P0 仿真内核 G1 尺子身板 60 秒金刚 zyw_jin 对杀伐 qmj_sha，第 5 秒起每秒都高，60 秒时约 1.84 倍）
+    - [x] 战斗上下文新增能力各一条测试：减伤增益（`TestA06DamageReductionBuff`，含玩家战斗中自身效果 50%）、格挡判定（`TestA06BlockOnlyBlockableDirectHits`）、伤害分担（`TestA06DamageSharing`、`TestA06DamageSharingBreaksOutOfRange`；`rules/combat` 的 `TestApplyDamageTransfers`、`TestTransferHitIsNotTransferredAgain`；`resolve` 的 `TestSharedHitAllocs`）、受击时机回调（`TestA06TakeHitTiming`）、击退（`TestA06KnockbackThroughContext`）
   - 实现：
-    - [ ] 仇恨表补上治疗与承伤来源
-    - [ ] 上述上下文能力，供 F 线的体修技能（P2-F02）使用；丹修、御兽技能（P2-F03、P2-F04）提出的上下文请求也在本任务里处理
-  - 完成标准：测试通过；P2-F02 至 P2-F04 的“他方请求”全部关闭
-  - 对账 2026-12-29：没有按本任务交付的提交，仇恨的治疗与承伤来源、减伤增益、格挡、伤害分担、击退等上下文能力在代码里都没找到，各项均未勾
+    - [x] 仇恨表补上治疗与承伤来源：权重 `world_runtime.threat_heal_bps`（5000）、`threat_damage_taken_bps`（2500），职业系数 `classes.skill_hit_threat_factor_fp`（镇岳 30000，其余 10000），均带 Schema；`api.Context` 新增 `AddFixedThreat`、`Threat`
+    - [x] 上述上下文能力，供 F 线的体修技能（P2-F02）使用；丹修、御兽技能（P2-F03、P2-F04）提出的上下文请求也在本任务里处理
+      - 减伤、格挡：通用 BUFF_STAT 实例按行的 stat_id/flat_value 成为战斗层属性源（规则 D3 方式一），带 `pvp_self_effect_scale_ref` 的行自施且施放者在玩家战斗中时按 PVP 自身效果系数折算（`rules/combat.SelfScaledStat`，`TestSelfScaledStat`）
+      - 伤害分担：TRANSFER 状态由内核在管线转移步读取（方式三），转移伤害走 `combat.TransferHit` 落到保护者，不暴击、不格挡、不再转移、不调命中类钩子；超出施放技能射程即中断
+      - 受击时机：`api.HitEvent` 补 `Blocked`、`Final`、`Shielded`、`Transferred`；`api.Context` 新增 `HP`
+      - 击退：经 `ApplyEffect` 落 KNOCKBACK 控制行，走既有控制管线
+      - P2-F03 的四项：友方目标选择（ISS-352 已有）、条件施放（已有）已具备；按状态层数结算、提前结算剩余持续伤害需要扩展 D6 单次修正或改合同，未做，作为缺口报总指挥
+      - P2-F04：没有向 A 线提出上下文请求
+  - 完成标准：测试通过；P2-F02 至 P2-F04 的“他方请求”全部关闭（P2-F03 两项需合同变更，见上）
+  - 基准（Apple M4 Pro）：`BenchmarkThreatTerms` 307 ns/op 0 allocs（命中、承伤、60 只怪的治疗仇恨各一次）；`BenchmarkResolveSharedHit` 1628 ns/op、2 allocs（与 `BenchmarkResolveHit` 相同的 2 次是平台随机流派生，转移本身 0 次，`TestSharedHitAllocs` 证明）；`BenchmarkTriggerHooks` 149 ns/op 0 allocs；`BenchmarkEffectsInCombat` 31 ns/op 0 allocs
+  - 数值变化：P0 决斗指纹与仿真金样不变；世界运行时的行为变化是：持续伤害跳动开始产生仇恨，治疗与承伤产生仇恨，原来不生效的 BUFF_STAT 行（金身诀减伤、不动壁格挡率与格挡减伤、还阳印受疗、玄武守护、套装与变异等通用 BUFF_STAT 行）开始生效
 
 - [x] **P2-A09 技能解锁、装配与功法切换**（M；依赖 P2-A06、P2-S04；灵石扣费依赖 P2-B02）
   - 依据：`02_requirements/04`§2.2、§2.4；`02_requirements/06`§9、§11；`04_ux/02`§4.3 的 UI-ART-001；FR-ART-001、FR-ART-002、FR-CLASS-001

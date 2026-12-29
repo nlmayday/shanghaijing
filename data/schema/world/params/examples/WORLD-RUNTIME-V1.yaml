@@ -30,6 +30,8 @@ params:
   world_runtime.aggro_decay_per_s_bps: {type: _bps, value: 200}
   world_runtime.aggro_hysteresis_bps: {type: _bps, value: 1000}
   world_runtime.leash_return_ms: {type: _ms, value: 3000}
+  world_runtime.threat_heal_bps: {type: _bps, value: 5000}
+  world_runtime.threat_damage_taken_bps: {type: _bps, value: 2500}
   world_runtime.stuck_detect_ms: {type: _ms, value: 3000}
   world_runtime.repath_interval_ms: {type: _ms, value: 500}
   world_runtime.ai_decision_budget_per_tick: {type: _count, value: 64}

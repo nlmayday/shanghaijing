@@ -59,6 +59,12 @@ func (b *Brain) decide(h Host, e *entity.Entity, now num.Millis) {
 // Hit implements threat from damage (10 §4: H gains the effective HP
 // damage); a returning monster gathers none.
 func (b *Brain) Hit(h Host, m, src *entity.Entity, hpDamage int64, now num.Millis) {
+	b.HitBy(h, m, src, hpDamage, num.RatioOne, now)
+}
+
+// HitBy is Hit with the attacker class's hit threat factor (10 §4: 镇岳
+// skill hits ×3; P2-A06).
+func (b *Brain) HitBy(h Host, m, src *entity.Entity, hpDamage int64, factor num.RatioFP, now num.Millis) {
 	if !thinks(m) || m.Returning() {
 		return
 	}
@@ -67,7 +73,7 @@ func (b *Brain) Hit(h Host, m, src *entity.Entity, hpDamage int64, now num.Milli
 		return
 	}
 	i := b.enter(h, m, src)
-	m.Mob.Threat[i].Threat += combat.ThreatOfDamage(hpDamage)
+	m.Mob.Threat[i].Threat += combat.ThreatOfHit(hpDamage, factor)
 	if hpDamage > 0 && m.Mob.FirstHit == 0 {
 		m.Mob.FirstHit = src.ID
 	}

@@ -37,4 +37,10 @@ properties:
     x-target: quest/reward_bundles
   # 本阶段可创建（P1-F01）：新建角色只能选为真的门派；P1 只有剑修（qmj）为真，后续阶段开放门派时改此值。
   creatable_this_phase: {type: boolean}
+  # 技能命中仇恨倍率（定点，10000 即 1 倍；P2-A06）：本门派技能命中产生的仇恨（有效生命伤害部分）乘以它。
+  # 设计值 02_requirements/10§4、04§6.1：镇岳武宗 3 倍（含固定普攻崩山拳），其余门派 1 倍。省略按 1 倍。
+  # 技能另加的固定仇恨（镇岳击）不乘此倍率。
+  skill_hit_threat_factor_fp:
+    $ref: ../_common/types.schema.yaml#/$defs/fp
+    minimum: 0
 unevaluatedProperties: false

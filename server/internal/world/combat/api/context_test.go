@@ -51,6 +51,11 @@ func (*stubContext) Displace(DisplaceSpec) (DisplaceResult, error) {
 }
 func (*stubContext) SpawnZone(ZoneSpec) (ZoneID, error)  { return 0, nil }
 func (*stubContext) AddThreat(EntityID, EntityID, int64) {}
+func (*stubContext) HP(EntityID) (int64, int64, bool)    { return 0, 0, false }
+func (*stubContext) AddFixedThreat(EntityID, EntityID, EffectID) (int64, error) {
+	return 0, nil
+}
+func (*stubContext) Threat(EntityID, EntityID) int64     { return 0 }
 func (*stubContext) FollowUp(EntityID, num.Millis) error { return nil }
 func (*stubContext) Emit(Event)                          {}
 

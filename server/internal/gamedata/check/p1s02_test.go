@@ -24,6 +24,8 @@ func p1s02Params(f *fixture) {
 		"world_runtime.downlink_tick_budget_bytes":                 p("_bytes", int64(2048)),
 		"world_runtime.aggro_decay_per_s_bps":                      p("_bps", int64(200)),
 		"world_runtime.aggro_hysteresis_bps":                       p("_bps", int64(1000)),
+		"world_runtime.threat_heal_bps":                            p("_bps", int64(5000)),
+		"world_runtime.threat_damage_taken_bps":                    p("_bps", int64(2500)),
 		"world_runtime.leash_return_ms":                            p("_ms", int64(3000)),
 		"world_runtime.stuck_detect_ms":                            p("_ms", int64(3000)),
 		"world_runtime.repath_interval_ms":                         p("_ms", int64(500)),

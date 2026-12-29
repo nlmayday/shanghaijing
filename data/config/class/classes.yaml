@@ -1,4 +1,5 @@
 # 门派 id 是专项机器码的小写（ISS-081）：qmj 青冥剑宗、zyw 镇岳武宗、bcd 百草丹谷、wly 万灵御宗。
+# skill_hit_threat_factor_fp：技能命中仇恨倍率，02_requirements/10§4 与 04§6.1：镇岳 3 倍，其余 1 倍（P2-A06）。
 # starting_bundle_id：任务教学上线前的临时出生装 bundle_starter_qr_e（ISS-305①）已于 2026-12-25 撤回为 null：强制教学已上线，
 # 门派武器由教学第 3 步交付（来源 QUEST），跳过教学时发同一包。武器标签用门派 id。
 table: classes
@@ -26,6 +27,7 @@ rows:
   allowed_weapon_tags: [qmj]
   starting_bundle_id: null
   creatable_this_phase: true
+  skill_hit_threat_factor_fp: 10000
 - id: zyw
   display_name_key: loc.class.zyw.name
   class_id: zyw
@@ -37,6 +39,7 @@ rows:
   allowed_weapon_tags: [zyw]
   starting_bundle_id: null
   creatable_this_phase: false
+  skill_hit_threat_factor_fp: 30000
 - id: bcd
   display_name_key: loc.class.bcd.name
   class_id: bcd
@@ -48,6 +51,7 @@ rows:
   allowed_weapon_tags: [bcd]
   starting_bundle_id: null
   creatable_this_phase: false
+  skill_hit_threat_factor_fp: 10000
 - id: wly
   display_name_key: loc.class.wly.name
   class_id: wly
@@ -59,3 +63,4 @@ rows:
   allowed_weapon_tags: [wly]
   starting_bundle_id: null
   creatable_this_phase: false
+  skill_hit_threat_factor_fp: 10000
