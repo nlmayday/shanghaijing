@@ -16,18 +16,20 @@ const errorMsg = (kind: DownlinkMessage["kind"], requestId: string, code: ErrorC
   envelope: create(EnvelopeSchema, { payload: { case: "error", value: { code, detail: "", fieldPaths: [] } } }) as unknown as DownlinkMessage["envelope"],
 });
 
-function setup() {
+function setup(repeatMs = 0) {
   const notices: string[] = [];
   const listeners: ((m: DownlinkMessage) => void)[] = [];
+  const clock = { ms: 0 };
   const off = watchPushedErrors(
     (l) => {
       listeners.push(l);
       return () => listeners.splice(listeners.indexOf(l), 1);
     },
     (key) => notices.push(lookupCopy(key)),
+    { repeatMs, now: () => clock.ms },
   );
   const deliver = (m: DownlinkMessage): void => [...listeners].forEach((l) => l(m));
-  return { notices, deliver, off, listeners };
+  return { notices, deliver, off, listeners, clock };
 }
 
 describe("世界里主动推送的错误", () => {
@@ -63,4 +65,21 @@ describe("世界里主动推送的错误", () => {
     expect(listeners).toHaveLength(0);
     expect(notices).toEqual([]);
   });
+
+  // 总指挥 2026-12-30：同一个错误码在间隔内只提示一次（间隔是参数，hud-config.json pushedErrorRepeatMs），贴着被挡的出口走时不刷屏。
+  it("同一错误码在间隔内只提示一次，过了间隔再提示；不同错误码互不影响", () => {
+    const { notices, deliver, clock } = setup(2000);
+    const combat = lookupCopy(pushedErrorCopyKey(ErrorCode.WORLD_IN_COMBAT));
+    const busy = lookupCopy(pushedErrorCopyKey(ErrorCode.WORLD_BUSY));
+    deliver(errorMsg("push", "", ErrorCode.WORLD_IN_COMBAT));
+    clock.ms = 1500;
+    deliver(errorMsg("push", "", ErrorCode.WORLD_IN_COMBAT));
+    deliver(errorMsg("push", "", ErrorCode.WORLD_BUSY));
+    clock.ms = 1999;
+    deliver(errorMsg("push", "", ErrorCode.WORLD_IN_COMBAT));
+    clock.ms = 2000;
+    deliver(errorMsg("push", "", ErrorCode.WORLD_IN_COMBAT));
+    expect(notices).toEqual([combat, busy, combat]);
+  });
 });
+

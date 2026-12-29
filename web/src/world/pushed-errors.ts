@@ -17,12 +17,24 @@ export function pushedErrorCopyKey(code: ErrorCode): CopyKey {
 
 type Subscribe = (listener: (message: DownlinkMessage) => void) => () => void;
 
-/** 订阅推送的错误，每条调一次 onNotice(文案键)；返回退订。 */
-export function watchPushedErrors(subscribe: Subscribe, onNotice: (key: CopyKey) => void): () => void {
+export interface PushedErrorOptions {
+  /** 同一错误码两次提示的最短间隔（毫秒，hud-config.json pushedErrorRepeatMs；总指挥 2026-12-30）：间隔从上次真正提示起算。 */
+  readonly repeatMs: number;
+  readonly now: () => number;
+}
+
+/** 订阅推送的错误，每条调一次 onNotice(文案键)（同码在间隔内只调一次）；返回退订。 */
+export function watchPushedErrors(subscribe: Subscribe, onNotice: (key: CopyKey) => void, opts: PushedErrorOptions): () => void {
+  const shownAt = new Map<number, number>();
   return subscribe((m) => {
     if (m.kind !== "push") return;
     const { payload } = m.envelope;
     if (payload.case !== "error" || disconnectAction(payload.value.code) !== "reconnect") return;
-    onNotice(pushedErrorCopyKey(payload.value.code));
+    const { code } = payload.value;
+    const at = opts.now();
+    const last = shownAt.get(code);
+    if (last !== undefined && at - last < opts.repeatMs) return;
+    shownAt.set(code, at);
+    onNotice(pushedErrorCopyKey(code));
   });
 }

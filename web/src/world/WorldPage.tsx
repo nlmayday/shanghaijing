@@ -511,7 +511,7 @@ export default function WorldPage(): ReactElement {
         chat = createChatFeed({ subscribeDownlink: (l) => active.subscribeDownlink(l), readState: () => active.store.get(), max: hudConfig.chatMaxMessages, fullIntervalMs: hudConfig.chatCultivationFullIntervalMs, now: () => performance.now() });
         // 小地图地点随服务端地图视图与视野里的界碑刷新（P2-C10 接 S07h）。
         // 服务端主动推送的错误（出口被挡、交接打断、过图与回城失败或超时复原 ISS-395）出提示。
-        offPushedErrors = watchPushedErrors((l) => active.subscribeDownlink(l), (key) => showNoticeText(lookupCopy(key)));
+        offPushedErrors = watchPushedErrors((l) => active.subscribeDownlink(l), (key) => showNoticeText(lookupCopy(key)), { repeatMs: hudConfig.pushedErrorRepeatMs, now: () => performance.now() });
         offMarks = watchMinimapMarks(active.store, () => currentBake, (marks) => setHud((h) => (h === null ? h : { ...h, marks })));
         setHud({
           chat,

@@ -8,6 +8,8 @@
   "recallRoundMs": 100,
   "recallNoticeNote": "回城被取消且没有冷却时（ISS-274② 自己取消不进冷却），提示在回城条上停留的时长（毫秒）",
   "recallNoticeMs": 2500,
+  "pushedErrorRepeatNote": "服务端主动推送的世界错误（出口被挡、交接打断、过图回城失败等）同一错误码两次提示的最短间隔（毫秒，总指挥 2026-12-30），贴着被挡的出口走时不刷屏",
+  "pushedErrorRepeatMs": 2000,
   "statusIconMax": 12,
   "targetStatusMax": 24,
   "aimThresholdPx": 24,
