@@ -860,3 +860,49 @@
   box-shadow: none;
   backdrop-filter: none;
 }
+
+/* 格子小于 22 像素时（总指挥 2026-12-29）：倒计时移到格子下方用小字，层数角标加底衬，不压字形。
+   阈值按 tokens 的 clamp 换算：自身 1.35vw < 22 即窗口窄于 1630，目标 1.15vw < 22 即窄于 1913。 */
+@media (max-width: 1629px) {
+  .hud-buffs .hud-status-row {
+    row-gap: calc(var(--sp-1) + var(--fs-hud-key));
+  }
+
+  .hud-buffs .hud-status__time {
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: var(--fs-hud-key);
+  }
+
+  .hud-buffs .hud-status__stacks {
+    padding: 0 var(--border-thick);
+    border-radius: var(--r-sm);
+    background: var(--c-scrim);
+    font-size: var(--fs-hud-key);
+    line-height: 1;
+    transform: translate(45%, 45%);
+  }
+}
+
+@media (max-width: 1912px) {
+  .hud-target-buffs .hud-status-row {
+    row-gap: calc(var(--sp-1) + var(--fs-hud-key));
+  }
+
+  .hud-target-buffs .hud-status__time {
+    top: 100%;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: var(--fs-hud-key);
+  }
+
+  .hud-target-buffs .hud-status__stacks {
+    padding: 0 var(--border-thick);
+    border-radius: var(--r-sm);
+    background: var(--c-scrim);
+    font-size: var(--fs-hud-key);
+    line-height: 1;
+    transform: translate(45%, 45%);
+  }
+}

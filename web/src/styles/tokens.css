@@ -500,7 +500,7 @@
   /* 目标框下状态图标（总指挥 2026-12-29）：比自身小一档，1920 下 22、1280 下 18；上限与 hud-layout.ts 的 TARGET_STATUS_ICON_MAX_PX 同值。 */
   --hud-buff-target: clamp(18px, 1.15vw, 22px);
   /* 首领条为目标状态格下移后（窄窗口），世界提示让到它下沿以下；与 hud-layout.ts 的 BOSS_LOW_CLEAR_PX 同值。 */
-  --hud-boss-clear: 204px;
+  --hud-boss-clear: 216px;
   /* 自己施加在目标身上的效果：边框外加一圈亮色。 */
   --status-mine: var(--c-gold-bright);
   /* 状态图标边框（总指挥 2026-12-29）：减益用危险色、增益用成功色，色盲模式随 --c-danger、--c-success 一起换。 */
