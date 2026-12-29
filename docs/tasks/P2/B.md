@@ -52,6 +52,7 @@
     - [x] 发 `wallet.entry.posted`（事件登记见 D 线他方请求）
     - [x] 补充（ISS-230 暂定）：`GM`、`TEST` 来源的入账只进测试账号的钱包；测试标记经 `TestAccounts` 接口读取，实现为 P2-B17 的 `persist/accountdb.Store.IsTestAccount`（集成测试即用它）
   - 完成标准：测试通过；`BenchmarkWalletPost` 单事务不超过 2 毫秒（开发机数据库）。2026-12-02：测试连开发机全过；基准需连库环境变量，`make bench` 不带，尚未在开发机测得数值，待测
+  - 对账 2026-12-29：代码与测试已完成（子项全勾，e3b7df38），只差开发机上的 `BenchmarkWalletPost` 数值；`asset/wallet` 的连库测试本次因开发机库停未能复跑
 
 - [x] **P2-B03 命令信封、幂等与事务执行器**（M；依赖 P2-B01、P2-B02、P2-S01）
   - 依据：`05_technology/02`§1、§2、§17、§19；`05_technology/01`§4.1 的 `asset_tx.commit_timeout_ms`、§8.2；`06_data/03`§2 的结果映射；FR-ASSET-001、NFR-REL-001、NFR-REL-006、NFR-OBS-006
@@ -93,6 +94,7 @@
     - [x] 资产事务耗时、失败、未知结果的指标（NFR-OBS-002 的“事务”一项）
   - 合入说明（2026-12-08）：锁序改为 账号→角色→实例（DEC-2026-168②，ISS-246）；运行配置 `account/params/ASSET-TX-V1`（提交超时、结果保留 7 天为必填，其余工作池与清理参数标占位）与跨表校验 CFG-X-ASSET-TX；过期结果分批清理。`world/port.AssetKernel` 由 `asset/commitpool` 实现（按角色分队列保序、UNKNOWN 后按 request_id 回查、队列满回 WORLD_BUSY），`cmd/shj-gameserver` 适配；地图循环侧是 `world/assets.Gate`（待处理标记、预留、重连视图叠加、刷新通知 `Service.RefreshAssets`），只装在开放地图，试验场不装。只读视图由 `persist/assetview` 从库读取：本任务给出 CONTAINERS（五个容器，未建的容量 0）与 WALLETS 的库内字段，模板派生字段（name_key、品类、品阶、展示属性、存入限制）与回购、暂存、设置视图归 B05、B06、B07、B10、B16。预留额只对写明币种的扣款（`SHOP_BUY`）计算，经 `tx.Command.Reserved` 交给处理函数在事务里校验。世界状态前置校验表（`Gate` 的 `Precheck`）与“有待处理时离图、换图的等待”归 A 线。指标目前由 `commitpool.Pool.Metrics()` 提供并在停服日志输出，尚未接入 /healthz
   - 完成标准：TX-016、TX-017、ITEM-013 通过；故障注入测试进入持续集成
+  - 对账 2026-12-29：子项全勾（028bdd04、3fec73a6、d08009f8），但完成标准的 TX-016、TX-017、ITEM-013 只有连库测试（`persist/requestdb` `TestPoolKilledBeforeCommitLeavesNoHalfAsset` 等），开发机库停，本次未能复跑；“故障注入测试进入持续集成”也没有找到专门的入口。任务框暂不勾，库恢复后复跑这几条再定
 
 - [ ] **P2-B05 背包：容器、建角初始资产与基础操作**（M；依赖 P2-B04）
   - 依据：`02_requirements/15`§3.1、§6.1、§6.2；`02_requirements/06`§9 炼气初期一行；`06_data/04`§10.1 的 `inventory_rules`；`07_qa/02`§3.1 的 CORE-001；FR-BAG-001、FR-ROLE-001、FR-ASSET-001
@@ -107,9 +109,10 @@
     - [ ] 背包满时任何入包命令被拒且源位置不变
     - [ ] 任务物品进独立任务容器，不占普通格
   - 实现：
-    - [ ] `domain/inventory`：上述命令的处理函数；账号基础域 `inventory_rules` 的读取
-    - [ ] 按账号共用一个账号仓库容器（P2-B08 使用）
+    - [x] `domain/inventory`：上述命令的处理函数；账号基础域 `inventory_rules` 的读取（对账 2026-12-29：ff870885、6be9fa55、57c60998 / `domain/inventory` 离线单测）
+    - [x] 按账号共用一个账号仓库容器（P2-B08 使用）（对账 2026-12-29：ff870885，`persist/assetinit` 按账号只建一次 `ACCOUNT_WAREHOUSE` / `asset/instance` `TestAccountWarehouseOwnerChange`）
   - 完成标准：测试通过；每个命令的四类测试齐全
+  - 对账 2026-12-29：剩余“背包满时任何入包命令被拒且源位置不变”“任务物品进独立任务容器”两项。实现已在（拾取 `asset/loot/pickup_take.go`、取出、卸下、购买、奖励都回 `BAG_FULL` 或进任务背包），但证据只有连库测试（`TestPickupBagFull`、`TestEquipSwapsWithAFullBag` 等），开发机库停，本次未能复跑，暂不勾
   - 合入说明（2026-12-08，第一批）：
     - 建角事务里建五个容器（背包、任务背包、穿戴、角色仓库、账号仓库），并给每种角色范围币种建一个零余额钱包，写入走 `persist/assetinit`；账号仓库按账号只建一次。
     - P1 角色由 `commitpool` 在首次读视图或首条资产命令前补建（`Deps.Ensurer`），一个进程里每个角色只补一次，失败下次重试。补建的容量按节点 1 算，境界进度表等 P2-B09。
@@ -203,6 +206,7 @@
   - 实现：
     - [x] `domain/warehouse`：存、取、仓库内整理（放在 `domain/inventory`，见合入说明）
   - 完成标准：BASE-B06 中角色仓库与账号仓库两条路径通过
+  - 对账 2026-12-29：剩余“角色状态”校验与“删除回收期内的角色仓库不能被其他角色访问”两项。P2-B16 已勾，但仓库存取处理函数里没找到对删除回收期的检查，也没有对应测试
   - 合入说明（2026-12-08）：
     - 接通 `WAREHOUSE_DEPOSIT`、`WAREHOUSE_WITHDRAW`；仓库内整理用 B05 的 `CONTAINER_SORT`。
     - 处理函数放在 `domain/inventory` 而不是新包 `domain/warehouse`：与背包共用同一套事务内工具（目标解析、加锁、视图、错误映射），拆包只会复制这些代码。
@@ -476,6 +480,7 @@
     - [ ] 主线第一章的服务端触发器与替代目标
     - [x] 发 `tutorial.step.started`、`tutorial.step.completed`、`tutorial.step.skipped`
   - 完成标准：CORE-002、CORE-009 通过；QUEST-B02 的 MQ106 部分通过
+  - 对账 2026-12-29：剩余三项。教学怪重生：ISS-330 的常驻教学点仍是临时做法；MQ106 个人调查替代目标与“主线第一章的服务端触发器与替代目标”：`objectives.alternative_for` 只在配置与 `gamedata/formal/p2d07_test.go` 里，服务端没有读取它的代码（P2-S07e 已给交互事件源，替代目标本身未实现）
   - 合入说明（b/P2-B15，未勾的三项与一个半项见下）：
     - 教学状态按角色存 `tutorial_progress`（迁移 00046，persist README §8.10.16；迁移时现存角色补一行强制教学已完成），账号级“完成过”= 本账号任一角色 `completed_at` 非空。配置 `quest/tutorial_flows`、`quest/tutorial_steps`（schema 加目标怪、NPC、面板动作、交付奖励包字段与条件）、参数集 `QUEST-TUTORIAL-V1`（3 分钟上限、5 秒重生、3 m 区域，14§7.2）、奖励包 `bundle_tutorial_weapon`（MQ101 同款 QR-E 门派武器，绑定，`first_only`）。
     - 第三步的武器走新的服务端资产命令 `TUTORIAL_GRANT`（协议只增：`ASSET_OPERATION_TUTORIAL_GRANT = 33`、`TutorialGrant`），一键跳过走已有的 `TUTORIAL_SKIP`；两者都经 `reward.Granter` 发 `TUTORIAL` 来源的奖励资格（来源分类 `QUEST`、账本 `TUTORIAL_REWARD`），一个角色只交付一次（`grant_request_id`），重看不发。MQ101 的 `first_only` 门派武器在角色已持有或教学已交付同槽装备时跳过。
@@ -595,6 +600,7 @@
   - 实现：
     - [x] 世界侧的地标发现与区域进入事实已有（P2-B13 他方请求那一行的探索部分），本任务只加接取触发
   - 完成标准：测试通过；开发机 w01 完成 MQ103 后走到断尾石自动接到 SQ107
+  - 对账 2026-12-29：子项全勾（77d7ca8a；A 线“每次走进都报”已由 e7cecb1c 完成，P2-D18 已录 SQ107）。只差两件：`domain/quest` 的 B20 行为测试都是连库测试，开发机库停，本次只跑了离线的绑定测试（`TestBindRulesReadsLandmarkPrerequisitesAndTriggers`、`TestBindRefusesBadAcceptTriggers`）；开发机 w01 上完成 MQ103 后到断尾石自动接 SQ107 的实机核对
   - 机制已合（2026-12-27，开发机验收待 P2-D18 录 SQ107 与 A 线“每次走进都报”）：配置 `quests.prerequisite_landmark_ids`（可选，指向 `world/landmarks`；未全部发现时任务为 HIDDEN：NPC 菜单不列、QUEST_ACCEPT 回 `QUEST_NOT_AVAILABLE`；读 `landmark_discoveries`）与 `accept_trigger_landmark_id`、`accept_trigger_region_id`（可选、最多一个，有触发的任务不配 `accept_npc_id`，`accept_sources` 写 `LANDMARK_ENTER`/`REGION_ENTER`；绑定与 data-check `CFG-X-QUEST-TRIGGER` 都拒绝两个触发或触发加 NPC）。有触发的任务前置满足后为 TRIGGERABLE（玩家自己的 QUEST_ACCEPT 回 `QUEST_NOT_AVAILABLE`）。`quest.Book.Record` 收到 `VISIT_LANDMARK`/`VISIT_REGION` 时先读出可触发的任务，再以服务端组装的 QUEST_ACCEPT（载荷 `QuestAccept`，没有客户端 body）接取，请求号 `quest-auto:<角色>:<任务>:<第几次接取>`；一个事务里 TRIGGERABLE → AVAILABLE → ACTIVE 并按已发现地标预填（触发它的地标当场计数）；地标触发要求发现已提交。接不了（前置、同类上限、境界节点）回 FAILED_RETRYABLE、什么也不存，下一次进入再试；放弃后再进入是新的一次接取。协议与迁移无改动。世界侧同一次在图上对同一地标只报一次，登 `A.md` 他方请求（2026-12-27）；区域进入的世界来源仍待 P2-B13 那一行
 
 - [x] **P2-B21 任务目标前置（目标之间按顺序放行）**（S；依赖 P2-B13；排在 P2-A18 之后；总指挥 2026-12-26：SQ103 与以后的支线都用）
