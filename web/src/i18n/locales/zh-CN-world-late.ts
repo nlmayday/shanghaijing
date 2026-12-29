@@ -303,7 +303,7 @@ export const zhCNWorldLate = {
   "loc.skill.soul_taotie.desc": "吞掉前方目标身上的一项增益，化为自身护盾；目标没有增益时只得到少量护盾。",
   "loc.skill.soul_jiuwei.desc": "召出数个幻影，扰乱敌人的判断。",
   "loc.skill.soul_kuiniu.desc": "在指定落点引下雷震，伤害范围内的敌人，将其震晕并打断施法。起手有预警，可走位躲开；施放中自身可被打断。",
-  "loc.skill.soul_xuanwu.desc": "为自身生成护盾，并在一段时间内提高防护。",
+  "loc.skill.soul_xuanwu.desc": "为自身生成护盾，并在短时间内减免所受伤害。",
   "loc.skill.soul_yinglong.desc": "向指定方向御风位移一段距离，不能穿墙，不造成伤害。",
   "loc.skill.n01_bite.desc": "扑上来撕咬面前的单个敌人。",
   "loc.skill.dev_brute_bite.desc": "近身撕咬面前的单个敌人（开发用技能）。",
