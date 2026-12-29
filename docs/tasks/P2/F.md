@@ -75,6 +75,13 @@
     - [x] 行为模块里实现（放 `server/internal/content/skill/`，测试用 `combattest` 夹具；需要新的上下文能力时向 A 线提他方请求）：标记、多段连击、二段释放、落点范围控制
   - 完成标准：测试通过；契兽、御风两套循环的系数每秒与 P0 仿真内核结果偏差不超过 3%；SEC-003 对御风步、破阵冲、乘风返影都通过
   - 进展（2026-12-29，分支 f/P2-F04-yushou）：`content/skill/wanling` 完成，测试全绿；筑基顶节点 8 上契兽 1.3935 对仿真 1.3965（−0.21%）、御风 1.0967 对 1.0965（+0.02%）；SEC-003 三个技能通过（`sec003_test.go`）。万灵同契按总指挥裁定 ISS-374：无兽印起手拒绝（新错误码 `ERROR_CODE_SKILL_TARGET_NOT_MARKED` = 1024，文案待前端），三击间隔 300 毫秒暂定。新增上下文能力 `HasEffect`、`RefreshStatus`、`ReduceCooldown`、`FollowUp` 与 `api.ErrNotFired`。实机验收等 GM 钥匙授权。
+  - 本机试验场复核（2026-12-29，分支 `a/range-recheck`，总指挥裁定本机试验场替开发机试验场做这几项；开发机试验场复核仍等 GM 钥匙授权）：
+    - 复现：`cd server && SHJ_RANGE_RECHECK=1 go test -tags shjrange ./cmd/shj-gameserver -run 'TestRangeRecheckF04' -v -count=1`（`range_recheck_f04_test.go`，默认跳过）。无头客户端走免登录入口与 WebSocket，对试验场木桩（生命 1000000、防御 0）施放。
+    - 设置：wly 角色，节点 8（筑基顶；任务原话写金丹节点，wly_q2 的 `unlock_node` 是 5，属筑基，金丹节点被动在 F04 里注册为“挂上即失败”，所以取 F04 系数核对用的节点 8），功法 wly_qi，技能栏 [wly_a1, wly_q1, wly_q2]（仿真 G1 技能栏）；风缚场另起一个试验场用 wly_feng、技能栏 [wly_f1]。节点与装配用试验场专用的 `SHJ_RANGE_NODE`/`SHJ_RANGE_MANUAL`/`SHJ_RANGE_BAR`；wly 本阶段不可建角，测试在配置副本里把 wly 的 `creatable_this_phase` 改为 true（仓库文件不动）。
+    - 万灵同契打无兽印目标：通过。回 `ERROR_CODE_SKILL_TARGET_NOT_MARKED`（1024），灵力 110→110，没有 wly_q2 的冷却同步，也没有施法开始。
+    - 带兽印三击：通过。先放兽印追猎再放万灵同契，8 次施放每次 3 条独立的 `DamageDealt`（事件 ID 各不相同），落在施法开始后 +650、+950、+1250 毫秒（1 次因循环抖动晚一个 tick，为 +699/+999/+1299），即前摇结束打第 1 击、之后每 300 毫秒一击；每击伤害各不相同（如 65、62、73）。裸节点 8 面板 24 击无暴击，所以再用 GM `SetAttributes` 给测试角色加 CRIT_CHANCE +5000：24 击里 8 击暴击，8 次施放里 7 次同一施放的三击有的暴击有的不暴击，说明每击单独判暴击。
+    - 风缚场首跳：通过。两次施放都是提交（前摇 500 毫秒）后 +1000、+2000、+3000、+4000 毫秒各一跳，提交时刻没有伤害。
+    - SkillDisplay：通过。wly_q2 的 conditions 为 `{holder: TARGET, status_id: "mark", min_stacks: 1, category: MARK}`。
 
 - [ ] **P2-F05 体修、丹修、御兽技能的图标与表现绑定**（M；依赖 P2-F02、P2-F03、P2-F04、P1-C15）
   - 依据：`06_data/04`§5.3“表现”字段组；`02_requirements/04`§4.2；`03_content/13`§6.1；FR-CBT-003
