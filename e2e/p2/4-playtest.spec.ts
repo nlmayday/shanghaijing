@@ -9,7 +9,7 @@ import { webBaseURL } from "../tests/targets";
 import { playTutorial } from "../tests/tutorial-run";
 import { ensureAlive, enterWorld } from "../tests/world-entry";
 import { fightUntil } from "../p1/combat";
-import { deaths, dist, entities, position, walkTo, type Pos } from "../p1/world";
+import { deaths, dist, entities, position, walkLine, walkTo, type Pos } from "../p1/world";
 
 test.use({ baseURL: webBaseURL(), viewport: { width: 1920, height: 1080 }, ...(localDistDir() === null ? {} : { launchOptions: { args: [...LOCAL_DIST_LAUNCH_ARGS] } }) });
 test.describe.configure({ mode: "serial" });
@@ -238,6 +238,7 @@ test("7 装备详情：品阶与绑定（与身上同部位的差值见 p2/3-equ
   // 背包的品类切换不是 tab 角色，按窗口里的文字点。
   await page.locator(".ui-window").filter({ has: grid }).getByText("装备", { exact: true }).first().click({ timeout: 5000 });
   const items = grid.locator("[data-item-id]");
+  if ((await items.count()) === 0) await page.keyboard.press("KeyB");
   test.skip((await items.count()) === 0, "背包里没有装备（教学武器已穿上、刷怪没掉装备）");
   await items.first().hover();
   const tip = page.locator(".ui-item-tip").first();
@@ -256,7 +257,230 @@ test.skip("11 卖出、回购、存仓（见 p2/1-asset-once 出售一条；回�
 test.skip("12 炼气后期切功法与战斗中不能切（GM 设节点，" + GM_PENDING + "）", () => undefined);
 test.skip("13 精英青丘妖卫扇形预警与 MQ105（需要境界，GM 设节点，" + GM_PENDING + "）", () => undefined);
 test.skip("14 甲乙打九尾狐王：阶段提示与贡献资格（GM 设节点，" + GM_PENDING + "）", () => undefined);
-test.skip("15–17 回城读条、山海城安全区与传送未发现、黑水泽深泽减速（下一批）", () => undefined);
+
+// —— 15–17：回城读条、山海城安全区与传送、黑水泽界碑与深泽（不靠 GM）——
+/** recall_rules recall_hotkey：读条 10 秒（NPC-RECALL-V1 hotkey_channel_ms），走动打断后 30 秒冷却（interrupt_cooldown_ms）。 */
+const RECALL_CHANNEL_MS = 10_000;
+const RECALL_COOLDOWN_MS = 30_000;
+/** 回城前站的野外点：草谷西南的驿路边，离刷怪圈和营地都有距离（w01 sp_qh_* 与 safe_qh 之间）。 */
+const RECALL_FROM: Pos = { x: 55, y: 22 };
+/** 青丘驿安全区（data/maps/w01/map.yaml safe_qh 圆心与半径）：回城落点在圈里。 */
+const QH_CAMP: Pos = { x: 28, y: 28 };
+const QH_CAMP_R = 18;
+/** 各图出口与对端落点（map.yaml 的 GATE 标记与 portals.yaml 的 arrival_point）。 */
+const GATE_QH_CITY: Pos = { x: 14, y: 38 };
+const GATE_QH_CITY_EAST: Pos = { x: 22, y: 38 };
+const GATE_SH_BS: Pos = { x: 154, y: 84 };
+const GATE_BS_CITY: Pos = { x: 98, y: 204 };
+/** 山海驿丞（npc_sh_11_stand，区域传送）。 */
+const COURIER_STAND: Pos = { x: 83, y: 39.5 };
+/** 山海城东南斜街的中线（从东南门 150,22 到驿站 82,40），由东往西。 */
+/**
+ * 山海城里的步行路线（按 data/maps/town01 的房子占地挑的空地；2026-12-29 实跑按键直走卡在 102,28.8，
+ * 点地点进房子提示无法到达）。东南斜街的中线穿过 25 号房（94–102, 30.5–37.5），从 23、25 号房之间的空隙绕到它北面。
+ */
+const SE_GATE_TO_COURIER: readonly Pos[] = [{ x: 140, y: 24.6 }, { x: 128, y: 27.8 }, { x: 118, y: 31.5 }, { x: 104.5, y: 32 }, { x: 104.5, y: 40 }, { x: 90, y: 40 }];
+/** 驿站到东门：经 23、25 号房之间的空隙往北，沿东大街的南侧（灯柱在 85.5–86.5）往东。 */
+const COURIER_TO_E_GATE: readonly Pos[] = [{ x: 90, y: 40 }, { x: 104.5, y: 40 }, { x: 112, y: 44 }, { x: 118, y: 60 }, { x: 118, y: 83.5 }, { x: 146, y: 83.5 }];
+
+async function walkRoute(route: readonly Pos[]): Promise<void> {
+  // 按键在斜视角里是八方向折线，会蹭进阻挡的尖角（2026-12-29 实跑停在南面城台的角 108,30）；每段改点地，寻路绕开。
+  for (const via of route) await clickWalk(via, 1.5, 60_000);
+}
+/** 走进泽畔寨界碑发现半径（landmarks.yaml lm_bs_waystone discover_radius_m 8）以内的点。 */
+const BS_WAYSTONE_NEAR: Pos = { x: 108, y: 190 };
+/** transport.yaml：山海城到泽畔寨的费用（黑水泽筑基档 71 灵石）。 */
+const ZEPAN_COST = 71;
+/** 深泽（w02 第一块 bog，85–105 × 141–161）里量速往东走的方向点。 */
+const BOG_EAST: Pos = { x: 103, y: 152 };
+const ZEPAN_MAP = "黑水泽";
+/** 攒灵石时多留的余量。 */
+const STONE_MARGIN = 5;
+/** 攒灵石最多花多久、每段（到被打倒或攒够）最多多久。 */
+const FARM_MS = 720_000;
+const FARM_LEG_MS = 240_000;
+/** 深泽 dz_bs_1 里的样点（server/internal/world/w02_marsh_test.go 用的同一点）。 */
+const BOG_POINT: Pos = { x: 95, y: 152 };
+const MAP_SWITCH_MS = 30_000;
+
+/** 是否在战斗中：HUD 自身框右下的战斗标记（脱战后消失）。 */
+const inCombat = async (): Promise<boolean> => (await page.getByTestId("hud-combat").count()) > 0;
+/** 量移速：点地往 toward 方向走 SPEED_LEG_M 米，按实际走的距离 ÷ 用时（米/秒）。看玩家看得到的快慢，不读内部字段。 */
+const SPEED_LEG_M = 6;
+const SPEED_POLL_MS = 100;
+async function measureSpeed(toward: Pos): Promise<number> {
+  const from = await position(page);
+  const d = dist(from, toward);
+  const target = { x: from.x + ((toward.x - from.x) / d) * SPEED_LEG_M, y: from.y + ((toward.y - from.y) / d) * SPEED_LEG_M };
+  await clickWorld(target);
+  const t0 = Date.now();
+  let moved = false;
+  let start = t0;
+  let startPos = from;
+  for (;;) {
+    await page.waitForTimeout(SPEED_POLL_MS);
+    const at = await position(page);
+    if (!moved && dist(at, from) > 0.2) {
+      moved = true;
+      start = Date.now();
+      startPos = at;
+    }
+    if (dist(at, target) < 0.5 || Date.now() - t0 > 15_000) return dist(startPos, at) / Math.max(0.001, (Date.now() - start) / 1000);
+  }
+}
+const mapName = (): Promise<string> => page.getByTestId("hud-map-name").innerText();
+/** 读条条的状态；条不在（读完、冷却到点）为 null。不等元素出现，免得读完后一直卡在上一个值。 */
+const recallState = async (): Promise<string | null> => {
+  const bar = page.getByTestId("hud-recall");
+  return (await bar.count()) === 0 ? null : bar.getAttribute("data-state", { timeout: 1_000 }).catch(() => null);
+};
+
+/** 走进出口圈，等 HUD 地图名换成 to，再站稳（落点离出口约 10 米）。 */
+async function hopTo(gate: Pos, to: string, walk: typeof walkTo): Promise<void> {
+  const from = await mapName();
+  await walk(page, gate, { arriveM: 1, timeoutMs: MAP_SWITCH_MS * 2, onStep: async () => (await mapName()) !== from }).catch(() => undefined);
+  await expect.poll(mapName, { timeout: MAP_SWITCH_MS, message: `从 ${from} 走进出口 ${JSON.stringify(gate)} 没换到 ${to}` }).toBe(to);
+  await page.waitForTimeout(1_000);
+}
+
+/** 点地走一段最远多少米（目标点要在屏幕里，点地后客户端自己寻路绕开建筑）。 */
+const CLICK_STEP_M = 9;
+const CLICK_LEG_MS = 8_000;
+
+/** 点地走到 to 附近：山海城的房子是有占地的摆件，按键直走会卡在墙角（2026-12-29 实跑两次停在 102,28.8）。 */
+async function clickWalk(to: Pos, arriveM: number, timeoutMs: number): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  for (;;) {
+    const at = await position(page);
+    const d = dist(at, to);
+    if (d <= arriveM) return;
+    if (Date.now() > deadline) throw new Error(`点地没走到 ${JSON.stringify(to)}：停在 ${JSON.stringify(at)}`);
+    const k = Math.min(1, CLICK_STEP_M / d);
+    await clickWorld({ x: at.x + (to.x - at.x) * k, y: at.y + (to.y - at.y) * k });
+    const legEnd = Date.now() + CLICK_LEG_MS;
+    let last = at;
+    while (Date.now() < legEnd) {
+      await page.waitForTimeout(600);
+      const now = await position(page);
+      if (dist(now, last) < 0.05) break;
+      last = now;
+    }
+  }
+}
+
+/** 打开山海驿丞的区域传送窗口：点地走近，再点他（点 NPC 会自己走过去）。 */
+async function openTeleport(): Promise<void> {
+  // 从东南门进城走东南路线，从东门回城走东门路线的反向。
+  const at = await position(page);
+  await walkRoute(at.y > 60 ? [...COURIER_TO_E_GATE].reverse().slice(1) : SE_GATE_TO_COURIER);
+  await clickWalk(COURIER_STAND, 8, 60_000);
+  const npc = (await entities(page)).find((e) => e.kind !== "monster" && e.kind !== "player" && dist(e, COURIER_STAND) <= STAND_MATCH_M);
+  if (npc === undefined) throw new Error(`驿丞站位旁没有 NPC，停在 ${JSON.stringify(await position(page))}`);
+  await clickWorld(npc, NPC_BODY_LIFT_PX);
+  const menu = page.getByTestId("npc-menu");
+  // 只有一项服务的 NPC 点了直接开窗口，不弹菜单。
+  const rows = page.getByTestId("teleport-row");
+  await expect(menu.or(rows.first())).toBeVisible({ timeout: 20_000 });
+  if (await menu.isVisible()) await menu.getByRole("menuitem").filter({ hasText: "区域传送" }).click();
+  await expect(rows.first()).toBeVisible({ timeout: 15_000 });
+}
+
+/** 区域传送按地图列一行（落点是那张图的营地）：传送黑水泽，落点泽畔寨。 */
+const zepanRow = () => page.getByTestId("teleport-row").filter({ hasText: ZEPAN_MAP });
+
+test("15 野外按回城：出现读条，走动一步就中断并提示原因；冷却后站着读完回到青丘驿", async () => {
+  test.setTimeout(900_000);
+  await ensureAlive(page);
+  // 第 17 步传送要 71 灵石，新号走到这里约 50：先在草谷多打几只攒够（每只 3–4 灵石）。
+  // 一次实跑（2026-12-29）连打十分钟被打倒：倒下就复活（回青丘驿、满血）再回草谷接着打。
+  const enough = async (): Promise<boolean> => (await stones()) >= ZEPAN_COST + STONE_MARGIN;
+  const down = async (): Promise<boolean> => (await page.getByTestId("hud-self").getAttribute("data-alive")) === "false";
+  const farmDeadline = Date.now() + FARM_MS;
+  while (!(await enough())) {
+    if (Date.now() > farmDeadline) throw new Error(`攒灵石超时：现有 ${await stones()}，要 ${ZEPAN_COST + STONE_MARGIN}`);
+    await ensureAlive(page);
+    await walkTo(page, GRASS, { arriveM: 4, timeoutMs: 180_000 });
+    await fightUntil(page, async () => (await enough()) || (await down()), FARM_LEG_MS).catch(() => undefined);
+  }
+  await ensureAlive(page);
+  await walkTo(page, RECALL_FROM, { arriveM: 2, timeoutMs: 90_000 });
+  await expect.poll(inCombat, { timeout: 30_000, message: "回城前应脱离战斗" }).toBe(false);
+  const button = page.getByRole("button", { name: /^回城/u });
+  await button.click();
+  await expect.poll(recallState, { timeout: 5_000 }).toBe("channeling");
+  await expect(page.getByTestId("hud-recall").getByRole("progressbar", { name: "回城" })).toBeVisible();
+  // 走一步：按住方向键一小会儿。
+  await page.keyboard.down("KeyD");
+  await page.waitForTimeout(400);
+  await page.keyboard.up("KeyD");
+  await expect.poll(recallState, { timeout: 5_000 }).toBe("interrupted");
+  // 移动打断显示“回城已取消：移动了”（RecallBar 把玩家自己移动归为取消），受击等显示“回城被打断：…”；两种都写出原因。
+  await expect(page.getByTestId("hud-recall")).toContainText(/回城(已取消|被打断)：\S+/u);
+  // 冷却过了再按，站着读完。
+  await page.waitForTimeout(RECALL_COOLDOWN_MS + 2_000);
+  await expect.poll(inCombat, { timeout: 30_000 }).toBe(false);
+  await button.click();
+  await expect.poll(recallState, { timeout: 5_000 }).toBe("channeling");
+  // 读完后客户端不留“已回城”状态，读条条直接消失（recall-view.ts 只在服务端有读条时给出 channeling）。
+  await expect.poll(recallState, { timeout: RECALL_CHANNEL_MS + 10_000 }).toBeNull();
+  expect(await mapName()).toBe("青丘外围");
+  const at = await position(page);
+  expect(dist(at, QH_CAMP), `回城落点 ${JSON.stringify(at)} 应在青丘驿安全区里`).toBeLessThanOrEqual(QH_CAMP_R);
+});
+
+test("16 走进山海城：技能键全部禁用并提示安全区；传送黑水泽（落点泽畔寨）显示未发现，灵石不变", async () => {
+  test.setTimeout(240_000);
+  await ensureAlive(page);
+  // 斜着从营地中心走过去会卡在牌楼柱子上（2026-12-29 实跑停在 18,33）：先到牌楼正东，再直着往西走进出口。
+  await walkTo(page, GATE_QH_CITY_EAST, { arriveM: 1.5, timeoutMs: 60_000 });
+  await hopTo(GATE_QH_CITY, "山海城", walkLine);
+  const keys = page.locator("[data-testid^='skill-key-'][data-slot]");
+  await expect(keys.first()).toBeVisible();
+  await expect.poll(async () => (await keys.evaluateAll((els) => els.map((e) => e.getAttribute("data-state")))).every((st) => st === "safe-zone"), { timeout: 10_000, message: "城里技能键都应是安全区禁用" }).toBe(true);
+  await page.keyboard.press("Digit1");
+  await expect(page.getByText("安全区内不能施放攻击技能").first()).toBeVisible({ timeout: 5_000 });
+  const before = await stones();
+  await openTeleport();
+  await zepanRow().click();
+  await expect(zepanRow()).toHaveAttribute("data-blocked", "true");
+  // 界面文案 loc.ui.map.teleport.block.undiscovered（“未发现：先徒步到达这个营地并激活界碑。”），清单措辞已与它一致（总指挥 2026-12-29）。
+  await expect(page.getByTestId("teleport-blocked-reason")).toContainText("未发现");
+  await page.waitForTimeout(1_000);
+  expect(await stones(), "被拒的传送不扣灵石").toBe(before);
+  await page.keyboard.press("Escape");
+});
+
+test("17 步行进黑水泽激活泽畔寨界碑；回山海城传送黑水泽（落点泽畔寨）扣 71 灵石并到达；深泽里明显变慢", async () => {
+  test.setTimeout(420_000);
+  await ensureAlive(page);
+  // 清单写经青丘东侧出口步行进黑水泽；那条路要穿过整片黑水泽的刷怪区（新号炼气初期），这里改走山海城东门，
+  // 落在泽畔寨旁（bs_arr_city），同样是第一次徒步到达并激活界碑（24§6.1）。
+  await walkRoute(COURIER_TO_E_GATE);
+  await hopTo(GATE_SH_BS, "黑水泽", walkLine);
+  await walkLine(page, BS_WAYSTONE_NEAR, { arriveM: 1.5, timeoutMs: 60_000 });
+  await page.waitForTimeout(2_000);
+  await hopTo(GATE_BS_CITY, "山海城", walkLine);
+  const before = await stones();
+  expect(before, "灵石要够一次传送").toBeGreaterThanOrEqual(ZEPAN_COST);
+  await openTeleport();
+  await expect(zepanRow()).toHaveAttribute("data-blocked", "false", { timeout: 10_000 });
+  await zepanRow().click();
+  const dialog = page.getByRole("dialog", { name: "确认传送" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toContainText(`${ZEPAN_COST} 灵石`);
+  await dialog.getByRole("button", { name: "传送" }).click();
+  await expect.poll(mapName, { timeout: MAP_SWITCH_MS }).toBe("黑水泽");
+  await expect.poll(stones, { timeout: 10_000, message: "到达后扣 71 灵石" }).toBe(before - ZEPAN_COST);
+  // 深泽：营地干地上与深泽里各点地走 6 米，比实际快慢（02_requirements 深泽减速，玩家看得到的结果）。
+  await page.waitForTimeout(1_500);
+  const dry = await measureSpeed(BS_WAYSTONE_NEAR);
+  await walkLine(page, BOG_POINT, { arriveM: 2, timeoutMs: 120_000 });
+  await page.waitForTimeout(1_000);
+  const bog = await measureSpeed(BOG_EAST);
+  test.info().annotations.push({ type: "bog-speed", description: `营地 ${dry.toFixed(2)} 米/秒 → 深泽 ${bog.toFixed(2)} 米/秒` });
+  expect(bog, "深泽里移速应明显低于营地").toBeLessThan(dry * 0.9);
+  test.info().annotations.push({ type: "skip-part", description: "玄蛇统领毒域持续掉血：精英在筑基档，新号炼气初期打不了，等 GM 设节点（GM 钥匙授权）" });
+});
 test.skip("18 炼气圆满突破筑基（GM 给修为，" + GM_PENDING + "）", () => undefined);
 test.skip("19 断网 5 秒资产不变（见 p2/1-asset-once 最后一条）", () => undefined);
 test.skip("20 一键跳过教学、删除与恢复角色、设置跨设备（下一批）", () => undefined);
