@@ -115,7 +115,7 @@
       | ISS-173 追击站位 | 占位参数，“待设计给值” | ISS-173 | 无结论 → 去处：ISS-173 维持待设计 |
       | ISS-180 射程按中心还是表面 | 暂按中心距离，“待设计给值” | ISS-180 | 无结论 → 去处：ISS-180 维持待设计 |
       | CBT-B03 口径（ISS-158）与资质尾部压缩（P1-D23） | 口径已裁决（常规范围判定）；DEC-2026-137 定压缩尾部，拟定值由 P1-D23 出，P1-D23 未勾，P2 没有任务承接；最迟 P7 数值复核前 | ISS-158；P1/D.md P1-D23 [ ]；P1/README.md 关闭记录 | 转后续阶段（P7） |
-      | 基准基线与 `check-bench`（ISS-170） | 方向有（DEC-2026-142②：开发机空闲时跑、门槛 30%），方案与上开发机授权都没有；`tools/bench/` 不存在，`check-bench` 仍跳过；`BenchmarkWalletPost` 没测过数值 | ISS-170 “待裁决”；`Makefile`；P2-B02 对账行 | 无结论 → 去处：ISS-170；单列，另开小任务（见下） |
+      | 基准基线与 `check-bench`（ISS-170） | 方向有（DEC-2026-142②：开发机空闲时跑、门槛 30%），方案与上开发机授权都没有；`tools/bench/` 不存在，`check-bench` 仍跳过；`BenchmarkWalletPost` 没测过数值 | ISS-170 “待裁决”；`Makefile`；P2-B02 对账行 | 无结论 → 去处：ISS-170；单列，另开小任务（见下）。2026-12-29 本机部分完成（阈值 30%、5 次取最小、无基线跳过、ZoneTick P99 ≤15 ms 断言），开发机基线、`BenchmarkWalletPost` 实测与 `check-bench` 进 `check-main` 待用户授权 |
       | CBT-B05：判定改连续指标（ISS-182） | DEC-2026-154② 定 P2 修订口径；P2 没有任务承接，P3 README 只引用 CBT-B05 | ISS-182；P3/README.md | 已裁决未落地 → 已在 P2-F01 补未勾项（总指挥 2026-12-29） |
       | CBT-B05：策略接口、ISS-175 地形、ISS-178 近身与风筝、编号偏置三格复核 | 占位实现，设计没给值 | ISS-175、ISS-178 “待设计给值” | 无结论 → 去处：ISS-175、ISS-178 维持待设计给值 |
       | 只记录项（软克制两条、跨档胜率、御风→杀伐 P90、开局距离） | “P2 复核时一起看”，没有任务承接，没有复核记录 | DEC-2026-154③ | 无结论 → 去处：ISS-383 |
@@ -133,7 +133,7 @@
       | `BenchmarkZoneTick`（200 角色加 60 怪）P99 ≤15 毫秒 | `bench_zone_test.go` 里只报告，不断言；本机约 1.1 毫秒/tick、P99 约 1.7 毫秒（P1 门禁 G04）；开发机实测延后到大版本 | 无变化（P1 之后只有 ISS-366 一次改动，不涉及阈值） |
       | 零分配守卫（`testing.AllocsPerRun`，移动、命中、结算、状态、可见范围、触发等） | 仍是“等于 0”或原值；自 12-02 起只新增断言（触发、效果顺序等），没有放宽的 | 无放宽 |
       | `BenchmarkWalletPost` 单事务 ≤2 毫秒（开发机库） | 基准存在（`persist/walletdb/bench_test.go`），从未在开发机测出数值 | 未测 |
-      | `check-bench` 回退门槛 | `Makefile` 里 `BENCH_MAX_SLOWDOWN := 20`，`tools/bench/` 没有基线，一直跳过 | 无变化；DEC-2026-142② 的 30%、5 次取最小与 Makefile 现值不一致，ISS-170 未定 |
+      | `check-bench` 回退门槛 | `Makefile` 里 `BENCH_MAX_SLOWDOWN := 20`，`tools/bench/` 没有基线，一直跳过 | 无变化；DEC-2026-142② 的 30%、5 次取最小与 Makefile 现值不一致，ISS-170 未定。2026-12-29 本机部分已落地：`BENCH_MAX_SLOWDOWN` 改 30、5 次取最小、没有基线时跳过，与 DEC-2026-142② 一致；开发机基线待用户授权 |
       | 机器人 100 人 10 分钟，受理 P95 ≤250 毫秒 | 延后到大版本 | 无变化 |
       | 基准数量 | 67 个 `Benchmark*`，分布在 `world`、`rules`、`persist` | P2 新增 `scene` 下多个（触发、效果顺序、区域视图、地标进入等） |
 
