@@ -424,3 +424,47 @@ func TestRangeHealthAllowsDevOrigin(t *testing.T) {
 		t.Fatalf("healthz from unknown origin: allow-origin %q, want none", got)
 	}
 }
+
+// The local web dev server's login page calls the account service across
+// ports: the preflight (OPTIONS with Content-Type and Authorization) and the
+// POST itself carry CORS for an allowed origin, and nothing for others.
+func TestRangeAccountServiceAllowsDevOrigin(t *testing.T) {
+	a, _ := startRangeT(t, rangeEnv(t))
+	url := "http://" + a.game.String() + "/shj.v1.AccountService/ListServers"
+	do := func(method, origin string) *http.Response {
+		var body io.Reader
+		if method == http.MethodPost {
+			body = strings.NewReader("{}")
+		}
+		q, err := http.NewRequest(method, url, body)
+		if err != nil {
+			t.Fatal(err)
+		}
+		q.Header.Set("Origin", origin)
+		if method == http.MethodOptions {
+			q.Header.Set("Access-Control-Request-Method", http.MethodPost)
+			q.Header.Set("Access-Control-Request-Headers", "authorization,content-type")
+		} else {
+			q.Header.Set("Content-Type", "application/json")
+		}
+		res, err := http.DefaultClient.Do(q)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = res.Body.Close()
+		return res
+	}
+	pre := do(http.MethodOptions, smokeOrigin)
+	if pre.StatusCode != http.StatusNoContent || pre.Header.Get("Access-Control-Allow-Origin") != smokeOrigin ||
+		!strings.Contains(strings.ToLower(pre.Header.Get("Access-Control-Allow-Headers")), "content-type") ||
+		!strings.Contains(strings.ToLower(pre.Header.Get("Access-Control-Allow-Headers")), "authorization") {
+		t.Fatalf("preflight: status %d, allow-origin %q, allow-headers %q", pre.StatusCode,
+			pre.Header.Get("Access-Control-Allow-Origin"), pre.Header.Get("Access-Control-Allow-Headers"))
+	}
+	if got := do(http.MethodPost, smokeOrigin); got.StatusCode != http.StatusOK || got.Header.Get("Access-Control-Allow-Origin") != smokeOrigin {
+		t.Fatalf("POST: status %d, allow-origin %q", got.StatusCode, got.Header.Get("Access-Control-Allow-Origin"))
+	}
+	if got := do(http.MethodOptions, "http://evil.example").Header.Get("Access-Control-Allow-Origin"); got != "" {
+		t.Fatalf("preflight from unknown origin: allow-origin %q, want none", got)
+	}
+}

@@ -90,8 +90,7 @@ func (r *rangeProc) playerHandler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc(rangeEnterPath, r.cors(r.serveEnter))
 	mux.HandleFunc(rangeReloadPath, r.cors(r.serveReload))
-	mux.HandleFunc(healthPath, r.allowOrigin(func(w http.ResponseWriter, q *http.Request) { r.core.Load().player.ServeHTTP(w, q) }))
-	mux.HandleFunc("/", func(w http.ResponseWriter, q *http.Request) { r.core.Load().player.ServeHTTP(w, q) })
+	mux.HandleFunc("/", r.allowOrigin(func(w http.ResponseWriter, q *http.Request) { r.core.Load().player.ServeHTTP(w, q) }))
 	return mux
 }
 
@@ -115,15 +114,30 @@ func (r *rangeProc) cors(h http.HandlerFunc) http.HandlerFunc {
 	}
 }
 
-// allowOrigin adds the CORS header for an allowed origin (the local web and
-// ops dev servers) and otherwise leaves the request as is: the range's
-// /healthz is read cross-port by the client's start-up check. Range build
-// only; the formal player handler sets no CORS on /healthz.
+// devCORSHeaders are the request headers the web client sends to the
+// player HTTP routes (account service JSON with a bearer token).
+const devCORSHeaders = "Authorization, Content-Type"
+
+// allowOrigin gives the player HTTP routes (/healthz, the account service)
+// CORS for an allowed origin (the local web and ops dev servers, which run
+// on other ports): it answers the preflight itself and adds the allow-origin
+// header to the real request. Other origins get no CORS headers and their
+// preflight goes to the player handler as before. Range build only; the
+// formal player handler is same-origin and sets no CORS.
 func (r *rangeProc) allowOrigin(h http.HandlerFunc) http.HandlerFunc {
 	return func(w http.ResponseWriter, q *http.Request) {
-		if o := q.Header.Get("Origin"); o != "" && slices.Contains(r.s.origins, o) {
-			w.Header().Set("Access-Control-Allow-Origin", o)
-			w.Header().Set("Vary", "Origin")
+		o := q.Header.Get("Origin")
+		if o == "" || !slices.Contains(r.s.origins, o) {
+			h(w, q)
+			return
+		}
+		w.Header().Set("Access-Control-Allow-Origin", o)
+		w.Header().Set("Vary", "Origin")
+		if q.Method == http.MethodOptions && q.Header.Get("Access-Control-Request-Method") != "" {
+			w.Header().Set("Access-Control-Allow-Methods", "GET, POST")
+			w.Header().Set("Access-Control-Allow-Headers", devCORSHeaders)
+			w.WriteHeader(http.StatusNoContent)
+			return
 		}
 		h(w, q)
 	}

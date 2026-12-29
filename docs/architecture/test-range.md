@@ -18,7 +18,7 @@
 
 | 入口 | 用在哪 | 特点 |
 |---|---|---|
-| 本机：`make range` | 开发时 | 单进程，内存存储，免登录，不需要开发机和数据库；改代码后重启不超过 10 秒。用法：`make range` 起游戏服（127.0.0.1:18030，GM 端口 18040）、web（5173）与 ops（5174），自动建测试角色进私有试验场并放木桩；免登录入口 `POST /range/v1/enter`，重新加载配置 `POST /range/v1/reload-config`，改代码后 `make range-restart`（P1-D15） |
+| 本机：`make range` | 开发时 | 单进程，内存存储，免登录，不需要开发机和数据库；改代码后重启不超过 10 秒。用法：`make range` 起游戏服（127.0.0.1:18030，GM 端口 18040）、web（5173）与 ops（5174），自动建测试角色进私有试验场并放木桩；免登录入口 `POST /range/v1/enter`，重新加载配置 `POST /range/v1/reload-config`，改代码后 `make range-restart`（P1-D15）。先跑 `make assets`：`web/public/packs` 太旧时角色会画成占位图，脚本只能查出缺包、查不出旧包；在 git worktree 里尤其要注意，那里的 packs 不会随主检出更新。vite 只在启动时读 `public/` 目录，更新素材包后要重起 `make range`；外接盘上 vite 收不到文件变更通知，改前端代码同样要重起 |
 | 开发机：`ops/` 的试验场页 | 联调、策划和美术日常使用 | 连开发服；每人一张私有场地 |
 | 无头：`combattest` 夹具与 `shj-sim` | 自动化测试、持续集成 | 没有界面；跑保存下来的用例 |
 
