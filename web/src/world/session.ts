@@ -72,6 +72,7 @@ import { createWorldEntities } from "./scene/world-entities";
 import { createWorldScene } from "./scene/world-scene";
 import { getSpriteLoader } from "./sprites/sprite-loader";
 import { createNavResume, navResumeFacts } from "./nav-resume";
+import { channelInterruptNotice } from "./channel-notice";
 import { createQuestNav, type QuestNav } from "./quest-nav";
 import { createNpcSession } from "./npc/npc-session";
 import npcConfig from "./npc/npc-config.json";
@@ -129,6 +130,8 @@ export interface SessionHooks {
   readonly onNpcChange?: (phase: NpcPhase) => void;
   /** 服务端以错误码拒绝了回城（P2-C10：城内按 H 的 1054 等），由世界页按错误码文案提示。 */
   readonly onRecallError?: (code: number) => void;
+  /** 自己的物品读条或持续观察被服务端打断（总指挥 2026-12-29），世界页在屏幕中间提示。 */
+  readonly onChannelNotice?: (text: string) => void;
   /** 自己受到生命伤害（手感裁定⑤：世界页在屏幕边缘闪一下轻红晕）。 */
   readonly onSelfHit?: () => void;
 }
@@ -388,6 +391,11 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
     const { payload } = m.envelope;
     if (payload.case !== "worldTickUpdate") return;
     for (const ev of payload.value.events) {
+      if (ev.event.case === "channelInterrupted") {
+        const text = channelInterruptNotice(ev.event.value, feed.store.get().self?.entityId ?? 0n);
+        if (text !== null) hooks.onChannelNotice?.(text);
+        continue;
+      }
       if (ev.event.case === "healDone") {
         const h = ev.event.value;
         pendingDamage.push({ heal: true, targetId: h.targetEntityId, amount: h.amount, critical: h.critical });

@@ -142,7 +142,8 @@ export function ConnectedRealmWindow({ session, live, attrs, skillName, attrLabe
   return (
     <RealmWindow
       phase={realm === null ? "loading" : "ready"}
-      initialTab="realm"
+      // K 打开默认在功法页，境界是同一窗口的页签（巡检 2026-12-29，总指挥裁定 10）。
+      initialTab="arts"
       realm={realm}
       arts={arts.arts}
       switchState={arts.switchState}

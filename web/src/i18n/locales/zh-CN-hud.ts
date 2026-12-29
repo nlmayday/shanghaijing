@@ -218,6 +218,12 @@ export const zhCNHud = {
   "loc.ui.hud.recall.reason.control": "被控制",
   "loc.ui.hud.recall.reason.death": "倒下了",
   "loc.ui.hud.recall.reason.map_change": "换了地图",
+  // 物品读条与持续观察被打断（总指挥 2026-12-29）；原因沿用回城的几条，另加观察专有的两条。
+  "loc.ui.hud.channel.interrupted.item_use": "使用被打断：{reason}",
+  "loc.ui.hud.channel.interrupted.observe": "观察被打断：{reason}",
+  "loc.ui.hud.channel.interrupted_plain": "读条被打断，没有生效",
+  "loc.ui.hud.channel.reason.out_of_range": "离目标太远",
+  "loc.ui.hud.channel.reason.target_lost": "目标已不在",
   "loc.ui.hud.recall.gallery_title": "回城读条（UI-HUD-007 回城部分）",
   "loc.ui.hud.recall.gallery_idle": "没有回城读条时不显示。",
   "loc.monster.m101.name": "青丘狐灵",

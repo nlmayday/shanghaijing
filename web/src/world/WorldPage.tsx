@@ -368,6 +368,7 @@ export default function WorldPage(): ReactElement {
     const hooks = {
       onNotice: showNotice,
       onRecallError: (code: number) => showNoticeText(lookupCopy(describeError(code).copyKey)),
+      onChannelNotice: showNoticeText,
       onJoystick: setStick,
       onCombatChange: () => refreshers.current.forEach((refresh) => refresh()),
       onEscape: () => escapeRef.current(),

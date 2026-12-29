@@ -41,9 +41,23 @@ function setup(live: RealmLive = LIVE, telemetry?: UiTelemetry) {
   return { net, view };
 }
 
+/** 境界页：窗口默认停在功法页（巡检 2026-12-29），先点“境界”页签。 */
+const toRealm = (): void => {
+  fireEvent.click(screen.getByRole("tab", { name: tr("loc.ui.realm.tab.realm") }));
+};
+
 describe("ConnectedRealmWindow", () => {
+  // 巡检 2026-12-29（总指挥裁定 10）：K 打开默认在功法页，境界仍是同一窗口的页签。
+  it("打开时默认在功法页；境界是同一窗口的另一个页签", () => {
+    setup();
+    expect(screen.getByRole("tab", { name: tr("loc.ui.realm.tab.arts") }).getAttribute("aria-selected")).toBe("true");
+    toRealm();
+    expect(screen.getByTestId("realm-current")).toBeTruthy();
+  });
+
   it("境界页：当前节点、下一节点解锁（技能名）、突破入口是正式按钮（不标临时入口，总指挥 2026-12-16）", () => {
     setup();
+    toRealm();
     expect(screen.getByTestId("realm-next").textContent).toContain("技:qmj_a3");
     expect(within(screen.getByTestId("realm-breakthrough")).getByRole("button", { name: tr("loc.ui.realm.breakthrough") })).toBeTruthy();
   });
@@ -55,6 +69,7 @@ describe("ConnectedRealmWindow", () => {
 
   it("按突破发 REALM_BREAKTHROUGH，目标为下一节点；被拒时在入口写错误码文案", () => {
     const { net } = setup();
+    toRealm();
     fireEvent.click(within(screen.getByTestId("realm-breakthrough")).getByRole("button"));
     const sent = net.sentOf("assetCommand")[0];
     expect(sent?.payload.value).toMatchObject({ operation: AssetOperation.REALM_BREAKTHROUGH, body: { case: "realmBreakthrough", value: { targetNode: 5 } } });
@@ -65,6 +80,7 @@ describe("ConnectedRealmWindow", () => {
 
   it("节点提升：显示提升提示（解锁技能名），可关闭", () => {
     setup({ ...LIVE, realmNode: 5, lastNodeUp: { fromNode: 4, toNode: 5, unlockIds: ["qmj_a3"], nameKey: "", tick: 9 } });
+    toRealm();
     expect(screen.getByTestId("realm-node-up").textContent).toContain("技:qmj_a3");
     fireEvent.click(within(screen.getByTestId("realm-node-up")).getByRole("button"));
     expect(screen.queryByTestId("realm-node-up")).toBeNull();
@@ -87,9 +103,7 @@ describe("ConnectedRealmWindow 功法页", () => {
     manualSwitch: { readyAtUnixMs: 0, nextCost: 0, nextFree: true, currencyId: "spirit_stone", unlockNode: 3 },
   };
   const openArts = (telemetry?: UiTelemetry, arts: ArtsSource = ARTS) => {
-    const r = setup({ ...LIVE, arts }, telemetry);
-    fireEvent.click(screen.getByRole("tab", { name: tr("loc.ui.realm.tab.arts") }));
-    return r;
+    return setup({ ...LIVE, arts }, telemetry);
   };
 
   it("功法列表来自服务端，当前功法标生效中", () => {
