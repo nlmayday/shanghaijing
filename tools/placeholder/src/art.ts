@@ -58,7 +58,8 @@ export function scanArt(artDir: string): ArtScan {
 }
 
 /** Reads and validates an atlas source's frame table against its image. */
-export function loadFrameTable(source: ArtSource): { table: Record<string, unknown> | null; errors: string[] } {
+/** `toDisplay`：这张图集打包时缩到显示尺寸（纹理上限按缩后的尺寸查）。 */
+export function loadFrameTable(source: ArtSource, toDisplay = false): { table: Record<string, unknown> | null; errors: string[] } {
   if (!source.frames) return { table: null, errors: [] };
   let raw: unknown;
   try {
@@ -72,6 +73,7 @@ export function loadFrameTable(source: ArtSource): { table: Record<string, unkno
   } catch (error) {
     return { table: null, errors: [`图集 ${source.id}：${error instanceof Error ? error.message : String(error)}`] };
   }
-  const errors = validateFrameTable(raw, source.id, size);
+  const packScale = toDisplay && typeof (raw as Record<string, unknown> | null)?.scale === "number" ? Math.min(1, (raw as Record<string, number>).scale!) : 1;
+  const errors = validateFrameTable(raw, source.id, size, packScale);
   return errors.length > 0 ? { table: null, errors } : { table: raw as Record<string, unknown>, errors };
 }

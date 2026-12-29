@@ -33,7 +33,8 @@ const isInt = (v: unknown, min: number): v is number => typeof v === "number" &&
 const isPair = (v: unknown, min: number): v is [number, number] => Array.isArray(v) && v.length === 2 && v.every((n) => isInt(n, min));
 
 /** Every problem with a frame table, each prefixed with the resource ID; empty means valid. */
-export function validateFrameTable(raw: unknown, id: string, size: Size): string[] {
+/** `packScale`：打包时的缩放（怪物图集缩到显示尺寸时是帧表的 scale），纹理上限按缩后的尺寸查。 */
+export function validateFrameTable(raw: unknown, id: string, size: Size, packScale = 1): string[] {
   const where = `帧表 ${id}`;
   if (!isRecord(raw)) return [`${where}：不是 JSON 对象`];
   const errors: string[] = [];
@@ -49,15 +50,17 @@ export function validateFrameTable(raw: unknown, id: string, size: Size): string
   }
   const [cw, ch] = raw.cell;
   if (!isPair(raw.anchor, 0) || raw.anchor[0] >= cw || raw.anchor[1] >= ch) errors.push(`${where}：anchor 必须是格内的整数坐标（0 ≤ x < ${cw}，0 ≤ y < ${ch}）`);
-  errors.push(...gridErrors(where, size, cw, ch));
+  errors.push(...gridErrors(where, size, cw, ch, packScale));
   errors.push(...actionErrors(where, raw.actions, Math.floor(size.width / cw)));
   return errors;
 }
 
-function gridErrors(where: string, size: Size, cw: number, ch: number): string[] {
+function gridErrors(where: string, size: Size, cw: number, ch: number, packScale: number): string[] {
   const errors: string[] = [];
-  if (size.width > MAX_TEXTURE_EDGE || size.height > MAX_TEXTURE_EDGE) {
-    errors.push(`${where}：图集 ${size.width}×${size.height} 超过显卡纹理上限 ${MAX_TEXTURE_EDGE}（任一边不得大于它），减小格宽或拆分`);
+  const packedW = Math.round(size.width * packScale);
+  const packedH = Math.round(size.height * packScale);
+  if (packedW > MAX_TEXTURE_EDGE || packedH > MAX_TEXTURE_EDGE) {
+    errors.push(`${where}：图集打包后 ${packedW}×${packedH} 超过显卡纹理上限 ${MAX_TEXTURE_EDGE}（任一边不得大于它），减小格宽或拆分`);
   }
   if (size.width % cw !== 0) errors.push(`${where}：图集宽 ${size.width} 不是格宽 ${cw} 的整数倍`);
   if (size.height % ch !== 0) errors.push(`${where}：图集高 ${size.height} 不是格高 ${ch} 的整数倍`);
@@ -118,15 +121,34 @@ export interface PackedAtlas {
  * at that WebP (same folder), both under content-hashed names, and removes
  * the resource's earlier builds. `table` must have passed validateFrameTable.
  */
-export function packAtlas(outDir: string, stem: string, png: Buffer, table: Record<string, unknown>, profile: Profile, cwebp?: string): PackedAtlas {
+export function packAtlas(outDir: string, stem: string, png: Buffer, table: Record<string, unknown>, profile: Profile, cwebp?: string, toDisplay = false): PackedAtlas {
   const source = pngSize(png);
-  const image = toWebp(png, profile, cwebp);
-  if (image.width !== source.width || image.height !== source.height) {
-    throw new Error(`图集 ${basename(stem)} 转换后尺寸变了（${source.width}×${source.height} → ${image.width}×${image.height}），检查 sprite_atlas 的 max_edge`);
+  const target = toDisplay ? displayScaled(table, source) : { table, size: source };
+  const fit = target.size.width === source.width ? profile : { ...profile, maxEdge: Math.max(target.size.width, target.size.height) };
+  const image = toWebp(png, fit, cwebp);
+  if (image.width !== target.size.width || image.height !== target.size.height) {
+    throw new Error(`图集 ${basename(stem)} 转换后尺寸不对（应为 ${target.size.width}×${target.size.height}，得到 ${image.width}×${image.height}），检查 sprite_atlas 的 max_edge`);
   }
   const file = writeHashed(outDir, stem, "webp", image.data);
-  const packed = { ...table, image: basename(file) };
+  const packed = { ...target.table, image: basename(file) };
   const frames = writeHashed(outDir, stem, "json", `${JSON.stringify(packed, null, 2)}\n`);
   pruneStale(outDir, stem, [file, frames]);
   return { file, frames, width: image.width, height: image.height };
+}
+
+/**
+ * 缩到显示尺寸（总指挥 2026-12-29，pipeline 的 sprite_atlas_display_scale）：图格乘帧表的 scale、锚点四舍五入后夹在格内，
+ * scale 改 1，图集尺寸同比缩；scale 没写或不小于 1 时原样。图格乘 scale 不是整数时报错（格线会错位）。
+ * `table` 必须已过 validateFrameTable。
+ */
+export function displayScaled(table: Record<string, unknown>, size: Size): { readonly table: Record<string, unknown>; readonly size: Size } {
+  const scale = typeof table.scale === "number" ? table.scale : 1;
+  if (scale >= 1) return { table, size };
+  const [cw, ch] = table.cell as [number, number];
+  const [ax, ay] = table.anchor as [number, number];
+  const w = cw * scale;
+  const h = ch * scale;
+  if (!Number.isInteger(w) || !Number.isInteger(h)) throw new Error(`帧表 ${String(table.id)}：图格 ${cw}×${ch} 乘显示比例 ${scale} 不是整数，缩不到显示尺寸`);
+  const anchor = [Math.min(Math.round(ax * scale), w - 1), Math.min(Math.round(ay * scale), h - 1)];
+  return { table: { ...table, cell: [w, h], anchor, scale: 1 }, size: { width: (size.width / cw) * w, height: (size.height / ch) * h } };
 }

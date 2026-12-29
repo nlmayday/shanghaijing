@@ -16,3 +16,10 @@ export function mockSpawnFrom(hash: string): { readonly xMm: number; readonly yM
   if (m === null) return null;
   return { xMm: Math.round(Number(m[1]) * MM_PER_M), yMm: Math.round(Number(m[2]) * MM_PER_M) };
 }
+
+/** 开发预览 &monsters=m103,m106：模拟世界按这些怪物模板轮流刷怪（美术接线截图用）；不合格的项丢掉，全不合格用默认。 */
+export function mockTemplatesFrom(hash: string, fallback: readonly string[]): readonly string[] {
+  const raw = new URLSearchParams(hash.split("?")[1] ?? "").get("monsters") ?? "";
+  const ids = raw.split(",").filter((id) => MAP_ID.test(id));
+  return ids.length > 0 ? ids : fallback;
+}

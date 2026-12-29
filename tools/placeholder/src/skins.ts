@@ -1,12 +1,12 @@
 import { existsSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { scanArt } from "./art.ts";
-import { ATLAS_TYPE, atlasSpec, specMismatch } from "./atlas.ts";
+import { ATLAS_TYPE, atlasSpec, displayScaled, specMismatch } from "./atlas.ts";
 import type { LicenseRow } from "./licenses.ts";
 import { type ManifestEntry, buildHash, collectArt, writePack } from "./manifest.ts";
 import { packResource } from "./pack.ts";
 import { parseResourceId } from "./resource-id.ts";
-import type { PipelineConfig } from "./webp.ts";
+import { type PipelineConfig, pngSize, scalesToDisplay } from "./webp.ts";
 
 /**
  * Whole-pack skins (docs/architecture/assets.md §6): art/_skins/<皮肤名>/ laid
@@ -55,7 +55,8 @@ function buildSkin(skin: string, dir: string, base: ReadonlyMap<string, Manifest
   for (const id of scanArt(dir).found.keys()) {
     if (!base.has(id)) errors.push(`${where}：${id} 不在基础清单里，皮肤只能覆盖已有的资源 ID`);
   }
-  const art = collectArt(dir, options.licenses, options.strict ?? false, errors, warnings, (id) => skinLicense(id, skin));
+  const toDisplay = (id: string): boolean => scalesToDisplay(options.pipeline, id);
+  const art = collectArt(dir, options.licenses, options.strict ?? false, errors, warnings, (id) => skinLicense(id, skin), toDisplay);
   const prefix = `${SKINS_PACK_DIR}/${skin}/`;
   const entries: ManifestEntry[] = [];
   for (const [id, source] of art.sources) {
@@ -63,7 +64,9 @@ function buildSkin(skin: string, dir: string, base: ReadonlyMap<string, Manifest
     const over = base.get(id);
     if (!parsed || !over) continue;
     const table = art.tables.get(id) ?? null;
-    const mismatch = shapeMismatch(options.outDir, over, table);
+    // 基础包里的怪物图集已缩到显示尺寸，皮肤按同样规则缩后再比规格。
+    const packedTable = table !== null && toDisplay(id) ? displayScaled(table, pngSize(readFileSync(source.png))).table : table;
+    const mismatch = shapeMismatch(options.outDir, over, packedTable);
     if (mismatch.length > 0) {
       errors.push(`${where}：${id} 与基础资源规格不一致：${mismatch.join("；")}`);
       continue;

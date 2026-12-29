@@ -4,12 +4,13 @@ import { describe, expect, it } from "vitest";
 import { type BuildResult, type Manifest, buildAssets } from "./manifest.ts";
 import { encodePng } from "./png.ts";
 import { ATLAS_ID, atlasPng, fixtureAtlasPng, fixtureTable, tempRoot, writeAtlas } from "./testdata.ts";
-import { loadPipeline } from "./webp.ts";
+import { type PipelineConfig, loadPipeline } from "./webp.ts";
 
 // P2-D16：皮肤包 art/_skins/<皮肤名>/ → packs/skins/<皮肤名>/manifest.json（docs/architecture/assets.md §6）。
 
 const repoRoot = resolve(import.meta.dirname, "..", "..", "..");
-const PIPE = loadPipeline(join(repoRoot, "data", "assets", "pipeline.yaml"));
+// 夹具图集 scale 0.73 不能整数缩放；缩到显示尺寸另在 atlas.test 测，这里按原尺寸打包。
+const PIPE: PipelineConfig = { ...loadPipeline(join(repoRoot, "data", "assets", "pipeline.yaml")), atlasDisplayScalePrefixes: [] };
 const ICON_ID = "SKL_QMJA1_DEFAULT_ICON_V001";
 const OTHER_ICON = "SKL_BCDD2_DEFAULT_ICON_V001";
 

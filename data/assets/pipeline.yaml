@@ -87,6 +87,11 @@ asset_types:
 # 序列帧图集用的 profile（必须是 lossless）。图集与帧表的规格见 docs/architecture/assets.md §4。
 sprite_atlas: atlas_lossless
 
+# 打包时缩到显示尺寸的序列帧图集（总指挥 2026-12-29）：ID 以这些前缀开头的图集，图格与图集按帧表 scale 缩小、
+# scale 改为 1（下载量减半；近景镜头 1.2 倍略软，可接受）。图格乘 scale 必须是整数。主角图集不在此列。
+sprite_atlas_display_scale:
+  id_prefixes: [MON_]
+
 # 必须保留 PNG 的资源：每项写资源 ID 和原因。目前没有。
 # （flare/ 下的精灵表和图块表由 tools/assetpack 生成，本来就是 WebP，清单里引用的是 JSON，不在此列。）
 keep_png: []

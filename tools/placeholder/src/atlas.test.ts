@@ -1,15 +1,17 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { validateFrameTable } from "./atlas.ts";
+import { displayScaled, validateFrameTable } from "./atlas.ts";
 import { type Manifest, type ManifestEntry, buildAssets } from "./manifest.ts";
 import { ATLAS_ID, FIXTURE_CELL, FIXTURE_COLUMNS, atlasPng, fixtureAtlasPng, fixtureTable, tempRoot, writeAtlas } from "./testdata.ts";
-import { loadPipeline, webpInfo } from "./webp.ts";
+import { type PipelineConfig, loadPipeline, webpInfo } from "./webp.ts";
 
 // P2-D16：序列帧图集与帧表进资源包（docs/architecture/assets.md §3、§4）。
 
 const repoRoot = resolve(import.meta.dirname, "..", "..", "..");
-const PIPE = loadPipeline(join(repoRoot, "data", "assets", "pipeline.yaml"));
+const REPO_PIPE = loadPipeline(join(repoRoot, "data", "assets", "pipeline.yaml"));
+/** 原有用例按原尺寸打包（夹具 scale 0.73 不是整数倍），缩到显示尺寸的规则单独测。 */
+const PIPE: PipelineConfig = { ...REPO_PIPE, atlasDisplayScalePrefixes: [] };
 const SIZE = { width: FIXTURE_COLUMNS * FIXTURE_CELL.width, height: 8 * FIXTURE_CELL.height };
 const HASHED = (stem: string, ext: string): RegExp => new RegExp(`^${stem}\\.[0-9a-f]{8}\\.${ext}$`);
 
@@ -51,7 +53,7 @@ describe("validateFrameTable", () => {
   });
 });
 
-async function build(setup: (art: string) => void, aliases = false): Promise<{ manifest: Manifest; errors: string[]; warnings: string[]; out: string; art: string }> {
+async function build(setup: (art: string) => void, aliases = false, pipeline = PIPE): Promise<{ manifest: Manifest; errors: string[]; warnings: string[]; out: string; art: string }> {
   const { art, licensesFile, out } = tempRoot("shj-atlas-");
   setup(art);
   let flareDir: string | null = null;
@@ -68,7 +70,7 @@ async function build(setup: (art: string) => void, aliases = false): Promise<{ m
     licensesFile,
     flareDir,
     aliases: aliases ? [{ id: ATLAS_ID, path: "sprites/enemies/goblin_runner.json", license: ATLAS_ID }] : [],
-    pipeline: PIPE,
+    pipeline,
   });
   return { ...result, out, art };
 }
@@ -197,5 +199,48 @@ describe("内容哈希文件名", () => {
     const second = await run();
     expect(second.file).toBe(first.file);
     expect(second.frames).not.toBe(first.frames);
+  });
+});
+
+// 总指挥 2026-12-29 裁定：怪物图集打包时缩到显示尺寸（图格 × scale，scale 改 1），下载量减半；主角图集不动。
+describe("怪物图集缩到显示尺寸（pipeline sprite_atlas_display_scale）", () => {
+  const half: Record<string, unknown> = { ...fixtureTable(), cell: [8, 6], anchor: [4, 5], scale: 0.5 };
+
+  it("仓库配置：只对怪物（MON_）图集生效", () => {
+    expect(REPO_PIPE.atlasDisplayScalePrefixes).toEqual(["MON_"]);
+  });
+
+  it("displayScaled：图格、锚点乘 scale（锚点四舍五入、夹在格内），scale 改 1，尺寸同比缩；其余字段不变", () => {
+    const r = displayScaled({ ...half, cell: [448, 448], anchor: [224, 401] }, { width: 16128, height: 3584 });
+    expect(r.size).toEqual({ width: 8064, height: 1792 });
+    expect(r.table).toMatchObject({ cell: [224, 224], anchor: [112, 201], scale: 1, actions: half.actions });
+  });
+
+  it("displayScaled：scale 不小于 1 或没写时原样", () => {
+    const t = { ...half, scale: 1 };
+    expect(displayScaled(t, SIZE)).toEqual({ table: t, size: SIZE });
+    const { scale: _s, ...noScale } = half;
+    expect(displayScaled(noScale, SIZE).size).toEqual(SIZE);
+  });
+
+  it("displayScaled：图格乘 scale 不是整数时报错", () => {
+    expect(() => displayScaled({ ...half, cell: [9, 6] }, SIZE)).toThrow(/整数/u);
+  });
+
+  it("纹理上限按缩后的尺寸查：原图超 8192、缩后不超时不报错", () => {
+    const wide = { ...half, cell: [448, 448], anchor: [224, 400], actions: { idle: { first: 0, frames: 36, ms: 1200, loop: true } } };
+    const size = { width: 36 * 448, height: 8 * 448 };
+    expect(validateFrameTable(wide, ATLAS_ID, size).join("\n")).toContain("8192");
+    expect(validateFrameTable(wide, ATLAS_ID, size, 0.5)).toEqual([]);
+  });
+
+  it("打包：怪物图集按显示尺寸写 WebP 与帧表", async () => {
+    const { manifest, errors, out } = await build((art) => writeAtlas(join(art, "sprites"), ATLAS_ID, fixtureAtlasPng(), half), false, REPO_PIPE);
+    expect(errors).toEqual([]);
+    const e = entryOf(manifest)!;
+    expect(e).toMatchObject({ width: SIZE.width / 2, height: SIZE.height / 2 });
+    expect(webpInfo(readFileSync(join(out, e.file)))).toMatchObject({ width: SIZE.width / 2, height: SIZE.height / 2 });
+    const packed = JSON.parse(readFileSync(join(out, e.frames!), "utf8")) as Record<string, unknown>;
+    expect(packed).toMatchObject({ cell: [4, 3], anchor: [2, 2], scale: 1 }); // 锚点 2.5 四舍五入到 3 后夹到格内（≤ 格高 − 1）
   });
 });

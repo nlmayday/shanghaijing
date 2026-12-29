@@ -11,7 +11,7 @@ import type { FlareAlias } from "./registry.ts";
 import { parseResourceId } from "./resource-id.ts";
 import { buildSkins } from "./skins.ts";
 import { type SpriteAlias, applySpriteAliases } from "./sprite-alias.ts";
-import type { PipelineConfig } from "./webp.ts";
+import { type PipelineConfig, scalesToDisplay } from "./webp.ts";
 
 const repoRoot = resolve(import.meta.dirname, "..", "..", "..");
 
@@ -144,7 +144,7 @@ interface Art {
  * warning unless strict) and without atlases whose frame table is invalid
  * (an error: the build fails, naming the ID and the reason).
  */
-export function collectArt(artDir: string | null, licenses: ReadonlyMap<string, unknown>, strict: boolean, errors: string[], warnings: string[], licenseOf = (id: string): string => id): Art {
+export function collectArt(artDir: string | null, licenses: ReadonlyMap<string, unknown>, strict: boolean, errors: string[], warnings: string[], licenseOf = (id: string): string => id, toDisplay = (_id: string): boolean => false): Art {
   const scan = artDir ? scanArt(artDir) : { found: new Map<string, ArtSource>(), warnings: [] };
   warnings.push(...scan.warnings);
   const sources = new Map(scan.found);
@@ -155,7 +155,7 @@ export function collectArt(artDir: string | null, licenses: ReadonlyMap<string, 
       sources.delete(id);
       continue;
     }
-    const loaded = loadFrameTable(source);
+    const loaded = loadFrameTable(source, toDisplay(id));
     errors.push(...loaded.errors);
     if (loaded.errors.length > 0) sources.delete(id);
     else if (loaded.table) tables.set(id, loaded.table);
@@ -172,7 +172,7 @@ export async function buildAssets(options: BuildOptions): Promise<BuildResult> {
   const licenses = parseLicenses(readFileSync(options.licensesFile, "utf8"));
   const errors: string[] = [];
   const warnings: string[] = [];
-  const art = collectArt(options.artDir, licenses, options.strict ?? false, errors, warnings);
+  const art = collectArt(options.artDir, licenses, options.strict ?? false, errors, warnings, undefined, (id) => scalesToDisplay(options.pipeline, id));
   const fits = resolveLandmarkFits({ fits: options.landmarkFits ?? new Map(), art: art.sources, mapIds: options.mapIds ?? new Set() });
   errors.push(...fits.errors);
   warnings.push(...fits.warnings);

@@ -26,7 +26,7 @@ import { t } from "../i18n";
 // 示例角色名等样例文案在样张文案表里，世界分包不带它；模拟源只在开发构建里，登记进来，名牌与 HUD 不显示键名。
 import "../i18n/gallery-copy";
 import { areasFromHash, mockGroundAreas } from "./mock-areas";
-import { mockSpawnFrom } from "./mock-map";
+import { mockSpawnFrom, mockTemplatesFrom } from "./mock-map";
 import { createMockCombat } from "./mock-combat";
 import { createDefaultWorldStore } from "../state/world";
 import protoConfig from "./data/proto-config.json";
@@ -146,6 +146,7 @@ export function createMockFeed(bake: BakedMap, initialMonsters: number, options:
   let pendingLeft: bigint[] = [];
 
   const at = mockSpawnFrom(globalThis.location?.hash ?? "");
+  const templates = mockTemplatesFrom(globalThis.location?.hash ?? "", TEMPLATES);
   const spawnPoint = at === null ? (bake.spawnPoints[0] ?? { id: "", xMm: bake.widthMm / 2, yMm: bake.heightMm / 2 }) : { id: "", ...at };
 
   const place = (): Monster | null => {
@@ -161,7 +162,7 @@ export function createMockFeed(bake: BakedMap, initialMonsters: number, options:
       if (!isStandable(bake, Math.round(x), Math.round(y))) continue;
       const id = nextId;
       nextId += 1n;
-      return { id, template: TEMPLATES[Number(id) % TEMPLATES.length] ?? "m101", x, y, angleMdeg: rand() * FULL_TURN_MDEG };
+      return { id, template: templates[Number(id) % templates.length] ?? "m101", x, y, angleMdeg: rand() * FULL_TURN_MDEG };
     }
     return null;
   };

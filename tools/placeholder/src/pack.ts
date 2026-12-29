@@ -2,7 +2,7 @@ import { ATLAS_TYPE, packAtlas } from "./atlas.ts";
 import { applyCellTint } from "./cell-tint.ts";
 import { pruneStale, writeHashed } from "./hashname.ts";
 import { CATEGORY_SPECS, type ResourceId } from "./resource-id.ts";
-import { type PipelineConfig, pngSize, profileFor, toWebp } from "./webp.ts";
+import { type PipelineConfig, pngSize, profileFor, scalesToDisplay, toWebp } from "./webp.ts";
 
 /** One packed resource: what a manifest entry needs besides id, placeholder and licence. */
 export interface Packed {
@@ -40,7 +40,7 @@ export function packResource(input: PackInput): Packed {
   if (input.table) {
     const profile = input.pipeline.spriteAtlas;
     if (!profile) throw new Error("素材管线配置没有 sprite_atlas：打不了序列帧图集");
-    return { type: ATLAS_TYPE, ...packAtlas(input.outDir, stem, input.png, input.table, profile, input.cwebp) };
+    return { type: ATLAS_TYPE, ...packAtlas(input.outDir, stem, input.png, input.table, profile, input.cwebp, scalesToDisplay(input.pipeline, input.id.id)) };
   }
   if (input.pipeline.keepPng.some((e) => e.id === input.id.id)) {
     const file = writeHashed(input.outDir, stem, "png", input.png);

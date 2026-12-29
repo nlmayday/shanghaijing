@@ -39,6 +39,8 @@ export interface PipelineConfig {
   readonly spriteAtlas?: Profile;
   /** Grid atlases whose cells are recoloured at pack time until redrawn art arrives. */
   readonly cellTints: readonly CellTint[];
+  /** 打包时缩到显示尺寸的图集 ID 前缀（sprite_atlas_display_scale.id_prefixes，总指挥 2026-12-29）；没写为空。 */
+  readonly atlasDisplayScalePrefixes: readonly string[];
 }
 
 export interface WebpImage {
@@ -87,10 +89,24 @@ export function parsePipeline(text: string, file: string): PipelineConfig {
   }
   const spriteAtlas = parseSpriteAtlas(doc.sprite_atlas, profiles, file);
   const cellTints = parseCellTints(doc.cell_tints, file);
-  return spriteAtlas ? { profiles, byAssetType, keepPng, spriteAtlas, cellTints } : { profiles, byAssetType, keepPng, cellTints };
+  const atlasDisplayScalePrefixes = parseDisplayScale(doc.sprite_atlas_display_scale, file);
+  const base = { profiles, byAssetType, keepPng, cellTints, atlasDisplayScalePrefixes };
+  return spriteAtlas ? { ...base, spriteAtlas } : base;
 }
 
 /** `sprite_atlas: <profile>`: optional; when given it must name a lossless profile (frames must not blur). */
+function parseDisplayScale(raw: unknown, file: string): string[] {
+  if (raw === undefined) return [];
+  const prefixes = typeof raw === "object" && raw !== null ? (raw as Record<string, unknown>).id_prefixes : undefined;
+  if (!Array.isArray(prefixes) || !prefixes.every((p) => typeof p === "string" && p.length > 0)) throw new Error(`${file}: sprite_atlas_display_scale.id_prefixes 必须是非空字符串列表`);
+  return prefixes as string[];
+}
+
+/** 这张图集打包时要不要缩到显示尺寸。 */
+export function scalesToDisplay(config: PipelineConfig, id: string): boolean {
+  return config.atlasDisplayScalePrefixes.some((p) => id.startsWith(p));
+}
+
 function parseSpriteAtlas(name: unknown, profiles: Readonly<Record<string, Profile>>, file: string): Profile | undefined {
   if (name === undefined) return undefined;
   const profile = typeof name === "string" ? profiles[name] : undefined;

@@ -7,10 +7,11 @@ import { parseLicenses } from "./licenses.ts";
 import { DEFAULT_OUT, type Manifest, type ManifestEntry, buildAssets, placeholderReport, strictFromEnv, validateManifest } from "./manifest.ts";
 import { encodePng } from "./png.ts";
 import { collectRegistry } from "./registry.ts";
-import { loadPipeline } from "./webp.ts";
+import { type PipelineConfig, loadPipeline } from "./webp.ts";
 
 const repoRoot = resolve(import.meta.dirname, "..", "..", "..");
-const PIPE = loadPipeline(join(repoRoot, "data", "assets", "pipeline.yaml"));
+// 夹具图集 scale 0.73 不能整数缩放；缩到显示尺寸另在 atlas.test 测，这里按原尺寸打包。
+const PIPE: PipelineConfig = { ...loadPipeline(join(repoRoot, "data", "assets", "pipeline.yaml")), atlasDisplayScalePrefixes: [] };
 
 /** A small opaque PNG whose pixels depend on `shade`. */
 function tinyPng(shade: number): Buffer {

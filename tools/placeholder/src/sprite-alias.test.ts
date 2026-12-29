@@ -5,12 +5,13 @@ import { type BuildResult, buildAssets } from "./manifest.ts";
 import { loadExtras } from "./registry.ts";
 import { type SpriteAlias, applySpriteAliases, parseSpriteAliases } from "./sprite-alias.ts";
 import { ATLAS_ID, fixtureAtlasPng, fixtureTable, tempRoot, writeAtlas } from "./testdata.ts";
-import { loadPipeline } from "./webp.ts";
+import { type PipelineConfig, loadPipeline } from "./webp.ts";
 
 // ISS-369：资源包构建层的精灵别名（docs/architecture/assets.md §7）。
 
 const repoRoot = resolve(import.meta.dirname, "..", "..", "..");
-const PIPE = loadPipeline(join(repoRoot, "data", "assets", "pipeline.yaml"));
+// 夹具图集 scale 0.73 不能整数缩放；缩到显示尺寸另在 atlas.test 测，这里按原尺寸打包。
+const PIPE: PipelineConfig = { ...loadPipeline(join(repoRoot, "data", "assets", "pipeline.yaml")), atlasDisplayScalePrefixes: [] };
 const DERIVED = "MON_M101SQ999_DEFAULT_SPRITE_V001";
 const OTHER = "MON_M101SQ998_DEFAULT_SPRITE_V001";
 const ALIAS: SpriteAlias = { id: DERIVED, source: ATLAS_ID };
