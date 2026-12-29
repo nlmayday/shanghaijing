@@ -61,6 +61,9 @@
       },
       "MON_M108_DEFAULT_SPRITE_V001": {
         "displayMul": 1.4
+      },
+      "MON_M201_DEFAULT_SPRITE_V001": {
+        "displayMul": 1.4
       }
     }
   },

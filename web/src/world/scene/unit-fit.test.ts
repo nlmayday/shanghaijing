@@ -52,6 +52,8 @@ describe("序列帧图集的显示倍率 displayMul", () => {
     expect(atlasScaleFor("MON_M108_DEFAULT_SPRITE_V001", 1)).toBeCloseTo(1.4);
     expect(atlasScaleFor("MON_M107_DEFAULT_SPRITE_V001", 1)).toBeCloseTo(1.15);
     expect(atlasScaleFor("MON_M108_DEFAULT_SPRITE_V001", 0.5)).toBeCloseTo(0.7);
+    // 水魅只有主角一半高，放大到约主角 0.75 高（总指挥 2026-12-30）。
+    expect(atlasScaleFor("MON_M201_DEFAULT_SPRITE_V001", 0.5)).toBeCloseTo(0.7);
   });
   it("没配的资源照帧表 scale", () => {
     expect(atlasScaleFor("MON_M103_DEFAULT_SPRITE_V001", 1)).toBe(1);
