@@ -41,6 +41,8 @@ func TestTriggerSourceRegistry(t *testing.T) {
 		icd, _ := tr["icd_ms"].(int64)
 		want := cast.TriggerSource{Effect: id, Event: event, Interval: num.Millis(icd), Declared: icd > 0}
 		want.Condition, _ = tr["condition"].(string)
+		want.Counting, _ = tr["counting"].(bool)
+		want.Self = tr["acts_on"] == "SELF" // ISS-379, ISS-380 columns
 		if icd == 0 {
 			want.Interval = p.DefaultICD
 		}

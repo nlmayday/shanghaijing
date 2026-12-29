@@ -23,7 +23,9 @@ func ownNode(e api.EffectInstance) bool { return e.Source == e.Holder }
 // row's status, 破绽, for its duration. The count is the kernel's hit count
 // of the node instance per target (Context.IncHitCount): it survives a
 // formed 破绽, as in the timeline kernel, and ends out of combat or with
-// the target's death.
+// the target's death. The row is a counting trigger source
+// (trigger.counting, ISS-380): every hit counts, only 破绽 goes through the
+// row's interval (Context.CountComplete).
 type shaLianqi struct{ api.BaseEffect }
 
 var _ api.EffectHandler = shaLianqi{}
@@ -44,7 +46,9 @@ func (shaLianqi) OnHit(ctx api.Context, e api.EffectInstance, ev api.HitEvent) e
 	if int64(n) < d.Flat {
 		return nil
 	}
-	ctx.ResetHitCount(e.Effect, ev.Target)
+	if !ctx.CountComplete(e.Effect, ev.Target) {
+		return nil // the payoff is held back by the row's interval; the count is kept (ISS-380)
+	}
 	if err := ctx.ApplyEffect(api.EffectSpec{Target: ev.Target, Effect: e.Effect}); err != nil {
 		return fmt.Errorf("qingming: %s apply %s: %w", e.Effect, d.Status, err)
 	}

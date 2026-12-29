@@ -72,6 +72,16 @@ type Context interface {
 	HitCount(effect EffectID, target EntityID) int
 	IncHitCount(effect EffectID, target EntityID) (int, error)
 	ResetHitCount(effect EffectID, target EntityID)
+	// CountComplete is called by a counting node passive when its count on
+	// target has reached the row's threshold: it reports whether the payoff
+	// may fire now and, when it may, sets the count back to 0. A trigger
+	// source declared counting (effects trigger.counting; ISS-380, 总指挥
+	// 2026-12-29) counts every qualifying hit, and only its payoff goes
+	// through its interval: within the interval CountComplete is false and
+	// the count is kept, so the next counted hit after the interval pays
+	// off. For any other row (its interval gated the call) it is always
+	// true.
+	CountComplete(effect EffectID, target EntityID) bool
 
 	// HasEffect reports whether e carries an instance of effects row
 	// effect, a mounted manual node passive among them (P2-F04: a skill

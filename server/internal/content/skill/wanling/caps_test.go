@@ -141,3 +141,32 @@ func TestStrikesShareOneRootForTriggers(t *testing.T) {
 		t.Fatalf("%d strikes dropped as derived settlements", f.DerivedDropped())
 	}
 }
+
+// ISS-379 (总指挥 2026-12-29): 御风诀筑基's cut acts on the tamer itself
+// (trigger.acts_on SELF), so a 缚灵术 hitting two targets takes
+// flat_value off 御风步's cooldown once, not once per target.
+func TestFengZhujiSelfOncePerRoot(t *testing.T) {
+	f := fixture(t, nil)
+	if src, ok := f.TriggerSource("wly_feng_zhuji"); !ok || !src.Self {
+		t.Fatalf("trigger source %+v (%v), want acts_on SELF", src, ok)
+	}
+	cut := num.Millis(configRow(t, "wly_feng_zhuji").i64(t, "flat_value"))
+	me := caster(f, manualFeng, topNode(t, "zhuji"), "wly_a2", "wly_a3")
+	d1 := dummy(f, east(4000))
+	d2 := dummy(f, api.Vec2{X: east(4000).X, Y: origin.Y + 500})
+	f.Move(me, north(10_000))
+	castAt(t, f, me, "wly_a3", combattest.Aim{Facing: 0})
+	f.Move(me, origin)
+	before := f.CooldownEnd(me, "wly_a3")
+	castAt(t, f, me, "wly_a2", combattest.Aim{Point: east(4000)})
+	hs := hitsBy(f, me, "wly_a2")
+	if len(hs) != 2 || hs[0].Report.Target == hs[1].Report.Target || (hs[0].Report.Target != d1 && hs[0].Report.Target != d2) {
+		t.Fatalf("缚灵术 hits %d, want one on each of 2 dummies", len(hs))
+	}
+	if got := before - f.CooldownEnd(me, "wly_a3"); got != cut {
+		t.Fatalf("御风步 cooldown cut by %d ms, want %d once", got, cut)
+	}
+	if n := len(firesOf(f, me, "wly_feng_zhuji")); n != 1 {
+		t.Fatalf("%d fires, want 1", n)
+	}
+}

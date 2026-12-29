@@ -7,6 +7,9 @@ import (
 // collisionProjectile is skills.collision PROJECTILE.
 const collisionProjectile = "PROJECTILE"
 
+// actsOnSelf is effects trigger.acts_on SELF (ISS-379).
+const actsOnSelf = "SELF"
+
 // EffectDef is one skill/effects row as the kernel's effect container
 // reads it (06_data/04 §5.8; architecture §6). Numbers stay the row's: the
 // kernel hands them to the formula library (DotTick, ResolveShield,
@@ -40,6 +43,16 @@ type EffectDef struct {
 type Trigger struct {
 	Event, Condition string
 	ICD              num.Millis
+	// Self is trigger.acts_on SELF: the derived effect acts on the holder
+	// (a self buff, its own resource or cooldown) and the source fires once
+	// per root event however many targets it hit; TARGET (the default)
+	// fires once per target and root (ISS-379, 总指挥 2026-12-29).
+	Self bool
+	// Counting is trigger.counting: every qualifying hit is let through to
+	// count; only the payoff at count completion (api.Context
+	// CountComplete) goes through the interval (ISS-380, 总指挥
+	// 2026-12-29).
+	Counting bool
 	// Interval is the interval the kernel holds between fires across
 	// root events: ICD, or trigger.default_icd_ms when none is declared.
 	Interval num.Millis
@@ -55,7 +68,8 @@ func effectDefs(rows map[string]map[string]any) map[string]*EffectDef {
 			StatID: str(e["stat_id"]), Duration: num.Millis(i64(e["duration_ms"])), Interval: num.Millis(i64(e["tick_interval_ms"])),
 			Coef: num.RatioFP(i64(e["coefficient_fp"])), Flat: i64(e["flat_value"]),
 			MaxHPRatio: num.BPS(i64(e["max_hp_ratio_bps"])), MaxMPRatio: num.BPS(i64(e["max_mp_ratio_bps"])), CanCrit: cc,
-			Trigger:          Trigger{Event: str(tr["event"]), Condition: str(tr["condition"]), ICD: num.Millis(i64(tr["icd_ms"]))},
+			Trigger: Trigger{Event: str(tr["event"]), Condition: str(tr["condition"]), ICD: num.Millis(i64(tr["icd_ms"])),
+				Self: str(tr["acts_on"]) == actsOnSelf, Counting: flag(tr, "counting", false)},
 			EndOnCasterDeath: flag(e, "end_on_caster_death", false), EndOnCasterLeave: flag(e, "end_on_caster_leave", true)}
 	}
 	return out

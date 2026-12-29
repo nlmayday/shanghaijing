@@ -33,6 +33,12 @@ properties:
       # 触发条件的写法设计文档未给，暂用大写机器码。
       condition: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
       icd_ms: {$ref: ../_common/types.schema.yaml#/$defs/ms}
+      # 派生效果作用在谁身上（ISS-379，总指挥 2026-12-29）：SELF（自身增益、回自身资源、减自身冷却）每个根事件只触发 1 次，
+      # 不论命中几个目标；TARGET（给命中目标上状态、对其追加伤害）每个根事件对每个目标 1 次。省略按 TARGET。
+      acts_on: {enum: [SELF, TARGET]}
+      # 计数类被动（ISS-380，总指挥 2026-12-29）：每次符合条件的命中都计数，不受触发间隔限制；
+      # 只有计数满时的兑现效果走间隔。省略为 false（整次调用走间隔）。
+      counting: {type: boolean}
   # 代码注册表导出的处理器键（DEC-2026-055）；留空表示通用处理。写法同公式 ID（小写点分）。
   handler_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
   # 独立乘区授权（05§3.1），默认 false。

@@ -162,12 +162,15 @@ type AreaHealer struct {
 	At     num.Millis
 }
 
-// TriggerFire is one hook call of a triggered effect.
+// TriggerFire is one hook call of a triggered effect. Step marks the call
+// of a counting source that has not paid off (ISS-380): it holds the once
+// per root rule only, never the interval.
 type TriggerFire struct {
 	Effect string
 	Target ID
 	Root   uint64
 	At     num.Millis
+	Step   bool
 }
 
 // CombatState is the player combat state (05 §2.2, DEC-2026-054): Active

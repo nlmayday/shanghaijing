@@ -442,6 +442,9 @@ func (f *fixture) Events() []Event { return append([]Event(nil), f.events...) }
 func (f *fixture) Fires(holder api.EntityID) []Fire {
 	var out []Fire
 	for _, x := range f.ent(holder).Combat.Fires {
+		if x.Step {
+			continue // a counting call that has not paid off (ISS-380)
+		}
 		out = append(out, Fire{Effect: api.EffectID(x.Effect), Target: api.EntityID(x.Target), Root: x.Root, At: x.At})
 	}
 	return out
@@ -449,7 +452,8 @@ func (f *fixture) Fires(holder api.EntityID) []Fire {
 
 func (f *fixture) TriggerSource(effect api.EffectID) (TriggerSource, bool) {
 	s, ok := f.book.TriggerSource(string(effect))
-	return TriggerSource{Event: s.Event, Condition: s.Condition, Interval: s.Interval, Declared: s.Declared}, ok
+	return TriggerSource{Event: s.Event, Condition: s.Condition, Interval: s.Interval, Declared: s.Declared,
+		Self: s.Self, Counting: s.Counting}, ok
 }
 
 func (f *fixture) DerivedDropped() uint64 { return f.sc.DerivedDropped() }

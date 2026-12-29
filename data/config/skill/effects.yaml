@@ -484,7 +484,7 @@ rows:
   status_id: flaw
   duration_ms: 5000
   flat_value: 3
-  trigger: {event: HIT}
+  trigger: {event: HIT, acts_on: TARGET, counting: true}
 - id: qmj_sha_zhuji
   display_name_key: loc.effect.qmj_sha_zhuji.name
   effect_id: qmj_sha_zhuji
@@ -553,7 +553,7 @@ rows:
   status_id: sword_qi
   duration_ms: 6000
   flat_value: 3
-  trigger: {event: HIT}
+  trigger: {event: HIT, acts_on: SELF, counting: true}
 - id: qmj_qing_zhuji
   display_name_key: loc.effect.qmj_qing_zhuji.name
   effect_id: qmj_qing_zhuji
@@ -901,7 +901,7 @@ rows:
   status_id: mark
   duration_ms: 5000
   flat_value: 3
-  trigger: {event: HIT}
+  trigger: {event: HIT, acts_on: TARGET, counting: true}
 - id: wly_qi_zhuji
   display_name_key: loc.effect.wly_qi_zhuji.name
   effect_id: wly_qi_zhuji
@@ -983,7 +983,7 @@ rows:
   independent_multiplier: false
   handler_id: wly_feng_zhuji
   flat_value: 1000
-  trigger: {event: HIT, icd_ms: 10000}
+  trigger: {event: HIT, icd_ms: 10000, acts_on: SELF}
 - id: wly_feng_jindan
   display_name_key: loc.effect.wly_feng_jindan.name
   effect_id: wly_feng_jindan

@@ -15,10 +15,13 @@ import (
 // empty: every timing), Condition its condition code, Interval the
 // interval between its fires across root events: the declared icd_ms, or
 // trigger.default_icd_ms when the row declares none (Declared false).
+// Self and Counting are the row's trigger.acts_on SELF and
+// trigger.counting (ISS-379, ISS-380).
 type TriggerSource struct {
 	Effect, Event, Condition string
 	Interval                 num.Millis
 	Declared                 bool
+	Self, Counting           bool
 }
 
 // registerTriggers resolves every row's trigger interval and builds the
@@ -39,7 +42,8 @@ func registerTriggers(effects map[string]*EffectDef, p combat.TriggerParams) ([]
 		if tr.ICD == 0 {
 			tr.Interval = p.DefaultICD
 		}
-		out = append(out, TriggerSource{Effect: id, Event: tr.Event, Condition: tr.Condition, Interval: tr.Interval, Declared: tr.ICD > 0})
+		out = append(out, TriggerSource{Effect: id, Event: tr.Event, Condition: tr.Condition, Interval: tr.Interval, Declared: tr.ICD > 0,
+			Self: tr.Self, Counting: tr.Counting})
 	}
 	return out, nil
 }

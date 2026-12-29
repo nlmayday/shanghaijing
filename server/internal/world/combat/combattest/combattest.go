@@ -102,7 +102,8 @@ type Hit struct {
 	idx int
 }
 
-// Fire is one trigger fire the kernel recorded on a holder.
+// Fire is one trigger fire the kernel recorded on a holder (a counting
+// source's calls that did not pay off are not fires).
 type Fire struct {
 	Effect api.EffectID
 	Target api.EntityID
@@ -112,11 +113,13 @@ type Fire struct {
 
 // TriggerSource is a registered trigger source: its timing, condition
 // and the interval between fires across root events (declared, or
-// trigger.default_icd_ms).
+// trigger.default_icd_ms); Self and Counting are its trigger.acts_on SELF
+// and trigger.counting (ISS-379, ISS-380).
 type TriggerSource struct {
 	Event, Condition string
 	Interval         num.Millis
 	Declared         bool
+	Self, Counting   bool
 }
 
 // Event is one entry of the fixture's event stream, in kernel order.

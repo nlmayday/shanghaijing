@@ -19,7 +19,9 @@ func ownNode(e api.EffectInstance) bool { return e.Source == e.Holder && e.Statu
 // on the same target apply the row's status, 兽印, for its duration. The
 // count is the kernel's hit count of the node instance per target; it
 // starts over once the mark forms, and ends out of combat or with the
-// target's death.
+// target's death. The row is a counting trigger source (trigger.counting,
+// ISS-380): every qualifying hit counts, only the mark goes through the
+// row's interval (Context.CountComplete).
 type qiLianqi struct{ api.BaseEffect }
 
 var _ api.EffectHandler = qiLianqi{}
@@ -43,7 +45,9 @@ func (qiLianqi) OnHit(ctx api.Context, e api.EffectInstance, ev api.HitEvent) er
 	if int64(n) < d.Flat {
 		return nil
 	}
-	ctx.ResetHitCount(e.Effect, ev.Target)
+	if !ctx.CountComplete(e.Effect, ev.Target) {
+		return nil // the payoff is held back by the row's interval; the count is kept (ISS-380)
+	}
 	if err := ctx.ApplyEffect(api.EffectSpec{Target: ev.Target, Effect: e.Effect}); err != nil {
 		return fmt.Errorf("wanling: %s apply %s: %w", e.Effect, d.Status, err)
 	}

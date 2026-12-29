@@ -40,6 +40,7 @@ func (*stubContext) AddSchoolResource(EntityID, StatusID, int) (int, error) {
 func (*stubContext) HitCount(EffectID, EntityID) int                { return 0 }
 func (*stubContext) IncHitCount(EffectID, EntityID) (int, error)    { return 0, nil }
 func (*stubContext) ResetHitCount(EffectID, EntityID)               {}
+func (*stubContext) CountComplete(EffectID, EntityID) bool          { return true }
 func (*stubContext) HasEffect(EntityID, EffectID) bool              { return false }
 func (*stubContext) RefreshStatus(EntityID, StatusID) (bool, error) { return false, nil }
 func (*stubContext) ReduceCooldown(SkillID, num.Millis) (num.Millis, error) {

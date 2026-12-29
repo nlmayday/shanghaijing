@@ -400,6 +400,16 @@ func (c *kctx) ResetHitCount(effect api.EffectID, target api.EntityID) {
 	c.self.ResetHitCount(string(effect), entity.ID(target))
 }
 
+// CountComplete lets a count's payoff through, the count reset, unless a
+// counting source's interval holds it back (count kept; ISS-380).
+func (c *kctx) CountComplete(effect api.EffectID, target api.EntityID) bool {
+	if !c.s.countComplete(c.t, c.self, string(effect)) {
+		return false
+	}
+	c.self.ResetHitCount(string(effect), entity.ID(target))
+	return true
+}
+
 // Displace moves the mover for a module whose skill has no kernel
 // displacement (no movement_rule; DEC-2026-141②: skills with one are
 // displaced by the kernel at the commit point, and a module displacing on

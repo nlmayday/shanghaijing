@@ -199,9 +199,14 @@ func callHitHook(h api.EffectHandler, ctx api.Context, x api.EffectInstance, k h
 // matching timing (CRIT: a critical hit's OnHit), only when the other
 // party carries the condition's status. Then the trigger source's limits:
 // within one root event at most once per target (a multi-target skill
-// fires it on each target), across root events not within its interval
-// (the declared icd_ms, else trigger.default_icd_ms; cast.TriggerSource).
-// A call let through is recorded on the holder.
+// fires it on each target), or once in all when its derived effect acts on
+// the holder (trigger.acts_on SELF; ISS-379, 总指挥 2026-12-29); across
+// root events not within its interval (the declared icd_ms, else
+// trigger.default_icd_ms; cast.TriggerSource). A counting source
+// (trigger.counting; ISS-380) is let through on every qualifying hit:
+// its interval holds back only the payoff (countComplete), and its call
+// is recorded as a step until it pays off. A call let through is recorded
+// on the holder.
 func (s *Scene) letThrough(t zone.Tick, holder, other *entity.Entity, x *entity.Effect, d *cast.EffectDef, k hookKind, ev *api.HitEvent) bool {
 	tr := d.Trigger
 	switch {
@@ -222,25 +227,57 @@ func (s *Scene) letThrough(t zone.Tick, holder, other *entity.Entity, x *entity.
 			continue // forgotten (the slice is reused in place)
 		}
 		fires = append(fires, f)
-		if f.Effect == x.Effect && blocked(f, other.ID, ev.Root, t.At, tr.Interval) {
+		if f.Effect == x.Effect && blocked(f, other.ID, ev.Root, t.At, &tr, tr.Counting) {
 			ok = false
 		}
 	}
 	if ok {
-		fires = append(fires, entity.TriggerFire{Effect: x.Effect, Target: other.ID, Root: ev.Root, At: t.At})
+		fires = append(fires, entity.TriggerFire{Effect: x.Effect, Target: other.ID, Root: ev.Root, At: t.At, Step: tr.Counting})
 	}
 	holder.Combat.Fires = fires
 	return ok
 }
 
-// blocked reports whether past fire f of a source keeps it from firing on
-// target under root at at (rules/combat EvaluateTriggers): the same root
-// once per target; another root (or none) within the interval.
-func blocked(f entity.TriggerFire, target entity.ID, root uint64, at, interval num.Millis) bool {
+// blocked reports whether past fire f of a source with trigger tr keeps
+// it from firing on target under root at at (rules/combat
+// EvaluateTriggers): the same root once per target, or once in all when
+// the source acts on its holder (ISS-379); another root (or none) within
+// the interval, unless only the counting is asked (stepOnly: a counting
+// source's call, ISS-380) or f is a step that did not pay off.
+func blocked(f entity.TriggerFire, target entity.ID, root uint64, at num.Millis, tr *cast.Trigger, stepOnly bool) bool {
 	if root != 0 && f.Root == root {
-		return f.Target == target
+		return tr.Self || f.Target == target
 	}
-	return at < f.At+interval
+	return !stepOnly && !f.Step && at < f.At+tr.Interval
+}
+
+// countComplete lets the payoff of holder's counting source effect through
+// (api.Context CountComplete; ISS-380, 总指挥 2026-12-29): inside that
+// source's hook call, only when no payoff of it under an earlier root is
+// within its interval (under the same root the once per target rule of
+// letThrough applies); the call's step record becomes its fire. Outside such a call
+// (any other row: its interval gated the call) it is always let through.
+func (s *Scene) countComplete(t zone.Tick, holder *entity.Entity, effect string) bool {
+	c := &s.fight.chain
+	d, ok := s.cfg.Skills.Book().Effect(effect)
+	if !ok || !d.Trigger.Counting || c.effect != effect {
+		return true
+	}
+	fires, own := holder.Combat.Fires, -1
+	for i := range fires {
+		f := &fires[i]
+		switch {
+		case f.Effect != effect:
+		case f.Step && f.Root == c.root && f.At == t.At:
+			own = i
+		case !f.Step && (c.root == 0 || f.Root != c.root) && t.At < f.At+d.Trigger.Interval:
+			return false // a payoff of an earlier root within the interval
+		}
+	}
+	if own >= 0 {
+		fires[own].Step = false
+	}
+	return true
 }
 
 // retention is how long a fire of effect id is remembered: its interval,
