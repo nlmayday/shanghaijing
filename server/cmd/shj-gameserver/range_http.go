@@ -90,6 +90,7 @@ func (r *rangeProc) playerHandler() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc(rangeEnterPath, r.cors(r.serveEnter))
 	mux.HandleFunc(rangeReloadPath, r.cors(r.serveReload))
+	mux.HandleFunc(healthPath, r.allowOrigin(func(w http.ResponseWriter, q *http.Request) { r.core.Load().player.ServeHTTP(w, q) }))
 	mux.HandleFunc("/", func(w http.ResponseWriter, q *http.Request) { r.core.Load().player.ServeHTTP(w, q) })
 	return mux
 }
@@ -111,6 +112,20 @@ func (r *rangeProc) cors(h http.HandlerFunc) http.HandlerFunc {
 		default:
 			writeJSON(w, http.StatusMethodNotAllowed, map[string]string{"error": "POST only"})
 		}
+	}
+}
+
+// allowOrigin adds the CORS header for an allowed origin (the local web and
+// ops dev servers) and otherwise leaves the request as is: the range's
+// /healthz is read cross-port by the client's start-up check. Range build
+// only; the formal player handler sets no CORS on /healthz.
+func (r *rangeProc) allowOrigin(h http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, q *http.Request) {
+		if o := q.Header.Get("Origin"); o != "" && slices.Contains(r.s.origins, o) {
+			w.Header().Set("Access-Control-Allow-Origin", o)
+			w.Header().Set("Vary", "Origin")
+		}
+		h(w, q)
 	}
 }
 

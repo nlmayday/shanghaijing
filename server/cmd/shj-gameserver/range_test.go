@@ -397,3 +397,30 @@ func TestRangeBrowserPathEntersRange(t *testing.T) {
 	}
 	castOnDummy(t, w, dummyIn(t, snap), rangeDefaultSkill(t))
 }
+
+// The range's /healthz is readable from the local web dev server (CORS for
+// an allowed origin), so the client's start-up check works across ports;
+// an unknown origin gets no CORS header.
+func TestRangeHealthAllowsDevOrigin(t *testing.T) {
+	a, _ := startRangeT(t, rangeEnv(t))
+	get := func(origin string) *http.Response {
+		q, err := http.NewRequest(http.MethodGet, "http://"+a.game.String()+healthPath, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		q.Header.Set("Origin", origin)
+		res, err := http.DefaultClient.Do(q)
+		if err != nil {
+			t.Fatal(err)
+		}
+		_ = res.Body.Close()
+		return res
+	}
+	res := get(smokeOrigin)
+	if res.StatusCode != http.StatusOK || res.Header.Get("Access-Control-Allow-Origin") != smokeOrigin {
+		t.Fatalf("healthz from %s: status %d, allow-origin %q", smokeOrigin, res.StatusCode, res.Header.Get("Access-Control-Allow-Origin"))
+	}
+	if got := get("http://evil.example").Header.Get("Access-Control-Allow-Origin"); got != "" {
+		t.Fatalf("healthz from unknown origin: allow-origin %q, want none", got)
+	}
+}
