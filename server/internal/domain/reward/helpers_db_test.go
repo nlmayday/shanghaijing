@@ -82,11 +82,17 @@ type overlay struct {
 	*gamedata.Snapshot
 	extra map[string][]map[string]any
 	omit  map[string]string
+	// testOnly drops a table's formal rows, keeping only extra: a test
+	// that takes a template offline must not bind formal rows that grant it.
+	testOnly map[string]bool
 }
 
 func (o overlay) ActiveRows(table string) []map[string]any {
 	var out []map[string]any
 	for _, row := range o.Snapshot.ActiveRows(table) {
+		if o.testOnly[table] {
+			break
+		}
 		if id, ok := o.omit[table]; ok && row["id"] == id {
 			continue
 		}

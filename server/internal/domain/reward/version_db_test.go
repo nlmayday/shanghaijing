@@ -180,8 +180,9 @@ func TestSubmitDropsAChapterMaterialWithNothingOnLine(t *testing.T) {
 	v.completable(t, char, 500, "q_s", "rb_s")
 	snap, b := formal(t)
 	restarted, err := reward.BindRules(overlay{Snapshot: snap,
-		extra: map[string][]map[string]any{reward.BundlesTable: testBundles(t)},
-		omit:  map[string]string{"item/item_templates": mat}}, b.Econ.Params, b.Item.Params)
+		extra:    map[string][]map[string]any{reward.BundlesTable: testBundles(t)},
+		omit:     map[string]string{"item/item_templates": mat},
+		testOnly: map[string]bool{reward.BundlesTable: true}}, b.Econ.Params, b.Item.Params)
 	if err != nil {
 		t.Fatal(err)
 	}
