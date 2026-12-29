@@ -11,6 +11,7 @@ export interface HitContext {
 }
 
 export function attackerToSelect(c: HitContext): bigint | null {
-  if (c.selected !== null || c.targetId !== c.selfId) return null;
+  // 来源为 0：出手者在视野外（ISS-366），不选、不查。
+  if (c.selected !== null || c.targetId !== c.selfId || c.sourceId === 0n) return null;
   return c.kindOf(c.sourceId) === EntityKind.MONSTER ? c.sourceId : null;
 }

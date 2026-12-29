@@ -71,6 +71,20 @@ describe("聊天框本地消息（DEC-2026-167）：只取服务端事件，不�
     ]);
   });
 
+  it("来源为 0（ISS-366：出手者、击杀者在你视野外）：受伤与被击败照常记，来源写空（显示“某人”）", () => {
+    const { feed, push } = setup();
+    push(
+      events(
+        { event: { case: "damageDealt", value: create(DamageDealtSchema, { sourceEntityId: 0n, targetEntityId: SELF_ID, hpDamage: 5n }) } },
+        { event: { case: "entityDied", value: create(EntityDiedSchema, { entityId: SELF_ID, killerEntityId: 0n }) } },
+      ),
+    );
+    expect(feed.get().map((m) => [m.channel, m.body])).toEqual([
+      ["combat", { kind: "damage_in", source: null, amount: 5 }],
+      ["combat", { kind: "defeated", source: null }],
+    ]);
+  });
+
   it("境界节点提升进系统类，写提升到的节点号（玩家看得出修为清零是因为突破了）", () => {
     const { feed, push } = setup();
     push(events({ event: { case: "realmNodeChanged", value: create(RealmNodeChangedSchema, { fromNode: 1, toNode: 2 }) } }));

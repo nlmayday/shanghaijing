@@ -18,4 +18,14 @@ describe("被打时自动选中", () => {
     expect(attackerToSelect({ selfId: SELF, selected: null, sourceId: 8n, targetId: SELF, kindOf })).toBeNull();
     expect(attackerToSelect({ selfId: SELF, selected: null, sourceId: 99n, targetId: SELF, kindOf })).toBeNull();
   });
+
+  it("来源为 0（ISS-366：出手者在你视野外）：不选，也不去查实体 0", () => {
+    const seen: bigint[] = [];
+    const spy = (id: bigint): EntityKind | undefined => {
+      seen.push(id);
+      return kindOf(id);
+    };
+    expect(attackerToSelect({ selfId: SELF, selected: null, sourceId: 0n, targetId: SELF, kindOf: spy })).toBeNull();
+    expect(seen).toEqual([]);
+  });
 });
