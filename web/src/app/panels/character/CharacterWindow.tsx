@@ -7,7 +7,8 @@ import { realmNodeLabel } from "../../../i18n/realm";
 import { ArtImage, Button, ItemHoverTip, ItemSlot, Tooltip, Window, type WindowProps } from "../../../ui";
 import { sectArt } from "../roster/sect-art";
 import { WINDOW_SIZE } from "../window-layout";
-import { formatAttr, SLOT_SIDES, type AttrRow, type AttrSource, type CharacterView, type EquipSlot, type EquippedItem } from "./character-model";
+import { statLabel } from "../item-tip";
+import { formatAttr, SLOT_SIDES, type AttrRow, type AttrSource, type CharacterView, type EquipSlot, type EquippedItem, type SecondaryGroup, type SecondaryStat } from "./character-model";
 import "./character.css";
 
 /** 窗口尺寸（设计单位）：两栏，默认落点按它避开 HUD。 */
@@ -85,13 +86,16 @@ function CharacterBody({ character, onUnequip, onInspect }: CharacterBodyProps):
           <div className="char__portrait">{portrait === undefined ? null : <ArtImage id={portrait} className="char__portrait-img" />}</div>
         </div>
       </section>
-      <section className="char__col" aria-label={tc("loc.ui.char.attrs")}>
+      <section className="char__col char__col--attrs" aria-label={tc("loc.ui.char.attrs")}>
         <h3 className="char__heading">{tc("loc.ui.char.attrs")}</h3>
         <dl className="char__attrs">
           {character.attrs.map((a) => (
             <Attr key={a.id} attr={a} />
           ))}
         </dl>
+        {(character.secondary ?? []).map((g) => (
+          <SecondaryList key={g.id} group={g} />
+        ))}
       </section>
     </div>
   );
@@ -209,6 +213,31 @@ function Attr({ attr }: { readonly attr: AttrRow }): ReactElement {
       ) : null}
       {open && sources !== null ? <AttrDetail attr={attr} sources={sources} /> : null}
     </>
+  );
+}
+
+/** 毫米每秒换成米每秒的除数（显示换算，02_requirements/05 §2.1“表现层换算为米/秒”）。 */
+const MM_PER_M = 1000;
+
+function secondaryText(s: SecondaryStat): string {
+  if (s.unit === "mm_s") return tc("loc.ui.char.unit.mps", { value: (s.value / MM_PER_M).toFixed(1) });
+  return formatAttr(s.value, s.unit);
+}
+
+/** 二级属性一组（巡检 2026-12-29，总指挥裁定 7）：小标题加一张同样式的属性表。 */
+function SecondaryList({ group }: { readonly group: SecondaryGroup }): ReactElement {
+  return (
+    <div className="char__group" data-attr-group={group.id}>
+      <h4 className="char__subheading">{tc(`loc.ui.char.group.${group.id}`)}</h4>
+      <dl className="char__attrs">
+        {group.stats.map((s) => (
+          <div key={s.statId} className="char__attr" data-stat-id={s.statId}>
+            <dt>{statLabel(s.statId)}</dt>
+            <dd>{secondaryText(s)}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
   );
 }
 

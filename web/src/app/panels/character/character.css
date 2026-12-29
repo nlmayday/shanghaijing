@@ -280,3 +280,27 @@
   margin: var(--sp-1) 0 0;
   color: var(--c-text-dim);
 }
+
+/* 属性栏：基础六项下面接二级属性分组，内容超出窗口时这一栏单独滚动（巡检 2026-12-29）。 */
+.char__col--attrs {
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/* 栏里的表与分组不被压扁：超出部分靠整栏滚动。 */
+.char__col--attrs > * {
+  flex-shrink: 0;
+}
+
+.char__group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+
+.char__subheading {
+  margin: 0;
+  color: var(--c-text-dim);
+  font-size: var(--fs-body);
+  font-weight: normal;
+}

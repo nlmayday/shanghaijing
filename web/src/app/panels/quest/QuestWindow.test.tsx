@@ -95,9 +95,13 @@ describe("任务日志 UI-QUEST-001", () => {
     expect(tq("loc.ui.quest.abandon_confirm.body")).toContain("进度将清零，可重新接取");
   });
 
-  it("首次空：说明用途与获得路径，不显示假数据", () => {
+  // 巡检 2026-12-29（总指挥裁定 3）：空状态也用左列表、右详情两栏与主线、支线页签，说明写在列表区，右边不写“从左边选一条”。
+  it("首次空：两栏布局照旧，说明用途与获得路径写在列表区，不显示假数据", () => {
     open({ log: { entries: [], trackLimit: 8 } });
-    expect(win().textContent).toContain(tq("loc.ui.quest.empty"));
+    expect(screen.getByTestId("quest-tabs").getAttribute("data-quest-state")).toBe("empty");
+    expect(screen.getAllByRole("tab").map((t) => t.textContent)).toEqual([tq("loc.ui.quest.tab.main"), tq("loc.ui.quest.tab.side")]);
+    expect(win().querySelector(".quest__log")?.textContent).toContain(tq("loc.ui.quest.empty"));
+    expect(win().textContent).not.toContain(tq("loc.ui.quest.pick_hint"));
     expect(win().querySelector("[data-quest-id]")).toBeNull();
   });
 

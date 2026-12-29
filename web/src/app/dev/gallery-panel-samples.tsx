@@ -94,6 +94,12 @@ export const CHARACTER: CharacterView = {
     { id: "crit_rate", effective: 3000, cap: 3000, overflow: 450, unit: "bps" },
     { id: "crit_damage", effective: 15000, cap: 25000, overflow: 0, unit: "bps" },
   ],
+  // 二级属性样张（巡检 2026-12-29）：数值是演示用的服务端原值形状。
+  secondary: [
+    { id: "offense", stats: [{ statId: "ATTACK_SPEED", value: 500, unit: "bps" }, { statId: "COOLDOWN_REDUCTION", value: 0, unit: "bps" }, { statId: "FLAT_PEN", value: 12, unit: "flat" }, { statId: "PERCENT_PEN", value: 0, unit: "bps" }, { statId: "DAMAGE_BONUS", value: 300, unit: "bps" }, { statId: "BASIC_LIFESTEAL", value: 0, unit: "bps" }] },
+    { id: "defense", stats: [{ statId: "CRIT_RESIST", value: 200, unit: "bps" }, { statId: "DAMAGE_REDUCTION", value: 0, unit: "bps" }, { statId: "BLOCK_CHANCE", value: 0, unit: "bps" }, { statId: "TENACITY", value: 1000, unit: "bps" }] },
+    { id: "other", stats: [{ statId: "MOVE_SPEED", value: 4000, unit: "mm_s" }, { statId: "MP_REGEN", value: 150, unit: "bps" }, { statId: "HEAL_RECEIVED", value: 0, unit: "bps" }] },
+  ],
 };
 
 export function characterSample(state: SampleState): ReactNode {

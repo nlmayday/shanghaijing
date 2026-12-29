@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { attrRowsOf, identityReader } from "./character-stats";
+import { attrRowsOf, identityReader, secondaryGroupsOf } from "./character-stats";
 
 describe("角色面板属性取自 AttributesSync（B07 穿脱后推送）", () => {
   it("按面板顺序列出生命、灵力、攻击（区间）、防御、暴击率、暴击伤害；数值是服务端原值", () => {
@@ -42,5 +42,35 @@ describe("角色身份读取：只在面板版本、名字、门派、境界变�
     expect(b.attrs.find((r) => r.id === "attack")).toMatchObject({ effective: 42, max: 52 });
     self = null;
     expect(read().attrs).toEqual([]);
+  });
+});
+
+// 巡检 2026-12-29（总指挥裁定 7）：服务端 AttributesSync 下发全部属性（02_requirements/05 §2.1），面板把基础六项以外的分进攻、防御、其他三组列出。
+describe("二级属性分组", () => {
+  it("按进攻、防御、其他分组，组内按固定顺序；单位按 §2.1 的存储（万分比、整数、毫米每秒）；服务端没推的不列", () => {
+    const stats = new Map([
+      ["ATTACK_SPEED", 500],
+      ["FLAT_PEN", 12],
+      ["CRIT_RESIST", 300],
+      ["TENACITY", 0],
+      ["MOVE_SPEED", 4000],
+      ["MP_REGEN", 150],
+      ["HP_MAX", 720],
+    ]);
+    expect(secondaryGroupsOf(stats)).toEqual([
+      { id: "offense", stats: [{ statId: "ATTACK_SPEED", value: 500, unit: "bps" }, { statId: "FLAT_PEN", value: 12, unit: "flat" }] },
+      { id: "defense", stats: [{ statId: "CRIT_RESIST", value: 300, unit: "bps" }, { statId: "TENACITY", value: 0, unit: "bps" }] },
+      { id: "other", stats: [{ statId: "MOVE_SPEED", value: 4000, unit: "mm_s" }, { statId: "MP_REGEN", value: 150, unit: "bps" }] },
+    ]);
+  });
+
+  it("一组都没推就不出这一组", () => {
+    expect(secondaryGroupsOf(new Map([["MOVE_SPEED", 4000]]))).toEqual([{ id: "other", stats: [{ statId: "MOVE_SPEED", value: 4000, unit: "mm_s" }] }]);
+    expect(secondaryGroupsOf(new Map())).toEqual([]);
+  });
+
+  it("身份读取带上二级属性", () => {
+    const read = identityReader(() => ({ name: "甲", classId: "jx", realmNode: 1, panelVersion: 1, stats: new Map([["MOVE_SPEED", 4000]]) }));
+    expect(read().secondary).toEqual([{ id: "other", stats: [{ statId: "MOVE_SPEED", value: 4000, unit: "mm_s" }] }]);
   });
 });

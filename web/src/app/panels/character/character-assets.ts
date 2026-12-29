@@ -5,7 +5,7 @@ import { instanceTipOf } from "../item-tip";
 import { Binding, ContainerKind } from "../../../gen/shj/v1/asset_types_pb";
 import { containerEntries, containerOf, type AssetState } from "../../../state/asset/view";
 import type { QualityId } from "../../../ui";
-import { EQUIP_SLOTS, type AttrRow, type CharacterView, type EquipSlot, type EquippedItem } from "./character-model";
+import { EQUIP_SLOTS, type AttrRow, type CharacterView, type EquipSlot, type EquippedItem, type SecondaryGroup } from "./character-model";
 
 export interface EquipCatalog {
   readonly name: (nameKey: string) => string;
@@ -16,6 +16,8 @@ export interface CharacterIdentity {
   readonly classId: string;
   readonly realmNode: number;
   readonly attrs: readonly AttrRow[];
+  /** 二级属性分组（巡检 2026-12-29）。 */
+  readonly secondary?: readonly SecondaryGroup[];
 }
 
 const QUALITY_IDS: readonly QualityId[] = ["fan", "ling", "bao", "xian", "shen"];
@@ -42,5 +44,5 @@ export function characterViewFromAssets(assets: AssetState, identity: CharacterI
       ...(tip.kind === "equipment" ? { detail: tip.detail } : {}),
     };
   }
-  return { name: identity.name, classId: identity.classId, realmNode: identity.realmNode, equipped, attrs: identity.attrs };
+  return { name: identity.name, classId: identity.classId, realmNode: identity.realmNode, equipped, attrs: identity.attrs, ...(identity.secondary === undefined ? {} : { secondary: identity.secondary }) };
 }

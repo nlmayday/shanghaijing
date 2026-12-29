@@ -9,6 +9,8 @@ import { canAbandon, QUEST_SCREEN, type QuestEntry, type QuestFactionView, type 
 
 export interface QuestDetailProps {
   readonly entry: QuestEntry | null;
+  /** 没选任务时右栏的提示；空字符串不写（任务日志全空时，说明已在列表区）。 */
+  readonly hint: string;
   readonly trackFull: boolean;
   readonly trackLimit: number;
   readonly submit: QuestSubmit;
@@ -32,7 +34,7 @@ export function QuestDetail(props: QuestDetailProps): ReactElement {
   return (
     <div className="quest__detail" data-screen={QUEST_SCREEN.detail} data-testid="quest-detail">
       {entry === null ? (
-        <p className="quest__note">{tq("loc.ui.quest.pick_hint")}</p>
+        props.hint === "" ? null : <p className="quest__note">{props.hint}</p>
       ) : (
         <>
           <div className="quest__detail-head">

@@ -33,6 +33,11 @@ export const zhCNCharacter = {
   "loc.ui.char.attr.defense": "防御",
   "loc.ui.char.attr.crit_rate": "暴击率",
   "loc.ui.char.attr.crit_damage": "暴击伤害",
+  // 二级属性分组（巡检 2026-12-29）；行名取物品提示的属性文案表。
+  "loc.ui.char.group.offense": "进攻",
+  "loc.ui.char.group.defense": "防御",
+  "loc.ui.char.group.other": "其他",
+  "loc.ui.char.unit.mps": "{value} 米/秒",
   "loc.item.slot.weapon": "武器",
   "loc.item.slot.robe": "道袍",
   "loc.item.slot.crown": "头冠",

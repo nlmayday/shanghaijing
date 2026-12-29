@@ -204,3 +204,20 @@ describe("属性详情 UI-CHAR-002：点属性行展开来源明细（服务端�
     expect(screen.queryByRole("button", { name: new RegExp(tc("loc.ui.char.attr.attack")) })).toBeNull();
   });
 });
+
+// 巡检 2026-12-29（总指挥裁定 7）：基础六项下面按组列出服务端下发的二级属性。
+describe("二级属性分组", () => {
+  it("每组一个小标题，行名取属性文案，万分比显示百分数、移速显示米每秒", () => {
+    open({ character: { ...VIEW, secondary: [{ id: "offense", stats: [{ statId: "ATTACK_SPEED", value: 500, unit: "bps" }] }, { id: "other", stats: [{ statId: "MOVE_SPEED", value: 4000, unit: "mm_s" }] }] } });
+    const groups = root().querySelectorAll("[data-attr-group]");
+    expect([...groups].map((g) => g.getAttribute("data-attr-group"))).toEqual(["offense", "other"]);
+    expect(groups[0]?.textContent).toContain(tc("loc.ui.char.group.offense"));
+    expect(groups[0]?.textContent).toContain("5.0%");
+    expect(groups[1]?.textContent).toContain(tc("loc.ui.char.unit.mps", { value: "4.0" }));
+  });
+
+  it("没有二级属性时不出分组", () => {
+    open();
+    expect(root().querySelector("[data-attr-group]")).toBeNull();
+  });
+});

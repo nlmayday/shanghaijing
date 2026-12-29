@@ -68,12 +68,26 @@ export interface AttrSource {
   readonly rule?: AttrSourceRule;
 }
 
+/** 基础六项以外的属性（巡检 2026-12-29）：服务端原值；mm_s 是毫米每秒（显示成米每秒）。 */
+export interface SecondaryStat {
+  readonly statId: string;
+  readonly value: number;
+  readonly unit: "flat" | "bps" | "mm_s";
+}
+
+export interface SecondaryGroup {
+  readonly id: "offense" | "defense" | "other";
+  readonly stats: readonly SecondaryStat[];
+}
+
 export interface CharacterView {
   readonly name: string;
   readonly classId: string;
   readonly realmNode: number;
   readonly equipped: Partial<Record<EquipSlot, EquippedItem>>;
   readonly attrs: readonly AttrRow[];
+  /** 二级属性分组；没有时不显示。 */
+  readonly secondary?: readonly SecondaryGroup[];
 }
 
 const BPS_PER_PERCENT = 100;

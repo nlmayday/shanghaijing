@@ -62,11 +62,11 @@ export function QuestWindow(props: QuestWindowProps): ReactElement {
   if (props.phase === "error") return <Window {...common} view="error" errorText={props.errorText ?? ""} {...retry} />;
   if (props.phase === "disabled") return <Window {...common} view="disabled" disabledReason={props.disabledReason ?? ""} />;
   if (props.phase === "loading") return <Window {...common} view="loading" />;
-  const shown = props.log.entries.filter((q) => (QUEST_TABS as readonly string[]).includes(q.type));
-  if (shown.length === 0) return <Window {...common} view="empty" emptyText={tq("loc.ui.quest.empty")} />;
+  // 空状态也用两栏与页签，说明写在列表区（巡检 2026-12-29，总指挥裁定 3）。
+  const allEmpty = !props.log.entries.some((q) => (QUEST_TABS as readonly string[]).includes(q.type));
   return (
     <Window {...common} view="ready">
-      <QuestBody {...props} />
+      <QuestBody {...props} allEmpty={allEmpty} />
     </Window>
   );
 }
@@ -77,7 +77,7 @@ function firstTab(props: QuestWindowProps): QuestTab {
   return QUEST_TABS.find((t) => t === picked?.type) ?? QUEST_TABS.find((t) => entriesOf(props.log.entries, t).length > 0) ?? "main";
 }
 
-function QuestBody(props: QuestWindowProps): ReactElement {
+function QuestBody(props: QuestWindowProps & { readonly allEmpty: boolean }): ReactElement {
   const resolve = props.resolve ?? questText;
   const [tab, setTab] = useState<QuestTab>(() => firstTab(props));
   const [selectedId, setSelectedId] = useState<string | null>(props.initialQuestId ?? null);
@@ -99,16 +99,17 @@ function QuestBody(props: QuestWindowProps): ReactElement {
   const tabs = QUEST_TABS.map((id) => ({ id, label: tq(`loc.ui.quest.tab.${id}`), dot: entriesOf(props.log.entries, id).some((q) => showsRedDot(q, seen)) }));
   const tracked = props.log.entries.filter((q) => q.tracked).length;
   return (
-    <div className="quest" data-testid="quest-tabs">
+    <div className="quest" data-testid="quest-tabs" data-quest-state={props.allEmpty ? "empty" : "ready"}>
       <Tabs view="ready" variant="window" tabs={tabs} activeId={tab} onChange={change}>
         <div className="quest__page">
           <p className="quest__count">{tq("loc.ui.quest.tracked_count", { count: tracked, limit: props.log.trackLimit })}</p>
           <div className="quest__columns">
             <div className="quest__log" data-screen={QUEST_SCREEN.log}>
-              <QuestLog entries={entries} selectedId={selected?.questId ?? null} seen={seen} resolve={resolve} onSelect={select} />
+              <QuestLog entries={entries} selectedId={selected?.questId ?? null} seen={seen} resolve={resolve} onSelect={select} emptyText={tq(props.allEmpty ? "loc.ui.quest.empty" : "loc.ui.quest.tab_empty")} />
             </div>
             <QuestDetail
               entry={selected}
+              hint={props.allEmpty ? "" : tq("loc.ui.quest.pick_hint")}
               trackFull={tracked >= props.log.trackLimit}
               trackLimit={props.log.trackLimit}
               submit={props.submit}

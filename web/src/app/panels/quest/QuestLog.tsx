@@ -9,10 +9,12 @@ export interface QuestLogProps {
   readonly seen: ReadonlySet<string>;
   readonly resolve: (key: string) => string;
   readonly onSelect: (questId: string) => void;
+  /** 列表为空时写在列表区的说明（全部为空写用途与获得路径，单个页签为空写这一类没有）。 */
+  readonly emptyText: string;
 }
 
-export function QuestLog({ entries, selectedId, seen, resolve, onSelect }: QuestLogProps): ReactElement {
-  if (entries.length === 0) return <p className="quest__note">{tq("loc.ui.quest.tab_empty")}</p>;
+export function QuestLog({ entries, selectedId, seen, resolve, onSelect, emptyText }: QuestLogProps): ReactElement {
+  if (entries.length === 0) return <p className="quest__note">{emptyText}</p>;
   return (
     <ul className="quest__list" aria-label={tq("loc.ui.quest.list")}>
       {entries.map((q) => (
