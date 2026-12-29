@@ -105,6 +105,14 @@ describe("任务日志 UI-QUEST-001", () => {
     expect(win().querySelector("[data-quest-id]")).toBeNull();
   });
 
+  // UI 逐屏第 3 条（总指挥 2026-12-30）：右边详情栏原来整块空白。没有任务时居中写这里以后显示什么、去哪接任务；仍不写“从左边选一条”。
+  it("首次空：右边详情栏居中放空状态，说明接取后在这里看目标与奖励", () => {
+    open({ log: { entries: [], trackLimit: 8 } });
+    const empty = screen.getByTestId("quest-detail-empty");
+    expect(empty.textContent).toBe(tq("loc.ui.quest.detail_empty"));
+    expect(screen.getByTestId("quest-detail").contains(empty)).toBe(true);
+  });
+
   it("加载、错误、禁用三种状态", () => {
     open({ phase: "loading" });
     expect(win().querySelector(".ui-panel")?.getAttribute("data-state")).toBe("loading");

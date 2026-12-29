@@ -109,6 +109,15 @@ describe("区域地图（UI-MAP-002）", () => {
     expect(page.querySelector("[data-mark='self']")).not.toBeNull();
   });
 
+  // UI 逐屏第 7 条（总指挥 2026-12-30）：底图按地图长宽比画在框里，框比地图宽，左右留大块深色空边。框按地图长宽比收窄。
+  it("地图框按地图的长宽比（宽米数 / 高米数）", () => {
+    open({ initialTab: "region" });
+    const frame = win().querySelector(".map-area__map") as HTMLElement;
+    const svg = frame.querySelector("svg.hud-map") as SVGElement;
+    const [, , w, h] = (svg.getAttribute("viewBox") ?? "").split(" ");
+    expect(frame.style.getPropertyValue("--map-aspect")).toBe(`${w} / ${h}`);
+  });
+
   it("从世界地图标签页切到区域地图", () => {
     open();
     fireEvent.click(tab("region"));

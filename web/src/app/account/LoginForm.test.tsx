@@ -88,6 +88,14 @@ describe("登录页其他内容", () => {
     expect((screen.getByLabelText(t("loc.ui.login.password")) as HTMLInputElement).type).toBe("password");
   });
 
+  // UI 逐屏第 4 条（总指挥 2026-12-30）：确认密码框原来没有锁图标、没有占位字，和上面两个框不一致。
+  it("注册：确认密码框与密码框同样带锁图标和占位字", () => {
+    show({ mode: "register" });
+    const field = screen.getByLabelText(t("loc.ui.login.confirm_password")) as HTMLInputElement;
+    expect(field.placeholder).toBe(t("loc.ui.login.confirm_hint"));
+    expect(field.closest(".ui-textfield")?.querySelector("[data-icon='lock'], .ui-textfield__icon")).not.toBeNull();
+  });
+
   it("注册：两次口令不一致属格式类，输入时不报，离开确认框才在字段下提示；提交仍禁用", () => {
     show({ mode: "register", initial: { accountName: "alice", password: PW } });
     const field = screen.getByLabelText(t("loc.ui.login.confirm_password"));

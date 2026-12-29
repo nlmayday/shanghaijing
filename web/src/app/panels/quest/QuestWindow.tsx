@@ -109,7 +109,7 @@ function QuestBody(props: QuestWindowProps & { readonly allEmpty: boolean }): Re
             </div>
             <QuestDetail
               entry={selected}
-              hint={props.allEmpty ? "" : tq("loc.ui.quest.pick_hint")}
+              hint={tq(props.allEmpty ? "loc.ui.quest.detail_empty" : "loc.ui.quest.pick_hint")}
               trackFull={tracked >= props.log.trackLimit}
               trackLimit={props.log.trackLimit}
               submit={props.submit}

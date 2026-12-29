@@ -210,6 +210,7 @@
 
 /* —— 区域地图：左边放大的地图（与小地图同一个组件），右边按类列出地点 —— */
 .map-area {
+  --map-area-max: 70%;
   display: flex;
   flex: 1;
   gap: var(--sp-3);
@@ -217,9 +218,13 @@
 }
 
 /* 地图画面：凹槽底、金线外框加青玉内线、四角压暗（界面改造第五步：原来小图悬在深色底上，两边留黑）。 */
+/* UI 逐屏第 7 条（总指挥 2026-12-30）：框按地图长宽比（--map-aspect，区域地图页按宽高米数写入）收窄，不再左右留大块空边；
+ * 最多占页面的 --map-area-max（右边地点列表留够宽），图例在框内，比例略有出入时余量很小。 */
 .map-area__map {
   display: flex;
-  flex: 1;
+  flex: 0 1 auto;
+  aspect-ratio: var(--map-aspect, auto);
+  max-width: var(--map-area-max);
   min-width: 0;
   min-height: 0;
   padding: var(--sp-2);
@@ -229,12 +234,13 @@
   box-shadow: inset 0 0 0 var(--border-hairline) var(--c-panel-inner), var(--sh-input);
 }
 
+/* 地图框收窄后，地点列表吃掉剩下的宽度（至少 240）。 */
 .map-area__side {
   display: flex;
-  flex: none;
+  flex: 1;
   flex-direction: column;
   gap: var(--sp-2);
-  width: calc(240 * var(--u));
+  min-width: calc(240 * var(--u));
   min-height: 0;
   overflow-y: auto;
   scrollbar-color: var(--c-gold-line) transparent;

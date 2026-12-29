@@ -9,6 +9,7 @@ export const zhCNQuest = {
   "loc.ui.quest.tracked_count": "已追踪 {count} / {limit}",
   "loc.ui.quest.empty": "还没有接取任务。任务日志记录已接取的主线与支线：与带任务标记的 NPC 交谈即可接取。",
   "loc.ui.quest.tab_empty": "这一类暂时没有已接取的任务。",
+  "loc.ui.quest.detail_empty": "接取任务后，在这里查看目标、奖励与可走的路线。",
   "loc.ui.quest.pick_hint": "从左边选一条任务，查看目标、奖励与可走的路线。",
   "loc.ui.quest.state.in_progress": "进行中",
   "loc.ui.quest.state.submittable": "可提交",

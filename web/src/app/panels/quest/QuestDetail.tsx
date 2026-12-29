@@ -34,7 +34,11 @@ export function QuestDetail(props: QuestDetailProps): ReactElement {
   return (
     <div className="quest__detail" data-screen={QUEST_SCREEN.detail} data-testid="quest-detail">
       {entry === null ? (
-        props.hint === "" ? null : <p className="quest__note">{props.hint}</p>
+        props.hint === "" ? null : (
+          <p className="quest__note quest__detail-empty" data-testid="quest-detail-empty">
+            {props.hint}
+          </p>
+        )
       ) : (
         <>
           <div className="quest__detail-head">

@@ -42,6 +42,7 @@ export const zhCNRealm = {
   "loc.ui.art.loadout": "技能装配",
   "loc.ui.art.slot_empty": "空槽",
   "loc.ui.art.slot_locked": "{node}解锁",
+  "loc.ui.art.slot_locked_short": "未开放",
   "loc.ui.art.skill_locked": "{node}解锁",
   "loc.ui.art.skill_cd": "冷却 {seconds} 秒",
   "loc.ui.art.skills": "可装配技能",

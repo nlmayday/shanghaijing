@@ -27,6 +27,7 @@ export const zhCN = {
   "loc.ui.login.password": "密码",
   "loc.ui.login.password_hint": "输入密码",
   "loc.ui.login.confirm_password": "确认密码",
+  "loc.ui.login.confirm_hint": "再输入一次密码",
   "loc.ui.login.submit_login": "进入游戏",
   "loc.ui.login.submit_register": "创建账号",
   "loc.ui.login.need_fields": "请先填写账号名和密码",

@@ -420,6 +420,30 @@
   cursor: not-allowed;
 }
 
+/* 未开放的槽：格里只放锁和短字，完整解锁条件在悬停提示里（UI 逐屏第 1 条，总指挥 2026-12-30）。锁的画法同 HUD 技能栏的锁。 */
+.arts__slot-lock {
+  position: relative;
+  flex: none;
+  width: calc(14 * var(--u));
+  height: calc(11 * var(--u));
+  margin-top: calc(8 * var(--u));
+  border-radius: var(--r-sm);
+  background: var(--c-text-dim);
+}
+
+.arts__slot-lock::before {
+  content: "";
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  width: calc(9 * var(--u));
+  height: calc(8 * var(--u));
+  border: var(--border-thick) solid var(--c-text-dim);
+  border-bottom: 0;
+  border-radius: calc(5 * var(--u)) calc(5 * var(--u)) 0 0;
+  transform: translateX(-50%);
+}
+
 .arts__skill:hover:not([data-locked]),
 .arts__slot:hover:not([data-empty], [data-locked]) {
   background: var(--c-hover);

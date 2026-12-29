@@ -178,6 +178,13 @@
   color: var(--c-text-dim);
 }
 
+/* 详情栏没有选中任务时的空状态：在栏里上下左右居中（UI 逐屏第 3 条，总指挥 2026-12-30：原来整块空白）。 */
+.quest__detail-empty {
+  margin: auto;
+  max-width: 24em;
+  text-align: center;
+}
+
 .quest__warn {
   padding: var(--sp-1) var(--sp-2);
   border: var(--border-hairline) solid var(--c-warn);

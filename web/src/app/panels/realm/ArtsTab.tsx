@@ -221,9 +221,11 @@ function SubmitRow({ reason, inCombat, onSubmit }: { readonly reason: string | n
 
 function SlotCell({ slot, skill, onPress }: { readonly slot: LoadoutSlot; readonly skill: SkillView | undefined; readonly onPress: () => void }): ReactElement {
   if (slot.unlockNode !== null) {
+    const full = tr("loc.ui.art.slot_locked", { node: realmNodeLabel(slot.unlockNode) });
     return (
-      <div className="arts__slot" data-testid="art-slot" data-locked aria-disabled="true">
-        <span className="arts__lock">{tr("loc.ui.art.slot_locked", { node: realmNodeLabel(slot.unlockNode) })}</span>
+      <div className="arts__slot" data-testid="art-slot" data-locked aria-disabled="true" title={full} aria-label={full}>
+        <span className="arts__slot-lock" aria-hidden="true" />
+        <span className="arts__skill-name">{tr("loc.ui.art.slot_locked_short")}</span>
       </div>
     );
   }

@@ -69,6 +69,12 @@
   scrollbar-width: thin;
 }
 
+/* 内容超出时底部渐隐，看得出还能往下滚（UI 逐屏第 6 条，总指挥 2026-12-30；同功法页 .arts__col）。 */
+.settings__scroll[data-overflow] {
+  /* 遮罩只看透明度：不透明的一段用任一不透明 token 色。 */
+  mask-image: linear-gradient(to bottom, var(--c-text) calc(100% - var(--sp-6)), transparent);
+}
+
 .settings__list {
   display: flex;
   flex-direction: column;

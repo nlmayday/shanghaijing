@@ -640,11 +640,12 @@
   stroke-width: 2.4;
 }
 
-/* 快捷键：格子右上角的小角标（方格 44×44 放不下第三行）。 */
+/* 快捷键：格子右下角外沿的小角标（方格 44×44 放不下第三行）。UI 逐屏第 2 条：原来在格内、压着图标的角，挪到格子外角骑在边框上。 */
 .hud-sys__key {
   position: absolute;
-  right: calc(1 * var(--u));
-  bottom: calc(1 * var(--u));
+  z-index: 2;
+  right: calc(-2 * var(--u));
+  bottom: calc(-2 * var(--u));
   min-width: calc(12 * var(--u));
   padding: calc(1 * var(--u)) calc(2 * var(--u));
   border: var(--border-hairline) solid var(--c-gold-deep);
@@ -675,8 +676,13 @@
 }
 
 /* 未开放的入口：图标去色压暗，和可用的一眼分开（界面盘点 2026-12-25：原来只改字色，图标看不出区别）。 */
+/* UI 逐屏第 2 条（总指挥 2026-12-30）：原来去色再压到 0.55 亮度，暗底上几乎看不见。去色保留（和可用的分开），亮度提回，徽章外画一圈虚线环
+ * （画在格子边上会和相邻格、快捷键角标挤在一起）。 */
 .hud-sys[aria-disabled="true"] .hud-sys__glyph {
-  filter: grayscale(1) brightness(0.55);
+  border-radius: var(--r-pill);
+  outline: var(--border-hairline) dashed var(--c-gold-deep);
+  outline-offset: calc(2 * var(--u));
+  filter: grayscale(1) brightness(0.85);
 }
 
 .hud-sys[aria-disabled="true"] .hud-sys__key {

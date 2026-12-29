@@ -4,7 +4,7 @@
 // 账号设置的视图与提交命令在合同落地后接入；之前游戏页用 local 模式（GameSettingsWindow），账号项暂存本地。
 import type { KeymapStore } from "../../keymap/keymap-store";
 import { AccessPreview } from "./AccessPreview";
-import { useState, useSyncExternalStore, type ReactElement } from "react";
+import { useRef, useState, useSyncExternalStore, type ReactElement } from "react";
 import { tset } from "../../../i18n/settings";
 import { Button, Tabs, Window, type WindowProps } from "../../../ui";
 import { TutorialHelp, type TutorialHelpProps } from "../tutorial/TutorialHelp";
@@ -14,6 +14,7 @@ import type { DeviceSettingsStore } from "./settings-store";
 import { SettingRow, type AccountMode } from "./SettingRow";
 import { SettingsReset } from "./SettingsReset";
 import { HotkeyList } from "./HotkeyList";
+import { useMoreBelow } from "../../../ui/more-below";
 import "./settings.css";
 
 const SIZE = WINDOW_SIZE.settings;
@@ -109,6 +110,8 @@ function CategoryPage(props: CategoryProps): ReactElement {
     return <SettingRow key={def.id} def={def} accountMode={mode} value={value} disabledReason={disabledReason} syncing={isAccount && props.accountPending.includes(def.id)} onChange={onChange} />;
   };
   const hasAccount = defs.some((d) => d.scope === "account");
+  const scroll = useRef<HTMLDivElement>(null);
+  const more = useMoreBelow(scroll);
   return (
     <div className="settings__category">
       {props.category === "graphics" ? <p className="settings__protected">{tset("loc.ui.settings.protected")}</p> : null}
@@ -118,7 +121,7 @@ function CategoryPage(props: CategoryProps): ReactElement {
           {tset("loc.ui.settings.account_error", { reason: props.accountError })}
         </p>
       ) : null}
-      <div className="settings__scroll">
+      <div ref={scroll} className="settings__scroll" data-overflow={more ? true : undefined}>
         <ul className="settings__list">{defs.map(rowOf)}</ul>
         {props.category === "controls" ? <HotkeyList {...(props.keymap === undefined ? {} : { keymap: props.keymap })} /> : null}
         {props.category === "controls" && props.onEditHudLayout !== undefined ? <HudLayoutEntry onEdit={props.onEditHudLayout} /> : null}

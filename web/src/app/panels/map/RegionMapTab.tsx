@@ -3,7 +3,7 @@
 // 只画白名单里的地点（出入口、复活点、任务目标、营地、界碑）；敌对玩家、稀有怪、隐蔽资源即使在视图里也过滤掉，
 // 也不画视野内的实时实体点（区域地图不显示敌对玩家实时坐标）。撤离点在 P4 洞天加入。
 // 有手绘区域底图的图（region-art.json）按资源清单懒加载底图垫在标记下面；图没到或没有底图时照旧画色块。
-import type { ReactElement } from "react";
+import type { CSSProperties, ReactElement } from "react";
 import { mapText, tm } from "../../../i18n/map";
 import { MiniMap, type MiniMapArt } from "../hud/MiniMap";
 import { rid } from "../../../assets/manifest";
@@ -47,7 +47,7 @@ export function RegionMapTab({ region }: { readonly region: RegionMapView }): Re
   const art = useRegionArt(regionArtOf(region.mapId));
   return (
     <div className="map-area" data-screen={MAP_SCREEN.region}>
-      <div className="map-area__map">
+      <div className="map-area__map" style={{ "--map-aspect": `${region.shape.widthM} / ${region.shape.heightM}` } as CSSProperties}>
         <MiniMap shape={region.shape} self={region.self} facingMdeg={region.facingMdeg} dots={[]} marks={labelledMarksOf(points, region.self, region.shape)} variant="region" art={art} />
       </div>
       <section className="map-area__side" aria-label={tm("loc.ui.map.region.points")}>

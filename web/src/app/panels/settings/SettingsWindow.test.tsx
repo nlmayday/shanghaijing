@@ -234,3 +234,24 @@ describe("HUD 布局编辑入口", () => {
   });
 });
 
+
+// UI 逐屏第 6 条（总指挥 2026-12-30）：设置列表在半行处被截断，看不出还能往下滚。内容超出时滚动区打 data-overflow（底部渐隐，同功法页）。
+describe("设置列表超出时看得出能滚", () => {
+  const restore: (() => void)[] = [];
+  afterEach(() => restore.splice(0).forEach((r) => r()));
+
+  it("内容高于滚动区：打标记；没超出：不打", () => {
+    const dims = { scrollHeight: 900, clientHeight: 300 };
+    for (const key of ["scrollHeight", "clientHeight"] as const) {
+      const before = Object.getOwnPropertyDescriptor(HTMLElement.prototype, key);
+      Object.defineProperty(HTMLElement.prototype, key, { configurable: true, get: () => dims[key] });
+      restore.push(() => (before === undefined ? Reflect.deleteProperty(HTMLElement.prototype, key) : Object.defineProperty(HTMLElement.prototype, key, before)));
+    }
+    open();
+    expect(document.querySelector(".settings__scroll")?.hasAttribute("data-overflow")).toBe(true);
+    cleanup();
+    dims.scrollHeight = 300;
+    open();
+    expect(document.querySelector(".settings__scroll")?.hasAttribute("data-overflow")).toBe(false);
+  });
+});

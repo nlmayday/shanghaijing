@@ -306,7 +306,12 @@ describe("技能装配（P2 界面骨架）", () => {
     const slots = screen.getAllByTestId("art-slot");
     expect(slots).toHaveLength(3);
     expect(slots[0]?.textContent).toContain(lookupCopy("loc.skill.qmj_a1.name"));
-    expect(slots[2]?.textContent).toContain(tr("loc.ui.art.slot_locked", { node: realmNodeLabel(3) }));
+    // 总指挥 2026-12-30 UI 逐屏第 1 条：格里只放锁和短字，完整解锁条件放悬停提示与读屏名（原来长字溢出格子、两格连成一串）。
+    const full = tr("loc.ui.art.slot_locked", { node: realmNodeLabel(3) });
+    expect(slots[2]?.textContent).toBe(tr("loc.ui.art.slot_locked_short"));
+    expect(slots[2]?.getAttribute("title")).toBe(full);
+    expect(slots[2]?.getAttribute("aria-label")).toBe(full);
+    expect(slots[2]?.querySelector(".arts__slot-lock")).not.toBeNull();
     const locked = screen.getAllByTestId("art-skill").find((s) => s.dataset["skillId"] === "qmj_s2") as HTMLElement;
     expect(locked.textContent).toContain(tr("loc.ui.art.skill_locked", { node: realmNodeLabel(5) }));
     expect(locked.getAttribute("aria-disabled")).toBe("true");

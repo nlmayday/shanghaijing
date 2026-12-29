@@ -137,7 +137,9 @@ function AuthFields({ mode, pending, draft, touched, attempted, onTouch, onPatch
           <TextField
             {...fieldView(pending, mismatch ?? need("confirm", t("loc.ui.login.confirm_need")))}
             type="password"
+            icon="lock"
             label={t("loc.ui.login.confirm_password")}
+            hint={t("loc.ui.login.confirm_hint")}
             autoComplete="new-password"
             value={draft.confirm}
             onChange={(v) => onPatch({ confirm: v })}

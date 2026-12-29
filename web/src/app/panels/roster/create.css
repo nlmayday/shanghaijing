@@ -129,7 +129,10 @@
 }
 
 /* 预览：门派色光晕、立绘居中、门派名与定位压在底部。 */
+/* UI 逐屏第 5 条（总指挥 2026-12-30）：原来立绘只给底部留固定 96 单位，说明卡比这高，1280 下盖住立绘下半身。
+ * 说明卡改成定高（--create-caption-h），立绘的底边正好留出这一段，两者不覆盖。 */
 .create-showcase {
+  --create-caption-h: calc(150 * var(--u));
   position: relative;
   flex: 1;
   min-width: 0;
@@ -139,7 +142,7 @@
 
 .create-showcase__art {
   position: absolute;
-  inset: 0 0 calc(96 * var(--u));
+  inset: 0 0 var(--create-caption-h);
   --art-fit: contain;
   --art-pos: 50% 100%;
   filter: drop-shadow(0 0 calc(24 * var(--u)) var(--c-ink));
@@ -149,10 +152,13 @@
   position: absolute;
   bottom: 0;
   left: 50%;
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: var(--sp-1);
+  height: var(--create-caption-h);
   min-width: calc(280 * var(--u));
   padding: var(--sp-3) var(--sp-5);
   border-top: var(--border-hairline) solid var(--c-gold-line);
