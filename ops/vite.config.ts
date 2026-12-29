@@ -6,13 +6,19 @@ import { defineConfig } from "vitest/config";
 
 const root = fileURLToPath(new URL(".", import.meta.url));
 
+// make range（P1-D16）：SHJ_RANGE_GAME 指向本机试验场游戏服，试验场页的 /range/ 接口经此同源转发。
+const rangeGame = process.env.SHJ_RANGE_GAME;
+
 export default defineConfig({
   root,
   plugins: [react()],
   base: "./",
   server: {
     host: "127.0.0.1",
-    proxy: { "/shj.v1.CalcService/": "http://127.0.0.1:18000" },
+    proxy: {
+      "/shj.v1.CalcService/": "http://127.0.0.1:18000",
+      ...(rangeGame ? { "/range/": rangeGame } : {}),
+    },
   },
   build: {
     target: "es2022",

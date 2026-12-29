@@ -1,10 +1,15 @@
 // 工作台外壳：左侧页面清单，顶部覆盖提示、种子与参数覆盖面板，右侧当前页。
-import { useEffect, useState, type ReactNode } from "react";
+import { lazy, Suspense, useEffect, useState, type ReactNode } from "react";
 import { callCalc } from "../api/client";
 import { PAGE_TITLES, TEXT } from "../i18n/zh";
 import { NO_OVERRIDES, OverrideBanner, OverridePanel, type OverrideState } from "../ui/OverridePanel";
 import { CalcPage } from "./CalcPage";
 import { PAGES, pageById } from "./pages";
+import { RANGE_TEXT } from "../i18n/range";
+import { RANGE_HASH, rangeConnFromEnv, rangeWebFromEnv } from "../range/env";
+
+// 试验场页单独分包（P1-D16），不进工作台首屏。
+const RangePage = lazy(() => import("../range/RangePage").then((m) => ({ default: m.RangePage })));
 
 type Catalog = Readonly<Record<string, readonly string[]>>;
 
@@ -22,6 +27,10 @@ async function loadCatalog(): Promise<Catalog> {
     (out[kind] ??= []).push(String(e.id ?? ""));
   }
   return out;
+}
+
+function CalcMain({ children }: { children: ReactNode }): ReactNode {
+  return <main className="main">{children}</main>;
 }
 
 export function App(): ReactNode {
@@ -44,14 +53,26 @@ export function App(): ReactNode {
         <ul>
           {PAGES.map((p) => (
             <li key={p.id}>
-              <a href={`#/${p.id}`} aria-current={p.id === page.id ? "page" : undefined}>
+              <a href={`#/${p.id}`} aria-current={pageId !== RANGE_HASH && p.id === page.id ? "page" : undefined}>
                 {PAGE_TITLES[p.id] ?? p.id}
               </a>
             </li>
           ))}
+          <li>
+            <a href={`#/${RANGE_HASH}`} aria-current={pageId === RANGE_HASH ? "page" : undefined}>
+              {RANGE_TEXT.navTitle}
+            </a>
+          </li>
         </ul>
       </nav>
-      <main className="main">
+      {pageId === RANGE_HASH ? (
+        <main className="main">
+          <Suspense fallback={<div className="result result-loading">{RANGE_TEXT.stateLoading}</div>}>
+            <RangePage conn={rangeConnFromEnv()} webUrl={rangeWebFromEnv()} />
+          </Suspense>
+        </main>
+      ) : (
+        <CalcMain>
         <div className="toolbar">
           <label className="field field-inline">
             <span className="field-label">{TEXT.seed}</span>
@@ -60,7 +81,8 @@ export function App(): ReactNode {
           <OverridePanel state={overrides} onChange={setOverrides} paramKeys={catalog.param ?? []} />
         </div>
         <CalcPage key={page.id} page={page} seed={seed} overrides={overrides} catalog={catalog} />
-      </main>
+        </CalcMain>
+      )}
     </div>
   );
 }

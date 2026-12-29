@@ -342,3 +342,82 @@ select:focus,
   border: var(--border-hairline) solid var(--c-border);
   border-radius: var(--r-md);
 }
+
+/* 试验场页（P1-D16）：左侧游戏画面，右侧工具栏。只做 PC 宽屏。 */
+.range-page {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(calc(420 * var(--u)), 2fr);
+  gap: var(--sp-4);
+  align-items: start;
+}
+
+.range-view {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.range-frame {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: var(--border-hairline) solid var(--c-border);
+  border-radius: var(--r-md);
+  background: var(--c-surface);
+}
+
+.range-tools,
+.range-tab {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+  min-width: 0;
+}
+
+.range-block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-2);
+}
+
+.range-row {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  align-items: flex-end;
+}
+
+.range-tabs {
+  display: flex;
+  gap: var(--sp-1);
+  border-bottom: var(--border-hairline) solid var(--c-border);
+  padding-bottom: var(--sp-2);
+}
+
+.range-tabs .btn[aria-selected="true"] {
+  background: var(--c-accent);
+  color: var(--c-on-accent);
+  border-color: var(--c-accent);
+}
+
+.range-pre {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-family: var(--font-number);
+}
+
+.range-detail summary {
+  cursor: pointer;
+}
+
+.range-overflow td {
+  color: var(--c-text-disabled);
+}
+
+.range-events {
+  max-height: calc(320 * var(--u));
+  overflow-y: auto;
+  margin: 0;
+  font-family: var(--font-number);
+}

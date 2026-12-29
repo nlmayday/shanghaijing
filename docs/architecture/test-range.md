@@ -18,8 +18,8 @@
 
 | 入口 | 用在哪 | 特点 |
 |---|---|---|
-| 本机：`make range` | 开发时 | 单进程，内存存储，免登录，不需要开发机和数据库；改代码后重启不超过 10 秒。用法：`make range` 起游戏服（127.0.0.1:18030，GM 端口 18040）、web（5173）与 ops（5174），自动建测试角色进私有试验场并放木桩；免登录入口 `POST /range/v1/enter`，重新加载配置 `POST /range/v1/reload-config`，保存为用例 `POST /range/v1/save-case`（P1-D17），改代码后 `make range-restart`（P1-D15）。先跑 `make assets`：`web/public/packs` 太旧时角色会画成占位图，脚本只能查出缺包、查不出旧包；在 git worktree 里尤其要注意，那里的 packs 不会随主检出更新。vite 只在启动时读 `public/` 目录，更新素材包后要重起 `make range`；外接盘上 vite 收不到文件变更通知，改前端代码同样要重起 |
-| 开发机：`ops/` 的试验场页 | 联调、策划和美术日常使用 | 连开发服；每人一张私有场地 |
+| 本机：`make range` | 开发时 | 单进程，内存存储，免登录，不需要开发机和数据库；改代码后重启不超过 10 秒。用法：`make range` 起游戏服（127.0.0.1:18030，GM 端口 18040）、web（5173）与 ops（5174），自动建测试角色进私有试验场并放木桩；免登录入口 `POST /range/v1/enter`，重新加载配置 `POST /range/v1/reload-config`，保存为用例 `POST /range/v1/save-case`（P1-D17），试验场页在 ops 的 `#/range`（http://127.0.0.1:5174/#/range），页面经 `POST /range/v1/session` 与 `POST /range/v1/gm/<方法>`（游戏服以测试角色的 GM 会话转发，P1-D16）调 GM 路由，改代码后 `make range-restart`（P1-D15）。先跑 `make assets`：`web/public/packs` 太旧时角色会画成占位图，脚本只能查出缺包、查不出旧包；在 git worktree 里尤其要注意，那里的 packs 不会随主检出更新。vite 只在启动时读 `public/` 目录，更新素材包后要重起 `make range`；外接盘上 vite 收不到文件变更通知，改前端代码同样要重起 |
+| 开发机：`ops/` 的试验场页 | 联调、策划和美术日常使用 | 连开发服；每人一张私有场地。页面 `#/range` 填 GM 口令、会话、操作者后连接；观测与控制路由见 `gmapi/range_routes.go`（P1-D16） |
 | 无头：`combattest` 夹具与 `shj-sim` | 自动化测试、持续集成 | 没有界面；跑保存下来的用例 |
 
 页面布局：左侧是游戏画面（嵌入玩家客户端的试验场会话，可以直接操作角色），右侧是工具栏的各个页签。工具不打进玩家包。
