@@ -5,6 +5,7 @@ import (
 	"errors"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/nlmayday/shanghaijing/server/internal/asset/lootplan"
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
@@ -13,17 +14,49 @@ import (
 )
 
 // fakeKills answers SettleKill calls in order and records the plans.
+// The world calls it on the plan's own goroutine (service.go: go
+// s.settleKill), so a test that steps the loops must wait for the call
+// (awaitPlans) before reading plans.
 type fakeKills struct {
 	mu     sync.Mutex
 	plans  []lootplan.Plan
 	answer func(n int) (lootplan.SettleResult, error)
+	sent   chan struct{} // optional: signalled after each recorded plan
 }
 
 func (f *fakeKills) SettleKill(_ context.Context, p lootplan.Plan) (lootplan.SettleResult, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.plans = append(f.plans, p)
+	if f.sent != nil {
+		select { // coalesced: awaitPlans rereads the count
+		case f.sent <- struct{}{}:
+		default:
+		}
+	}
 	return f.answer(len(f.plans))
+}
+
+func (f *fakeKills) count() int {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return len(f.plans)
+}
+
+// awaitPlans blocks until at least n plans were sent, woken by each
+// SettleKill call (f.sent must be set). The wall-clock bound only turns a
+// plan that never comes into a failure instead of a hang.
+func (f *fakeKills) awaitPlans(t testing.TB, n int) {
+	t.Helper()
+	fail := time.NewTimer(10 * time.Second)
+	defer fail.Stop()
+	for f.count() < n {
+		select {
+		case <-f.sent:
+		case <-fail.C:
+			t.Fatalf("%d kill settlement plans sent, want %d", f.count(), n)
+		}
+	}
 }
 
 func killRig(t *testing.T, f *fakeKills) (*handoffRig, *pauses) {

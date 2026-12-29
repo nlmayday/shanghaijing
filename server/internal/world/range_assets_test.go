@@ -34,7 +34,8 @@ type assetPorts struct {
 
 func newAssetPorts() *assetPorts {
 	return &assetPorts{kernel: &kernelCalls{},
-		kills: &fakeKills{answer: func(int) (lootplan.SettleResult, error) { return lootplan.SettleResult{}, nil }},
+		kills: &fakeKills{answer: func(int) (lootplan.SettleResult, error) { return lootplan.SettleResult{}, nil },
+			sent: make(chan struct{}, 1)},
 		ground: &fakeGround{pick: func(int, lootplan.PickupRequest) (*pb.AssetCommandResult, error) {
 			return &pb.AssetCommandResult{Result: pb.AssetResult_ASSET_RESULT_SUCCESS}, nil
 		}},
@@ -47,9 +48,7 @@ type assetCounts struct{ subs, views, kills, picks, expires, refunds, quests int
 func (a *assetPorts) counts() assetCounts {
 	var c assetCounts
 	c.subs, c.views = a.kernel.counts()
-	a.kills.mu.Lock()
-	c.kills = len(a.kills.plans)
-	a.kills.mu.Unlock()
+	c.kills = a.kills.count()
 	a.ground.mu.Lock()
 	c.picks, c.expires = len(a.ground.picks), len(a.ground.expires)
 	a.ground.mu.Unlock()
@@ -222,6 +221,9 @@ func TestRangeReachesNoAssetPort(t *testing.T) {
 	killOn(h, "w01#1", w01P1, 2)
 	sendAssets(h, "w01")
 	h.steps(20)
+	// The loop hands the plan to its own goroutine (service.go settleKill):
+	// wait for it to reach the settler instead of hoping it was scheduled.
+	a.kills.awaitPlans(t, left.kills+1)
 	open := a.counts()
 	if open.kills <= left.kills {
 		t.Errorf("open-map kill reached no kill settlement: %+v", open)
