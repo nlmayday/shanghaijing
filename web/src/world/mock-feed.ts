@@ -26,6 +26,7 @@ import { t } from "../i18n";
 // 示例角色名等样例文案在样张文案表里，世界分包不带它；模拟源只在开发构建里，登记进来，名牌与 HUD 不显示键名。
 import "../i18n/gallery-copy";
 import { areasFromHash, mockGroundAreas } from "./mock-areas";
+import { mockSpawnFrom } from "./mock-map";
 import { createMockCombat } from "./mock-combat";
 import { createDefaultWorldStore } from "../state/world";
 import protoConfig from "./data/proto-config.json";
@@ -144,7 +145,8 @@ export function createMockFeed(bake: BakedMap, initialMonsters: number, options:
   let pendingEntered: Monster[] = [];
   let pendingLeft: bigint[] = [];
 
-  const spawnPoint = bake.spawnPoints[0] ?? { id: "", xMm: bake.widthMm / 2, yMm: bake.heightMm / 2 };
+  const at = mockSpawnFrom(globalThis.location?.hash ?? "");
+  const spawnPoint = at === null ? (bake.spawnPoints[0] ?? { id: "", xMm: bake.widthMm / 2, yMm: bake.heightMm / 2 }) : { id: "", ...at };
 
   const place = (): Monster | null => {
     const circles = bake.spawnCircles.flatMap((c) => (c.shape.kind === "circle" ? [c.shape] : []));
