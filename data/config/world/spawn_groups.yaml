@@ -210,27 +210,45 @@ rows:
   respawn_window_ref: param:WORLD-SPAWN-GROUPS-V1/respawn.normal
   budget_id: SPAWN-NORMAL
   budget: {cap_ref: 'param:WORLD-SPAWN-GROUPS-V1/cap.normal', unit: PER_HOUR_PER_LINE, on_exhausted: DEFER, scale_with_population: false}
-- id: heishui_elite
-  display_name_key: loc.world.spawn.heishui_elite
-  pool_id: heishui_elite
-  map_id: null
-  monster_pool: [m204, m205]
-  # 出生节点 7（总指挥 2026-12-26：精英 7/8；本组 m204、m205 同组未上图，先按 EL-BS-1 取 7，以后按点位拆组时 EL-BS-2 的 m205 取 8）。
+- id: heishui_el1_elite
+  # P2-D04：精英点 EL-BS-1 (76,76,8) 刷伏泽巨鳄 m204（03_content/10§3.2）；做法同青丘 qingqiu_elite：存活 1、回巢 30 m、刷新窗 respawn.elite、预算 cap.elite。
+  # 三个 r1 固定点在 r8 圈内（点位占位，设计只给圈），每次刷在其中一点；圈心南偏的三角（离干岸环路约 11 米以上）。
+  # 出生节点 7（总指挥 2026-12-26：黑水泽精英取 7/8，EL-BS-1 取 7）。池 id 原为 heishui_elite（m204、m205 同组未上图），按点位拆成两组。
+  display_name_key: loc.world.spawn.heishui_el1_elite
+  pool_id: heishui_el1_elite
+  map_id: w02
+  monster_pool: [m204]
   spawn_node: 7
-  points: []
-  alive_limit: null
+  points: [sc_el_bs_1_a, sc_el_bs_1_b, sc_el_bs_1_c]
+  alive_limit: 1
+  return_radius_m: 30
+  respawn_window_ref: param:WORLD-SPAWN-GROUPS-V1/respawn.elite
+  budget_id: SPAWN-ELITE
+  budget: {cap_ref: 'param:WORLD-SPAWN-GROUPS-V1/cap.elite', unit: PER_HOUR_PER_LINE, on_exhausted: DEFER, scale_with_population: false}
+- id: heishui_el2_elite
+  # P2-D04：精英点 EL-BS-2 (164,158,8) 刷玄蛇统领 m205（03_content/10§3.2，MQ205 祭仪在此）；同上。出生节点 8（总指挥 2026-12-26：EL-BS-2 的 m205 取 8）。
+  display_name_key: loc.world.spawn.heishui_el2_elite
+  pool_id: heishui_el2_elite
+  map_id: w02
+  monster_pool: [m205]
+  spawn_node: 8
+  points: [sc_el_bs_2_a, sc_el_bs_2_b, sc_el_bs_2_c]
+  alive_limit: 1
+  return_radius_m: 30
   respawn_window_ref: param:WORLD-SPAWN-GROUPS-V1/respawn.elite
   budget_id: SPAWN-ELITE
   budget: {cap_ref: 'param:WORLD-SPAWN-GROUPS-V1/cap.elite', unit: PER_HOUR_PER_LINE, on_exhausted: DEFER, scale_with_population: false}
 - id: heishui_rare
+  # P2-D04：稀有怪 m206 沿 w02 巡线 rare_bs_m206 巡游（03_content/10§3.2、§5.1“稀有巡游”行：存活 1、离巡线 25 m 回巢），做法同 qingqiu_rare。出生节点 7（总指挥 2026-12-26）。
   display_name_key: loc.world.spawn.heishui_rare
   pool_id: heishui_rare
-  map_id: null
+  map_id: w02
   monster_pool: [m206]
-  # 出生节点 7（总指挥 2026-12-26）。
   spawn_node: 7
   points: []
-  alive_limit: null
+  patrol_route_id: rare_bs_m206
+  alive_limit: 1
+  return_radius_m: 25
   respawn_window_ref: param:WORLD-SPAWN-GROUPS-V1/respawn.rare
   budget_id: SPAWN-RARE
   budget: {cap_ref: 'param:WORLD-SPAWN-GROUPS-V1/cap.rare', unit: PER_HOUR_PER_LINE, on_exhausted: DEFER, scale_with_population: false}

@@ -50,7 +50,8 @@ maps:
     # 2026-12-29 E 线他方请求 6 接图（总指挥）：三条路线穿浅水、走向合得上的六段换成架空栈道（24 件 bs_pierway_*：直段、斜直段、45° 转角），
     # 栈道下的临时 bank/dry 路带切掉；按脚本约定重跑 w02_deco.py（泽地装饰 251→228 件，避开栈道）。栈道不在占地表，阻挡、网格与路线不变，
     # navmesh_version 不变。总指挥批准更新哈希。
-    bake_content_hash: 811f18769f501303bda594353e9eddb8b8a7c90592ed40bfe218f269fa8f421c
+    # 2026-12-29 P2-D04：精英点 EL-BS-1、EL-BS-2 与稀有巡线 rare_bs_m206 启用，六个刷怪点 sc_el_bs_1_a/b/c、sc_el_bs_2_a/b/c 与标记 el_bs_1/2 enabled（刷怪圆、标记、巡线不是几何，navmesh_version 不变，仍为 2）。后端协调批准更新哈希。
+    bake_content_hash: 4a09e683a4718940364767c986503785450477594a97305eb0a0b4e432b98176
   - id: town01
     navmesh_version: 3
     # 2026-12-17 P2-D17（总指挥审定）：城墙与补墙阻挡（几何变了，navmesh_version 1→2）、城市铺地材质、四个功能点挪离环街、
@@ -92,7 +93,8 @@ quests: [mq101, mq102, mq103, mq104, mq105, mq106, sq102, sq103, sq104, sq105, s
 # 2026-12-25 ISS-330（总指挥）：教学狐灵 m101_tut 进本阶段（w01 教学点 qingqiu_tutorial）。
 # 2026-12-26 P2-A11：区域妖王 m108（w01 qingqiu_region_boss）、m208（w02 heishui_region_boss）进本阶段，连同各自普攻与三阶段技能。
 # 2026-12-28 P2-D19：SQ105、SQ106 的个人任务单位 m106_sq105、m104_sq106 进本阶段（quest/personal_units）。
-monsters: [m101, m101_tut, m102, m103, m104, m104_sq106, m105, m106, m106_sq105, m108, m201, m202, m203, m208, m301, m302, m303]
+# 2026-12-29 P2-D04：黑水泽精英 m204、m205（EL-BS-1/2，heishui_el1_elite、heishui_el2_elite）与稀有 m206（rare_bs_m206 巡线，heishui_rare）进本阶段。
+monsters: [m101, m101_tut, m102, m103, m104, m104_sq106, m105, m106, m106_sq105, m108, m201, m202, m203, m204, m205, m206, m208, m301, m302, m303]
 skills:
   - qmj_a0
   - qmj_a1

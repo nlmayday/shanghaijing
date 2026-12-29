@@ -295,6 +295,14 @@ spawn_circles:
   - {id: sc_boss_bs_a, x_m: 184, y_m: 44, radius_m: 1}
   - {id: sc_boss_bs_b, x_m: 178, y_m: 40, radius_m: 1}
   - {id: sc_boss_bs_c, x_m: 190, y_m: 40, radius_m: 1}
+  # P2-D04 精英点 EL-BS-1 (76,76,8):M204、EL-BS-2 (164,158,8):M205（03_content/10§3.2，§5.1 点位数 3）：各三个 r1 固定刷怪点，做法同青丘 EL-QH-1，
+  # 每次刷在其中一点。三角排布在 ELITE 标记圈内（离圆心约 4–6 米），EL-BS-1 偏北、EL-BS-2 偏南，让点离最近的环路与捷径中线 10 米以上。坐标为占位。
+  - {id: sc_el_bs_1_a, x_m: 76, y_m: 72, radius_m: 1}
+  - {id: sc_el_bs_1_b, x_m: 72.5, y_m: 78, radius_m: 1}
+  - {id: sc_el_bs_1_c, x_m: 79.5, y_m: 78, radius_m: 1}
+  - {id: sc_el_bs_2_a, x_m: 164, y_m: 164, radius_m: 1}
+  - {id: sc_el_bs_2_b, x_m: 160.5, y_m: 158, radius_m: 1}
+  - {id: sc_el_bs_2_c, x_m: 167.5, y_m: 158, radius_m: 1}
 # 路线：白盒控制点之间切角加中间点、轻微蜿蜒（离白盒折线 ≤4.5 米，§1 允许单点 ±5 米）；首尾交汇点不动。
 # 沉船捷径 path_bs_wreck 是捷径不是主环路（PATH）；泽潮水闸控制它的开闭（EV201，未接玩法）。
 routes:
@@ -315,13 +323,13 @@ routes:
         [101.5, 124.7], [105.1, 122.5], [109, 121.3], [113.3, 121.5], [117.4, 122.2], [121.3, 122.6], [125.4, 122.4], [129.7, 122.8],
         [133.5, 124.5], [136.6, 127.4], [139.3, 130.6], [142.3, 133.4], [145.7, 135.6], [149.3, 137.7], [152.6, 140.1], [155.7, 142.8],
         [158.8, 145.5], [162, 148]]}
-  - {id: rare_bs_m206, route_type: PATROL, enabled: false, points: [[44, 148], [72, 112], [116, 84], [164, 104], [176, 148], [132, 164]]}
+  - {id: rare_bs_m206, route_type: PATROL, enabled: true, points: [[44, 148], [72, 112], [116, 84], [164, 104], [176, 148], [132, 164]]}
 markers:
   # 区域出口（§2.1，常开）：world/portals 引用。
   - {id: gate_bs_qh, marker_type: GATE, x_m: 8, y_m: 60, radius_m: 5}
   - {id: gate_bs_city, marker_type: GATE, x_m: 98, y_m: 204, radius_m: 5}
-  - {id: el_bs_1, marker_type: ELITE, x_m: 76, y_m: 76, radius_m: 8, enabled: false}
-  - {id: el_bs_2, marker_type: ELITE, x_m: 164, y_m: 158, radius_m: 8, enabled: false}
+  - {id: el_bs_1, marker_type: ELITE, x_m: 76, y_m: 76, radius_m: 8, enabled: true}
+  - {id: el_bs_2, marker_type: ELITE, x_m: 164, y_m: 158, radius_m: 8, enabled: true}
   # P2-A11：妖王刷怪点 sc_boss_bs_a/b/c 在场地内。BOSS_ARENA 是战斗区域、不是占地建筑体，场地标记启用（ISS-337⑥，总指挥 2026-12-26）。
   - {id: boss_bs, marker_type: BOSS_ARENA, x_m: 184, y_m: 44, radius_m: 14}
   - {id: cave_bs_chenze, marker_type: CAVE_ENTRANCE, x_m: 28, y_m: 58, radius_m: 5, enabled: false}
