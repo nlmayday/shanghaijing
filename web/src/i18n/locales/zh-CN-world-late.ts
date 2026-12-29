@@ -247,6 +247,8 @@ export const zhCNWorldLate = {
   "loc.manual.wly_qi.name": "契兽诀",
   "loc.manual.wly_feng.name": "御风诀",
   // 功法被动效果名（P2-C06，总指挥 2026-12-26）：设计 02_requirements/04 §5.3–§8.3 只写效果没起名，按效果暂拟短句，不写数值；覆盖由 i18n/passive-names.test.ts 检查。
+  "loc.effect.bcd_a1_poison_field.name": "毒雾",
+  "loc.effect.bcd_du_zhuji_anti_heal.name": "蚀脉",
   "loc.effect.qmj_sha_lianqi.name": "连续剑击同一目标造成破绽",
   "loc.effect.qmj_sha_zhuji.name": "破军斩消耗破绽，伤害提高",
   "loc.effect.qmj_sha_jindan.name": "御剑突进命中破绽目标，缩短破军斩冷却",

@@ -15,7 +15,8 @@ import (
 // DEC-2026-153②: CFG-CHK-011 checks fx_ keys against data/schema/_common/
 // fx_keys.yaml. That list must equal what the client registers: the school
 // loaders under web/src/world/fx/content, the telegraph entries default-fx.ts
-// draws, and the default impact key in fx-config.json.
+// draws, the default impact key in fx-config.json, and the ground-area styles
+// in render-config.json groundAreas.byCue.
 
 var (
 	loaderKeyRE    = regexp.MustCompile(`(?m)^\s+(fx_[a-z0-9_]+):\s*load\(`)
@@ -81,8 +82,32 @@ func clientFxKeys(t *testing.T) []string {
 		t.Fatalf("fx-config.json defaultImpactKey: %v", err)
 	}
 	keys = append(keys, cfg.DefaultImpactKey)
+	keys = append(keys, groundAreaCueKeys(t, fxDir)...)
 	slices.Sort(keys)
 	return slices.Compact(keys)
+}
+
+// groundAreaCueKeys are the cue keys the client styles ground areas by
+// (render-config.json groundAreas.byCue, e.g. fx_zone_poison_field).
+func groundAreaCueKeys(t *testing.T, fxDir string) []string {
+	t.Helper()
+	raw, err := os.ReadFile(filepath.Join(fxDir, "..", "render-config.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var rc struct {
+		GroundAreas struct {
+			ByCue map[string]json.RawMessage `json:"byCue"`
+		} `json:"groundAreas"`
+	}
+	if err := json.Unmarshal(raw, &rc); err != nil {
+		t.Fatalf("render-config.json groundAreas.byCue: %v", err)
+	}
+	keys := make([]string, 0, len(rc.GroundAreas.ByCue))
+	for k := range rc.GroundAreas.ByCue {
+		keys = append(keys, k)
+	}
+	return keys
 }
 
 func TestFxKeysMatchClientRegistry(t *testing.T) {
