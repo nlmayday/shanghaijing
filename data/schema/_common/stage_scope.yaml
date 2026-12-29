@@ -46,7 +46,10 @@ maps:
     # 2026-12-26 P2-A11：区域妖王三个刷怪圆（妖王场地内，刷怪圆不是几何，navmesh_version 不变）。后端按授权自行更新哈希。
     # 2026-12-26 ISS-337⑥（总指挥）：妖王场地标记 boss_bs 启用（BOSS_ARENA 不占地；标记不是几何，navmesh_version 不变）。后端按授权自行更新哈希。
     # 2026-12-28 ISS-371c（总指挥）：刷怪带圈按实际刷新点最小外接圆重算（半径=最远点+2 米向上取整），带圈只做小地图展示，刷新点不动（刷怪圆不是几何，navmesh_version 不变）。总指挥已批准更新哈希。
-    bake_content_hash: 67f270cdc89b58a42c93a2d3def1ffc217cb28491248aa620bd599337c910bc5
+    # 2026-12-29 E 线他方请求 6 接图（总指挥）：三条路线穿浅水、走向合得上的六段换成架空栈道（24 件 bs_pierway_*：直段、斜直段、45° 转角），
+    # 栈道下的临时 bank/dry 路带切掉；按脚本约定重跑 w02_deco.py（泽地装饰 251→228 件，避开栈道）。栈道不在占地表，阻挡、网格与路线不变，
+    # navmesh_version 不变。总指挥批准更新哈希。
+    bake_content_hash: 811f18769f501303bda594353e9eddb8b8a7c90592ed40bfe218f269fa8f421c
   - id: town01
     navmesh_version: 3
     # 2026-12-17 P2-D17（总指挥审定）：城墙与补墙阻挡（几何变了，navmesh_version 1→2）、城市铺地材质、四个功能点挪离环街、
@@ -208,6 +211,9 @@ resources:
   - ENV_W02CAMP_BRAZIER_LANDMARK_V001
   - ENV_W02CAMP_PIEREND_LANDMARK_V001
   - ENV_W02CAMP_PIERSTRAIGHT_LANDMARK_V001
+  # 2026-12-29 E 线他方请求 6：路线栈道的斜直段与 45° 转角（90° 转角已交付，路线上暂无合用处，未摆）。
+  - ENV_W02CAMP_PIERDIAG_LANDMARK_V001
+  - ENV_W02CAMP_PIERTURN45_LANDMARK_V001
   - ENV_W02CAMP_ROPEFENCE_LANDMARK_V001
   - ENV_W02CAMP_STALL_LANDMARK_V001
   - ENV_W02CAMP_STILTSHED_LANDMARK_V001

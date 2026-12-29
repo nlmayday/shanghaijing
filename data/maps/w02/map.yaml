@@ -9,6 +9,8 @@
 # （泊松圆盘 + 补稀，按点下地表选芦苇、枯荷、湿岩、垂柳，都不挡路），勿手改；改地表、路线或点位后重跑脚本。
 # 城门土岸路接进出口圈：寨西北驿路口小路穿过 gate_bs_city 门洞延到圈北沿，西侧水道口小路延到 gate_bs_qh 圈西沿。
 # 深泽 bog 岛自然轮廓（总指挥 2026-12-18）：地表 bog 与 slow_zones dz_bs_1/2/3 由 tools/maps/w02_bog_outline.py 生成（底形与种子在脚本里），勿手改。
+# 路线栈道（E 线他方请求 6 接图，总指挥 2026-12-29）：三条路线穿浅水、走向合得上栈道件的六段摆 bs_pierway_*，栈道下的 bank/dry 路带切掉；
+# 之后按约定重跑了 w02_deco.py。
 map_id: w02
 format_version: 1
 navmesh_version: 2
@@ -127,30 +129,34 @@ ground:
         [100.2, 185], [97.5, 192.9], [94.4, 192.9], [92.7, 193.9], [92, 195.8], [92.7, 197.7], [94.4, 198.7]]}
   paths:
     # 路：干岸环 bank 4 米、中线 dry 1.6 米；泽心环、沉船捷径与寨南口、寨西北驿路口、西侧水道口三段小路 bank 3 米。
-    # 斜向栈道与铺板路等美术（E 线他方请求）。
-    - {material: bank, width_m: 4, points: [[104, 176], [100, 175.3], [96, 174.5], [92, 173.9], [87.9, 173.6], [83.9, 173.1], [79.9, 172.2], [76, 170.9],
-        [72, 169.9], [68, 169.5], [63.8, 169.3], [59.8, 168.2], [56.3, 165.8], [53.8, 162.4], [51.8, 158.9], [49.5, 155.6],
-        [46.5, 152.7], [43.5, 149.8], [41.2, 146.4], [39.9, 142.4], [38.8, 138.3], [37.1, 134.7], [34.7, 131.5], [32.5, 127.8],
-        [31.9, 123.5], [33.3, 119.4], [35.9, 116], [38.4, 112.8], [39.9, 109], [40.7, 104.8], [41.9, 100.8], [44, 97.3],
-        [46.8, 94.2], [49.8, 91.5], [52.7, 89], [55.9, 86.7], [59.9, 85.3], [64.1, 85.5], [68, 86.7], [71.9, 88],
-        [75.9, 88.8], [79.9, 89.3], [84, 89.7], [88, 90.4], [92, 91.2], [96, 92]]}
-    - {material: dry, width_m: 1.6, points: [[104, 176], [100, 175.3], [96, 174.5], [92, 173.9], [87.9, 173.6], [83.9, 173.1], [79.9, 172.2], [76, 170.9],
-        [72, 169.9], [68, 169.5], [63.8, 169.3], [59.8, 168.2], [56.3, 165.8], [53.8, 162.4], [51.8, 158.9], [49.5, 155.6],
-        [46.5, 152.7], [43.5, 149.8], [41.2, 146.4], [39.9, 142.4], [38.8, 138.3], [37.1, 134.7], [34.7, 131.5], [32.5, 127.8],
-        [31.9, 123.5], [33.3, 119.4], [35.9, 116], [38.4, 112.8], [39.9, 109], [40.7, 104.8], [41.9, 100.8], [44, 97.3],
-        [46.8, 94.2], [49.8, 91.5], [52.7, 89], [55.9, 86.7], [59.9, 85.3], [64.1, 85.5], [68, 86.7], [71.9, 88],
-        [75.9, 88.8], [79.9, 89.3], [84, 89.7], [88, 90.4], [92, 91.2], [96, 92]]}
+    # 三条路线穿浅水、架了栈道（props 的 bs_pierway_*）的路段，bank/dry 路带切开，栈道下露出浅水（E 线他方请求 6，2026-12-29）；
+    # 其余穿浅水的路段走向合不上栈道件，仍是 bank 路带。
+    - {material: bank, width_m: 4, points: [[104, 176], [100, 175.3], [97.983, 174.897]]}
+    - {material: bank, width_m: 4, points: [[86.016, 173.365], [83.9, 173.1], [79.9, 172.2], [76, 170.9], [72, 169.9], [68, 169.5], [63.8, 169.3], [59.8, 168.2],
+        [56.3, 165.8], [53.8, 162.4], [51.8, 158.9], [49.5, 155.6], [46.5, 152.7], [43.5, 149.8], [41.2, 146.4], [39.9, 142.4],
+        [38.8, 138.3], [37.1, 134.7], [34.7, 131.5], [32.5, 127.8], [31.9, 123.5], [33.3, 119.4], [35.9, 116], [38.4, 112.8],
+        [39.9, 109], [40.7, 104.8], [41.9, 100.8], [44, 97.3], [46.8, 94.2], [47.726, 93.367]]}
+    - {material: bank, width_m: 4, points: [[57.594, 86.107], [59.9, 85.3], [64.1, 85.5], [68, 86.7], [71.9, 88], [75.9, 88.8], [79.9, 89.3], [84, 89.7],
+        [88, 90.4], [92, 91.2], [96, 92]]}
+    - {material: dry, width_m: 1.6, points: [[104, 176], [100, 175.3], [97.983, 174.897]]}
+    - {material: dry, width_m: 1.6, points: [[86.016, 173.365], [83.9, 173.1], [79.9, 172.2], [76, 170.9], [72, 169.9], [68, 169.5], [63.8, 169.3], [59.8, 168.2],
+        [56.3, 165.8], [53.8, 162.4], [51.8, 158.9], [49.5, 155.6], [46.5, 152.7], [43.5, 149.8], [41.2, 146.4], [39.9, 142.4],
+        [38.8, 138.3], [37.1, 134.7], [34.7, 131.5], [32.5, 127.8], [31.9, 123.5], [33.3, 119.4], [35.9, 116], [38.4, 112.8],
+        [39.9, 109], [40.7, 104.8], [41.9, 100.8], [44, 97.3], [46.8, 94.2], [47.726, 93.367]]}
+    - {material: dry, width_m: 1.6, points: [[57.594, 86.107], [59.9, 85.3], [64.1, 85.5], [68, 86.7], [71.9, 88], [75.9, 88.8], [79.9, 89.3], [84, 89.7],
+        [88, 90.4], [92, 91.2], [96, 92]]}
     - {material: bank, width_m: 3, points: [[96, 92], [99, 89.3], [102.1, 86.6], [105, 83.7], [107.7, 80.6], [110.5, 77.7], [113.7, 75.1], [117.1, 72.8],
-        [120.3, 70.2], [123.2, 67.5], [126.4, 64.9], [130.2, 63.1], [134.5, 63], [138.5, 64.4], [142.3, 66.1], [146.3, 66.8],
-        [150.5, 66.6], [154.7, 66.4], [158.7, 67.2], [162.5, 69], [166.2, 71], [169.7, 72.7], [173.4, 74], [177.1, 76.2],
-        [179.6, 79.8], [180.2, 84], [180.1, 88.3], [180.6, 92.4], [182.2, 96.1], [184.5, 99.7], [186.4, 103.4], [187.3, 107.4],
-        [187.3, 111.6], [186.7, 115.5], [185.6, 119.1], [183.8, 122.6], [180.8, 125.5], [177.2, 127.5], [173.4, 128.9], [169.5, 130.3],
-        [165.8, 132.1], [162.4, 134.3], [158.9, 136.5], [155.3, 138.4], [151.6, 140.2], [148, 142]]}
+        [120.3, 70.2], [123.2, 67.5], [126.4, 64.9], [130.2, 63.1], [134.5, 63], [138.5, 64.4], [140.213, 65.166]]}
+    - {material: bank, width_m: 3, points: [[155.282, 66.516], [158.7, 67.2], [162.5, 69], [166.2, 71], [169.7, 72.7], [173.4, 74], [177.1, 76.2], [179.6, 79.8],
+        [179.685, 80.397]]}
+    - {material: bank, width_m: 3, points: [[180.525, 91.784], [180.6, 92.4], [182.2, 96.1], [184.5, 99.7], [186.4, 103.4], [187.3, 107.4], [187.3, 111.6], [186.7, 115.5],
+        [185.6, 119.1], [183.8, 122.6], [180.8, 125.5], [177.2, 127.5], [173.4, 128.9], [169.5, 130.3], [165.8, 132.1], [162.4, 134.3],
+        [158.9, 136.5], [155.3, 138.4], [151.6, 140.2], [148, 142]]}
     - {material: bank, width_m: 3, points: [[56, 168], [58.2, 164.6], [60.5, 161.1], [62.5, 157.6], [64.2, 153.8], [66.1, 150.2], [68.6, 146.9], [71.4, 143.9],
-        [74.2, 141], [76.6, 137.7], [78.9, 134.2], [81.9, 131.2], [85.7, 129.5], [90, 128.9], [94.1, 128.5], [97.9, 127.1],
-        [101.5, 124.7], [105.1, 122.5], [109, 121.3], [113.3, 121.5], [117.4, 122.2], [121.3, 122.6], [125.4, 122.4], [129.7, 122.8],
-        [133.5, 124.5], [136.6, 127.4], [139.3, 130.6], [142.3, 133.4], [145.7, 135.6], [149.3, 137.7], [152.6, 140.1], [155.7, 142.8],
-        [158.8, 145.5], [162, 148]]}
+        [72.062, 143.215]]}
+    - {material: bank, width_m: 3, points: [[82.207, 131.063], [85.7, 129.5], [90, 128.9], [94.1, 128.5], [97.9, 127.1], [101.5, 124.7], [102.577, 124.042]]}
+    - {material: bank, width_m: 3, points: [[129.344, 122.767], [129.7, 122.8], [133.5, 124.5], [136.6, 127.4], [139.3, 130.6], [142.3, 133.4], [145.7, 135.6], [149.3, 137.7],
+        [152.6, 140.1], [155.7, 142.8], [158.8, 145.5], [162, 148]]}
     - {material: bank, width_m: 3, points: [[108, 184], [106, 180], [104, 176]]}
     - {material: bank, width_m: 3, points: [[104, 198], [101, 201.5], [98.6, 203.6], [98, 206], [97.8, 210]]}
     - {material: bank, width_m: 3, points: [[2.5, 59.8], [8, 60], [16, 61], [24, 66], [30, 74], [38, 80.5], [46, 83], [52, 84]]}
@@ -383,6 +389,21 @@ props:
   - {id: bs_lotus_6, art_id: ENV_W02SET_DEADLOTUSA_LANDMARK_V001, x_m: 62, y_m: 48}
   - {id: bs_pier, art_id: ENV_W02CAMP_PIERSTRAIGHT_LANDMARK_V001, along: [[115.2, 211], [129.5, 211]], spacing_m: 3.57}
   - {id: bs_pier_end, art_id: ENV_W02CAMP_PIEREND_LANDMARK_V001, x_m: 113.8, y_m: 211}
+  # 路线栈道（E 线他方请求 6，2026-12-29）：三条路线穿浅水、走向合得上栈道件的路段（中线离路线 ≤1.3 米），
+  # 栈道下的临时 bank 路带已去掉。件只有东西、南北、西北—东南斜向三个走向，转角只有东+北 90° 与东+西北 45°，
+  # 弯向别处的路段仍是 bank 路带。不在占地表，不挡路。
+  - {id: bs_pierway_dry_e, art_id: ENV_W02CAMP_PIERSTRAIGHT_LANDMARK_V001, along: [[98, 174.3], [86, 174.3]], spacing_m: 4}
+  - {id: bs_pierway_dry_c_1, art_id: ENV_W02CAMP_PIERDIAG_LANDMARK_V001, x_m: 50.055, y_m: 92.595}
+  - {id: bs_pierway_dry_c_2, art_id: ENV_W02CAMP_PIERDIAG_LANDMARK_V001, x_m: 52.883, y_m: 89.767}
+  - {id: bs_pierway_dry_c_3, art_id: ENV_W02CAMP_PIERDIAG_LANDMARK_V001, x_m: 55.711, y_m: 86.939}
+  - {id: bs_pierway_heart_e, art_id: ENV_W02CAMP_PIERSTRAIGHT_LANDMARK_V001, along: [[139.7, 65.7], [155.7, 65.7]], spacing_m: 4}
+  - {id: bs_pierway_heart_n, art_id: ENV_W02CAMP_PIERSTRAIGHT_LANDMARK_V001, along: [[180, 80.1], [180, 92.1]], spacing_m: 4}
+  - {id: bs_pierway_wreck_se_1, art_id: ENV_W02CAMP_PIERDIAG_LANDMARK_V001, x_m: 72.838, y_m: 141.532}
+  - {id: bs_pierway_wreck_se_2, art_id: ENV_W02CAMP_PIERDIAG_LANDMARK_V001, x_m: 75.666, y_m: 138.704}
+  - {id: bs_pierway_wreck_se_3, art_id: ENV_W02CAMP_PIERDIAG_LANDMARK_V001, x_m: 78.494, y_m: 135.876}
+  - {id: bs_pierway_wreck_se_4, art_id: ENV_W02CAMP_PIERDIAG_LANDMARK_V001, x_m: 81.322, y_m: 133.048}
+  - {id: bs_pierway_wreck_turn, art_id: ENV_W02CAMP_PIERTURN45_LANDMARK_V001, x_m: 103.62, y_m: 122.5}
+  - {id: bs_pierway_wreck_e, art_id: ENV_W02CAMP_PIERSTRAIGHT_LANDMARK_V001, along: [[105.62, 122.5], [129.62, 122.5]], spacing_m: 4}
   - {id: bs_reed_1, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 86, y_m: 140}
   - {id: bs_reed_2, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 110, y_m: 160}
   - {id: bs_reed_3, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 130, y_m: 130}
@@ -413,256 +434,233 @@ props:
   - {id: bs_willow_3, art_id: ENV_W02SET_WILLOW_LANDMARK_V001, x_m: 20, y_m: 120}
   - {id: bs_willow_4, art_id: ENV_W02SET_WILLOW_LANDMARK_V001, x_m: 196, y_m: 60}
   # BEGIN tools/maps/w02_deco.py（脚本生成，勿手改；改了重跑脚本）
-  # 种子 20261218，251 件；芦苇、枯荷、湿岩、垂柳均不在 prop_footprints.yaml，不挡路。
-  - {id: bs_deco_lotusa_001, art_id: ENV_W02SET_DEADLOTUSA_LANDMARK_V001, x_m: 154, y_m: 70.1, mirror: true}
-  - {id: bs_deco_lotusa_002, art_id: ENV_W02SET_DEADLOTUSA_LANDMARK_V001, x_m: 142.5, y_m: 70.5, mirror: true}
-  - {id: bs_deco_lotusa_003, art_id: ENV_W02SET_DEADLOTUSA_LANDMARK_V001, x_m: 185, y_m: 78.4}
-  - {id: bs_deco_lotusa_004, art_id: ENV_W02SET_DEADLOTUSA_LANDMARK_V001, x_m: 32.6, y_m: 88, mirror: true}
-  - {id: bs_deco_lotusa_005, art_id: ENV_W02SET_DEADLOTUSA_LANDMARK_V001, x_m: 91.7, y_m: 94.5}
-  - {id: bs_deco_lotusa_006, art_id: ENV_W02SET_DEADLOTUSA_LANDMARK_V001, x_m: 104.4, y_m: 150.5}
-  - {id: bs_deco_lotusa_007, art_id: ENV_W02SET_DEADLOTUSA_LANDMARK_V001, x_m: 4, y_m: 176.6, mirror: true}
-  - {id: bs_deco_lotusa_008, art_id: ENV_W02SET_DEADLOTUSA_LANDMARK_V001, x_m: 128.2, y_m: 202.6, mirror: true}
-  - {id: bs_deco_lotusa_009, art_id: ENV_W02SET_DEADLOTUSA_LANDMARK_V001, x_m: 142.6, y_m: 205, mirror: true}
-  - {id: bs_deco_lotusb_001, art_id: ENV_W02SET_DEADLOTUSB_LANDMARK_V001, x_m: 139.1, y_m: 70.6, mirror: true}
-  - {id: bs_deco_lotusb_002, art_id: ENV_W02SET_DEADLOTUSB_LANDMARK_V001, x_m: 30.4, y_m: 85.5, mirror: true}
-  - {id: bs_deco_lotusb_003, art_id: ENV_W02SET_DEADLOTUSB_LANDMARK_V001, x_m: 40.8, y_m: 89.3, mirror: true}
-  - {id: bs_deco_lotusb_004, art_id: ENV_W02SET_DEADLOTUSB_LANDMARK_V001, x_m: 175.3, y_m: 90.1}
-  - {id: bs_deco_lotusb_005, art_id: ENV_W02SET_DEADLOTUSB_LANDMARK_V001, x_m: 143.1, y_m: 137.5, mirror: true}
-  - {id: bs_deco_lotusb_006, art_id: ENV_W02SET_DEADLOTUSB_LANDMARK_V001, x_m: 76.5, y_m: 146.3, mirror: true}
-  - {id: bs_deco_lotusb_007, art_id: ENV_W02SET_DEADLOTUSB_LANDMARK_V001, x_m: 106.5, y_m: 147.8, mirror: true}
-  - {id: bs_deco_lotusb_008, art_id: ENV_W02SET_DEADLOTUSB_LANDMARK_V001, x_m: 23, y_m: 152.3}
-  - {id: bs_deco_lotusb_009, art_id: ENV_W02SET_DEADLOTUSB_LANDMARK_V001, x_m: 56.7, y_m: 155.9, mirror: true}
-  - {id: bs_deco_lotusb_010, art_id: ENV_W02SET_DEADLOTUSB_LANDMARK_V001, x_m: 90.5, y_m: 166.4}
-  - {id: bs_deco_lotusb_011, art_id: ENV_W02SET_DEADLOTUSB_LANDMARK_V001, x_m: 144.7, y_m: 202.6, mirror: true}
-  - {id: bs_deco_lotusb_012, art_id: ENV_W02SET_DEADLOTUSB_LANDMARK_V001, x_m: 11.4, y_m: 208.5, mirror: true}
-  - {id: bs_deco_lotusb_013, art_id: ENV_W02SET_DEADLOTUSB_LANDMARK_V001, x_m: 111.3, y_m: 213.9, mirror: true}
-  - {id: bs_deco_lotusb_014, art_id: ENV_W02SET_DEADLOTUSB_LANDMARK_V001, x_m: 127.4, y_m: 215.4}
-  - {id: bs_deco_reeda_001, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 144.1, y_m: 2.3}
-  - {id: bs_deco_reeda_002, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 94.2, y_m: 5.7, mirror: true}
-  - {id: bs_deco_reeda_003, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 177.1, y_m: 10.2, mirror: true}
-  - {id: bs_deco_reeda_004, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 111.9, y_m: 11.2, mirror: true}
-  - {id: bs_deco_reeda_005, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 10.9, y_m: 16.9}
-  - {id: bs_deco_reeda_006, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 97.8, y_m: 21.2, mirror: true}
-  - {id: bs_deco_reeda_007, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 50, y_m: 23, mirror: true}
-  - {id: bs_deco_reeda_008, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 215.4, y_m: 27.1, mirror: true}
-  - {id: bs_deco_reeda_009, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 14.7, y_m: 29.2}
-  - {id: bs_deco_reeda_010, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 59.7, y_m: 31}
-  - {id: bs_deco_reeda_011, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 87.7, y_m: 36.7}
-  - {id: bs_deco_reeda_012, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 44.5, y_m: 37.7}
-  - {id: bs_deco_reeda_013, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 158.5, y_m: 43.3, mirror: true}
-  - {id: bs_deco_reeda_014, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 166.7, y_m: 43.3}
-  - {id: bs_deco_reeda_015, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 9.6, y_m: 44.8, mirror: true}
-  - {id: bs_deco_reeda_016, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 82.3, y_m: 51.2}
-  - {id: bs_deco_reeda_017, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 91.1, y_m: 54.2, mirror: true}
-  - {id: bs_deco_reeda_018, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 64.2, y_m: 56}
-  - {id: bs_deco_reeda_019, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 216.9, y_m: 56.7}
-  - {id: bs_deco_reeda_020, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 84.3, y_m: 63.3}
-  - {id: bs_deco_reeda_021, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 185, y_m: 64.1, mirror: true}
-  - {id: bs_deco_reeda_022, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 115.6, y_m: 65.3}
-  - {id: bs_deco_reeda_023, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 99.9, y_m: 68.1, mirror: true}
-  - {id: bs_deco_reeda_024, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 2, y_m: 69.8}
-  - {id: bs_deco_reeda_025, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 166.9, y_m: 74.7}
-  - {id: bs_deco_reeda_026, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 53.2, y_m: 77.2}
-  - {id: bs_deco_reeda_027, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 135.5, y_m: 88.4}
-  - {id: bs_deco_reeda_028, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 30.8, y_m: 104}
-  - {id: bs_deco_reeda_029, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 176, y_m: 106.8}
-  - {id: bs_deco_reeda_030, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 199.2, y_m: 110.8}
-  - {id: bs_deco_reeda_031, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 77.2, y_m: 112.3}
-  - {id: bs_deco_reeda_032, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 130.7, y_m: 114.9}
-  - {id: bs_deco_reeda_033, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 130.5, y_m: 120.3, mirror: true}
-  - {id: bs_deco_reeda_034, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 81.3, y_m: 125.9, mirror: true}
-  - {id: bs_deco_reeda_035, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 36.2, y_m: 126.4}
-  - {id: bs_deco_reeda_036, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 9, y_m: 127.3, mirror: true}
-  - {id: bs_deco_reeda_037, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 201.1, y_m: 129.2, mirror: true}
-  - {id: bs_deco_reeda_038, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 209.2, y_m: 131, mirror: true}
-  - {id: bs_deco_reeda_039, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 90.7, y_m: 135.5, mirror: true}
-  - {id: bs_deco_reeda_040, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 176.9, y_m: 137.9}
-  - {id: bs_deco_reeda_041, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 162.6, y_m: 142.7, mirror: true}
-  - {id: bs_deco_reeda_042, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 122.2, y_m: 145, mirror: true}
-  - {id: bs_deco_reeda_043, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 186.1, y_m: 148.2}
-  - {id: bs_deco_reeda_044, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 5.4, y_m: 151.3, mirror: true}
-  - {id: bs_deco_reeda_045, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 94.1, y_m: 155.4}
-  - {id: bs_deco_reeda_046, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 33.4, y_m: 157.5}
-  - {id: bs_deco_reeda_047, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 108.8, y_m: 166.6, mirror: true}
-  - {id: bs_deco_reeda_048, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 64.2, y_m: 176.8, mirror: true}
-  - {id: bs_deco_reeda_049, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 167.4, y_m: 185.3, mirror: true}
-  - {id: bs_deco_reeda_050, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 88.8, y_m: 187.9}
-  - {id: bs_deco_reeda_051, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 73.2, y_m: 202.4, mirror: true}
-  - {id: bs_deco_reeda_052, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 82.3, y_m: 215.7, mirror: true}
-  - {id: bs_deco_reeda_053, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 3.8, y_m: 217}
-  - {id: bs_deco_reeda_054, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 139.3, y_m: 217, mirror: true}
-  - {id: bs_deco_reeda_055, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 198, y_m: 217.6}
-  - {id: bs_deco_reedb_001, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 56, y_m: 2.4, mirror: true}
-  - {id: bs_deco_reedb_002, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 174.6, y_m: 9.2, mirror: true}
-  - {id: bs_deco_reedb_003, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 49.9, y_m: 11.6}
-  - {id: bs_deco_reedb_004, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 110.5, y_m: 14.2}
-  - {id: bs_deco_reedb_005, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 99.9, y_m: 19.6, mirror: true}
-  - {id: bs_deco_reedb_006, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 172.1, y_m: 20, mirror: true}
-  - {id: bs_deco_reedb_007, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 217.4, y_m: 28.9, mirror: true}
-  - {id: bs_deco_reedb_008, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 178.1, y_m: 29.9}
-  - {id: bs_deco_reedb_009, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 195.6, y_m: 31.5, mirror: true}
-  - {id: bs_deco_reedb_010, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 14.4, y_m: 32}
-  - {id: bs_deco_reedb_011, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 166.8, y_m: 32}
-  - {id: bs_deco_reedb_012, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 2.3, y_m: 32.5}
-  - {id: bs_deco_reedb_013, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 90.5, y_m: 36.3, mirror: true}
-  - {id: bs_deco_reedb_014, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 56.7, y_m: 43.4}
-  - {id: bs_deco_reedb_015, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 6.9, y_m: 44, mirror: true}
-  - {id: bs_deco_reedb_016, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 155.8, y_m: 45.1, mirror: true}
-  - {id: bs_deco_reedb_017, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 79.7, y_m: 49.2, mirror: true}
-  - {id: bs_deco_reedb_018, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 45.2, y_m: 49.3, mirror: true}
-  - {id: bs_deco_reedb_019, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 199.6, y_m: 49.6}
-  - {id: bs_deco_reedb_020, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 214.2, y_m: 54.7}
-  - {id: bs_deco_reedb_021, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 167.3, y_m: 54.9, mirror: true}
-  - {id: bs_deco_reedb_022, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 20.4, y_m: 55.3, mirror: true}
-  - {id: bs_deco_reedb_023, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 136.7, y_m: 56.8}
-  - {id: bs_deco_reedb_024, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 183.6, y_m: 67, mirror: true}
-  - {id: bs_deco_reedb_025, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 102.5, y_m: 67.4}
-  - {id: bs_deco_reedb_026, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 116.9, y_m: 68}
-  - {id: bs_deco_reedb_027, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 39.4, y_m: 68.3}
-  - {id: bs_deco_reedb_028, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 4.7, y_m: 69.6, mirror: true}
-  - {id: bs_deco_reedb_029, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 51, y_m: 75.4, mirror: true}
-  - {id: bs_deco_reedb_030, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 139, y_m: 76.2, mirror: true}
-  - {id: bs_deco_reedb_031, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 199.8, y_m: 76.4}
-  - {id: bs_deco_reedb_032, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 61.9, y_m: 77.4}
-  - {id: bs_deco_reedb_033, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 113.7, y_m: 81.8}
-  - {id: bs_deco_reedb_034, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 198.9, y_m: 89.8, mirror: true}
-  - {id: bs_deco_reedb_035, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 124.3, y_m: 90.5}
-  - {id: bs_deco_reedb_036, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 63.9, y_m: 91.3}
-  - {id: bs_deco_reedb_037, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 52.9, y_m: 94.4, mirror: true}
-  - {id: bs_deco_reedb_038, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 24.7, y_m: 95.9, mirror: true}
-  - {id: bs_deco_reedb_039, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 102.1, y_m: 99, mirror: true}
-  - {id: bs_deco_reedb_040, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 125.8, y_m: 99.7}
-  - {id: bs_deco_reedb_041, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 149.4, y_m: 105.4}
-  - {id: bs_deco_reedb_042, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 32.6, y_m: 106}
-  - {id: bs_deco_reedb_043, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 137.6, y_m: 106.6, mirror: true}
-  - {id: bs_deco_reedb_044, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 161.6, y_m: 106.9, mirror: true}
-  - {id: bs_deco_reedb_045, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 107.2, y_m: 111.9}
-  - {id: bs_deco_reedb_046, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 77.2, y_m: 115.4, mirror: true}
-  - {id: bs_deco_reedb_047, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 192.2, y_m: 119.6, mirror: true}
-  - {id: bs_deco_reedb_048, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 133.7, y_m: 120.2}
-  - {id: bs_deco_reedb_049, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 165, y_m: 120.9, mirror: true}
-  - {id: bs_deco_reedb_050, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 53.7, y_m: 121.8, mirror: true}
-  - {id: bs_deco_reedb_051, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 112, y_m: 124, mirror: true}
-  - {id: bs_deco_reedb_052, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 24, y_m: 124.4, mirror: true}
-  - {id: bs_deco_reedb_053, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 84.5, y_m: 126.4, mirror: true}
-  - {id: bs_deco_reedb_054, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 6.2, y_m: 128.5}
-  - {id: bs_deco_reedb_055, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 211.8, y_m: 131.9}
-  - {id: bs_deco_reedb_056, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 155.4, y_m: 133.8}
-  - {id: bs_deco_reedb_057, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 118.8, y_m: 134.3}
-  - {id: bs_deco_reedb_058, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 106.8, y_m: 135.3}
-  - {id: bs_deco_reedb_059, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 124.6, y_m: 143.3, mirror: true}
-  - {id: bs_deco_reedb_060, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 212.2, y_m: 144.8, mirror: true}
-  - {id: bs_deco_reedb_061, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 200.6, y_m: 146.2}
-  - {id: bs_deco_reedb_062, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 37.8, y_m: 146.4}
-  - {id: bs_deco_reedb_063, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 137.1, y_m: 147.5}
-  - {id: bs_deco_reedb_064, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 189.1, y_m: 148.2}
-  - {id: bs_deco_reedb_065, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 173.6, y_m: 153.7, mirror: true}
-  - {id: bs_deco_reedb_066, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 3.9, y_m: 162.9}
-  - {id: bs_deco_reedb_067, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 106.7, y_m: 168.4}
-  - {id: bs_deco_reedb_068, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 63.1, y_m: 174.4, mirror: true}
-  - {id: bs_deco_reedb_069, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 205.8, y_m: 181.4}
-  - {id: bs_deco_reedb_070, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 164.4, y_m: 184.6, mirror: true}
-  - {id: bs_deco_reedb_071, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 91.7, y_m: 188.5, mirror: true}
-  - {id: bs_deco_reedb_072, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 56.1, y_m: 189.4, mirror: true}
-  - {id: bs_deco_reedb_073, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 47.7, y_m: 199.4, mirror: true}
-  - {id: bs_deco_reedb_074, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 82.6, y_m: 212.4, mirror: true}
-  - {id: bs_deco_reedb_075, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 93.3, y_m: 213.7, mirror: true}
-  - {id: bs_deco_reedb_076, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 179.6, y_m: 216.1}
-  - {id: bs_deco_reedb_077, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 158.9, y_m: 217.9}
-  - {id: bs_deco_rock_001, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 118.3, y_m: 3.1}
-  - {id: bs_deco_rock_002, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 155.6, y_m: 3.8}
-  - {id: bs_deco_rock_003, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 167.2, y_m: 4.7, mirror: true}
-  - {id: bs_deco_rock_004, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 5.5, y_m: 5.5, mirror: true}
-  - {id: bs_deco_rock_005, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 22.8, y_m: 7.1}
-  - {id: bs_deco_rock_006, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 132.6, y_m: 7.4, mirror: true}
-  - {id: bs_deco_rock_007, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 36.6, y_m: 10.1, mirror: true}
-  - {id: bs_deco_rock_008, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 199, y_m: 13, mirror: true}
-  - {id: bs_deco_rock_009, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 122.6, y_m: 13.3, mirror: true}
-  - {id: bs_deco_rock_010, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 60.2, y_m: 17.6}
-  - {id: bs_deco_rock_011, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 23.3, y_m: 19.2}
-  - {id: bs_deco_rock_012, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 207.4, y_m: 22, mirror: true}
-  - {id: bs_deco_rock_013, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 35, y_m: 24}
-  - {id: bs_deco_rock_014, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 104.2, y_m: 32.4}
-  - {id: bs_deco_rock_015, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 30.2, y_m: 40.1, mirror: true}
-  - {id: bs_deco_rock_016, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 132.2, y_m: 44.7}
-  - {id: bs_deco_rock_017, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 34.2, y_m: 52.5}
-  - {id: bs_deco_rock_018, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 119.1, y_m: 53.8}
-  - {id: bs_deco_rock_019, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 149.3, y_m: 54.8, mirror: true}
-  - {id: bs_deco_rock_020, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 202.7, y_m: 61.6}
-  - {id: bs_deco_rock_021, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 91.4, y_m: 75.8, mirror: true}
-  - {id: bs_deco_rock_022, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 190.5, y_m: 82.8}
-  - {id: bs_deco_rock_023, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 17.4, y_m: 86, mirror: true}
-  - {id: bs_deco_rock_024, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 79.5, y_m: 86.1, mirror: true}
-  - {id: bs_deco_rock_025, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 164.7, y_m: 89.3, mirror: true}
-  - {id: bs_deco_rock_026, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 2.3, y_m: 90.4, mirror: true}
-  - {id: bs_deco_rock_027, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 160.8, y_m: 93.9, mirror: true}
-  - {id: bs_deco_rock_028, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 113.3, y_m: 96}
-  - {id: bs_deco_rock_029, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 187.6, y_m: 98.3}
-  - {id: bs_deco_rock_030, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 68.6, y_m: 103.5}
-  - {id: bs_deco_rock_031, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 91.9, y_m: 106.8}
-  - {id: bs_deco_rock_032, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 53.3, y_m: 109.4, mirror: true}
-  - {id: bs_deco_rock_033, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 61.8, y_m: 136.1}
-  - {id: bs_deco_rock_034, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 48.2, y_m: 137.3}
-  - {id: bs_deco_rock_035, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 30.6, y_m: 138, mirror: true}
-  - {id: bs_deco_rock_036, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 16.4, y_m: 140.7, mirror: true}
-  - {id: bs_deco_rock_037, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 65.2, y_m: 147}
-  - {id: bs_deco_rock_038, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 135.2, y_m: 159.8}
-  - {id: bs_deco_rock_039, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 188.9, y_m: 161.1}
-  - {id: bs_deco_rock_040, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 209.7, y_m: 161.8, mirror: true}
-  - {id: bs_deco_rock_041, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 146.8, y_m: 162, mirror: true}
-  - {id: bs_deco_rock_042, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 122.7, y_m: 162.4}
-  - {id: bs_deco_rock_043, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 45.9, y_m: 163.9, mirror: true}
-  - {id: bs_deco_rock_044, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 161.3, y_m: 166.7, mirror: true}
-  - {id: bs_deco_rock_045, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 130.4, y_m: 170.8}
-  - {id: bs_deco_rock_046, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 197.1, y_m: 173.7}
-  - {id: bs_deco_rock_047, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 148.9, y_m: 173.8, mirror: true}
-  - {id: bs_deco_rock_048, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 117.1, y_m: 174.4}
-  - {id: bs_deco_rock_049, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 216.9, y_m: 174.4, mirror: true}
-  - {id: bs_deco_rock_050, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 172.6, y_m: 174.8, mirror: true}
-  - {id: bs_deco_rock_051, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 186.3, y_m: 177}
-  - {id: bs_deco_rock_052, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 49.6, y_m: 177.6}
-  - {id: bs_deco_rock_053, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 134.9, y_m: 184.3, mirror: true}
-  - {id: bs_deco_rock_054, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 152.1, y_m: 185.2}
-  - {id: bs_deco_rock_055, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 192, y_m: 192.3}
-  - {id: bs_deco_rock_056, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 142.7, y_m: 192.8, mirror: true}
-  - {id: bs_deco_rock_057, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 204.2, y_m: 193.5}
-  - {id: bs_deco_rock_058, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 2.6, y_m: 200.6}
-  - {id: bs_deco_rock_059, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 86.5, y_m: 203.8, mirror: true}
-  - {id: bs_deco_rock_060, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 35.2, y_m: 204, mirror: true}
-  - {id: bs_deco_rock_061, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 24.3, y_m: 208.4}
-  - {id: bs_deco_rock_062, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 212.4, y_m: 209.5, mirror: true}
-  - {id: bs_deco_rock_063, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 39.3, y_m: 215.9, mirror: true}
-  - {id: bs_deco_willow_001, art_id: ENV_W02SET_WILLOW_LANDMARK_V001, x_m: 73.5, y_m: 2.7, mirror: true}
-  - {id: bs_deco_willow_002, art_id: ENV_W02SET_WILLOW_LANDMARK_V001, x_m: 215, y_m: 4.8, mirror: true}
-  - {id: bs_deco_willow_003, art_id: ENV_W02SET_WILLOW_LANDMARK_V001, x_m: 188, y_m: 7.7}
-  - {id: bs_deco_willow_004, art_id: ENV_W02SET_WILLOW_LANDMARK_V001, x_m: 185.9, y_m: 18.7, mirror: true}
-  - {id: bs_deco_willow_005, art_id: ENV_W02SET_WILLOW_LANDMARK_V001, x_m: 116.8, y_m: 25.8, mirror: true}
-  - {id: bs_deco_willow_006, art_id: ENV_W02SET_WILLOW_LANDMARK_V001, x_m: 208.2, y_m: 40.5}
-  - {id: bs_deco_willow_007, art_id: ENV_W02SET_WILLOW_LANDMARK_V001, x_m: 102.5, y_m: 45.3, mirror: true}
-  - {id: bs_deco_willow_008, art_id: ENV_W02SET_WILLOW_LANDMARK_V001, x_m: 173.2, y_m: 65.2, mirror: true}
-  - {id: bs_deco_willow_009, art_id: ENV_W02SET_WILLOW_LANDMARK_V001, x_m: 71.9, y_m: 67.7}
-  - {id: bs_deco_willow_010, art_id: ENV_W02SET_WILLOW_LANDMARK_V001, x_m: 126.3, y_m: 72.4}
-  - {id: bs_deco_willow_011, art_id: ENV_W02SET_WILLOW_LANDMARK_V001, x_m: 17.3, y_m: 73.9, mirror: true}
-  - {id: bs_deco_willow_012, art_id: ENV_W02SET_WILLOW_LANDMARK_V001, x_m: 147.7, y_m: 77.9}
-  - {id: bs_deco_willow_013, art_id: ENV_W02SET_WILLOW_LANDMARK_V001, x_m: 151.9, y_m: 84.5}
-  - {id: bs_deco_willow_014, art_id: ENV_W02SET_WILLOW_LANDMARK_V001, x_m: 82.3, y_m: 101.3, mirror: true}
-  - {id: bs_deco_willow_015, art_id: ENV_W02SET_WILLOW_LANDMARK_V001, x_m: 11.2, y_m: 106.5, mirror: true}
-  - {id: bs_deco_willow_016, art_id: ENV_W02SET_WILLOW_LANDMARK_V001, x_m: 126.1, y_m: 110.2}
-  - {id: bs_deco_willow_017, art_id: ENV_W02SET_WILLOW_LANDMARK_V001, x_m: 21.4, y_m: 113.6, mirror: true}
-  - {id: bs_deco_willow_018, art_id: ENV_W02SET_WILLOW_LANDMARK_V001, x_m: 145.6, y_m: 121.1}
-  - {id: bs_deco_willow_019, art_id: ENV_W02SET_WILLOW_LANDMARK_V001, x_m: 66.8, y_m: 126}
-  - {id: bs_deco_willow_020, art_id: ENV_W02SET_WILLOW_LANDMARK_V001, x_m: 189.7, y_m: 132.7}
-  - {id: bs_deco_willow_021, art_id: ENV_W02SET_WILLOW_LANDMARK_V001, x_m: 2.1, y_m: 140.4}
-  - {id: bs_deco_willow_022, art_id: ENV_W02SET_WILLOW_LANDMARK_V001, x_m: 152.6, y_m: 150.2, mirror: true}
-  - {id: bs_deco_willow_023, art_id: ENV_W02SET_WILLOW_LANDMARK_V001, x_m: 79.4, y_m: 162.9, mirror: true}
-  - {id: bs_deco_willow_024, art_id: ENV_W02SET_WILLOW_LANDMARK_V001, x_m: 67.1, y_m: 163.9, mirror: true}
-  - {id: bs_deco_willow_025, art_id: ENV_W02SET_WILLOW_LANDMARK_V001, x_m: 79.7, y_m: 176.3}
-  - {id: bs_deco_willow_026, art_id: ENV_W02SET_WILLOW_LANDMARK_V001, x_m: 40.4, y_m: 185.4, mirror: true}
-  - {id: bs_deco_willow_027, art_id: ENV_W02SET_WILLOW_LANDMARK_V001, x_m: 2.7, y_m: 187.8}
-  - {id: bs_deco_willow_028, art_id: ENV_W02SET_WILLOW_LANDMARK_V001, x_m: 215.6, y_m: 187.9, mirror: true}
-  - {id: bs_deco_willow_029, art_id: ENV_W02SET_WILLOW_LANDMARK_V001, x_m: 61.8, y_m: 201.2}
-  - {id: bs_deco_willow_030, art_id: ENV_W02SET_WILLOW_LANDMARK_V001, x_m: 196.1, y_m: 203.3, mirror: true}
-  - {id: bs_deco_willow_031, art_id: ENV_W02SET_WILLOW_LANDMARK_V001, x_m: 51.7, y_m: 210.2, mirror: true}
-  - {id: bs_deco_willow_032, art_id: ENV_W02SET_WILLOW_LANDMARK_V001, x_m: 64.1, y_m: 216.8}
-  - {id: bs_deco_willow_033, art_id: ENV_W02SET_WILLOW_LANDMARK_V001, x_m: 17.9, y_m: 217.5}
+  # 种子 20261218，228 件；芦苇、枯荷、湿岩、垂柳均不在 prop_footprints.yaml，不挡路。
+  - {id: bs_deco_lotusa_001, art_id: ENV_W02SET_DEADLOTUSA_LANDMARK_V001, x_m: 45.2, y_m: 49.3, mirror: true}
+  - {id: bs_deco_lotusa_002, art_id: ENV_W02SET_DEADLOTUSA_LANDMARK_V001, x_m: 64.2, y_m: 56}
+  - {id: bs_deco_lotusa_003, art_id: ENV_W02SET_DEADLOTUSA_LANDMARK_V001, x_m: 139.1, y_m: 70.6, mirror: true}
+  - {id: bs_deco_lotusa_004, art_id: ENV_W02SET_DEADLOTUSA_LANDMARK_V001, x_m: 51, y_m: 75.4, mirror: true}
+  - {id: bs_deco_lotusa_005, art_id: ENV_W02SET_DEADLOTUSA_LANDMARK_V001, x_m: 168.6, y_m: 77}
+  - {id: bs_deco_lotusa_006, art_id: ENV_W02SET_DEADLOTUSA_LANDMARK_V001, x_m: 30.4, y_m: 85.5, mirror: true}
+  - {id: bs_deco_lotusa_007, art_id: ENV_W02SET_DEADLOTUSA_LANDMARK_V001, x_m: 40.8, y_m: 89.3}
+  - {id: bs_deco_lotusa_008, art_id: ENV_W02SET_DEADLOTUSA_LANDMARK_V001, x_m: 91.7, y_m: 94.5, mirror: true}
+  - {id: bs_deco_lotusa_009, art_id: ENV_W02SET_DEADLOTUSA_LANDMARK_V001, x_m: 108.9, y_m: 133, mirror: true}
+  - {id: bs_deco_lotusa_010, art_id: ENV_W02SET_DEADLOTUSA_LANDMARK_V001, x_m: 155.4, y_m: 133.8}
+  - {id: bs_deco_lotusa_011, art_id: ENV_W02SET_DEADLOTUSA_LANDMARK_V001, x_m: 77, y_m: 143.7, mirror: true}
+  - {id: bs_deco_lotusa_012, art_id: ENV_W02SET_DEADLOTUSA_LANDMARK_V001, x_m: 104.4, y_m: 150.5}
+  - {id: bs_deco_lotusa_013, art_id: ENV_W02SET_DEADLOTUSA_LANDMARK_V001, x_m: 3.1, y_m: 156.7, mirror: true}
+  - {id: bs_deco_lotusa_014, art_id: ENV_W02SET_DEADLOTUSA_LANDMARK_V001, x_m: 3.6, y_m: 204.3}
+  - {id: bs_deco_lotusa_015, art_id: ENV_W02SET_DEADLOTUSA_LANDMARK_V001, x_m: 140.7, y_m: 215.5, mirror: true}
+  - {id: bs_deco_lotusa_016, art_id: ENV_W02SET_DEADLOTUSA_LANDMARK_V001, x_m: 114.1, y_m: 216.7}
+  - {id: bs_deco_lotusb_001, art_id: ENV_W02SET_DEADLOTUSB_LANDMARK_V001, x_m: 48.5, y_m: 49.2}
+  - {id: bs_deco_lotusb_002, art_id: ENV_W02SET_DEADLOTUSB_LANDMARK_V001, x_m: 141.6, y_m: 69.8, mirror: true}
+  - {id: bs_deco_lotusb_003, art_id: ENV_W02SET_DEADLOTUSB_LANDMARK_V001, x_m: 154, y_m: 70.1}
+  - {id: bs_deco_lotusb_004, art_id: ENV_W02SET_DEADLOTUSB_LANDMARK_V001, x_m: 166.9, y_m: 74.7}
+  - {id: bs_deco_lotusb_005, art_id: ENV_W02SET_DEADLOTUSB_LANDMARK_V001, x_m: 43.9, y_m: 89}
+  - {id: bs_deco_lotusb_006, art_id: ENV_W02SET_DEADLOTUSB_LANDMARK_V001, x_m: 175.3, y_m: 90.1, mirror: true}
+  - {id: bs_deco_lotusb_007, art_id: ENV_W02SET_DEADLOTUSB_LANDMARK_V001, x_m: 106.8, y_m: 135.3}
+  - {id: bs_deco_lotusb_008, art_id: ENV_W02SET_DEADLOTUSB_LANDMARK_V001, x_m: 76.5, y_m: 146.3}
+  - {id: bs_deco_lotusb_009, art_id: ENV_W02SET_DEADLOTUSB_LANDMARK_V001, x_m: 4.7, y_m: 201.1}
+  - {id: bs_deco_reeda_001, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 6, y_m: 2.3}
+  - {id: bs_deco_reeda_002, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 118.3, y_m: 3.1}
+  - {id: bs_deco_reeda_003, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 155.6, y_m: 3.8}
+  - {id: bs_deco_reeda_004, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 22.8, y_m: 7.1}
+  - {id: bs_deco_reeda_005, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 184.5, y_m: 7.5, mirror: true}
+  - {id: bs_deco_reeda_006, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 199.1, y_m: 12.8}
+  - {id: bs_deco_reeda_007, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 97.8, y_m: 21.2, mirror: true}
+  - {id: bs_deco_reeda_008, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 178.1, y_m: 29.9, mirror: true}
+  - {id: bs_deco_reeda_009, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 59.7, y_m: 31}
+  - {id: bs_deco_reeda_010, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 195.6, y_m: 31.5}
+  - {id: bs_deco_reeda_011, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 215.9, y_m: 32.4, mirror: true}
+  - {id: bs_deco_reeda_012, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 42.5, y_m: 36, mirror: true}
+  - {id: bs_deco_reeda_013, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 29.9, y_m: 37.5, mirror: true}
+  - {id: bs_deco_reeda_014, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 56.7, y_m: 43.4}
+  - {id: bs_deco_reeda_015, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 132.2, y_m: 44.7, mirror: true}
+  - {id: bs_deco_reeda_016, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 9.6, y_m: 44.8, mirror: true}
+  - {id: bs_deco_reeda_017, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 91.1, y_m: 54.2}
+  - {id: bs_deco_reeda_018, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 216.9, y_m: 56.7, mirror: true}
+  - {id: bs_deco_reeda_019, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 84.3, y_m: 63.3, mirror: true}
+  - {id: bs_deco_reeda_020, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 185, y_m: 64.1, mirror: true}
+  - {id: bs_deco_reeda_021, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 113.4, y_m: 67, mirror: true}
+  - {id: bs_deco_reeda_022, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 39.4, y_m: 68.3, mirror: true}
+  - {id: bs_deco_reeda_023, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 91.4, y_m: 75.8}
+  - {id: bs_deco_reeda_024, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 151.9, y_m: 84.5}
+  - {id: bs_deco_reeda_025, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 104.5, y_m: 87.9}
+  - {id: bs_deco_reeda_026, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 2.3, y_m: 90.4, mirror: true}
+  - {id: bs_deco_reeda_027, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 24.7, y_m: 95.9, mirror: true}
+  - {id: bs_deco_reeda_028, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 11.2, y_m: 106.5}
+  - {id: bs_deco_reeda_029, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 146.3, y_m: 106.8, mirror: true}
+  - {id: bs_deco_reeda_030, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 133.7, y_m: 120.2, mirror: true}
+  - {id: bs_deco_reeda_031, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 53.7, y_m: 121.8}
+  - {id: bs_deco_reeda_032, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 203.7, y_m: 123.3}
+  - {id: bs_deco_reeda_033, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 172.1, y_m: 124.4, mirror: true}
+  - {id: bs_deco_reeda_034, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 66.8, y_m: 126}
+  - {id: bs_deco_reeda_035, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 84.3, y_m: 126.5}
+  - {id: bs_deco_reeda_036, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 182.9, y_m: 137.3}
+  - {id: bs_deco_reeda_037, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 16.4, y_m: 140.7, mirror: true}
+  - {id: bs_deco_reeda_038, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 122.2, y_m: 145}
+  - {id: bs_deco_reeda_039, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 23, y_m: 152.3, mirror: true}
+  - {id: bs_deco_reeda_040, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 56.7, y_m: 155.9, mirror: true}
+  - {id: bs_deco_reeda_041, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 67.1, y_m: 163.9}
+  - {id: bs_deco_reeda_042, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 136.4, y_m: 165}
+  - {id: bs_deco_reeda_043, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 81.6, y_m: 165.4, mirror: true}
+  - {id: bs_deco_reeda_044, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 3.7, y_m: 169.1, mirror: true}
+  - {id: bs_deco_reeda_045, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 198.4, y_m: 170.9, mirror: true}
+  - {id: bs_deco_reeda_046, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 183.5, y_m: 182.2}
+  - {id: bs_deco_reeda_047, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 200.6, y_m: 182.3}
+  - {id: bs_deco_reeda_048, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 216.7, y_m: 185.2, mirror: true}
+  - {id: bs_deco_reeda_049, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 101.8, y_m: 212.7, mirror: true}
+  - {id: bs_deco_reeda_050, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 71.3, y_m: 213.7}
+  - {id: bs_deco_reeda_051, art_id: ENV_W02SET_REEDA_LANDMARK_V001, x_m: 3.4, y_m: 217.5}
+  - {id: bs_deco_reedb_001, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 73.5, y_m: 2.7}
+  - {id: bs_deco_reedb_002, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 5.5, y_m: 5.5, mirror: true}
+  - {id: bs_deco_reedb_003, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 94.2, y_m: 5.7, mirror: true}
+  - {id: bs_deco_reedb_004, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 36.6, y_m: 10.1, mirror: true}
+  - {id: bs_deco_reedb_005, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 110.5, y_m: 14.2}
+  - {id: bs_deco_reedb_006, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 217.4, y_m: 17.3, mirror: true}
+  - {id: bs_deco_reedb_007, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 185.9, y_m: 18.7}
+  - {id: bs_deco_reedb_008, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 172.1, y_m: 20, mirror: true}
+  - {id: bs_deco_reedb_009, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 207.4, y_m: 22, mirror: true}
+  - {id: bs_deco_reedb_010, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 50, y_m: 23, mirror: true}
+  - {id: bs_deco_reedb_011, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 116.8, y_m: 25.8}
+  - {id: bs_deco_reedb_012, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 104.2, y_m: 32.4}
+  - {id: bs_deco_reedb_013, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 2.3, y_m: 32.5}
+  - {id: bs_deco_reedb_014, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 44.5, y_m: 37.7, mirror: true}
+  - {id: bs_deco_reedb_015, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 30.2, y_m: 40.1, mirror: true}
+  - {id: bs_deco_reedb_016, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 210, y_m: 42.6, mirror: true}
+  - {id: bs_deco_reedb_017, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 79.7, y_m: 49.2}
+  - {id: bs_deco_reedb_018, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 115.6, y_m: 65.3, mirror: true}
+  - {id: bs_deco_reedb_019, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 17.3, y_m: 73.9}
+  - {id: bs_deco_reedb_020, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 196.4, y_m: 77.1}
+  - {id: bs_deco_reedb_021, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 185, y_m: 78.4, mirror: true}
+  - {id: bs_deco_reedb_022, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 79.5, y_m: 86.1, mirror: true}
+  - {id: bs_deco_reedb_023, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 135.5, y_m: 88.4}
+  - {id: bs_deco_reedb_024, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 63.9, y_m: 91.3, mirror: true}
+  - {id: bs_deco_reedb_025, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 113.3, y_m: 96, mirror: true}
+  - {id: bs_deco_reedb_026, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 102.1, y_m: 99}
+  - {id: bs_deco_reedb_027, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 82.3, y_m: 101.3, mirror: true}
+  - {id: bs_deco_reedb_028, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 149.4, y_m: 105.4, mirror: true}
+  - {id: bs_deco_reedb_029, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 160.7, y_m: 106.3}
+  - {id: bs_deco_reedb_030, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 9.5, y_m: 108.6, mirror: true}
+  - {id: bs_deco_reedb_031, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 126.1, y_m: 110.2, mirror: true}
+  - {id: bs_deco_reedb_032, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 21.4, y_m: 113.6, mirror: true}
+  - {id: bs_deco_reedb_033, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 193.3, y_m: 115.8, mirror: true}
+  - {id: bs_deco_reedb_034, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 136.6, y_m: 121.1}
+  - {id: bs_deco_reedb_035, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 145.6, y_m: 121.1, mirror: true}
+  - {id: bs_deco_reedb_036, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 81.3, y_m: 125.9}
+  - {id: bs_deco_reedb_037, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 9, y_m: 127.3, mirror: true}
+  - {id: bs_deco_reedb_038, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 199.8, y_m: 133.6, mirror: true}
+  - {id: bs_deco_reedb_039, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 182.4, y_m: 134.6, mirror: true}
+  - {id: bs_deco_reedb_040, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 90.7, y_m: 135.5, mirror: true}
+  - {id: bs_deco_reedb_041, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 2.1, y_m: 140.4}
+  - {id: bs_deco_reedb_042, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 135.6, y_m: 141.7, mirror: true}
+  - {id: bs_deco_reedb_043, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 217.3, y_m: 146.3}
+  - {id: bs_deco_reedb_044, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 155, y_m: 150.3, mirror: true}
+  - {id: bs_deco_reedb_045, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 141.6, y_m: 151, mirror: true}
+  - {id: bs_deco_reedb_046, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 94.1, y_m: 155.4}
+  - {id: bs_deco_reedb_047, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 140.6, y_m: 155.5, mirror: true}
+  - {id: bs_deco_reedb_048, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 207.9, y_m: 156.5, mirror: true}
+  - {id: bs_deco_reedb_049, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 79.4, y_m: 162.9, mirror: true}
+  - {id: bs_deco_reedb_050, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 133.5, y_m: 166.2, mirror: true}
+  - {id: bs_deco_reedb_051, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 187.2, y_m: 167.3}
+  - {id: bs_deco_reedb_052, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 106.7, y_m: 168.4, mirror: true}
+  - {id: bs_deco_reedb_053, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 201.8, y_m: 179.5}
+  - {id: bs_deco_reedb_054, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 182.1, y_m: 179.6, mirror: true}
+  - {id: bs_deco_reedb_055, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 170.5, y_m: 180.4}
+  - {id: bs_deco_reedb_056, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 215.3, y_m: 182.7, mirror: true}
+  - {id: bs_deco_reedb_057, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 189.7, y_m: 186.6, mirror: true}
+  - {id: bs_deco_reedb_058, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 6.1, y_m: 187.5, mirror: true}
+  - {id: bs_deco_reedb_059, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 56.1, y_m: 189.4}
+  - {id: bs_deco_reedb_060, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 140.9, y_m: 193.9, mirror: true}
+  - {id: bs_deco_reedb_061, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 208.3, y_m: 193.9}
+  - {id: bs_deco_reedb_062, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 69.9, y_m: 199.6, mirror: true}
+  - {id: bs_deco_reedb_063, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 25, y_m: 205.1, mirror: true}
+  - {id: bs_deco_reedb_064, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 198.3, y_m: 206.7}
+  - {id: bs_deco_reedb_065, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 102.4, y_m: 215.9, mirror: true}
+  - {id: bs_deco_reedb_066, art_id: ENV_W02SET_REEDB_LANDMARK_V001, x_m: 207.3, y_m: 216.9}
+  - {id: bs_deco_rock_001, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 144.1, y_m: 2.3}
+  - {id: bs_deco_rock_002, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 167.2, y_m: 4.7, mirror: true}
+  - {id: bs_deco_rock_003, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 132.6, y_m: 7.4, mirror: true}
+  - {id: bs_deco_rock_004, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 209.5, y_m: 8.8}
+  - {id: bs_deco_rock_005, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 49.9, y_m: 11.6, mirror: true}
+  - {id: bs_deco_rock_006, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 10.9, y_m: 16.9}
+  - {id: bs_deco_rock_007, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 60.2, y_m: 17.6, mirror: true}
+  - {id: bs_deco_rock_008, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 23.3, y_m: 19.2}
+  - {id: bs_deco_rock_009, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 35, y_m: 24}
+  - {id: bs_deco_rock_010, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 87.7, y_m: 36.7}
+  - {id: bs_deco_rock_011, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 166.7, y_m: 43.3, mirror: true}
+  - {id: bs_deco_rock_012, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 155.8, y_m: 45.1}
+  - {id: bs_deco_rock_013, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 199.6, y_m: 49.6}
+  - {id: bs_deco_rock_014, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 149.3, y_m: 54.8}
+  - {id: bs_deco_rock_015, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 167.3, y_m: 54.9, mirror: true}
+  - {id: bs_deco_rock_016, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 20.4, y_m: 55.3}
+  - {id: bs_deco_rock_017, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 136.7, y_m: 56.8, mirror: true}
+  - {id: bs_deco_rock_018, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 202.4, y_m: 67}
+  - {id: bs_deco_rock_019, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 102.5, y_m: 67.4, mirror: true}
+  - {id: bs_deco_rock_020, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 4.7, y_m: 69.6}
+  - {id: bs_deco_rock_021, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 126.3, y_m: 72.4}
+  - {id: bs_deco_rock_022, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 158.4, y_m: 77.6}
+  - {id: bs_deco_rock_023, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 124.3, y_m: 90.5, mirror: true}
+  - {id: bs_deco_rock_024, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 160.8, y_m: 93.9}
+  - {id: bs_deco_rock_025, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 187.6, y_m: 98.3}
+  - {id: bs_deco_rock_026, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 68.6, y_m: 103.5, mirror: true}
+  - {id: bs_deco_rock_027, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 126.5, y_m: 104.5}
+  - {id: bs_deco_rock_028, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 32.6, y_m: 106}
+  - {id: bs_deco_rock_029, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 137.6, y_m: 106.6}
+  - {id: bs_deco_rock_030, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 91.9, y_m: 106.8, mirror: true}
+  - {id: bs_deco_rock_031, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 176, y_m: 106.8}
+  - {id: bs_deco_rock_032, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 53.3, y_m: 109.4}
+  - {id: bs_deco_rock_033, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 107.2, y_m: 111.9}
+  - {id: bs_deco_rock_034, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 77.2, y_m: 115.4, mirror: true}
+  - {id: bs_deco_rock_035, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 94, y_m: 118.9, mirror: true}
+  - {id: bs_deco_rock_036, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 160.7, y_m: 121.5, mirror: true}
+  - {id: bs_deco_rock_037, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 61.8, y_m: 136.1, mirror: true}
+  - {id: bs_deco_rock_038, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 48.2, y_m: 137.3}
+  - {id: bs_deco_rock_039, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 37.8, y_m: 146.4, mirror: true}
+  - {id: bs_deco_rock_040, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 65.2, y_m: 147, mirror: true}
+  - {id: bs_deco_rock_041, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 194, y_m: 148.8}
+  - {id: bs_deco_rock_042, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 176.7, y_m: 150.2, mirror: true}
+  - {id: bs_deco_rock_043, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 33.4, y_m: 157.5, mirror: true}
+  - {id: bs_deco_rock_044, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 122.7, y_m: 162.4, mirror: true}
+  - {id: bs_deco_rock_045, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 45.9, y_m: 163.9}
+  - {id: bs_deco_rock_046, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 174.4, y_m: 169.1, mirror: true}
+  - {id: bs_deco_rock_047, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 161.6, y_m: 170.8}
+  - {id: bs_deco_rock_048, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 63.1, y_m: 174.4}
+  - {id: bs_deco_rock_049, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 49.6, y_m: 177.6}
+  - {id: bs_deco_rock_050, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 40.4, y_m: 185.4}
+  - {id: bs_deco_rock_051, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 150.3, y_m: 185.8, mirror: true}
+  - {id: bs_deco_rock_052, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 40.4, y_m: 196.5, mirror: true}
+  - {id: bs_deco_rock_053, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 57.8, y_m: 200.4}
+  - {id: bs_deco_rock_054, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 52.6, y_m: 210.4, mirror: true}
+  - {id: bs_deco_rock_055, art_id: ENV_W02SET_MUDROCK_LANDMARK_V001, x_m: 15.3, y_m: 213.9, mirror: true}
+  - {id: bs_deco_willow_001, art_id: ENV_W02SET_WILLOW_LANDMARK_V001, x_m: 56, y_m: 2.4}
+  - {id: bs_deco_willow_002, art_id: ENV_W02SET_WILLOW_LANDMARK_V001, x_m: 122.6, y_m: 13.3, mirror: true}
+  - {id: bs_deco_willow_003, art_id: ENV_W02SET_WILLOW_LANDMARK_V001, x_m: 168.5, y_m: 16.3, mirror: true}
+  - {id: bs_deco_willow_004, art_id: ENV_W02SET_WILLOW_LANDMARK_V001, x_m: 14.4, y_m: 32}
+  - {id: bs_deco_willow_005, art_id: ENV_W02SET_WILLOW_LANDMARK_V001, x_m: 102.5, y_m: 45.3, mirror: true}
+  - {id: bs_deco_willow_006, art_id: ENV_W02SET_WILLOW_LANDMARK_V001, x_m: 34.2, y_m: 52.5}
+  - {id: bs_deco_willow_007, art_id: ENV_W02SET_WILLOW_LANDMARK_V001, x_m: 119.1, y_m: 53.8}
+  - {id: bs_deco_willow_008, art_id: ENV_W02SET_WILLOW_LANDMARK_V001, x_m: 71.9, y_m: 67.7}
+  - {id: bs_deco_willow_009, art_id: ENV_W02SET_WILLOW_LANDMARK_V001, x_m: 61.9, y_m: 77.4, mirror: true}
+  - {id: bs_deco_willow_010, art_id: ENV_W02SET_WILLOW_LANDMARK_V001, x_m: 113.7, y_m: 81.8}
+  - {id: bs_deco_willow_011, art_id: ENV_W02SET_WILLOW_LANDMARK_V001, x_m: 17.4, y_m: 86, mirror: true}
+  - {id: bs_deco_willow_012, art_id: ENV_W02SET_WILLOW_LANDMARK_V001, x_m: 199.7, y_m: 88.7}
+  - {id: bs_deco_willow_013, art_id: ENV_W02SET_WILLOW_LANDMARK_V001, x_m: 198.7, y_m: 104.1, mirror: true}
+  - {id: bs_deco_willow_014, art_id: ENV_W02SET_WILLOW_LANDMARK_V001, x_m: 181.3, y_m: 116.5}
+  - {id: bs_deco_willow_015, art_id: ENV_W02SET_WILLOW_LANDMARK_V001, x_m: 24, y_m: 124.4}
+  - {id: bs_deco_willow_016, art_id: ENV_W02SET_WILLOW_LANDMARK_V001, x_m: 36.2, y_m: 126.4}
+  - {id: bs_deco_willow_017, art_id: ENV_W02SET_WILLOW_LANDMARK_V001, x_m: 217.7, y_m: 132.1, mirror: true}
+  - {id: bs_deco_willow_018, art_id: ENV_W02SET_WILLOW_LANDMARK_V001, x_m: 194.4, y_m: 136.8}
+  - {id: bs_deco_willow_019, art_id: ENV_W02SET_WILLOW_LANDMARK_V001, x_m: 30.6, y_m: 138, mirror: true}
+  - {id: bs_deco_willow_020, art_id: ENV_W02SET_WILLOW_LANDMARK_V001, x_m: 206.5, y_m: 139, mirror: true}
+  - {id: bs_deco_willow_021, art_id: ENV_W02SET_WILLOW_LANDMARK_V001, x_m: 167.4, y_m: 142.3}
+  - {id: bs_deco_willow_022, art_id: ENV_W02SET_WILLOW_LANDMARK_V001, x_m: 149.2, y_m: 170.3, mirror: true}
+  - {id: bs_deco_willow_023, art_id: ENV_W02SET_WILLOW_LANDMARK_V001, x_m: 213.7, y_m: 171.2}
+  - {id: bs_deco_willow_024, art_id: ENV_W02SET_WILLOW_LANDMARK_V001, x_m: 79.7, y_m: 176.3, mirror: true}
+  - {id: bs_deco_willow_025, art_id: ENV_W02SET_WILLOW_LANDMARK_V001, x_m: 197.2, y_m: 193.1}
+  - {id: bs_deco_willow_026, art_id: ENV_W02SET_WILLOW_LANDMARK_V001, x_m: 85.8, y_m: 193.5, mirror: true}
+  - {id: bs_deco_willow_027, art_id: ENV_W02SET_WILLOW_LANDMARK_V001, x_m: 212.6, y_m: 206.2}
+  - {id: bs_deco_willow_028, art_id: ENV_W02SET_WILLOW_LANDMARK_V001, x_m: 36.1, y_m: 212.5, mirror: true}
+  - {id: bs_deco_willow_029, art_id: ENV_W02SET_WILLOW_LANDMARK_V001, x_m: 87.4, y_m: 212.7}
+  - {id: bs_deco_willow_030, art_id: ENV_W02SET_WILLOW_LANDMARK_V001, x_m: 192.7, y_m: 216.3}
+  - {id: bs_deco_willow_031, art_id: ENV_W02SET_WILLOW_LANDMARK_V001, x_m: 180.1, y_m: 216.6, mirror: true}
   # END tools/maps/w02_deco.py

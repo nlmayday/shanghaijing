@@ -90,6 +90,10 @@ fits:
   ENV_W02CAMP_STALL_LANDMARK_V001: { anchor_px: [768, 846], shadow_radii_m: [2.3, 1.75] }  # 占地 4×3m
   ENV_W02CAMP_PIERSTRAIGHT_LANDMARK_V001: { anchor_px: [768, 856], shadow_radii_m: [2.3, 1.25] }  # 占地 4×2.2m
   ENV_W02CAMP_PIEREND_LANDMARK_V001: { anchor_px: [768, 875], shadow_radii_m: [1.4, 1.25] }  # 占地 2.4×2.2m
+  # 2026-12-29 E 线他方请求 6：斜直段、90° 与 45° 转角（锚点为直段中点或中线转折点的地面投影）
+  ENV_W02CAMP_PIERDIAG_LANDMARK_V001: { anchor_px: [768, 856], shadow_radii_m: [2.5, 2.5] }  # 外接占地约 4.38×4.38m
+  ENV_W02CAMP_PIERTURN90_LANDMARK_V001: { anchor_px: [768, 856], shadow_radii_m: [1.8, 1.8] }  # 占地 3.10×3.10m
+  ENV_W02CAMP_PIERTURN45_LANDMARK_V001: { anchor_px: [768, 856], shadow_radii_m: [2.4, 1.9] }  # 占地约 4.19×3.29m
   ENV_W02CAMP_ROPEFENCE_LANDMARK_V001: { anchor_px: [768, 883], shadow_radii_m: [2.05, 0.2] }  # 占地 3.6×0.35m
   ENV_W02CAMP_BRAZIER_LANDMARK_V001: { anchor_px: [768, 896], shadow_radii_m: [0.8, 0.8] }  # 占地 1.4×1.4m
   # w02 路途四地标（第 13 组）与双状态水闸（第 14 组）
