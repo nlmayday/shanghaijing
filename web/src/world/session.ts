@@ -72,7 +72,7 @@ import { createWorldEntities } from "./scene/world-entities";
 import { createWorldScene } from "./scene/world-scene";
 import { getSpriteLoader } from "./sprites/sprite-loader";
 import { createNavResume, navResumeFacts } from "./nav-resume";
-import { channelInterruptNotice } from "./channel-notice";
+import { channelCompleteNotice, channelInterruptNotice } from "./channel-notice";
 import { createQuestNav, type QuestNav } from "./quest-nav";
 import { createNpcSession } from "./npc/npc-session";
 import npcConfig from "./npc/npc-config.json";
@@ -393,6 +393,11 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
     for (const ev of payload.value.events) {
       if (ev.event.case === "channelInterrupted") {
         const text = channelInterruptNotice(ev.event.value, feed.store.get().self?.entityId ?? 0n);
+        if (text !== null) hooks.onChannelNotice?.(text);
+        continue;
+      }
+      if (ev.event.case === "channelCompleted") {
+        const text = channelCompleteNotice(ev.event.value, feed.store.get().self?.entityId ?? 0n);
         if (text !== null) hooks.onChannelNotice?.(text);
         continue;
       }

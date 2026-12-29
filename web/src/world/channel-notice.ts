@@ -1,6 +1,7 @@
 // 服务端读条被打断的屏幕提示（总指挥 2026-12-29）：回城与归营符由回城条（recall-view）显示，这里只管物品读条与持续观察。
 // 原因取服务端的 ChannelInterrupted.reason；主动取消不提示。
-import { ChannelInterruptReason, ChannelKind, type ChannelInterrupted } from "../gen/shj/v1/world_progress_pb";
+// 回城与归营符读完（ChannelCompleted）提示“已回城”（总指挥 2026-12-29）：读条条读完直接消失，落地要有一句确认。
+import { ChannelInterruptReason, ChannelKind, type ChannelCompleted, type ChannelInterrupted } from "../gen/shj/v1/world_progress_pb";
 import { lookupCopy } from "../i18n";
 import { th } from "../i18n/hud";
 
@@ -28,4 +29,12 @@ export function channelInterruptNotice(ev: ChannelInterrupted, selfId: bigint): 
   if (text === undefined) return null;
   const reasonKey = REASON_KEYS[ev.reason];
   return reasonKey === undefined ? th("loc.ui.hud.channel.interrupted_plain") : text(lookupCopy(reasonKey));
+}
+
+/** 读完提示“已回城”的读条种类：回城键与归营符。 */
+const ARRIVE_KINDS: ReadonlySet<ChannelKind> = new Set([ChannelKind.RECALL, ChannelKind.CAMP_TALISMAN]);
+
+/** 自己的回城或归营符读完时的提示；别的读条完成不提示（物品结果另有回执）。 */
+export function channelCompleteNotice(ev: ChannelCompleted, selfId: bigint): string | null {
+  return ev.entityId === selfId && ARRIVE_KINDS.has(ev.kind) ? th("loc.ui.hud.recall.arrived") : null;
 }
