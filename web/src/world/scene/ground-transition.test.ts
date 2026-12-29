@@ -106,11 +106,11 @@ describe("w02 沼泽图集", () => {
     expect(tileOf("deep", marsh)).toEqual([0, 1]);
   });
 
-  it("w02 正式铺沼泽材质后（后端 8802fe90）不再借格：图集只认六种沼泽材质，过渡键也只用它们", () => {
-    const six = ["bank", "bog", "deep", "dry", "mud", "shallow_water"];
-    expect(Object.keys(marsh.materials).sort()).toEqual(six);
+  it("w02 正式铺沼泽材质后（后端 8802fe90）不再借格：图集只认六种沼泽材质加栈道木板，过渡键也只用它们", () => {
+    const seven = ["bank", "bog", "deep", "dry", "mud", "plank", "shallow_water"];
+    expect(Object.keys(marsh.materials).sort()).toEqual(seven);
     for (const key of Object.keys(marsh.transitions)) {
-      for (const m of key.split(">")) expect(six, `过渡 ${key}`).toContain(m);
+      for (const m of key.split(">")) expect(seven, `过渡 ${key}`).toContain(m);
     }
   });
 
@@ -139,5 +139,15 @@ describe("w02 沼泽图集", () => {
     expect(transitionFor("mud", "deep", marsh)?.tile).toEqual([2, 4]);
     expect(transitionFor("bank", "deep", marsh)?.tile).toEqual([3, 4]);
     expect(transitionFor("bog", "deep", marsh)?.tile).toEqual([4, 4]);
+  });
+
+  // 总指挥 2026-12-29：图集扩成 5×6，第 6 行是泽畔寨栈道木板与它到四种地表的过渡；一格 4 米。
+  it("栈道木板：材质格、四块过渡格、一格 4 米", () => {
+    expect(tileOf("plank", marsh)).toEqual([0, 5]);
+    expect(transitionFor("plank", "shallow_water", marsh)?.tile).toEqual([1, 5]);
+    expect(transitionFor("plank", "bank", marsh)?.tile).toEqual([2, 5]);
+    expect(transitionFor("plank", "dry", marsh)?.tile).toEqual([3, 5]);
+    expect(transitionFor("plank", "mud", marsh)?.tile).toEqual([4, 5]);
+    expect(tileMetersOf("plank", marsh)).toBe(4);
   });
 });

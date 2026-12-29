@@ -370,6 +370,8 @@
   --world-mat-bank: #3e352b;
   --world-mat-bog: #303526;
   --world-mat-deep: #17262d;
+  /* 泽畔寨栈道木板（小地图，2026-12-29）：浅木褐，在泥面与水面上都看得出。 */
+  --world-mat-plank: #8a6a44;
   /* w03 赤炎山（后端 c4a1c1bc）小地图材质色：灰烬、焦渣、玄武、熔壳、熔岩、裂隙、石板。 */
   --world-mat-ash: #5e5954;
   --world-mat-cinder: #4a3530;

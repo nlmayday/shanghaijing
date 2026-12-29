@@ -672,6 +672,15 @@
   stroke: var(--world-mat-bog);
 }
 
+.hud-map__ground[data-material="plank"],
+.hud-map__area[data-material="plank"] {
+  fill: var(--world-mat-plank);
+}
+
+.hud-map__path[data-material="plank"] {
+  stroke: var(--world-mat-plank);
+}
+
 .hud-map__ground[data-material="deep"],
 .hud-map__area[data-material="deep"] {
   fill: var(--world-mat-deep);
