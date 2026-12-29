@@ -87,6 +87,15 @@ type Context interface {
 	// (0: the skill is ready). A skill not cooling down is left alone
 	// (P2-F04: 御风诀筑基). d comes from a configuration row.
 	ReduceCooldown(skill SkillID, d num.Millis) (num.Millis, error)
+	// FollowUp queues one more independent hit of the current cast on
+	// target, delay after now (a repeated strike, 万灵同契; 总指挥裁定
+	// ISS-374): when it lands the kernel runs the generic settlement of the
+	// cast's skill row on target (its own damage pipeline pass, crit roll
+	// and detail, the cast's root event, its own hit sequence). It is
+	// cancelled, and nothing is undone, when by then the caster or the
+	// target is dead or gone from the map, the target walks home, or a
+	// player caster no longer sees it. Only a skill hook may call it.
+	FollowUp(target EntityID, delay num.Millis) error
 
 	// Displace asks the kernel to move spec.Mover by the current skill's
 	// movement_rule. The path and destination are checked like any move: a

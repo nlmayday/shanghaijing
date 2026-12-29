@@ -3,6 +3,7 @@ package wanling_test
 import (
 	"bufio"
 	"fmt"
+	"math"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -13,6 +14,7 @@ import (
 
 	"github.com/nlmayday/shanghaijing/server/internal/content/skill/wanling"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/api"
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/combattest"
@@ -93,6 +95,26 @@ func modsOf(h combattest.Hit, use api.HitModUse) []api.EffectID {
 		}
 	}
 	return out
+}
+
+// coefOf is the coefficient (fixed point) a hit settled at the skill
+// coefficient step: its value over the attack sample (05 §4.4). Damage over
+// time ticks carry no BaseCoefficient, so the step is the common reading.
+func coefOf(t *testing.T, h combattest.Hit) int64 {
+	t.Helper()
+	var a, c float64
+	for _, s := range h.Report.Hit.Steps {
+		switch s.Step {
+		case combat.StepAttackSample:
+			a = s.Value
+		case combat.StepSkillCoefficient:
+			c = s.Value
+		}
+	}
+	if a <= 0 {
+		t.Fatalf("hit without an attack sample: %+v", h.Report.Hit.Steps)
+	}
+	return int64(math.Round(c / a * float64(num.RatioScale)))
 }
 
 // refusals records the fixture's fatal reports instead of failing, so a

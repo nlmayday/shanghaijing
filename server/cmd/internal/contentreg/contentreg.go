@@ -8,12 +8,14 @@ import (
 	"fmt"
 
 	"github.com/nlmayday/shanghaijing/server/internal/content/skill/qingming"
+	"github.com/nlmayday/shanghaijing/server/internal/content/skill/wanling"
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/api"
 )
 
 // packages are the content packages' Register functions.
 var packages = []func(*api.Registry) error{
 	qingming.Register, // P1-F02 剑修
+	wanling.Register,  // P2-F04 御兽
 }
 
 // New returns a registry holding every content module.

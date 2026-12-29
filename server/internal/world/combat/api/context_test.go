@@ -50,6 +50,7 @@ func (*stubContext) Displace(DisplaceSpec) (DisplaceResult, error) {
 }
 func (*stubContext) SpawnZone(ZoneSpec) (ZoneID, error)  { return 0, nil }
 func (*stubContext) AddThreat(EntityID, EntityID, int64) {}
+func (*stubContext) FollowUp(EntityID, num.Millis) error { return nil }
 func (*stubContext) Emit(Event)                          {}
 
 // BaseSkill's hit timing is the generic settlement; its errors fail the

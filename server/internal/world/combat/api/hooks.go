@@ -101,6 +101,13 @@ const (
 // up the instance's own state (ISS-271③).
 var ErrCleanupOnly = errors.New("api: DEATH and MAP_CHANGE expiry only cleans up")
 
+// ErrNotFired is what a hit hook (OnHit, OnTakeHit, OnKill) returns when
+// its own condition, one the row's trigger cannot express (the node's hit
+// skill: 御风诀筑基 counts 缚灵术 hits only), does not hold: the call does
+// not count as a fire of the row (its icd_ms and the once per target and
+// root rule are left as they were) and is not a failure (P2-F04).
+var ErrNotFired = errors.New("api: hook condition not met, not fired")
+
 // EffectInstance is one effect in an entity's effect container
 // (combat-and-items.md §6). The kernel owns timing and stacking.
 type EffectInstance struct {
@@ -191,6 +198,10 @@ const (
 	// RejectConditionUnmet: a target or self mechanism precondition failed
 	// (追魂剑 without 破绽); reported as SKILL_CONDITION_UNMET (DEC-2026-110).
 	RejectConditionUnmet RejectReason = "CONDITION_UNMET"
+	// RejectTargetNotMarked: the skill needs its target to carry 兽印 and
+	// it does not (万灵同契); reported as SKILL_TARGET_NOT_MARKED (总指挥
+	// 裁定 ISS-374).
+	RejectTargetNotMarked RejectReason = "TARGET_NOT_MARKED"
 )
 
 // Rejection is a refused cast. It is not a failure: nothing is spent and

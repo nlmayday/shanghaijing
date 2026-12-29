@@ -429,6 +429,7 @@ rows:
   independent_multiplier: false
   status_id: mark
   flat_value: 3
+  tick_interval_ms: 300 # 三击之间的间隔：设计未给，总指挥暂定（ISS-374）
   handler_id: repeat_strikes_on_status
 - id: wly_f1_field
   display_name_key: loc.effect.wly_f1_field.name

@@ -52,7 +52,13 @@ func TestSkillContracts(t *testing.T) {
 	for _, tc := range contractCases() {
 		t.Run(string(tc.skill), func(t *testing.T) {
 			r := configRow(t, string(tc.skill))
-			f := fixture(t, nil)
+			// 灵弹 (cost 0) is remapped to mark its target, for 万灵同契's
+			// start condition (总指挥裁定 ISS-374) at full mana.
+			opts := combattest.Options{Registry: registry(t, map[api.BehaviorID]api.SkillBehavior{"test_mark": targetApply{"wly_q1_mark"}})}
+			if tc.skill == "wly_q2" {
+				opts.Behaviors = map[api.SkillID]api.BehaviorID{"wly_a0": "test_mark"}
+			}
+			f := combattest.New(t, opts)
 			me := caster(f, tc.manual, 0, tc.skill)
 			at := east(2000)
 			if tc.kind == kindDash {
@@ -62,6 +68,9 @@ func TestSkillContracts(t *testing.T) {
 				at = east(r.mm(t, "range_m"))
 			}
 			d := dummy(f, at)
+			if tc.skill == "wly_q2" {
+				castAt(t, f, me, "wly_a0", combattest.Aim{Target: d})
+			}
 			mpFull, t0 := f.MP(me), f.Now()
 			commit := t0 + r.ms(t, "commit_at_ms")
 			f.Cast(me, tc.skill, contractAim(tc.kind, d, at))
@@ -139,7 +148,7 @@ func checkSettled(t *testing.T, f combattest.Fixture, me api.EntityID, tc contra
 	if hs[0].At != wantAt {
 		t.Fatalf("first hit at %d, want %d", hs[0].At, wantAt)
 	}
-	if got := int64(hs[0].Report.BaseCoefficient); got != coef {
+	if got := coefOf(t, hs[0]); got != coef {
 		t.Fatalf("coefficient %d, row %d", got, coef)
 	}
 }

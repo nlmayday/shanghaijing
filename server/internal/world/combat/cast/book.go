@@ -244,6 +244,7 @@ func NewBook(src bind.Source, b bind.Bundle, kit bind.TimelineKit) (*Book, error
 				return nil, fmt.Errorf("cast: book: %s applies unknown effect %s", id, ef)
 			}
 		}
+		perStrikeCoefficient(e, bk.effects) // P2-F04, ISS-374
 		e.Recast = recastWindow(e, bk.effects)
 		e.Display.Recast = recastOf(e) // P2-C12
 		bk.entries[id] = e

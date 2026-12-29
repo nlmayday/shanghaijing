@@ -430,5 +430,11 @@ func (f *fixture) CooldownEnd(id api.EntityID, skill api.SkillID) num.Millis {
 	return cd.ReadyAt
 }
 
+// Stat is e's current combat panel value of stat.
+func (f *fixture) Stat(id api.EntityID, stat attr.StatID) int64 {
+	v, _ := f.ent(id).Stats.Get(stat)
+	return v
+}
+
 func (f *fixture) Hits() []Hit     { return append([]Hit(nil), f.hits...) }
 func (f *fixture) Events() []Event { return append([]Event(nil), f.events...) }

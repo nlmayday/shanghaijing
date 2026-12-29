@@ -26,6 +26,7 @@ package combattest
 import (
 	"testing"
 
+	"github.com/nlmayday/shanghaijing/server/internal/rules/attr"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/api"
@@ -123,6 +124,10 @@ type Fixture interface {
 	Position(e api.EntityID) api.Vec2
 	Stacks(e api.EntityID, s api.StatusID) int
 	CooldownEnd(e api.EntityID, skill api.SkillID) num.Millis
+	// Stat is e's current combat panel value of stat (0 for an unknown
+	// stat): attribute sources of effects show here after the movement
+	// phase that recomputes the panel.
+	Stat(e api.EntityID, stat attr.StatID) int64
 	Hits() []Hit
 	Events() []Event
 

@@ -27,6 +27,10 @@ type shot struct {
 	from             geom.Pt
 	land             num.Millis
 	cast             entity.Casting
+	// follow marks a skill module's follow-up hit (Context.FollowUp,
+	// repeated strikes, P2-F04): it lands through the generic settlement
+	// and is cancelled on a lost target, not a blocked line (landFollowUp).
+	follow bool
 }
 
 // entry is the cast book entry of a skill, nil without one.
@@ -66,6 +70,10 @@ func (s *Scene) flights(t zone.Tick) {
 		sh := s.fight.shots[i]
 		if sh.land > t.At {
 			kept = append(kept, sh)
+			continue
+		}
+		if sh.follow {
+			s.landFollowUp(t, &sh)
 			continue
 		}
 		e, okA := s.ents.Get(sh.attacker)

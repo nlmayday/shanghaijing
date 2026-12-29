@@ -138,11 +138,23 @@ func holderStat(c combat.StatusCategory) bool {
 // is a negative MOVE_SPEED_BONUS source). Other generic instances add no
 // source.
 func (s *Scene) slowSource(x *entity.Effect, dst []attr.Source) []attr.Source {
+	return s.statSource(x, dst, false)
+}
+
+// handlerStatSource is the row stat of a handler instance: a STAT row's
+// own stat_id and flat_value, for the holder-stat statuses and BUFF_STAT
+// (the kernel reads the row, the handler adds only extra Sources; P2-F04
+// 御风诀炼气's speed). A node mounted without status gives none.
+func (s *Scene) handlerStatSource(x *entity.Effect, dst []attr.Source) []attr.Source {
+	return s.statSource(x, dst, true)
+}
+
+func (s *Scene) statSource(x *entity.Effect, dst []attr.Source, withBuff bool) []attr.Source {
 	if x.Status == "" || s.cfg.Skills == nil {
 		return dst
 	}
 	sd, ok := s.statusDef(x.Status)
-	if !ok || !holderStat(sd.Category) {
+	if !ok || !holderStat(sd.Category) && !(withBuff && sd.Category == combat.CategoryBuffStat) {
 		return dst
 	}
 	d, ok := s.cfg.Skills.Book().Effect(x.Effect)

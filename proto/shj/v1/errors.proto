@@ -114,6 +114,9 @@ enum ErrorCode {
   // 安全区内只能对同在安全区内的目标或自己施放这类技能；从安全区外对安全区内的友方施放照常。
   // 攻击类技能在安全区内仍回 SKILL_IN_SAFE_ZONE。资产：不变。
   ERROR_CODE_SKILL_TARGET_NOT_IN_SAFE_ZONE = 1023;
+  // 技能要求目标带兽印而目标没有（万灵同契，总指挥裁定 ISS-374），施放被拒，不扣资源、不进冷却。
+  // 起手后兽印到期或被净化不影响已起手的施放。资产：不变。
+  ERROR_CODE_SKILL_TARGET_NOT_MARKED = 1024;
   // 角色未死亡，复活请求被拒（P1-A15）。资产：不变。
   ERROR_CODE_RESPAWN_NOT_DEAD = 1030;
   // 尚未到可复活时刻。资产：不变。

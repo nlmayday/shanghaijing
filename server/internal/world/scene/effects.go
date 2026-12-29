@@ -563,6 +563,7 @@ func (s *Scene) effectsChanged(e *entity.Entity) {
 			continue
 		}
 		if h, ok := s.cfg.Behaviors.Effect(api.HandlerID(x.Handler)); ok {
+			buf = s.handlerStatSource(x, buf)
 			buf = h.Sources(s.apiInstance(e, x), buf)
 		}
 	}

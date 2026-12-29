@@ -19,6 +19,8 @@ func RejectCode(r api.RejectReason) pb.ErrorCode {
 		return pb.ErrorCode_ERROR_CODE_SKILL_OUT_OF_RANGE
 	case api.RejectConditionUnmet:
 		return pb.ErrorCode_ERROR_CODE_SKILL_CONDITION_UNMET // DEC-2026-110
+	case api.RejectTargetNotMarked:
+		return pb.ErrorCode_ERROR_CODE_SKILL_TARGET_NOT_MARKED // ISS-374
 	}
 	return pb.ErrorCode_ERROR_CODE_INTERNAL
 }

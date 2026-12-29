@@ -2,6 +2,7 @@ package scene
 
 import (
 	"errors"
+	"slices"
 	"strings"
 
 	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
@@ -98,8 +99,26 @@ func (s *Scene) holderHooks(t zone.Tick, holder, other *entity.Entity, k hookKin
 		ctx := s.acquire(t, holder, nil)
 		err := callHitHook(h, ctx, s.apiInstance(holder, x), k, ev)
 		s.release()
+		if errors.Is(err, api.ErrNotFired) {
+			unfire(holder, x.Effect, other.ID, ev.Root, t.At)
+			continue
+		}
 		if err != nil {
 			s.failed(hookName(k), x.Handler, holder.ID, err)
+		}
+	}
+}
+
+// unfire forgets the fire letThrough just recorded for a hook that
+// returned api.ErrNotFired: its own condition did not hold, so the row's
+// ICD and the once per target and root rule stay as they were (P2-F04).
+func unfire(holder *entity.Entity, effect string, target entity.ID, root uint64, at num.Millis) {
+	fires := holder.Combat.Fires
+	for i := len(fires) - 1; i >= 0; i-- {
+		f := fires[i]
+		if f.Effect == effect && f.Target == target && f.Root == root && f.At == at {
+			holder.Combat.Fires = slices.Delete(slices.Clone(fires), i, i+1)
+			return
 		}
 	}
 }
