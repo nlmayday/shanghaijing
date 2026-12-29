@@ -71,6 +71,7 @@ import { createChatFeed, type ChatFeed } from "./chat-source";
 import hudConfig from "../app/panels/hud/hud-config.json";
 import { HudLayoutProvider } from "../app/panels/hud/hud-layout-context";
 import { createHudLayoutStore } from "./hud-layout-store";
+import type { PositionMm } from "../state/world/types";
 import "./world.css";
 
 /** HUD 单独分包，世界页加载完场景后才取（P1-C09）。 */
@@ -258,7 +259,12 @@ export default function WorldPage(): ReactElement {
   }, [quests, navState, questNav]);
   const feedRef = useRef<WorldFeed | null>(null);
   const npcChangeRef = useRef<(phase: NpcPhase) => void>(() => undefined);
-  const npcFlow = useNpcFlow(windows, () => sessionRef.current?.npc ?? null, hud !== null ? (feedRef.current?.store ?? null) : null);
+  // 自己的预测位置（毫米）：NPC 窗口按它判断是否走出服务距离（ISS-373）。
+  const selfPositionMm = useCallback((): PositionMm | null => {
+    const p = sessionRef.current?.position();
+    return p === undefined ? null : { xMm: Math.round(p.x * 1000), yMm: Math.round(p.y * 1000) };
+  }, []);
+  const npcFlow = useNpcFlow(windows, () => sessionRef.current?.npc ?? null, hud !== null ? (feedRef.current?.store ?? null) : null, selfPositionMm);
   npcChangeRef.current = npcFlow.onChange;
   const [menuOpen, setMenuOpen] = useState(false);
   // Esc 的顺序（总指挥 2026-12-02）：先取消目标（世界层处理），再关最上层窗口，都没有才开关系统菜单。

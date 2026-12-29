@@ -94,6 +94,22 @@ describe("从 NPC 打开窗口", () => {
     expect([...result.current.windows.open]).toEqual([]);
     expect(result.current.npc.context).toEqual({ warehouse: null, shop: null, teleport: null });
   });
+
+  it("走出服务距离（ISS-373）：只关超出距离的那个服务的窗口，没带距离的不按距离关", () => {
+    const { result } = renderHook(() => useRig(ON));
+    act(() => {
+      result.current.npc.open({ window: "warehouse", npcEntityId: NPC, distanceMm: 3000 });
+      result.current.npc.open({ window: "shop", npcName: "店主", npcEntityId: NPC, shopId: "svc_shop", tab: "sell", distanceMm: 5000 });
+      result.current.npc.open({ window: "teleport", npcEntityId: NPC });
+    });
+    act(() => result.current.npc.prune(worldWith(true), { xMm: 3000, yMm: 0 }));
+    expect([...result.current.windows.open].sort()).toEqual(["shop", "teleport", "warehouse"]);
+    act(() => result.current.npc.prune(worldWith(true), { xMm: 4000, yMm: 0 }));
+    expect([...result.current.windows.open].sort()).toEqual(["shop", "teleport"]);
+    expect(result.current.npc.context.warehouse).toBeNull();
+    act(() => result.current.npc.prune(worldWith(true), { xMm: 60_000, yMm: 0 }));
+    expect([...result.current.windows.open]).toEqual(["teleport"]);
+  });
 });
 
 describe("资产窗口挂载（开关开着）", () => {

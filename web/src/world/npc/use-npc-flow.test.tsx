@@ -10,6 +10,11 @@ import type { AssetWindowFlags } from "../asset-windows";
 import { useGameWindows } from "../GameWindows";
 import type { NpcInteraction, NpcPhase } from "./npc-interaction";
 import { useNpcFlow } from "./use-npc-flow";
+import { EntityKind, EntityRefSchema } from "../../gen/shj/v1/common_types_pb";
+import { createWorldStore } from "../../state/world";
+import { appearance, snapshotEnvelope, TEST_PARAMS } from "../../state/world/testing/fixtures";
+import type { PositionMm } from "../../state/world/types";
+import npcConfig from "./npc-config.json";
 
 const NPC = 42n;
 const ON: AssetWindowFlags = { bag: true, character: true, warehouse: true, shop: true, teleport: true, realm: false, quest: false };
@@ -65,5 +70,31 @@ describe("NPC 交互流程", () => {
     act(() => hook.result.current.flow.onChange({ kind: "error", npcId: NPC, code: ErrorCode.WORLD_IN_COMBAT }));
     hook.result.current.flow.retry();
     expect(click).toHaveBeenCalledWith(NPC);
+  });
+
+  // ISS-373：走路时世界状态不一定变（自己的权威位置只在纠正时更新），所以按 rangeCheckMs 定时拿预测位置判服务距离。
+  it("走出服务距离：定时检查发现超出就关掉窗口，不必等世界状态变化", () => {
+    vi.useFakeTimers();
+    try {
+      const store = createWorldStore(TEST_PARAMS);
+      const npc = appearance(NPC);
+      npc.ref = create(EntityRefSchema, { entityId: NPC, kind: EntityKind.NPC });
+      store.applyEnvelope(snapshotEnvelope(100, [npc]), 0);
+      let self: PositionMm = { xMm: 1000, yMm: 0 };
+      const interaction = (): NpcInteraction => ({ dismiss: vi.fn(), click: vi.fn(), receive: vi.fn(), walkEnded: vi.fn(), cancel: vi.fn(), tick: vi.fn(), state: () => ({ kind: "idle" }) });
+      const hook = renderHook(() => {
+        const windows = useGameWindows(false, ON);
+        return { windows, flow: useNpcFlow(windows, interaction, store, () => self) };
+      });
+      act(() => hook.result.current.flow.onChange(menuPhase(entry({ serviceId: "svc_wh", type: NpcServiceType.WAREHOUSE, distanceMm: 3000 }))));
+      expect([...hook.result.current.windows.open]).toEqual(["warehouse"]);
+      act(() => vi.advanceTimersByTime(npcConfig.rangeCheckMs));
+      expect([...hook.result.current.windows.open]).toEqual(["warehouse"]);
+      self = { xMm: 3500, yMm: 0 };
+      act(() => vi.advanceTimersByTime(npcConfig.rangeCheckMs));
+      expect([...hook.result.current.windows.open]).toEqual([]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

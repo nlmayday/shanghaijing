@@ -1,9 +1,11 @@
 // 世界页的 NPC 交互流程（P2-C14）：交互状态 → 服务菜单面板；只有一项可用服务时跳过菜单直接打开；
 // 选中服务打开对应资产窗口（带 NPC 与商店 ID）；NPC 离开或自己倒下时关掉从 NPC 打开的窗口。
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { NpcServiceMenu } from "../../gen/shj/v1/world_npc_pb";
 import { autoOpenRow, menuRows, type NpcMenuRow } from "../../app/panels/npc/npc-menu-model";
 import type { WorldStore } from "../../state/world";
+import type { PositionMm } from "../../state/world/types";
+import npcConfig from "./npc-config.json";
 import type { GameWindowsState } from "../GameWindows";
 import { npcMenuShown, type NpcInteraction, type NpcPhase } from "./npc-interaction";
 import { clientSupports, routeService } from "./npc-route";
@@ -25,7 +27,8 @@ export interface NpcFlow {
 
 const IDLE: NpcPhase = { kind: "idle" };
 
-export function useNpcFlow(gameWindows: GameWindowsState, interaction: () => NpcInteraction | null, store: WorldStore | null): NpcFlow {
+/** selfPosition：自己此刻的预测位置，用来判断是否走出服务距离（ISS-373）；不给就不按距离关。 */
+export function useNpcFlow(gameWindows: GameWindowsState, interaction: () => NpcInteraction | null, store: WorldStore | null, selfPosition?: () => PositionMm | null): NpcFlow {
   const [phase, setPhase] = useState<NpcPhase>(IDLE);
   const windows = useNpcWindows(gameWindows);
   const supports = useMemo(() => clientSupports(gameWindows.flags), [gameWindows.flags]);
@@ -48,9 +51,18 @@ export function useNpcFlow(gameWindows: GameWindowsState, interaction: () => Npc
     if (row !== null) choose(row, phase.menu);
   }, [phase, supports, choose]);
 
+  // 世界状态变化时检查；走路时状态不一定变，另按 rangeCheckMs 定时检查服务距离。
+  const selfRef = useRef(selfPosition);
+  selfRef.current = selfPosition;
   useEffect(() => {
     if (store === null) return undefined;
-    return store.subscribe(() => prune(store.get()));
+    const check = (): void => prune(store.get(), selfRef.current?.() ?? null);
+    const unsubscribe = store.subscribe(check);
+    const timer = setInterval(check, npcConfig.rangeCheckMs);
+    return () => {
+      unsubscribe();
+      clearInterval(timer);
+    };
   }, [store, prune]);
 
   const autoOpens = phase.kind === "menu" && autoOpenRow(menuRows(phase.menu, supports), phase.menu) !== null;

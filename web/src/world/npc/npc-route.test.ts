@@ -9,6 +9,7 @@ import { appearance, snapshotEnvelope, TEST_PARAMS } from "../../state/world/tes
 import { createWorldStore } from "../../state/world";
 import { menuRows } from "../../app/panels/npc/npc-menu-model";
 import type { AssetWindowFlags } from "../asset-windows";
+import type { WorldState } from "../../state/world/types";
 import { npcName } from "../../i18n/npc";
 import { clientSupports, goSellRequest, npcWindowsStale, routeService, type NpcWindowRequest } from "./npc-route";
 
@@ -102,6 +103,42 @@ describe("从 NPC 打开的窗口什么时候关", () => {
   it("自己进入战斗：关", () => {
     const s = stateWith(true);
     expect(npcWindowsStale(s.self === null ? s : { ...s, self: { ...s.self, inCombat: true } }, NPC)).toBe(true);
+  });
+});
+
+
+// ISS-373（总指挥 2026-12-28）：服务条目带服务距离 distance_mm，自己走出这个距离就关掉从该服务打开的窗口；
+// 0 表示服务端没给（旧版本），不按距离关。命令是否在距离内仍由服务端判。
+describe("走出服务距离", () => {
+  const visible = (): WorldState => {
+    const store = createWorldStore(TEST_PARAMS);
+    const npc = appearance(NPC, 10_000, 20_000);
+    npc.ref = { $typeName: "shj.v1.EntityRef", entityId: NPC, kind: EntityKind.NPC };
+    store.applyEnvelope(snapshotEnvelope(100, [npc]), 0);
+    return store.get();
+  };
+
+  it("距离正好等于服务距离不关，超出 1 毫米就关", () => {
+    expect(npcWindowsStale(visible(), NPC, { xMm: 13_000, yMm: 20_000 }, 3000)).toBe(false);
+    expect(npcWindowsStale(visible(), NPC, { xMm: 10_000, yMm: 23_001 }, 3000)).toBe(true);
+  });
+
+  it("服务距离为 0 或拿不到自己的位置：不按距离关", () => {
+    expect(npcWindowsStale(visible(), NPC, { xMm: 90_000, yMm: 0 }, 0)).toBe(false);
+    expect(npcWindowsStale(visible(), NPC, null, 3000)).toBe(false);
+  });
+
+  it("打开窗口的请求带上所选服务自己的服务距离；没给距离的不带", () => {
+    const wh = entry({ serviceId: "svc_wh", type: NpcServiceType.WAREHOUSE, distanceMm: 3000 });
+    const shop = entry({ serviceId: "svc_shop", type: NpcServiceType.SHOP, distanceMm: 5000 });
+    const bb = entry({ serviceId: "svc_bb", type: NpcServiceType.BUYBACK, distanceMm: 4000 });
+    const tp = entry({ serviceId: "svc_tp", type: NpcServiceType.TRANSPORT, distanceMm: 2500 });
+    const menu = menuOf(wh, shop, bb, tp);
+    expect(route(menu, "svc_wh")).toMatchObject({ window: "warehouse", distanceMm: 3000 });
+    expect(route(menu, "svc_shop")).toMatchObject({ window: "shop", tab: "buy", distanceMm: 5000 });
+    expect(route(menu, "svc_bb")).toMatchObject({ window: "shop", tab: "sell", distanceMm: 4000 });
+    expect(route(menu, "svc_tp")).toMatchObject({ window: "teleport", distanceMm: 2500 });
+    expect(route(menuOf(WH), "svc_wh")).toEqual({ window: "warehouse", npcEntityId: NPC });
   });
 });
 

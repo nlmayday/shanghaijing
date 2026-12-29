@@ -6,14 +6,21 @@
 import { LifeState } from "../../gen/shj/v1/world_combat_pb";
 import { NpcServiceType, type NpcServiceMenu } from "../../gen/shj/v1/world_npc_pb";
 import type { NpcMenuRow } from "../../app/panels/npc/npc-menu-model";
-import type { WorldState } from "../../state/world/types";
+import type { PositionMm, WorldState } from "../../state/world/types";
 import type { AssetWindowFlags } from "../asset-windows";
 import { npcName } from "../../i18n/npc";
 
-export type NpcWindowRequest =
-  | { readonly window: "warehouse"; readonly npcEntityId: bigint }
-  | { readonly window: "shop"; readonly npcEntityId: bigint; readonly npcName: string; readonly shopId: string; readonly tab: "buy" | "sell"; readonly buybackOnly?: true; readonly buyOnly?: true }
-  | { readonly window: "teleport"; readonly npcEntityId: bigint };
+/** 所选服务的服务距离（毫米，ISS-373）：走出它就关窗口；服务端没给（0）时不带。 */
+interface ServiceRange {
+  readonly distanceMm?: number;
+}
+
+export type NpcWindowRequest = ServiceRange &
+  (
+    | { readonly window: "warehouse"; readonly npcEntityId: bigint }
+    | { readonly window: "shop"; readonly npcEntityId: bigint; readonly npcName: string; readonly shopId: string; readonly tab: "buy" | "sell"; readonly buybackOnly?: true; readonly buyOnly?: true }
+    | { readonly window: "teleport"; readonly npcEntityId: bigint }
+  );
 
 /** 客户端现在能打开哪类服务：仓库看仓库开关，商店与出售回购看商店开关，传送看传送开关；其余服务的窗口还没有。 */
 export function clientSupports(flags: AssetWindowFlags): (type: NpcServiceType) => boolean {
@@ -25,8 +32,14 @@ export function clientSupports(flags: AssetWindowFlags): (type: NpcServiceType) 
   };
 }
 
-/** 选中一行要打开的窗口；不可用的行为 null。 */
+/** 选中一行要打开的窗口；不可用的行为 null。带上这一行服务自己的服务距离。 */
 export function routeService(row: NpcMenuRow, menu: NpcServiceMenu): NpcWindowRequest | null {
+  const request = windowFor(row, menu);
+  const distanceMm = menu.services.find((s) => s.serviceId === row.serviceId)?.distanceMm ?? 0;
+  return request === null || distanceMm <= 0 ? request : { ...request, distanceMm };
+}
+
+function windowFor(row: NpcMenuRow, menu: NpcServiceMenu): NpcWindowRequest | null {
   if (row.state !== "open") return null;
   const npcEntityId = menu.npcEntityId;
   switch (row.type) {
@@ -51,11 +64,14 @@ export function routeService(row: NpcMenuRow, menu: NpcServiceMenu): NpcWindowRe
 }
 
 /**
- * 从 NPC 打开的窗口该关了：NPC 离开可见范围、自己倒下，或自己进入战斗（仓库、商店、区域传送的服务条件都有 OUT_OF_COMBAT，P2-C05）。
+ * 从 NPC 打开的窗口该关了：NPC 离开可见范围、自己倒下，或自己进入战斗（仓库、商店、区域传送的服务条件都有 OUT_OF_COMBAT，P2-C05），
+ * 或自己（self，本地预测位置）离 NPC 超过服务距离（ISS-373；distanceMm 为 0 或拿不到位置时不按距离判）。
  */
-export function npcWindowsStale(state: WorldState, npcEntityId: bigint): boolean {
-  if (!state.entities.has(npcEntityId)) return true;
-  return state.self !== null && (state.self.lifeState !== LifeState.ALIVE || state.self.inCombat);
+export function npcWindowsStale(state: WorldState, npcEntityId: bigint, self: PositionMm | null = null, distanceMm = 0): boolean {
+  const npc = state.entities.get(npcEntityId);
+  if (npc === undefined) return true;
+  if (state.self !== null && (state.self.lifeState !== LifeState.ALIVE || state.self.inCombat)) return true;
+  return self !== null && distanceMm > 0 && Math.hypot(self.xMm - npc.position.xMm, self.yMm - npc.position.yMm) > distanceMm;
 }
 
 type ShopRequest = Extract<NpcWindowRequest, { window: "shop" }>;
