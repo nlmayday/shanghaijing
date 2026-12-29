@@ -4,7 +4,7 @@
 // 只在 skill-display.ts 与世界状态里接上这些字段；没有目标规则（旧服务端）时与现在的口径完全一样。
 // 只是界面预判，能不能放、对谁放最终由服务端判。
 import type { SkillAimKind } from "../app/panels/hud/skill-types";
-import { conditionReason, unmetCondition, type ConditionEffect, type SkillCondition } from "./skill-conditions";
+import { conditionLines, conditionReason, unmetCondition, type ConditionEffect, type ConditionLine, type SkillCondition } from "./skill-conditions";
 import { resolveSkillTarget, type SkillTargetRule, type Stance, type TargetBlock } from "./skill-target";
 
 /** 二段释放（草案 SkillRecast）：第二段是同一个技能 ID 在窗口内再次提交。 */
@@ -51,6 +51,8 @@ export interface SkillFacts {
   readonly outOfRange: boolean;
   readonly offensive: boolean;
   readonly conditionReason: string | null;
+  /** 提示框的条件行（每条条件一行，带满足与否）。 */
+  readonly conditionLines: readonly ConditionLine[];
   readonly recastLeftMs: number;
   readonly recastTotalMs: number;
   /** 施放时带的目标实体；不需要目标或缺目标为 null。 */
@@ -95,7 +97,8 @@ export function skillFacts(d: FactsDisplay, ctx: FactsContext): SkillFacts {
   const onSelf = targetId === ctx.selfId;
   const distM = targetId !== null && !onSelf && ctx.selected !== null ? ctx.selected.distM : 0;
   const targetEffects = onSelf ? ctx.selfEffects : targetId !== null && ctx.selected !== null ? ctx.selected.effects : null;
-  const unmet = unmetCondition(d.conditions ?? [], { target: targetEffects, self: ctx.selfEffects });
+  const holders = { target: targetEffects, self: ctx.selfEffects };
+  const unmet = unmetCondition(d.conditions ?? [], holders);
   const block = target.kind === "none" ? blockOf(target.reason) : undefined;
   return {
     aimKind: stage.aimKind,
@@ -105,6 +108,7 @@ export function skillFacts(d: FactsDisplay, ctx: FactsContext): SkillFacts {
     outOfRange: targetId !== null && distM > stage.rangeM,
     offensive: offensiveOf(stage.rule, d.offensive),
     conditionReason: unmet === null ? null : conditionReason(unmet),
+    conditionLines: conditionLines(d.conditions ?? [], holders),
     recastLeftMs: left,
     recastTotalMs: d.recast?.windowMs ?? 0,
     targetId,

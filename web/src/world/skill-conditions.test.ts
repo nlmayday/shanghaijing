@@ -2,7 +2,7 @@
 // 给了 status_id 就按状态 ID 认，category 只作显示；status_id 为空才按分类认。原因文案由客户端用状态名表加层数拼。
 import { describe, expect, it } from "vitest";
 import { StatusCategory } from "../gen/shj/v1/world_combat_pb";
-import { conditionReason, unmetCondition, type ConditionEffect, type SkillCondition } from "./skill-conditions";
+import { conditionLines, conditionReason, unmetCondition, type ConditionEffect, type SkillCondition } from "./skill-conditions";
 
 const flaw = (stacks: number): ConditionEffect => ({ statusId: "flaw", stacks, category: StatusCategory.MARK });
 const NEED_FLAW: SkillCondition = { holder: "target", statusId: "flaw", minStacks: 1, category: StatusCategory.MARK };
@@ -62,5 +62,17 @@ describe("条件不满足的原因文案", () => {
 
   it("状态名表里还没有的状态：用分类名兜底，不显示键名", () => {
     expect(conditionReason({ holder: "target", statusId: "brand_new", minStacks: 1, category: StatusCategory.MARK })).toBe("需要目标带有印记类状态（1 层）");
+  });
+});
+
+// 总指挥 2026-12-29：提示框列出施放条件，每条带“满足、不满足、不知道（没选目标）”，不满足标警示色。
+describe("提示框的条件行", () => {
+  it("每条条件一行，文案同禁用原因；按持有者身上效果判满足", () => {
+    expect(conditionLines([NEED_FLAW], { target: [flaw(1)], self: [] })).toEqual([{ text: conditionReason(NEED_FLAW), met: true }]);
+    expect(conditionLines([NEED_FLAW], { target: [], self: [] })).toEqual([{ text: conditionReason(NEED_FLAW), met: false }]);
+  });
+  it("目标条件在没选中目标时不判（met 为 null）；没有条件时没有行", () => {
+    expect(conditionLines([NEED_FLAW], { target: null, self: [] })[0]?.met).toBeNull();
+    expect(conditionLines([], { target: [], self: [] })).toEqual([]);
   });
 });

@@ -406,6 +406,19 @@ describe("技能栏悬停提示（P1-C19）", () => {
     expect(row("cost")).toContain(dash);
   });
 
+  // 总指挥 2026-12-29：有施放条件的技能在距离下面列条件，不满足用警示色、满足用普通色。
+  it("有施放条件时列条件行：不满足标 data-met=false，满足标 true；没有条件时没有这一块", () => {
+    const conditions = [{ text: "需要目标带有兽印（1 层）", met: false }, { text: "需要自身带有剑气（2 层）", met: true }];
+    show({ bar: { ...EMPTY_SKILL_BAR, skills: [base({ tip: { ...FULL_TIP, conditions } })] } });
+    hover(screen.getByTestId("skill-key-qmj_a1"));
+    const lines = screen.getAllByTestId("skill-tip-condition");
+    expect(lines.map((l) => [l.textContent, l.getAttribute("data-met")])).toEqual([["需要目标带有兽印（1 层）", "false"], ["需要自身带有剑气（2 层）", "true"]]);
+    cleanup();
+    show({ bar: { ...EMPTY_SKILL_BAR, skills: [base({ tip: FULL_TIP })] } });
+    hover(screen.getByTestId("skill-key-qmj_a1"));
+    expect(screen.queryByTestId("skill-tip-conditions")).toBeNull();
+  });
+
   it("瞬发、耗费 0、以自己为中心：写“瞬发”“无消耗”“自身周围”；不造成伤害时没有预计伤害一行", () => {
     show({ bar: { ...EMPTY_SKILL_BAR, skills: [base({ rangeM: 0, tip: { ...FULL_TIP, cost: null, windupMs: 0, damage: null, damageType: null } })] } });
     hover(screen.getByTestId("skill-key-qmj_a1"));

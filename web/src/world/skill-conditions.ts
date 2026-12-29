@@ -77,3 +77,17 @@ export function conditionReason(c: SkillCondition): string {
   const key = c.holder === "self" ? "loc.ui.skill.condition.self" : "loc.ui.skill.condition.target";
   return lookupCopy(key, { status: statusNameOf(c), stacks: needStacks(c) });
 }
+
+/** 提示框的一条条件：文案同禁用原因；met 为 null 表示目标条件但没选中目标（不判）。 */
+export interface ConditionLine {
+  readonly text: string;
+  readonly met: boolean | null;
+}
+
+/** 提示框的条件行（总指挥 2026-12-29）：每条条件一行，按持有者身上的效果判满足。 */
+export function conditionLines(conditions: readonly SkillCondition[], on: ConditionHolders): readonly ConditionLine[] {
+  return conditions.map((c) => {
+    const effects = c.holder === "self" ? on.self : on.target;
+    return { text: conditionReason(c), met: effects === null ? null : holds(c, effects) };
+  });
+}

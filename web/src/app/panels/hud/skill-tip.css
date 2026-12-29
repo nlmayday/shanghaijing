@@ -127,3 +127,16 @@
 .skill-tip__row:last-child:nth-child(odd) {
   grid-column: 1 / -1;
 }
+
+/* 施放条件（总指挥 2026-12-29）：距离那一块下面一条一行；不满足用警示色，满足与未判定用普通色。 */
+.skill-tip__conds {
+  margin: var(--sp-1) 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--c-text);
+  font-size: var(--fs-body);
+}
+
+.skill-tip__cond[data-met="false"] {
+  color: var(--c-warn);
+}

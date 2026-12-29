@@ -89,7 +89,7 @@ function skillOf(state: WorldState, self: SelfStatus, skillId: string, slot: Ski
     offensive: f.offensive,
     ...(f.conditionReason !== null ? { conditionReason: f.conditionReason } : {}),
     ...(f.recastLeftMs > 0 ? { recastLeftMs: f.recastLeftMs, recastTotalMs: f.recastTotalMs } : {}),
-    tip: tipOf(d),
+    tip: f.conditionLines.length > 0 ? { ...tipOf(d), conditions: f.conditionLines } : tipOf(d),
   };
 }
 

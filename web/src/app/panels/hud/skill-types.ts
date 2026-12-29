@@ -30,6 +30,8 @@ export interface SkillTipInfo {
   readonly effect: string | null;
   /** 预计单次伤害（服务端按当前属性算出）；不造成直接伤害为 null。 */
   readonly damage: { readonly min: number; readonly max: number } | null;
+  /** 施放条件（已过文案表）；met 为 null 表示没选目标、不判。没有条件可省略。 */
+  readonly conditions?: readonly { readonly text: string; readonly met: boolean | null }[];
 }
 
 /** 没有提示数据（服务端没下发该技能）：各项未知。 */

@@ -56,7 +56,7 @@ function rowsOf(skill: HudSkill): readonly (readonly [TipRow, string])[] {
  */
 export function SkillTip({ skill, icon }: { readonly skill: HudSkill; readonly icon?: ReactNode }): ReactElement {
   const keys = useHudKeys();
-  const { damage, description, effect } = skill.tip;
+  const { damage, description, effect, conditions } = skill.tip;
   return (
     <div className="skill-tip">
       <div className="skill-tip__head">
@@ -78,6 +78,15 @@ export function SkillTip({ skill, icon }: { readonly skill: HudSkill; readonly i
           </div>
         ))}
       </dl>
+      {conditions === undefined || conditions.length === 0 ? null : (
+        <ul className="skill-tip__conds" data-testid="skill-tip-conditions">
+          {conditions.map((c) => (
+            <li key={c.text} className="skill-tip__cond" data-testid="skill-tip-condition" data-met={c.met === null ? "unknown" : String(c.met)}>
+              {c.text}
+            </li>
+          ))}
+        </ul>
+      )}
       {damage === null ? null : (
         <div className="skill-tip__damage" data-testid="skill-tip-damage">
           <span className="skill-tip__damage-label">{th("loc.ui.hud.skill.tip.damage")}</span>
