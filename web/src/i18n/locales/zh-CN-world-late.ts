@@ -526,6 +526,7 @@ export const zhCNWorldLate = {
   "loc.quest.personal.sq105_echo": "狐灵异种残像",
   "loc.quest.personal.sq106_guard": "弱化妖卫",
   "loc.quest.observation.sq105_echo": "观察狐灵异种残像",
+  "loc.world.landmark.qh_waystone": "青丘驿界碑",
   "loc.world.landmark.bs_waystone": "黑水泽界碑",
   "loc.world.landmark.cy_waystone": "赤炎山界碑",
   // 区域名（data/config/world/regions.yaml 的 display_name_key）：世界地图按服务端地图视图的区域画（P2-C10 接 S07h）。
