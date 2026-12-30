@@ -152,6 +152,21 @@ export interface ProbeEntityView {
 }
 
 /** 一次伤害结算（DamageDealt 里调试要用的几项）。 */
+export interface ProbeEffect {
+  readonly tick: number;
+  readonly targetId: bigint;
+  readonly statusId: string;
+  readonly sourceSkillId: string;
+  readonly expiresAtUnixMs: number;
+}
+
+export interface ProbeEffectView {
+  readonly tick: number;
+  readonly statusId: string;
+  readonly sourceSkillId: string;
+  readonly expiresAtUnixMs: number;
+}
+
 export interface ProbeHit {
   readonly tick: number;
   readonly sourceId: bigint;
@@ -220,6 +235,10 @@ export interface DebugProbe {
   sends(): readonly ProbeSend[];
   /** 收到 DamageDealt 时由世界会话调用；只记目标是本人的，记下当时来源与本人的坐标。 */
   recordHit(hit: ProbeHit): void;
+  /** 记一条挂上的状态（EffectApplied）；只留挂到自己身上的。 */
+  recordEffect(fx: ProbeEffect): void;
+  /** 挂到自己身上的状态，最近 HIT_LOG_SIZE 条（P2-C16 第 13 步分清“没打中”还是“提示没显示”）。 */
+  effectsTaken(): readonly ProbeEffectView[];
   /** 本人最近受到的伤害（第 13 步查谁打死的）。 */
   hitsTaken(): readonly ProbeHitView[];
   /** 本地预测的实时位置（米）：调试面板 250 毫秒才刷新一次坐标，量停步、滑动要读这个。 */
@@ -300,6 +319,7 @@ function castView(e: ProbeEntity, c: CastStarted): ProbeCastView {
 export function createDebugProbe(src: ProbeSource): DebugProbe {
   const deaths: { id: string; tick: number }[] = [];
   let hits: readonly ProbeHitView[] = [];
+  let effects: readonly ProbeEffectView[] = [];
   let resources: readonly ProbeResourceView[] = [];
   return {
     recordResource(r) {
@@ -320,6 +340,12 @@ export function createDebugProbe(src: ProbeSource): DebugProbe {
       hits = [...hits, hitView(src, hit, self)].slice(-HIT_LOG_SIZE);
     },
     hitsTaken: () => hits.map((h) => ({ ...h })),
+    recordEffect(fx) {
+      const self = src.self();
+      if (self === null || fx.targetId !== self.entityId) return;
+      effects = [...effects, { tick: fx.tick, statusId: fx.statusId, sourceSkillId: fx.sourceSkillId, expiresAtUnixMs: fx.expiresAtUnixMs }].slice(-HIT_LOG_SIZE);
+    },
+    effectsTaken: () => effects.map((e) => ({ ...e })),
     predicted() {
       const p = src.predicted?.() ?? null;
       return p === null ? null : { x: p.x, y: p.y };

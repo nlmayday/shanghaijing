@@ -16,6 +16,7 @@ import {
   type HudTarget,
   type HudTargetKind,
   type HudView,
+  type HudControl,
   type HudDanger,
   type HudSpawnArea,
   type HudZone,
@@ -92,6 +93,8 @@ export interface HudExtras {
   readonly respawnPoints?: readonly RespawnPointRef[];
   /** 会话算好的关键提示（world/danger-prompt.ts）；不给按没有。 */
   readonly danger?: HudDanger | null;
+  /** 会话算好的失控提示（带最短显示时长）；不给时按这一刻的状态现算。 */
+  readonly control?: HudControl | null;
 }
 
 export interface RespawnPointRef {
@@ -364,7 +367,7 @@ export function readHudView(state: WorldState, selected: bigint | null, self: Me
     link: ext.link,
     death,
     danger: death === null ? (ext.danger ?? null) : null,
-    control: me.alive ? controlOf(state.self.effects, ext.serverUnixMs) : null,
+    control: me.alive ? (ext.control !== undefined ? ext.control : controlOf(state.self.effects, ext.serverUnixMs)) : null,
     skillBar: readSkillBar(state, { selected, self, serverUnixMs: ext.serverUnixMs, ui: ext.skills ?? NO_SKILL_UI }),
     mapId: state.mapId,
     exp: expOf(state.self),

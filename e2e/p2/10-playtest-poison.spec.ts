@@ -78,10 +78,14 @@ test("17 后半 玄蛇统领的毒域：罩住时持续掉血，走出范围后�
   if (elite === undefined) return;
 
   let field: CastShape | null = null;
+  let since = 0;
   const end = Date.now() + FIGHT_MS;
   while (field === null && Date.now() < end) {
     const cast = (await casts(page)).find((c) => c.casterId === elite.id && c.skillId === POISON_SKILL && c.shape !== null);
     if (cast?.shape) {
+      // 一看到前摇就停手并记下 tick：落地那一下和之后每秒的跳伤都在这之后（e02_field 只持续 5 秒，后端 2026-12-31 按 tick 对过）。
+      since = await lastTick(page);
+      if ((await targetHp(page)) !== null) await page.keyboard.press("Escape");
       field = cast.shape;
       break;
     }
@@ -92,15 +96,19 @@ test("17 后半 玄蛇统领的毒域：罩住时持续掉血，走出范围后�
   if (field === null) throw new Error(`打了 ${FIGHT_MS / 1000} 秒没见到玄蛇统领放毒域；受伤记录：${await hitsText(page)}`);
   const center: Pos = { x: field.x, y: field.y };
 
-  // 站在毒域里：先停手（普攻会自动走近精英、走出圈），再走回圆心附近（位置取本地预测，不取受伤记录里的），看几次跳伤、生命在掉。
-  if ((await targetHp(page)) !== null) await page.keyboard.press("Escape");
-  if (dist(await position(page), center) > INSIDE_M) await walkTo(page, center, { arriveM: INSIDE_M * 0.6, timeoutMs: 6_000 }).catch(() => undefined);
-  expect(dist(await position(page), center), `回到毒域圆心附近（半径 ${field.radiusM} 米）`).toBeLessThan(field.radiusM - 0.5);
+  // 站在毒域里：停手后站着不动（落点就是前摇开始时自己的位置）；万一偏出圈才走回圆心。
+  if (dist(await position(page), center) > field.radiusM - 0.5) await walkTo(page, center, { arriveM: INSIDE_M * 0.6, timeoutMs: 3_000 }).catch(() => undefined);
   const hpBefore = (await selfBars(page)).hp;
-  const since = await lastTick(page);
-  await expect
-    .poll(async () => (await poisonSince(page, since)).length, { timeout: INSIDE_WATCH_MS + 4_000, message: `站在毒域里（离圆心 ${dist(await position(page), center).toFixed(1)} 米，半径 ${field.radiusM} 米）持续掉血；受伤记录：${await hitsText(page)}` })
-    .toBeGreaterThanOrEqual(MIN_TICKS);
+  // 落地一下加至少 MIN_TICKS 次跳伤；按服务端 tick 逐条打印再数，失败信息是结束那一刻的记录（expect.poll 的 message 只在开头算一次，2026-12-31 对不上的原因）。
+  const insideEnd = Date.now() + INSIDE_WATCH_MS + 4_000;
+  let seen = await poisonSince(page, since);
+  while (seen.length < 1 + MIN_TICKS && Date.now() < insideEnd) {
+    await page.waitForTimeout(POLL_MS);
+    seen = await poisonSince(page, since);
+  }
+  const rows = seen.map((h) => `tick ${h.tick} ${h.damageType || "（类型空）"} ${h.hpDamage} 本人 @${h.selfX.toFixed(1)},${h.selfY.toFixed(1)}`).join("；");
+  test.info().annotations.push({ type: "poison", description: `毒域圆心 @${center.x.toFixed(1)},${center.y.toFixed(1)} 半径 ${field.radiusM}；从 tick ${since} 起：${rows || "无"}` });
+  expect(seen.length, `站在毒域里（离圆心 ${dist(await position(page), center).toFixed(1)} 米，半径 ${field.radiusM} 米）：落地一下加至少 ${MIN_TICKS} 次跳伤。毒域记录：${rows || "无"}；全部受伤记录：${await hitsText(page)}`).toBeGreaterThanOrEqual(1 + MIN_TICKS);
   expect((await selfBars(page)).hp, "生命在掉").toBeLessThan(hpBefore);
 
   // 往离圆心更远的方向走出圆边，之后不再有毒域跳伤。

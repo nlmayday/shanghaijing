@@ -41,6 +41,9 @@ export function attachDebugProbe(feed: WorldFeed, extras: ProbeExtras = {}): () 
       else if (ev.event.case === "resourceSync") {
         const r = ev.event.value;
         probe.recordResource({ tick: Number(serverTick), entityId: r.entityId, hp: Number(r.hp), mp: Number(r.mp), mpMax: Number(r.mpMax) });
+      } else if (ev.event.case === "effectApplied") {
+        const fx = ev.event.value.effect;
+        if (fx !== undefined) probe.recordEffect({ tick: Number(serverTick), targetId: fx.targetEntityId, statusId: fx.statusId, sourceSkillId: ev.event.value.sourceSkillId, expiresAtUnixMs: Number(fx.expiresAtUnixMs) });
       } else if (ev.event.case === "damageDealt") {
         const d = ev.event.value;
         probe.recordHit({ tick: Number(serverTick), sourceId: d.sourceEntityId, targetId: d.targetEntityId, hpDamage: Number(d.hpDamage), lethal: d.lethal, skillId: d.skillId, effectId: d.effectId, damageType: d.damageType });

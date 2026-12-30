@@ -133,6 +133,13 @@ describe("位置纠正记录（P1-C14 第 6 步定位“被拉回”）", () => 
     expect(createDebugProbe(source()).predicted()).toBeNull();
   });
 
+  it("记下挂到自己身上的状态（服务端 tick、状态、来源技能、到期时刻），别人身上的不记", () => {
+    const p = createDebugProbe(source());
+    p.recordEffect({ tick: 50, targetId: 1n, statusId: "stun", sourceSkillId: "e01_m104", expiresAtUnixMs: 1600 });
+    p.recordEffect({ tick: 51, targetId: 7n, statusId: "slow", sourceSkillId: "", expiresAtUnixMs: 0 });
+    expect(p.effectsTaken()).toEqual([{ tick: 50, statusId: "stun", sourceSkillId: "e01_m104", expiresAtUnixMs: 1600 }]);
+  });
+
   it("受伤时记下的自身位置优先取本地预测位置（服务端快照只在纠正时更新，2026-12-31 实跑停在传送点）", () => {
     const p = createDebugProbe(source({ predicted: () => ({ x: 6.5, y: 2 }) }));
     p.recordHit({ tick: 1, sourceId: 7n, targetId: 1n, hpDamage: 3, lethal: false });

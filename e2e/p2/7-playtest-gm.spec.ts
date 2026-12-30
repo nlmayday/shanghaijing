@@ -6,7 +6,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { webBaseURL } from "../tests/targets";
 import { dist, hitTarget, monsterById, pickHostile, pickMonster, position, targetHp, walkTo, type Pos } from "../p1/world";
 import { GM_KEY_MISSING, grantCultivation, grantStack, hasGmKey, inspect, inspectByName, setNode, setQuest } from "./gm";
-import { aliveTemplate, castEnded, heavyCastOf, sidestep, waitPoll } from "./elite";
+import { aliveTemplate, castEnded, heavyCastOf, heavyMark, heavyOutcome, sidestep, waitPoll } from "./elite";
 import { huntUntil } from "./hunt";
 import { completeChain, QINGQIU_MAIN_TO_MQ104 } from "./quest-chain";
 import { cultivationRequired, freeBagCapacity } from "./realm-config";
@@ -41,6 +41,11 @@ const ELITE_FIGHT_MS = 360_000;
 const CHAIN_MS = 300_000;
 /** 吃一次重击后多久内应看到控制提示（UI-HUD 控制条 hud-control）。 */
 const STUN_SEEN_MS = 3_000;
+/** 妖卫的重击与它挂的眩晕（skills.yaml e01_m104 → e01_stun，status stun）。 */
+const HEAVY_SKILL = "e01_m104";
+const STUN_STATUS = "stun";
+/** 没打中（贴身时扇形朝向偏了）最多再等几次重击。 */
+const MAX_HEAVY_MISSES = 3;
 /** 塞背包用的堆叠：item_templates.yaml item_hp_potion_t1（BAG，单格 99）。开跑前与跑完都把它整堆丢掉，起点是背包里没有它。 */
 const FILLER = "item_hp_potion_t1";
 const FILLER_STACK = 99;
@@ -224,6 +229,7 @@ test("13 精英青丘妖卫：抬手时有扇形预警，侧移躲开；故意�
 
   let dodged = false;
   let stunned = false;
+  let heavyMisses = 0;
   const shapes: string[] = [];
   const end = Date.now() + ELITE_FIGHT_MS;
   while (Date.now() < end && (await monsterById(page, elite.id))?.alive === true) {
@@ -234,8 +240,22 @@ test("13 精英青丘妖卫：抬手时有扇形预警，侧移躲开；故意�
         await sidestep(page, cast.shape);
         dodged = true;
       } else if (!stunned) {
-        await expect(page.getByTestId("hud-control"), "吃了重击被眩晕").toBeVisible({ timeout: cast.windupRemainingMs + STUN_SEEN_MS });
-        stunned = true;
+        // 先按服务端事件分清打没打中、挂没挂上眩晕，再看 HUD（总指挥 2026-12-31）；站着不动，不按普攻（普攻会走位）。
+        if ((await targetHp(page)) !== null) await page.keyboard.press("Escape");
+        const since = await heavyMark(page);
+        const hud = expect.poll(async () => page.getByTestId("hud-control").isVisible(), { timeout: cast.windupRemainingMs + STUN_SEEN_MS, intervals: [50] }).toBe(true).then(() => true, () => false);
+        const out = await heavyOutcome(page, HEAVY_SKILL, STUN_STATUS, since, cast.windupRemainingMs + STUN_SEEN_MS);
+        const hudSeen = await hud;
+        const facts = `重击伤害 ${out.hit === null ? "无" : `tick ${out.hit.tick} ${out.hit.hpDamage}`}；眩晕 ${out.noEffectLog ? "（部署的版本没有状态记录）" : out.stun === null ? "无" : `tick ${out.stun.tick} 到期 ${out.stun.expiresAtUnixMs}`}；HUD 失控提示 ${hudSeen ? "出现过" : "没出现"}`;
+        test.info().annotations.push({ type: "heavy", description: facts });
+        if (out.hit === null) {
+          heavyMisses += 1;
+          expect(heavyMisses, `重击连续 ${MAX_HEAVY_MISSES} 次没打中：${facts}`).toBeLessThan(MAX_HEAVY_MISSES);
+        } else {
+          expect(out.noEffectLog || out.stun !== null, `重击打中了但没挂上眩晕：${facts}`).toBe(true);
+          expect(hudSeen, `挂上了眩晕但 HUD 没显示失控提示：${facts}`).toBe(true);
+          stunned = true;
+        }
       }
       await castEnded(page, elite.id);
       continue;

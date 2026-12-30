@@ -60,6 +60,8 @@ import { groundAreaDraws } from "./scene/ground-area-draws";
 import { readDocumentAreaPalette } from "./scene/ground-area-style";
 import { groundAreaViewsOf } from "./ground-areas";
 import { telegraphVisibleEvent } from "./telegraph-report";
+import { controlOf, createControlLinger, type ControlNow } from "./control-state";
+import hudConfig from "../app/panels/hud/hud-config.json";
 import { createDangerLinger, dangerPromptOf, drawsGroundTelegraph, promptWorthy, type DangerPrompt, type DangerSource } from "./danger-prompt";
 import { MonsterRank } from "../gen/shj/v1/world_pb";
 import type { UiTelemetry } from "../telemetry/ui-events";
@@ -191,6 +193,8 @@ export interface WorldSession {
   skillUi(): SkillUi;
   /** 屏幕中央的关键提示（UI-HUD-005）：站在敌方预警里或被锁定时给，没有为 null。每帧随预警一起更新。 */
   danger(): DangerPrompt | null;
+  /** 带最短显示时长的失控提示（control-state createControlLinger）。 */
+  control(): ControlNow | null;
   /** HUD 回城按钮（P2-C10）：没在读条时开始回城，读条中取消。 */
   toggleRecall(): void;
   /** 当前显示的实体个数（含自己）。 */
@@ -328,6 +332,8 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
   const telegraphs = createTelegraphTracker();
   let danger: DangerPrompt | null = null;
   const dangerLinger = createDangerLinger();
+  const controlLinger = createControlLinger(hudConfig.controlMinShowMs);
+  let control: ControlNow | null = null;
   const lootLayer = createSessionLoot(scene, deps.loot, palette.bg);
   const interactRings = createInteractRingLayer(scene.layers.objects, palette.quest);
   const motion = createMotionReader();
@@ -627,6 +633,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
     telegraphLayer.show(draws);
     areaLayer.show(groundAreaDraws(groundAreaViewsOf(state.groundAreas, feed.store.serverUnixMs(t)), areaPalette));
     danger = dangerLinger.step(dangerPromptOf(dangers, state.self?.entityId ?? null, position), t);
+    control = controlLinger.step(controlOf(state.self?.effects ?? [], feed.store.serverUnixMs(t)), t);
     for (const end of update.ended) deps.telemetry.emit(telegraphVisibleEvent(end, scene.app.ticker.FPS));
     for (const fact of pendingDamage.splice(0)) {
       if (!damageOn) continue;
@@ -719,6 +726,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
     },
     skillUi: () => controller.skills.ui(),
     danger: () => danger,
+    control: () => control,
     toggleRecall: () => recall.toggle(),
     unitCount: () => entities.visibleCount(),
     setHovered: (id) => entities.setHovered(id),

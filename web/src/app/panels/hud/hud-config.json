@@ -1,6 +1,8 @@
 {
   "note": "HUD 表现参数，非玩法数值。pollMs：状态层到 HUD 的轮询间隔；reasonMs：禁用原因提示的停留时间；statusIconMax：状态图标最多显示个数（两行，总指挥 2026-12-29 放大到 26 像素后一行 6 个）；targetStatusMax：目标状态最多显示几格（两行，1920 下 22 像素一行 13 个，取 24 留余量；超出的最后一格收成“+N”）；aimThresholdPx：拖出多少像素进入指向（04_ux/02 §9 的 24 px）；aimMaxPx：拖到多远算满程（落点类技能的落点距离按它折算，工程初值，UX 未给）；mark*Ratio：小地图标记大小占地图长边的比例；pathMinRatio：小地图上路线的最小宽度占地图长边的比例（太细缩略后看不见）；markLabelScale、markLabelGap：区域地图地点名的字号与离标记的距离（相对标记大小；总指挥 2026-12-29 要求小一号、贴着三角）；arrowRatio：自己的朝向箭头长度占地图长边的比例（太大会盖住脚下的营地石板）",
   "pollMs": 100,
+  "controlMinShowNote": "失控提示（眩晕、沉默等）出现后至少显示的时长（毫秒，总指挥 2026-12-31 体验修复）：600 毫秒的眩晕扣掉网络延迟后一闪而过看不清；只影响提示，能不能行动照服务端",
+  "controlMinShowMs": 1200,
   "escortEndNote": "护送结束提示（成功、走太远放弃、护送者死亡、目标没了）在 HUD 上停留的时长（毫秒，P2-A18）",
   "escortEndShowMs": 4000,
   "reasonMs": 2500,

@@ -51,3 +51,28 @@ export function controlOf(effects: readonly EffectState[], serverNowMs: number |
   const at = expiryOf(best.e);
   return { statusId: best.e.statusId, kind, remainingMs: serverNowMs === null || at === 0 ? null : at - serverNowMs };
 }
+
+export interface ControlLinger {
+  /** 每帧喂入这一刻的控制，返回该显示的：刚撤掉但出现还不满 minShowMs 时保留最后一个（剩余记 0）。 */
+  step(next: ControlNow | null, nowMs: number): ControlNow | null;
+}
+
+/** 控制提示最短显示（hud-config controlMinShowMs，总指挥 2026-12-31）：600 毫秒的眩晕扣掉网络延迟后一闪而过看不清。只影响提示，不影响能不能行动。 */
+export function createControlLinger(minShowMs: number): ControlLinger {
+  let last: ControlNow | null = null;
+  let shownAtMs = 0;
+  return {
+    step(next, nowMs) {
+      if (next !== null) {
+        if (last === null || last.statusId !== next.statusId) shownAtMs = nowMs;
+        last = next;
+        return next;
+      }
+      if (last === null || nowMs - shownAtMs >= minShowMs) {
+        last = null;
+        return null;
+      }
+      return { ...last, remainingMs: last.remainingMs === null ? null : 0 };
+    },
+  };
+}

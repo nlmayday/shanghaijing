@@ -1,7 +1,7 @@
 import { create } from "@bufbuild/protobuf";
 import { describe, expect, it } from "vitest";
 import { EffectStateSchema, StatusCategory } from "../gen/shj/v1/world_combat_pb";
-import { controlKindOf, controlOf, hasSuperArmor } from "./control-state";
+import { controlKindOf, controlOf, createControlLinger, hasSuperArmor } from "./control-state";
 
 // 控制状态（P2-A02 接线，UI-HUD-003/005）：硬控、沉默、缴械、定身、击退由服务端放进实体状态列表，客户端只显示。
 const fx = (statusId: string, expiresAtUnixMs: number, instanceId = 1n) => create(EffectStateSchema, { instanceId, statusId, stacks: 1, expiresAtUnixMs: BigInt(expiresAtUnixMs) });
@@ -49,5 +49,35 @@ describe("霸体", () => {
     expect(hasSuperArmor([armor(0)], 1000)).toBe(true);
     expect(hasSuperArmor([create(EffectStateSchema, { statusId: "x", category: StatusCategory.SHIELD })], 1000)).toBe(false);
     expect(hasSuperArmor([], null)).toBe(false);
+  });
+});
+
+// 控制提示最短显示（总指挥 2026-12-31 体验修复）：重击眩晕只有 600 毫秒，扣掉网络延迟后提示一闪而过看不清。
+describe("控制提示最短显示时长", () => {
+  const stun = { statusId: "stun", kind: "hard" as const, remainingMs: 500 };
+
+  it("出现后即使服务端很快撤掉，也至少留 minShowMs（剩余秒数记 0）", () => {
+    const l = createControlLinger(1000);
+    expect(l.step(stun, 0)).toEqual(stun);
+    expect(l.step(null, 500)).toEqual({ ...stun, remainingMs: 0 });
+    expect(l.step(null, 999)).toEqual({ ...stun, remainingMs: 0 });
+    expect(l.step(null, 1000)).toBeNull();
+  });
+
+  it("超过最短时长后撤掉就立即消失；没出现过的不补", () => {
+    const l = createControlLinger(1000);
+    expect(l.step(null, 0)).toBeNull();
+    l.step(stun, 0);
+    l.step(stun, 1500);
+    expect(l.step(null, 1600)).toBeNull();
+  });
+
+  it("换了一种控制从头计时", () => {
+    const l = createControlLinger(1000);
+    l.step(stun, 0);
+    const silence = { statusId: "silence", kind: "silence" as const, remainingMs: 300 };
+    l.step(silence, 1200);
+    expect(l.step(null, 1500)).toEqual({ ...silence, remainingMs: 0 });
+    expect(l.step(null, 2200)).toBeNull();
   });
 });

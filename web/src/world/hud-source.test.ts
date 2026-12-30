@@ -487,6 +487,10 @@ describe("readHudView：失控提示（P2-A02 接线）", () => {
     const state = world([], { life: LifeState.RESPAWNABLE, effects: [{ statusId: "stun", expiresAt: 1_002_000 }] });
     expect(readHudView(state, null, AT, "ok", base).control).toBeNull();
   });
+  it("会话给了带最短显示时长的提示就用它（状态已撤掉仍显示）", () => {
+    const lingering = { statusId: "stun", kind: "hard" as const, remainingMs: 0 };
+    expect(readHudView(world([]), null, AT, "ok", { ...base, control: lingering }).control).toEqual(lingering);
+  });
 });
 
 describe("死亡画面的击杀者", () => {
