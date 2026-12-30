@@ -1,7 +1,7 @@
 // P2-C16 试玩清单第 14 步：甲乙两人打九尾狐王（m108），看阶段提示与贡献资格。
 // GM 准备：两个测试号设到炼气圆满、开无敌、传送到妖王场地 sc_boss_qh_a 旁，在场地中心刷一只狐王（GM 刷的怪不进刷怪组）。
 // 甲打满（达标），乙只打一下就停手（未达标，写明还差多少）；门槛读配置，不写死。只对两个测试号和刷出来的这只怪下 GM 命令；
-// 场上已有自然刷新的狐王就整条跳过，免得两只混在一起（后端 2026-12-31）。ISS-411 起 GM 刷的怪掉落一律带测试标记，收尾用 DespawnEntity 删掉没打死的狐王。
+// 场上已有自然刷新的狐王就打它，不对它下 GM 命令（后端 2026-12-31 实跑：自然狐王一直活着，按“有就跳过”永远等不到）。ISS-411 起 GM 刷的怪掉落一律带测试标记，收尾用 DespawnEntity 删掉没打死的狐王。
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { webBaseURL } from "../tests/targets";
 import { entities, pickMonster, position, walkTo, type Pos } from "../p1/world";
@@ -40,6 +40,8 @@ interface Side {
 const jia: Side = { tester: JIA, at: JIA_AT, page: undefined as unknown as Page, characterId: "" };
 const yi: Side = { tester: YI, at: YI_AT, page: undefined as unknown as Page, characterId: "" };
 let bossId = "";
+/** 狐王是不是 GM 刷的：只有 GM 刷的才能在收尾删掉或改属性。 */
+let spawned = false;
 
 async function open(browser: Browser, side: Side): Promise<void> {
   const ctx = await browser.newContext({ baseURL: webBaseURL(), viewport: { width: 1920, height: 1080 } });
@@ -73,8 +75,8 @@ test.beforeAll(async ({ browser, request }) => {
 test.afterAll(async ({ request }) => {
   if (!hasGmKey()) return;
   // 收尾先用 DespawnEntity 删掉没打死的狐王（ISS-411，不结算、不掉落）；删不掉才压低属性把它打死。
-  if (bossId !== "" && (await boss(jia.page))?.alive === true && (await despawn(request, instanceOf(MAP), bossId)).status === 200) bossId = "";
-  if (bossId !== "" && (await boss(jia.page))?.alive === true) {
+  if (spawned && (await boss(jia.page))?.alive === true && (await despawn(request, instanceOf(MAP), bossId)).status === 200) spawned = false;
+  if (spawned && (await boss(jia.page))?.alive === true) {
     await weakenSpawned(request, instanceOf(MAP), bossId, WEAKEN).catch(() => undefined);
     const end = Date.now() + FINISH_MS;
     while (Date.now() < end && (await boss(jia.page))?.alive === true) {
@@ -92,11 +94,17 @@ test("14 甲乙打九尾狐王：首领条阶段切换（70%、35%）有提示�
   test.setTimeout(FIGHT_MS + 300_000);
   await expect.poll(async () => position(jia.page).then((p) => Math.hypot(p.x - JIA_AT.x, p.y - JIA_AT.y)), { timeout: UI_MS, message: "甲传送到场地旁" }).toBeLessThan(2);
   await jia.page.waitForTimeout(2_000);
+  // 场上已有自然刷新的狐王就打它（2026-12-31：没人打它会一直活着，等不到空场）。不对它下任何 GM 命令；
+  // 两个测试号开着无敌，击杀者是测试号，掉落照 ISS-407 带测试标记。没有才用 GM 在场地中心刷一只。
   const natural = (await entities(jia.page)).find((e) => e.kind === "monster" && e.templateId === BOSS && e.alive);
-  test.skip(natural !== undefined, "场上已有自然刷新的九尾狐王，换个时间再跑（不对自然刷新的怪下 GM 命令）");
-
-  [bossId = ""] = await spawnMonster(request, instanceOf(MAP), BOSS, ARENA);
-  expect(bossId, "刷出狐王").not.toBe("");
+  if (natural !== undefined) {
+    bossId = natural.id;
+    test.info().annotations.push({ type: "boss", description: "打的是自然刷新的九尾狐王（未刷新、未改属性）" });
+  } else {
+    [bossId = ""] = await spawnMonster(request, instanceOf(MAP), BOSS, ARENA);
+    spawned = true;
+  }
+  expect(bossId, "有狐王可打").not.toBe("");
   await expect.poll(async () => (await boss(jia.page))?.alive ?? false, { timeout: UI_MS, message: "甲视野里有狐王" }).toBe(true);
 
   await pickMonster(jia.page, bossId);
