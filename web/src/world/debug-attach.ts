@@ -43,7 +43,7 @@ export function attachDebugProbe(feed: WorldFeed, extras: ProbeExtras = {}): () 
         probe.recordResource({ tick: Number(serverTick), entityId: r.entityId, hp: Number(r.hp), mp: Number(r.mp), mpMax: Number(r.mpMax) });
       } else if (ev.event.case === "damageDealt") {
         const d = ev.event.value;
-        probe.recordHit({ tick: Number(serverTick), sourceId: d.sourceEntityId, targetId: d.targetEntityId, hpDamage: Number(d.hpDamage), lethal: d.lethal });
+        probe.recordHit({ tick: Number(serverTick), sourceId: d.sourceEntityId, targetId: d.targetEntityId, hpDamage: Number(d.hpDamage), lethal: d.lethal, skillId: d.skillId, effectId: d.effectId, damageType: d.damageType });
       }
     }
   });

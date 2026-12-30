@@ -158,6 +158,10 @@ export interface ProbeHit {
   readonly targetId: bigint;
   readonly hpDamage: number;
   readonly lethal: boolean;
+  /** 技能、效果、伤害类型（DamageDealt 原样；持续区域的跳伤 damage_type 为 PERSISTENT）；旧调用方可以不给。 */
+  readonly skillId?: string;
+  readonly effectId?: string;
+  readonly damageType?: string;
 }
 
 /** 本人受到的一次伤害：来源不在视野时种类与坐标为 null。 */
@@ -172,6 +176,9 @@ export interface ProbeHitView {
   readonly selfY: number;
   readonly hpDamage: number;
   readonly lethal: boolean;
+  readonly skillId: string;
+  readonly effectId: string;
+  readonly damageType: string;
 }
 
 /** 只留最近这么多条本人受伤记录。 */
@@ -254,6 +261,9 @@ function hitView(src: ProbeSource, hit: ProbeHit, self: ProbeSelf): ProbeHitView
     selfY: self.position.yMm / MM_PER_M,
     hpDamage: hit.hpDamage,
     lethal: hit.lethal,
+    skillId: hit.skillId ?? "",
+    effectId: hit.effectId ?? "",
+    damageType: hit.damageType ?? "",
   };
 }
 

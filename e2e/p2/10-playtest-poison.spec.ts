@@ -1,0 +1,102 @@
+// P2-C16 试玩清单第 17 步后半：被玄蛇统领（m205，黑水泽精英点 EL-BS-2）的毒域罩住时持续掉血，走出范围后停止。
+// 用测试号验收乙（第 13、18 步占着验收甲）；GM 只设乙的节点（m205 node 5–8）并把乙传送到精英点，不对自然刷新的精英下 GM 命令。
+// 毒域是地面圆（skills.yaml e02_m205：GROUND_POINT、CIRCLE、PER_TICK、PERSISTENT），按开发探针 casts() 读落点与半径，
+// 按 hitsTaken() 的 damageType 把毒域跳伤和远程普攻分开。不开无敌：要看真的掉血。
+import { expect, test, type Page } from "@playwright/test";
+import { webBaseURL } from "../tests/targets";
+import { dist, hitsTaken as hitsText, pickMonster, position, selfBars, targetHp, walkTo, type HitTaken, type Pos } from "../p1/world";
+import { circle } from "../p1/map-data";
+import { GM_KEY_MISSING, hasGmKey, inspectByName, instanceOf, setNode, teleport } from "./gm";
+import { aliveTemplate, casts, type CastShape } from "./elite";
+import { closeWindows, readyForStep } from "./realm-ui";
+import { enterAsTester, YI } from "./testers";
+
+test.describe.configure({ mode: "serial" });
+
+const MAP = "w02";
+const ELITE = "m205";
+const POISON_SKILL = "e02_m205";
+const PERSISTENT = "PERSISTENT";
+const ELITE_POINT = circle(MAP, "spawn_circles", "sc_el_bs_2_a");
+/** 筑基初期：m205 的节点下限（monster_templates node_lo 5）。 */
+const NODE = 5;
+const ELITE_WAIT_MS = 540_000;
+const FIGHT_MS = 300_000;
+/** 毒域里至少看到这么多次跳伤才算“持续掉血”。 */
+const MIN_TICKS = 2;
+const INSIDE_WATCH_MS = 6_000;
+/** 走出毒域后离圆边多远（米），再看这么久没有新的毒域跳伤。 */
+const OUT_MARGIN_M = 4;
+const OUT_WATCH_MS = 4_000;
+/** 验完退到这么远，让精英回巢（m205 回巢 30 米）。 */
+const DISENGAGE_M = 40;
+const POLL_MS = 150;
+
+let page: Page;
+let characterId = "";
+
+const poisonHits = async (p: Page): Promise<readonly HitTaken[]> =>
+  (await p.evaluate(() => window.__shjDebug?.hitsTaken?.() ?? [])).filter((h) => h.damageType === PERSISTENT || h.skillId === POISON_SKILL);
+
+test.beforeAll(async ({ browser, request }) => {
+  test.skip(!hasGmKey(), GM_KEY_MISSING);
+  test.setTimeout(240_000);
+  characterId = (await inspectByName(request, YI.name)).characterId;
+  await setNode(request, characterId, NODE);
+  const ctx = await browser.newContext({ baseURL: webBaseURL(), viewport: { width: 1920, height: 1080 } });
+  page = await ctx.newPage();
+  await enterAsTester(page, YI);
+  await teleport(request, characterId, instanceOf(MAP), ELITE_POINT);
+});
+
+test.afterAll(async () => {
+  await page?.context().close();
+});
+
+test("17 后半 玄蛇统领的毒域：罩住时持续掉血，走出范围后停止", async () => {
+  test.setTimeout(ELITE_WAIT_MS + FIGHT_MS + 120_000);
+  await readyForStep(page);
+  await expect.poll(async () => dist(await position(page), ELITE_POINT), { timeout: 30_000, message: "传送到黑水泽精英点" }).toBeLessThan(8);
+  await expect.poll(async () => (await aliveTemplate(page, ELITE)) !== undefined, { timeout: ELITE_WAIT_MS, intervals: [5_000], message: "精英点等到玄蛇统领" }).toBe(true);
+  const elite = await aliveTemplate(page, ELITE);
+  if (elite === undefined) return;
+
+  let field: CastShape | null = null;
+  const end = Date.now() + FIGHT_MS;
+  while (field === null && Date.now() < end) {
+    const cast = (await casts(page)).find((c) => c.casterId === elite.id && c.skillId === POISON_SKILL && c.shape !== null);
+    if (cast?.shape) {
+      field = cast.shape;
+      break;
+    }
+    await pickMonster(page, elite.id).catch(() => undefined);
+    await page.keyboard.press("Space");
+    await page.waitForTimeout(POLL_MS);
+  }
+  if (field === null) throw new Error(`打了 ${FIGHT_MS / 1000} 秒没见到玄蛇统领放毒域；受伤记录：${await hitsText(page)}`);
+  const center: Pos = { x: field.x, y: field.y };
+
+  // 站在毒域里（落点就是自己脚下）：看几次跳伤、生命在掉。
+  const hpBefore = (await selfBars(page)).hp;
+  const seen = (await poisonHits(page)).length;
+  await expect.poll(async () => (await poisonHits(page)).length - seen, { timeout: INSIDE_WATCH_MS + 4_000, message: `站在毒域里（离圆心 ${dist(await position(page), center).toFixed(1)} 米，半径 ${field.radiusM} 米）持续掉血` }).toBeGreaterThanOrEqual(MIN_TICKS);
+  expect((await selfBars(page)).hp, "生命在掉").toBeLessThan(hpBefore);
+
+  // 往离圆心更远的方向走出圆边，之后不再有毒域跳伤。
+  const me = await position(page);
+  const away = Math.atan2(me.y - center.y, me.x - center.x) || 0;
+  const out = { x: center.x + Math.cos(away) * (field.radiusM + OUT_MARGIN_M), y: center.y + Math.sin(away) * (field.radiusM + OUT_MARGIN_M) };
+  await walkTo(page, out, { arriveM: 1, timeoutMs: 20_000 });
+  expect(dist(await position(page), center), "已经走出毒域").toBeGreaterThan(field.radiusM);
+  const outAt = (await poisonHits(page)).at(-1)?.tick ?? 0;
+  await page.waitForTimeout(OUT_WATCH_MS);
+  const after = (await poisonHits(page)).filter((h) => h.tick > outAt && dist({ x: h.selfX, y: h.selfY }, center) > field.radiusM);
+  expect(after, `走出范围后毒域不再掉血：${await hitsText(page)}`).toEqual([]);
+
+  // 脱离：退远让精英回巢，不留在精英身边。
+  // 有目标才按 Esc（没有目标时 Esc 打开系统菜单）。
+  if ((await targetHp(page)) !== null) await page.keyboard.press("Escape");
+  const back = { x: center.x + Math.cos(away) * DISENGAGE_M, y: center.y + Math.sin(away) * DISENGAGE_M };
+  await walkTo(page, back, { arriveM: 3, timeoutMs: 60_000 }).catch(() => undefined);
+  await closeWindows(page);
+});

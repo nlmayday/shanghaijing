@@ -69,6 +69,10 @@ export interface HitTaken {
   readonly selfY: number;
   readonly hpDamage: number;
   readonly lethal: boolean;
+  /** 技能、效果、伤害类型（2026-12-31 起的版本才有；持续区域的跳伤 damageType 为 PERSISTENT）。 */
+  readonly skillId?: string;
+  readonly effectId?: string;
+  readonly damageType?: string;
 }
 
 declare global {

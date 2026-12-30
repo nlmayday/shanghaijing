@@ -113,7 +113,10 @@ describe("位置纠正记录（P1-C14 第 6 步定位“被拉回”）", () => 
     const p = createDebugProbe(source());
     p.recordHit({ tick: 300, sourceId: 7n, targetId: 1n, hpDamage: 25, lethal: false });
     p.recordHit({ tick: 301, sourceId: 9n, targetId: 7n, hpDamage: 10, lethal: false });
-    expect(p.hitsTaken()).toEqual([{ tick: 300, sourceId: "7", sourceKind: "monster", templateId: "m101", sourceX: 9, sourceY: 6, selfX: 5, selfY: 6, hpDamage: 25, lethal: false }]);
+    expect(p.hitsTaken()).toEqual([{ tick: 300, sourceId: "7", sourceKind: "monster", templateId: "m101", sourceX: 9, sourceY: 6, selfX: 5, selfY: 6, hpDamage: 25, lethal: false, skillId: "", effectId: "", damageType: "" }]);
+    // P2-C16 第 17 步：毒域跳伤与远程普攻要分开看，记下技能、效果与伤害类型。
+    p.recordHit({ tick: 302, sourceId: 7n, targetId: 1n, hpDamage: 12, lethal: false, skillId: "e02_m205", effectId: "e02_field", damageType: "PERSISTENT" });
+    expect(p.hitsTaken().at(-1)).toMatchObject({ tick: 302, skillId: "e02_m205", effectId: "e02_field", damageType: "PERSISTENT" });
   });
 
   it("本人收到的资源同步（第 11 步灵力不涨时交给后端）：tick、生命、灵力，只留最近 30 条，别人的不记", () => {

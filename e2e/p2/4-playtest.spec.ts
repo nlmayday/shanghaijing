@@ -433,7 +433,7 @@ test("17 步行进黑水泽激活泽畔寨界碑；回山海城传送黑水泽�
   const bog = await measureSpeed(BOG_EAST);
   test.info().annotations.push({ type: "bog-speed", description: `营地 ${dry.toFixed(2)} 米/秒 → 深泽 ${bog.toFixed(2)} 米/秒` });
   expect(bog, "深泽里移速应明显低于营地").toBeLessThan(dry * 0.9);
-  test.info().annotations.push({ type: "skip-part", description: "玄蛇统领毒域持续掉血：精英在筑基档，新号炼气初期打不了，等 GM 设节点（GM 钥匙授权）" });
+  test.info().annotations.push({ type: "skip-part", description: "玄蛇统领毒域持续掉血：精英在筑基档，新号炼气初期打不了，见 p2/10-playtest-poison（GM 设节点）" });
 });
 test.skip("18 炼气圆满突破筑基（见 p2/7-playtest-gm）", () => undefined);
 test.skip("19 断网 5 秒资产不变（见 p2/1-asset-once 最后一条）", () => undefined);
