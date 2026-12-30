@@ -76,7 +76,7 @@
   - 完成标准：TX-001、TX-013 通过；SEC-005 中两类资产命令的测试通过
   - 合入说明（2026-12-02）：迁移 00016 `account_asset_requests`（账号作用域，DEC-2026-163①）、00017 `wallet_entries` 加 `ticket_id`/`audit_ref` 与补偿约束（DEC-2026-166）；00008 `asset_requests` 由 S03 落地。草案编号顺延两位，见 `persist/README.md`§8.2。分工：`asset/tx` 放信封（`Command`、`FromProto`、内容哈希）、登记表（`Handler` 声明幂等键、锁、事件、错误码）、执行器（每发起者一条顺序通道、按类型序加锁、处理函数、结果行与业务变更同一事务、提交后发事件；提交阶段出错按 request_id 回查，查到即成功、查不到回 UNKNOWN）与 `Query`；SQL 在 `persist/requestdb`（实现 `tx.Store`）。离线测试用内存 Store，连库测试在 `persist/requestdb`。`walletdb.WithTx` 改收 `walletdb.Querier`，处理函数可直接用执行器的事务。网关把 `PickupRequest`、`AssetCommand` 按 `PICKUP`、`INVENTORY` 桶限流并投递到地图循环，循环里的处理归 P2-B04。提交超时与结果保留期为必填运行配置（ISS-245，D 线录入）；账号锁序 ISS-246；`FAILED_RETRYABLE` 也清待处理标记 ISS-247。本任务不含任何具体命令的处理函数（背包、商店等由各自任务登记）
 
-- [ ] **P2-B04 地图循环的资产网关：待处理、异步提交与恢复**（M；依赖 P2-B03、P2-S04）
+- [x] **P2-B04 地图循环的资产网关：待处理、异步提交与恢复**（M；依赖 P2-B03、P2-S04）
   - 依据：`05_technology/02`§1.1 的“异步提交与 pending 态”“失败回滚”“被动入账”“禁止事项”；`02_requirements/15`§4；FR-ASSET-001、FR-LOOT-003、FR-NET-002、NFR-REL-002、NFR-REL-003
   - 测试先行：
     - [x] 循环受理命令后立即返回“处理中”，事务在循环外提交，结果投回循环
@@ -96,6 +96,7 @@
   - 完成标准：TX-016、TX-017、ITEM-013 通过；故障注入测试进入持续集成
   - 对账 2026-12-29：子项全勾（028bdd04、3fec73a6、d08009f8），但完成标准的 TX-016、TX-017、ITEM-013 只有连库测试（`persist/requestdb` `TestPoolKilledBeforeCommitLeavesNoHalfAsset` 等），开发机库停，本次未能复跑；“故障注入测试进入持续集成”也没有找到专门的入口。任务框暂不勾，库恢复后复跑这几条再定
   - 复跑 2026-12-30（开发机库，-race，persist 全部子包与 asset/commitpool、asset/tx 全过、0 跳过）：TestPoolKilledBeforeCommitLeavesNoHalfAsset（TX-016、ITEM-013）、TestPoolCommittedWithoutReceiptIsFoundNotRunAgain（TX-017、ITEM-013）通过。总指挥裁定 2026-12-30：故障注入的持续集成入口就是 `make test-persist`，进 check-main（开发机库连不上记跳过），接线进行中；接上后勾
+  - 完成 2026-12-30：a3b95ebb 加 `make check-persist`（跑 `make test-persist`，含 `persist/requestdb` 的两条故障注入测试）进 check-main；开发机主机、口令文件或库端口不可用时记跳过。该提交的完整检查里 check-persist 通过（198 s）。故障注入进入持续集成，主框勾
 
 - [x] **P2-B05 背包：容器、建角初始资产与基础操作**（M；依赖 P2-B04）
   - 依据：`02_requirements/15`§3.1、§6.1、§6.2；`02_requirements/06`§9 炼气初期一行；`06_data/04`§10.1 的 `inventory_rules`；`07_qa/02`§3.1 的 CORE-001；FR-BAG-001、FR-ROLE-001、FR-ASSET-001
