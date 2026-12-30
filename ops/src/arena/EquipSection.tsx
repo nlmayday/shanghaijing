@@ -8,8 +8,9 @@ import { newRequestId } from "./api";
 import { bagEquipment, buildEquip, buildInspect, panelDiff, type BagEquipment } from "./forms";
 import { ArenaResult, Field, Table, text, useArena, yesNo, type PanelProps } from "./ui";
 
+// proto JSON 不输出值为 0 的字段，缺省即 0。
 function epu(v: unknown): string {
-  return v === undefined || v === null ? "" : fromUnit(String(v), "micro");
+  return fromUnit(v === undefined || v === null ? "0" : String(v), "micro");
 }
 
 function EquipView({ json }: { json: JsonObject }): ReactNode {

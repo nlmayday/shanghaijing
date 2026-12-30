@@ -176,6 +176,13 @@ describe("GM 测试页：穿上装备", () => {
     expect(String(call?.body.requestId)).toMatch(/^equip-/);
   });
 
+  it("预算里省略的 int64 字段（proto JSON 不输出 0）按 0 显示", async () => {
+    await equipFlow({ ...EQUIPPED, inWorld: true });
+    const head = (await screen.findByText(ARENA_TEXT.budgetReserve)).closest("table");
+    const cells = head ? within(head).getAllByRole("cell").map((c) => c.textContent) : [];
+    expect(cells).toEqual(["1.5", "2", "0", "0", "0", ARENA_TEXT.yes]);
+  });
+
   it("离线重算（inWorld=false）显示提示；重发（replayed=true）显示出来", async () => {
     await equipFlow({ ...EQUIPPED, inWorld: false, replayed: true, panelBefore: [] });
     expect(await screen.findByText(ARENA_TEXT.offlinePanel)).not.toBeNull();
