@@ -62,7 +62,7 @@
   - 完成标准：`make data-check` 通过；CFG-CHK-005、CFG-CHK-006、CFG-CHK-020、CFG-CHK-025 通过
   - 对账 2026-12-29：剩余刷新池与 `spawn_groups` 两项。青丘精英只开了 EL-QH-1 的 m104（m105 的 EL-QH-2 未开），`heishui_elite`、`heishui_rare` 的 `map_id` 仍为 null（w02 地图里已有 `el_bs_1/2` 与 `rare_bs_m206`，刷新组没接上）；`make data-check` 与 CFG-CHK-025 本次通过。2026-12-29 青丘补齐（a126ccb9，总指挥认可）：EL-QH-2 开 m105（`qingqiu_el2_elite`，出生节点 3），w01 哈希 931df628；m107 是洞天首领，不进野外，等 P4 洞天。黑水泽待做
 
-- [ ] **P2-D05 地图数据：青丘外围完整、黑水泽、山海城**（M；依赖 P2-S02、P1-D02）
+- [x] **P2-D05 地图数据：青丘外围完整、黑水泽、山海城**（M；依赖 P2-S02、P1-D02）
   - 依据：`03_content/10`§2.1、§3.1、§3.2、§3.6、§6、§7；`02_requirements/09`§3.1、§4.1、§4.2；FR-MAP-001、FR-WORLD-001
   - 测试先行：
     - [x] 烘焙工具增量检查：成对区域出口两端都存在且坐标在本图范围内；出口圆距怪物出生圆、精英点、妖王场地边缘不小于规定距离；每个出口可从本图营地步行到达（对账 2026-12-30：27a97b52 MAP-GATE-PAIR（shj-mapbake 全量烘焙后按 world/portals）、MAP-GATE-GAP（`map_rules.gate_spawn_gap_m` 8 米）、MAP-CAMP-PATH 扩到出口 / `mapbake` `TestGatePairs`、`TestP2D05GatePairsOnFormalData`、`TestLevelRules`、`shj-mapbake` `TestGatePairIssuesSkipForeignMaps`）
@@ -78,6 +78,7 @@
     - [x] 山海城：城门、功能点、街道、阻挡、服务 NPC 站位、驿站传送台落点（对账 2026-12-29：947871b8 / `TestTown01HasTheWhiteBoxObjects`、`TestTown01BakeLayout`、`TestTown01NPCStands`）
     - [x] 三张地图的调试图（对账 2026-12-29：`make maps` 为每张图写 `map.debug.svg`，`gamedata/mapbake` `debug_test.go`）
   - 完成标准：`make maps` 通过；CFG-CHK-009 对三张地图已启用的对象通过；调试图经主持人走查
+  - 完成 2026-12-30：烘焙检查合入 bcf753f8（开发机 build bcf753f8 已部署），`make maps` 通过，四张图（w01、w02、town01、w03）对新检查全部通过。调试图走查由总指挥做（2026-12-30，四张图：出口成对、精英与妖王离营地和出口够远、山海城三门与路线对应、赤炎山预备对象均未启用；调试图补画减速区 25836438）。走查提出的疑问“刷怪点、精英点、NPC 站位、出生与复活点是否落在深水上”原有检查不覆盖（地表材质只供客户端），按测试先行补 MAP-POINT-WALKABLE（9e4d4634，`TestPointWalkable`、`TestPointWalkablePaintOrder`），四张图通过、无数据改动，总指挥同意据此勾主框。w01 地图 hash 56d72565…（总指挥认可）。后续：青丘驿界碑接入地标表、去青丘路线要求激活界碑、教学第 1 步指向界碑（de811eaa，ISS-327 关闭）。低优先级待办：调试图加半透明地表材质层（区分深水、浅水、沼泽，总指挥 2026-12-30）
   - 对账 2026-12-29：剩余。测试先行七项里只有山海城一项有证据；成对出口、出口与刷怪圈距离、减速区不压出口地标、精英点与安全区距离、NPC 站位间距、到精英点与妖王场地的可达性、洞天入口等“未启用”这些烘焙检查在 `gamedata/mapbake` 里没找到（现有的是出生点与复活点可达、刷怪圈离安全区、出口落点不在出口圈内）。实现项里青丘外围未勾：w01 还没有界碑标记（`npc/transport` 注释写明）。调试图走查要主持人
 
 - [x] **P2-D06 NPC、商店与传送配置**（M；依赖 P2-D03、P2-D05）
