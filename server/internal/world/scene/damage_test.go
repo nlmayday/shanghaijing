@@ -179,3 +179,21 @@ func TestUplinkHasNoDamageFields(t *testing.T) {
 		t.Fatal("a SkillSubmit with a damage field parsed")
 	}
 }
+
+// GM invincibility keeps the target's HP (P1-D07): the hit still settles and
+// is logged, and the DamageDealt everyone sees carries the HP the target
+// really has, so a client bar does not dip until the next sync.
+func TestInvincibleDamageReportsKeptHP(t *testing.T) {
+	r, _ := newDamageRig(t)
+	r.sc.SetInvincible(r.dummy, "gm-s", true)
+	before := r.dummy.Combat.HP
+	r.tick(r.submit("qmj_a0", r.dummy.ID))
+	r.ticks(5)
+	ds := damageEvents(r.fr.take())
+	if len(ds) == 0 || ds[0].GetHpDamage() <= 0 {
+		t.Fatalf("no settled hit: %v", ds)
+	}
+	if r.dummy.Combat.HP != before || ds[0].GetTargetHpAfter() != before || ds[0].GetLethal() {
+		t.Fatalf("HP %d, event hp_after %d lethal %v, want both %d", r.dummy.Combat.HP, ds[0].GetTargetHpAfter(), ds[0].GetLethal(), before)
+	}
+}

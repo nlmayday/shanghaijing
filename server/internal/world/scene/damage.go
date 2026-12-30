@@ -118,8 +118,10 @@ func (s *Scene) damaged(t zone.Tick, root uint64, marked bool, d *resolve.Detail
 	marked = marked || gmMarked(atk) || gmMarked(tgt)
 	if tgt != nil && tgt.Invincible {
 		// GM invincibility: the hit settled and is logged in full, the
-		// target keeps its HP (P1-D07).
+		// target keeps its HP (P1-D07). The event carries the HP it kept, so
+		// a client bar does not dip until the next sync.
 		tgt.Combat.HP = d.HPAfter + a.HPDamage
+		d.HPAfter = tgt.Combat.HP
 		a.Lethal = false
 	}
 	if tgt != nil { // the hit carries the HP after it: no second message for it
