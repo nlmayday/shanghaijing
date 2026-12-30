@@ -34,6 +34,10 @@ const (
 	// ExtraHPRegenRealm: the low realm HP recovery bonus's node cap is a
 	// realm node (ISS-360, 总指挥 2026-12-27).
 	ExtraHPRegenRealm = "CFG-X-HP-REGEN-REALM"
+	// ExtraReconcile: the asset reconciliation's expiry grace is its own
+	// key, present with the asset kernel and not shorter than the buyback
+	// sweep (ISS-396③).
+	ExtraReconcile = "CFG-X-RECONCILE"
 )
 
 // Default returns the registry of every implemented, waiting and disabled
@@ -194,5 +198,7 @@ func secondBatch() []Check {
 			Level: LevelBlocking, Domains: []string{"liveops", "account"}, Run: checkTestRename, Extra: true},
 		{ID: ExtraHPRegenRealm, Title: "低境界脱战回血加成：world_runtime.hp_regen_low_realm_max_node 不超过 realm/realm_nodes 的最高节点（ISS-360，总指挥 2026-12-27）",
 			Level: LevelBlocking, Domains: []string{"world", "realm"}, Run: checkHPRegenRealm, Extra: true},
+		{ID: ExtraReconcile, Title: "资产对账参数：配置了资产事务参数时 RECONCILE-V1 必须存在；到期宽限 reconcile.expiry_grace_ms 不短于回购清理间隔 asset_tx.cleanup_interval_ms（ISS-396③）",
+			Level: LevelBlocking, Domains: []string{"account"}, Run: checkReconcile, Extra: true},
 	}
 }

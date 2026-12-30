@@ -7,8 +7,8 @@
 //
 // It reads the committed asset state in one READ ONLY transaction — it
 // never writes — and checks instance place uniqueness, the wallet ledgers,
-// generation root events, stack ledgers and the expiry of ground drops and
-// buyback entries; it sums the window's item output by source and the
+// generation root events, stack ledgers, the expiry of ground drops and
+// buyback entries and the soul red line; it sums the window's item output by source and the
 // window's currency flows by business type. The report is Markdown.
 //
 // Exit codes: 0 无差异; 1 cannot run (configuration, database); 2 usage;
@@ -28,8 +28,8 @@ import (
 	"time"
 
 	"github.com/nlmayday/shanghaijing/server/cmd/internal/buildinfo"
-	"github.com/nlmayday/shanghaijing/server/internal/asset/tx"
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata"
+	"github.com/nlmayday/shanghaijing/server/internal/gamedata/bind"
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata/schema"
 	"github.com/nlmayday/shanghaijing/server/internal/persist"
 	"github.com/nlmayday/shanghaijing/server/internal/platform/clock"
@@ -146,11 +146,9 @@ func run(o options, h Header) (Report, error) {
 		return r, err
 	}
 	r.Header.ConfigVersion, r.Header.ConfigHash = snap.Version(), snap.Hash()
-	p, err := tx.BindParams(snap)
-	if err != nil {
-		return r, fmt.Errorf("config: %w", err)
+	if r.Header.Grace, err = graceFrom(snap); err != nil {
+		return r, err
 	}
-	r.Header.Grace = p.CleanupInterval
 	if o.url == "" {
 		return r, fmt.Errorf("no database: pass -url or set %s", persist.EnvDatabaseURL)
 	}
@@ -165,12 +163,48 @@ func run(o options, h Header) (Report, error) {
 	if err != nil {
 		return r, err
 	}
-	r.Header.ReadOnly, r.Header.DBHashes = info.ReadOnly, fl.ConfigHashes
+	r.Header.ReadOnly, r.Header.DBHashes, r.Header.SoulsChecked = info.ReadOnly, fl.ConfigHashes, info.SoulsChecked
+	st.SoulsChecked, st.DropOnlyQualities = info.SoulsChecked, dropOnlyQualities(snap)
 	r.Header.Scope = ScopeOf(st)
-	r.Findings = Check(st)
 	r.Sources = SummarizeSources(fl.Items)
 	r.Currency = SummarizeCurrency(fl.Wallet)
+	r.Findings = append(Check(st), SourceFindings(r.Sources, r.Currency)...)
 	return r, nil
+}
+
+// Configuration of the reconciliation (ISS-396③): its own parameter set.
+const (
+	reconcileSet      = "RECONCILE-V1"
+	reconcileGraceKey = "reconcile.expiry_grace_ms"
+	qualitiesTable    = "item/qualities"
+	dropOnlyRule      = "DROP_ONLY"
+)
+
+// graceFrom reads the expiry grace, RECONCILE-V1 reconcile.expiry_grace_ms;
+// a missing key stops the run (no default in code).
+func graceFrom(snap *gamedata.Snapshot) (time.Duration, error) {
+	ms, err := (bind.Resolver{Src: snap}).Millis("param:" + reconcileSet + "/" + reconcileGraceKey)
+	if err != nil {
+		return 0, fmt.Errorf("config: %s %s: %w", reconcileSet, reconcileGraceKey, err)
+	}
+	if ms <= 0 {
+		return 0, fmt.Errorf("config: %s %s must be positive, got %d", reconcileSet, reconcileGraceKey, ms)
+	}
+	return time.Duration(ms) * time.Millisecond, nil
+}
+
+// dropOnlyQualities are the qualities whose natural source rule is DROP_ONLY
+// (item/qualities: xian, shen), the soul red line's qualities.
+func dropOnlyQualities(snap *gamedata.Snapshot) map[string]bool {
+	out := map[string]bool{}
+	for _, row := range snap.ActiveRows(qualitiesTable) {
+		if rule, _ := row["natural_source_rule"].(string); rule == dropOnlyRule {
+			if id, _ := row["quality_id"].(string); id != "" {
+				out[id] = true
+			}
+		}
+	}
+	return out
 }
 
 func loadConfig(configDir, schemaDir string) (*gamedata.Snapshot, error) {

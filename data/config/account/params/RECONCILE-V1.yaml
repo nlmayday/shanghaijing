@@ -1,0 +1,21 @@
+# 资产对账（P2-D12，server/cmd/shj-reconcile）的工程参数（ISS-396③，总指挥 2026-12-30）。
+# reconcile.expiry_grace_ms：地面掉落与回购条目过了到期时刻多久仍未关闭才报差异。占位，设计未给，待定；
+# 不借 asset_tx 的键。data-check CFG-X-RECONCILE 要求它不短于回购清理的间隔 asset_tx.cleanup_interval_ms。
+param_set: RECONCILE-V1
+sources: [07_qa/02§5]
+meta:
+  id: reconcile-v1
+  schema_version: 1
+  content_version: 1
+  status: active
+  display_name_key: loc.param.reconcile_v1.name
+  owner_role: system_design
+  effective_at: '2026-12-30T00:00:00Z'
+  expires_at: null
+  environment_scope: [dev, test, staging, production]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-ISS-396
+params:
+  # 占位，设计未给，待定（ISS-396③）。
+  reconcile.expiry_grace_ms: {type: _ms, value: 600000}

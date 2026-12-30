@@ -22,6 +22,7 @@ type Header struct {
 	ReadOnly      string // transaction_read_only inside the run's transaction
 	GeneratedAt   time.Time
 	DBHashes      []HashCount
+	SoulsChecked  bool
 	Scope         Scope
 }
 
@@ -90,12 +91,17 @@ func writeHeader(w io.Writer, r Report) {
 	fmt.Fprintf(w, "| 构建时的配置哈希 | %s |\n", h.Build.ConfigHash)
 	fmt.Fprintf(w, "| 对账使用的配置 | %s，config_hash %s |\n", h.ConfigVersion, h.ConfigHash)
 	fmt.Fprintf(w, "| 流水时间范围 | [%s, %s) |\n", stamp(h.Window.Since), stamp(h.Window.Until))
-	fmt.Fprintf(w, "| 状态核对截至 | %s（到期宽限 %s，ASSET-TX-V1 asset_tx.cleanup_interval_ms） |\n", stamp(h.AsOf), h.Grace)
+	fmt.Fprintf(w, "| 状态核对截至 | %s（到期宽限 %s，RECONCILE-V1 reconcile.expiry_grace_ms） |\n", stamp(h.AsOf), h.Grace)
 	sc := h.Scope
 	fmt.Fprintf(w, "| 核对范围 | 实例 %d（未终态 %d），钱包 %d（分录 %d），在地掉落 %d，可回购条目 %d |\n",
 		sc.Items, sc.LiveItems, sc.Wallets, sc.Entries, sc.LiveDrops, sc.Buybacks)
 	fmt.Fprintf(w, "| 数据库 | %s |\n", h.Database)
 	fmt.Fprintf(w, "| 读取方式 | 单个 REPEATABLE READ 只读事务，transaction_read_only=%s |\n", h.ReadOnly)
+	soul := "已核对兽魂实例"
+	if !h.SoulsChecked {
+		soul = "未核对：库里还没有兽魂实例表（items 只有 EQUIPMENT、STACK，兽魂实例随 P3-B01 落地），本项暂无数据"
+	}
+	fmt.Fprintf(w, "| 兽魂红线 | %s |\n", soul)
 	fmt.Fprintf(w, "| 生成时间 | %s |\n\n", stamp(h.GeneratedAt))
 	if len(h.DBHashes) > 0 {
 		fmt.Fprintf(w, "本时段账本里出现的配置哈希：\n\n| config_hash | 账本行数 |\n|---|---|\n")
@@ -136,15 +142,20 @@ func writeFindings(w io.Writer, r Report) {
 
 func writeSources(w io.Writer, s SourceSummary) {
 	fmt.Fprintf(w, "## 物品产出按来源\n\n")
-	fmt.Fprintf(w, "自然产出（NATURAL，不含测试来源与测试账号）：**%d** 件；测试账号持有的自然产出另计 %d 件。\n\n",
+	fmt.Fprintf(w, "自然产出（根事件是野外击杀结算，不含测试来源与测试账号，ISS-396①）：**%d** 件；测试账号持有的自然产出另计 %d 件。\n\n",
 		s.NaturalPieces, s.NaturalTestAccountPieces)
 	if len(s.Rows) == 0 {
 		fmt.Fprintf(w, "本时段没有产出。\n\n")
 		return
 	}
-	fmt.Fprintf(w, "| 分组 | 来源 | 种类 | 产出行 | 件数 | 其中测试账号 |\n|---|---|---|---|---|---|\n")
+	fmt.Fprintf(w, "| 分组 | 来源 | 种类 | 击杀根事件 | 产出行 | 件数 | 其中测试账号 | 归类理由 |\n|---|---|---|---|---|---|---|---|\n")
 	for _, r := range s.Rows {
-		fmt.Fprintf(w, "| %s | %s | %s | %d | %d | %d |\n", r.Group, r.Source, r.Kind, r.Events, r.Pieces, r.TestAccountPieces)
+		kill := "否"
+		if r.KillRoot {
+			kill = "是"
+		}
+		fmt.Fprintf(w, "| %s | %s | %s | %s | %d | %d | %d | %s |\n", r.Group, r.Source, r.Kind, kill, r.Events, r.Pieces,
+			r.TestAccountPieces, r.Reason)
 	}
 	fmt.Fprintln(w)
 }

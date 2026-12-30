@@ -158,6 +158,7 @@
   - 实现：
     - [ ] 打造与分解两个命令；父实例按编号排序加锁
     - [ ] 发 `craft.process.completed`、`asset.instance.created`、`asset.instance.destroyed`（`reason` 区分消耗与分解）
+    - [ ] 补 shj-reconcile 位置规则和对应的对账（ISS-396②：CRAFT_ESCROW）
   - 完成标准：ITEM-017、TX-003 通过；DISC-005 所需的分布与绑定数据由预览接口返回
 
 - [ ] **P3-B11 G 档判定与构筑评分服务**（M；依赖 P3-B03、P3-B07）

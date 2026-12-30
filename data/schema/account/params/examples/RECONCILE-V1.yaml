@@ -1,0 +1,18 @@
+# 合法样例（ISS-396③）：结构示范，取值不是正式数据（正式参数行在 data/config/account/params/）。
+param_set: RECONCILE-V1
+sources: [07_qa/02§5]
+meta:
+  id: reconcile-v1
+  schema_version: 1
+  content_version: 1
+  status: draft
+  display_name_key: loc.param.reconcile_v1.name
+  owner_role: system_design
+  effective_at: "2026-12-30T00:00:00Z"
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: []
+  change_id: CHG-EXAMPLE-1
+params:
+  reconcile.expiry_grace_ms: {type: _ms, value: 900000}

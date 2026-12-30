@@ -2,62 +2,107 @@ package main
 
 import (
 	"cmp"
+	"fmt"
 	"slices"
 )
 
-// Source groups of the report (FR-ASSET-003: test, compensation and
-// natural output are told apart). Classes outside the four named groups
-// stay apart under 其他 with their own class.
+// Source groups of the report (FR-ASSET-003; ISS-396①): natural output is
+// only what a wild kill produced; every other source class has a group and
+// a stated reason of its own; there is no catch-all bucket, and a class the
+// tool does not know is a discrepancy.
 const (
-	GroupNatural = "自然"
-	GroupQuest   = "任务"
-	GroupStore   = "商店"
-	GroupTest    = "测试"
-	GroupOther   = "其他"
+	GroupNatural        = "自然"
+	GroupNaturalNonKill = "非击杀的 NATURAL（不计自然）"
+	GroupAutoNonKill    = "非击杀的 AUTO（不计自然）"
+	GroupQuest          = "任务"
+	GroupStore          = "商店"
+	GroupTest           = "测试"
+	GroupSystemGrant    = "系统发放"
+	GroupCraft          = "生产"
+	GroupActivity       = "活动"
+	GroupSocial         = "玩家间转移"
+	GroupPayment        = "付费"
+	GroupCompensation   = "补偿"
+	GroupMigration      = "迁移"
+	GroupUnclassified   = "未归类"
 )
 
-// Source classes (06_data/03 §2, asset/wallet SourceClass).
+// Source classes (06_data/03 §2, asset/wallet SourceClass; STARTER from
+// migration 00036).
 const (
-	srcNatural    = "NATURAL"
-	srcQuest      = "QUEST"
-	srcStore      = "STORE"
-	srcGM         = "GM"
-	srcTest       = "TEST"
-	srcSocial     = "SOCIAL"
-	srcSink       = "SINK"
-	srcVendorSale = "VENDOR_SALE"
+	srcNatural      = "NATURAL"
+	srcAuto         = "AUTO"
+	srcQuest        = "QUEST"
+	srcCraft        = "CRAFT"
+	srcStore        = "STORE"
+	srcActivity     = "ACTIVITY"
+	srcSocial       = "SOCIAL"
+	srcPayment      = "PAYMENT"
+	srcGM           = "GM"
+	srcCompensation = "COMPENSATION"
+	srcMigration    = "MIGRATION"
+	srcTest         = "TEST"
+	srcStarter      = "STARTER"
+	srcSink         = "SINK"
+	srcVendorSale   = "VENDOR_SALE"
 )
 
-var groupOrder = []string{GroupNatural, GroupQuest, GroupStore, GroupTest, GroupOther}
+var groupOrder = []string{GroupNatural, GroupNaturalNonKill, GroupAutoNonKill, GroupQuest, GroupStore, GroupTest,
+	GroupSystemGrant, GroupCraft, GroupActivity, GroupSocial, GroupPayment, GroupCompensation, GroupMigration,
+	GroupUnclassified}
 
-// sourceGroup maps a source class to its group. GM and TEST are test
-// marked (items.test_marked, wallet SourceClass.TestMarked).
-func sourceGroup(class string) string {
-	switch class {
-	case srcNatural:
-		return GroupNatural
-	case srcQuest:
-		return GroupQuest
-	case srcStore:
-		return GroupStore
-	case srcGM, srcTest:
-		return GroupTest
-	}
-	return GroupOther
+type grouping struct{ group, reason string }
+
+// fixedGroups are the classes whose group does not depend on the root.
+var fixedGroups = map[string]grouping{
+	srcQuest:        {GroupQuest, "任务奖励发放，不计自然产出"},
+	srcStore:        {GroupStore, "NPC 商店购买，不计自然产出"},
+	srcGM:           {GroupTest, "GM 发放，测试标记（items.test_marked），不计自然产出"},
+	srcTest:         {GroupTest, "测试来源，测试标记（items.test_marked），不计自然产出"},
+	srcStarter:      {GroupSystemGrant, "建角发放（STARTER），不计自然产出（ISS-396①）"},
+	srcCraft:        {GroupCraft, "生产产物，由已计入的材料转化，不计自然产出"},
+	srcActivity:     {GroupActivity, "活动奖励，不计自然产出"},
+	srcSocial:       {GroupSocial, "玩家间转移，不是新产出"},
+	srcPayment:      {GroupPayment, "付费交付，不计自然产出"},
+	srcCompensation: {GroupCompensation, "补偿发放（带案件），不计自然产出"},
+	srcMigration:    {GroupMigration, "迁移导入，不计自然产出"},
 }
 
-// SourceRow is the output of one source class and item kind.
+// outputGroup groups one source class and root (ISS-396①): NATURAL and AUTO
+// count as natural output only when the producing row is a wild kill
+// settlement; no code writes AUTO yet (grep 2026-12-30), so AUTO without a
+// kill root is listed apart.
+func outputGroup(class string, killRoot bool) (string, string) {
+	switch {
+	case class == srcNatural && killRoot:
+		return GroupNatural, "根事件是野外击杀结算（KILL_SETTLEMENT），计自然产出"
+	case class == srcNatural:
+		return GroupNaturalNonKill, "来源类 NATURAL，但产出行不是野外击杀结算（如教学掉落），不计自然产出（ISS-396①）"
+	case class == srcAuto && killRoot:
+		return GroupNatural, "自动战斗产出，根事件是野外击杀结算，计自然产出（ISS-396①）"
+	case class == srcAuto:
+		return GroupAutoNonKill, "来源类 AUTO 且根事件不是野外击杀；当前代码没有写 AUTO 的产生方，单列不计自然产出（ISS-396①）"
+	}
+	if g, ok := fixedGroups[class]; ok {
+		return g.group, g.reason
+	}
+	return GroupUnclassified, "对账工具未登记的来源类，按数据质量失败报差异（07_qa/02 §13）"
+}
+
+// SourceRow is the output of one source class, item kind and root.
 type SourceRow struct {
 	Group             string
+	Reason            string
 	Source            string
 	Kind              string
+	KillRoot          bool
 	Events            int64
 	Pieces            int64
 	TestAccountPieces int64
 }
 
 // SourceSummary is the window's item output by source. NaturalPieces is
-// natural output proper: NATURAL pieces held by non-test accounts; test
+// natural output proper: kill-rooted pieces held by non-test accounts; test
 // sources never enter it, and natural pieces of test accounts are counted
 // apart (07_qa/02 §13: GM/测试/机器人排除).
 type SourceSummary struct {
@@ -66,16 +111,20 @@ type SourceSummary struct {
 	NaturalTestAccountPieces int64
 }
 
-// SummarizeSources sums the item output by group, class and kind.
+// SummarizeSources sums the item output by group, class, kind and root.
 func SummarizeSources(items []ItemOutput) SourceSummary {
-	type key struct{ source, kind string }
+	type key struct {
+		source, kind string
+		kill         bool
+	}
 	rows := map[key]*SourceRow{}
 	var s SourceSummary
 	for _, o := range items {
-		k := key{o.Source, o.Kind}
+		group, reason := outputGroup(o.Source, o.KillRoot)
+		k := key{o.Source, o.Kind, o.KillRoot}
 		r := rows[k]
 		if r == nil {
-			r = &SourceRow{Group: sourceGroup(o.Source), Source: o.Source, Kind: o.Kind}
+			r = &SourceRow{Group: group, Reason: reason, Source: o.Source, Kind: o.Kind, KillRoot: o.KillRoot}
 			rows[k] = r
 		}
 		r.Events += o.Events
@@ -83,9 +132,10 @@ func SummarizeSources(items []ItemOutput) SourceSummary {
 		if o.TestAccount {
 			r.TestAccountPieces += o.Pieces
 		}
-		if o.Source == srcNatural && o.TestAccount {
+		switch {
+		case group == GroupNatural && o.TestAccount:
 			s.NaturalTestAccountPieces += o.Pieces
-		} else if o.Source == srcNatural {
+		case group == GroupNatural:
 			s.NaturalPieces += o.Pieces
 		}
 	}
@@ -97,6 +147,30 @@ func SummarizeSources(items []ItemOutput) SourceSummary {
 			cmp.Compare(a.Source, b.Source), cmp.Compare(a.Kind, b.Kind))
 	})
 	return s
+}
+
+// SourceFindings reports every item or wallet source class the report could
+// not group (ISS-396①: no source may be left unexplained).
+func SourceFindings(s SourceSummary, c CurrencySummary) []Finding {
+	var out []Finding
+	seen := map[string]bool{}
+	add := func(subject, detail string) {
+		if !seen[subject] {
+			seen[subject] = true
+			out = append(out, Finding{CatUnclassifiedSource, subject, detail})
+		}
+	}
+	for _, r := range s.Rows {
+		if r.Group == GroupUnclassified {
+			add("item source "+r.Source, fmt.Sprintf("物品来源类 %s 未登记归类（%s 等 %d 件）", r.Source, r.Kind, r.Pieces))
+		}
+	}
+	for _, r := range c.Rows {
+		if r.Kind == KindUnclassified {
+			add("wallet source "+r.Class, fmt.Sprintf("%s 分录来源类 %s 未登记归类（业务 %s）", r.Currency, r.Class, r.BusinessType))
+		}
+	}
+	return out
 }
 
 // FlowKind is what a wallet entry means for the economy.
@@ -115,13 +189,16 @@ const (
 	KindTest       FlowKind = "TEST"
 	KindTransfer   FlowKind = "TRANSFER"
 	KindOtherDebit FlowKind = "OTHER_DEBIT"
+	// KindUnclassified: a source class the tool does not know (a
+	// discrepancy, ISS-396①).
+	KindUnclassified FlowKind = "UNCLASSIFIED"
 )
 
-var kindOrder = []FlowKind{KindNew, KindRecycle, KindVendorSale, KindTest, KindTransfer, KindOtherDebit}
+var kindOrder = []FlowKind{KindNew, KindRecycle, KindVendorSale, KindTest, KindTransfer, KindOtherDebit, KindUnclassified}
 
 var kindLabels = map[FlowKind]string{
 	KindNew: "系统新增", KindRecycle: "系统回收", KindVendorSale: "NPC 出售所得（不计系统新增）",
-	KindTest: "测试发放（不计自然产出）", KindTransfer: "玩家间转移", KindOtherDebit: "未分类扣减",
+	KindTest: "测试发放（不计自然产出）", KindTransfer: "玩家间转移", KindOtherDebit: "未分类扣减", KindUnclassified: "未归类来源（差异）",
 }
 
 // Label is the kind's Chinese name.
@@ -165,6 +242,9 @@ func classify(f WalletFlow) (FlowKind, string, int64) {
 		return KindTest, f.Source, sign(dirCredit)
 	case srcSocial:
 		return KindTransfer, f.Source, sign(dirCredit)
+	}
+	if _, known := fixedGroups[f.Source]; !known && f.Source != srcNatural && f.Source != srcAuto {
+		return KindUnclassified, f.Source, sign(dirCredit)
 	}
 	if f.Direction == dirDebit && !f.Reversal {
 		return KindOtherDebit, f.Source, 1

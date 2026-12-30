@@ -54,6 +54,7 @@
     - [ ] 资格校验顺序：角色境界与红名状态、`MarketAccess`、可交易性、挂单数、价格范围、配置版本
     - [ ] 发 `market.listing.created`（含预估税、时长、在售挂单数）与 `asset.instance.moved`
     - [ ] 极端价格只标记进入风控队列并发 `market.risk.flagged`，不拒绝
+    - [ ] 补 shj-reconcile 位置规则和对应的对账（ISS-396②：MARKET_ESCROW 与挂单托管）
   - 完成标准：上述测试通过；ECO-B09、ECO-B10 的挂单部分有通过记录
 
 - [ ] **P5-B04 购买成交事务**（M；依赖 P5-B03、P2-B17）
@@ -119,6 +120,7 @@
     - [ ] `domain/mail` 包；附件实例位置为 `MAIL_ESCROW`，灵石附件走钱包托管分录
     - [ ] 系统邮件发送接口供市场、待领取到期、P6 的赛季奖励等调用
     - [ ] 投递时发 `mail.message.delivered`（含是否进入队列）
+    - [ ] 补 shj-reconcile 位置规则和对应的对账（ISS-396②：MAIL_ESCROW）
   - 完成标准：上述测试通过；`domain/mail` 行覆盖率不低于 80%
 
 - [ ] **P5-B08 市场搜索、详情与我的挂单查询**（M；依赖 P5-B03）
@@ -178,6 +180,7 @@
   - 实现：
     - [ ] 领取与一键领取命令；到期与归档扫描任务；重投命令只暴露给 `gmapi` 接口
     - [ ] 发 `mail.attachment.claimed`、`mail.message.expired`（动作区分归档、重投、销毁）
+    - [ ] 补 shj-reconcile 位置规则和对应的对账（ISS-396②：邮件附件）
   - 完成标准：ITEM-006、TX-005、BASE-B06、BASE-B07 通过
 
 - [ ] **P5-B12 直接交易会话与托管**（M；依赖 P5-B01、P5-B02、P5-S04、P2-B17）
@@ -197,6 +200,7 @@
     - [ ] `domain/trade` 包；会话 ID 不复用；无操作到期时间存绝对时间戳
     - [ ] 订阅 A 线投递的世界事件来取消会话
     - [ ] 每次状态变化发 `market.direct_trade.changed`（含确认方与 `offer_hash`）
+    - [ ] 补 shj-reconcile 位置规则和对应的对账（ISS-396②：DIRECT_TRADE_ESCROW）
   - 完成标准：ITEM-012 通过；会话取消的六种原因各有一条测试
 
 - [ ] **P5-B13 直接交易提交事务**（M；依赖 P5-B12、P5-B14）
@@ -264,6 +268,7 @@
     - [ ] `asset/recon` 包：对账任务可按日触发，也可由 GM 接口手动触发；结果写对账结果表，任何差异发告警级日志
     - [ ] `asset/provenance` 包：谱系与流水的只读查询接口
     - [ ] 经济口径视图（数据库视图或物化表）：按业务日汇总新增、回收、转移，按来源分类分列，供 P5-D10 的每日报告读取
+    - [ ] 补 shj-reconcile 位置规则和对应的对账（ISS-396②：挂单托管、邮件附件）
   - 完成标准：BASE-B01、ECO-B05 通过；在 P5-G04 的 100 万次并发后对账五项均为 0；`06_data/03`§14 第 5 条（各来源可独立汇总且总数守恒）可由本视图验证
 
 ## 他方请求

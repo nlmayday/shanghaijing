@@ -25,6 +25,7 @@ func Check(s State) []Finding {
 		out = append(out, checkWallet(w)...)
 	}
 	out = append(out, checkExpiries(s)...)
+	out = append(out, checkSouls(s)...)
 	order := map[Category]int{}
 	for i, c := range Categories {
 		order[c] = i
@@ -194,6 +195,29 @@ func checkExpiries(s State) []Finding {
 			out = append(out, Finding{CatBuybackOverdue, fmt.Sprintf("buyback %d", b.ID),
 				fmt.Sprintf("角色 %d 的实例 %d 仍可回购，%s", b.CharacterID, b.ItemID, late(b.ExpiresAt))})
 		}
+	}
+	return out
+}
+
+// checkSouls is the soul red line (AGENTS.md §4; ISS-396①): a soul of a
+// DROP_ONLY quality (xian, shen) must be natural output, a NATURAL or AUTO
+// soul whose producing row is a wild kill. STARTER, GM, TEST and any other
+// source, or a natural soul without a kill root, is a discrepancy.
+func checkSouls(s State) []Finding {
+	var out []Finding
+	for _, so := range s.Souls {
+		if !s.DropOnlyQualities[so.Quality] {
+			continue
+		}
+		if g, _ := outputGroup(so.Source, so.KillRoot); g == GroupNatural {
+			continue
+		}
+		kill := "无野外击杀根事件"
+		if so.KillRoot {
+			kill = "有击杀根事件"
+		}
+		out = append(out, Finding{CatSoulRedLine, fmt.Sprintf("soul %d", so.ID),
+			fmt.Sprintf("%s 品兽魂来源 %s（%s），仙品、神品兽魂只能来自野外真实掉落", so.Quality, so.Source, kill)})
 	}
 	return out
 }

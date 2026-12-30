@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -11,33 +12,53 @@ import (
 
 const stone = "spirit_stone"
 
-// Sources are counted apart: natural, quest, store and test; test sources
-// (GM, TEST) and pieces held by test accounts never enter natural output.
+// ISS-396①: natural output is only what a wild kill produced (the
+// producing ledger row is a kill settlement); every source class has its
+// own row with the reason it is grouped so; STARTER is a system grant; AUTO
+// counts as natural only with a kill root; no "其他" bucket; an unknown class
+// is a discrepancy.
 func TestSourcesCountedApart(t *testing.T) {
 	s := SummarizeSources([]ItemOutput{
-		{Source: "NATURAL", Kind: "STACK", Events: 3, Pieces: 10},
-		{Source: "NATURAL", Kind: "STACK", TestAccount: true, Events: 1, Pieces: 4},
+		{Source: "NATURAL", Kind: "STACK", KillRoot: true, Events: 3, Pieces: 10},
+		{Source: "NATURAL", Kind: "STACK", KillRoot: true, TestAccount: true, Events: 1, Pieces: 4},
+		{Source: "NATURAL", Kind: "EQUIPMENT", Events: 1, Pieces: 3},
+		{Source: "AUTO", Kind: "STACK", KillRoot: true, Events: 1, Pieces: 2},
+		{Source: "AUTO", Kind: "STACK", Events: 1, Pieces: 1},
 		{Source: "QUEST", Kind: "EQUIPMENT", Events: 1, Pieces: 1},
 		{Source: "STORE", Kind: "STACK", Events: 2, Pieces: 6},
 		{Source: "GM", Kind: "STACK", Events: 1, Pieces: 99},
 		{Source: "TEST", Kind: "EQUIPMENT", TestAccount: true, Events: 1, Pieces: 1},
-		{Source: "AUTO", Kind: "STACK", Events: 1, Pieces: 2},
+		{Source: "STARTER", Kind: "EQUIPMENT", Events: 5, Pieces: 5},
+		{Source: "WEIRD", Kind: "STACK", Events: 1, Pieces: 7},
 	})
-	if s.NaturalPieces != 10 {
-		t.Errorf("natural output %d, want 10 (no GM/TEST, no test accounts, no AUTO)", s.NaturalPieces)
+	if s.NaturalPieces != 12 {
+		t.Errorf("natural output %d, want 12 (kill-rooted NATURAL and AUTO of non-test accounts)", s.NaturalPieces)
 	}
 	if s.NaturalTestAccountPieces != 4 {
 		t.Errorf("natural pieces of test accounts %d, want 4", s.NaturalTestAccountPieces)
 	}
-	want := map[string]int64{GroupNatural: 14, GroupQuest: 1, GroupStore: 6, GroupTest: 100, GroupOther: 2}
+	want := map[string]int64{GroupNatural: 16, GroupNaturalNonKill: 3, GroupAutoNonKill: 1, GroupQuest: 1, GroupStore: 6,
+		GroupTest: 100, GroupSystemGrant: 5, GroupUnclassified: 7}
 	got := map[string]int64{}
 	for _, r := range s.Rows {
 		got[r.Group] += r.Pieces
+		if r.Reason == "" {
+			t.Errorf("row %+v has no reason", r)
+		}
+		if r.Group == "其他" {
+			t.Errorf("row %+v is in a catch-all bucket", r)
+		}
 	}
 	for g, n := range want {
 		if got[g] != n {
 			t.Errorf("group %s: %d pieces, want %d (rows %+v)", g, got[g], n, s.Rows)
 		}
+	}
+	fs := SourceFindings(s, SummarizeCurrency([]WalletFlow{
+		{Currency: stone, BusinessType: "X", Source: "ODD", Direction: "CREDIT", Count: 1, Amount: 5},
+	}))
+	if got := subjects(fs, CatUnclassifiedSource); !slices.Equal(got, []string{"item source WEIRD", "wallet source ODD"}) {
+		t.Errorf("unclassified findings %v, want WEIRD and ODD", got)
 	}
 }
 
@@ -101,7 +122,8 @@ func TestReportHeader(t *testing.T) {
 	out := b.String()
 	for _, want := range []string{"abc123def456", strings.Repeat("c", 64), strings.Repeat("e", 64),
 		"2026-12-29T12:00:00Z", "2026-12-30T12:00:00Z", "cfg-v9", "transaction_read_only=on", strings.Repeat("d", 64),
-		CatNegative.Label(), "wallet 801", "实例 7（未终态 5）"} {
+		CatNegative.Label(), "wallet 801", "实例 7（未终态 5）",
+		"reconcile.expiry_grace_ms", "兽魂红线"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("report lacks %q:\n%s", want, out)
 		}

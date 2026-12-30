@@ -120,6 +120,7 @@
   - 实现：
     - [ ] 仓库条目表与宗门账本表迁移；存取命令走资产事务协调器
     - [ ] 发 `asset.instance.moved`
+    - [ ] 补 shj-reconcile 位置规则和对应的对账（ISS-396②：GUILD_WAREHOUSE 与宗门仓库）
   - 完成标准：SOC-B01 的资产部分通过；仓库对账（仓库条目数等于 `GUILD_WAREHOUSE` 位置实例数）为 0 差异
 
 - [ ] **P6-B08 P2、P3 提取审批状态机**（M；依赖 P6-B07）

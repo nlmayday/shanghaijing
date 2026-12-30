@@ -1,0 +1,17 @@
+# RECONCILE-V1：资产对账（P2-D12，server/cmd/shj-reconcile）的工程参数（ISS-396③）。
+# 不是玩法数值，直接取用，不经公式，无结算取整。全部键必填，代码不写默认值（缺键时对账工具拒绝运行）。
+# 与 ASSET-TX-V1 的跨参数集约束由 data-check CFG-X-RECONCILE 检查（JSON Schema 不能比较两个键）：
+#   配置了 ASSET-TX-V1 时本参数集必须存在；reconcile.expiry_grace_ms ≥ asset_tx.cleanup_interval_ms。
+$schema: https://json-schema.org/draft/2020-12/schema
+x-sources: [07_qa/02§5]
+type: object
+properties:
+  params:
+    type: object
+    additionalProperties: false
+    required: [reconcile.expiry_grace_ms]
+    properties:
+      # 地面掉落与回购条目过了到期时刻多久仍未关闭才报差异。占位，设计未给，待定。
+      reconcile.expiry_grace_ms:
+        $ref: ../../_common/param_entry.schema.yaml#/$defs/ms
+        properties: {value: {minimum: 1}}

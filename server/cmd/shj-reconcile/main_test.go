@@ -93,3 +93,19 @@ func TestDiscrepancyAlertCounts(t *testing.T) {
 		t.Errorf("alert %+v", a)
 	}
 }
+
+// ISS-396③: the expiry grace is its own key, RECONCILE-V1
+// reconcile.expiry_grace_ms (placeholder 600000), not an asset_tx key.
+func TestGraceFromItsOwnKey(t *testing.T) {
+	snap, err := loadConfig("../../../data/config", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	g, err := graceFrom(snap)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if g != 600000*time.Millisecond {
+		t.Fatalf("grace %s, want 10m0s from reconcile.expiry_grace_ms", g)
+	}
+}

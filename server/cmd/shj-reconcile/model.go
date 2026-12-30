@@ -16,21 +16,27 @@ const (
 	CatStackLedger    Category = "STACK_LEDGER"
 	CatGroundOverdue  Category = "GROUND_OVERDUE"
 	CatBuybackOverdue Category = "BUYBACK_OVERDUE"
+	// ISS-396①: a xian or shen soul that is not a real wild drop (AGENTS.md
+	// §4 red line), and a source class the report cannot group.
+	CatSoulRedLine        Category = "SOUL_RED_LINE"
+	CatUnclassifiedSource Category = "UNCLASSIFIED_SOURCE"
 )
 
 // Categories lists every category in report order.
 var Categories = []Category{CatTwoPlaces, CatNoPlace, CatWalletSum, CatNegative, CatNoGenesis, CatStackLedger,
-	CatGroundOverdue, CatBuybackOverdue}
+	CatGroundOverdue, CatBuybackOverdue, CatSoulRedLine, CatUnclassifiedSource}
 
 var categoryLabels = map[Category]string{
-	CatTwoPlaces:      "实例同时在两个位置",
-	CatNoPlace:        "实例没有位置",
-	CatWalletSum:      "钱包余额不等于分录累计",
-	CatNegative:       "余额为负",
-	CatNoGenesis:      "实例没有生成根事件",
-	CatStackLedger:    "堆叠数量与账本不符",
-	CatGroundOverdue:  "地面掉落已到期未销毁",
-	CatBuybackOverdue: "回购条目已到期未清理",
+	CatTwoPlaces:          "实例同时在两个位置",
+	CatNoPlace:            "实例没有位置",
+	CatWalletSum:          "钱包余额不等于分录累计",
+	CatNegative:           "余额为负",
+	CatNoGenesis:          "实例没有生成根事件",
+	CatStackLedger:        "堆叠数量与账本不符",
+	CatGroundOverdue:      "地面掉落已到期未销毁",
+	CatBuybackOverdue:     "回购条目已到期未清理",
+	CatSoulRedLine:        "仙品神品兽魂不是野外真实掉落",
+	CatUnclassifiedSource: "来源类未归类",
 }
 
 // Label is the category's Chinese name in the report.
@@ -52,15 +58,30 @@ type Finding struct {
 // State is the committed asset state the checks read, as of AsOf.
 type State struct {
 	AsOf time.Time
-	// Grace is how long an expiry may stay open before it is a finding: one
-	// clean-up interval of the asset kernel (ASSET-TX-V1
-	// asset_tx.cleanup_interval_ms), the sweep's own lag.
+	// Grace is how long an expiry may stay open before it is a finding
+	// (RECONCILE-V1 reconcile.expiry_grace_ms, ISS-396③).
 	Grace    time.Duration
 	Items    []Item
 	Wallets  []Wallet
 	Drops    []Drop
 	Buybacks []Buyback
 	Claims   []Claim
+	// Souls are the soul instances; SoulsChecked is false while the store
+	// has no soul instance table (items hold only EQUIPMENT and STACK).
+	// DropOnlyQualities are the qualities whose natural source rule is
+	// DROP_ONLY (item/qualities: xian, shen).
+	Souls             []Soul
+	SoulsChecked      bool
+	DropOnlyQualities map[string]bool
+}
+
+// Soul is one soul instance: its quality, source class and whether its
+// producing ledger row is a wild kill settlement.
+type Soul struct {
+	ID       int64
+	Quality  string
+	Source   string
+	KillRoot bool
 }
 
 // Item is one row of items with its ledger (item_events) folded in.
@@ -127,11 +148,13 @@ type Window struct{ Since, Until time.Time }
 
 // ItemOutput is the pieces produced in the window (CREATED and MERGED_IN
 // ledger rows) of one source class and item kind, split by whether the
-// holder is a test account.
+// holder is a test account and whether the producing row is a wild kill
+// settlement (business KILL_SETTLEMENT of a committed kill_settlements row).
 type ItemOutput struct {
 	Source      string
 	Kind        string
 	TestAccount bool
+	KillRoot    bool
 	Events      int64
 	Pieces      int64
 }

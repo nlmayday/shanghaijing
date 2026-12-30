@@ -1,6 +1,7 @@
 package main
 
 import (
+	"fmt"
 	"slices"
 	"testing"
 	"time"
@@ -46,6 +47,13 @@ func cleanState() State {
 			{ID: 602, ItemID: 7, CharacterID: 11, State: "EXPIRED_SALVAGED", ExpiresAt: asOf.Add(-48 * time.Hour)},
 		},
 		Claims: []Claim{{ID: 701, CharacterID: 11, State: "AVAILABLE"}},
+		// Souls (ISS-396①): a wild-drop shen soul and a GM fan soul are fine.
+		DropOnlyQualities: map[string]bool{"xian": true, "shen": true},
+		SoulsChecked:      true,
+		Souls: []Soul{
+			{ID: 901, Quality: "shen", Source: "NATURAL", KillRoot: true},
+			{ID: 902, Quality: "fan", Source: "GM"},
+		},
 	}
 }
 
@@ -145,14 +153,51 @@ func TestExpiryWithinGraceIsNotADiscrepancy(t *testing.T) {
 	}
 }
 
-func TestAllEightCategoriesHaveLabels(t *testing.T) {
-	if len(Categories) != 8 {
-		t.Fatalf("%d categories, want the 8 of P2-D12", len(Categories))
+// The eight categories of P2-D12, the soul red line and the unclassified
+// source of ISS-396.
+func TestCategoriesHaveLabels(t *testing.T) {
+	if len(Categories) != 10 {
+		t.Fatalf("%d categories, want the 8 of P2-D12 plus the 2 of ISS-396", len(Categories))
 	}
 	for _, c := range Categories {
 		if c.Label() == "" || c.Label() == string(c) {
 			t.Errorf("category %s has no Chinese label", c)
 		}
+	}
+}
+
+// ISS-396① soul red line (AGENTS.md §4): xian and shen souls come only from
+// real wild drops; one produced by STARTER, GM or TEST, or without a kill
+// root, is a discrepancy.
+func TestSoulRedLine(t *testing.T) {
+	for _, c := range []struct {
+		name string
+		soul Soul
+		bad  bool
+	}{
+		{"STARTER 仙品", Soul{ID: 911, Quality: "xian", Source: "STARTER"}, true},
+		{"GM 神品", Soul{ID: 912, Quality: "shen", Source: "GM"}, true},
+		{"TEST 仙品", Soul{ID: 913, Quality: "xian", Source: "TEST"}, true},
+		{"TEST 神品带击杀根也不行", Soul{ID: 914, Quality: "shen", Source: "TEST", KillRoot: true}, true},
+		{"NATURAL 神品但不是击杀根事件", Soul{ID: 915, Quality: "shen", Source: "NATURAL"}, true},
+		{"NATURAL 仙品野外击杀", Soul{ID: 916, Quality: "xian", Source: "NATURAL", KillRoot: true}, false},
+		{"GM 宝品", Soul{ID: 917, Quality: "bao", Source: "GM"}, false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			s := cleanState()
+			s.Souls = append(s.Souls, c.soul)
+			fs := Check(s)
+			want := []Category(nil)
+			if c.bad {
+				want = []Category{CatSoulRedLine}
+			}
+			if got := categories(fs); !slices.Equal(got, want) {
+				t.Fatalf("categories %v, want %v: %+v", got, want, fs)
+			}
+			if c.bad && !slices.Contains(subjects(fs, CatSoulRedLine), fmt.Sprintf("soul %d", c.soul.ID)) {
+				t.Fatalf("subjects %v", subjects(fs, CatSoulRedLine))
+			}
+		})
 	}
 }
 

@@ -47,11 +47,18 @@ func (s *seeder) item(id int64, kind, source, loc string, amount int64, containe
 
 func (s *seeder) itemEvent(item int64, typ string, from any, to string, before, after int64) {
 	s.t.Helper()
+	s.businessEvent(item, typ, from, to, before, after, nil, nil)
+}
+
+// businessEvent is a ledger row of a business (KILL_SETTLEMENT + death event
+// for a kill drop).
+func (s *seeder) businessEvent(item int64, typ string, from any, to string, before, after int64, business, id any) {
+	s.t.Helper()
 	s.event++
 	mustExec(s.t, s.f, `INSERT INTO item_events (event_id, item_id, seq, event_type, from_location, to_location,
-		amount_before, amount_after, request_id, root_event_id, config_hash, created_at)
-		VALUES ($1, $2, 1, $3, $4, $5, $6, $7, $8, $8, 'cfg', $9)`,
-		s.event, item, typ, from, to, before, after, fmt.Sprintf("req:%d", s.event), dbT0)
+		amount_before, amount_after, request_id, root_event_id, business_type, business_id, config_hash, created_at)
+		VALUES ($1, $2, 1, $3, $4, $5, $6, $7, $8, $8, $9, $10, 'cfg', $11)`,
+		s.event, item, typ, from, to, before, after, fmt.Sprintf("req:%d", s.event), business, id, dbT0)
 }
 
 func (s *seeder) entry(wallet int64, dir string, amount, before int64, business, source string, sink, origin any) {
@@ -100,9 +107,9 @@ func seedClean(t *testing.T, f *persisttest.Fixture) *seeder {
 		VALUES ('death:1', 'w01', 'm108', 1, 'v1', '[]', '{}', 'NONE', 'p', 'cfg', $1, $1)`, dbT0)
 
 	s.item(1, "STACK", "NATURAL", "BAG", 5, 101, 0, nil, 11)
-	s.itemEvent(1, "CREATED", nil, "BAG", 0, 5)
+	s.businessEvent(1, "CREATED", nil, "BAG", 0, 5, "TUTORIAL_REWARD", "tut:1") // NATURAL, no kill root
 	s.item(2, "EQUIPMENT", "NATURAL", "GROUND", 1, nil, nil, 501, nil)
-	s.itemEvent(2, "CREATED", nil, "GROUND", 0, 1)
+	s.businessEvent(2, "CREATED", nil, "GROUND", 0, 1, "KILL_SETTLEMENT", "death:1")
 	s.drop(501, 2, 1, asOf.Add(time.Hour))
 	s.item(3, "EQUIPMENT", "STORE", "NPC_BUYBACK_ESCROW", 1, nil, nil, 601, 11)
 	s.itemEvent(3, "CREATED", nil, "BAG", 0, 1)
@@ -142,8 +149,18 @@ func TestDBCleanFixtureAndFaults(t *testing.T) {
 		t.Errorf("transaction_read_only %q, want on", info.ReadOnly)
 	}
 	src := SummarizeSources(fl.Items)
-	if src.NaturalPieces != 6 {
-		t.Errorf("natural pieces %d, want 6 (rows %+v)", src.NaturalPieces, src.Rows)
+	// ISS-396①: only the kill drop is natural output; the NATURAL stack of a
+	// tutorial reward is listed apart.
+	if src.NaturalPieces != 1 {
+		t.Errorf("natural pieces %d, want 1 (rows %+v)", src.NaturalPieces, src.Rows)
+	}
+	for _, r := range src.Rows {
+		if r.Source == "NATURAL" && !r.KillRoot && (r.Group != GroupNaturalNonKill || r.Pieces != 5) {
+			t.Errorf("non-kill NATURAL row %+v, want group %s with 5 pieces", r, GroupNaturalNonKill)
+		}
+	}
+	if info.SoulsChecked {
+		t.Error("no soul instance table yet: the soul red line must say it was not checked")
 	}
 	cur := SummarizeCurrency(fl.Wallet).Totals[stone]
 	if cur[KindNew] != 100 || cur[KindVendorSale] != 30 || cur[KindRecycle] != 20 {
