@@ -69,6 +69,8 @@ export const ARENA_TEXT = {
   bagEmpty: "先点“列出背包装备”",
   equipSlotOptional: "装备位（可空，按正式规则选位）",
   equip: "穿上",
+  resend: "用同一请求 ID 重发",
+  testTag: "测试",
   equipSlotDone: "穿上的位",
   offlinePanel: "离线重算，不含状态、功法被动、GM 改属性",
   replayed: "重发：返回的是第一次执行的结果（穿前面板为空）",

@@ -151,13 +151,17 @@ describe("穿上装备", () => {
     const list = bagEquipment({
       assets: {
         items: [
-          { instanceId: "11", templateId: "eq_lq_wpn_qm", qualityId: "ling", itemLevel: 3, location: "ITEM_LOCATION_BAG" },
+          { instanceId: "11", templateId: "eq_lq_wpn_qm", qualityId: "ling", itemLevel: 3, location: "ITEM_LOCATION_BAG", testMarked: true },
+          { instanceId: "14", templateId: "eq_lq_robe", qualityId: "fan", itemLevel: 1, location: "ITEM_LOCATION_BAG" },
           { instanceId: "12", templateId: "eq_lq_head", qualityId: "fan", itemLevel: 1, location: "ITEM_LOCATION_EQUIPPED" },
           { instanceId: "13", templateId: "eq_lq_ring", qualityId: "bao", location: "ITEM_LOCATION_CHAR_WAREHOUSE" },
         ],
       },
     });
-    expect(list).toEqual([{ itemId: "11", label: "eq_lq_wpn_qm · ling · 3" }]);
+    expect(list).toEqual([
+      { itemId: "11", label: "eq_lq_wpn_qm · ling · 3", testMarked: true },
+      { itemId: "14", label: "eq_lq_robe · fan · 1", testMarked: false },
+    ]);
     expect(bagEquipment({})).toEqual([]);
   });
 

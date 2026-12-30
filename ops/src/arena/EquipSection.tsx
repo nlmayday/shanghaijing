@@ -44,6 +44,7 @@ export function EquipSection({ ctx, characterId }: PanelProps): ReactNode {
   const [bag, setBag] = useState<readonly BagEquipment[]>([]);
   const [itemId, setItemId] = useState("");
   const [slot, setSlot] = useState("");
+  const [last, setLast] = useState<JsonObject | undefined>();
   const [listState, runList] = useArena(ctx);
   const [state, run] = useArena(ctx);
   const list = (): void => {
@@ -54,7 +55,14 @@ export function EquipSection({ ctx, characterId }: PanelProps): ReactNode {
     });
   };
   const equip = (): void => {
-    void run("EquipTestItem", () => buildEquip(characterId, itemId, slot, newRequestId("equip")));
+    void run("EquipTestItem", () => {
+      const body = buildEquip(characterId, itemId, slot, newRequestId("equip"));
+      setLast(body);
+      return body;
+    });
+  };
+  const resend = (): void => {
+    if (last) void run("EquipTestItem", () => last);
   };
   return (
     <div className="range-tab">
@@ -69,7 +77,7 @@ export function EquipSection({ ctx, characterId }: PanelProps): ReactNode {
             {bag.length === 0 ? <option value="">{T.bagEmpty}</option> : null}
             {bag.map((b) => (
               <option key={b.itemId} value={b.itemId}>
-                {b.label}
+                {b.testMarked ? `${b.label} · ${T.testTag}` : b.label}
               </option>
             ))}
           </select>
@@ -77,6 +85,9 @@ export function EquipSection({ ctx, characterId }: PanelProps): ReactNode {
         <Field id="e-slot" label={T.equipSlotOptional} value={slot} onChange={setSlot} />
         <button type="button" className="btn btn-primary" onClick={equip}>
           {T.equip}
+        </button>
+        <button type="button" className="btn" disabled={last === undefined} onClick={resend}>
+          {T.resend}
         </button>
       </div>
       {listState.kind === "error" ? <ArenaResult state={listState} /> : null}

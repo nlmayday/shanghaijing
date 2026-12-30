@@ -141,7 +141,7 @@ describe("GM 测试页：穿上装备", () => {
   const INSPECT = {
     characterId: CHAR,
     testAccount: true,
-    assets: { items: [{ instanceId: "11", templateId: "eq_lq_wpn_qm", qualityId: "ling", itemLevel: 3, location: "ITEM_LOCATION_BAG" }] },
+    assets: { items: [{ instanceId: "11", templateId: "eq_lq_wpn_qm", qualityId: "ling", itemLevel: 3, location: "ITEM_LOCATION_BAG", testMarked: true }] },
   };
   const EQUIPPED = {
     result: { result: "ASSET_RESULT_SUCCESS" },
@@ -157,7 +157,7 @@ describe("GM 测试页：穿上装备", () => {
     connect();
     tab(ARENA_TEXT.tabGrant);
     fireEvent.click(screen.getByRole("button", { name: ARENA_TEXT.listBag }));
-    await screen.findByRole("option", { name: "eq_lq_wpn_qm · ling · 3" });
+    await screen.findByRole("option", { name: `eq_lq_wpn_qm · ling · 3 · ${ARENA_TEXT.testTag}` });
     fireEvent.change(screen.getByLabelText(ARENA_TEXT.bagItem), { target: { value: "11" } });
     fireEvent.click(screen.getByRole("button", { name: ARENA_TEXT.equip }));
     return seen;
@@ -180,6 +180,22 @@ describe("GM 测试页：穿上装备", () => {
     await equipFlow({ ...EQUIPPED, inWorld: false, replayed: true, panelBefore: [] });
     expect(await screen.findByText(ARENA_TEXT.offlinePanel)).not.toBeNull();
     expect(screen.getByText(ARENA_TEXT.replayed)).not.toBeNull();
+  });
+
+  it("用同一请求 ID 重发：穿上前不可点，点后请求体与上一次完全相同", async () => {
+    const seen = await equipFlow({ ...EQUIPPED, inWorld: true });
+    await screen.findByText("+30");
+    fireEvent.click(screen.getByRole("button", { name: ARENA_TEXT.resend }));
+    await waitFor(() => expect(seen.filter((x) => x.url.endsWith("/EquipTestItem"))).toHaveLength(2));
+    const [first, second] = seen.filter((x) => x.url.endsWith("/EquipTestItem"));
+    expect(second?.body).toEqual(first?.body);
+  });
+
+  it("还没穿过时重发按钮不可点", () => {
+    stub({});
+    render(<ArenaPage />);
+    tab(ARENA_TEXT.tabGrant);
+    expect((screen.getByRole("button", { name: ARENA_TEXT.resend }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it("没选装备：显示字段错，不调穿戴接口", async () => {

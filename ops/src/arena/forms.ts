@@ -212,6 +212,8 @@ export function buildInspectByName(name: string): JsonObject {
 export interface BagEquipment {
   readonly itemId: string;
   readonly label: string;
+  /** GM 与测试产生的实例（items.test_marked）。 */
+  readonly testMarked: boolean;
 }
 
 /** 只读查询回复里位置为背包的装备实例（ItemInstanceView.location = ITEM_LOCATION_BAG）。 */
@@ -223,6 +225,7 @@ export function bagEquipment(inspect: JsonObject): BagEquipment[] {
     .map((i) => ({
       itemId: String(i.instanceId ?? ""),
       label: [i.templateId, i.qualityId, i.itemLevel].filter((v) => v !== undefined && v !== "").map(String).join(" · "),
+      testMarked: i.testMarked === true,
     }));
 }
 
