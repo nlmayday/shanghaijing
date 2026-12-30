@@ -31,3 +31,11 @@ export function cultivationRequired(node: number): number {
   if (!Number.isFinite(v)) throw new Error(`realm_nodes 里没有节点 ${node} 的 cultivation_required`);
   return v;
 }
+
+/** 妖王贡献门槛（万分比，MONSTER-MONSTER-TEMPLATES-V1 contribution.min_total_bps，contribution_rules boss_contribution 引用）。 */
+export function bossContributionMinBps(): number {
+  const line = read("monster/params/MONSTER-MONSTER-TEMPLATES-V1.yaml").split("\n").find((l) => l.trim().startsWith("contribution.min_total_bps:"));
+  const m = line === undefined ? null : /value:\s*(\d+)/u.exec(line);
+  if (m === null || m[1] === undefined) throw new Error("怪物参数里没有 contribution.min_total_bps");
+  return Number(m[1]);
+}

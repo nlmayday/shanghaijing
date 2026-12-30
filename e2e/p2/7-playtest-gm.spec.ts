@@ -2,23 +2,20 @@
 // 只用 GM 测试号 验收甲（c15-jia，testAccount=true）；口令 SHJ_GM_KEY 由后端注入，没有时整组跳过。
 // 可重复跑：开头用 GM 把节点设回起点（SetTestRealmNode 允许降节点），背包里 GM 发的东西用正式丢弃命令清掉（总指挥 2026-12-31）。
 // 资产与境界断言读服务端（GM 只读查询 InspectCharacter），界面只核对表现。不点确认顶号。
-import { existsSync, readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { webBaseURL } from "../tests/targets";
-import { ensureAlive } from "../tests/world-entry";
 import { dist, hitTarget, monsterById, pickHostile, pickMonster, position, targetHp, walkTo, type Pos } from "../p1/world";
 import { GM_KEY_MISSING, grantCultivation, grantStack, hasGmKey, inspect, inspectByName, setNode, setQuest } from "./gm";
 import { aliveTemplate, castEnded, heavyCastOf, sidestep, waitPoll } from "./elite";
 import { huntUntil } from "./hunt";
 import { cultivationRequired, freeBagCapacity } from "./realm-config";
 import { closeWindows, lockedSlot, openRealm, readyForStep } from "./realm-ui";
+import { enterAsTester, JIA } from "./testers";
 
 test.use({ baseURL: webBaseURL(), viewport: { width: 1920, height: 1080 } });
 test.describe.configure({ mode: "serial" });
 
-const ROLE = "c15-jia";
-const NAME = "验收甲";
-const ROSTER = '[data-screen="UI-ROLE-001"]';
+const NAME = JIA.name;
 /** realm/realm_nodes.yaml：1 炼气初期、2 炼气中期（slot.active_2、qmj_a2）、3 炼气后期（slot.active_3、manual.trial、qmj_s1、qmj_q1）。 */
 const NODE_EARLY = 1;
 const NODE_MID = 2;
@@ -76,32 +73,6 @@ async function clearFiller(): Promise<void> {
 let page: Page;
 let characterId = "";
 
-/** 只用账号文件里已有的 c15-jia：不能让 accounts.ts 顺手注册一个新号（新号不是测试号）。 */
-function knownCredentials(): { accountName: string; password: string } | null {
-  const file = process.env["SHJ_E2E_ACCOUNTS"] ?? "";
-  if (file === "" || !existsSync(file)) return null;
-  const entry = (JSON.parse(readFileSync(file, "utf8")) as Record<string, { accountName?: string; password?: string }>)[ROLE];
-  return entry?.accountName && entry.password ? { accountName: entry.accountName, password: entry.password } : null;
-}
-
-async function enterAsTester(p: Page): Promise<void> {
-  const c = knownCredentials();
-  if (c === null) throw new Error(`账号文件里没有 ${ROLE}（设 SHJ_E2E_ACCOUNTS）`);
-  await p.goto("/");
-  await p.getByLabel("账号名").fill(c.accountName);
-  await p.getByLabel("密码", { exact: true }).fill(c.password);
-  await p.getByRole("button", { name: "进入游戏" }).click();
-  const takeover = p.getByRole("button", { name: "确认顶号" });
-  await expect(takeover.or(p.locator(ROSTER))).toBeVisible({ timeout: 20_000 });
-  if (await takeover.isVisible()) throw new Error(`${ROLE} 正在线上，不顶号`);
-  await p.locator("[data-testid^='role-card-']", { hasText: NAME }).first().click();
-  await p.getByRole("button", { name: "进入游戏" }).first().click();
-  await expect(p.getByTestId("hud-self")).toBeVisible({ timeout: 30_000 });
-  const revive = p.getByRole("button", { name: "复活" });
-  if (await revive.isVisible().catch(() => false)) await revive.click();
-  await ensureAlive(p);
-}
-
 test.beforeAll(async ({ browser, request }) => {
   test.skip(!hasGmKey(), GM_KEY_MISSING);
   test.setTimeout(180_000);
@@ -109,7 +80,7 @@ test.beforeAll(async ({ browser, request }) => {
   // 起点：炼气初期（在选角之前设，进世界时快照就是起点）。
   await setNode(request, characterId, NODE_EARLY);
   page = await browser.newPage();
-  await enterAsTester(page);
+  await enterAsTester(page, JIA);
 });
 
 test.afterAll(async () => {

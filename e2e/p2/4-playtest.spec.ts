@@ -17,7 +17,6 @@ test.describe.configure({ mode: "serial" });
 const ROLE = "p2-playtest";
 /** 清单第 1 步按总指挥 2026-12-29 裁定用青冥剑宗：本阶段只有它可建（classes.yaml creatable_this_phase）。丹修等 F03 开放后改回。 */
 const CLASS_ID = "qmj";
-const GM_PENDING = "等 GM 钥匙授权";
 /** 02_requirements/14§16 第 8 条：强制教学中位时长不超过 3 分钟（单次实跑只记录，超出记为注释，不判失败）。 */
 const TUTORIAL_TARGET_MS = 180_000;
 /** data/maps/w01/map.yaml npc_qh_01_stand（陆沉舟：MQ101 接交、MQ102 接取）。 */
@@ -256,7 +255,7 @@ test.skip("10 买归血散连点只扣一次（见 p2/1-asset-once 购买一条�
 test.skip("11 卖出、回购、存仓（见 p2/1-asset-once 出售一条；回购与存仓下一批）", () => undefined);
 test.skip("12 炼气后期切功法与战斗中不能切（GM 设节点，见 p2/7-playtest-gm）", () => undefined);
 test.skip("13 精英青丘妖卫扇形预警与 MQ105（见 p2/7-playtest-gm）", () => undefined);
-test.skip("14 甲乙打九尾狐王：阶段提示与贡献资格（GM 设节点，" + GM_PENDING + "）", () => undefined);
+test.skip("14 甲乙打九尾狐王（见 p2/9-playtest-boss）", () => undefined);
 
 // —— 15–17：回城读条、山海城安全区与传送、黑水泽界碑与深泽（不靠 GM）——
 /** recall_rules recall_hotkey：读条 10 秒（NPC-RECALL-V1 hotkey_channel_ms），走动打断后 30 秒冷却（interrupt_cooldown_ms）。 */

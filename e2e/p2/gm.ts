@@ -140,3 +140,32 @@ export async function setQuest(request: APIRequestContext, characterId: string, 
 export async function grantStack(request: APIRequestContext, characterId: string, templateId: string, amount: number): Promise<Record<string, unknown>> {
   return gmOk(request, "GrantTestItems", { characterId, requestId: newRequestId("c16-stack"), stacks: [{ templateId, amount: String(amount) }] });
 }
+
+// ── 第 14 步（狐王）用的 GmDebugService 调试命令。只对 GM 测试号与 GM 刷出来的怪发（后端 2026-12-31）。 ──
+
+/** 世界地图分线 1 的实例 ID（服务端 world/runtime.go instanceID：“地图 ID#1”）。 */
+export const instanceOf = (mapId: string): string => `${mapId}#1`;
+
+const MM_PER_M = 1000;
+const vec = (p: { readonly x: number; readonly y: number }): { xMm: number; yMm: number } => ({ xMm: Math.round(p.x * MM_PER_M), yMm: Math.round(p.y * MM_PER_M) });
+
+export async function teleport(request: APIRequestContext, characterId: string, mapInstanceId: string, at: { readonly x: number; readonly y: number }): Promise<void> {
+  await gmOk(request, "Teleport", { target: { characterId }, mapInstanceId, position: vec(at) });
+}
+
+export async function setInvincible(request: APIRequestContext, characterId: string, enabled: boolean): Promise<void> {
+  await gmOk(request, "SetInvincible", { target: { characterId }, enabled });
+}
+
+/** 刷怪，返回实体 ID（十进制串，与开发探针 entities() 的 id 同一写法）。 */
+export async function spawnMonster(request: APIRequestContext, mapInstanceId: string, templateId: string, at: { readonly x: number; readonly y: number }): Promise<string[]> {
+  const json = await gmOk(request, "SpawnMonster", { mapInstanceId, templateId, count: 1, position: vec(at) });
+  const ids = json["entityIds"];
+  return Array.isArray(ids) ? ids.map(String) : [];
+}
+
+/** 把 GM 刷出来的怪的属性压低（收尾打死它用；只对 GM 刷的怪发）。 */
+export async function weakenSpawned(request: APIRequestContext, mapInstanceId: string, entityId: string, overrides: Record<string, number>): Promise<void> {
+  const stats = Object.entries(overrides).map(([statId, value]) => ({ statId, value: String(value) }));
+  await gmOk(request, "SetAttributes", { target: { entity: { mapInstanceId, entityId } }, overrides: stats, replaceAll: true });
+}
