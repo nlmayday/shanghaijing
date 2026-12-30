@@ -1,0 +1,5 @@
+# 个别基准的放宽门槛（ISS-170，总指挥 2026-12-30）。每行：<包路径末段>.<基准名>[/子基准] <百分比>
+# 其余基准一律 30%、5 次取最小。原因与收回条件见 tools/bench/README.md。
+# 收回条件（只写在这里，不自动执行）：连续三次 check-main 里这两项都稳定在 30% 内，就删掉下面两行。
+scene.BenchmarkAreaTick/targets=32 50
+scene.BenchmarkSettleDotKernel 50

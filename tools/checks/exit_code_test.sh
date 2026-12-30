@@ -55,6 +55,8 @@ check-misc:
 	@\$(STEP) fake-misc \$(FAKE_MISC_CMD)
 check-bench:
 	@true
+check-persist:
+	@true
 EOF
 run_check() {
 	SHJ_CHECK_LOCK="${work}/lock" make -s -f "${wrapper}" check MAKE="make -f ${wrapper}" CHECK_LOG_DIR="${work}/logs" FAKE_MISC_CMD="$1"

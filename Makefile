@@ -31,8 +31,13 @@ COVER_DIRS := internal/rules,internal/asset,internal/domain
 COVER_MIN := 80
 # 出覆盖率的包（check-go-norace 不带 -race 跑它们并写 reports/cover.out），与 COVER_DIRS 保持一致。
 COVER_PKGS := ./internal/rules/... ./internal/asset/... ./internal/domain/...
-# 基准回退门槛：比基线慢超过 30% 即失败，每个基准跑 5 次取最小值（DEC-2026-142，ISS-170）。基线按平台分文件，只在开发机生成。
-BENCH_BASELINE := tools/bench/baseline-$(GOOS_ARCH).txt
+# 基准回退门槛：比基线慢超过 30% 即失败，每个基准跑 5 次取最小值（DEC-2026-142，ISS-170）。
+# check-bench 在开发机的一次性容器里跑（总指挥 2026-12-30），比 linux-arm64 基线；个别噪声大的基准在
+# BENCH_OVERRIDES 里单独放宽（原因见 tools/bench/README.md）。bench-baseline 仍按本机平台写本机基线。
+BENCH_BASELINE := tools/bench/baseline-linux-arm64.txt
+BENCH_OVERRIDES := tools/bench/overrides.txt
+BENCH_CAPS := tools/bench/caps.txt
+BENCH_LOCAL_BASELINE := tools/bench/baseline-$(GOOS_ARCH).txt
 BENCH_MAX_SLOWDOWN := 30
 
 # 构建产物的版本信息（server/cmd/internal/buildinfo）。
@@ -79,7 +84,7 @@ STEP := tools/checks/step.sh $(CHECK_LOG_DIR)
 
 .PHONY: help check check-quick check-main check-gate gen-enums check-go-lint check-go-tests check-web check-misc \
 	check-quick-go check-quick-web check-quick-fast check-cache-safety check-fmt check-vet check-staticcheck check-go-test check-go-norace check-cover \
-	check-imports check-forbid check-ts check-size check-bench check-selftest check-data \
+	check-imports check-forbid check-ts check-size check-bench check-persist check-selftest check-data \
 	test test-persist test-reconcile reconcile test-offline gen gen-ensure build bench bench-baseline \
 	data-check design-check design-link maps assets asset-catalog assets-report \
 	sim-combat sim-extreme sim-loot loot-check sim-growth sim-graduation sim-economy sim-ledger sim-repair-cap \
@@ -100,6 +105,7 @@ check-body:
 	@rc=0; \
 	$(MAKE) -s -k -j4 check-go-lint check-go-tests check-web check-misc || rc=1; \
 	$(STEP) check-bench $(MAKE) -s check-bench || rc=1; \
+	$(STEP) check-persist $(MAKE) -s check-persist || rc=1; \
 	tools/checks/summary.sh $(CHECK_LOG_DIR) || rc=1; \
 	if [ $$rc -ne 0 ]; then echo "make check: 失败"; exit 1; fi
 	@echo "make check: 全部通过"
@@ -225,10 +231,20 @@ check-size: ## 客户端包体积预算（P0-C02 的 budget 脚本，读 check-t
 	@if grep -q '"budget"' web/package.json 2>/dev/null; then pnpm -C web run budget; \
 	else echo "包体积预算：web 还没有 budget 脚本（P0-C02 提供），本步跳过"; fi
 
-check-bench: ## 基准回退：与 tools/bench/ 下本平台的基线比较，慢超过 30% 失败，没有基线则跳过
+check-bench: gen-ensure ## 基准回退：在开发机一次性容器里跑基准，与 tools/bench/baseline-linux-arm64.txt 比较（默认慢超过 30%，个别项见 tools/bench/overrides.txt）；开发机连不上则跳过、不失败；check-main（完整 make check）才跑，check-quick 不跑
 	@if ! grep -rqs --include='*_test.go' '^func Benchmark' $(GO_DIR); then echo "基准回退：仓库里还没有基准测试，本步跳过"; exit 0; fi; \
-	if [ ! -f $(BENCH_BASELINE) ]; then echo "基准回退：没有 $(BENCH_BASELINE)，本步跳过（make bench-baseline 生成）"; exit 0; fi; \
-	$(MAKE) -s bench && $(CHECK) bench -old ../$(BENCH_BASELINE) -new ../$(REPORTS)/bench.txt -max-slowdown $(BENCH_MAX_SLOWDOWN)
+	if [ ! -f $(BENCH_BASELINE) ]; then echo "基准回退：没有 $(BENCH_BASELINE)，本步跳过"; exit 0; fi; \
+	mkdir -p $(REPORTS); rc=0; \
+	if [ -n "$(SHJ_DEV_HOST)" ] && [ -s '$(SECRETS_DIR)/.db-password' ]; then $(STORE_ENV) tools/checks/bench_remote.sh $(REPORTS)/bench.txt || rc=$$?; \
+	else tools/checks/bench_remote.sh $(REPORTS)/bench.txt || rc=$$?; fi; \
+	if [ $$rc -eq 10 ]; then exit 0; fi; if [ $$rc -ne 0 ]; then exit $$rc; fi; \
+	$(CHECK) bench -old ../$(BENCH_BASELINE) -new ../$(REPORTS)/bench.txt -max-slowdown $(BENCH_MAX_SLOWDOWN) -overrides ../$(BENCH_OVERRIDES) -caps ../$(BENCH_CAPS)
+
+# P2-B04：故障注入的持续集成入口。开发机库连不上（没设 SHJ_DEV_HOST、没有口令文件、端口不通）时记“跳过”，不算失败。
+check-persist: ## make test-persist 作为检查步骤（check-main 跑）；开发机库连不上则跳过、不失败
+	@if [ -z "$(SHJ_DEV_HOST)" ] || [ ! -s '$(SECRETS_DIR)/.db-password' ]; then echo "test-persist：跳过（没有 SHJ_DEV_HOST 或口令文件）"; exit 0; fi; \
+	if ! nc -z -w 5 $(SHJ_DEV_HOST) $(DB_PORT) >/dev/null 2>&1; then echo "test-persist：跳过（开发机库连不上）"; exit 0; fi; \
+	$(MAKE) -s test-persist
 
 check-guard: ## 公开仓库检查：跟踪的文件与全部历史里没有设计文档、美术原图；当前文件里没有不在白名单的图片（tools/checks/image_allowlist.txt）、内网地址、口令、令牌
 	tools/checks/guard.sh tracked
@@ -242,6 +258,7 @@ check-scripts: ## 脚本测试：生成代码与依赖过期检测、提交前�
 	tools/checks/exit_code_test.sh
 	tools/checks/lock_test.sh
 	tools/checks/ensure_test.sh
+	tools/checks/bench_remote_test.sh
 
 hooks: ## 安装提交前检查（设计文档、美术原图、内网地址、口令不进 git）
 	git config core.hooksPath tools/hooks
@@ -263,8 +280,8 @@ bench: ## 跑全部 Go 基准测试，结果写到 reports/bench.txt
 
 bench-baseline: bench ## 把本次基准结果存成本平台的基线（提交前确认机器空闲）
 	@mkdir -p tools/bench
-	cp $(REPORTS)/bench.txt $(BENCH_BASELINE)
-	@echo "基线已写入 $(BENCH_BASELINE)"
+	cp $(REPORTS)/bench.txt $(BENCH_LOCAL_BASELINE)
+	@echo "基线已写入 $(BENCH_LOCAL_BASELINE)（check-bench 比的是 $(BENCH_BASELINE)）"
 
 # ---------------------------------------------------------------- 测试
 

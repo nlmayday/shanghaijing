@@ -4,7 +4,7 @@
 //	shj-check cover   -profile c.out [-min 80] [-dirs internal/rules,...]
 //	shj-check imports [-root server]
 //	shj-check forbid  [-root server]
-//	shj-check bench   -old base.txt -new cur.txt [-max-slowdown 20]
+//	shj-check bench   -old base.txt -new cur.txt [-max-slowdown 20] [-overrides file]
 //	shj-check guard   [-paths list|-]      design and art paths must not be committed
 //	shj-check secrets [-files list|-]      internal addresses, passwords, tokens
 //	shj-check scope   [-files list|-] [-incoming list] [-norace dirs]   what make check-quick has to run

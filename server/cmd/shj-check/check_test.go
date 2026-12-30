@@ -289,3 +289,95 @@ func TestImportsCheckAssetNoWorld(t *testing.T) {
 		t.Fatalf("report lacks %q:\n%s", want, out)
 	}
 }
+
+// ISS-170 (controller ruling 2026-12-30): per-benchmark thresholds read from
+// a file; everything not listed keeps -max-slowdown.
+func benchTwo(a, b string) string {
+	return "pkg: example.com/x/scene\n" +
+		"BenchmarkNoisy/targets=32-8 \t 1000\t " + a + " ns/op\t 0 B/op\n" +
+		"BenchmarkStable-8 \t 1000\t " + b + " ns/op\t 0 B/op\n" + "PASS\n"
+}
+
+func TestBenchOverrides(t *testing.T) {
+	old := writeFile(t, "old.txt", benchTwo("1000", "1000"))
+	ov := writeFile(t, "ov.txt", "# reason: two-run noise\nscene.BenchmarkNoisy/targets=32 50  # comment\n\n")
+	for _, c := range []struct {
+		noisy, stable string
+		fail          bool
+		want          string
+	}{
+		{"1450", "1290", false, ""},               // 45% under the 50% override, 29% under 30%
+		{"1450", "1350", true, "BenchmarkStable"}, // others stay at 30%
+		{"1550", "1000", true, "BenchmarkNoisy"},  // an override is a limit, not a waiver
+	} {
+		cur := writeFile(t, "new.txt", benchTwo(c.noisy, c.stable))
+		code, out := run(t, "bench", "-old", old, "-new", cur, "-overrides", ov)
+		if (code != 0) != c.fail || (c.want != "" && !strings.Contains(out, "REGRESSION example.com/x/scene."+c.want)) {
+			t.Fatalf("%+v: exit %d\n%s", c, code, out)
+		}
+	}
+	// Without the override file the noisy benchmark fails at 45%.
+	cur := writeFile(t, "new.txt", benchTwo("1450", "1000"))
+	if code, out := run(t, "bench", "-old", old, "-new", cur); code == 0 {
+		t.Fatalf("no overrides: 45%% passed\n%s", out)
+	}
+}
+
+func TestBenchOverridesMalformed(t *testing.T) {
+	old := writeFile(t, "old.txt", benchTwo("1000", "1000"))
+	for name, body := range map[string]string{
+		"nopct": "scene.BenchmarkNoisy\n",
+		"nan":   "scene.BenchmarkNoisy fast\n",
+		"neg":   "scene.BenchmarkNoisy -5\n",
+	} {
+		ov := writeFile(t, name+".txt", body)
+		code, out := run(t, "bench", "-old", old, "-new", old, "-overrides", ov)
+		if code != 2 || !strings.Contains(out, name+".txt:1") {
+			t.Fatalf("%s: exit %d\n%s", name, code, out)
+		}
+	}
+	if code, _ := run(t, "bench", "-old", old, "-new", old, "-overrides", filepath.Join(t.TempDir(), "none")); code != 2 {
+		t.Fatalf("missing overrides file: exit %d, want 2", code)
+	}
+}
+
+func TestBenchOverridesShowLimit(t *testing.T) {
+	old := writeFile(t, "old.txt", benchTwo("1000", "1000"))
+	ov := writeFile(t, "ov.txt", "scene.BenchmarkNoisy/targets=32 50\n")
+	code, out := run(t, "bench", "-old", old, "-new", old, "-overrides", ov)
+	if code != 0 || !strings.Contains(out, "limit 50%") {
+		t.Fatalf("override limit not shown: exit %d\n%s", code, out)
+	}
+}
+
+// P2-B02 via ISS-170: absolute caps (no baseline needed), e.g. WalletPost <= 2ms.
+func TestBenchCaps(t *testing.T) {
+	old := writeFile(t, "old.txt", benchTwo("1000", "1000"))
+	caps := writeFile(t, "caps.txt", "# cap\nscene.BenchmarkStable 2us  # two microseconds\n")
+	for _, c := range []struct {
+		stable string
+		fail   bool
+	}{{"1900", false}, {"2100", true}} {
+		cur := writeFile(t, "new.txt", benchTwo("1000", c.stable))
+		// -max-slowdown is huge so only the cap can fail.
+		code, out := run(t, "bench", "-old", old, "-new", cur, "-max-slowdown", "1000", "-caps", caps)
+		if (code != 0) != c.fail || (c.fail && !strings.Contains(out, "OVER CAP")) {
+			t.Fatalf("%s ns: exit %d\n%s", c.stable, code, out)
+		}
+	}
+	// A benchmark with a cap but no baseline entry is still checked.
+	cur := writeFile(t, "new2.txt", "pkg: example.com/x/scene\nBenchmarkStable-8 \t 10\t 3000 ns/op\nPASS\n")
+	empty := writeFile(t, "empty.txt", "pkg: example.com/x/scene\nPASS\n")
+	if code, out := run(t, "bench", "-old", empty, "-new", cur, "-caps", caps); code == 0 {
+		t.Fatalf("cap ignored without baseline\n%s", out)
+	}
+}
+
+func TestBenchCapsMalformed(t *testing.T) {
+	old := writeFile(t, "old.txt", benchTwo("1000", "1000"))
+	caps := writeFile(t, "badcaps.txt", "scene.BenchmarkStable soon\n")
+	code, out := run(t, "bench", "-old", old, "-new", old, "-caps", caps)
+	if code != 2 || !strings.Contains(out, "badcaps.txt:1") {
+		t.Fatalf("exit %d\n%s", code, out)
+	}
+}
