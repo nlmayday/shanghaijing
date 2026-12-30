@@ -18,9 +18,10 @@ const (
 	svgPoint   = "#8e44ad"
 	svgCamera  = "#d4ac0d"
 	svgOff     = "#999999"
+	svgSlow    = "#17a589"
 )
 
-// DebugSVG draws the grid, blockers, safe zones, spawn circles, routes,
+// DebugSVG draws the grid, blockers, slow zones, safe zones, spawn circles, routes,
 // points and camera zones with north up (P1-D02 white-box walkthrough).
 func DebugSVG(m *Map) []byte { return debugSVG(&layout{m: m}) }
 
@@ -45,6 +46,9 @@ func debugSVG(l *layout) []byte {
 	}
 	for _, b := range m.Blockers {
 		d.shape(b.ID, Shape{Polygon: b.Polygon}, svgBlocker, false)
+	}
+	for _, z := range m.SlowZones { // 深泽区 and other slow ground (P2-D05 walkthrough)
+		d.shape(z.ID+" SLOW", z.Shape, svgSlow, true)
 	}
 	for _, s := range m.SpawnCircles {
 		d.circle(s.ID, s.Circle, colourIf(s.Enabled, svgSpawn))

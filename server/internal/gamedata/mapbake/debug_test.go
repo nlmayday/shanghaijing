@@ -51,3 +51,21 @@ func TestDebugLabelsDoNotOverlap(t *testing.T) {
 		}
 	}
 }
+
+// The walkthrough picture shows every slow zone (03_content/10§3.2 深泽区,
+// P2-D05 主持人走查): each is drawn and labelled "<id> SLOW".
+func TestDebugDrawsSlowZones(t *testing.T) {
+	m := mustParse(t, string(readFile(t, filepath.Join(w01Dir, "..", "w02", "map.yaml"))))
+	if len(m.SlowZones) == 0 {
+		t.Fatal("w02 has no slow zones to draw")
+	}
+	labels := map[string]bool{}
+	for _, b := range labelBoxes(t, DebugSVG(m)) {
+		labels[b.text] = true
+	}
+	for _, z := range m.SlowZones {
+		if !labels[z.ID+" SLOW"] {
+			t.Errorf("slow zone %s not labelled %q", z.ID, z.ID+" SLOW")
+		}
+	}
+}
