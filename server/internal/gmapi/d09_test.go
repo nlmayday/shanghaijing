@@ -44,8 +44,8 @@ type fakeInspector struct{ reqs []string }
 func (f *fakeInspector) InspectCharacter(_ context.Context, r *pb.InspectCharacterRequest) (*pb.InspectCharacterResponse, error) {
 	f.reqs = append(f.reqs, r.GetCharacterId())
 	return &pb.InspectCharacterResponse{CharacterId: r.GetCharacterId(), Node: 3, Cultivation: 40, TestAccount: true,
-		Assets:  &pb.AssetViewSync{Wallets: []*pb.WalletView{{CurrencyId: "spirit_stone", Balance: 500}}},
-		Quests:  []*pb.InspectQuest{{QuestId: "mq101", State: "ACTIVE"}}}, nil
+		Assets: &pb.AssetViewSync{Wallets: []*pb.WalletView{{CurrencyId: "spirit_stone", Balance: 500}}},
+		Quests: []*pb.InspectQuest{{QuestId: "mq101", State: "ACTIVE"}}}, nil
 }
 
 func withQuests(q QuestStateSetter) func(*DebugConfig) { return func(c *DebugConfig) { c.Quests = q } }

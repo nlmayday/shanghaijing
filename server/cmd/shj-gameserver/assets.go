@@ -140,7 +140,10 @@ func newAssetKernel(p *prepared, pool *pgxpool.Pool, clk clock.Clock, ids id.Gen
 		return nil, err
 	}
 	events = k.events
-	if err := registerGrant(k.registry, p, pool, logger); err != nil {
+	if err := registerGrant(k.registry, p, pool, grantKernel{clk: clk, ids: ids, events: events, growth: k.growth}, logger); err != nil {
+		return nil, err
+	}
+	if err := registerGMQuest(k.registry, k.quests, k.rewards, p, accountdb.New(pool)); err != nil {
 		return nil, err
 	}
 	if err := registerTransport(k.registry, p, pool, clk, ids, events); err != nil {

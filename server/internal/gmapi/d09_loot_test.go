@@ -131,11 +131,11 @@ func TestD09SampleLootRefusals(t *testing.T) {
 		body string
 		code pb.ErrorCode
 	}{
-		"no monster":   {`{"seedFrom":"1","count":1}`, pb.ErrorCode_ERROR_CODE_INVALID_ARGUMENT},
-		"zero count":   {`{"monsterId":"` + m + `","seedFrom":"1","count":0}`, pb.ErrorCode_ERROR_CODE_GM_VALUE_OUT_OF_RANGE},
-		"huge count":   {`{"monsterId":"` + m + `","seedFrom":"1","count":200001}`, pb.ErrorCode_ERROR_CODE_GM_VALUE_OUT_OF_RANGE},
-		"zero seed":    {`{"monsterId":"` + m + `","seedFrom":"0","count":1}`, pb.ErrorCode_ERROR_CODE_GM_VALUE_OUT_OF_RANGE},
-		"unknown":      {`{"monsterId":"nope","seedFrom":"1","count":1}`, pb.ErrorCode_ERROR_CODE_GM_CONFIG_ID_UNKNOWN},
+		"no monster": {`{"seedFrom":"1","count":1}`, pb.ErrorCode_ERROR_CODE_INVALID_ARGUMENT},
+		"zero count": {`{"monsterId":"` + m + `","seedFrom":"1","count":0}`, pb.ErrorCode_ERROR_CODE_GM_VALUE_OUT_OF_RANGE},
+		"huge count": {`{"monsterId":"` + m + `","seedFrom":"1","count":200001}`, pb.ErrorCode_ERROR_CODE_GM_VALUE_OUT_OF_RANGE},
+		"zero seed":  {`{"monsterId":"` + m + `","seedFrom":"0","count":1}`, pb.ErrorCode_ERROR_CODE_GM_VALUE_OUT_OF_RANGE},
+		"unknown":    {`{"monsterId":"nope","seedFrom":"1","count":1}`, pb.ErrorCode_ERROR_CODE_GM_CONFIG_ID_UNKNOWN},
 	} {
 		rec := f.call(SampleLootMethod, c.body)
 		if rec.Code != http.StatusBadRequest || errorCode(t, rec) != c.code {

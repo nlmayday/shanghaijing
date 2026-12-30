@@ -64,7 +64,9 @@ func characterText(id string) (string, error) {
 	return "character:" + id, nil
 }
 
-func checkInspect(r *pb.InspectCharacterRequest) (string, error) { return characterText(r.GetCharacterId()) }
+func checkInspect(r *pb.InspectCharacterRequest) (string, error) {
+	return characterText(r.GetCharacterId())
+}
 
 // checkQuestState checks the request's shape; the state machine, the test
 // account and idempotency are the asset command's.

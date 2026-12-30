@@ -9,12 +9,16 @@ import (
 
 	"github.com/nlmayday/shanghaijing/server/internal/asset/tx"
 	"github.com/nlmayday/shanghaijing/server/internal/domain/gmgrant"
+	"github.com/nlmayday/shanghaijing/server/internal/domain/realm"
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata/bind"
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/gmapi"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/accountdb"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/itemdb"
+	"github.com/nlmayday/shanghaijing/server/internal/platform/clock"
+	"github.com/nlmayday/shanghaijing/server/internal/platform/id"
 	"github.com/nlmayday/shanghaijing/server/internal/platform/log"
+	"github.com/nlmayday/shanghaijing/server/internal/telemetry"
 	"github.com/nlmayday/shanghaijing/server/internal/world/port"
 )
 
@@ -22,11 +26,16 @@ import (
 // test environments; formal environments have no handler, so the operation
 // answers NOT_IMPLEMENTED there. Equipment grants need the item package; when
 // it did not bind, stacks still work and equipment answers UNAVAILABLE.
-func registerGrant(reg *tx.Registry, p *prepared, pool *pgxpool.Pool, logger log.Logger) error {
+func registerGrant(reg *tx.Registry, p *prepared, pool *pgxpool.Pool, k grantKernel, logger log.Logger) error {
 	if p.s.env.Formal() {
 		return nil
 	}
-	d := gmgrant.Deps{Templates: gmgrant.BindTemplates(p.snap), Tests: accountdb.New(pool)}
+	ledger, _, err := newLedger(p, pool, k.clk, k.ids, k.events)
+	if err != nil {
+		return err
+	}
+	d := gmgrant.Deps{Templates: gmgrant.BindTemplates(p.snap), Tests: accountdb.New(pool), Ledger: ledger,
+		Cultivator: k.growth}
 	if b := bind.Bind(p.snap); b.Item.OK() {
 		params := b.Item.Params
 		d.Item = &params
@@ -37,9 +46,21 @@ func registerGrant(reg *tx.Registry, p *prepared, pool *pgxpool.Pool, logger log
 	return gmgrant.Register(reg, d)
 }
 
-// grantRefresher is the world side of the grant's view refresh.
+// grantKernel is what the grant's currency and cultivation lines need
+// from the asset kernel (P2-D09): the wallet ledger's clock, IDs and events
+// and the realm rules of this environment.
+type grantKernel struct {
+	clk    clock.Clock
+	ids    id.Generator
+	events telemetry.Emitter
+	growth realm.Rules
+}
+
+// grantRefresher is the world side of the grant's view refresh, and of the
+// progress reread after a grant with cultivation (P2-D09).
 type grantRefresher interface {
 	RefreshAssets(c port.CharacterID, kinds []pb.AssetViewKind) error
+	progressRefresher
 }
 
 // grantsFor returns the GM grant hook for dev and test environments and nil
@@ -50,8 +71,9 @@ func (a *app) grantsFor(pool *pgxpool.Pool, w grantRefresher) (gmapi.ItemGranter
 		return nil, nil
 	}
 	svc, err := gmgrant.NewService(gmgrant.ServiceDeps{Exec: a.assets.exec, Accounts: itemdb.New(pool), Clock: a.clk,
-		Ensure: a.assets.backfill.EnsureAssets, Refresh: refreshWith(w), Decorate: a.assets.decorate,
-		Log: slog.New(bridgeHandler{log: a.log})})
+		Ensure: a.assets.backfill.EnsureAssets, Refresh: refreshWith(w), RefreshProgress: progressRefreshWith(w),
+		Decorate: a.assets.decorate,
+		Log:      slog.New(bridgeHandler{log: a.log})})
 	if err != nil {
 		return nil, err
 	}

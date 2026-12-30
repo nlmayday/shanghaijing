@@ -1645,6 +1645,7 @@ F shj.v1.GrantTestItemsRequest 5 currencies repeated shj.v1.GrantCurrencySpec -
 F shj.v1.GrantTestItemsRequest 6 cultivation optional int64 -
 F shj.v1.GrantTestItemsResponse 1 result optional shj.v1.AssetCommandResult -
 F shj.v1.GrantTestItemsResponse 2 view_refreshed optional bool -
+F shj.v1.GrantTestItemsResponse 3 progress_refreshed optional bool -
 F shj.v1.GrottoCollateral 1 grotto_id optional string -
 F shj.v1.GrottoCollateral 2 region_realm_id optional string -
 F shj.v1.GrottoCollateral 3 min_soul_quality_id optional string -

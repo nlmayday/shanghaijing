@@ -243,6 +243,10 @@ func (a *app) wire(st stores, ids id.Generator) error {
 	if err != nil {
 		return err
 	}
+	d09, err := a.d09HooksFor(st.pool)
+	if err != nil {
+		return err
+	}
 	a.notices = announce.NewBoard(a.p.notices, announcedb.New(st.pool), ids, a.clk)
 	if err := a.notices.Load(context.Background()); err != nil {
 		return err
@@ -251,7 +255,7 @@ func (a *app) wire(st stores, ids id.Generator) error {
 		Clock: a.clk, Log: a.log, SessionIdle: gmSessionIdle, LogRetention: gmLogRetention, Disabled: a.p.gmDisabled,
 		Loops: a.world, Bots: botProvisionerFor(a.p.s.env, a.account), Grants: grants, RealmNodes: nodes,
 		TestRename:    testRenameFor(a.p.s.env, a.p.testRename, db, rs, a.p.accountCfg.Characters.Names),
-		Announcements: a.notices})
+		Announcements: a.notices, Loot: d09.loot, Quests: d09.quests, Inspector: d09.inspector})
 	return err
 }
 
