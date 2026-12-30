@@ -21,7 +21,25 @@ const (
 	queryGap        = time.Second      // between two queries that found no final result
 	pickupTimeout   = 15 * time.Second // both racers' answers
 	errSuiteDropMsg = "suite: connection dropped after the command"
+	// The race loser told ASSET_PENDING retries with a new request_id
+	// (ISS-409): at most raceRetries times, waiting raceBackoff before each.
+	raceRetries   = 6
+	raceRetryBase = 200 * time.Millisecond
+	raceRetryMax  = 2 * time.Second
 )
+
+// raceBackoff is the wait before retry i (0-based): raceRetryBase doubling
+// up to raceRetryMax.
+func raceBackoff(i int) time.Duration {
+	d := raceRetryBase
+	for range i {
+		if d >= raceRetryMax/2 {
+			return raceRetryMax
+		}
+		d *= 2
+	}
+	return d
+}
 
 // runPair handles both actors' frames and calls st every think step.
 func runPair(ctx context.Context, a, b *actor, timeout time.Duration, st step) error {
@@ -109,6 +127,15 @@ func (se *suiteEnv) fire(ctx context.Context, name string, a, b *actor, d *pb.Gr
 	if err != nil {
 		return failed(name, fmt.Errorf("拾取结果：%w", err))
 	}
+	out := []raceOutcome{{Bot: a.s.acct.Name, Item: dropResult(a.results[ra][0], d.GetDropId())},
+		{Bot: b.s.acct.Name, Item: dropResult(b.results[rb][0], d.GetDropId())}}
+	for i, x := range []*actor{a, b} {
+		if pendingLoss(out[i].Item) {
+			if out[i].Retries, err = retryPending(ctx, a, b, x, d.GetDropId()); err != nil {
+				return failed(name, fmt.Errorf("%s 收到 ASSET_PENDING 后重试：%w", out[i].Bot, err))
+			}
+		}
+	}
 	for _, x := range []*actor{a, b} {
 		if err := x.loadViews(ctx); err != nil {
 			return failed(name, err)
@@ -121,10 +148,42 @@ func (se *suiteEnv) fire(ctx context.Context, name string, a, b *actor, d *pb.Gr
 			holders++
 		}
 	}
-	out := []raceOutcome{{Bot: a.s.acct.Name, Item: dropResult(a.results[ra][0], d.GetDropId())},
-		{Bot: b.s.acct.Name, Item: dropResult(b.results[rb][0], d.GetDropId())}}
 	return caseOut{Name: name, Verdict: judgeRace(out, holders),
-		Detail: fmt.Sprintf("掉落 %s：%s %s；%s %s", d.GetTemplateId(), out[0].Bot, outcomeText(out[0].Item), out[1].Bot, outcomeText(out[1].Item))}
+		Detail: fmt.Sprintf("掉落 %s：%s %s；%s %s", d.GetTemplateId(), out[0].Bot, raceText(out[0]), out[1].Bot, raceText(out[1]))}
+}
+
+// retryPending picks drop up again for x, who was told the other pick was
+// in flight (ASSET_PENDING): a new request_id each time, raceBackoff
+// before each, until an answer other than ASSET_PENDING or raceRetries
+// tries (ISS-409; the client retries ASSET_PENDING silently).
+func retryPending(ctx context.Context, a, b, x *actor, drop string) ([]*pb.PickupItemResult, error) {
+	var got []*pb.PickupItemResult
+	for i := range raceRetries {
+		wait := raceBackoff(i)
+		until := time.Now().Add(wait)
+		if err := runPair(ctx, a, b, wait+2*thinkEvery, func(now time.Time) bool { return !now.Before(until) }); err != nil {
+			return got, err
+		}
+		rid := x.s.sendPickup(drop).GetRequestId()
+		if err := runPair(ctx, a, b, pickupTimeout, func(time.Time) bool { return len(x.results[rid]) > 0 }); err != nil {
+			return got, err
+		}
+		it := dropResult(x.results[rid][0], drop)
+		got = append(got, it)
+		if !pendingLoss(it) {
+			break
+		}
+	}
+	return got, nil
+}
+
+// raceText is a bot's first answer and, after ASSET_PENDING, its retries.
+func raceText(o raceOutcome) string {
+	s := outcomeText(o.Item)
+	if len(o.Retries) > 0 {
+		s += fmt.Sprintf("，重试 %d 次后 %s", len(o.Retries), outcomeText(o.Retries[len(o.Retries)-1]))
+	}
+	return s
 }
 
 // dropResult is the drop's entry of a pickup result (the whole result's

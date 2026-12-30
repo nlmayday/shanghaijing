@@ -3,6 +3,7 @@ package main
 import (
 	"strings"
 	"testing"
+	"time"
 
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 )
@@ -67,13 +68,23 @@ func TestJudgeRace(t *testing.T) {
 		t.Fatalf("clean race failed: %v", v.Why)
 	}
 	pending := &pb.PickupItemResult{DropId: "d", Result: pb.AssetResult_ASSET_RESULT_FAILED_RETRYABLE, ErrorCode: pb.ErrorCode_ERROR_CODE_ASSET_PENDING}
-	if v := judgeRace([]raceOutcome{{Bot: "a", Item: pending}, {Bot: "b", Item: won}}, 1); !v.Pass {
-		t.Fatalf("loser saw the pick in flight: %v", v.Why)
+	// ISS-409: a loser that saw the pick in flight retries (new request_id,
+	// bounded backoff) until it is told the drop was taken.
+	retried := raceOutcome{Bot: "a", Item: pending, Retries: []*pb.PickupItemResult{pending, taken}}
+	if v := judgeRace([]raceOutcome{retried, {Bot: "b", Item: won}}, 1); !v.Pass {
+		t.Fatalf("loser saw the pick in flight, retried until taken: %v", v.Why)
 	}
 	bad := map[string]struct {
 		out     []raceOutcome
 		holders int
 	}{
+		"pending, no retry": {[]raceOutcome{{Bot: "a", Item: pending}, {Bot: "b", Item: won}}, 1},
+		"pending, retries end pending": {[]raceOutcome{{Bot: "a", Item: pending, Retries: []*pb.PickupItemResult{pending, pending}},
+			{Bot: "b", Item: won}}, 1},
+		"pending, retry not taken": {[]raceOutcome{{Bot: "a", Item: pending,
+			Retries: []*pb.PickupItemResult{pick(pb.ErrorCode_ERROR_CODE_LOOT_NOT_FOUND)}}, {Bot: "b", Item: won}}, 1},
+		"pending, retry won": {[]raceOutcome{{Bot: "a", Item: pending, Retries: []*pb.PickupItemResult{won}},
+			{Bot: "b", Item: won}}, 1},
 		"both won":       {[]raceOutcome{{Bot: "a", Item: won}, {Bot: "b", Item: won}}, 2},
 		"nobody won":     {[]raceOutcome{{Bot: "a", Item: taken}, {Bot: "b", Item: taken}}, 0},
 		"two holders":    {[]raceOutcome{{Bot: "a", Item: won}, {Bot: "b", Item: taken}}, 2},
@@ -84,6 +95,25 @@ func TestJudgeRace(t *testing.T) {
 		if v := judgeRace(c.out, c.holders); v.Pass {
 			t.Errorf("%s: passed", name)
 		}
+	}
+}
+
+// ISS-409: the loser's retries back off, doubling up to a cap, and stop
+// after a bounded number of tries.
+func TestRaceRetryBackoff(t *testing.T) {
+	prev := time.Duration(0)
+	for i := range raceRetries {
+		d := raceBackoff(i)
+		if d < prev || d <= 0 || d > raceRetryMax {
+			t.Errorf("retry %d waits %v (previous %v, cap %v)", i, d, prev, raceRetryMax)
+		}
+		prev = d
+	}
+	if raceBackoff(0) != raceRetryBase || raceBackoff(60) != raceRetryMax {
+		t.Errorf("backoff %v .. %v, want %v .. %v", raceBackoff(0), raceBackoff(60), raceRetryBase, raceRetryMax)
+	}
+	if raceRetries < 1 || raceRetries > 20 {
+		t.Errorf("retries %d not bounded", raceRetries)
 	}
 }
 

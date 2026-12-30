@@ -98,6 +98,19 @@ func judgeReplay(r replayRecord) caseVerdict {
 type raceOutcome struct {
 	Bot  string
 	Item *pb.PickupItemResult
+	// Retries are the answers to the bot's retries after ASSET_PENDING
+	// (each a new request_id, ISS-409), in order.
+	Retries []*pb.PickupItemResult
+}
+
+// pendingLoss: the answer says the other pick was in flight.
+func pendingLoss(it *pb.PickupItemResult) bool {
+	return it.GetErrorCode() == pb.ErrorCode_ERROR_CODE_ASSET_PENDING && it.GetResult() != pb.AssetResult_ASSET_RESULT_SUCCESS
+}
+
+// takenAnswer: the drop was taken by someone else (LOOT_ALREADY_PICKED).
+func takenAnswer(it *pb.PickupItemResult) bool {
+	return it.GetErrorCode() == pb.ErrorCode_ERROR_CODE_LOOT_ALREADY_PICKED && it.GetResult() == pb.AssetResult_ASSET_RESULT_REJECTED
 }
 
 // raceLoss are the answers of a bot that lost the race: someone else took
@@ -112,7 +125,8 @@ func raceLoss(it *pb.PickupItemResult) bool {
 
 // judgeRace (ITEM-001): exactly one bot got the drop and holds it, every
 // other bot lost the race (not refused for range or protection, which
-// would mean there was no race).
+// would mean there was no race). A bot told ASSET_PENDING retried with new
+// request_ids until it was told LOOT_ALREADY_PICKED (ISS-409).
 func judgeRace(out []raceOutcome, holders int) caseVerdict {
 	var v caseVerdict
 	wins := 0
@@ -124,6 +138,8 @@ func judgeRace(out []raceOutcome, holders int) caseVerdict {
 			wins++
 		case !raceLoss(o.Item):
 			v.fail("%s 不是输在抢拾取：%s %s", o.Bot, o.Item.GetResult(), codeName(o.Item.GetErrorCode()))
+		case pendingLoss(o.Item):
+			judgePendingRetry(&v, o)
 		}
 	}
 	if wins != 1 {
@@ -133,6 +149,24 @@ func judgeRace(out []raceOutcome, holders int) caseVerdict {
 		v.fail("%d 人的背包里有这件，应为 1", holders)
 	}
 	return v.done()
+}
+
+// judgePendingRetry: the retries after ASSET_PENDING end on
+// LOOT_ALREADY_PICKED, every earlier one still pending.
+func judgePendingRetry(v *caseVerdict, o raceOutcome) {
+	if len(o.Retries) == 0 {
+		v.fail("%s 收到 ASSET_PENDING 后没有重试", o.Bot)
+		return
+	}
+	for i, r := range o.Retries[:len(o.Retries)-1] {
+		if !pendingLoss(r) {
+			v.fail("%s 第 %d 次重试得到 %s %s，应为 ASSET_PENDING 或 LOOT_ALREADY_PICKED", o.Bot, i+1, r.GetResult(), codeName(r.GetErrorCode()))
+		}
+	}
+	if last := o.Retries[len(o.Retries)-1]; !takenAnswer(last) {
+		v.fail("%s 收到 ASSET_PENDING 后重试 %d 次，最后得到 %s %s，应为 LOOT_ALREADY_PICKED", o.Bot, len(o.Retries),
+			last.GetResult(), codeName(last.GetErrorCode()))
+	}
 }
 
 // reconnectRecord is one disconnect case: the queries after reconnecting,
