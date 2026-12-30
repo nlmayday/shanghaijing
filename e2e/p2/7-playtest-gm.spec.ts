@@ -6,12 +6,12 @@ import { existsSync, readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { webBaseURL } from "../tests/targets";
 import { ensureAlive } from "../tests/world-entry";
-import { dist, hitTarget, monsterById, pickHostile, pickMonster, position, walkTo, type Pos } from "../p1/world";
+import { dist, hitTarget, monsterById, pickHostile, pickMonster, position, targetHp, walkTo, type Pos } from "../p1/world";
 import { GM_KEY_MISSING, grantCultivation, grantStack, hasGmKey, inspect, inspectByName, setNode, setQuest } from "./gm";
 import { aliveTemplate, castEnded, heavyCastOf, sidestep, waitPoll } from "./elite";
 import { huntUntil } from "./hunt";
 import { cultivationRequired, freeBagCapacity } from "./realm-config";
-import { closeWindows, lockedSlot, openRealm } from "./realm-ui";
+import { closeWindows, lockedSlot, openRealm, readyForStep } from "./realm-ui";
 
 test.use({ baseURL: webBaseURL(), viewport: { width: 1920, height: 1080 } });
 test.describe.configure({ mode: "serial" });
@@ -132,7 +132,8 @@ test("8 背包满时走到自己的掉落旁：提示背包已满，掉落留在
     // 拾取列表只列身边 3 米内的掉落（loot-config nearbyM）。掉落出现时就在脚边：记下这个位置，取消目标不再追怪，
     // 等倒计时期间被怪拖开就走回来（后端 2026-12-31 实跑：掉落还在地上，人走开了，列表行不见）。
     const spot = await position(page);
-    await page.keyboard.press("Escape");
+    // 有目标才按 Esc 取消（没有目标时 Esc 打开系统菜单）。
+    if ((await targetHp(page)) !== null) await page.keyboard.press("Escape");
     const row = mine.first();
     await expect(page.getByTestId("loot-bag-full"), "列表顶部提示背包已满").toContainText("背包已满");
     await expect(row).toHaveAttribute("data-blocked", "bag_full");
@@ -143,12 +144,16 @@ test("8 背包满时走到自己的掉落旁：提示背包已满，掉落留在
     await expect(row, "掉落没有消失").toBeVisible();
     expect(await secondsOf(), "倒计时继续").toBeLessThan(t0);
   } finally {
+    // 炼气初期在草谷站着看倒计时会被山魈打倒：收尾复活、回营地，下一步从安全的地方开始。
+    await readyForStep(page);
     await clearFiller();
+    if (dist(await position(page), CAMP) > 3) await walkTo(page, CAMP, { timeoutMs: 180_000 });
   }
 });
 
 test("9 修为到阈值：弹出炼气中期，面板属性上升，第二技能槽与第二个核心技能解锁", async ({ request }) => {
   test.setTimeout(180_000);
+  await readyForStep(page);
   expect((await inspect(request, characterId)).node, "起点是炼气初期").toBe(NODE_EARLY);
   await openRealm(page, "功法");
   await expect(lockedSlot(page, "炼气中期"), "炼气初期第二技能槽锁着（功法页装配栏）").toHaveCount(1, { timeout: UI_MS });
@@ -175,7 +180,7 @@ test("9 修为到阈值：弹出炼气中期，面板属性上升，第二技能
 
 test("12 炼气后期：第三技能槽与两条功法浅层技能解锁；营地里切功法并装配，战斗中切换被拒", async ({ request }) => {
   test.setTimeout(420_000);
-  await closeWindows(page);
+  await readyForStep(page);
   if (dist(await position(page), CAMP) > 3) await walkTo(page, CAMP, { timeoutMs: 120_000 });
   await setNode(request, characterId, NODE_LATE);
   await expect.poll(async () => (await inspect(request, characterId)).node, { timeout: UI_MS }).toBe(NODE_LATE);
@@ -217,7 +222,7 @@ test("12 炼气后期：第三技能槽与两条功法浅层技能解锁；营�
 
 test("13 精英青丘妖卫：抬手时有扇形预警，侧移躲开；故意吃一次被眩晕；妖卫死后 MQ105 两个目标完成", async ({ request }) => {
   test.setTimeout(ELITE_WAIT_MS + ELITE_FIGHT_MS + 240_000);
-  await closeWindows(page);
+  await readyForStep(page);
   expect((await inspect(request, characterId)).node, "MQ105 要炼气后期（第 12 步设好）").toBeGreaterThanOrEqual(NODE_LATE);
   await setQuest(request, characterId, MQ105, "ACTIVE");
   await walkTo(page, ELITE_POINT, { arriveM: 6, timeoutMs: 240_000 });
@@ -256,7 +261,7 @@ test("13 精英青丘妖卫：抬手时有扇形预警，侧移躲开；故意�
 
 test("18 炼气圆满突破筑基：GM 给满修为，境界页点突破；进筑基初期，背包容量等于配置里节点 5 的值", async ({ request }) => {
   test.setTimeout(300_000);
-  await closeWindows(page);
+  await readyForStep(page);
   if (dist(await position(page), CAMP) > 3) await walkTo(page, CAMP, { timeoutMs: 240_000 });
   // 节点 1–4 的免费容量相同（背包规则 bag.breakthrough_nodes_count 从 5 起），在线设节点不用重进地图刷新容量视图（后端 2026-12-31）。
   await setNode(request, characterId, NODE_FULL);
