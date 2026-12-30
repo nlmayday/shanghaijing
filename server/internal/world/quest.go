@@ -47,6 +47,21 @@ func (s *Service) reloadQuests(c port.CharacterID) {
 	}()
 }
 
+// ReloadQuests reads character c's quest log now and hands it to the loop
+// c is on (a GM quest jump commits outside the world, so no questCommitted
+// hook fires; C16 step 13). It reports whether c was in a map; the read
+// runs on the caller's goroutine, never on a loop.
+func (s *Service) ReloadQuests(ctx context.Context, c port.CharacterID) bool {
+	s.mu.Lock()
+	pr := s.present[c]
+	s.mu.Unlock()
+	if pr == nil || pr.in == nil {
+		return false
+	}
+	s.loadQuests(ctx, c)
+	return true
+}
+
 func (s *Service) loadQuests(ctx context.Context, c port.CharacterID) {
 	l, err := s.quests().QuestLog(ctx, c)
 	if err != nil {

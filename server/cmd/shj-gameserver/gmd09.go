@@ -53,7 +53,7 @@ func (a *app) d09HooksFor(pool *pgxpool.Pool) (d09Hooks, error) {
 		return d09Hooks{}, nil
 	}
 	h := d09Hooks{quests: questStates{exec: a.assets.exec, accounts: itemdb.New(pool), pool: pool, rules: a.assets.quests,
-		clk: a.clk}, inspector: inspector{pool: pool, accounts: itemdb.New(pool), tests: accountdb.New(pool)}}
+		clk: a.clk, reload: a.world}, inspector: inspector{pool: pool, accounts: itemdb.New(pool), tests: accountdb.New(pool)}}
 	if bind.Bind(a.p.snap).Item.OK() {
 		eq, err := newTestEquips(a.p, a.assets.exec, pool, a.world, a.clk)
 		if err != nil {
@@ -80,6 +80,14 @@ type questStates struct {
 	pool     *pgxpool.Pool
 	rules    quest.Rules
 	clk      clock.Clock
+	reload   questReloader // nil: no world (tests, tools)
+}
+
+// questReloader hands an online character its quest log again after a GM
+// jump: the command runs here, not through the world, so the world's
+// questCommitted hook never sees it (C16 step 13).
+type questReloader interface {
+	ReloadQuests(ctx context.Context, c port.CharacterID) bool
 }
 
 func (q questStates) SetTestQuestState(ctx context.Context, by port.GMCaller, req *pb.SetTestQuestStateRequest) (*pb.SetTestQuestStateResponse, error) {
@@ -104,6 +112,9 @@ func (q questStates) SetTestQuestState(ctx context.Context, by port.GMCaller, re
 	resp := &pb.SetTestQuestStateResponse{Result: reply.Result, ToState: req.GetState()}
 	if !reply.Replayed {
 		resp.FromState = string(states[req.GetQuestId()])
+		if q.reload != nil {
+			q.reload.ReloadQuests(ctx, port.CharacterID(char))
+		}
 	}
 	return resp, nil
 }
