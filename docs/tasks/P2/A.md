@@ -384,7 +384,7 @@
     - 测试：`world` `TestRecallModeOmittedIsCamp`、`TestRecallModeForbidden`、`TestRecallModeChecksAtAssembly`、`TestRecallModeOmittedWarnsPerMap`；`scene` `TestRecallForbidden`，`TestRecallCampAndTown` 末段期望改为 IN_CITY 配了营地也拒绝；`gamedata/check` `TestMapRecallMode`。夹具 `testdata/handoff/config.yaml` 的 test_city 填 `recall_mode: IN_CITY`（`TestRecallInTownRefused` 断言不变）。
   - 对账 2026-12-30（勾选）：试玩清单“回城”“传送”已在开发机实跑通过（5651b6dd，e2e 第 15–17 步，build 34d6c87f，2026-12-29；回城读条、走动中断、传送扣 71 灵石与“未发现”分支都覆盖）；ISS-395 回城卡在传送中已修（a2bbd858、5b7ebb42）
 
-- [ ] **P2-A16 消耗品使用：药品与归营符**（S；依赖 P2-A03、P2-A15；消耗事务依赖 P2-B05）
+- [x] **P2-A16 消耗品使用：药品与归营符**（S；依赖 P2-A03、P2-A15；消耗事务依赖 P2-B05）
   - 依据：`02_requirements/24`§3.1；`02_requirements/05`§6.4、§10.2“药品恢复增幅”一行；FR-NPC-001、FR-BAG-001
   - 测试先行：
     - [x] 归血散：规定时间内按每秒比例恢复生命，计入五秒恢复预算；回灵散恢复灵力
@@ -399,6 +399,7 @@
     - [x] ISS-274②④、ISS-275② 裁决落地：自己取消不进冷却；硬控按状态字典“打断施法”标记打断；读条被打断统一回 `CHANNEL_INTERRUPTED`（进展见 P2-A15 “ISS-274、ISS-275 裁决落地”）
     - [x] ISS-275① 位置失败退还 1 张符（派生 request_id、原绑定、账本记退还）：B 线退还接口（ad4afa6e、02208396）由世界侧接上（进展见下“ISS-275① 世界侧接线”）
   - 完成标准：测试通过；NS-02 的恢复折算部分通过
+  - 完成 2026-12-30：测试先行五项、实现五项全部勾上。归营符查 CONSUMABLE 冷却组（ISS-275③）由 8d10a4a4 落地。求援烟标按 ISS-263⑤ 裁定继续 `use_closed`，标记位置 60 秒的效果没有字段，随后续任务开放，不挡本任务。NS-02 恢复折算部分由 `TestFormalPotionRules` 与夹具角色测试覆盖。
   - 对账 2026-12-29：剩余两项。`use_closed`：药品（af6074cc）与归营符（662142e2）已去掉，求援烟标仍是 `use_closed: true`（ISS-263⑤，标记位置效果没有字段），所以这项未勾；归营符查 CONSUMABLE 冷却组（ISS-275③）未做
   - 进展（2026-12-08，药品部分；归营符留到 P2-A15 之后，`use_closed` 保持）：
     - 规则：`world/itemuse` 读 `item/item_templates` 里 `use_kind` 为 RECOVER_HP、RECOVER_MP 的模板（效果 `use_effect_id`、冷却组 `cooldown_group`、冷却 `cooldown_ms_ref`、阶数 `realm_tier`）；`rules/realm.TierMultiplier` 把阶数换成境界倍率。
