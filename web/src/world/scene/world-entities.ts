@@ -35,7 +35,7 @@ import { createPlateEase } from "./plate-ease";
 
 /** 名字条错开的优先级：越小越留在原位（选中目标、自己、其他）。 */
 import { layersFor, npcLookOf, PLAYER_LAYERS, type SpriteStatus } from "./appearance";
-import { facingScreenDir } from "./facing";
+import { facingScreenDir, npcFaceDir } from "./facing";
 import { hoverColorKey, markOf } from "./hover";
 import { drawHoverMark, drawSelectMark } from "./markers";
 import { affixColor, entityNameParts } from "./overhead-label";
@@ -118,6 +118,8 @@ export interface WorldEntities {
   died(id: bigint, killerId: bigint): void;
   /** 鼠标悬停的实体（输入层按鼠标移动点选后调用）；null 清除。 */
   setHovered(id: bigint | null): void;
+  /** 正在对话的 NPC（总指挥 2026-12-31：对话时转向玩家，关掉后转回地图朝向）；null 清除。 */
+  setTalkingNpc(id: bigint | null): void;
   /** 界面系数（世界缩放的倒数），头顶名字与血条据此保持屏幕大小。 */
   setUiScale(k: number): void;
   /** 他人与怪物的脚底屏幕位置，给点选用（不含自己）。 */
@@ -274,6 +276,7 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
   const plateIds = new Set<bigint>();
   const players = new Set<bigint>();
   let hovered: bigint | null = null;
+  let talkingNpc: bigint | null = null;
   let uiScale = 1;
 
   const sync = createEntitySync<View, WorldEntity>({
@@ -409,6 +412,7 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
       const plateBase = view.actor.heightPx + (e.kind === EntityKind.MONSTER ? bossPlateRaisePx(e.rank, view.actor.heightPx) : 0);
       if (shown) plates.push({ id, x: foot.sx, y: foot.sy - plateBase, priority: platePriority(id, store.get().self?.entityId ?? 0n, selected ?? null), actor: view.actor, widthPx: view.actor.nameWidthPx() });
       if (e.kind === EntityKind.PLAYER) bindLayers(view, layersFor(e, statusOf));
+      if (e.kind === EntityKind.NPC) view.actor.face(npcFaceDir(foot, e.facingMdeg, id === talkingNpc, selfFoot ?? null));
       animate(id, view.actor, foot, e.lifeState === LifeState.ALIVE, e.moveState !== MoveState.IDLE ? dir : null, nowMs, e.speedMmS, runCycleFloorMs(kindOf(e.kind)));
       view.actor.node.alpha *= entityAlpha(e.kind);
       if (e.kind === EntityKind.MONSTER && e.lifeState !== LifeState.ALIVE && !deaths.has(id)) deaths.set(id, { atMs: null, side: 1, killer: 0n });
@@ -482,6 +486,9 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
     },
     setHovered(id) {
       hovered = id;
+    },
+    setTalkingNpc(id) {
+      talkingNpc = id;
     },
     setUiScale(k) {
       uiScale = k;

@@ -53,6 +53,7 @@ import { bindWorldDisplay, type WorldDisplayTarget } from "./display-settings";
 import { bindWorldControls } from "./world-controls";
 import { useGameWindows } from "./GameWindows";
 import { useNpcFlow } from "./npc/use-npc-flow";
+import { talkingNpcOf } from "./npc/npc-talking";
 import type { NpcPhase } from "./npc/npc-interaction";
 import { skillBarTop, WINDOW_SIZE, windowOrigin, windowScale } from "../app/panels/window-layout";
 import npcConfig from "./npc/npc-config.json";
@@ -274,6 +275,9 @@ export default function WorldPage(): ReactElement {
   }, []);
   const npcFlow = useNpcFlow(windows, () => sessionRef.current?.npc ?? null, hud !== null ? (feedRef.current?.store ?? null) : null, selfPositionMm);
   npcChangeRef.current = npcFlow.onChange;
+  // 对话中的 NPC 转向玩家，关掉对话后转回地图朝向（总指挥 2026-12-31）。
+  const talkingNpc = talkingNpcOf(npcFlow.phase, windows.open, npcFlow.windows.context);
+  useEffect(() => sessionRef.current?.setTalkingNpc(talkingNpc), [talkingNpc]);
   const [menuOpen, setMenuOpen] = useState(false);
   // Esc 的顺序（总指挥 2026-12-02）：先取消目标（世界层处理），再关最上层窗口，都没有才开关系统菜单。
   const escapeRef = useRef<() => void>(() => undefined);

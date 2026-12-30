@@ -197,6 +197,8 @@ export interface WorldSession {
   unitCount(): number;
   /** 鼠标悬停的实体（输入层按鼠标移动点选后调用，P1 v0.1）；null 清除。选中标记强于悬停标记。 */
   setHovered(id: bigint | null): void;
+  /** 正在对话的 NPC：它转向玩家（总指挥 2026-12-31）；null 清除。 */
+  setTalkingNpc(id: bigint | null): void;
   setZonesVisible(visible: boolean): void;
   /** 点 NPC 打开服务菜单的交互（P2-C14）。 */
   readonly npc: NpcInteraction;
@@ -720,6 +722,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
     toggleRecall: () => recall.toggle(),
     unitCount: () => entities.visibleCount(),
     setHovered: (id) => entities.setHovered(id),
+    setTalkingNpc: (id) => entities.setTalkingNpc(id),
     setZonesVisible: (v) => scene.setZonesVisible(v),
     npc,
     questNav,
