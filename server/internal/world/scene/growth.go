@@ -134,18 +134,21 @@ func (s *Scene) moveNode(t zone.Tick, e *entity.Entity, from, to build.Node) {
 		return
 	}
 	e.Skills.Node = to
-	e.Attrs.Put(attrs.Realm{Params: g.Realm, Node: to, Class: e.Skills.Class, Base: g.Base})
-	e.Attrs.SetAnchors(an)
-	s.refreshNow(t, e)
-	s.skillsChanged(t, e)
 	var unlocks []string
 	own := g.Unlocks[e.Skills.Class]
 	for n := from + 1; n <= to; n++ {
 		unlocks = append(unlocks, own[n]...)
 	}
 	e.Skills.NextUnlocks = NextUnlocks(g.Unlocks, e.Skills.Class, to)
+	// RealmNodeChanged goes out before the node's AttributesSync: the client
+	// keeps the panel it holds when the node event arrives as the "before"
+	// of the node-up notice (C16 step 9).
 	msg := &pb.RealmNodeChanged{FromNode: uint32(from), ToNode: uint32(to), UnlockIds: unlocks,
 		NameKey: e.Skills.Progress.NameKey, State: wsync.Cultivation(e)}
 	s.Emit(t, wsync.Event{Subject: e.ID, Private: true,
 		Msg: &pb.WorldEvent{Event: &pb.WorldEvent_RealmNodeChanged{RealmNodeChanged: msg}}})
+	e.Attrs.Put(attrs.Realm{Params: g.Realm, Node: to, Class: e.Skills.Class, Base: g.Base})
+	e.Attrs.SetAnchors(an)
+	s.refreshNow(t, e)
+	s.skillsChanged(t, e)
 }
