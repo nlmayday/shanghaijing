@@ -1,7 +1,9 @@
 # npc/buyback：NPC 收购与回购规则（06_data/04§9.3；§2.1 NPC 专项§11 npc_buy_rule：item_filter、formula_version、
 # protection、reject_reason）。回购条目 buyback_entry 是业务数据，不进配置。
 # P2-D06：一行是一类物品，npc_buys 说 NPC 收不收（24§7.1、§7.2）；收的那一类才有出售价公式版本与保护规则。
-# item_filter 是本表自定的分类码（24§11 只列字段名、没有取值，ISS-401）。回购列表上限、有效期、超限处理只在
+# item_filter、protection：24§11 只列字段名、没有取值。按 ISS-401 裁定（总指挥 2026-12-30）凡有现有枚举的一律复用，
+# x-code-sources 写每个码取自哪张表哪个字段的枚举（proto:SellBlockReason 是协议枚举，由正式数据测试核对），
+# x-new-codes 列确实没有对应枚举的新造码（临时，待设计给枚举）。CFG-X-CODE-REUSE 校验两者。回购列表上限、有效期、超限处理只在
 # account/inventory_rules 与 ACCOUNT-INVENTORY-RULES-V1（P2-B11，DEC-2026-155），本表不另存一份。
 $schema: https://json-schema.org/draft/2020-12/schema
 $ref: ../_common/meta.schema.yaml
@@ -9,11 +11,13 @@ type: object
 x-sources: [06_data/04§9.3, 06_data/04§2.1, 02_requirements/24§7, 02_requirements/24§11]
 required: [item_filter, npc_buys, reject_reason]
 properties:
-  # 24§7.1 合法基础散件；套装与唯一；24§7.2 可交易炼器材料、消耗品、兽魂/碎片/灵粹、玄玉商品/月契/外观、任务物/测试资产/非法来源。
-  item_filter: {enum: [EQUIPMENT_BASIC, EQUIPMENT_SET_UNIQUE, MATERIAL_TRADABLE, CONSUMABLE, SOUL_ASSET, PREMIUM, QUEST_TEST_ILLEGAL]}
+  # 24§7.1 合法基础散件（NORMAL）；套装与唯一（SET_MEMBER、UNIQUE）；24§7.2 炼器材料、消耗品、兽魂、碎片、灵粹、
+  # 玄玉商品与月契、外观、任务物、测试资产、非法来源。
+  item_filter: {enum: [NORMAL, SET_MEMBER, UNIQUE, MATERIAL, CONSUMABLE, SOUL, SOUL_FRAGMENT, SOUL_ESSENCE, COSMETIC, PREMIUM_GOODS, QUEST_ITEM, TEST_MARKED, ILLEGAL_SOURCE]}
   npc_buys: {type: boolean}
   formula_version: {type: string, pattern: "^[A-Za-z0-9][A-Za-z0-9_.-]*$"}
-  protection: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  # 批量出售时须单件出售的保护（ACCOUNT-INVENTORY-RULES-V1 sell.batch_protected_*）。
+  protection: {enum: [PROTECTED]}
   reject_reason: {$ref: ../_common/types.schema.yaml#/$defs/key}
   # 24§7.2“拒绝并记录异常”：只用于任务物、测试资产、非法来源。
   record_anomaly: {type: boolean}
@@ -24,4 +28,21 @@ allOf:
       allOf:
         - {not: {required: [formula_version]}}
         - {not: {required: [protection]}}
+x-code-sources:
+  item_filter:
+    NORMAL: affix/budgets#equipment_type
+    SET_MEMBER: affix/budgets#equipment_type
+    UNIQUE: affix/budgets#equipment_type
+    MATERIAL: item/item_templates#category
+    CONSUMABLE: item/item_templates#category
+    QUEST_ITEM: item/item_templates#category
+    SOUL: loot/high_value_rules#drop_kind
+    SOUL_FRAGMENT: eco/valuation_rules#asset_type
+    SOUL_ESSENCE: eco/currencies#currency_id
+    COSMETIC: quest/reward_bundles#entitlement_kind
+    TEST_MARKED: proto:SellBlockReason
+  protection:
+    PROTECTED: proto:SellBlockReason
+x-new-codes:
+  item_filter: [PREMIUM_GOODS, ILLEGAL_SOURCE]
 unevaluatedProperties: false

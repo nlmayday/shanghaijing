@@ -1,6 +1,7 @@
 # NPC 收购规则（CFG-NPC，24§11 的 npc_buy_rule；06_data/04§9.3）。P2-D06 录入。
 # 每行一类物品：npc_buys 说 NPC 收不收（24§7.1、§7.2），收的才有出售价公式版本与保护规则；不收的给拒绝原因文案键。
-# item_filter 与 protection 的码是本表自定的分类码（24§11 只列字段名、没有取值），“历史神物”“非法来源”没有实例判定字段，见 ISS-401。
+# item_filter 与 protection 复用现有枚举（来源写在 schema 的 x-code-sources）；PREMIUM_GOODS、ILLEGAL_SOURCE 是新造码，临时，待设计给枚举（ISS-401，总指挥 2026-12-30）。
+# “历史神物”“非法来源”没有实例判定字段，见 ISS-401。
 # 回购列表上限 30、有效期 24 小时（24§8.2）、超限挤掉最早一条（DEC-2026-155）只在 account/inventory_rules 与
 # ACCOUNT-INVENTORY-RULES-V1（P2-B11 已接线），本表不另存一份。回购价等于原出售所得（econ.BuybackPrice，24§8.2）。
 # 服务端出售判定目前写在 domain/shop sellable.go（B 线），还没有读本表（见 P2-D06 报告）。
@@ -20,14 +21,20 @@ defaults:
 rows:
 # 24§7.1：合法基础散件按 min(2, max(1, floor(2×部位权重×Q×r_item))) 收购，参数在 ECO-VALUATION-RULES-V1 的 vendor.*（econ.VendorPrice）；
 # 批量出售时宝品以上、极品资质、天然极限、已强化、已重铸须单件出售（ACCOUNT-INVENTORY-RULES-V1 sell.batch_protected_*，ISS-306②）。
-- {id: buy_equip_basic, display_name_key: loc.npc.buy.equip_basic.name, item_filter: EQUIPMENT_BASIC, npc_buys: true, formula_version: ECO-VALUATION-RULES-V1, protection: BATCH_SELL_ALONE, reject_reason: loc.npc.buy.equip_basic.reject}
+- {id: buy_equip_basic, display_name_key: loc.npc.buy.equip_basic.name, item_filter: NORMAL, npc_buys: true, formula_version: ECO-VALUATION-RULES-V1, protection: PROTECTED, reject_reason: loc.npc.buy.equip_basic.reject}
 # 24§7.1：套装与唯一默认不提供 NPC 出售入口。
-- {id: buy_equip_set_unique, display_name_key: loc.npc.buy.equip_set_unique.name, item_filter: EQUIPMENT_SET_UNIQUE, npc_buys: false, reject_reason: loc.npc.buy.equip_set_unique.reject}
+- {id: buy_equip_set, display_name_key: loc.npc.buy.equip_set.name, item_filter: SET_MEMBER, npc_buys: false, reject_reason: loc.npc.buy.equip_set_unique.reject}
+- {id: buy_equip_unique, display_name_key: loc.npc.buy.equip_unique.name, item_filter: UNIQUE, npc_buys: false, reject_reason: loc.npc.buy.equip_set_unique.reject}
 # 24§7.2：可交易炼器材料不以灵石收购；消耗品不收购（NPC 出售的药品、归营符、烟标购买即绑定，卖回价 0）。
-- {id: buy_material, display_name_key: loc.npc.buy.material.name, item_filter: MATERIAL_TRADABLE, npc_buys: false, reject_reason: loc.npc.buy.material.reject}
+- {id: buy_material, display_name_key: loc.npc.buy.material.name, item_filter: MATERIAL, npc_buys: false, reject_reason: loc.npc.buy.material.reject}
 - {id: buy_consumable, display_name_key: loc.npc.buy.consumable.name, item_filter: CONSUMABLE, npc_buys: false, reject_reason: loc.npc.buy.consumable.reject}
 # 24§7.2：兽魂、碎片、灵粹不收购；玄玉商品、月契、外观不收购。
-- {id: buy_soul, display_name_key: loc.npc.buy.soul.name, item_filter: SOUL_ASSET, npc_buys: false, reject_reason: loc.npc.buy.soul.reject}
-- {id: buy_premium, display_name_key: loc.npc.buy.premium.name, item_filter: PREMIUM, npc_buys: false, reject_reason: loc.npc.buy.premium.reject}
+- {id: buy_soul, display_name_key: loc.npc.buy.soul.name, item_filter: SOUL, npc_buys: false, reject_reason: loc.npc.buy.soul.reject}
+- {id: buy_soul_fragment, display_name_key: loc.npc.buy.soul_fragment.name, item_filter: SOUL_FRAGMENT, npc_buys: false, reject_reason: loc.npc.buy.soul.reject}
+- {id: buy_soul_essence, display_name_key: loc.npc.buy.soul_essence.name, item_filter: SOUL_ESSENCE, npc_buys: false, reject_reason: loc.npc.buy.soul.reject}
+- {id: buy_premium, display_name_key: loc.npc.buy.premium.name, item_filter: PREMIUM_GOODS, npc_buys: false, reject_reason: loc.npc.buy.premium.reject}
+- {id: buy_cosmetic, display_name_key: loc.npc.buy.cosmetic.name, item_filter: COSMETIC, npc_buys: false, reject_reason: loc.npc.buy.premium.reject}
 # 24§7.2：任务物、测试资产、非法来源拒绝并记录异常。
-- {id: buy_quest_test_illegal, display_name_key: loc.npc.buy.quest_test_illegal.name, item_filter: QUEST_TEST_ILLEGAL, npc_buys: false, reject_reason: loc.npc.buy.quest_test_illegal.reject, record_anomaly: true}
+- {id: buy_quest_item, display_name_key: loc.npc.buy.quest_item.name, item_filter: QUEST_ITEM, npc_buys: false, reject_reason: loc.npc.buy.quest_test_illegal.reject, record_anomaly: true}
+- {id: buy_test_marked, display_name_key: loc.npc.buy.test_marked.name, item_filter: TEST_MARKED, npc_buys: false, reject_reason: loc.npc.buy.quest_test_illegal.reject, record_anomaly: true}
+- {id: buy_illegal_source, display_name_key: loc.npc.buy.illegal_source.name, item_filter: ILLEGAL_SOURCE, npc_buys: false, reject_reason: loc.npc.buy.quest_test_illegal.reject, record_anomaly: true}

@@ -13,5 +13,5 @@ defaults:
   tags: []
   change_id: CHG-EXAMPLE-1
 rows:
-  - {"id": "buy_equipment", "display_name_key": "loc.npc.buy.equipment", "item_filter": "EQUIPMENT_BASIC", "npc_buys": true, "formula_version": "VENDOR-V1", "protection": "CONFIRM_HIGH_QUALITY", "reject_reason": "loc.npc.buy.reject"}
-  - {"id": "buy_quest", "display_name_key": "loc.npc.buy.quest", "item_filter": "QUEST_TEST_ILLEGAL", "npc_buys": false, "reject_reason": "loc.npc.buy.reject_quest", "record_anomaly": true}
+  - {"id": "buy_equipment", "display_name_key": "loc.npc.buy.equipment", "item_filter": "NORMAL", "npc_buys": true, "formula_version": "VENDOR-V1", "protection": "PROTECTED", "reject_reason": "loc.npc.buy.reject"}
+  - {"id": "buy_quest", "display_name_key": "loc.npc.buy.quest", "item_filter": "QUEST_ITEM", "npc_buys": false, "reject_reason": "loc.npc.buy.reject_quest", "record_anomaly": true}

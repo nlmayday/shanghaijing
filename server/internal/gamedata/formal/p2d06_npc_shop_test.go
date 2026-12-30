@@ -10,6 +10,8 @@ import (
 
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata/bind"
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata/check"
+	"github.com/nlmayday/shanghaijing/server/internal/gamedata/schema"
+	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/econ"
 )
 
@@ -248,10 +250,17 @@ func TestP2D06BuybackRules(t *testing.T) {
 	if b.Cap != 30 || b.TTL != 24*time.Hour {
 		t.Errorf("buyback cap %d ttl %v, want 30 and 24h (24§8.2)", b.Cap, b.TTL)
 	}
+	// ISS-401 (总指挥 2026-12-30): codes reuse existing enums — equipment_type
+	// (affix/budgets), item category (item/item_templates), drop_kind
+	// (loot/high_value_rules), asset_type (eco/valuation_rules), currency_id
+	// (eco/currencies), entitlement_kind (quest/reward_bundles), SellBlockReason
+	// (asset.proto); PREMIUM_GOODS and ILLEGAL_SOURCE are newly made.
 	want := map[string]bool{
-		"EQUIPMENT_BASIC": true, "EQUIPMENT_SET_UNIQUE": false, "MATERIAL_TRADABLE": false, "CONSUMABLE": false,
-		"SOUL_ASSET": false, "PREMIUM": false, "QUEST_TEST_ILLEGAL": false,
+		"NORMAL": true, "SET_MEMBER": false, "UNIQUE": false, "MATERIAL": false, "CONSUMABLE": false,
+		"SOUL": false, "SOUL_FRAGMENT": false, "SOUL_ESSENCE": false, "COSMETIC": false, "PREMIUM_GOODS": false,
+		"QUEST_ITEM": false, "TEST_MARKED": false, "ILLEGAL_SOURCE": false,
 	}
+	anomaly := map[string]bool{"QUEST_ITEM": true, "TEST_MARKED": true, "ILLEGAL_SOURCE": true}
 	got := map[string]bool{}
 	for _, r := range table(t, "npc/buyback") {
 		buys, _ := r["npc_buys"].(bool)
@@ -262,11 +271,42 @@ func TestP2D06BuybackRules(t *testing.T) {
 		if str(r["reject_reason"]) == "" {
 			t.Errorf("%s: no reject_reason", str(r["id"]))
 		}
-		if str(r["item_filter"]) == "QUEST_TEST_ILLEGAL" && r["record_anomaly"] != true {
-			t.Errorf("%s: 任务物、测试资产、非法来源 are refused and recorded (24§7.2)", str(r["id"]))
+		if rec, _ := r["record_anomaly"].(bool); rec != anomaly[str(r["item_filter"])] {
+			t.Errorf("%s: record_anomaly %v; 任务物、测试资产、非法来源 are refused and recorded (24§7.2)", str(r["id"]), rec)
+		}
+		if buys && str(r["protection"]) != "PROTECTED" {
+			t.Errorf("%s: protection %v, want PROTECTED (SellBlockReason)", str(r["id"]), r["protection"])
 		}
 	}
 	if fmt.Sprint(got) != fmt.Sprint(want) {
 		t.Errorf("npc/buyback filters %v, want %v", got, want)
+	}
+}
+
+// ISS-401: codes the npc/buyback schema takes from the protocol
+// (x-code-sources "proto:SellBlockReason") are values of that enum;
+// CFG-X-CODE-REUSE verifies the schema-sourced ones, this test the rest.
+func TestP2D06BuybackProtoCodes(t *testing.T) {
+	reg, err := schema.Load(filepath.Join(repoData, "schema"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	tb, _ := reg.Table("npc/buyback")
+	srcs, _ := tb.Extension("x-code-sources").(map[string]any)
+	n := 0
+	for field, m := range srcs {
+		codes, _ := m.(map[string]any)
+		for code, src := range codes {
+			if src != "proto:SellBlockReason" {
+				continue
+			}
+			n++
+			if _, ok := pb.SellBlockReason_value["SELL_BLOCK_REASON_"+code]; !ok {
+				t.Errorf("%s %s: not a SellBlockReason value", field, code)
+			}
+		}
+	}
+	if n == 0 {
+		t.Fatal("no code taken from SellBlockReason")
 	}
 }

@@ -28,6 +28,9 @@ const (
 	// and resolve an unknown commit before the client's request timeout
 	// (P2-B04, DEC-2026-168①).
 	ExtraAssetTx = "CFG-X-ASSET-TX"
+	// ExtraCodeReuse: a code list reuses existing enums; each code names its
+	// source enum or is a declared new code (ISS-401, 总指挥 2026-12-30).
+	ExtraCodeReuse = "CFG-X-CODE-REUSE"
 	// ExtraTestRename: the GM test character rename settings name readable
 	// test names that pass account/names (总指挥 2026-12-08).
 	ExtraTestRename = "CFG-X-TEST-RENAME"
@@ -195,6 +198,8 @@ func secondBatch() []Check {
 			Level: LevelBlocking, Domains: []string{"world"}, Run: checkNetTimeouts, Extra: true},
 		{ID: ExtraAssetTx, Title: "资产事务参数：结果保留期长于提交超时；提交超时加未知结果的查询重试在客户端请求超时 net.request_timeout_ms 之内（P2-B04，DEC-2026-168①）",
 			Level: LevelBlocking, Domains: []string{"account", "world"}, Run: checkAssetTx, Extra: true},
+		{ID: ExtraCodeReuse, Title: "分类码复用现有枚举：x-code-sources 所列码都在来源枚举里，其余码列在 x-new-codes 且不与别表枚举重名（ISS-401，总指挥 2026-12-30）",
+			Level: LevelBlocking, Run: checkCodeReuse, Extra: true},
 		{ID: ExtraBasicTiming, Title: "普攻起手：门派普攻的提交时刻加后摇不超过普攻间隔下限，怪物技能不超过其阶层攻击间隔（DEC-2026-148②）",
 			Level: LevelBlocking, Domains: []string{"skill", "monster"}, Run: checkBasicTiming, Extra: true},
 		{ID: ExtraTestRename, Title: "GM 测试角色改名：新名前缀属于可读前缀；前缀与字池只用汉字、字池不重复；新名字数在 account/names 的长度范围内（总指挥 2026-12-08）",
