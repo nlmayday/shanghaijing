@@ -319,7 +319,7 @@ func (a *actor) wearable() *pb.ItemInstanceView {
 	var best *pb.ItemInstanceView
 	for _, it := range a.c.items {
 		if it.GetLocation() != pb.ItemLocation_ITEM_LOCATION_BAG || it.GetSlotId() == "" || worn[it.GetSlotId()] ||
-			it.GetPendingRequestId() != "" || it.GetRequiredRealmNode() > a.c.node ||
+			it.GetPendingRequestId() != "" || max(it.GetRequiredRealmNode(), it.GetNode()) > a.c.node ||
 			(len(it.GetAllowedClassIds()) > 0 && !slices.Contains(it.GetAllowedClassIds(), a.s.st.classID)) {
 			continue
 		}

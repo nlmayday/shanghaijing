@@ -98,3 +98,16 @@ func TestAssetCommandBuilders(t *testing.T) {
 		t.Fatalf("query %v", q)
 	}
 }
+
+// The server refuses a piece whose growth node is above the wearer's
+// (EQUIP_REQUIREMENT_UNMET); the loot script does not try it.
+func TestWearableSkipsPieceAboveNode(t *testing.T) {
+	bag := func(id string, node uint32) *pb.ItemInstanceView {
+		return &pb.ItemInstanceView{InstanceId: id, SlotId: "ring", Node: node, Location: pb.ItemLocation_ITEM_LOCATION_BAG}
+	}
+	a := &actor{c: &ch1State{node: 2, items: map[string]*pb.ItemInstanceView{"a": bag("a", 3), "b": bag("b", 2)}},
+		s: &session{st: worldState{classID: "qmj"}}}
+	if w := a.wearable(); w.GetInstanceId() != "b" {
+		t.Fatalf("wearable %v", w.GetInstanceId())
+	}
+}
