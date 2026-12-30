@@ -87,7 +87,7 @@ func (s *Scene) lootDied(t zone.Tick, e *entity.Entity) {
 	p := e.Move.Pos()
 	s.cfg.Loot.Died(loot.Corpse{MonsterEntityID: uint64(e.ID), Template: e.Template, MapID: s.cfg.MapID,
 		MapInstance: s.mapInstance(), Region: s.cfg.Region, Node: int(e.Attrs.Anchors().Node),
-		PosXMM: int32(p.X), PosYMM: int32(p.Y), KilledAtUnixMs: int64(t.At)})
+		PosXMM: int32(p.X), PosYMM: int32(p.Y), KilledAtUnixMs: int64(t.At), GMSpawned: e.GMSpawned})
 }
 
 func (s *Scene) mapInstance() string {
@@ -153,7 +153,10 @@ func (s *Scene) KillSettled(t zone.Tick, death lootplan.DeathEventID, res lootpl
 		if g.Cultivation > 0 {
 			// What the entry committed, not the plan's grant: a boundary may
 			// have cut part or all of it (P2-B09c).
-			cr, _ := st.Result.CultivationOf(g.CharacterID)
+			cr, ok := st.Result.CultivationOf(g.CharacterID)
+			if !ok && st.Plan.Source.GMSpawned {
+				continue // ISS-411②: a regular character gets nothing from a GM-spawned monster
+			}
 			s.growthReload(port.CharacterID(g.CharacterID), GrowthCause{Cultivation: cr.Amount, Capped: cr.Capped(),
 				RootEventID: death.RootEvent(), SourceClass: pb.SourceClass_SOURCE_CLASS_NATURAL})
 		}

@@ -227,7 +227,8 @@ func (s *Scene) tutorialAfterKill(p lootplan.Plan) {
 	}
 	for _, c := range p.Attribution.Eligible {
 		e, ok := s.ents.ByCharacter(port.CharacterID(c))
-		if !ok || !tutorialWaits(e, port.TutorialKill, port.TutorialSkillKill) ||
+		// ISS-411②: a GM-spawned monster moves only test accounts' tutorials.
+		if !ok || (p.Source.GMSpawned && !e.Profile.TestAccount) || !tutorialWaits(e, port.TutorialKill, port.TutorialSkillKill) ||
 			!slices.Contains(e.Skills.Tutorial.Watch.Targets, p.Source.MonsterTemplateID) {
 			continue
 		}

@@ -302,6 +302,10 @@ type Entity struct {
 	// carry the test mark and EndGMSession clears the state
 	// (DEC-2026-106①).
 	GMDebug string
+	// GMSpawned: a GM session spawned this entity (ISS-411). Unlike
+	// GMDebug it stays when the session ends: every kill settlement of it
+	// is a test settlement, and only such entities may be despawned by GM.
+	GMSpawned bool
 	// Revives: a training dummy of a dev training spot (spawn pool
 	// training_dummies) stands up again after death like a test range
 	// dummy, on any map.

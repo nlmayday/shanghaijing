@@ -19,6 +19,9 @@ type Corpse struct {
 	Node            int
 	PosXMM, PosYMM  int32
 	KilledAtUnixMs  int64
+	// GMSpawned: a GM session spawned the monster (ISS-411②); its
+	// settlement is a test one whoever killed it.
+	GMSpawned bool
 }
 
 // Env is what the book asks the map loop when freezing a death: whether a
@@ -142,7 +145,7 @@ func (b *Book) Died(c Corpse) bool {
 	eng := Engagement{Death: lootplan.DeathEventID(b.ids.Next()), KilledAtUnixMs: c.KilledAtUnixMs, FirstHit: own,
 		Participants: parts, Source: lootplan.Source{MapID: c.MapID, MapInstance: c.MapInstance, Region: c.Region,
 			MonsterTemplateID: c.Template, MonsterEntityID: c.MonsterEntityID, Tier: string(prof.Tier),
-			LootProfileID: prof.ID, Node: c.Node, PosXMM: c.PosXMM, PosYMM: c.PosYMM}}
+			LootProfileID: prof.ID, Node: c.Node, PosXMM: c.PosXMM, PosYMM: c.PosYMM, GMSpawned: c.GMSpawned}}
 	b.waiting = append(b.waiting, waitingDeath{eng: eng, deadline: c.KilledAtUnixMs + b.assetWait})
 	return true
 }
@@ -230,7 +233,7 @@ func (b *Book) plan(e Engagement, env Env) error {
 	if err != nil {
 		return err
 	}
-	b.open[p.DeathEvent] = &openPlan{plan: p, test: testMarked(p.Attribution, env)}
+	b.open[p.DeathEvent] = &openPlan{plan: p, test: p.Source.GMSpawned || testMarked(p.Attribution, env)}
 	b.due = append(b.due, p.DeathEvent)
 	return nil
 }

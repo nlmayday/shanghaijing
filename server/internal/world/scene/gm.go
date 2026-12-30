@@ -17,9 +17,11 @@ import (
 // test mark, and EndGMSession undoes the session's state (DEC-2026-106①).
 
 // AddGM adds an entity a GM session made (monster, dummy) and returns it.
+// It stays GM-spawned after the session ends (ISS-411): its kill
+// settlements are test settlements and DespawnGM may remove it.
 func (s *Scene) AddGM(t zone.Tick, e entity.Entity, session string) (*entity.Entity, error) {
 	s.begin(t)
-	e.GMDebug = session
+	e.GMDebug, e.GMSpawned = session, true
 	p, err := s.ents.Add(e)
 	if err != nil {
 		return nil, fmt.Errorf("scene: gm add: %w", err)
@@ -147,4 +149,26 @@ func (s *Scene) endGMState(t zone.Tick, session string) {
 // or a test account's player (P2-B17, DEC-2026-151①).
 func gmMarked(e *entity.Entity) bool {
 	return e != nil && (e.GMDebug != "" || e.Skills.Debug.Open() || e.Profile.TestAccount)
+}
+
+// DespawnGM takes GM-spawned e off the map (ISS-411①): no death, no kill
+// settlement, no drop, no cultivation; its fight and contribution are
+// forgotten, its cast and areas end, attacks on it stop, and everyone sees
+// it leave as DESPAWNED. Anything not GM-spawned is PERMISSION_DENIED; one
+// already dying settles as a death (WORLD_NOT_IN_MAP).
+func (s *Scene) DespawnGM(t zone.Tick, e *entity.Entity) pb.ErrorCode {
+	s.begin(t)
+	if !e.GMSpawned {
+		return pb.ErrorCode_ERROR_CODE_PERMISSION_DENIED
+	}
+	if !e.Alive || e.Life == entity.LifeDyingLocked {
+		return pb.ErrorCode_ERROR_CODE_WORLD_NOT_IN_MAP
+	}
+	if s.cfg.Loot != nil && e.Kind == entity.Monster {
+		s.contributionReset(e)
+		s.cfg.Loot.Fights().Forget(uint64(e.ID))
+	}
+	s.phantomsGone(e)
+	s.personalDespawn(t, e.ID) // the common despawn path (cast, areas, auto attacks, hit counts)
+	return 0
 }
