@@ -33,7 +33,10 @@ func Move(ctx context.Context, st Store, op *Op, itemID, expected int64, to Plac
 	if err := touchContainers(ctx, st, op.Now, cur.ID, to, cur.Place); err != nil {
 		return cur, err
 	}
-	next := cur
+	next, err := markOnOwnerChange(ctx, st, cur, cur.Place, to)
+	if err != nil {
+		return cur, err
+	}
 	next.Place = to
 	next.AcquiredAt = AcquiredAfter(cur.Place, cur.AcquiredAt, to, op.Now)
 	if next, err = update(ctx, st, next, cur.Version, op.Now); err != nil {

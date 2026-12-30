@@ -94,11 +94,18 @@ type Item struct {
 	// AcquiredAt is when the instance entered its owner's holding
 	// (AcquiredAfter); zero when unknown or never held (P2-S07i).
 	AcquiredAt time.Time
-	Version    int64
+	// TestMark is items.test_marked as stored (ISS-407): set when the
+	// instance was created for, or moved to, a test account, or dropped by a
+	// test account's kill. Once set it is never cleared.
+	TestMark bool
+	Version  int64
 }
 
-// TestMarked mirrors items.test_marked (GM and TEST sources).
-func (it Item) TestMarked() bool { return it.Source.Class == "GM" || it.Source.Class == "TEST" }
+// TestMarked is the instance's test mark (items.test_marked): the stored
+// mark, or a GM or TEST source, which is always marked.
+func (it Item) TestMarked() bool {
+	return it.TestMark || it.Source.Class == "GM" || it.Source.Class == "TEST"
+}
 
 // Affix is one rolled affix of an equipment instance (07 §15.1).
 type Affix struct {

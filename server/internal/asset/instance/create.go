@@ -52,6 +52,10 @@ func Create(ctx context.Context, st Store, op *Op, it Item, eq *Equipment) (Item
 	if err := checkShape(it.Place); err != nil {
 		return Item{}, err
 	}
+	it, err := markForOwner(ctx, st, it, it.Place)
+	if err != nil {
+		return Item{}, err
+	}
 	if err := touchContainers(ctx, st, op.Now, it.ID, it.Place); err != nil {
 		return Item{}, err
 	}

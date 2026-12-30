@@ -39,7 +39,10 @@ func MergeIn(ctx context.Context, st Store, op *Op, itemID, expected, amount, li
 	if err := touchContainers(ctx, st, op.Now, cur.ID, Place{Slot: NoSlot}, cur.Place); err != nil {
 		return cur, err
 	}
-	next := cur
+	next, err := markForOwner(ctx, st, cur, cur.Place) // new pieces for the owner (ISS-407)
+	if err != nil {
+		return cur, err
+	}
 	next.Amount = cur.Amount + amount
 	next.AcquiredAt = AcquiredAfter(Place{}, cur.AcquiredAt, cur.Place, op.Now) // newly produced pieces
 	if next, err = update(ctx, st, next, cur.Version, op.Now); err != nil {

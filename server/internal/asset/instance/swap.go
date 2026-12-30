@@ -96,10 +96,13 @@ func swapContainers(ctx context.Context, st Store, op *Op, in, out Item) (Contai
 // event, from cur's place.
 func swapStep(ctx context.Context, st Store, op *Op, cur Item, old int64, to Place) (Item, error) {
 	from := cur.Place
-	next := cur
+	next, err := markOnOwnerChange(ctx, st, cur, from, to)
+	if err != nil {
+		return cur, err
+	}
 	next.Place = to
 	next.AcquiredAt = AcquiredAfter(from, cur.AcquiredAt, to, op.Now)
-	next, err := update(ctx, st, next, old, op.Now)
+	next, err = update(ctx, st, next, old, op.Now)
 	if err != nil {
 		return cur, err
 	}

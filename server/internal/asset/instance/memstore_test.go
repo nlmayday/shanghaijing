@@ -20,6 +20,8 @@ type memStore struct {
 	equipment  map[int64]Equipment
 	containers map[int64]Container
 	accounts   map[int64]int64 // character → account
+	tests      map[int64]bool  // test accounts (accounts.is_test)
+	testReads  int             // OwnerIsTest calls that resolved an owner
 	ledger     []LedgerRow
 	locked     []int64
 	fail       string
@@ -36,6 +38,7 @@ func newMemStore() *memStore {
 			5: {ID: 5, Kind: "BAG", OwnerChar: 8, Capacity: 30},
 		},
 		accounts: map[int64]int64{7: 70, 8: 80},
+		tests:    map[int64]bool{},
 	}
 }
 
@@ -158,4 +161,19 @@ func mustCreate(t interface {
 		t.Fatalf("create %d: %v", it.ID, err)
 	}
 	return got
+}
+
+func (m *memStore) OwnerIsTest(_ context.Context, p Place) (bool, error) {
+	if m.fail == "OwnerIsTest" {
+		return false, errInjected
+	}
+	acct := p.OwnerAccount
+	if p.OwnerChar != 0 {
+		acct = m.accounts[p.OwnerChar]
+	}
+	if acct == 0 {
+		return false, nil
+	}
+	m.testReads++
+	return m.tests[acct], nil
 }

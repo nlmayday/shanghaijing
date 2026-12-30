@@ -32,6 +32,11 @@ type Store interface {
 	SlotTaken(ctx context.Context, self int64, p Place) (bool, error)
 	// AccountOf returns a character's account; 0 when there is none.
 	AccountOf(ctx context.Context, characterID int64) (int64, error)
+	// OwnerIsTest reports whether the place's owner, a character or an
+	// account, belongs to a test account (accounts.is_test, P2-B17); false
+	// for an ownerless place. It reads each account at most once per
+	// transaction (ISS-407).
+	OwnerIsTest(ctx context.Context, p Place) (bool, error)
 }
 
 // Container is one locked container row.

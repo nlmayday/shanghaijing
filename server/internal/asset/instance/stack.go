@@ -6,9 +6,9 @@ import (
 )
 
 // CanStack checks the merge rule of 15 §6.1: two live stacks of the same
-// template, binding and bound owner, source class and expiry. Different
-// binding states never mix, so a merge can neither lose a binding nor
-// launder a source.
+// template, binding and bound owner, source class, test mark (ISS-407) and
+// expiry. Different binding states never mix, so a merge can neither lose
+// a binding, launder a source nor clear a test mark.
 func CanStack(a, b Item) error {
 	switch {
 	case a.ID == b.ID:
@@ -18,7 +18,7 @@ func CanStack(a, b Item) error {
 	case a.Kind != KindStack || b.Kind != KindStack:
 		return fmt.Errorf("%w: only stacks merge", ErrStackMismatch)
 	case a.TemplateID != b.TemplateID, a.Binding != b.Binding, a.BoundOwnerID != b.BoundOwnerID,
-		a.Source.Class != b.Source.Class, !a.ExpiresAt.Equal(b.ExpiresAt):
+		a.Source.Class != b.Source.Class, a.TestMarked() != b.TestMarked(), !a.ExpiresAt.Equal(b.ExpiresAt):
 		return fmt.Errorf("%w: items %d and %d", ErrStackMismatch, a.ID, b.ID)
 	}
 	return nil
@@ -45,7 +45,10 @@ func Split(ctx context.Context, st Store, op *Op, itemID, expected, amount, newI
 	if err := touchContainers(ctx, st, op.Now, newID, to, cur.Place); err != nil {
 		return cur, Item{}, err
 	}
-	child := cur
+	child, err := markOnOwnerChange(ctx, st, cur, cur.Place, to)
+	if err != nil {
+		return cur, Item{}, err
+	}
 	child.ID, child.Amount, child.Place, child.Version, child.ReplacesItemID = newID, amount, to, 0, 0
 	child.AcquiredAt = AcquiredAfter(cur.Place, cur.AcquiredAt, to, op.Now)
 	if err := st.Insert(ctx, child, op.Now); err != nil {
@@ -108,6 +111,12 @@ func Merge(ctx context.Context, st Store, op *Op, src, srcVer, dst, dstVer, amou
 	}
 	if _, err := checkVersion(d, dstVer); err != nil {
 		return s, d, err
+	}
+	if ownerlessGround(s.Place) {
+		// Picked-up pieces join the picker's holding (ISS-407).
+		if s, err = markForOwner(ctx, st, s, d.Place); err != nil {
+			return got[src], d, err
+		}
 	}
 	if err := checkMerge(s, d, amount, limit); err != nil {
 		return s, d, err
