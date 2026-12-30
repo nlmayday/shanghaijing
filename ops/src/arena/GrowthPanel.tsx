@@ -7,7 +7,7 @@ import { GrantView } from "./GrantPanel";
 import { ArenaResult, Field, text, useArena, type PanelProps } from "./ui";
 
 const NO_EQUIP = { templateId: "", qualityId: "", itemLevel: "", aptitude: "", affixes: "", slot: "", bound: false };
-const DEFAULT_CURRENCY = "SPIRIT_STONE";
+const DEFAULT_CURRENCY = "spirit_stone";
 
 export function GrowthPanel({ ctx, characterId }: PanelProps): ReactNode {
   const [node, setNode] = useState("");

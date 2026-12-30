@@ -132,7 +132,7 @@ describe("GM 测试页：成长、任务、抽样", () => {
     fireEvent.click(screen.getByRole("button", { name: ARENA_TEXT.give }));
     await waitFor(() => expect(seen).toHaveLength(2));
     expect(seen[0]?.body).toMatchObject({ characterId: CHAR, node: 4 });
-    expect(seen[1]?.body.currencies).toEqual([{ currencyId: "SPIRIT_STONE", amount: "500" }]);
+    expect(seen[1]?.body.currencies).toEqual([{ currencyId: "spirit_stone", amount: "500" }]);
   });
 
   it("任务跳转", async () => {
