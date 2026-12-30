@@ -4,7 +4,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { ARENA_TEXT as T } from "../i18n/arena";
 import { newSession, type ArenaCtx } from "./api";
-import { buildInspect } from "./forms";
+import { buildInspect, buildInspectByName } from "./forms";
 import { GrantPanel } from "./GrantPanel";
 import { GrowthPanel } from "./GrowthPanel";
 import { InspectPanel } from "./InspectPanel";
@@ -44,12 +44,17 @@ export function ArenaPage(): ReactNode {
   const [key, setKey] = useState("");
   const [operator, setOperator] = useState("");
   const [characterId, setCharacterId] = useState("");
+  const [name, setName] = useState("");
   const [tab, setTab] = useState<TabId>("inspect");
   const ctx: ArenaCtx = useMemo(() => ({ key, session, operator }), [key, session, operator]);
   const [inspected, runInspect] = useArena(ctx);
   const inspect = (): void => {
     setTab("inspect");
     void runInspect("InspectCharacter", () => buildInspect(characterId));
+  };
+  const inspectByName = (): void => {
+    setTab("inspect");
+    void runInspect("InspectCharacter", () => buildInspectByName(name), (json) => setCharacterId(typeof json.characterId === "string" ? json.characterId : ""));
   };
   return (
     <div className="range-tools arena-page">
@@ -69,6 +74,10 @@ export function ArenaPage(): ReactNode {
         <Field id="a-char" label={T.characterId} value={characterId} onChange={setCharacterId} />
         <button type="button" className="btn btn-primary" onClick={inspect}>
           {T.inspect}
+        </button>
+        <Field id="a-name" label={T.characterName} value={name} onChange={setName} />
+        <button type="button" className="btn" onClick={inspectByName}>
+          {T.inspectByName}
         </button>
       </div>
       <div className="range-tabs" role="tablist">

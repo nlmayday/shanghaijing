@@ -66,6 +66,27 @@ describe("GM 测试页：口令与提示", () => {
   });
 });
 
+describe("GM 测试页：按名字查", () => {
+  it("按角色名查询，回复的角色 ID 填回角色 ID 框，后续操作用它", async () => {
+    const seen = stub({ InspectCharacter: { json: { characterId: CHAR, testAccount: true } } });
+    render(<ArenaPage />);
+    fireEvent.change(screen.getByLabelText(ARENA_TEXT.gmKey), { target: { value: KEY } });
+    fireEvent.change(screen.getByLabelText(ARENA_TEXT.operator), { target: { value: "tester" } });
+    fireEvent.change(screen.getByLabelText(ARENA_TEXT.characterName), { target: { value: " 验收甲 " } });
+    fireEvent.click(screen.getByRole("button", { name: ARENA_TEXT.inspectByName }));
+    await waitFor(() => expect((screen.getByLabelText(ARENA_TEXT.characterId) as HTMLInputElement).value).toBe(CHAR));
+    expect(seen[0]?.body).toEqual({ name: "验收甲" });
+  });
+
+  it("名字为空：显示字段错，不调接口", async () => {
+    const seen = stub({});
+    render(<ArenaPage />);
+    fireEvent.click(screen.getByRole("button", { name: ARENA_TEXT.inspectByName }));
+    expect((await screen.findByRole("alert")).textContent).toContain(ARENA_FIELD_ERRORS.name);
+    expect(seen).toEqual([]);
+  });
+});
+
 describe("GM 测试页：发放", () => {
   it("正式账号被拒：显示 HTTP 403、错误码、服务端原文与“只能对测试账号操作”", async () => {
     stub({ GrantTestItems: { status: 403, json: { code: "ERROR_CODE_GM_NOT_TEST_ACCOUNT", detail: "character 9 is not on a test account" } } });

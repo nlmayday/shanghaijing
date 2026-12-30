@@ -203,3 +203,8 @@ export function commandFailure(json: JsonObject): { code: string; detail: string
 export function buildInspect(characterId: string): JsonObject {
   return { characterId: required(characterId, "characterId") };
 }
+
+/** InspectCharacter 按角色名查（与 characterId 二选一；查不到回 CHARACTER_NOT_FOUND）。 */
+export function buildInspectByName(name: string): JsonObject {
+  return { name: required(name, "name") };
+}

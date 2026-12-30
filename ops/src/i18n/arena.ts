@@ -9,6 +9,8 @@ export const ARENA_TEXT = {
   session: "GM 会话",
   characterId: "角色 ID",
   inspect: "查询",
+  characterName: "角色名",
+  inspectByName: "按名字查",
   tabInspect: "只读查询",
   tabGrant: "发放",
   tabGrowth: "成长",
@@ -102,6 +104,7 @@ export const ARENA_TEXT = {
 /** 表单字段错误的文案，键是 forms.ts 的 FormError.field。 */
 export const ARENA_FIELD_ERRORS: Readonly<Record<string, string>> = {
   characterId: "请先填写角色 ID",
+  name: "请填写角色名",
   stacks: "堆叠行格式不对：每行“模板 数量 [格位] [bound]”，数量为正整数",
   currencies: "货币行格式不对：每行“币种 数量”，数量为正整数",
   affixes: "词条格式不对：词条:档位，逗号分隔",
