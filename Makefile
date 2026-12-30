@@ -89,7 +89,7 @@ STEP := tools/checks/step.sh $(CHECK_LOG_DIR)
 	data-check design-check design-link maps assets asset-catalog assets-report \
 	sim-combat sim-extreme sim-loot loot-check sim-growth sim-graduation sim-economy sim-ledger sim-repair-cap \
 	deploy deploy-dry-run status logs down e2e hooks check-guard check-scripts ci workbench \
-	telemetry-tail run bot bot-provision load-p1 range range-restart check-range check-cases
+	telemetry-tail run bot bot-provision load-p1 load-p2 bot-assets range range-restart check-range check-cases
 
 help: ## 列出全部目标
 	@grep -E '^[a-z][a-z-]*:.*## ' $(MAKEFILE_LIST) | sed 's/:.*## /\t/' | sort
@@ -404,6 +404,17 @@ load-p1: ## 负载观察（P1-D13）：开发机上跑 N（默认 100）个机�
 	go -C $(GO_DIR) run ./cmd/shj-bot report -run ../$(REPORTS)/load-p1-run.json \
 		$${LOAD_SERVER_METRICS:+-server $$LOAD_SERVER_METRICS} $$(test -f $(REPORTS)/bench.txt && echo -bench ../$(REPORTS)/bench.txt) \
 		-out ../$(REPORTS)/load-p1.md -json ../$(REPORTS)/load-p1.json && exit $$rc
+
+load-p2: ## 负载（P2-D11）：开发机上跑 N（默认 100）个机器人 DURATION（默认 2h）刷怪捡装脚本（loot：打怪、拾取、背包满回营地卖凡品与存仓），再用 shj-bot report-p2 出 reports/load-p2.md 与 load-p2.json（异常退出、错误码分布、资产命令延迟分位、卡死次数）；STALL=卡死判定窗口（默认 60s）
+	@test -n "$(SHJ_DEV_HOST)" || { echo "没有设置 SHJ_DEV_HOST（写在 .env）"; exit 1; }
+	@mkdir -p $(REPORTS)
+	rc=0; go -C $(GO_DIR) run ./cmd/shj-bot run -accounts '$(BOT_ACCOUNTS)' -n $${N:-100} -duration $${DURATION:-2h} -behavior loot -stall $${STALL:-60s} -out ../$(REPORTS)/load-p2-run.json || rc=$$?; \
+	go -C $(GO_DIR) run ./cmd/shj-bot report-p2 -run ../$(REPORTS)/load-p2-run.json -out ../$(REPORTS)/load-p2.md -json ../$(REPORTS)/load-p2.json && exit $$rc
+
+bot-assets: ## 资产套件（P2-D11）：开发机上跑 SUITE=dup|race|reconnect|all（默认 all）：同一 request_id 重放只生效一次（TX-001）、两人抢拾取只一人得（ITEM-001）、资产命令后立即断线重连能查到确定结果；结果写 reports/bot-assets.json，任一套件不通过退出码非零
+	@test -n "$(SHJ_DEV_HOST)" || { echo "没有设置 SHJ_DEV_HOST（写在 .env）"; exit 1; }
+	@mkdir -p $(REPORTS)
+	go -C $(GO_DIR) run ./cmd/shj-bot assets -accounts '$(BOT_ACCOUNTS)' -suite $${SUITE:-all} -out ../$(REPORTS)/bot-assets.json
 
 bot-provision: ## 机器人账号池补到 N 个（默认 100）：只走 GM 批量建号（需环境变量 SHJ_GM_KEY，不回退到玩家注册，P2-B17），每个账号建好角色
 	@test -n "$(SHJ_DEV_HOST)" || { echo "没有设置 SHJ_DEV_HOST（写在 .env）"; exit 1; }

@@ -72,12 +72,17 @@ type session struct {
 	// onFrame, when set, sees every downlink frame after the session
 	// applied it (the chapter-one suite tracks quests and tutorial with it).
 	onFrame func(inbound)
+	// assets times the bot's asset commands (asset_client.go, P2-D11).
+	assets *assetTracker
+	// lastAssetSeq is the uplink seq of the last asset command sent.
+	lastAssetSeq uint64
 }
 
 func newSession(cfg sessionConfig, acct poolAccount, st *stats) *session {
 	device := "bot-" + strings.TrimPrefix(acct.Name, botAccountPrefix)
 	return &session{cfg: cfg, api: newAccountClient(cfg.base, device, cfg.build), acct: acct, charID: acct.CharacterID,
-		stats: st, pendingCast: map[uint32]time.Time{}, pendingReq: map[string]time.Time{}, castReq: map[string]uint32{}}
+		stats: st, pendingCast: map[uint32]time.Time{}, pendingReq: map[string]time.Time{}, castReq: map[string]uint32{},
+		assets: newAssetTracker()}
 }
 
 func requestID() string {
@@ -252,6 +257,8 @@ func (s *session) handle(m inbound) {
 		s.stats.count("respawned")
 	case *pb.Envelope_HeartbeatAck:
 		s.stats.latency("rtt", m.at.Sub(time.UnixMilli(p.HeartbeatAck.GetClientTimeUnixMs())))
+	case *pb.Envelope_AssetCommandResult:
+		s.assets.settle(p.AssetCommandResult, m.env.GetRequestId(), m.at, s.stats)
 	case *pb.Envelope_Error:
 		s.handleError(p.Error, m)
 	case *pb.Envelope_DisconnectNotice:

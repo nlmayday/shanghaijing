@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/coder/websocket"
@@ -60,6 +61,9 @@ type conn struct {
 	closeMu sync.Once
 
 	hs *pb.HandshakeResponse
+	// written is the seq of the last frame written to the socket (the
+	// disconnect suite drops the connection right after its command).
+	written atomic.Uint64
 }
 
 func wsURL(base, path string) string {
@@ -181,6 +185,7 @@ func (c *conn) writeLoop(ctx context.Context) {
 				c.fail(fmt.Errorf("write: %w", err))
 				return
 			}
+			c.written.Store(o.env.GetSeq())
 		}
 	}
 }

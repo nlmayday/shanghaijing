@@ -28,6 +28,9 @@ type env struct {
 	// basicInterval is each class's base attack interval
 	// (classes.base_attack_interval_ms): the basic attack's cooldown.
 	basicInterval map[string]time.Duration
+	// loot is the hunt-and-loot script's camp configuration (nil when the
+	// map has no warehouse and buyback NPC).
+	loot *lootData
 }
 
 // loadEnv loads the configuration and bakes map mapID from the repository
@@ -59,6 +62,9 @@ func loadEnv(dataDir, mapID string) (*env, error) {
 	if e.antiCheat, err = bind.BindAntiCheat(snap); err != nil {
 		return nil, err
 	}
+	if d, err := bindLootData(snap.TableRows, e.nv.m); err == nil {
+		e.loot = d
+	}
 	e.basicInterval = map[string]time.Duration{}
 	for _, r := range snap.TableRows("class/classes") {
 		id, _ := r.Data["class_id"].(string)
@@ -84,6 +90,8 @@ type botSpec struct {
 	// direction moves by direction intents (joystick) instead of paths.
 	direction bool
 	seed      uint64
+	// stallAfter is the loot script's stall window.
+	stallAfter time.Duration
 }
 
 // botResult is one bot's outcome.
@@ -132,6 +140,10 @@ func runBot(ctx context.Context, e *env, cfg sessionConfig, spec botSpec, log *s
 	res := botResult{Account: spec.acct.Name, st: st}
 	s := newSession(cfg, spec.acct, st)
 	defer func() { res.acct = s.acct; res.Summary = st.summary() }()
+	var a *actor
+	if spec.behavior == behaviorLoot { // the actor sees the first snapshot
+		a = newActor(e, e.loot, s, log)
+	}
 	if err := setup(ctx, s, spec.seed); err != nil {
 		if ctx.Err() == nil {
 			res.Exit = err.Error()
@@ -140,9 +152,8 @@ func runBot(ctx context.Context, e *env, cfg sessionConfig, spec botSpec, log *s
 		return res
 	}
 	defer s.closeConn()
-	b := newBrain(spec.behavior, spec.direction, e.nv, spec.seed, spec.index)
-	b.basicInterval = e.basicInterval[s.st.classID]
-	log.Debug("bot in world", "account", spec.acct.Name, "class", s.st.classID, "basic_interval", b.basicInterval,
+	b := newThinker(e, s, spec, a)
+	log.Debug("bot in world", "account", spec.acct.Name, "class", s.st.classID, "behavior", spec.behavior,
 		"map_hash_match", s.st.mapHash == e.mapHash)
 	if s.worldSkew != 0 {
 		log.Warn("world clock differs from the gateway clock", "account", spec.acct.Name, "skew", s.worldSkew)
@@ -170,14 +181,14 @@ func runBot(ctx context.Context, e *env, cfg sessionConfig, spec botSpec, log *s
 		}
 		st.count("reconnect.ok")
 		log.Debug("reconnected", "account", spec.acct.Name)
-		b.mv.moving = false
+		b.reconnected()
 	}
 	return res
 }
 
 // loop runs the think ticker over the current connection until it closes
 // or ctx ends.
-func loop(ctx context.Context, s *session, b *brain) error {
+func loop(ctx context.Context, s *session, b thinker) error {
 	t := time.NewTicker(thinkEvery)
 	defer t.Stop()
 	seen := len(s.corrections)
@@ -198,6 +209,31 @@ func loop(ctx context.Context, s *session, b *brain) error {
 			b.think(s, now)
 		}
 	}
+}
+
+// newThinker is the bot's script: the hunt-and-loot actor (a, made
+// before entering the world) or the P1 brain.
+func newThinker(e *env, s *session, spec botSpec, a *actor) runThinker {
+	if a != nil {
+		a.requestViews(time.Now(), true)
+		return newLootBot(a, spec.stallAfter)
+	}
+	b := newBrain(spec.behavior, spec.direction, e.nv, spec.seed, spec.index)
+	b.basicInterval = e.basicInterval[s.st.classID]
+	return b
+}
+
+// runThinker is a thinker that can be told its connection was replaced.
+type runThinker interface {
+	thinker
+	reconnected()
+}
+
+func (b *brain) reconnected() { b.mv.moving = false }
+
+func (b *lootBot) reconnected() {
+	b.a.br.mv.moving = false
+	b.a.requestViews(time.Now(), true)
 }
 
 // reconnect follows net.reconnect_*: exponential back-off from the base
