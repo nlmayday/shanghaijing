@@ -1,7 +1,8 @@
 // P2-C16 试玩清单第 14 步：甲乙两人打九尾狐王（m108），看阶段提示与贡献资格。
-// GM 准备：两个测试号设到炼气圆满、开无敌、传送到妖王场地 sc_boss_qh_a 旁，在场地中心刷一只狐王（GM 刷的怪不进刷怪组）。
-// 甲打满（达标），乙只打一下就停手（未达标，写明还差多少）；门槛读配置，不写死。只对两个测试号和刷出来的这只怪下 GM 命令；
-// 场上已有自然刷新的狐王就打它，不对它下 GM 命令（后端 2026-12-31 实跑：自然狐王一直活着，按“有就跳过”永远等不到）。ISS-411 起 GM 刷的怪掉落一律带测试标记，收尾用 DespawnEntity 删掉没打死的狐王。
+// GM 准备：两个测试号设到炼气圆满、开无敌，传送到离妖王场地很远的空地，在那里 GM 刷一只狐王（不进刷怪组、掉落一律带测试标记，ISS-411）。
+// 不碰自然刷新的狐王（总指挥 2026-12-31：开发机共享，用户的号可能在打它；打掉它会抢走真实首领、污染击杀与重生统计），
+// 所以刷在它的仇恨与可见范围之外，场上有没有自然狐王都照跑。甲打满（达标），乙只打一下就停手（未达标，写明还差多少）；
+// 门槛读配置，不写死。GM 命令只对两个测试号和刷出来的这只怪；收尾用 DespawnEntity 删掉没打死的那只。
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { webBaseURL } from "../tests/targets";
 import { entities, pickMonster, position, walkTo, type Pos } from "../p1/world";
@@ -14,13 +15,21 @@ test.describe.configure({ mode: "serial" });
 
 const MAP = "w01";
 const BOSS = "m108";
+/** 自然狐王的场地（boss_qh，sc_boss_qh_a 在中心）。 */
 const ARENA = circle(MAP, "spawn_circles", "sc_boss_qh_a");
+/**
+ * GM 刷狐王的空地：西北 (35,155)。离妖王场地约 155 米，大于自然狐王回巢半径 49 米加可见半径 44 米；离草谷、狐火林、
+ * 古祠刷怪带的边与稀有巡线都在 50 米以上，附近没有阻挡（w01 map.yaml）。
+ */
+const FIELD: Pos = { x: 35, y: 155 };
+/** 与自然狐王场地至少隔这么远（米）：回巢 49 + 可见 44。 */
+const MIN_FROM_ARENA_M = 93;
 const NODE_FULL = 4;
 /** 两人站在场地中心西边，离狐王几米。 */
-const JIA_AT: Pos = { x: ARENA.x - 5, y: ARENA.y };
-const YI_AT: Pos = { x: ARENA.x - 7, y: ARENA.y + 2 };
+const JIA_AT: Pos = { x: FIELD.x - 5, y: FIELD.y };
+const YI_AT: Pos = { x: FIELD.x - 7, y: FIELD.y + 2 };
 /** 乙打完一下退到这里（离狐王够远，不再吃招）。 */
-const YI_RETREAT: Pos = { x: ARENA.x - 20, y: ARENA.y };
+const YI_RETREAT: Pos = { x: FIELD.x - 20, y: FIELD.y };
 const FIGHT_MS = 900_000;
 const FINISH_MS = 120_000;
 const UI_MS = 15_000;
@@ -94,17 +103,12 @@ test("14 甲乙打九尾狐王：首领条阶段切换（70%、35%）有提示�
   test.setTimeout(FIGHT_MS + 300_000);
   await expect.poll(async () => position(jia.page).then((p) => Math.hypot(p.x - JIA_AT.x, p.y - JIA_AT.y)), { timeout: UI_MS, message: "甲传送到场地旁" }).toBeLessThan(2);
   await jia.page.waitForTimeout(2_000);
-  // 场上已有自然刷新的狐王就打它（2026-12-31：没人打它会一直活着，等不到空场）。不对它下任何 GM 命令；
-  // 两个测试号开着无敌，击杀者是测试号，掉落照 ISS-407 带测试标记。没有才用 GM 在场地中心刷一只。
+  expect(Math.hypot(FIELD.x - ARENA.x, FIELD.y - ARENA.y), "刷怪空地在自然狐王的仇恨与可见范围之外").toBeGreaterThan(MIN_FROM_ARENA_M);
   const natural = (await entities(jia.page)).find((e) => e.kind === "monster" && e.templateId === BOSS && e.alive);
-  if (natural !== undefined) {
-    bossId = natural.id;
-    test.info().annotations.push({ type: "boss", description: "打的是自然刷新的九尾狐王（未刷新、未改属性）" });
-  } else {
-    [bossId = ""] = await spawnMonster(request, instanceOf(MAP), BOSS, ARENA);
-    spawned = true;
-  }
-  expect(bossId, "有狐王可打").not.toBe("");
+  expect(natural, "空地附近看不到自然狐王（不碰它）").toBeUndefined();
+  [bossId = ""] = await spawnMonster(request, instanceOf(MAP), BOSS, FIELD);
+  spawned = true;
+  expect(bossId, "刷出狐王").not.toBe("");
   await expect.poll(async () => (await boss(jia.page))?.alive ?? false, { timeout: UI_MS, message: "甲视野里有狐王" }).toBe(true);
 
   await pickMonster(jia.page, bossId);
