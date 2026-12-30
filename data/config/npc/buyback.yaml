@@ -1,6 +1,6 @@
 # NPC 收购规则（CFG-NPC，24§11 的 npc_buy_rule；06_data/04§9.3）。P2-D06 录入。
 # 每行一类物品：npc_buys 说 NPC 收不收（24§7.1、§7.2），收的才有出售价公式版本与保护规则；不收的给拒绝原因文案键。
-# item_filter 与 protection 的码是本表自定的分类码（24§11 只列字段名、没有取值），“历史神物”“非法来源”没有实例判定字段，见 ISS-400。
+# item_filter 与 protection 的码是本表自定的分类码（24§11 只列字段名、没有取值），“历史神物”“非法来源”没有实例判定字段，见 ISS-401。
 # 回购列表上限 30、有效期 24 小时（24§8.2）、超限挤掉最早一条（DEC-2026-155）只在 account/inventory_rules 与
 # ACCOUNT-INVENTORY-RULES-V1（P2-B11 已接线），本表不另存一份。回购价等于原出售所得（econ.BuybackPrice，24§8.2）。
 # 服务端出售判定目前写在 domain/shop sellable.go（B 线），还没有读本表（见 P2-D06 报告）。

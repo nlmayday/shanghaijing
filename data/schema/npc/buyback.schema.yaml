@@ -1,7 +1,7 @@
 # npc/buyback：NPC 收购与回购规则（06_data/04§9.3；§2.1 NPC 专项§11 npc_buy_rule：item_filter、formula_version、
 # protection、reject_reason）。回购条目 buyback_entry 是业务数据，不进配置。
 # P2-D06：一行是一类物品，npc_buys 说 NPC 收不收（24§7.1、§7.2）；收的那一类才有出售价公式版本与保护规则。
-# item_filter 是本表自定的分类码（24§11 只列字段名、没有取值，ISS-400）。回购列表上限、有效期、超限处理只在
+# item_filter 是本表自定的分类码（24§11 只列字段名、没有取值，ISS-401）。回购列表上限、有效期、超限处理只在
 # account/inventory_rules 与 ACCOUNT-INVENTORY-RULES-V1（P2-B11，DEC-2026-155），本表不另存一份。
 $schema: https://json-schema.org/draft/2020-12/schema
 $ref: ../_common/meta.schema.yaml

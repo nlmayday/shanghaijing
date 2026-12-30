@@ -83,14 +83,14 @@
 - [x] **P2-D06 NPC、商店与传送配置**（M；依赖 P2-D03、P2-D05）
   - 依据：`02_requirements/24`§2、§3、§4、§6、§7、§8、§11；`03_content/10`§3.1、§3.2、§3.6；`06_data/04`§9.3；FR-NPC-001、FR-TELE-001
   - 测试先行：
-    - [x] 青丘驿 6 个、泽畔寨 4 个、山海城 12 个服务 NPC 逐个存在，服务权限与 NPC 专项§4 的表一致；本阶段未实现的服务（炼器、市场、兽魂维修、宗门、赛事）标记“未开放”，客户端不显示入口（59c190bb：`TestP2D06ServiceNPCsPerCamp`、`TestP2D06RosterServicesOnFormalData`，CFG-X-STAGE-SCOPE；宗门、赛事没有服务类型，见 ISS-399）
+    - [x] 青丘驿 6 个、泽畔寨 4 个、山海城 12 个服务 NPC 逐个存在，服务权限与 NPC 专项§4 的表一致；本阶段未实现的服务（炼器、市场、兽魂维修、宗门、赛事）标记“未开放”，客户端不显示入口（59c190bb：`TestP2D06ServiceNPCsPerCamp`、`TestP2D06RosterServicesOnFormalData`，CFG-X-STAGE-SCOPE；宗门、赛事没有服务类型，见 ISS-400）
     - [x] 第一章的任务 NPC（阿绫、鹿青崖、闻溪照）存在且站位在安全区内（对账 2026-12-29：`gamedata/formal` `TestP2D06QingqiuNPCsExist`、`TestP2D06QingqiuStandMarkers`）
     - [x] 商品：价格、限购、绑定、重置时间等于 NPC 专项§3 的值；药品带境界阶，价格倍率来源为药品自身境界；每家补给店的最高阶等于本区域境界对应阶（59c190bb：`TestP2D06OfferPricesAndLimits`（27 条，价格经 econ.ShopUnitPrice）、`TestP2D06SupplyShopTopTier`；补泽畔寨墨铆玄水铁补差 svc_bs_05_shop / offer_bs_ref_zj）
     - [x] 山海城不出售补差材料、归营符、求援烟标（对账 2026-12-29：def7546d，山海城的商品只有城中药铺 10 条药品 / `TestISS313cCityPharmacy`）
     - [x] 传送路线：目的地费用按公式；回山海城取最低倍率（59c190bb：`TestP2D06TransportFees`，8 条正式路线经 econ.TeleportFee 等于 24§6.1 价目表；数据原已正确，测试首跑即绿）
-    - [x] 回购规则：列表上限、有效期、不收购的物品过滤（59c190bb：`TestP2D06BuybackRules`；上限 30、24 小时仍只在 ACCOUNT-INVENTORY-RULES-V1；新表 npc/buyback 七类过滤，占位见 ISS-400）
+    - [x] 回购规则：列表上限、有效期、不收购的物品过滤（59c190bb：`TestP2D06BuybackRules`；上限 30、24 小时仍只在 ACCOUNT-INVENTORY-RULES-V1；新表 npc/buyback 七类过滤，占位见 ISS-401）
     - [x] 无正收益闭环：商店买入价高于同物品的 NPC 出售价（CFG-CHK-007 的商店与回购部分）（59c190bb：`TestP2D06ShopArbitragePasses`、`TestP2D06ShopArbitrageRejected`（三种反例）、checkbind `TestP2D06ShopAndBuybackEdges`、`TestP2D06CheapBuybackIsACycle`）
-    - [x] 名单校验（ISS-398⑥，总指挥 2026-12-30 并入）：CFG-X-STAGE-SCOPE 对 `planned_service_npcs` 改为“NPC 存在且 `service_ids` 与 24§4 表一致”；山海城 npc_sh_01、02、05、06、12 按 24§4 补服务（未开放的 `open: false`；无对应服务类型的先只配招呼语并登 ISS 注明归属任务）；D06 完成时现有 5 条名单告警清掉（59c190bb：`TestP2D06RosterServiceTypesMatch24`、`TestP2D06ClosedServiceTypesNotOpen`、`TestP2D06RosterListsAgree`；npc_sh_01、02、05、06、12 的 24§4 服务都没有服务类型，按裁定只配招呼语、告警保留，归属任务见 ISS-399）
+    - [x] 名单校验（ISS-398⑥，总指挥 2026-12-30 并入）：CFG-X-STAGE-SCOPE 对 `planned_service_npcs` 改为“NPC 存在且 `service_ids` 与 24§4 表一致”；山海城 npc_sh_01、02、05、06、12 按 24§4 补服务（未开放的 `open: false`；无对应服务类型的先只配招呼语并登 ISS 注明归属任务）；D06 完成时现有 5 条名单告警清掉（59c190bb：`TestP2D06RosterServiceTypesMatch24`、`TestP2D06ClosedServiceTypesNotOpen`、`TestP2D06RosterListsAgree`；npc_sh_01、02、05、06、12 的 24§4 服务都没有服务类型，按裁定只配招呼语、告警保留，归属任务见 ISS-400）
     - [x] 测试配置夹具：含昆仑驿的一个商品和一条传送路线，只在测试环境范围生效，供 NS-01、NS-05、NS-06、NS-13 使用（59c190bb：`server/internal/gamedata/nsfixture`，`nsfixture.Assemble` 把正式配置与夹具拷进临时目录再加载；`TestNS01KunlunRefineSupplement`、`TestNS05NS06NS13KunlunRoutes`、`TestFixtureRowsAreTestOnly`）
   - 实现：
     - [x] NPC 服务域：`npcs`、`shops`、`offers`、`transport`、`buyback`（59c190bb 补 buyback）
@@ -99,7 +99,7 @@
   - 对账 2026-12-29：剩余。泽畔寨、山海城 NPC 已入库（4 名、12 名）但没有按 NPC 专项§4 逐个核对服务权限的测试；商品价格与限购的测试只覆盖青丘驿与山海城药铺；传送路线已录但没有对正式数据的费用测试；回购规则、无正收益闭环（CFG-CHK-007 现只看配方，不含商店与回购）、昆仑驿测试夹具、`buyback` 表都未见。CFG-CHK-010 本次告警 1 条（服务 NPC 34 个，目标 35）
   - 进展（2026-12-08，青丘驿部分）：已录青丘驿 6 名服务 NPC（`npcs`）、10 项服务（`shops`）、5 个商品（`offers`：顾长林的一阶归血散、回灵散、归营符、求援烟标，祁小锤的青石砂补差）、参数集 `NPC-SHOP-V1`（误购撤销窗口 5 分钟，24§8.1），w01 地图源加 6 个 `marker_type=NPC` 站位（坐标取 `03_content/10`§3.1 原文；站位按原文摆放，半径 1 米占位，待美术与地图复核）。`npc/shops` 加了可选布尔列 `open`（缺省 true），市场、炼器、兽魂维修三项标 false。测试 `formal/p2d06_test.go`。距离按 15§8 默认 3 米。设计缺口：①“帮助、本命试用入口、本命选择、图鉴、路线说明”没有服务类型，未录；②任务、传送的 state_requirements、permission、faction、risk_state 无取值，占位；③visual_id 暂用半身立绘 `CHR_NPC_QHnn_BUST_V001`（没有世界小人图）；④站位半径无原文。**未完成**：泽畔寨、山海城 NPC、传送路线、回购规则、测试夹具（随 P2-D06 其余部分）
   - 进展（2026-12-10，青丘驿部分上线）：按用户批准更新 w01 烘焙哈希（加 NPC 站位标记，不是几何，navmesh_version 不变）。驿卒程鹤的区域传送服务 `svc_qh_05_transport` **暂不上**：P2-B12 起 TRANSPORT 服务必须带非空 `route_ids`（ISS-280⑤），而正式路线的目的地图山海城、黑水泽还没进地图数据。待 P2-A14 把两张图和正式 `npc/transport` 路线做好后，把这项服务加回 `npc_qh_05.service_ids` 并填 `route_ids`，同时恢复 `p2d06_test.go` 里这一项期望。青丘驿现为 6 名 NPC、9 项服务
-  - 进展（2026-12-30，d/P2-D06，59c190bb）：剩余项全部做完。CFG-X-STAGE-SCOPE 按 `stage_scope.yaml` 的 `planned_npc_services` 逐个核对服务类型、`closed_service_types`（炼器、市场、兽魂维修）必须 `open: false`；CFG-CHK-010 有名单时不再拿 npc/npcs 34 行比 35（35 是全游戏五区 23＋山海城 12，记尚无数据），原告警清掉；CFG-CHK-007 加商店行规则与套利图的商店、回购边。`make data-check` 通过，剩余告警：CFG-X-STAGE-SCOPE 5 条（山海城 5 名 NPC 服务类型待建，ISS-399）、CFG-X-SKILL-BUDGET 6 条（ISS-105）、CFG-CHK-013 1 条（开发快照）。地图未动。web `npc-names.test.ts` 要等前端录 `loc.npc.svc.svc_bs_05_shop` 后同合
+  - 进展（2026-12-30，d/P2-D06，59c190bb）：剩余项全部做完。CFG-X-STAGE-SCOPE 按 `stage_scope.yaml` 的 `planned_npc_services` 逐个核对服务类型、`closed_service_types`（炼器、市场、兽魂维修）必须 `open: false`；CFG-CHK-010 有名单时不再拿 npc/npcs 34 行比 35（35 是全游戏五区 23＋山海城 12，记尚无数据），原告警清掉；CFG-CHK-007 加商店行规则与套利图的商店、回购边。`make data-check` 通过，剩余告警：CFG-X-STAGE-SCOPE 5 条（山海城 5 名 NPC 服务类型待建，ISS-400）、CFG-X-SKILL-BUDGET 6 条（ISS-105）、CFG-CHK-013 1 条（开发快照）。地图未动。web `npc-names.test.ts` 要等前端录 `loc.npc.svc.svc_bs_05_shop` 后同合
 
 - [x] **P2-D07 主线第一章、奖励包、对白与教学步骤配置**（M；依赖 P2-D06）
   - 依据：`02_requirements/14`§7.2、§7.3、§8.1、§15；`02_requirements/25`§1、§1.2、§3 中 MQ101–MQ106 六行；`03_content/09`§1、§2、§7；`06_data/04`§9.1、§9.2；FR-QUEST-001、FR-TUTORIAL-001
