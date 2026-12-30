@@ -95,6 +95,7 @@
   - 合入说明（2026-12-08）：锁序改为 账号→角色→实例（DEC-2026-168②，ISS-246）；运行配置 `account/params/ASSET-TX-V1`（提交超时、结果保留 7 天为必填，其余工作池与清理参数标占位）与跨表校验 CFG-X-ASSET-TX；过期结果分批清理。`world/port.AssetKernel` 由 `asset/commitpool` 实现（按角色分队列保序、UNKNOWN 后按 request_id 回查、队列满回 WORLD_BUSY），`cmd/shj-gameserver` 适配；地图循环侧是 `world/assets.Gate`（待处理标记、预留、重连视图叠加、刷新通知 `Service.RefreshAssets`），只装在开放地图，试验场不装。只读视图由 `persist/assetview` 从库读取：本任务给出 CONTAINERS（五个容器，未建的容量 0）与 WALLETS 的库内字段，模板派生字段（name_key、品类、品阶、展示属性、存入限制）与回购、暂存、设置视图归 B05、B06、B07、B10、B16。预留额只对写明币种的扣款（`SHOP_BUY`）计算，经 `tx.Command.Reserved` 交给处理函数在事务里校验。世界状态前置校验表（`Gate` 的 `Precheck`）与“有待处理时离图、换图的等待”归 A 线。指标目前由 `commitpool.Pool.Metrics()` 提供并在停服日志输出，尚未接入 /healthz
   - 完成标准：TX-016、TX-017、ITEM-013 通过；故障注入测试进入持续集成
   - 对账 2026-12-29：子项全勾（028bdd04、3fec73a6、d08009f8），但完成标准的 TX-016、TX-017、ITEM-013 只有连库测试（`persist/requestdb` `TestPoolKilledBeforeCommitLeavesNoHalfAsset` 等），开发机库停，本次未能复跑；“故障注入测试进入持续集成”也没有找到专门的入口。任务框暂不勾，库恢复后复跑这几条再定
+  - 复跑 2026-12-30（开发机库，-race，persist 全部子包与 asset/commitpool、asset/tx 全过、0 跳过）：TestPoolKilledBeforeCommitLeavesNoHalfAsset（TX-016、ITEM-013）、TestPoolCommittedWithoutReceiptIsFoundNotRunAgain（TX-017、ITEM-013）通过。总指挥裁定 2026-12-30：故障注入的持续集成入口就是 `make test-persist`，进 check-main（开发机库连不上记跳过），接线进行中；接上后勾
 
 - [ ] **P2-B05 背包：容器、建角初始资产与基础操作**（M；依赖 P2-B04）
   - 依据：`02_requirements/15`§3.1、§6.1、§6.2；`02_requirements/06`§9 炼气初期一行；`06_data/04`§10.1 的 `inventory_rules`；`07_qa/02`§3.1 的 CORE-001；FR-BAG-001、FR-ROLE-001、FR-ASSET-001
@@ -140,6 +141,7 @@
       - ITEM_USE 在 P2-A16 前拒绝读条类物品与带冷却组的药品：`item/item_templates` 加 `use_closed`（schema 只允许消耗品、只写 true），归营符、求援烟标、归血散与回灵散各阶都标上；拒绝回 `BAG_ITEM_NOT_USABLE`，不扣物品、不写账本。字段放在模板行上，模板 ID 不会悬空；A.md 的 P2-A16 已记“落地时去掉”。
       - 埋点 `asset.instance.locked` / `asset.instance.unlocked`（BUSINESS，ISS-265）登记进 `telemetry/events.yaml`：instance_id、location、quantity、request_id、state_version（去重用的状态版本），unlocked 另带 unlock_cooldown_until（Unix 毫秒）。重复锁定不发。`asset.instance.created/moved/destroyed` 还没登记进 events.yaml，落盘时会被拒，另需补。
     - “背包满时入包被拒”现在覆盖拆分；取出、卸下、购买、拾取随 B08、B07、B10、B06 各自接入。任务物进任务容器随拾取与任务发放（B06、B13）接入。
+  - 复跑 2026-12-30（开发机库，-race，asset/loot、domain/inventory、domain/reward 全过、0 跳过）：背包满拒绝且源位置不变的 TestPickupBagFull、TestEquipSwapsWithAFullBag、仓库与拆分满包用例通过。12-30 两类例外（总指挥裁定）：归营符退还背包满转入待领取（1623b247，TestRefundBagFullGoesToPendingClaims），起始武器与跳过教学发放背包满转入待领取（afcbafb5）；未接暂存的装配仍回 BAG_FULL（TestUseRefundBagFull）。剩“任务物品进独立任务容器”的断言测试待补（总指挥 2026-12-30），补上后勾
 
 - [x] **P2-B06 击杀结算提交与拾取入包**（M；依赖 P2-B04、P2-S05）
   - 约束（ISS-278）：叠进已有堆叠时一律经 `instance.MergeIn`，发 `asset.instance.merged_in` 并带本路径的 source_type；不另写加数量的路径。拾取路径已由 ISS-293（总指挥 2026-12-10）改为 `instance.Merge`、不发 `merged_in`（产出在结算时按 created 计）
@@ -493,6 +495,7 @@
     `m101_tut` 是 m101 的教学变体（咬击 `n01_bite_m101_tut` 系数 1500，掉落档案 `tutorial` 不出装备、兽魂、材料、修为）；第 2、4 步只计 `m101_tut`、
     世界高亮指向 `lm_qh_tut_fox`。“教学怪丢失时规定时间内重生”一项的重生部分由此有了刷怪点（`scene` 的 `TestW01TutorialFoxPool`），
     但 14§7.2 的“只为教学中角色刷”仍是临时做法（常驻点，见 ISS-330），该测试先行项保持未勾。文案键见 `docs/tasks/P2/iss330-copy-keys.md`。
+  - 复跑 2026-12-30（开发机库，-race）：domain/tutorial、domain/reward 全过，`cmd/shj-gameserver` TestP2S07eChapterOneOnDevStores 通过，0 跳过。剩 MQ103–MQ106 开发机冒烟与 e2e 第 20 步一键跳过的实机记录：不用 GM 的部分用 e2e 账号跑，要 GM 设境界节点的部分等 GM 钥匙（总指挥 2026-12-30）
 
 - [x] **P2-B16 角色删除与恢复、设置存储**（M；依赖 P2-B05）
   - 依据：`02_requirements/15`§3.3、§12.1 末段、§15 的 `settings`；`04_ux/02`§4.1 的 UI-ROLE-003、§4.9 的 UI-SET-001；`06_data/03`§9 的 `accessibility.setting.changed`；FR-ROLE-002、FR-SET-001
