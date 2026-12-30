@@ -429,7 +429,7 @@
   - 裁决与后续（总指挥 2026-12-08）：①资产命令也套用该服务的 `state_requirements`（战斗中不能存取仓库，15§7），被挡回该状态的错误码、不打待处理标记；`NO_OPEN_ASSET_TRANSACTION` 只用于打开服务，不用于资产命令（命令之间靠待处理标记串行）——已做，`TestAssetCommandsMeetTheServicesStateRequirements`；②站位标记 `enabled: false` 的 NPC 不刷出——已做，`TestDisabledStandMarkerSpawnsNoNPC`；③`ShopSell` 归 BUYBACK、任务与对话归 QUEST、地图迁移中暂用 `WORLD_BUSY` 1003，按暂定执行；④“未开放”改为配置开关，D 线在 `npc_service` 加列，落地后 A 线改读该列
   - 完成标准：测试通过；青丘驿 6 名 NPC 在开发机 w01 可见、可点；前端据此打开 P2-C03 仓库开关与 P2-C07 商店入口（P2-C14 的 NPC 显示与交互）
   - 对账 2026-12-29：代码与测试已完成（子项全勾；`world/npc`、`scene` 的 NPC 测试本次离线复跑通过；青丘驿 NPC 数据由 P2-D06 录入），只差开发机 w01 上“可见、可点”的实机核对与前端入口确认
-  - 对账 2026-12-30（勾选）：青丘驿 NPC 在开发机 w01 可见、可点，由 e2e 在 build 34d6c87f 上实跑（陆沉舟、顾长林、鹿青崖三处站位点开服务菜单；4-playtest、1-asset-once）；商店入口走 P2-C07。其余 3 名 NPC 走同一套刷出与点击路径，未逐个实点
+  - 对账 2026-12-30（勾选）：青丘驿 NPC 在开发机 w01 可见、可点，由 e2e 在 build 34d6c87f 上实跑（陆沉舟、顾长林、鹿青崖三处站位点开服务菜单；4-playtest、1-asset-once）；商店入口走 P2-C07。青丘驿另外 6 名 NPC（白砚、程鹤、程掌柜、祁小锤、阿绫、闻溪照）由前端 2026-12-30 用 e2e 号 p2-two-jia 在开发机逐个点开服务菜单，全部能打开（截图在前端会话的 scratchpad live/npc-a17/jia/，不进 git）；从南侧点程掌柜被帐篷挡住的寻路问题前端另查
 
 - [x] **贴墙滑（总指挥 2026-12-08 裁决，用户反馈）**（S）
   - 起因：客户端预测（`web/src/world/predict/step.ts` 的 `walkDirection`）斜撞阻挡时贴墙滑，服务端在第一个被挡的步就停住，长时间斜推墙两边分叉、出现拉回。
