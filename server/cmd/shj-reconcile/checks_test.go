@@ -165,10 +165,11 @@ func TestExpiryWithinGraceIsNotADiscrepancy(t *testing.T) {
 }
 
 // The eight categories of P2-D12, the soul red line and the unclassified
-// source of ISS-396, and the unmarked test-account instance of ISS-407.
+// source of ISS-396, the unmarked test-account instance of ISS-407 and the
+// formal capacity of ISS-408.
 func TestCategoriesHaveLabels(t *testing.T) {
-	if len(Categories) != 11 {
-		t.Fatalf("%d categories, want the 8 of P2-D12, the 2 of ISS-396 and the 1 of ISS-407", len(Categories))
+	if len(Categories) != 12 {
+		t.Fatalf("%d categories, want the 8 of P2-D12, the 2 of ISS-396, the 1 of ISS-407 and the 1 of ISS-408", len(Categories))
 	}
 	for _, c := range Categories {
 		if c.Label() == "" || c.Label() == string(c) {

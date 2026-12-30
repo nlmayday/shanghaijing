@@ -21,12 +21,18 @@ import (
 // asset command in dev and test only (formal environments have no handler,
 // so the operation answers NOT_IMPLEMENTED there), and the GM debug hook.
 
-// registerGMNode adds GM_SET_REALM_NODE outside formal environments.
+// registerGMNode adds GM_SET_REALM_NODE outside formal environments, with
+// the capacities and the loadout rules its resets read (ISS-408).
 func registerGMNode(reg *tx.Registry, rules realm.Rules, p *prepared, tests realm.TestAccounts) error {
 	if p.s.env.Formal() {
 		return nil
 	}
-	return realm.RegisterGMNode(reg, realm.GMNodeDeps{Rules: rules, Tests: tests})
+	lr, err := bindLoadout(p)
+	if err != nil {
+		return err
+	}
+	return realm.RegisterGMNode(reg, realm.GMNodeDeps{Rules: rules, Tests: tests, Capacities: p.inventory,
+		Skill: lr.Skill, Manuals: lr})
 }
 
 // progressRefresher is the world side of the set: reread the progress of

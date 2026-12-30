@@ -22,11 +22,15 @@ const (
 	CatUnclassifiedSource Category = "UNCLASSIFIED_SOURCE"
 	// ISS-407⑤: a live instance a test account holds without the test mark.
 	CatTestUnmarked Category = "TEST_UNMARKED"
+	// ISS-408⑤: a formal character's bag or character warehouse whose
+	// capacity is not the free capacity of its node plus its paid slots.
+	CatCapacity Category = "CAPACITY"
 )
 
 // Categories lists every category in report order.
 var Categories = []Category{CatTwoPlaces, CatNoPlace, CatWalletSum, CatNegative, CatNoGenesis, CatStackLedger,
-	CatGroundOverdue, CatBuybackOverdue, CatSoulRedLine, CatUnclassifiedSource, CatTestUnmarked}
+	CatGroundOverdue, CatBuybackOverdue, CatSoulRedLine, CatUnclassifiedSource, CatTestUnmarked,
+	CatCapacity}
 
 var categoryLabels = map[Category]string{
 	CatTwoPlaces:          "实例同时在两个位置",
@@ -40,6 +44,7 @@ var categoryLabels = map[Category]string{
 	CatSoulRedLine:        "仙品神品兽魂不是野外真实掉落",
 	CatUnclassifiedSource: "来源类未归类",
 	CatTestUnmarked:       "测试账号名下有未带测试标记的实例",
+	CatCapacity:           "正式角色容量不等于节点免费容量加付费格数",
 }
 
 // Label is the category's Chinese name in the report.
@@ -76,6 +81,24 @@ type State struct {
 	Souls             []Soul
 	SoulsChecked      bool
 	DropOnlyQualities map[string]bool
+	// Capacities are the characters' bags and character warehouses with
+	// their realm nodes (ISS-408⑤); FreeCapacity is the configured free
+	// capacity of a kind at a node (account/inventory_rules), nil skips
+	// the check.
+	Capacities   []Capacity
+	FreeCapacity func(kind string, node int) int
+}
+
+// Capacity is one growing container (BAG, CHAR_WAREHOUSE) of a character:
+// its stored capacity, the character's realm node and whether the account
+// is a test account (GM node sets move test characters freely).
+type Capacity struct {
+	ContainerID int64
+	Kind        string
+	CharacterID int64
+	Capacity    int
+	Node        int
+	TestAccount bool
 }
 
 // Soul is one soul instance: its quality, source class and whether its

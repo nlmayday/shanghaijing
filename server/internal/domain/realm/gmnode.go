@@ -8,6 +8,8 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/asset/tx"
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/progressdb"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/skill"
 )
 
 // The GM realm node command (GM_SET_REALM_NODE, P2-S06b, 总指挥
@@ -21,25 +23,47 @@ import (
 // target (raising or lowering), the cultivation inside the node becomes 0,
 // the progress version rises (so the world applies the new snapshot), and
 // one gm_realm_node_sets row records the operator, the time, the
-// character, the account and the nodes from and to. Nothing else moves:
-// no breakthrough capacity, no arrival record, no cultivation entry, no
-// wallet, bag or ledger row, no domain event (the GM call's
-// ops.action.executed is the audit event).
+// character, the account and the nodes from and to. The bag and the
+// character warehouse follow the target node and a lowering resets the
+// manual state where it no longer applies (ISS-408, gmnode_reset.go).
+// Nothing else moves: no arrival record, no cultivation entry, no wallet,
+// item or ledger row, no domain event (the GM call's ops.action.executed
+// is the audit event).
 
 // gmNodeCodes are the refusals of GM_SET_REALM_NODE.
 var gmNodeCodes = []pb.ErrorCode{pb.ErrorCode_ERROR_CODE_GM_NOT_TEST_ACCOUNT,
-	pb.ErrorCode_ERROR_CODE_GM_VALUE_OUT_OF_RANGE, pb.ErrorCode_ERROR_CODE_INVALID_ARGUMENT}
+	pb.ErrorCode_ERROR_CODE_GM_VALUE_OUT_OF_RANGE, pb.ErrorCode_ERROR_CODE_INVALID_ARGUMENT,
+	pb.ErrorCode_ERROR_CODE_BAG_FULL, pb.ErrorCode_ERROR_CODE_WAREHOUSE_FULL}
 
 // GMNodeDeps are the GM node handler's collaborators.
 type GMNodeDeps struct {
 	Rules Rules
 	Tests TestAccounts
+	// Capacities are the free capacity of a container kind at a node and
+	// its total limit with paid extension (domain/inventory Rules).
+	Capacities GMCapacities
+	// Skill is the bound skill table; Manuals the class manuals
+	// (domain/loadout Rules).
+	Skill   skill.Params
+	Manuals Manuals
+}
+
+// GMCapacities is what the GM node set reads of the container capacities.
+type GMCapacities interface {
+	Capacity(kind string, node int) int
+	Limit(kind string) int
+}
+
+// Manuals names a class's first manual (a character without a choice).
+type Manuals interface {
+	DefaultManual(class build.ClassID) (build.ManualID, bool)
 }
 
 // RegisterGMNode adds GM_SET_REALM_NODE to reg.
 func RegisterGMNode(reg *tx.Registry, d GMNodeDeps) error {
-	if d.Tests == nil || len(d.Rules.Params.Nodes) == 0 {
-		return errors.New("realm: RegisterGMNode needs the rules and the test accounts")
+	if d.Tests == nil || d.Capacities == nil || d.Manuals == nil || len(d.Rules.Params.Nodes) == 0 ||
+		len(d.Skill.Skills) == 0 {
+		return errors.New("realm: RegisterGMNode needs the rules, the test accounts, the capacities, the skills and the manuals")
 	}
 	h := gmNodeHandler{d: d}
 	return reg.Register(tx.Handler{Operation: pb.AssetOperation_ASSET_OPERATION_GM_SET_REALM_NODE,
@@ -73,12 +97,23 @@ func (h gmNodeHandler) run(ctx context.Context, w *tx.Work) (tx.Outcome, error) 
 	if err != nil {
 		return tx.Outcome{}, err
 	}
-	if _, err := progressdb.Save(ctx, w.Tx, w.Cmd.Actor, int(p.GetNode()), 0, w.Now); err != nil {
+	to := int(p.GetNode())
+	changes, code, err := h.planCapacities(ctx, w, row.Node, to)
+	if code != 0 || err != nil {
+		return tx.Reject(code), err
+	}
+	if _, err := progressdb.Save(ctx, w.Tx, w.Cmd.Actor, to, 0, w.Now); err != nil {
+		return tx.Outcome{}, err
+	}
+	if err := applyCapacities(ctx, w, changes, to); err != nil {
+		return tx.Outcome{}, err
+	}
+	if err := h.resetLoadout(ctx, w, row.Node, to); err != nil {
 		return tx.Outcome{}, err
 	}
 	if err := progressdb.InsertGMNodeSet(ctx, w.Tx, progressdb.GMNodeSet{CharacterID: w.Cmd.Actor,
 		RequestID: w.Cmd.RequestID, AccountID: w.Cmd.Account, Operator: p.GetOperator(), From: row.Node,
-		To: int(p.GetNode()), ConfigHash: w.ConfigHash, At: w.Now}); err != nil {
+		To: to, ConfigHash: w.ConfigHash, At: w.Now}); err != nil {
 		return tx.Outcome{}, err
 	}
 	return tx.Success(nil), nil

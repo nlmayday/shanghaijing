@@ -27,6 +27,7 @@ func Check(s State) []Finding {
 	}
 	out = append(out, checkExpiries(s)...)
 	out = append(out, checkSouls(s)...)
+	out = append(out, checkCapacities(s)...)
 	order := map[Category]int{}
 	for i, c := range Categories {
 		order[c] = i
@@ -252,4 +253,33 @@ func exitFor(fs []Finding) int {
 		return exitDiscrepancy
 	}
 	return exitOK
+}
+
+// paidSlots is a character's paid capacity extension. P2 has no paid
+// extension command and stores no paid count or ledger, so every
+// character has 0; when paid extension lands, its committed purchases are
+// read here.
+func paidSlots(Capacity) int { return 0 }
+
+// checkCapacities: a formal character's bag and character warehouse hold
+// exactly the free capacity of its node plus its paid slots (ISS-408⑤;
+// 02_requirements/15 §6.1, §7). Test characters are skipped: GM node sets
+// move them on purpose.
+func checkCapacities(s State) []Finding {
+	if s.FreeCapacity == nil {
+		return nil
+	}
+	var out []Finding
+	for _, c := range s.Capacities {
+		if c.TestAccount {
+			continue
+		}
+		free, paid := s.FreeCapacity(c.Kind, c.Node), paidSlots(c)
+		if c.Capacity != free+paid {
+			out = append(out, Finding{CatCapacity, fmt.Sprintf("container %d", c.ContainerID),
+				fmt.Sprintf("角色 %d 的 %s 容量 %d，节点 %d 的免费容量 %d 加付费 %d 应为 %d", c.CharacterID, c.Kind,
+					c.Capacity, c.Node, free, paid, free+paid)})
+		}
+	}
+	return out
 }

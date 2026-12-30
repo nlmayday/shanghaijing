@@ -28,6 +28,7 @@ import (
 	"time"
 
 	"github.com/nlmayday/shanghaijing/server/cmd/internal/buildinfo"
+	"github.com/nlmayday/shanghaijing/server/internal/domain/inventory"
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata"
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata/bind"
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata/schema"
@@ -165,6 +166,11 @@ func run(o options, h Header) (Report, error) {
 	}
 	r.Header.ReadOnly, r.Header.DBHashes, r.Header.SoulsChecked = info.ReadOnly, fl.ConfigHashes, info.SoulsChecked
 	st.SoulsChecked, st.DropOnlyQualities = info.SoulsChecked, dropOnlyQualities(snap)
+	inv, err := inventory.BindRules(snap)
+	if err != nil {
+		return r, fmt.Errorf("config: %w", err)
+	}
+	st.FreeCapacity = inv.Capacity
 	r.Header.Scope = ScopeOf(st)
 	r.Sources = SummarizeSources(fl.Items)
 	r.Currency = SummarizeCurrency(fl.Wallet)

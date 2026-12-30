@@ -90,6 +90,16 @@ const hashesSQL = `SELECT config_hash, count(*) FROM (
 		SELECT config_hash FROM item_events WHERE created_at >= $1 AND created_at < $2) h
 	GROUP BY 1 ORDER BY 2 DESC, 1`
 
+// capacitiesSQL: every character's bag and character warehouse with the
+// realm node (no progress row is node 1, persist README §8.10.5) and the
+// account's test flag.
+const capacitiesSQL = `SELECT c.container_id, c.kind, c.owner_character_id, c.capacity, coalesce(p.realm_node, 1),
+		a.is_test
+	FROM containers c JOIN characters ch ON ch.character_id = c.owner_character_id
+	JOIN accounts a ON a.account_id = ch.account_id
+	LEFT JOIN character_progress p ON p.character_id = c.owner_character_id
+	WHERE c.kind IN ('BAG', 'CHAR_WAREHOUSE') ORDER BY c.container_id`
+
 // beginReadOnly opens the run's only transaction: REPEATABLE READ, so every
 // query sees one snapshot, and READ ONLY, so PostgreSQL itself rejects any
 // write (SQLSTATE 25006).
@@ -150,9 +160,15 @@ func readState(ctx context.Context, tx pgx.Tx, in ReadInput) (State, error) {
 	}); err != nil {
 		return st, err
 	}
-	st.Claims, err = collect(ctx, tx, "pending claims", claimsSQL, func(r pgx.Rows) (Claim, error) {
+	if st.Claims, err = collect(ctx, tx, "pending claims", claimsSQL, func(r pgx.Rows) (Claim, error) {
 		var c Claim
 		return c, r.Scan(&c.ID, &c.CharacterID, &c.State)
+	}); err != nil {
+		return st, err
+	}
+	st.Capacities, err = collect(ctx, tx, "capacities", capacitiesSQL, func(r pgx.Rows) (Capacity, error) {
+		var c Capacity
+		return c, r.Scan(&c.ContainerID, &c.Kind, &c.CharacterID, &c.Capacity, &c.Node, &c.TestAccount)
 	})
 	return st, err
 }

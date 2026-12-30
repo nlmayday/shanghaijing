@@ -242,3 +242,23 @@ func TestDBReadTransactionRejectsWrites(t *testing.T) {
 		t.Fatalf("write in the reconcile transaction: %v, want SQLSTATE 25006 read_only_sql_transaction", err)
 	}
 }
+
+// ISS-408⑤: the capacities come with the realm node (no progress row is
+// node 1) and the account's test flag; the formal character's bag is
+// judged, the test character's is not.
+func TestDBCapacityOfFormalCharacters(t *testing.T) {
+	f := persisttest.New(t)
+	seedClean(t, f)
+	st, _, _ := readFixture(t, f)
+	st.FreeCapacity = freeCap
+	if got := subjects(Check(st), CatCapacity); !slices.Equal(got, []string{"container 101"}) {
+		t.Fatalf("capacity findings %v, want [container 101] (30 at node 1)", got)
+	}
+	mustExec(t, f, `INSERT INTO character_progress (character_id, realm_node, updated_at) VALUES (11, 5, $1)`, dbT0)
+	mustExec(t, f, `UPDATE containers SET capacity = 70, version = version + 1 WHERE container_id = 101`)
+	st, _, _ = readFixture(t, f)
+	st.FreeCapacity = freeCap
+	if got := subjects(Check(st), CatCapacity); len(got) != 0 {
+		t.Fatalf("capacity findings %v at node 5 with 70, want none", got)
+	}
+}

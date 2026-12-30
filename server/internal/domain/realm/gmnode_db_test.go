@@ -9,7 +9,9 @@ import (
 	"time"
 
 	"github.com/nlmayday/shanghaijing/server/internal/asset/tx"
+	"github.com/nlmayday/shanghaijing/server/internal/domain/loadout"
 	"github.com/nlmayday/shanghaijing/server/internal/domain/realm"
+	"github.com/nlmayday/shanghaijing/server/internal/gamedata/bind"
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/itemdb"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/requestdb"
@@ -40,7 +42,7 @@ func newGMEnv(t *testing.T, test bool) *gmEnv {
 	if err := realm.Register(treg, realm.Deps{Rules: v.rules, Capacities: capacities(t), Tests: accounts(v)}); err != nil {
 		t.Fatal(err)
 	}
-	if err := realm.RegisterGMNode(treg, realm.GMNodeDeps{Rules: v.rules, Tests: accounts(v)}); err != nil {
+	if err := realm.RegisterGMNode(treg, gmNodeDeps(t, v)); err != nil {
 		t.Fatal(err)
 	}
 	var err error
@@ -60,6 +62,22 @@ func newGMEnv(t *testing.T, test bool) *gmEnv {
 		t.Fatal(err)
 	}
 	return g
+}
+
+// gmNodeDeps are the GM node handler's collaborators as the game server
+// wires them: the inventory capacities, the skill table and the class
+// manuals (ISS-408).
+func gmNodeDeps(t *testing.T, v *env) realm.GMNodeDeps {
+	t.Helper()
+	b := bind.Bind(formal(t))
+	if !b.Skill.OK() || !b.Realm.OK() {
+		t.Fatal(b.Skill.Err, b.Realm.Err)
+	}
+	lr, err := loadout.BindRules(formal(t), b.Skill.Params, b.Realm.Params)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return realm.GMNodeDeps{Rules: v.rules, Tests: accounts(v), Capacities: capacities(t), Skill: lr.Skill, Manuals: lr}
 }
 
 func (g *gmEnv) set(c int64, req string, node uint32) (*pb.SetTestRealmNodeResponse, error) {
