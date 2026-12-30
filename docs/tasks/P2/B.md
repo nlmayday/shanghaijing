@@ -97,7 +97,7 @@
   - 对账 2026-12-29：子项全勾（028bdd04、3fec73a6、d08009f8），但完成标准的 TX-016、TX-017、ITEM-013 只有连库测试（`persist/requestdb` `TestPoolKilledBeforeCommitLeavesNoHalfAsset` 等），开发机库停，本次未能复跑；“故障注入测试进入持续集成”也没有找到专门的入口。任务框暂不勾，库恢复后复跑这几条再定
   - 复跑 2026-12-30（开发机库，-race，persist 全部子包与 asset/commitpool、asset/tx 全过、0 跳过）：TestPoolKilledBeforeCommitLeavesNoHalfAsset（TX-016、ITEM-013）、TestPoolCommittedWithoutReceiptIsFoundNotRunAgain（TX-017、ITEM-013）通过。总指挥裁定 2026-12-30：故障注入的持续集成入口就是 `make test-persist`，进 check-main（开发机库连不上记跳过），接线进行中；接上后勾
 
-- [ ] **P2-B05 背包：容器、建角初始资产与基础操作**（M；依赖 P2-B04）
+- [x] **P2-B05 背包：容器、建角初始资产与基础操作**（M；依赖 P2-B04）
   - 依据：`02_requirements/15`§3.1、§6.1、§6.2；`02_requirements/06`§9 炼气初期一行；`06_data/04`§10.1 的 `inventory_rules`；`07_qa/02`§3.1 的 CORE-001；FR-BAG-001、FR-ROLE-001、FR-ASSET-001
   - 测试先行：
     - [x] 建角事务里同时创建背包、角色仓库、钱包；容量读 `inventory_rules`；同一建角请求重复提交不重复创建（CORE-001 的“初始资产一次性成立”）
@@ -107,8 +107,8 @@
     - [x] 锁定与解锁；锁定物不能出售、丢弃；解锁后规定时间内不能做不可逆操作（BASE-B05 在本阶段已有的入口上）（出售在 P2-B10 接入时复用同一检查）
     - [x] 使用消耗品：数量减 1，减到 0 时堆叠销毁；效果由 A 线在提交成功后施加
     - [x] 丢弃：只能逐件提交；锁定物、待处理中的实例、任务物不能丢弃
-    - [ ] 背包满时任何入包命令被拒且源位置不变
-    - [ ] 任务物品进独立任务容器，不占普通格
+    - [x] 背包满时任何入包命令被拒且源位置不变（12-30 连库复跑，两类转待领取的例外见下，总指挥裁定）
+    - [x] 任务物品进独立任务容器，不占普通格（2f082ec5；连库 `TestPickupQuestItemGoesToQuestBagNotBag`、`TestPickupQuestBagHasItsOwnCapacity` 通过，拾取改选普通背包时两条变红）
   - 实现：
     - [x] `domain/inventory`：上述命令的处理函数；账号基础域 `inventory_rules` 的读取（对账 2026-12-29：ff870885、6be9fa55、57c60998 / `domain/inventory` 离线单测）
     - [x] 按账号共用一个账号仓库容器（P2-B08 使用）（对账 2026-12-29：ff870885，`persist/assetinit` 按账号只建一次 `ACCOUNT_WAREHOUSE` / `asset/instance` `TestAccountWarehouseOwnerChange`）
