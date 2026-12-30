@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { createAssetLoader, type AssetIssue } from "../../assets/loader";
 import { rid } from "../../assets/manifest";
 import { EntityKind } from "../../gen/shj/v1/common_types_pb";
-import { classSpriteId, layersFor, monsterSpriteId, PLAYER_LAYERS } from "./appearance";
+import { classSpriteId, layersFor, monsterSpriteId, npcLookOf, npcSpriteId, PLAYER_LAYERS } from "./appearance";
 
 describe("实体到资源 ID", () => {
   it("怪物按模板 ID 规则取精灵 ID", () => {
@@ -38,6 +38,28 @@ describe("实体到资源 ID", () => {
 describe("NPC 外观（P2-C14）", () => {
   it("NPC 先用角色分层占位（Flare 人形），不用木桩", () => {
     expect(layersFor({ kind: EntityKind.NPC, templateId: "" })).toEqual(PLAYER_LAYERS);
+  });
+});
+
+// NPC 正式精灵（后端 94546701）：资源 ID 按 npc_id 推，同怪物按模板 ID 推；清单里没有的保持原来的分层占位。
+describe("NPC 正式精灵", () => {
+  it("资源 ID：去掉 npc_ 前缀与下划线、大写，CHR_NPC<…>_DEFAULT_SPRITE_V001；写法不合规时没有", () => {
+    expect(npcSpriteId("npc_sh_01")).toBe("CHR_NPCSH01_DEFAULT_SPRITE_V001");
+    expect(npcSpriteId("npc_qm_02")).toBe("CHR_NPCQM02_DEFAULT_SPRITE_V001");
+    expect(npcSpriteId("")).toBeNull();
+    expect(npcSpriteId("sh_01")).toBeNull();
+    expect(npcSpriteId("npc_a b")).toBeNull();
+  });
+
+  it("清单里有（或还在加载）时用它单层", () => {
+    expect(layersFor({ kind: EntityKind.NPC, templateId: "", npcId: "npc_sh_01" }, () => "ready")).toEqual([rid("CHR_NPCSH01_DEFAULT_SPRITE_V001")]);
+    expect(layersFor({ kind: EntityKind.NPC, templateId: "", npcId: "npc_sh_01" }, () => "loading")).toEqual([rid("CHR_NPCSH01_DEFAULT_SPRITE_V001")]);
+  });
+
+  it("清单里没有或加载失败时保持原来的表现（临时外观表，再不行 Flare 分层）", () => {
+    expect(npcLookOf("npc_qh_03")).not.toBeNull();
+    expect(layersFor({ kind: EntityKind.NPC, templateId: "", npcId: "npc_qh_03" }, () => "missing")).toEqual(npcLookOf("npc_qh_03")?.layers);
+    expect(layersFor({ kind: EntityKind.NPC, templateId: "", npcId: "npc_zz_99" }, () => "failed")).toEqual(PLAYER_LAYERS);
   });
 });
 

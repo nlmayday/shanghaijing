@@ -228,6 +228,12 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
   };
   /** NPC 临时外观的染色（palette 键换成数值）；没有表的 NPC 不染。 */
   const npcTints = (npcId: string): readonly (number | null)[] | undefined => npcLookOf(npcId)?.tints.map((k) => (k === null ? null : palette[k]));
+  /** 实体的外观层：NPC 有正式精灵就单层不染，没有图时用临时外观表并染色。每帧调（精灵加载结果出来后换）。 */
+  const bindEntity = (view: View, e: WorldEntity): void => {
+    const layers = layersFor(e, statusOf);
+    const look = e.kind === EntityKind.NPC ? npcLookOf(e.npcId) : null;
+    bindLayers(view, layers, look !== null && layers === look.layers ? npcTints(e.npcId) : undefined);
+  };
   const selfActor = createActor("self", loader, palette, { overhead: true, ...(deps.labelLayer === undefined ? {} : { labelLayer: deps.labelLayer }) });
   selfActor.setLayers(PLAYER_LAYERS);
   selfActor.setVisible(false);
@@ -291,7 +297,7 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
       anims.forget(e.id);
       deaths.delete(e.id);
       v.layers = undefined;
-      bindLayers(v, layersFor(e, statusOf), e.kind === EntityKind.NPC ? npcTints(e.npcId) : undefined);
+      bindEntity(v, e);
       setInfoOf(v.actor, e);
       // 服务 NPC 头顶带服务标记（P2-C14），一眼看出能点开服务。
       v.actor.setServiceMark(e.kind === EntityKind.NPC);
@@ -411,7 +417,7 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
       view.actor.setOverheadVisible(shown);
       const plateBase = view.actor.heightPx + (e.kind === EntityKind.MONSTER ? bossPlateRaisePx(e.rank, view.actor.heightPx) : 0);
       if (shown) plates.push({ id, x: foot.sx, y: foot.sy - plateBase, priority: platePriority(id, store.get().self?.entityId ?? 0n, selected ?? null), actor: view.actor, widthPx: view.actor.nameWidthPx() });
-      if (e.kind === EntityKind.PLAYER) bindLayers(view, layersFor(e, statusOf));
+      if (e.kind === EntityKind.PLAYER || e.kind === EntityKind.NPC) bindEntity(view, e);
       if (e.kind === EntityKind.NPC) view.actor.face(npcFaceDir(foot, e.facingMdeg, id === talkingNpc, selfFoot ?? null));
       animate(id, view.actor, foot, e.lifeState === LifeState.ALIVE, e.moveState !== MoveState.IDLE ? dir : null, nowMs, e.speedMmS, runCycleFloorMs(kindOf(e.kind)));
       view.actor.node.alpha *= entityAlpha(e.kind);

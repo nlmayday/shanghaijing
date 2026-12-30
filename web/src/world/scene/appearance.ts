@@ -1,4 +1,4 @@
-// 实体 → 资源 ID（资源只通过清单按 ID 加载）。怪物按模板 ID 取精灵；玩家按门派取正式序列帧，门派还没有时叠 Flare 男性分层占位。
+// 实体 → 资源 ID（资源只通过清单按 ID 加载）。怪物按模板 ID 取精灵，NPC 按 npc_id 取精灵（没有图的用分层占位）；玩家按门派取正式序列帧，门派还没有时叠 Flare 男性分层占位。
 import { rid, type ResourceId } from "../../assets/manifest";
 import { EntityKind } from "../../gen/shj/v1/common_types_pb";
 import looks from "../npc-looks.json";
@@ -65,6 +65,17 @@ export function classSpriteId(classId: string): ResourceId | null {
   }
 }
 
+/** NPC 正式精灵 `CHR_NPC<npc_id 去掉 npc_ 前缀与下划线并大写>_DEFAULT_SPRITE_V001`（后端 94546701，npcs.yaml asset_bundle_id 同一规则）；写法不合规时 null。 */
+export function npcSpriteId(npcId: string): ResourceId | null {
+  const m = /^npc_([a-z0-9_]+)$/u.exec(npcId);
+  if (m === null) return null;
+  try {
+    return rid(`CHR_NPC${(m[1] ?? "").replace(/_/gu, "").toUpperCase()}_DEFAULT_SPRITE_V001`);
+  } catch {
+    return null;
+  }
+}
+
 /** `MON_<模板 ID 去下划线并大写>_DEFAULT_SPRITE_V001`；模板 ID 写法不合规时退回木桩占位。 */
 /** 与别的模板共用外观的怪物模板（ISS-330：教学狐灵与普通狐灵同一套图）。 */
 const SPRITE_TEMPLATE_ALIAS: Readonly<Record<string, string>> = { m101_tut: "m101" };
@@ -87,8 +98,13 @@ export function layersFor(entity: AppearanceSource, statusOf?: (id: ResourceId) 
     const status = statusOf(id);
     return status === "missing" || status === "failed" ? PLAYER_LAYERS : [id];
   }
-  // NPC 先用角色分层占位（P2-C14）：形象资源（art_id）由美术线按资源 ID 交付后再换。
-  if (entity.kind === EntityKind.NPC) return npcLookOf(entity.npcId ?? "")?.layers ?? PLAYER_LAYERS;
+  // NPC 有正式精灵（清单里有）就用它单层；没有图的保持临时外观表或 Flare 分层占位（P2-C14）。
+  if (entity.kind === EntityKind.NPC) {
+    const id = npcSpriteId(entity.npcId ?? "");
+    const status = id === null || statusOf === undefined ? "missing" : statusOf(id);
+    if (id !== null && status !== "missing" && status !== "failed") return [id];
+    return npcLookOf(entity.npcId ?? "")?.layers ?? PLAYER_LAYERS;
+  }
   if (entity.kind === EntityKind.DUMMY || entity.templateId === "") return [DUMMY_SPRITE];
   return [monsterSpriteId(entity.templateId)];
 }
