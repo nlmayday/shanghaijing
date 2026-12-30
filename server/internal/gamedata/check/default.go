@@ -184,7 +184,7 @@ func secondBatch() []Check {
 		{ID: ExtraMapSource, Title: "地图源文件：Schema、map_id 与目录名、地图内 ID 唯一、样例期望文件的哈希（data/maps/README.md §2.5）",
 			Level: LevelBlocking, Run: checkMapSources, Requires: requireMaps, Extra: true},
 		{ID: ExtraStageScope, Title: "阶段范围清单：清单里的门派、技能、怪物、地图都在配置里，归属互相一致，资源 ID 合法（P1-D06）",
-			Level: LevelBlocking, Run: checkStageScope, Requires: requireScope, Extra: true},
+			Level: LevelBlocking, Run: checkStageScope, Requires: requireScope, Scoped: rosterExtras, Extra: true},
 		{ID: ExtraSkillTelegraph, Title: "技能预警形状与命中几何一致：fx_telegraph_circle/sector/line 对应 CIRCLE/SECTOR/LINE 并带齐几何字段（DEC-2026-114）",
 			Level: LevelBlocking, Domains: []string{"skill"}, Run: checkSkillTelegraph, Extra: true},
 		{ID: ExtraMapBake, Title: "范围内地图：烘焙无阻塞问题（含出生点、复活点两两可达），导航网格版本与烘焙产物哈希同阶段范围清单一致（P1-D06、DEC-2026-111）",

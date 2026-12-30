@@ -42,6 +42,11 @@ type Scope struct {
 	// class_skills, monster_skills, service_npcs, main_quests). A difference to what the list
 	// holds is reported as a warning, never bent (P2-D08).
 	StageTargets map[string]int64 `json:"stage_targets"`
+	// PlannedServiceNPCs and PlannedMonsters are the stage plan's rosters
+	// (ISS-398⑤, 总指挥 2026-12-30). A listed object that the data does not
+	// really hold on a planned map warns; extra objects are only noted.
+	PlannedServiceNPCs []string `json:"planned_service_npcs"`
+	PlannedMonsters    []string `json:"planned_monsters"`
 }
 
 // ScopeMap is one enabled map with the navmesh version and the content hash
@@ -182,9 +187,9 @@ func (c *Context) stageTargetDiffs() []Finding {
 	}
 	classSkills, monsterSkills := c.scopeSkillOwners()
 	actual := map[string]int64{
-		"maps": c.countedMaps(), "monsters": int64(len(s.Monsters)),
+		"maps": c.countedMaps(), "monsters": int64(len(c.spawnedMonsters())),
 		"class_skills": classSkills, "monster_skills": monsterSkills,
-		"service_npcs": c.countedServiceNPCs(), "main_quests": main,
+		"service_npcs": int64(len(c.countedServiceNPCIDs())), "main_quests": main,
 	}
 	var out []Finding
 	for _, k := range sortedKeys(s.StageTargets) {
@@ -195,6 +200,49 @@ func (c *Context) stageTargetDiffs() []Finding {
 		f := failTable(ExtraStageScope, "stage_scope", "stage_targets.%s: the stage plan names %d, the data holds %d", k, want, have)
 		f.Blocking = false
 		out = append(out, f)
+	}
+	out = append(out, c.rosterMissing("planned_service_npcs", s.PlannedServiceNPCs, c.countedServiceNPCIDs())...)
+	return append(out, c.rosterMissing("planned_monsters", s.PlannedMonsters, c.spawnedMonsters())...)
+}
+
+// rosterMissing warns once per listed ID the data does not hold (ISS-398⑤).
+func (c *Context) rosterMissing(list string, planned, actual []string) []Finding {
+	var out []Finding
+	for _, id := range planned {
+		if slices.Contains(actual, id) {
+			continue
+		}
+		f := failTable(ExtraStageScope, "stage_scope", "%s: %s is in the stage plan but the data does not hold it on a planned map", list, id)
+		f.Blocking = false
+		out = append(out, f)
+	}
+	return out
+}
+
+// rosterExtras is the notes hook of CFG-X-STAGE-SCOPE: objects the data holds
+// that the plan roster does not name (information, not a warning).
+func rosterExtras(c *Context) []string {
+	var out []string
+	for _, e := range []struct {
+		list    string
+		planned []string
+		actual  []string
+	}{
+		{"planned_service_npcs", c.Scope.PlannedServiceNPCs, c.countedServiceNPCIDs()},
+		{"planned_monsters", c.Scope.PlannedMonsters, c.spawnedMonsters()},
+	} {
+		if len(e.planned) == 0 {
+			continue
+		}
+		var extra []string
+		for _, id := range e.actual {
+			if !slices.Contains(e.planned, id) {
+				extra = append(extra, id)
+			}
+		}
+		if len(extra) > 0 {
+			out = append(out, fmt.Sprintf("%s：数据里多出名单外 %d 个（信息，不告警）：%s", e.list, len(extra), strings.Join(extra, "、")))
+		}
 	}
 	return out
 }
@@ -211,18 +259,45 @@ func (c *Context) countedMaps() int64 {
 	return n
 }
 
-// countedServiceNPCs counts NPCs standing on a counted map that offer at
+// countedServiceNPCIDs lists the NPCs standing on a counted map that offer at
 // least one service (ISS-398③).
-func (c *Context) countedServiceNPCs() int64 {
-	var n int64
+func (c *Context) countedServiceNPCIDs() []string {
+	var out []string
 	for _, r := range c.rows("npc/npcs") {
 		id := str(r.Data, "map_id")
 		counted := slices.ContainsFunc(c.Scope.Maps, func(m ScopeMap) bool { return m.ID == id && !m.Preview })
 		if svcs, _ := r.Data["service_ids"].([]any); counted && len(svcs) > 0 {
-			n++
+			out = append(out, rowID(r))
 		}
 	}
-	return n
+	return out
+}
+
+// spawnedMonsters lists the in-scope monsters that really spawn on a counted
+// map: through a spawn group pool or a quest personal unit (ISS-398⑤).
+func (c *Context) spawnedMonsters() []string {
+	counted := func(mapID string) bool {
+		return slices.ContainsFunc(c.Scope.Maps, func(m ScopeMap) bool { return m.ID == mapID && !m.Preview })
+	}
+	var out []string
+	add := func(id string) {
+		if slices.Contains(c.Scope.Monsters, id) && !slices.Contains(out, id) {
+			out = append(out, id)
+		}
+	}
+	for _, r := range c.rows("world/spawn_groups") {
+		if counted(str(r.Data, "map_id")) {
+			for _, m := range strs(list(r.Data, "monster_pool")) {
+				add(m)
+			}
+		}
+	}
+	for _, r := range c.rows("quest/personal_units") {
+		if counted(str(r.Data, "map_id")) {
+			add(str(r.Data, "monster_id"))
+		}
+	}
+	return out
 }
 
 // scopeSkillOwners counts the in-scope skills by owner: a class skill names
