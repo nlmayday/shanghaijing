@@ -142,8 +142,8 @@ func writeFindings(w io.Writer, r Report) {
 
 func writeSources(w io.Writer, s SourceSummary) {
 	fmt.Fprintf(w, "## 物品产出按来源\n\n")
-	fmt.Fprintf(w, "自然产出（根事件是野外击杀结算，不含测试来源与测试账号，ISS-396①）：**%d** 件；测试账号持有的自然产出另计 %d 件。\n\n",
-		s.NaturalPieces, s.NaturalTestAccountPieces)
+	fmt.Fprintf(w, "自然产出（根事件是野外击杀结算，不含测试来源与测试账号，ISS-396①）：**%d** 件；测试账号持有的自然产出另计 %d 件；带测试标记的掉落另计 %d 件（ISS-407⑧）。\n\n",
+		s.NaturalPieces, s.NaturalTestAccountPieces, s.NaturalTestMarkedPieces)
 	if len(s.Rows) == 0 {
 		fmt.Fprintf(w, "本时段没有产出。\n\n")
 		return

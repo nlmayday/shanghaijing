@@ -161,6 +161,7 @@ type ItemOutput struct {
 	Source      string
 	Kind        string
 	TestAccount bool
+	TestMarked  bool // items.test_marked (ISS-407⑧)
 	KillRoot    bool
 	Events      int64
 	Pieces      int64

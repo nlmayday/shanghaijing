@@ -69,13 +69,13 @@ const holderTestSQL = `LEFT JOIN characters c ON c.character_id = %[1]s.owner_ch
 // instance's source class, current holder and whether the producing row is
 // a wild kill settlement: business KILL_SETTLEMENT (asset/loot
 // BusinessKill) of a committed kill_settlements row (ISS-396①).
-var outputSQL = `SELECT i.source_class, i.kind, coalesce(a.is_test, false),
+var outputSQL = `SELECT i.source_class, i.kind, coalesce(a.is_test, false), i.test_marked,
 		(e.business_type = 'KILL_SETTLEMENT' AND EXISTS (
 			SELECT 1 FROM kill_settlements k WHERE k.death_event_id = e.business_id)) IS TRUE,
 		count(*), sum(e.amount_after - e.amount_before)::bigint
 	FROM item_events e JOIN items i USING (item_id) ` + fmt.Sprintf(holderTestSQL, "i") + `
 	WHERE e.event_type IN ('CREATED', 'MERGED_IN') AND e.created_at >= $1 AND e.created_at < $2
-	GROUP BY 1, 2, 3, 4`
+	GROUP BY 1, 2, 3, 4, 5`
 
 var walletFlowSQL = `SELECT e.currency_id, e.business_type, e.source_class, coalesce(e.sink_subclass, ''),
 		coalesce(e.origin_source_class, ''), e.direction, e.reverses_entry_id IS NOT NULL, coalesce(a.is_test, false),
@@ -162,7 +162,7 @@ func readFlows(ctx context.Context, tx pgx.Tx, w Window) (Flows, error) {
 	var err error
 	if fl.Items, err = collect(ctx, tx, "item output", outputSQL, func(r pgx.Rows) (ItemOutput, error) {
 		var o ItemOutput
-		return o, r.Scan(&o.Source, &o.Kind, &o.TestAccount, &o.KillRoot, &o.Events, &o.Pieces)
+		return o, r.Scan(&o.Source, &o.Kind, &o.TestAccount, &o.TestMarked, &o.KillRoot, &o.Events, &o.Pieces)
 	}, w.Since, w.Until); err != nil {
 		return fl, err
 	}

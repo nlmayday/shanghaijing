@@ -11,20 +11,21 @@ import (
 // a stated reason of its own; there is no catch-all bucket, and a class the
 // tool does not know is a discrepancy.
 const (
-	GroupNatural        = "自然"
-	GroupNaturalNonKill = "非击杀的 NATURAL（不计自然）"
-	GroupAutoNonKill    = "非击杀的 AUTO（不计自然）"
-	GroupQuest          = "任务"
-	GroupStore          = "商店"
-	GroupTest           = "测试"
-	GroupSystemGrant    = "系统发放"
-	GroupCraft          = "生产"
-	GroupActivity       = "活动"
-	GroupSocial         = "玩家间转移"
-	GroupPayment        = "付费"
-	GroupCompensation   = "补偿"
-	GroupMigration      = "迁移"
-	GroupUnclassified   = "未归类"
+	GroupNatural           = "自然"
+	GroupNaturalNonKill    = "非击杀的 NATURAL（不计自然）"
+	GroupAutoNonKill       = "非击杀的 AUTO（不计自然）"
+	GroupNaturalTestMarked = "带测试标记的掉落（不计自然）"
+	GroupQuest             = "任务"
+	GroupStore             = "商店"
+	GroupTest              = "测试"
+	GroupSystemGrant       = "系统发放"
+	GroupCraft             = "生产"
+	GroupActivity          = "活动"
+	GroupSocial            = "玩家间转移"
+	GroupPayment           = "付费"
+	GroupCompensation      = "补偿"
+	GroupMigration         = "迁移"
+	GroupUnclassified      = "未归类"
 )
 
 // Source classes (06_data/03 §2, asset/wallet SourceClass; STARTER from
@@ -47,7 +48,7 @@ const (
 	srcVendorSale   = "VENDOR_SALE"
 )
 
-var groupOrder = []string{GroupNatural, GroupNaturalNonKill, GroupAutoNonKill, GroupQuest, GroupStore, GroupTest,
+var groupOrder = []string{GroupNatural, GroupNaturalNonKill, GroupAutoNonKill, GroupNaturalTestMarked, GroupQuest, GroupStore, GroupTest,
 	GroupSystemGrant, GroupCraft, GroupActivity, GroupSocial, GroupPayment, GroupCompensation, GroupMigration,
 	GroupUnclassified}
 
@@ -109,19 +110,31 @@ type SourceSummary struct {
 	Rows                     []SourceRow
 	NaturalPieces            int64
 	NaturalTestAccountPieces int64
+	NaturalTestMarkedPieces  int64 // NATURAL/AUTO pieces carrying the test mark (ISS-407⑧)
+}
+
+// sourceGroup is outputGroup with the test mark applied (ISS-407⑧): a
+// NATURAL or AUTO piece carrying the test mark (a test account's kill) is
+// grouped apart and never counts as natural output. The soul red line keeps
+// using outputGroup: a test account's wild kill is still a real drop.
+func sourceGroup(o ItemOutput) (string, string) {
+	if o.TestMarked && (o.Source == srcNatural || o.Source == srcAuto) {
+		return GroupNaturalTestMarked, "来源类 NATURAL/AUTO 但带测试标记（测试账号击杀，ISS-407⑧），不计自然产出"
+	}
+	return outputGroup(o.Source, o.KillRoot)
 }
 
 // SummarizeSources sums the item output by group, class, kind and root.
 func SummarizeSources(items []ItemOutput) SourceSummary {
 	type key struct {
 		source, kind string
-		kill         bool
+		kill, marked bool
 	}
 	rows := map[key]*SourceRow{}
 	var s SourceSummary
 	for _, o := range items {
-		group, reason := outputGroup(o.Source, o.KillRoot)
-		k := key{o.Source, o.Kind, o.KillRoot}
+		group, reason := sourceGroup(o)
+		k := key{o.Source, o.Kind, o.KillRoot, group == GroupNaturalTestMarked}
 		r := rows[k]
 		if r == nil {
 			r = &SourceRow{Group: group, Reason: reason, Source: o.Source, Kind: o.Kind, KillRoot: o.KillRoot}
@@ -133,6 +146,8 @@ func SummarizeSources(items []ItemOutput) SourceSummary {
 			r.TestAccountPieces += o.Pieces
 		}
 		switch {
+		case group == GroupNaturalTestMarked:
+			s.NaturalTestMarkedPieces += o.Pieces
 		case group == GroupNatural && o.TestAccount:
 			s.NaturalTestAccountPieces += o.Pieces
 		case group == GroupNatural:
