@@ -201,7 +201,7 @@
     - [x] 资源清单登记：其余三门派 24 个技能图标、状态图标、22 个装备模板图标、材料与消耗品图标、青丘与黑水怪物精灵、服务 NPC 精灵与服务图标；缺图的用占位生成
     - [x] 三个新门派的角色精灵映射到 Flare 素材并登记许可
   - 完成标准：冒烟通过；`make assets-report` 列出本阶段资源的占位状态；试玩一遍后落盘文件里能查到 `wallet.entry.posted`、`loot.instance.picked`、`quest.reward.claimed`
-  - 进展 2026-12-30（d/P2-D13，提交号见合入记录；整条不勾，待“试玩后落盘文件能查到三种事件”由总指挥验收）：
+  - 进展 2026-12-30（d/P2-D13，提交 18d401ec；整条不勾，待“试玩后落盘文件能查到三种事件”由总指挥验收）：
     - 事件登记：本阶段全部事件（状态、治疗、掉落抽取、实例创建与移动、拾取、穿戴、钱包分录、商店三种、修为与节点、任务与奖励、教学、对白、导航、确认框）此前已随 A、B、C 线登记，含 `combat.heal.applied`；补两条守卫测试：`TestP2D13PhaseEventsRegistered`（清单逐条在册）、`TestP2D13EmittedEventsAreRegistered`（扫服务端代码里全部事件名字面量，未登记的失败）。没有新增事件、没有新增字段，也就没有需前端同步的 `CLIENT_EVENT_NAMES` 改动。
     - 来源分类：新规则 `CFG-X-EVENT-SOURCE`（`gamedata/check/events_source.go`，`shj-cfg check` 读 `server/internal/telemetry/events.yaml`）；反例 `TestP2D13EventSourceMissingRejected`（六种）、正例 `TestP2D13EventSourcePresentPasses`、真实登记表 `TestP2D13RepositoryEventsHaveSourceClass`、未载入时说明原因 `TestP2D13EventSourceDisabledWithoutRegistry`。字段口径见 ISS-398①。
     - 资源清单（CFG-CHK-011）：范围清单加 `equipment_templates`（炼气、筑基 22 个）、`item_templates`（15 个）、NPC 按范围内地图覆盖；`resources` 登记 NPC 半身像 34、装备模板图标 22、材料与消耗品图标 6、区域妖王与精英怪精灵与图鉴 14、技能图标 6、三门派技能图标 24；`TestP2D13ScopeReachesEquipItemsNPCs`、`TestP2D13OutOfScopeRowsNotChecked`、`TestP2D13RepositoryScopeListsEquipItemsNPCs`（Go），`p2d13.test.ts`（清单登记表覆盖范围清单的每个资源）。`ASSETS_STRICT=1 make assets` 通过，缺图的由占位图工具生成（生成物不进 git）；`make assets-report` 列出占位状态。
