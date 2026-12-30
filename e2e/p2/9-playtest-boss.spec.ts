@@ -83,8 +83,15 @@ test.beforeAll(async ({ browser, request }) => {
 
 test.afterAll(async ({ request }) => {
   if (!hasGmKey()) return;
-  // 收尾先用 DespawnEntity 删掉没打死的狐王（ISS-411，不结算、不掉落）；删不掉才压低属性把它打死。
-  if (spawned && (await boss(jia.page))?.alive === true && (await despawn(request, instanceOf(MAP), bossId)).status === 200) spawned = false;
+  // 收尾先用 DespawnEntity 删掉没打死的狐王（ISS-411，不结算、不掉落）；删不掉才压低属性把它打死。每一步打一行日志，后端从列表输出直接核对。
+  const log = (line: string): void => { process.stdout.write(`[第 14 步收尾] ${line}\n`); };
+  const aliveAtEnd = spawned && (await boss(jia.page))?.alive === true;
+  log(spawned ? `GM 刷的狐王 ${bossId} 收尾时${aliveAtEnd ? "还活着" : "已被打死"}` : "没有刷出狐王");
+  if (aliveAtEnd) {
+    const status = (await despawn(request, instanceOf(MAP), bossId)).status;
+    log(`DespawnEntity ${bossId} → HTTP ${status}`);
+    if (status === 200) spawned = false;
+  }
   if (spawned && (await boss(jia.page))?.alive === true) {
     await weakenSpawned(request, instanceOf(MAP), bossId, WEAKEN).catch(() => undefined);
     const end = Date.now() + FINISH_MS;
@@ -93,8 +100,12 @@ test.afterAll(async ({ request }) => {
       await jia.page.keyboard.press("Space");
       await jia.page.waitForTimeout(1_000);
     }
+    log(`删不掉，压低属性后${(await boss(jia.page))?.alive === true ? "仍未打死" : "已打死"}`);
   }
-  for (const side of [jia, yi]) await setInvincible(request, side.characterId, false).catch(() => undefined);
+  for (const side of [jia, yi]) {
+    const ok = await setInvincible(request, side.characterId, false).then(() => true, () => false);
+    log(`关闭无敌 ${side === jia ? "验收甲" : "验收乙"} → ${ok ? "成功" : "失败"}`);
+  }
   await jia.page?.context().close();
   await yi.page?.context().close();
 });
