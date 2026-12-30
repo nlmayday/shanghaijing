@@ -36,7 +36,7 @@
   - 完成标准：测试通过；BASE-B01 的对账查询（位置唯一）在本任务的测试数据上零差异
   - 合入说明（2026-12-02）：迁移 00014 `equipment_instances`、00015 `item_events`（加 `items` 终态守卫触发器），与草案的差别见 `persist/README.md`§8.10.1–§8.10.2 与本阶段合同变更表。分工：`asset/instance` 放位置枚举与登记边、堆叠规则、根事件校验、错误码映射和五个原语，原语只经接口 `instance.Store` 读写（接口定义在使用方）；`persist/itemdb` 是它在一个已开事务上的 PostgreSQL 实现（不开始、不提交事务），另有 `LoadEquipment` 与 BASE-B01 对账 `Reconcile`。连库测试在 `persist/itemdb`（含并发抢同一实例只一条成功、反向加锁 50 轮无死锁、事务中途失败无残留），离线测试用内存 `Store`。事件由 `Op` 收集，调用方在提交成功后发出（P2-B03 接 Sink；事件登记见 `D.md` 他方请求）。堆叠上限由调用方从 `item_templates.stack_limit_count` 读后传入，代码不写数值。“合法生成根事件”暂按 `<kind>:<ref>` 种类清单校验（ISS-231）。本任务不含锁定物品的操作限制、绑定能进哪个仓库（15§7）与容量扩展，归 P2-B05、B07
 
-- [ ] **P2-B02 钱包与账本**（M；依赖 P2-S03、P2-B17）
+- [x] **P2-B02 钱包与账本**（M；依赖 P2-S03、P2-B17）
   - 依据：`05_technology/02`§4；`02_requirements/11`§2；`06_data/03`§6 的 `wallet.entry.posted`；`06_data/04`§10.1 的 `currencies`；FR-ASSET-001、FR-ASSET-002、FR-ASSET-003、NFR-REL-001
   - 测试先行：
     - [x] `asset/wallet`：每次变动写一条不可变分录（币种、方向、金额、变动前后余额、业务类型与业务 ID、分腿、对方、来源分类、请求 ID）；余额等于分录累计
@@ -53,6 +53,20 @@
     - [x] 补充（ISS-230 暂定）：`GM`、`TEST` 来源的入账只进测试账号的钱包；测试标记经 `TestAccounts` 接口读取，实现为 P2-B17 的 `persist/accountdb.Store.IsTestAccount`（集成测试即用它）
   - 完成标准：测试通过；`BenchmarkWalletPost` 单事务不超过 2 毫秒（开发机数据库）。2026-12-02：测试连开发机全过；基准需连库环境变量，`make bench` 不带，尚未在开发机测得数值，待测
   - 对账 2026-12-29：代码与测试已完成（子项全勾，e3b7df38），只差开发机上的 `BenchmarkWalletPost` 数值；`asset/wallet` 的连库测试本次因开发机库停未能复跑
+  - 进展（2026-12-30，ISS-170 后续，总指挥裁定先优化不调上限）：画像用连接级计时钩子（`walletdb/roundtrip_test.go` 的 `tracer`，`BenchmarkWalletPostProfile` 报告每次记账的往返数与各语句均时），开发机一次性容器里与库同机、5 次取最小。每个往返约 0.27–0.44 ms，连空的 BEGIN 也要 0.27 ms，耗时主要是往返本身（容器经 host.docker.internal 到库），不是库内执行。
+
+    | 往返 | 优化前 | 优化前均时（µs，最小一轮） | 优化后 | 优化后均时（µs，最小一轮） |
+    |---|---|---|---|---|
+    | 1 | 钱包所属账号 `WalletAccount`（池，事务外） | 294 | 测试标记一次读 `accountdb.WalletOwnerTests`（池，事务外） | 382 |
+    | 2 | 测试标记 `IsTestAccount`（池，事务外） | 281 | — | — |
+    | 3 | BEGIN | 265 | BEGIN | 283 |
+    | 4 | 锁钱包 `SELECT … FOR UPDATE OF w` | 288 | 锁钱包（不变） | 307 |
+    | 5 | 插分录 `INSERT wallet_entries` | 370 | 分录与余额一条语句（`WITH entry AS (INSERT … RETURNING) UPDATE wallets … FROM entry`） | 413 |
+    | 6 | 改余额 `UPDATE wallets` | 297 | — | — |
+    | 7 | COMMIT | 375 | COMMIT | 393 |
+    | 合计 | 7 次往返，`BenchmarkWalletPost` 最小 2.155 ms（5 次 2.155–2.451） | | 5 次往返，最小 1.736 ms（5 次 1.736–1.835） | |
+
+    两项优化：①`walletdb.Tx.WriteEntry` 分录与余额合成一条语句，UPDATE 读 INSERT 的 RETURNING，余额只随分录动；任一约束（分腿唯一、冲正唯一、余额非负、分录自身检查）失败整条语句不生效；另查 UPDATE 恰好改了一行。所有经 `WithTx` 记账的资产命令都少一次往返。②`wallet.Ledger.TestMarks`：`TestAccounts` 若另实现可选接口 `wallet.WalletOwnerTests`（`persist/accountdb.Store` 实现），一条查询读出各钱包所属账号的 `is_test`，仍在事务前经池读（不在事务里占第二个连接），账号测试标记仍只由 accountdb 读；钱包不存在仍回 `ErrWalletNotFound`。没实现可选接口的 `TestAccounts` 照旧两步读。没动的：一个命令一个事务、提交才算数、锁按钱包 ID 排序、余额不足在锁内查、分录带来源分类与请求 ID、BEGIN 与 COMMIT 各一次往返（COMMIT 的落盘不动）。测试：`TestWalletPostRoundTrips`（往返 ≤5，旧实现 7 次为红）、`TestConcurrentSamePostingWritesOnce`、`TestInsufficientDebitWritesNothing`、`TestRejectedWriteEntryLeavesBalance`、`TestPostToMissingWalletIsNotFound`（旧实现上即绿，作保护网）、`accountdb.TestWalletOwnerTests`、`wallet.TestTestMarksUseOneBatchedRead`、`wallet.TestBatchedTestMarksMissingWalletAndFailure`。`tools/bench/caps.txt` 的 `walletdb.BenchmarkWalletPost 2ms` 已启用，`check-bench` 不报 OVER CAP。完成标准达成
 
 - [x] **P2-B03 命令信封、幂等与事务执行器**（M；依赖 P2-B01、P2-B02、P2-S01）
   - 依据：`05_technology/02`§1、§2、§17、§19；`05_technology/01`§4.1 的 `asset_tx.commit_timeout_ms`、§8.2；`06_data/03`§2 的结果映射；FR-ASSET-001、NFR-REL-001、NFR-REL-006、NFR-OBS-006

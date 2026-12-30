@@ -114,6 +114,40 @@ func (s *Store) IsTestAccount(ctx context.Context, accountID int64) (bool, error
 	return isTest, nil
 }
 
+// WalletOwnerTests reads, in one query, the test mark of the account owning
+// each wallet (the character's account for a character wallet): the
+// wallet ledger resolves its test marks with it before a posting's
+// transaction (P2-B02, one round trip instead of an owner read plus
+// IsTestAccount). It is the same read of accounts.is_test as IsTestAccount,
+// kept in this package. Wallets that do not exist are absent from the
+// result; a wallet whose owning account is missing is account.ErrNotFound.
+func (s *Store) WalletOwnerTests(ctx context.Context, walletIDs []int64) (map[int64]bool, error) {
+	rows, err := s.pool.Query(ctx, `SELECT w.wallet_id, a.is_test FROM wallets w
+		LEFT JOIN characters c ON c.character_id = w.owner_character_id
+		LEFT JOIN accounts a ON a.account_id = COALESCE(w.owner_account_id, c.account_id)
+		WHERE w.wallet_id = ANY($1)`, walletIDs)
+	if err != nil {
+		return nil, fmt.Errorf("accountdb: test marks of wallets %v: %w", walletIDs, err)
+	}
+	defer rows.Close()
+	out := make(map[int64]bool, len(walletIDs))
+	for rows.Next() {
+		var w int64
+		var isTest *bool
+		if err := rows.Scan(&w, &isTest); err != nil {
+			return nil, fmt.Errorf("accountdb: test marks of wallets %v: %w", walletIDs, err)
+		}
+		if isTest == nil {
+			return nil, fmt.Errorf("accountdb: owner of wallet %d: %w", w, account.ErrNotFound)
+		}
+		out[w] = *isTest
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("accountdb: test marks of wallets %v: %w", walletIDs, err)
+	}
+	return out, nil
+}
+
 // AccountByID reads one account.
 func (s *Store) AccountByID(ctx context.Context, id int64) (account.Account, error) {
 	var a account.Account

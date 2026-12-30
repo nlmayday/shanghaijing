@@ -109,6 +109,9 @@ func (l *Ledger) OpenCharacterWallet(ctx context.Context, tx Tx, characterID int
 // never changes; an is_test flip racing a posting is settled by the value
 // read here.
 func (l *Ledger) TestMarks(ctx context.Context, walletIDs ...int64) (TestMarks, error) {
+	if bt, ok := l.tests.(WalletOwnerTests); ok {
+		return batchedMarks(ctx, bt, walletIDs)
+	}
 	marks := make(TestMarks, len(walletIDs))
 	byAccount := map[int64]bool{}
 	for _, w := range walletIDs {
@@ -125,6 +128,40 @@ func (l *Ledger) TestMarks(ctx context.Context, walletIDs ...int64) (TestMarks, 
 				return nil, fmt.Errorf("wallet %d: test flag of account %d: %w", w, acct, err)
 			}
 			byAccount[acct] = test
+		}
+		marks[w] = test
+	}
+	return marks, nil
+}
+
+// WalletOwnerTests is an optional capability of TestAccounts (implemented
+// by persist/accountdb.Store): the test marks of several wallets' owning
+// accounts in one read, so a posting resolves its marks in one round trip
+// (P2-B02). Wallets that do not exist are absent from the result. Like
+// IsTestAccount it reads through the pool: call it only before a
+// transaction.
+type WalletOwnerTests interface {
+	WalletOwnerTests(ctx context.Context, walletIDs []int64) (map[int64]bool, error)
+}
+
+func batchedMarks(ctx context.Context, bt WalletOwnerTests, walletIDs []int64) (TestMarks, error) {
+	uniq := make([]int64, 0, len(walletIDs))
+	seen := make(map[int64]bool, len(walletIDs))
+	for _, w := range walletIDs {
+		if !seen[w] {
+			seen[w] = true
+			uniq = append(uniq, w)
+		}
+	}
+	got, err := bt.WalletOwnerTests(ctx, uniq)
+	if err != nil {
+		return nil, fmt.Errorf("wallet: test marks of %v: %w", uniq, err)
+	}
+	marks := make(TestMarks, len(uniq))
+	for _, w := range uniq {
+		test, ok := got[w]
+		if !ok {
+			return nil, fmt.Errorf("wallet %d: owner: %w", w, ErrWalletNotFound)
 		}
 		marks[w] = test
 	}

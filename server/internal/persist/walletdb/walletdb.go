@@ -187,28 +187,37 @@ func (t Tx) EnsureCharacterWallet(ctx context.Context, w wallet.Wallet, at time.
 		w.OwnerID, w.Currency))
 }
 
+// writeEntrySQL appends the entry and sets the balance it explains in one
+// statement (one round trip, P2-B02). The UPDATE reads the inserted row, so
+// the balance moves only with its entry; a constraint violation of either
+// part fails the whole statement and changes nothing.
+const writeEntrySQL = `WITH entry AS (
+		INSERT INTO wallet_entries (entry_id, wallet_id, currency_id, direction, amount,
+		balance_before, balance_after, business_type, business_id, leg, counterparty, source_class, request_id,
+		root_event_id, reverses_entry_id, config_hash, created_at, ticket_id, audit_ref, sink_subclass,
+		origin_source_class)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21)
+		RETURNING wallet_id, balance_after, created_at)
+	UPDATE wallets w SET balance = entry.balance_after, version = w.version + 1, updated_at = entry.created_at
+	FROM entry WHERE w.wallet_id = entry.wallet_id`
+
 // WriteEntry implements wallet.Tx: the entry and the balance it explains
-// are written together.
+// are written together, in one statement.
 func (t Tx) WriteEntry(ctx context.Context, e wallet.Entry) error {
-	counterparty := nullable(e.Counterparty)
 	var reverses *int64
 	if e.ReversesEntryID != 0 {
 		reverses = &e.ReversesEntryID
 	}
-	if _, err := t.tx.Exec(ctx, `INSERT INTO wallet_entries (entry_id, wallet_id, currency_id, direction, amount,
-		balance_before, balance_after, business_type, business_id, leg, counterparty, source_class, request_id,
-		root_event_id, reverses_entry_id, config_hash, created_at, ticket_id, audit_ref, sink_subclass,
-		origin_source_class)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18, $19, $20, $21)`,
+	tag, err := t.tx.Exec(ctx, writeEntrySQL,
 		e.ID, e.WalletID, e.Currency, string(e.Direction), e.Amount, e.BalanceBefore, e.BalanceAfter,
-		e.BusinessType, e.BusinessID, e.Leg, counterparty, string(e.Source), e.RequestID, e.RootEventID,
+		e.BusinessType, e.BusinessID, e.Leg, nullable(e.Counterparty), string(e.Source), e.RequestID, e.RootEventID,
 		reverses, e.ConfigHash, e.CreatedAt, nullable(e.TicketID), nullable(e.AuditRef),
-		nullable(string(e.SinkSubclass)), nullable(e.Origin)); err != nil {
+		nullable(string(e.SinkSubclass)), nullable(e.Origin))
+	if err != nil {
 		return mapError(err)
 	}
-	if _, err := t.tx.Exec(ctx, `UPDATE wallets SET balance = $2, version = version + 1, updated_at = $3
-		WHERE wallet_id = $1`, e.WalletID, e.BalanceAfter, e.CreatedAt); err != nil {
-		return mapError(err)
+	if tag.RowsAffected() != 1 {
+		return fmt.Errorf("walletdb: entry %d: wallet %d balance not updated", e.ID, e.WalletID)
 	}
 	return nil
 }
