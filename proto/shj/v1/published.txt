@@ -1768,6 +1768,7 @@ F shj.v1.InheritOutcome 4 source_level_after optional int32 -
 F shj.v1.InheritOutcome 5 target_level_after optional int32 -
 F shj.v1.InheritOutcome 6 surplus_equivalent_amount optional int64 -
 F shj.v1.InspectCharacterRequest 1 character_id optional string -
+F shj.v1.InspectCharacterRequest 2 name optional string -
 F shj.v1.InspectCharacterResponse 1 character_id optional string -
 F shj.v1.InspectCharacterResponse 2 account_id optional string -
 F shj.v1.InspectCharacterResponse 3 test_account optional bool -

@@ -53,6 +53,13 @@ func TestD09InspectorReadsStoredState(t *testing.T) {
 	if len(resp.GetQuests()) != 0 {
 		t.Errorf("quests %v", resp.GetQuests())
 	}
+	byName, err := in.InspectCharacter(ctx, &pb.InspectCharacterRequest{Name: "c11"})
+	if err != nil || byName.GetCharacterId() != "11" || !byName.GetTestAccount() || byName.GetAccountId() != "1" {
+		t.Errorf("by name: %v %v", byName, err)
+	}
+	if _, err := in.InspectCharacter(ctx, &pb.InspectCharacterRequest{Name: "nobody"}); port.CodeOf(err) != pb.ErrorCode_ERROR_CODE_CHARACTER_NOT_FOUND {
+		t.Errorf("unknown name: %v", err)
+	}
 	_, err = in.InspectCharacter(ctx, &pb.InspectCharacterRequest{CharacterId: "99"})
 	if port.CodeOf(err) != pb.ErrorCode_ERROR_CODE_CHARACTER_NOT_FOUND {
 		t.Errorf("unknown character: %v", err)

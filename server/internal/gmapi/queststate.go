@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 	"strconv"
+	"unicode/utf8"
 
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/platform/log"
@@ -64,8 +65,21 @@ func characterText(id string) (string, error) {
 	return "character:" + id, nil
 }
 
+// maxInspectName bounds a looked-up name (bytes; names are far shorter).
+const maxInspectName = 64
+
+// checkInspect takes character_id or name, exactly one.
 func checkInspect(r *pb.InspectCharacterRequest) (string, error) {
-	return characterText(r.GetCharacterId())
+	name := r.GetName()
+	switch {
+	case name != "" && r.GetCharacterId() != "":
+		return "-", invalid("give character_id or name, not both")
+	case name == "":
+		return characterText(r.GetCharacterId())
+	case len(name) > maxInspectName || !utf8.ValidString(name):
+		return "-", invalid("name is at most %d bytes of UTF-8", maxInspectName)
+	}
+	return "name:" + name, nil
 }
 
 // checkQuestState checks the request's shape; the state machine, the test

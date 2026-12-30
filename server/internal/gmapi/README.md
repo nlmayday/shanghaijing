@@ -69,7 +69,7 @@ curl -sS -X POST "http://$SHJ_DEV_HOST:18010/shj.v1.GmDebugService/SetTestRealmN
 - **任务跳转边界**：`SetTestQuestState` 只走 可接→进行中、进行中→可交、→放弃 三条边，每条一个资产命令 `GM_SET_QUEST_STATE`；领奖、失败、迁移三条边不支持，回 `GM_VALUE_OUT_OF_RANGE`（总指挥 2026-12-30 接受）。产生的 `quest.*` 事件带测试标记（`tx.Work.MarkTest`，ISS-404）。
 - **SampleLoot**：对 `monsterId` 抽 `count` 次（1–200000），第 i 次死亡事件 ID 为 `seedFrom + i`；击杀者是虚拟角色，独占首击（首领为唯一达标贡献者）；节点不给取该怪第一个刷新池的节点。返回按维度（`ROLL`、`ROLL_HIT`、`GRADE`、`SLOT`、`APTITUDE`、`TEMPLATE`）的计数与灵石、修为合计。抽样器不持有数据库连接；计划器与 `world/lootbind.go` 的 `lootPlanner` 逐字相同（`TestD09SamplerPlannerMatchesGameServer`）。
 - **SetTestQuestState**：资产命令 `ASSET_OPERATION_GM_SET_QUEST_STATE`（`domain/quest` 的 `RegisterGM`，迁移 00056 放宽请求表取值），一次走一条状态机的边：`AVAILABLE→ACTIVE`（等同接取）、`ACTIVE→COMPLETABLE`（补满目标，每条一行进度事件，根事件 `gm:<request_id>`；有未选的对话选择目标时拒绝）、`ACTIVE/COMPLETABLE→ABANDONED`（主线不能放弃）。不是边为 `QUEST_NOT_AVAILABLE`，领奖、失败等其余边为 `GM_VALUE_OUT_OF_RANGE`。
-- **InspectCharacter**：只读，返回全部容器与物品、钱包、节点与修为、进行中与已完成的任务，供端到端测试核对；不要求测试账号。
+- **InspectCharacter**：只读，返回全部容器与物品、钱包、节点与修为、进行中与已完成的任务，供端到端测试核对；不要求测试账号（返回 `testAccount` 供页面判断）。`characterId` 与 `name` 二选一：`name` 按角色当前显示名精确匹配（ops 发放面板按角色名查角色 ID 与是否测试账号，总指挥 2026-12-31），查不到回 `CHARACTER_NOT_FOUND`。
 
 ## GM 公告（P2-B18）
 

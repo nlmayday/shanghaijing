@@ -2,10 +2,12 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 	"strconv"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/nlmayday/shanghaijing/server/internal/asset/tx"
@@ -126,8 +128,14 @@ var allContainers = []pb.ContainerKind{pb.ContainerKind_CONTAINER_KIND_BAG, pb.C
 	pb.ContainerKind_CONTAINER_KIND_EQUIPPED, pb.ContainerKind_CONTAINER_KIND_CHAR_WAREHOUSE,
 	pb.ContainerKind_CONTAINER_KIND_ACCOUNT_WAREHOUSE}
 
-func (in inspector) InspectCharacter(ctx context.Context, req *pb.InspectCharacterRequest) (*pb.InspectCharacterResponse, error) {
-	char, acct, err := accountOf(ctx, in.accounts, req.GetCharacterId())
+func (in inspector) InspectCharacter(ctx context.Context, req *pb.InspectCharacterRequest) (resp *pb.InspectCharacterResponse, err error) {
+	id := req.GetCharacterId()
+	if name := req.GetName(); name != "" {
+		if id, err = in.byName(ctx, name); err != nil {
+			return nil, err
+		}
+	}
+	char, acct, err := accountOf(ctx, in.accounts, id)
 	if err != nil {
 		return nil, err
 	}
@@ -153,8 +161,22 @@ func (in inspector) InspectCharacter(ctx context.Context, req *pb.InspectCharact
 		return nil, err
 	}
 	node := max(row.Node, 1)
-	return &pb.InspectCharacterResponse{CharacterId: req.GetCharacterId(), AccountId: strconv.FormatInt(acct, 10),
+	return &pb.InspectCharacterResponse{CharacterId: id, AccountId: strconv.FormatInt(acct, 10),
 		TestAccount: test, Assets: v, Node: uint32(node), Cultivation: row.Cultivation, Quests: quests}, nil
+}
+
+// byName is the ID of the character whose current display name is name
+// (exact match; display names are unique through character_names).
+func (in inspector) byName(ctx context.Context, name string) (string, error) {
+	var id int64
+	err := in.pool.QueryRow(ctx, `SELECT character_id FROM characters WHERE display_name = $1`, name).Scan(&id)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", port.Errorf(pb.ErrorCode_ERROR_CODE_CHARACTER_NOT_FOUND, "no character named %q", name)
+	}
+	if err != nil {
+		return "", fmt.Errorf("gm inspect: character named %q: %w", name, err)
+	}
+	return strconv.FormatInt(id, 10), nil
 }
 
 // inspectQuests lists the live instances with their objectives, then the

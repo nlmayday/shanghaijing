@@ -613,7 +613,10 @@ message SetTestQuestStateResponse {
 
 // GM 页面或端到端脚本 → 服务端（HTTP）：只读查询角色（P2-D09），不改任何状态，不要求测试账号。
 message InspectCharacterRequest {
+  // character_id 与 name 二选一。
   string character_id = 1;
+  // 角色当前显示名，按原样精确匹配（ops 发放面板按角色名查角色 ID 与是否测试账号）。
+  string name = 2;
 }
 
 // 一个任务的当前状态与目标进度。

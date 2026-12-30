@@ -42,7 +42,11 @@ func (f *fakeQuests) SetTestQuestState(_ context.Context, by port.GMCaller, r *p
 type fakeInspector struct{ reqs []string }
 
 func (f *fakeInspector) InspectCharacter(_ context.Context, r *pb.InspectCharacterRequest) (*pb.InspectCharacterResponse, error) {
-	f.reqs = append(f.reqs, r.GetCharacterId())
+	if r.GetName() != "" {
+		f.reqs = append(f.reqs, "name:"+r.GetName())
+	} else {
+		f.reqs = append(f.reqs, r.GetCharacterId())
+	}
 	return &pb.InspectCharacterResponse{CharacterId: r.GetCharacterId(), Node: 3, Cultivation: 40, TestAccount: true,
 		Assets: &pb.AssetViewSync{Wallets: []*pb.WalletView{{CurrencyId: "spirit_stone", Balance: 500}}},
 		Quests: []*pb.InspectQuest{{QuestId: "mq101", State: "ACTIVE"}}}, nil
@@ -180,6 +184,20 @@ func TestD09InspectCharacter(t *testing.T) {
 	}
 	if rec := f.call("InspectCharacter", `{"characterId":"x"}`); rec.Code != http.StatusBadRequest {
 		t.Errorf("bad character: status %d", rec.Code)
+	}
+	// By name (P2-D09 grant panel: 按角色名查角色 ID 与是否测试账号): name
+	// or characterId, exactly one.
+	if rec := f.call("InspectCharacter", `{"name":"验收甲"}`); rec.Code != http.StatusOK || len(in.reqs) != 2 ||
+		in.reqs[1] != "name:验收甲" {
+		t.Errorf("by name: status %d %s", rec.Code, rec.Body.String())
+	}
+	if ops := opsEvents(f); len(ops) == 0 || fieldStr(ops[len(ops)-1], "target") != "name:验收甲" {
+		t.Errorf("by name ops %+v", ops)
+	}
+	for _, body := range []string{`{}`, `{"characterId":"11","name":"验收甲"}`} {
+		if rec := f.call("InspectCharacter", body); rec.Code != http.StatusBadRequest {
+			t.Errorf("%s: status %d, want 400", body, rec.Code)
+		}
 	}
 }
 
