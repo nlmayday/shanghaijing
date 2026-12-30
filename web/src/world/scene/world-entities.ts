@@ -30,7 +30,7 @@ import { needsOutline, sortByFoot, type Footprint, type Sortable } from "../sort
 import { runCycleFloorMs } from "../sprites/flare-sprite";
 import type { LoadedSprite } from "../sprites/sprite-loader";
 import { createActor, type Actor } from "./actor";
-import { platePriority, staggerPlates, type PlateAnchor } from "./overhead-layout";
+import { bossPlateRaisePx, platePriority, staggerPlates, type PlateAnchor } from "./overhead-layout";
 import { createPlateEase } from "./plate-ease";
 
 /** 名字条错开的优先级：越小越留在原位（选中目标、自己、其他）。 */
@@ -187,6 +187,7 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
   const setInfoOf = (actor: Actor, e: WorldEntity): void => {
     const { affix, base } = entityNameParts(nameSourceOf(e));
     actor.setInfo(base, e.hp, e.hpMax, affix === "" ? undefined : { text: affix, color: affixColor(e.rank, palette) });
+    actor.setPlateRank(e.kind === EntityKind.MONSTER ? e.rank : undefined);
   };
   const landmarkFoot: Footprint[] = landmarkFootprints(map);
   const landmarkEntries: Entry[] = map.landmarks.map((lm) => {
@@ -405,7 +406,8 @@ export function createWorldEntities(deps: WorldEntitiesDeps): WorldEntities {
       const isPlayer = e.kind === EntityKind.PLAYER;
       const shown = overheadShown({ isPlayer, isSelf: false, isNpc: e.kind === EntityKind.NPC, selected: id === selected, hovered: id === hovered, hp: e.hp, hpMax: e.hpMax, dead: e.lifeState !== LifeState.ALIVE });
       view.actor.setOverheadVisible(shown);
-      if (shown) plates.push({ id, x: foot.sx, y: foot.sy - view.actor.heightPx, priority: platePriority(id, store.get().self?.entityId ?? 0n, selected ?? null), actor: view.actor, widthPx: view.actor.nameWidthPx() });
+      const plateBase = view.actor.heightPx + (e.kind === EntityKind.MONSTER ? bossPlateRaisePx(e.rank, view.actor.heightPx) : 0);
+      if (shown) plates.push({ id, x: foot.sx, y: foot.sy - plateBase, priority: platePriority(id, store.get().self?.entityId ?? 0n, selected ?? null), actor: view.actor, widthPx: view.actor.nameWidthPx() });
       if (e.kind === EntityKind.PLAYER) bindLayers(view, layersFor(e, statusOf));
       animate(id, view.actor, foot, e.lifeState === LifeState.ALIVE, e.moveState !== MoveState.IDLE ? dir : null, nowMs, e.speedMmS, runCycleFloorMs(kindOf(e.kind)));
       view.actor.node.alpha *= entityAlpha(e.kind);

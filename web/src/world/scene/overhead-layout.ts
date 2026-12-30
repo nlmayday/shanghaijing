@@ -1,5 +1,6 @@
 // 头顶布局（纯函数）：名字与血条的位置，以及伤害数字的起点与连续数字的错开。
 // 数字从名字顶部之上起跳；同一目标短时间内的多个数字按序号横向交替、纵向逐级抬高，不压名字与血条。
+import { MonsterRank } from "../../gen/shj/v1/world_pb";
 import { worldToScreen } from "../projection";
 import config from "../render-config.json";
 
@@ -161,3 +162,11 @@ export function plateClusterRaise(
 const scratchGroup: number[] = [];
 const scratchTop: number[] = [];
 const scratchClusterTop: number[] = [];
+
+const BOSS_RANKS: ReadonlySet<MonsterRank> = new Set([MonsterRank.CAVE_BOSS, MonsterRank.REGION_BOSS, MonsterRank.TEAM_BOSS]);
+
+/** 首领类单位名牌在头顶之上额外抬高的像素（世界像素）：显示高度乘 bossPlate.raiseMul；其他单位为 0。 */
+export function bossPlateRaisePx(rank: MonsterRank | undefined, heightPx: number): number {
+  if (rank === undefined || !BOSS_RANKS.has(rank) || !(heightPx > 0)) return 0;
+  return heightPx * config.bossPlate.raiseMul;
+}

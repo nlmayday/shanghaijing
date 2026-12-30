@@ -95,6 +95,10 @@
   "hpBarWidthPx": 56,
   "hpBarHeightPx": 6,
   "overheadGapPx": 4,
+  "bossPlate": {
+    "raiseMul": 0.25,
+    "note": "首领类单位（洞府首领、区域妖王、团队首领）的名牌在精灵头顶之上再抬 raiseMul 倍显示高度（世界像素，随镜头缩放），贴近时不压在玩家名牌上（总指挥 2026-12-30，C15 实拍）；其他单位不抬"
+  },
   "npcMarkNote": "服务 NPC 头顶的服务标记（P2-C14）：名字上方一个菱形，半径 npcMarkPx 屏幕像素，颜色取 tokens 的 --world-npc。只影响画面",
   "npcMarkPx": 6,
   "plateWidthPx": 120,

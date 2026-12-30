@@ -4,6 +4,7 @@
 // 动作（挥砍、施法、受击、死亡）由动作时间线（action-timeline.ts）给出，这里只按它取帧。
 import { type ColorMatrix, ColorMatrixFilter, Container, Graphics, Sprite, Text, type RenderLayer, type Texture, type TextStyleOptions } from "pixi.js";
 import type { AssetLoader } from "../../assets/loader";
+import type { MonsterRank } from "../../gen/shj/v1/world_pb";
 import type { ResourceId } from "../../assets/manifest";
 import { worldCircleRadiiPx, worldToScreen } from "../projection";
 import config from "../render-config.json";
@@ -12,6 +13,7 @@ import { bodyExtent } from "../sprites/atlas-body";
 import type { LoadedSprite } from "../sprites/sprite-loader";
 import { frameOfProgress, frameOfProgressHit, pickFrameAction, type ActionFrame } from "./action-timeline";
 import { drawPlayerMarker, drawStake } from "./markers";
+import { bossPlateRaisePx } from "./overhead-layout";
 import type { Palette } from "./palette";
 import { atlasScaleFor, bodyHeightPx, referenceFootPx, spriteScaleFor, stakeShape, unitFitOf } from "./unit-fit";
 
@@ -60,6 +62,8 @@ export interface Actor {
   setServiceMark(on: boolean): void;
   /** 头顶名字条在原位之上再抬多少（世界像素，负为向上）：投影过近的名字条错开用。 */
   setOverheadLift(dyPx: number): void;
+  /** 名牌按品阶额外抬高（首领类单位，总指挥 2026-12-30）；不是怪物传 undefined。 */
+  setPlateRank(rank: MonsterRank | undefined): void;
   /** 头顶名字条底边在脚底之上的高度（世界像素，含错开的抬高量）：伤害数字从这之上起跳。 */
   overheadTopPx(): number;
   setVisible(visible: boolean): void;
@@ -227,6 +231,10 @@ export function createActor(label: string, loader: AssetLoader<LoadedSprite>, pa
   let heightPx = BODY_HEIGHT_PX;
   /** 名字条错开的抬高量（世界像素，负为向上）。 */
   let lift = 0;
+  let plateRank: MonsterRank | undefined;
+  const placeOverhead = (): void => {
+    overhead.root.y = -heightPx - bossPlateRaisePx(plateRank, heightPx) + lift;
+  };
   let extent: Extent = BODY_EXTENT;
   /** 程序化木桩（unitFit 配了 draw: stake 时用），第一次需要时才画。 */
   let stake: Graphics | null = null;
@@ -312,7 +320,7 @@ export function createActor(label: string, loader: AssetLoader<LoadedSprite>, pa
       }
       bindStake(stakeHeightOf(ids));
       heightPx = bodyHeightPx(ids);
-      overhead.root.y = -heightPx + lift;
+      placeOverhead();
     },
     setServiceMark(on) {
       if (on && serviceMark === null) {
@@ -326,9 +334,14 @@ export function createActor(label: string, loader: AssetLoader<LoadedSprite>, pa
     },
     setOverheadLift(dyPx) {
       lift = dyPx;
-      overhead.root.y = -heightPx + lift;
+      placeOverhead();
     },
-    overheadTopPx: () => heightPx - lift,
+    setPlateRank(rank) {
+      if (rank === plateRank) return;
+      plateRank = rank;
+      placeOverhead();
+    },
+    overheadTopPx: () => heightPx + bossPlateRaisePx(plateRank, heightPx) - lift,
     nameWidthPx: () => overhead.name.width + (overhead.affix.visible ? overhead.affix.width : 0),
     setInfo(name, hp, hpMax, affix) {
       const affixText = affix?.text ?? "";

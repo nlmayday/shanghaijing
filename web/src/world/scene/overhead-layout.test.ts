@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import config from "../render-config.json";
 import { worldToScreen } from "../projection";
-import { BODY_HEIGHT_PX, createStackTracker, floaterOffset, floaterOriginY, overheadTopPx, plateClusterRaise, platePriority, staggerPlates, uiScaleFor } from "./overhead-layout";
+import { MonsterRank } from "../../gen/shj/v1/world_pb";
+import { BODY_HEIGHT_PX, bossPlateRaisePx, createStackTracker, floaterOffset, floaterOriginY, overheadTopPx, plateClusterRaise, platePriority, staggerPlates, uiScaleFor } from "./overhead-layout";
 
 const cfg = config.damageNumbers;
 
@@ -253,5 +254,25 @@ describe("名牌避让优先级：自己固定，选中目标第二", () => {
     expect(out.get(SELF)).toBe(0);
     expect(out.get(3n)).toBeLessThan(0);
     expect(out.get(4n)).toBeLessThan(out.get(3n) ?? 0);
+  });
+});
+
+// 总指挥 2026-12-30（C15 实拍）：贴近时狐王名牌压在玩家名牌上方几乎挨着；只抬首领类单位，按显示高度往上加一段。
+describe("首领名牌额外抬高", () => {
+  const k = config.bossPlate.raiseMul;
+  it("洞府首领、区域妖王、团队首领按显示高度乘系数抬高", () => {
+    expect(k).toBeGreaterThan(0);
+    for (const r of [MonsterRank.CAVE_BOSS, MonsterRank.REGION_BOSS, MonsterRank.TEAM_BOSS]) {
+      expect(bossPlateRaisePx(r, 200)).toBeCloseTo(200 * k, 5);
+    }
+  });
+  it("普通怪、稀有、精英与没有品阶的单位不抬", () => {
+    for (const r of [MonsterRank.NORMAL_MELEE, MonsterRank.RARE, MonsterRank.ELITE, undefined]) {
+      expect(bossPlateRaisePx(r, 200)).toBe(0);
+    }
+  });
+  it("显示高度不合法时不抬", () => {
+    expect(bossPlateRaisePx(MonsterRank.REGION_BOSS, Number.NaN)).toBe(0);
+    expect(bossPlateRaisePx(MonsterRank.REGION_BOSS, -5)).toBe(0);
   });
 });

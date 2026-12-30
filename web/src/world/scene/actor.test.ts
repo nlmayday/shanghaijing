@@ -1,3 +1,4 @@
+import { MonsterRank } from "../../gen/shj/v1/world_pb";
 // @vitest-environment jsdom
 import { type Container, RenderLayer, Sprite, Text, Texture } from "pixi.js";
 import { describe, expect, it } from "vitest";
@@ -103,6 +104,20 @@ describe("练功木桩按渲染配置画成矮木桩（P1-C19）", () => {
     a.setLayers([DUMMY]);
     expect(overhead()?.y).toBeCloseTo(-1.2 * config.metreHeightPx - 20, 6);
     expect(a.overheadTopPx()).toBeCloseTo(1.2 * config.metreHeightPx + 20, 6);
+  });
+
+  it("首领名牌：按品阶额外抬高显示高度的 bossPlate.raiseMul 倍，与错开量叠加；换精灵后按新高度重算", () => {
+    const a = make();
+    a.setPlateRank(MonsterRank.REGION_BOSS);
+    a.setLayers([DUMMY]);
+    a.setOverheadLift(-20);
+    const h = 1.2 * config.metreHeightPx;
+    const raise = h * config.bossPlate.raiseMul;
+    const overhead = (): Container | undefined => deep(a.node).find((c) => c.label === "overhead");
+    expect(overhead()?.y).toBeCloseTo(-h - raise - 20, 6);
+    expect(a.overheadTopPx()).toBeCloseTo(h + raise + 20, 6);
+    a.setPlateRank(MonsterRank.ELITE);
+    expect(overhead()?.y).toBeCloseTo(-h - 20, 6);
   });
 
   it("换回普通怪物：不画木桩，按人高", () => {
