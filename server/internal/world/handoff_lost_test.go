@@ -54,14 +54,17 @@ func (g *queueGate) fillAndRelease(in *instance) {
 	close(g.release)
 }
 
-// stepUntil steps the loops until c is closed (at most n steps).
+// stepUntil steps the loops until c is closed (at most n steps). Before
+// each step the goroutine being waited on gets a moment of real time: the
+// step budget is game time, and under CPU load the other goroutine may
+// not have been scheduled yet when a bare loop has spent all n steps.
 func (h *harness) stepUntil(c chan struct{}, n int) {
 	h.t.Helper()
 	for range n {
 		select {
 		case <-c:
 			return
-		default:
+		case <-time.After(time.Millisecond):
 			h.step()
 		}
 	}

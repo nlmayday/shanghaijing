@@ -168,6 +168,7 @@ func TestHandoffRunEndsWhenJoinHangs(t *testing.T) {
 		if e, ok := playerOnly(r.harness, cityMap, 9); ok && !e.Handoff {
 			break
 		}
+		time.Sleep(time.Millisecond) // let the rollback and rejoin run under load; the 400 ticks bound game time
 		r.stepMap(cityMap)
 	}
 	if e, ok := playerOnly(r.harness, cityMap, 9); !ok || e.Handoff {
