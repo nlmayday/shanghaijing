@@ -251,10 +251,10 @@ test("7 装备详情：品阶与绑定（与身上同部位的差值见 p2/3-equ
 // 以下步骤别处已覆盖或本轮不做，列在这里保持与清单一一对应。
 test.skip("6 乙点甲的掉落：保护期提示、到期同时拾取只一人得到（两台设备，见 p2/5-playtest-two）", () => undefined);
 test.skip("8 背包满时掉落留在地上继续倒计时（塞满背包需要 GM 发物品，" + GM_PENDING + "）", () => undefined);
-test.skip("9 修为到阈值弹出炼气中期、第二技能槽解锁（GM 给修为，" + GM_PENDING + "）", () => undefined);
+test.skip("9 修为到阈值弹出炼气中期、第二技能槽解锁（GM 给修为，见 p2/7-playtest-gm）", () => undefined);
 test.skip("10 买归血散连点只扣一次（见 p2/1-asset-once 购买一条）", () => undefined);
 test.skip("11 卖出、回购、存仓（见 p2/1-asset-once 出售一条；回购与存仓下一批）", () => undefined);
-test.skip("12 炼气后期切功法与战斗中不能切（GM 设节点，" + GM_PENDING + "）", () => undefined);
+test.skip("12 炼气后期切功法与战斗中不能切（GM 设节点，见 p2/7-playtest-gm）", () => undefined);
 test.skip("13 精英青丘妖卫扇形预警与 MQ105（需要境界，GM 设节点，" + GM_PENDING + "）", () => undefined);
 test.skip("14 甲乙打九尾狐王：阶段提示与贡献资格（GM 设节点，" + GM_PENDING + "）", () => undefined);
 
