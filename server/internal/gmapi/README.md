@@ -13,6 +13,8 @@ GM 与运营接口、数值工作台计算接口。
 | `testrename*.go` | 测试角色改名 RenameTestCharacters（总指挥 2026-12-08） |
 | `announce.go` | 登录页 GM 公告 PutAnnouncement、DeleteAnnouncement（撤回）、ListGmAnnouncements（P2-B18；实现在 `domain/announce`，表 `announcements`；每次写的 `ops.action.executed` 带前后内容摘要） |
 | `realmnode.go` | 为测试账号的角色设置境界节点 SetTestRealmNode 的形状校验与 `RealmNodeSetter` 接口（P2-S06b；实现在 `domain/realm`，由游戏服装配） |
+| `lootsample.go` | 掉落重复抽样 SampleLoot（P2-D09）：游戏服同一套击杀结算计划，只算不落库 |
+| `queststate.go` | 任务跳转 SetTestQuestState 的形状校验与 `QuestStateSetter` 接口、只读查询 InspectCharacter 与 `CharacterInspector` 接口（P2-D09；实现在 `domain/quest` 与游戏服装配） |
 
 ## GM 调试接口（P1-D07）
 
@@ -57,6 +59,16 @@ curl -sS -X POST "http://$SHJ_DEV_HOST:18010/shj.v1.GmDebugService/SetTestRealmN
   -d '{"characterId":"123456","requestId":"node-123456-3","node":3}'
 # 成功：{"result":{...,"result":"ASSET_RESULT_SUCCESS"},"fromNode":2,"toNode":3,"progressRefreshed":true}
 ```
+
+## GM 试验场 P2 能力（P2-D09）
+
+全部只在 dev、test 环境且 GM 调试开启时装配，只在运维端口；`Loot`、`Quests`、`Inspector` 与 `Disabled` 同时设置拒绝启动。每次调用照常写一条带测试标记的 `ops.action.executed`（拒绝时 result 为 `REJECTED`、带 `reason_code`）。
+
+- **货币与修为**：并在 `GrantTestItems`（同一资产命令 `ASSET_OPERATION_GM_GRANT`、同一事务）。`currencies` 每行写一条钱包分录、`cultivation` 写一条修为分录，来源分类都是 `TEST`、business_type `GM_GRANT`；修为经境界入账路径（`domain/realm` 的 `CreditTest`），照常受节点边界截断，到达小节点照常记到达，不发 `progress.cultivation.changed`（修为来源枚举没有 GM 值）。给了修为且角色在图里时通知世界重读成长进度（响应 `progressRefreshed`）。没有任何“设余额”的方法（TX-015 无入口，`TestD09NoDirectBalanceEntry` 守着路由表）。
+- **红线**：写方法（发物品与装备、货币、修为、设节点、任务跳转）只认测试账号的角色，正式账号回 403 `GM_NOT_TEST_ACCOUNT`、库里不变；品阶 `natural_source_rule = DROP_ONLY`（仙、神）与兽魂种类（`soul/soul_species` 的 id）作为模板一律 `GM_VALUE_OUT_OF_RANGE`。
+- **SampleLoot**：对 `monsterId` 抽 `count` 次（1–200000），第 i 次死亡事件 ID 为 `seedFrom + i`；击杀者是虚拟角色，独占首击（首领为唯一达标贡献者）；节点不给取该怪第一个刷新池的节点。返回按维度（`ROLL`、`ROLL_HIT`、`GRADE`、`SLOT`、`APTITUDE`、`TEMPLATE`）的计数与灵石、修为合计。抽样器不持有数据库连接；计划器与 `world/lootbind.go` 的 `lootPlanner` 逐字相同（`TestD09SamplerPlannerMatchesGameServer`）。
+- **SetTestQuestState**：资产命令 `ASSET_OPERATION_GM_SET_QUEST_STATE`（`domain/quest` 的 `RegisterGM`，迁移 00056 放宽请求表取值），一次走一条状态机的边：`AVAILABLE→ACTIVE`（等同接取）、`ACTIVE→COMPLETABLE`（补满目标，每条一行进度事件，根事件 `gm:<request_id>`；有未选的对话选择目标时拒绝）、`ACTIVE/COMPLETABLE→ABANDONED`（主线不能放弃）。不是边为 `QUEST_NOT_AVAILABLE`，领奖、失败等其余边为 `GM_VALUE_OUT_OF_RANGE`。
+- **InspectCharacter**：只读，返回全部容器与物品、钱包、节点与修为、进行中与已完成的任务，供端到端测试核对；不要求测试账号。
 
 ## GM 公告（P2-B18）
 
