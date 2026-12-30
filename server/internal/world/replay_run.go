@@ -188,6 +188,8 @@ func applyTargetOp(t zone.Tick, sc *scene.Scene, e *entity.Entity, by port.GMCal
 		}
 	case opCooldowns:
 		sc.ClearCooldowns(t, e)
+	case opDespawn:
+		sc.DespawnGM(t, e) // ISS-411①; a refused despawn was not recorded
 	case opInvincible:
 		req := &pb.SetInvincibleRequest{}
 		if err = proto.Unmarshal(in.Msg, req); err == nil {

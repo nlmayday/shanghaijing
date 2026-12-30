@@ -50,6 +50,7 @@ func (s *DebugServer) worldRoutes() map[string]handler {
 	w := s.cfg.World
 	return map[string]handler{
 		"SpawnMonster":       unary(func() *pb.SpawnMonsterRequest { return &pb.SpawnMonsterRequest{} }, checkSpawn, w.SpawnMonster),
+		"DespawnEntity":      unary(func() *pb.DespawnEntityRequest { return &pb.DespawnEntityRequest{} }, checkDespawn, w.DespawnEntity),
 		"PlaceDummy":         unary(func() *pb.PlaceDummyRequest { return &pb.PlaceDummyRequest{} }, checkDummy, w.PlaceDummy),
 		"SetAttributes":      unary(func() *pb.SetAttributesRequest { return &pb.SetAttributesRequest{} }, checkSetAttributes, w.SetAttributes),
 		"Teleport":           unary(func() *pb.TeleportRequest { return &pb.TeleportRequest{} }, checkTeleport, w.Teleport),
@@ -125,6 +126,13 @@ func checkSpawnTuning(r *pb.SetSpawnTuningRequest) (string, error) {
 		return t, invalid("pool_id is required")
 	}
 	return t + " pool:" + r.GetPoolId(), nil
+}
+
+// checkDespawn needs an instance and an entity; the ops target is the
+// entity (ISS-411①).
+func checkDespawn(r *pb.DespawnEntityRequest) (string, error) {
+	return describeTarget(&pb.GmTarget{Target: &pb.GmTarget_Entity{Entity: &pb.GmEntityInInstance{
+		MapInstanceId: r.GetMapInstanceId(), EntityId: r.GetEntityId()}}})
 }
 
 func checkDummy(r *pb.PlaceDummyRequest) (string, error) {

@@ -41,6 +41,7 @@ var commandCases = []struct {
 	{"CloseRange", `{"mapInstanceId":"range#7"}`, func() proto.Message { return &pb.CloseRangeRequest{} }},
 	{"SetSpawnTuning", `{"mapInstanceId":"w01#1","poolId":"qingqiu_train_dev","aliveLimit":30,"respawnScaleRatioFp":5000}`,
 		func() proto.Message { return &pb.SetSpawnTuningRequest{} }},
+	{"DespawnEntity", `{"mapInstanceId":"w01#1","entityId":"11"}`, func() proto.Message { return &pb.DespawnEntityRequest{} }},
 }
 
 // P1-S07: SetSpawnTuning needs an instance and a pool; a formal build

@@ -57,6 +57,13 @@ func (f *fakeWorld) SpawnMonster(_ context.Context, by port.GMCaller, r *pb.Spaw
 	return &pb.SpawnMonsterResponse{EntityIds: []uint64{11, 12}}, nil
 }
 
+func (f *fakeWorld) DespawnEntity(_ context.Context, by port.GMCaller, r *pb.DespawnEntityRequest) (*pb.DespawnEntityResponse, error) {
+	if err := f.record("DespawnEntity", by, r); err != nil {
+		return nil, err
+	}
+	return &pb.DespawnEntityResponse{EntityId: r.GetEntityId(), TemplateId: "m101"}, nil
+}
+
 func (f *fakeWorld) PlaceDummy(_ context.Context, by port.GMCaller, r *pb.PlaceDummyRequest) (*pb.PlaceDummyResponse, error) {
 	if err := f.record("PlaceDummy", by, r); err != nil {
 		return nil, err

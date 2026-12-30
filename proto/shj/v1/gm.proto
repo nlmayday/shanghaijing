@@ -27,6 +27,8 @@ option go_package = "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj
 service GmDebugService {
   // 在指定地图实例刷出怪物。
   rpc SpawnMonster(SpawnMonsterRequest) returns (SpawnMonsterResponse);
+  // 删掉 GM 刷出的怪或木桩（ISS-411①）：不结算、不掉落、不给经验；不是 GM 刷出的实体拒绝。
+  rpc DespawnEntity(DespawnEntityRequest) returns (DespawnEntityResponse);
   // 放置木桩。
   rpc PlaceDummy(PlaceDummyRequest) returns (PlaceDummyResponse);
   // 改属性（作为一个 GM 属性来源参与整体重算，不对属性做加减）。
@@ -104,6 +106,22 @@ message SpawnMonsterRequest {
 // 服务端 → GM 页面（HTTP）：怪物已在地图循环里生成后返回。
 message SpawnMonsterResponse {
   repeated uint64 entity_ids = 1;
+}
+
+// GM 页面 → 服务端（HTTP）：GM 删掉一只自己或别的 GM 会话刷出的怪（ISS-411①）。
+// 只认 SpawnMonster、PlaceDummy 刷出的实体：自然刷新的怪、玩家、NPC 回 PERMISSION_DENIED；
+// 实体不在该地图实例（含已死亡）回 WORLD_NOT_IN_MAP。删除在地图循环里执行，不结算、不掉落、不给经验，
+// 视野内的人看到它以 DESPAWNED 离开；不计入刷怪组存活数，也不启动首领重生计时。
+message DespawnEntityRequest {
+  string map_instance_id = 1;
+  uint64 entity_id = 2;
+}
+
+// 服务端 → GM 页面（HTTP）：实体已从地图移除后返回。
+message DespawnEntityResponse {
+  uint64 entity_id = 1;
+  // 被删实体的模板 ID（怪物模板或 gm_dummy）。
+  string template_id = 2;
 }
 
 // GM 页面 → 服务端（HTTP）：GM 点“放木桩”时发送（P1-A13 木桩实体）。

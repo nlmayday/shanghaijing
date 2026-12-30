@@ -449,3 +449,26 @@ func (s *Service) EndGMSession(ctx context.Context, by port.GMCaller) error {
 	}
 	return nil
 }
+
+// DespawnEntity implements gmapi.WorldDebugger (ISS-411①): a GM-spawned
+// monster or dummy leaves its map on the loop with no settlement
+// (scene.DespawnGM). Anything else is PERMISSION_DENIED; an entity not on
+// the instance is WORLD_NOT_IN_MAP.
+func (s *Service) DespawnEntity(ctx context.Context, by port.GMCaller, req *pb.DespawnEntityRequest) (*pb.DespawnEntityResponse, error) {
+	in, err := s.gmInstance(by, req.GetMapInstanceId())
+	if err != nil {
+		return nil, err
+	}
+	return gmTask(ctx, in, func(t zone.Tick) (*pb.DespawnEntityResponse, pb.ErrorCode) {
+		e, ok := in.sc.Entities().Get(entity.ID(req.GetEntityId()))
+		if !ok {
+			return nil, pb.ErrorCode_ERROR_CODE_WORLD_NOT_IN_MAP
+		}
+		res := &pb.DespawnEntityResponse{EntityId: uint64(e.ID), TemplateId: e.Template}
+		if code := in.sc.DespawnGM(t, e); code != 0 {
+			return nil, code
+		}
+		in.rec.gm(t, opDespawn, by, e.ID, nil)
+		return res, 0
+	})
+}

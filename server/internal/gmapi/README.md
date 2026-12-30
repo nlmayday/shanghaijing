@@ -28,6 +28,7 @@ GM 与运营接口、数值工作台计算接口。
 - 每次调用、每次会话结束写一条 `ops.action.executed`（带测试标记）。
 - 每秒伤害由 gmapi 从订阅过的战斗日志计算（按 `event_id` 去重），与日志逐条相加一致；按角色查询需要 world 实现 `TargetResolver`。
 - 本版没有权限分级与审批，持有口令即全部权限；正式的权限分级与审批在 P8。
+- 删怪 `DespawnEntity`（ISS-411①，总指挥 2026-12-31）：请求 `{"mapInstanceId":"<地图实例>","entityId":"<实体 ID>"}`，返回 `entityId` 与被删实体的 `templateId`。只删 `SpawnMonster`、`PlaceDummy` 刷出的实体（实体上的“GM 刷出”标志，结束 GM 会话也不清）；自然刷新的怪、玩家、NPC 回 403 `PERMISSION_DENIED`，实体不在该实例（含已死）回 404 `WORLD_NOT_IN_MAP`，别的 GM 会话的私有试验场回 403。删除在地图循环里执行：不结算、不掉落、不给经验，清掉它的首击归属与贡献，视野内按 `DESPAWNED` 离开；不计入任何刷怪组的存活数，也不启动首领重生计时。审计照常一条 `ops.action.executed`，target 为 `entity:<实例>/<实体>`。GM 刷出的怪若被打死，不论击杀者是不是测试号，掉落一律带测试标记，灵石、修为与击杀任务进度只给测试账号的角色（ISS-411②，`asset/loot/gmspawn.go`）。
 - 测试物品发放 `GrantTestItems`（P2-S06）：只做形状校验（角色 ID、`request_id` ≤ 128 字符、每次 1–64 项、数量为正、模板与品阶非空），规则由资产命令 `ASSET_OPERATION_GM_GRANT` 判定。只在 dev、test 环境且 GM 调试开启时装配（与机器人建号一样，`Grants` 与 `Disabled` 同时设置拒绝启动）。`GM_NOT_TEST_ACCOUNT` 回 403，`CHARACTER_NOT_FOUND` 回 404，`TIMEOUT`、`ASSET_LOCK_TIMEOUT` 回 503。
 
 ## 测试角色改名（总指挥 2026-12-08）

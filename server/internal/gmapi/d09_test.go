@@ -119,7 +119,7 @@ func TestD09NoDirectBalanceEntry(t *testing.T) {
 		got = append(got, m)
 	}
 	slices.Sort(got)
-	want := []string{"ClearCooldowns", "CloseRange", "EquipTestItem", "GetDamagePerSecond", "GrantTestItems", "InspectCharacter",
+	want := []string{"ClearCooldowns", "CloseRange", "DespawnEntity", "EquipTestItem", "GetDamagePerSecond", "GrantTestItems", "InspectCharacter",
 		"OpenRange", "PlaceDummy", "ProvisionBotAccounts", "SampleLoot", "SetAttributes",
 		"SetInvincible", "SetSpawnTuning", "SetTestQuestState", "SetTestRealmNode", "SpawnMonster", "SubscribeCombatLog",
 		"SwitchManual", "Teleport", "UnlockSkills"}

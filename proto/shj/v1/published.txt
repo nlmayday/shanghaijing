@@ -1356,6 +1356,10 @@ F shj.v1.DeleteQuota 1 used optional uint32 -
 F shj.v1.DeleteQuota 2 limit optional uint32 -
 F shj.v1.DeleteQuota 3 window_days optional uint32 -
 F shj.v1.DeleteQuota 4 next_available_at_unix_ms optional int64 -
+F shj.v1.DespawnEntityRequest 1 map_instance_id optional string -
+F shj.v1.DespawnEntityRequest 2 entity_id optional uint64 -
+F shj.v1.DespawnEntityResponse 1 entity_id optional uint64 -
+F shj.v1.DespawnEntityResponse 2 template_id optional string -
 F shj.v1.DialogueChoose 1 npc_entity_id optional uint64 -
 F shj.v1.DialogueChoose 2 dialogue_id optional string -
 F shj.v1.DialogueChoose 3 option_id optional string -
@@ -2992,6 +2996,8 @@ T shj.v1.DeleteCharacterRequest account.proto
 T shj.v1.DeleteCharacterResponse account.proto
 T shj.v1.DeleteNotice account.proto
 T shj.v1.DeleteQuota account.proto
+T shj.v1.DespawnEntityRequest gm.proto
+T shj.v1.DespawnEntityResponse gm.proto
 T shj.v1.DialogueChoose asset_commands.proto
 T shj.v1.DialogueLine world_progress.proto
 T shj.v1.DialogueOption world_progress.proto

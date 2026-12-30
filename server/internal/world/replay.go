@@ -44,6 +44,7 @@ const (
 	opManual     = "manual"
 	opRandom     = "random"
 	opEndGM      = "end_gm"
+	opDespawn    = "despawn"
 )
 
 // rangeRecord is the exported record (JSON).

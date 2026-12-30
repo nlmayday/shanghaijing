@@ -19,6 +19,9 @@ import (
 type WorldDebugger interface {
 	SpawnMonster(ctx context.Context, by port.GMCaller, req *pb.SpawnMonsterRequest) (*pb.SpawnMonsterResponse, error)
 	PlaceDummy(ctx context.Context, by port.GMCaller, req *pb.PlaceDummyRequest) (*pb.PlaceDummyResponse, error)
+	// DespawnEntity removes a GM-spawned monster or dummy with no
+	// settlement; any other entity is PERMISSION_DENIED (ISS-411①).
+	DespawnEntity(ctx context.Context, by port.GMCaller, req *pb.DespawnEntityRequest) (*pb.DespawnEntityResponse, error)
 	SetAttributes(ctx context.Context, by port.GMCaller, req *pb.SetAttributesRequest) (*pb.SetAttributesResponse, error)
 	Teleport(ctx context.Context, by port.GMCaller, req *pb.TeleportRequest) (*pb.TeleportResponse, error)
 	ClearCooldowns(ctx context.Context, by port.GMCaller, req *pb.ClearCooldownsRequest) (*pb.ClearCooldownsResponse, error)
