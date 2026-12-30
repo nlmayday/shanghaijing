@@ -10,6 +10,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/cmd/internal/botpolicy"
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
+	"google.golang.org/protobuf/proto"
 )
 
 // actor is one bot of the hunt-and-loot script and the asset suites
@@ -28,10 +29,13 @@ type actor struct {
 	bagCap   uint32
 	fullSeen int // full asset views received
 	viewAt   time.Time
-	results  map[string][]*pb.AssetCommandResult
-	queries  map[string][]*pb.AssetResultQueryReply
-	preview  *pb.ShopSellPreview
-	mp       int64
+	// wantViews: a pickup succeeded; its result view lacks the derived
+	// fields, so the next think step asks for full views.
+	wantViews bool
+	results   map[string][]*pb.AssetCommandResult
+	queries   map[string][]*pb.AssetResultQueryReply
+	preview   *pb.ShopSellPreview
+	mp        int64
 
 	plan       botpolicy.Plan
 	planAt     time.Time
@@ -69,12 +73,11 @@ func (a *actor) onFrame(m inbound) {
 		a.onEvents(p.WorldTickUpdate.GetEvents())
 	case *pb.Envelope_AssetCommandResult:
 		r := p.AssetCommandResult
-		rid := r.GetRequestId()
-		if rid == "" {
-			rid = m.env.GetRequestId()
+		if r.GetRequestId() == "" { // keyed by the envelope's request_id
+			r = proto.Clone(r).(*pb.AssetCommandResult)
+			r.RequestId = m.env.GetRequestId()
 		}
-		a.results[rid] = append(a.results[rid], r)
-		a.noteViews(r.GetViews())
+		a.noteResult(r)
 	case *pb.Envelope_AssetViewSync:
 		a.noteViews(p.AssetViewSync)
 	case *pb.Envelope_AssetResultQueryReply:
@@ -103,6 +106,16 @@ func (a *actor) onEvents(evs []*pb.WorldEvent) {
 		if r := ev.GetResourceSync(); r != nil && r.GetEntityId() == a.s.st.self && r.GetMpMax() > 0 {
 			a.mp = r.GetMp() // only the private sync carries MP (world_combat.proto)
 		}
+	}
+}
+
+// noteResult keeps an asset command's answer by request_id; a successful
+// pickup asks for fresh views.
+func (a *actor) noteResult(r *pb.AssetCommandResult) {
+	a.results[r.GetRequestId()] = append(a.results[r.GetRequestId()], r)
+	a.noteViews(r.GetViews())
+	if r.GetOperation() == pb.AssetOperation_ASSET_OPERATION_PICKUP && r.GetResult() == pb.AssetResult_ASSET_RESULT_SUCCESS {
+		a.wantViews = true
 	}
 }
 
@@ -318,7 +331,8 @@ func (a *actor) wearable() *pb.ItemInstanceView {
 	}
 	var best *pb.ItemInstanceView
 	for _, it := range a.c.items {
-		if it.GetLocation() != pb.ItemLocation_ITEM_LOCATION_BAG || it.GetSlotId() == "" || worn[it.GetSlotId()] ||
+		if it.GetLocation() != pb.ItemLocation_ITEM_LOCATION_BAG || it.GetItemClass() != pb.ItemClass_ITEM_CLASS_EQUIPMENT ||
+			it.GetSlotId() == "" || worn[it.GetSlotId()] ||
 			it.GetPendingRequestId() != "" || max(it.GetRequiredRealmNode(), it.GetNode()) > a.c.node ||
 			(len(it.GetAllowedClassIds()) > 0 && !slices.Contains(it.GetAllowedClassIds(), a.s.st.classID)) {
 			continue

@@ -103,11 +103,33 @@ func TestAssetCommandBuilders(t *testing.T) {
 // (EQUIP_REQUIREMENT_UNMET); the loot script does not try it.
 func TestWearableSkipsPieceAboveNode(t *testing.T) {
 	bag := func(id string, node uint32) *pb.ItemInstanceView {
-		return &pb.ItemInstanceView{InstanceId: id, SlotId: "ring", Node: node, Location: pb.ItemLocation_ITEM_LOCATION_BAG}
+		return &pb.ItemInstanceView{InstanceId: id, SlotId: "ring", Node: node, Location: pb.ItemLocation_ITEM_LOCATION_BAG,
+			ItemClass: pb.ItemClass_ITEM_CLASS_EQUIPMENT}
 	}
 	a := &actor{c: &ch1State{node: 2, items: map[string]*pb.ItemInstanceView{"a": bag("a", 3), "b": bag("b", 2)}},
 		s: &session{st: worldState{classID: "qmj"}}}
 	if w := a.wearable(); w.GetInstanceId() != "b" {
 		t.Fatalf("wearable %v", w.GetInstanceId())
+	}
+}
+
+// An item view without its derived fields (item_class unset, as a
+// pickup result's view arrives) is not trusted: its class limits are
+// unknown until the next full view.
+func TestWearableSkipsUndecoratedItem(t *testing.T) {
+	raw := &pb.ItemInstanceView{InstanceId: "w", SlotId: "weapon", Location: pb.ItemLocation_ITEM_LOCATION_BAG}
+	a := &actor{c: &ch1State{node: 5, items: map[string]*pb.ItemInstanceView{"w": raw}}, s: &session{st: worldState{classID: "qmj"}}}
+	if w := a.wearable(); w != nil {
+		t.Fatalf("undecorated piece offered: %v", w.GetInstanceId())
+	}
+}
+
+// A successful pickup asks for fresh views (the result's own view lacks
+// the derived fields).
+func TestPickupSuccessWantsViews(t *testing.T) {
+	a := &actor{results: map[string][]*pb.AssetCommandResult{}}
+	a.noteResult(&pb.AssetCommandResult{RequestId: "r", Operation: pb.AssetOperation_ASSET_OPERATION_PICKUP, Result: pb.AssetResult_ASSET_RESULT_SUCCESS})
+	if !a.wantViews {
+		t.Fatal("no view refresh after a pickup")
 	}
 }

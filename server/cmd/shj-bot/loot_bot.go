@@ -84,8 +84,9 @@ func (b *lootBot) think(s *session, now time.Time) {
 	if s.castLocked(now) {
 		return
 	}
-	if b.a.fullSeen == 0 {
-		b.a.requestViews(now, false)
+	if b.a.fullSeen == 0 || b.a.wantViews {
+		b.a.requestViews(now, b.a.wantViews)
+		b.a.wantViews = false
 	}
 	if s.assets.pending() > 0 {
 		return
