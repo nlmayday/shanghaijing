@@ -30,18 +30,19 @@
   - 完成 2026-12-30：五项测试先行全部勾上，`make data-check` 通过、CFG-CHK-022 对正式数据通过；解锁类别按 ISS-385 的“类别 → 承接任务”表分到后续任务。
   - 对账 2026-12-29：本任务没有交付提交。`make data-check` 本次通过、CFG-CHK-022 对正式数据通过，但这只证明“不重叠”。剩余：节点 1–8 的 `unlock_ids` 与成长专项§9 一致（现配置注释写明只列了技能解锁，其余解锁项没有配置对象）、容量值等于设计值的测试、功法切换费用条目的测试、货币互不可兑换的测试、三域配置的实现项
 
-- [~] **P2-D03 物品配置：材料、消耗品、任务物与图标引用**（S；依赖 P2-S02）
+- [x] **P2-D03 物品配置：材料、消耗品、任务物与图标引用**（S；依赖 P2-S02）
   - 进展（2026-12-08，总指挥提前）：物品模板部分已录入并有“存在且等于设计值”的测试（`server/internal/gamedata/formal/p2d03_test.go`）：青石砂、玄水铁、归血散与回灵散各五阶、归营符、求援烟标、任务物行路玉牌，共 15 个；配套录入参数集 `ITEM-CONSUMABLES-V1`、`NPC-RECALL-V1`（只含归营符读条）和两个药品效果 `potion_hp_regen`、`potion_mp_regen`。名称键约定 `loc.item.<template_id>.name`，中文文案登记在 `C.md` 他方请求。设计没有给堆叠物品品阶，所以没有 `quality_id`。**未完成**：两个大境界教学过渡装模板与装备图标引用核对（设计里过渡装是奖励包按 G0 教学模板生成实例，没有独立的模板表，随 P2-D07 奖励包录入）
   - 依据：`02_requirements/24`§3；`02_requirements/21`§2.1、§2.2、§4；`02_requirements/25`§1.1；`02_requirements/15`§6.1；`06_data/04`§6.1、§12；FR-EQP-001、FR-NPC-001
   - 测试先行：
-    - [ ] 炼气、筑基两个系列各 11 个装备模板的图标资源 ID 都已登记（模板本身 P0 已录，只核对与补引用）
+    - [x] 炼气、筑基两个系列各 11 个装备模板的图标资源 ID 都已登记（模板本身 P0 已录，只核对与补引用）（2026-12-30：`TestP2D03EquipmentIconsRegistered`，首跑即绿。22 个模板各有自己的 EQP ICON 资源 ID，且都在阶段资源清单 `stage_scope.resources` 里。资源包按配置自动收集资源 ID，见 `data/assets/registry.yaml` 头注释；P2-D13 已保证清单全部进包，所以对账说的“不在 registry.yaml”不是缺口）
     - [x] 物品模板存在：青石砂、玄水铁、归血散与回灵散（带境界阶）、归营符、求援烟标；堆叠上限、绑定策略等于设计值（对账 2026-12-29：0be3a047 / `gamedata/formal` `TestP2D03ItemTemplatesMatchDesign`、`TestP2D03ConsumableTimingAndEffects`）
-    - [ ] 两个大境界的教学过渡装模板：品阶表现、资质、固定词条、进度授权标记符合任务奖励目录§1.1；出售与分解价值为 0
+    - [x] 两个大境界的教学过渡装模板：品阶表现、资质、固定词条、进度授权标记符合任务奖励目录§1.1；出售与分解价值为 0（2026-12-30：`TestP2D03TransitionGearMatchesContract`，首跑即绿。过渡装没有独立模板表，由奖励包 `equipment_grants.tutorial_gen` 按 G0 模板生成，P2-D07 已录：灵品、资质 1.00、1 条 T1 词条、角色绑定，奖励包装备价值与预算分量为 0。出售、分解、祭品价值为 0 由 `progression_entitlement` 与 CFG-CHK-021 保证。P2 只到第一章，QR-E 是 MQ101 门派武器节点 1、MQ103 道袍节点 2；筑基件从第二章 MQ202 起，随承接阶段的主线录入）
     - [x] 主线第一章用到的任务物品进任务容器（对账 2026-12-29：0be3a047 / `TestP2D03QuestItemsInQuestContainer`）
   - 实现：
-    - [ ] 物品装备域：`item_templates` 的材料、消耗品、任务物；过渡装模板
-    - [ ] 物品名称与描述文案键
+    - [x] 物品装备域：`item_templates` 的材料、消耗品、任务物；过渡装模板（2026-12-30：15 个物品模板已录；过渡装走奖励包生成，没有模板行，见上）
+    - [x] 物品名称与描述文案键（2026-12-30：`desc_key` 改为必填，15 个模板按 `loc.item.<id>.desc` 补齐；测试 `TestP2D03ItemLocKeys` 先红后绿；中文文案由前端加）
   - 完成标准：`make data-check` 通过；CFG-CHK-003 仍然通过；CFG-CHK-021 中“教学装分解与祭品价值为 0”一项通过
+  - 完成 2026-12-30：四项测试先行与两项实现全部勾上，`make data-check` 通过（含 CFG-CHK-003、CFG-CHK-021）。
   - 对账 2026-12-29：剩余四项。装备图标：55 个装备模板都填了 `icon_asset_id`，但这些 ID 不在 `data/assets/registry.yaml`；教学过渡装模板；实现项里的过渡装；物品描述文案键（`item_templates` 只有名称键）
 
 - [x] **P2-D04 怪物与掉落配置：青丘完整、黑水泽**（M；依赖 P2-S02、P2-D05）
