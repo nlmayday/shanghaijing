@@ -134,7 +134,7 @@ func TestStepMatchesOnlyItsFact(t *testing.T) {
 		fact tutorial.Fact
 		want bool
 	}{
-		{0, tutorial.Fact{Kind: tutorial.EnterRadius, Ref: "lm_qh_lieying"}, true},
+		{0, tutorial.Fact{Kind: tutorial.EnterRadius, Ref: "lm_qh_waystone"}, true},
 		{0, tutorial.Fact{Kind: tutorial.EnterRadius, Ref: "lm_qh_guci"}, false},
 		{1, tutorial.Fact{Kind: tutorial.LegalKill, Ref: "m101_tut"}, true},
 		{1, tutorial.Fact{Kind: tutorial.LegalKill, Ref: "m101"}, false}, // ISS-330: only the tutorial fox

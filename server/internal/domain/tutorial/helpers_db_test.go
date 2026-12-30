@@ -293,7 +293,7 @@ func (v *env) command(t *testing.T, c, a int64, req string, kind pb.TutorialComm
 
 // forcedFacts are the facts that complete the five forced steps in order.
 var forcedFacts = []tutorial.Fact{
-	{Kind: tutorial.EnterRadius, Ref: "lm_qh_lieying"}, {Kind: tutorial.LegalKill, Ref: "m101_tut"},
+	{Kind: tutorial.EnterRadius, Ref: "lm_qh_waystone"}, {Kind: tutorial.LegalKill, Ref: "m101_tut"},
 	{Kind: tutorial.EquipSuccess}, {Kind: tutorial.LegalKill, Ref: "m101_tut", SkillHit: true},
 	{Kind: tutorial.SubmitDialogue, Ref: "npc_qh_01"},
 }
