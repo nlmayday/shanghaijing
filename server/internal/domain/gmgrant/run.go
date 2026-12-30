@@ -27,10 +27,10 @@ type grantCtx struct {
 	root string // the grant's generating root event "test:<ref>"
 	// P2-D09: the wallet entries, the grant lines of currencies and
 	// cultivation and the realm events.
-	posted     []wallet.Posted
-	lines      []*pb.RewardGrant
-	others     []telemetry.Event
-	ledger     *wallet.Ledger
+	posted []wallet.Posted
+	lines  []*pb.RewardGrant
+	others []telemetry.Event
+	ledger *wallet.Ledger
 }
 
 func newGrantCtx(w *tx.Work) *grantCtx {

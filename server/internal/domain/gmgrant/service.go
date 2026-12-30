@@ -36,6 +36,10 @@ type ServiceDeps struct {
 	// map (B04 passive credit, world.Service.RefreshAssets); false when it
 	// is not in one.
 	Refresh func(character int64) (bool, error)
+	// RefreshProgress asks the world to reread the progress of a character
+	// in a map after a grant with cultivation (world.Service.RefreshProgress,
+	// P2-D09); false when it is in none.
+	RefreshProgress func(character int64) (bool, error)
 	// Decorate fills the configuration-derived view fields of the result.
 	Decorate func(*pb.AssetViewSync)
 	// Log records a failed refresh push (the grant itself is committed).
@@ -95,16 +99,20 @@ func (s *Service) Grant(ctx context.Context, req *pb.GrantTestItemsRequest) (*pb
 	if s.d.Decorate != nil && res.GetViews() != nil {
 		s.d.Decorate(res.GetViews())
 	}
-	return &pb.GrantTestItemsResponse{Result: res, ViewRefreshed: s.refresh(char)}, nil
+	resp := &pb.GrantTestItemsResponse{Result: res, ViewRefreshed: s.refresh(s.d.Refresh, char)}
+	if req.GetCultivation() > 0 {
+		resp.ProgressRefreshed = s.refresh(s.d.RefreshProgress, char)
+	}
+	return resp, nil
 }
 
-// refresh pushes the new view to an online character; a failed push is not
-// a failed grant (the items are committed), the next view read shows them.
-func (s *Service) refresh(char int64) bool {
-	if s.d.Refresh == nil {
+// refresh pushes the new view or progress to an online character; a failed
+// push is not a failed grant (it is committed), the next read shows it.
+func (s *Service) refresh(push func(int64) (bool, error), char int64) bool {
+	if push == nil {
 		return false
 	}
-	ok, err := s.d.Refresh(char)
+	ok, err := push(char)
 	if err != nil && s.d.Log != nil {
 		s.d.Log.Warn("gm grant view refresh failed", "character_id", char, "err", err)
 	}

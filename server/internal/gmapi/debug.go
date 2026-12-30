@@ -103,6 +103,31 @@ type DebugConfig struct {
 	// Cases, when set, enables RunRangeCase (P1-D16: the range page's
 	// case replay; assembled by the local range).
 	Cases CaseRunner
+	// Loot, when set, enables SampleLoot (P2-D09; dev and test only).
+	Loot *LootSampler
+	// Quests, when set, enables SetTestQuestState (P2-D09; dev and test
+	// only).
+	Quests QuestStateSetter
+	// Inspector, when set, enables InspectCharacter (P2-D09; dev and test
+	// only).
+	Inspector CharacterInspector
+}
+
+// devOnly names the dev-and-test hooks that are set (for the refusal to
+// assemble them with GM debug disabled).
+func (c DebugConfig) devOnly() string {
+	for _, h := range []struct {
+		name string
+		set  bool
+	}{{"bot provisioning", c.Bots != nil}, {"test item grants", c.Grants != nil},
+		{"test realm node sets", c.RealmNodes != nil}, {"case runs", c.Cases != nil},
+		{"test character rename", c.TestRename != nil}, {"loot sampling", c.Loot != nil},
+		{"test quest state sets", c.Quests != nil}, {"character inspection", c.Inspector != nil}} {
+		if h.set {
+			return h.name
+		}
+	}
+	return ""
 }
 
 func (c DebugConfig) check() error {
@@ -113,16 +138,8 @@ func (c DebugConfig) check() error {
 		return errors.New("gmapi: World, Telemetry, Clock and Log are required")
 	case c.SessionIdle <= 0 || c.LogRetention <= 0:
 		return errors.New("gmapi: SessionIdle and LogRetention must be positive")
-	case c.Bots != nil && c.Disabled:
-		return errors.New("gmapi: bot provisioning is for dev and test only and cannot be assembled with GM debug disabled")
-	case c.Grants != nil && c.Disabled:
-		return errors.New("gmapi: test item grants are for dev and test only and cannot be assembled with GM debug disabled")
-	case c.RealmNodes != nil && c.Disabled:
-		return errors.New("gmapi: test realm node sets are for dev and test only and cannot be assembled with GM debug disabled")
-	case c.Cases != nil && c.Disabled:
-		return errors.New("gmapi: case runs are for dev and test only and cannot be assembled with GM debug disabled")
-	case c.TestRename != nil && c.Disabled:
-		return errors.New("gmapi: test character rename is for dev and test only and cannot be assembled with GM debug disabled")
+	case c.Disabled && c.devOnly() != "":
+		return fmt.Errorf("gmapi: %s is for dev and test only and cannot be assembled with GM debug disabled", c.devOnly())
 	case c.TestRename != nil:
 		return c.TestRename.check()
 	}

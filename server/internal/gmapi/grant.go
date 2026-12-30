@@ -31,12 +31,20 @@ func checkGrant(r *pb.GrantTestItemsRequest) (string, error) {
 		return "-", invalid("character_id is required")
 	}
 	t := "character:" + r.GetCharacterId()
-	n := len(r.GetStacks()) + len(r.GetEquipment())
+	n := len(r.GetStacks()) + len(r.GetEquipment()) + len(r.GetCurrencies())
 	switch {
 	case r.GetRequestId() == "" || len(r.GetRequestId()) > maxGrantRequestID:
 		return t, invalid("request_id is required, at most %d characters", maxGrantRequestID)
-	case n == 0 || n > maxGrantEntries:
-		return t, port.Errorf(pb.ErrorCode_ERROR_CODE_GM_VALUE_OUT_OF_RANGE, "1..%d stacks and equipment per call", maxGrantEntries)
+	case r.GetCultivation() < 0:
+		return t, invalid("cultivation must not be negative")
+	case (n == 0 && r.GetCultivation() == 0) || n > maxGrantEntries:
+		return t, port.Errorf(pb.ErrorCode_ERROR_CODE_GM_VALUE_OUT_OF_RANGE,
+			"1..%d stacks, equipment and currencies per call, or cultivation", maxGrantEntries)
+	}
+	for _, c := range r.GetCurrencies() {
+		if !idText(c.GetCurrencyId()) || c.GetAmount() <= 0 {
+			return t, invalid("every currency line needs a currency_id and a positive amount")
+		}
 	}
 	for _, s := range r.GetStacks() {
 		if !idText(s.GetTemplateId()) || s.GetAmount() <= 0 {
