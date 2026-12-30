@@ -28,7 +28,7 @@ flare_sprites:
   # 黑水泽 m201–m203 的占位动画（总指挥 2026-12-17）：Flare 僵尸幽灵、装甲蚁狮、大地精，P9 换原创。
   MON_M201_DEFAULT_SPRITE_V001: { path: sprites/enemies/zombie_ghost.json, license: MON_M201_DEFAULT_SPRITE_V001@flare }
   MON_M202_DEFAULT_SPRITE_V001: { path: sprites/enemies/antlion_armored.json, license: MON_M202_DEFAULT_SPRITE_V001@flare }
-  MON_M203_DEFAULT_SPRITE_V001: sprites/enemies/hobgoblin.json
+  MON_M203_DEFAULT_SPRITE_V001: { path: sprites/enemies/hobgoblin.json, license: MON_M203_DEFAULT_SPRITE_V001@flare }
   # 赤炎山 m301–m303 的占位动画（总指挥 2026-12-25）：Flare 火飞龙、精英地精、火蚁，P9 换原创。
   MON_M301_DEFAULT_SPRITE_V001: sprites/enemies/wyvern_fire.json
   MON_M302_DEFAULT_SPRITE_V001: sprites/enemies/goblin_elite.json
