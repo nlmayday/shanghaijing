@@ -9,7 +9,7 @@ import { ensureAlive } from "../tests/world-entry";
 import { dist, hitTarget, monsterById, pickHostile, pickMonster, position, walkTo, type Pos } from "../p1/world";
 import { GM_KEY_MISSING, grantCultivation, grantStack, hasGmKey, inspect, inspectByName, setNode, setQuest } from "./gm";
 import { aliveTemplate, castEnded, heavyCastOf, sidestep, waitPoll } from "./elite";
-import { fightUntil } from "../p1/combat";
+import { huntUntil } from "./hunt";
 import { closeWindows, lockedSlot, openRealm } from "./realm-ui";
 
 test.use({ baseURL: webBaseURL(), viewport: { width: 1920, height: 1080 } });
@@ -43,6 +43,10 @@ const FILLER = "item_hp_potion_t1";
 const FILLER_STACK = 99;
 /** 打到自己的掉落为止的上限（掉落是概率事件）。 */
 const DROP_HUNT_MS = 480_000;
+/** 第 8 步只打的怪：草谷带的狐灵（m101）；山魈（m102）炼气初期打不过。 */
+const PREY = ["m101"] as const;
+const PREY_RADIUS_M = 25;
+const MAX_DEATHS = 2;
 /** 背包满时看掉落还在、倒计时在走：隔这么久再读一次剩余秒数。 */
 const COUNTDOWN_GAP_MS = 3_000;
 
@@ -118,7 +122,8 @@ test("8 背包满时走到自己的掉落旁：提示背包已满，掉落留在
 
     await walkTo(page, GRASS, { arriveM: 4, timeoutMs: 180_000 });
     const mine = page.locator("[data-testid^='loot-row-'][data-owner='self']");
-    await fightUntil(page, async () => (await mine.count()) > 0, DROP_HUNT_MS);
+    // 只打狐灵：上一轮挑到山魈（m102）被打倒，之后空转到超时（后端 2026-12-31 实跑）。
+    await huntUntil(page, async () => (await mine.count()) > 0, { area: GRASS, templates: PREY, radiusM: PREY_RADIUS_M, timeoutMs: DROP_HUNT_MS, maxDeaths: MAX_DEATHS });
     const row = mine.first();
     await expect(page.getByTestId("loot-bag-full"), "列表顶部提示背包已满").toContainText("背包已满");
     await expect(row).toHaveAttribute("data-blocked", "bag_full");
