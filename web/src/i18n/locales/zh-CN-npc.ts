@@ -118,6 +118,37 @@ export const zhCNNpc = {
   "loc.npc.error.svc_sh_10_soul_repair": "现在不能使用兽魂维修。",
   "loc.npc.error.svc_sh_11_transport": "现在不能使用区域传送。",
   "loc.npc.error.svc_cy_07_transport": "现在不能使用区域传送。",
+  // P2-D06：墨铆的玄水铁补给（后端 shops.yaml、offers.yaml 录入）
+  "loc.npc.svc.svc_bs_05_shop": "玄水铁补给",
+  "loc.npc.error.svc_bs_05_shop": "现在不能使用玄水铁补给。",
+  "loc.npc.offer.offer_bs_ref_zj": "玄水铁",
+  // P2-D06：山海城待建 NPC 的招呼语（服务留到后续阶段）
+  "loc.npc.sh_01.greet": "碑上每个名字，都是一刀一剑换来的。",
+  "loc.npc.sh_02.greet": "倒下了也别慌，归命阵会把你引回来。",
+  "loc.npc.sh_05.greet": "今夜星位偏东，灵脉怕是要起波澜。",
+  "loc.npc.sh_06.greet": "立宗开派，先把名册写清楚。",
+  "loc.npc.sh_12.greet": "天阙的门，只为守礼的人开。",
+  // P2-D06：NPC 收购规则（buyback.yaml，ISS-401 拆成 13 类；24§7）：类名与不收时的原因
+  "loc.npc.buy.equip_basic.name": "基础装备",
+  "loc.npc.buy.equip_set.name": "套装",
+  "loc.npc.buy.equip_unique.name": "唯一装备",
+  "loc.npc.buy.material.name": "炼器材料",
+  "loc.npc.buy.consumable.name": "消耗品",
+  "loc.npc.buy.quest_item.name": "任务物品",
+  "loc.npc.buy.soul.name": "兽魂",
+  "loc.npc.buy.soul_fragment.name": "兽魂碎片",
+  "loc.npc.buy.soul_essence.name": "灵粹",
+  "loc.npc.buy.cosmetic.name": "外观",
+  "loc.npc.buy.premium.name": "玄玉商品",
+  "loc.npc.buy.test_marked.name": "测试资产",
+  "loc.npc.buy.illegal_source.name": "来源异常的物品",
+  "loc.npc.buy.equip_basic.reject": "已锁定、强化或重铸过的装备，商人不收。",
+  "loc.npc.buy.equip_set_unique.reject": "套装与唯一装备，商人不收。",
+  "loc.npc.buy.material.reject": "炼器材料，商人不收。",
+  "loc.npc.buy.consumable.reject": "消耗品，商人不收。",
+  "loc.npc.buy.soul.reject": "兽魂、兽魂碎片与灵粹，商人不收。",
+  "loc.npc.buy.premium.reject": "玄玉商品、月契与外观，商人不收。",
+  "loc.npc.buy.quest_test_illegal.reject": "这件物品不能出售。",
 } as const;
 
 export type ZhCNNpc = typeof zhCNNpc;
