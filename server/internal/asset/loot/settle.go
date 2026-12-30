@@ -67,10 +67,15 @@ func (s *Service) SettleKill(ctx context.Context, p lootplan.Plan) (lootplan.Set
 	if err != nil {
 		return lootplan.SettleResult{}, err
 	}
+	view, err := s.viewOf(ctx, p, recips)
+	if err != nil {
+		return lootplan.SettleResult{}, err
+	}
+	test = test || p.Source.GMSpawned // ISS-411②
 	var out settled
 	err = s.inTx(ctx, func(ctx context.Context, q pgx.Tx) error {
 		var werr error
-		out, werr = s.write(ctx, q, p, recips, test)
+		out, werr = s.write(ctx, q, p, recips, test, view)
 		return werr
 	})
 	if errors.Is(err, errReplay) {
@@ -152,9 +157,11 @@ func (s *Service) recipients(ctx context.Context, gs []lootplan.Grant) (map[int6
 }
 
 // write is the settlement transaction's body.
-// test: the death belongs to a test account, so its drops are test-marked.
+// test: the death belongs to a test account or a GM-spawned monster, so
+// its drops are test-marked; v: the grants and kill-hook characters it
+// writes (gmspawn.go).
 func (s *Service) write(ctx context.Context, q pgx.Tx, p lootplan.Plan, recips map[int64]recipient,
-	test bool) (settled, error) {
+	test bool, v gmView) (settled, error) {
 	now := s.d.Clock.Now()
 	out := settled{recipients: recips, result: lootplan.SettleResult{DeathEvent: p.DeathEvent,
 		CommittedAtUnixMs: now.UnixMilli()}}
@@ -172,11 +179,11 @@ func (s *Service) write(ctx context.Context, q pgx.Tx, p lootplan.Plan, recips m
 	if out.op, out.result.Drops, err = s.createDrops(ctx, q, p, now, test); err != nil {
 		return out, err
 	}
-	if out.wallet, err = s.postStone(ctx, q, p, recips); err != nil {
+	if out.wallet, err = s.postStone(ctx, q, p, v.grants, recips); err != nil {
 		return out, err
 	}
 	out.result.Wallet = walletCredits(out.wallet)
-	if out.cultivated, err = s.postCultivation(ctx, q, p, now); err != nil {
+	if out.cultivated, err = s.postCultivation(ctx, q, p, v.grants, now); err != nil {
 		return out, err
 	}
 	out.result.Cultivation = credits(out.cultivated)
@@ -185,7 +192,7 @@ func (s *Service) write(ctx context.Context, q pgx.Tx, p lootplan.Plan, recips m
 	}
 	if s.d.KillHook != nil {
 		set := Settled{DeathEvent: row.DeathEvent, MonsterID: p.Source.MonsterTemplateID, MapID: p.Source.MapID,
-			Eligible: p.Attribution.Eligible, Rewardless: rewardless(p), At: now}
+			Eligible: v.eligible, Rewardless: rewardless(p), At: now}
 		if out.hooked, err = s.d.KillHook.OnKill(ctx, q, set); err != nil {
 			return out, fmt.Errorf("loot: kill hook of %s: %w", row.DeathEvent, err)
 		}

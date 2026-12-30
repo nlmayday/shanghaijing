@@ -30,11 +30,12 @@ func killLeg(character int64) string { return "char:" + strconv.FormatInt(charac
 
 // postStone credits each recipient's spirit stone (source NATURAL) in the
 // settlement transaction; wallets lock in ascending ID order (PostIn).
-func (s *Service) postStone(ctx context.Context, q pgx.Tx, p lootplan.Plan, recips map[int64]recipient) ([]wallet.Posted, error) {
+func (s *Service) postStone(ctx context.Context, q pgx.Tx, p lootplan.Plan, grants []lootplan.Grant,
+	recips map[int64]recipient) ([]wallet.Posted, error) {
 	wtx := walletdb.WithTx(q)
 	marks := wallet.TestMarks{}
 	var ps []wallet.Posting
-	for _, g := range p.Grants {
+	for _, g := range grants {
 		if g.SpiritStone == 0 {
 			continue
 		}
@@ -61,8 +62,9 @@ func (s *Service) postStone(ctx context.Context, q pgx.Tx, p lootplan.Plan, reci
 
 // postCultivation writes each recipient's cultivation entry, in ascending
 // character order. Every multiplier zone is 1 in P2 (P2 README §2).
-func (s *Service) postCultivation(ctx context.Context, q pgx.Tx, p lootplan.Plan, now time.Time) ([]cultivated, error) {
-	gs := slices.Clone(p.Grants)
+func (s *Service) postCultivation(ctx context.Context, q pgx.Tx, p lootplan.Plan, grants []lootplan.Grant,
+	now time.Time) ([]cultivated, error) {
+	gs := slices.Clone(grants)
 	slices.SortFunc(gs, func(a, b lootplan.Grant) int { return cmp.Compare(a.CharacterID, b.CharacterID) })
 	var out []cultivated
 	for _, g := range gs {

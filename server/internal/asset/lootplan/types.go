@@ -78,6 +78,12 @@ type Source struct {
 	LootProfileID     string
 	Node              int // strength node of the monster, ≥ 1
 	PosXMM, PosYMM    int32
+	// GMSpawned: a GM session spawned the monster (ISS-411②). The whole
+	// settlement is a test one whoever killed it: its drops are
+	// test-marked and only test accounts' characters get stone,
+	// cultivation and kill progress. Omitted from the hash when false, so
+	// natural deaths hash as before.
+	GMSpawned bool `json:",omitempty"`
 }
 
 // Grant is one recipient's direct yield: spirit stone into the wallet and
