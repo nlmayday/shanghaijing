@@ -58,11 +58,13 @@ func TestMetricsTickDistributionAndPopulation(t *testing.T) {
 	if sum != 101 {
 		t.Fatalf("histogram holds %d ticks, want 101: %v", sum, m.TickHist)
 	}
-	if m.TickHist[0] != 1 || m.TickHist[3] != 89 || m.TickHist[7] != 10 || m.TickHist[10] != 1 {
-		t.Fatalf("histogram %v, want 1 in ≤100µs, 89 in ≤1ms, 10 in ≤15ms, 1 in ≤100ms", m.TickHist)
+	// 11–14 ms buckets (总指挥 2026-12-30, ISS-170): a 12 ms tick reads as
+	// 12 ms, not as the 15 ms line.
+	if m.TickHist[0] != 1 || m.TickHist[3] != 89 || m.TickHist[8] != 10 || m.TickHist[14] != 1 {
+		t.Fatalf("histogram %v, want 1 in ≤100µs, 89 in ≤1ms, 10 in ≤12ms, 1 in ≤100ms", m.TickHist)
 	}
-	if m.P50 != time.Millisecond || m.P95 != 15*time.Millisecond || m.P99 != 15*time.Millisecond {
-		t.Fatalf("P50 %v P95 %v P99 %v, want 1ms 15ms 15ms", m.P50, m.P95, m.P99)
+	if m.P50 != time.Millisecond || m.P95 != 12*time.Millisecond || m.P99 != 12*time.Millisecond {
+		t.Fatalf("P50 %v P95 %v P99 %v, want 1ms 12ms 12ms", m.P50, m.P95, m.P99)
 	}
 	if want := epoch.Add(101 * z.Interval()).UnixMilli(); int64(m.LastAt) != want {
 		t.Fatalf("LastAt %d, want %d", m.LastAt, want)
