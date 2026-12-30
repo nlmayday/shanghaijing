@@ -160,15 +160,17 @@ func TestHandoffRunEndsWhenJoinHangs(t *testing.T) {
 		t.Fatal("never left the source map")
 	}
 	cancel() // the run deadline
+	// Probe and step the source loop only: playerOn steps every loop, and a
+	// marsh tick before the run sees its deadline would start the join,
+	// which then finishes (onLoop lets a started task end) and the
+	// character legitimately arrives. The marsh loop must stay stopped.
 	for range 400 {
-		if r.mapOf(9) == cityMap {
-			if e, ok := r.playerOn(cityMap, 9); ok && !e.Handoff {
-				break
-			}
+		if e, ok := playerOnly(r.harness, cityMap, 9); ok && !e.Handoff {
+			break
 		}
 		r.stepMap(cityMap)
 	}
-	if e, ok := r.playerOn(cityMap, 9); !ok || e.Handoff {
+	if e, ok := playerOnly(r.harness, cityMap, 9); !ok || e.Handoff {
 		t.Fatalf("not back on the source map (%v, handoff %v), on %q", ok, e.Handoff, r.mapOf(9))
 	}
 	expectSnapshotAfterNotice(t, append(frames, r.dl.take("c-9")...), cityMap)
@@ -271,5 +273,32 @@ func strayOn(t *testing.T, sc *scene.Scene, at geom.Pt) {
 	if _, err := sc.Entities().Add(entity.Entity{Kind: entity.Player, Character: 9, Alive: true,
 		Move: move.NewMover(at, 0, 0)}); err != nil {
 		t.Error(err)
+	}
+}
+
+// playerOnly reads character c's entity on map m like playerOn, stepping
+// only m's loop while it waits (the other loops stay as they are).
+func playerOnly(h *harness, m port.MapID, c port.CharacterID) (entity.Entity, bool) {
+	h.t.Helper()
+	in := h.s.instances[m]
+	var e entity.Entity
+	var ok bool
+	done := make(chan struct{})
+	if err := in.z.Exec(func(zone.Tick) {
+		var p *entity.Entity
+		if p, ok = in.sc.Entities().ByCharacter(c); ok {
+			e = *p
+		}
+		close(done)
+	}); err != nil {
+		h.t.Fatal(err)
+	}
+	for {
+		select {
+		case <-done:
+			return e, ok
+		default:
+			h.stepMap(m)
+		}
 	}
 }
