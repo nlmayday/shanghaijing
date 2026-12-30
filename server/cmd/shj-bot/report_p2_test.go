@@ -50,3 +50,17 @@ func TestRunAcceptsLootBehavior(t *testing.T) {
 		t.Fatalf("stall window %v", f.stallAfter)
 	}
 }
+
+func TestRunPaceFlag(t *testing.T) {
+	var errOut bytes.Buffer
+	get := func(string) string { return "" }
+	if f, err := parseRun([]string{"-base", "http://127.0.0.1:1", "-behavior", "loot", "-pace", "standard"}, &errOut, get); err != nil || f.pace != paceStandard {
+		t.Fatalf("pace standard: %v %v", f.pace, err)
+	}
+	if _, err := parseRun([]string{"-base", "http://127.0.0.1:1", "-pace", "standard"}, &errOut, get); err == nil {
+		t.Fatal("standard pace accepted outside loot")
+	}
+	if _, err := parseRun([]string{"-base", "http://127.0.0.1:1", "-behavior", "loot", "-pace", "slow"}, &errOut, get); err == nil {
+		t.Fatal("unknown pace accepted")
+	}
+}

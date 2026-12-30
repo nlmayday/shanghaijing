@@ -31,6 +31,9 @@ type env struct {
 	// loot is the hunt-and-loot script's camp configuration (nil when the
 	// map has no warehouse and buyback NPC).
 	loot *lootData
+	// killsPerHour is the standard player's kill rate
+	// (ECO-CYCLE-V1 kills_per_hour, ISS-399).
+	killsPerHour int64
 }
 
 // loadEnv loads the configuration and bakes map mapID from the repository
@@ -62,6 +65,9 @@ func loadEnv(dataDir, mapID string) (*env, error) {
 	if e.antiCheat, err = bind.BindAntiCheat(snap); err != nil {
 		return nil, err
 	}
+	if p, err := snap.ResolveParam(killsPerHourRef); err == nil {
+		e.killsPerHour = paramInt(p.Value)
+	}
 	if d, err := bindLootData(snap.TableRows, e.nv.m); err == nil {
 		e.loot = d
 	}
@@ -92,6 +98,8 @@ type botSpec struct {
 	seed      uint64
 	// stallAfter is the loot script's stall window.
 	stallAfter time.Duration
+	// killsPerHour caps the loot script's kill rate (0: no cap).
+	killsPerHour int64
 }
 
 // botResult is one bot's outcome.
@@ -216,7 +224,9 @@ func loop(ctx context.Context, s *session, b thinker) error {
 func newThinker(e *env, s *session, spec botSpec, a *actor) runThinker {
 	if a != nil {
 		a.requestViews(time.Now(), true)
-		return newLootBot(a, spec.stallAfter)
+		b := newLootBot(a, spec.stallAfter)
+		b.killsPerHour, b.startedAt = spec.killsPerHour, time.Now()
+		return b
 	}
 	b := newBrain(spec.behavior, spec.direction, e.nv, spec.seed, spec.index)
 	b.basicInterval = e.basicInterval[s.st.classID]

@@ -57,6 +57,11 @@ type lootBot struct {
 	campSold     bool // the sale of this visit is done (or refused)
 	campLastRid  string
 	campRefusals int
+	// killsPerHour caps engagements per hour since startedAt (the
+	// standard player, ISS-399); 0 is no cap.
+	killsPerHour int64
+	startedAt    time.Time
+	engaged      int
 }
 
 func newLootBot(a *actor, stallAfter time.Duration) *lootBot {
@@ -162,6 +167,13 @@ func (b *lootBot) hunt(now time.Time) bool {
 		b.target = 0
 		return false
 	}
+	if id != b.target {
+		if !paceAllows(b.engaged, now.Sub(b.startedAt), b.killsPerHour) {
+			b.rest()
+			return true
+		}
+		b.engaged++
+	}
 	b.target = id
 	reach := max(s.st.basicRange-attackMarginMm, 500)
 	if b.a.goNear(s.st.entities[id].pos, reach, now) {
@@ -257,4 +269,13 @@ func (b *lootBot) fightBack(now time.Time) bool {
 		b.a.attack(b.a.c.hitBy, now)
 	}
 	return true
+}
+
+// rest idles until the pace allows the next kill; resting is progress
+// for the stall watch.
+func (b *lootBot) rest() {
+	b.target = 0
+	b.a.br.mv.halt(b.a.s)
+	b.watch.seen = false
+	b.a.s.stats.count("pace.rest")
 }

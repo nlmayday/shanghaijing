@@ -136,3 +136,33 @@ func (w *stallWatch) observe(now time.Time, sig uint64) bool {
 	w.since = now
 	return true
 }
+
+// Pace modes of the loot script (-pace).
+const (
+	paceFast     = "fast"
+	paceStandard = "standard"
+	// killsPerHourRef is the standard player's kill rate (ISS-399).
+	killsPerHourRef = "param:ECO-CYCLE-V1/kills_per_hour"
+)
+
+// paceAllows reports whether one more kill keeps kills within perHour per
+// hour of elapsed time (the first is always allowed; 0 is no cap).
+func paceAllows(kills int, elapsed time.Duration, perHour int64) bool {
+	if perHour <= 0 {
+		return true
+	}
+	return int64(kills)*int64(time.Hour) <= int64(elapsed)*perHour
+}
+
+// paramInt reads an integer parameter value (YAML gives int or float64).
+func paramInt(v any) int64 {
+	switch x := v.(type) {
+	case int:
+		return int64(x)
+	case int64:
+		return x
+	case float64:
+		return int64(x)
+	}
+	return 0
+}

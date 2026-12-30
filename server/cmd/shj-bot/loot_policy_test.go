@@ -118,3 +118,21 @@ func TestPickableDrop(t *testing.T) {
 		}
 	}
 }
+
+// ISS-399 standard player: kills held to the configured rate.
+func TestKillPace(t *testing.T) {
+	per := time.Hour / 150
+	for _, c := range []struct {
+		kills   int
+		elapsed time.Duration
+		perHour int64
+		want    bool
+	}{
+		{0, 0, 150, true}, {1, 0, 150, false}, {1, per, 150, true}, {2, per, 150, false},
+		{150, time.Hour, 150, true}, {151, time.Hour, 150, false}, {999, 0, 0, true},
+	} {
+		if got := paceAllows(c.kills, c.elapsed, c.perHour); got != c.want {
+			t.Errorf("paceAllows(%d,%v,%d)=%v", c.kills, c.elapsed, c.perHour, got)
+		}
+	}
+}

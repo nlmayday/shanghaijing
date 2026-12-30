@@ -2,9 +2,7 @@ package main
 
 import (
 	"errors"
-	"path/filepath"
 
-	"github.com/nlmayday/shanghaijing/server/cmd/internal/worldload"
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
 	"github.com/nlmayday/shanghaijing/server/internal/world/mapdata"
@@ -30,14 +28,6 @@ type lootData struct {
 	shopID      string
 	lowQuality  string
 	stoneWallet string
-}
-
-func loadLootData(dataDir string, m *mapdata.Map) (*lootData, error) {
-	snap, err := worldload.Config(filepath.Join(dataDir, "config"), filepath.Join(dataDir, "schema"))
-	if err != nil {
-		return nil, err
-	}
-	return bindLootData(snap.TableRows, m)
 }
 
 type lootService struct {

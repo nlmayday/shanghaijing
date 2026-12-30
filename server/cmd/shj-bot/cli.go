@@ -65,6 +65,7 @@ type runFlags struct {
 	n                  int
 	dur, latency       time.Duration
 	stallAfter         time.Duration
+	pace               string
 	behavior, moveMode string
 	outFile            string
 	register, verbose  bool
@@ -80,6 +81,7 @@ func parseRun(args []string, errOut io.Writer, getenv func(string) string) (runF
 	fs.DurationVar(&f.dur, "duration", time.Minute, "运行时长")
 	fs.StringVar(&f.behavior, "behavior", "hunt", "行为脚本：hunt（找最近的怪打）、route（沿路线走）或 loot（刷怪捡装：打怪拾取，背包满回营地卖凡品、存仓）")
 	fs.DurationVar(&f.stallAfter, "stall", defaultStallAfter, "loot：位置、目标、背包、钱包与步骤这么久都没变化记一次卡死")
+	fs.StringVar(&f.pace, "pace", paceFast, "loot 的击杀节奏：fast（尽快打）或 standard（“标准玩家”，击杀速率不超过配置 ECO-CYCLE-V1 kills_per_hour，ISS-399）")
 	fs.StringVar(&f.moveMode, "move", "path", "移动方式：path（点地，路径简化与分段）或 direction（摇杆，走动中每 tick 重发方向）")
 	fs.BoolVar(&f.register, "register", false, "已取消：玩家注册拒绝 bot_ 账号名，建号请用 shj-bot provision（GM 批量建号）")
 	fs.StringVar(&f.outFile, "out", "", "结果 JSON 写到这里（默认标准输出）")
@@ -97,6 +99,12 @@ func parseRun(args []string, errOut io.Writer, getenv func(string) string) (runF
 	}
 	if f.behavior != "hunt" && f.behavior != "route" && f.behavior != behaviorLoot {
 		return f, errors.New("-behavior 只能是 hunt、route 或 loot")
+	}
+	if f.pace != paceFast && f.pace != paceStandard {
+		return f, errors.New("-pace 只能是 fast 或 standard")
+	}
+	if f.pace == paceStandard && f.behavior != behaviorLoot {
+		return f, errors.New("-pace standard 只用于 -behavior loot")
 	}
 	if f.moveMode != "path" && f.moveMode != "direction" {
 		return f, errors.New("-move 只能是 path 或 direction")
@@ -136,6 +144,9 @@ func cmdRun(args []string, out, errOut io.Writer, getenv func(string) string) in
 	}
 	for i := range specs {
 		specs[i].stallAfter = f.stallAfter
+		if f.pace == paceStandard {
+			specs[i].killsPerHour = e.killsPerHour
+		}
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()

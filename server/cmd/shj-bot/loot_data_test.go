@@ -20,3 +20,11 @@ func TestLootDataW01(t *testing.T) {
 		t.Fatalf("camp reach %d pos %v", d.camp.reachMm, d.camp.pos)
 	}
 }
+
+// The standard player's kill rate comes from the configuration.
+func TestEnvKillsPerHour(t *testing.T) {
+	e, _ := w01Env(t)
+	if e.killsPerHour <= 0 {
+		t.Fatalf("kills per hour %d", e.killsPerHour)
+	}
+}
