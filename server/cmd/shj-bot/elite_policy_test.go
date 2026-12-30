@@ -26,6 +26,11 @@ func TestEliteTargetPicksTheLiveEliteAtTheNode(t *testing.T) {
 	if _, ok := eliteTarget(nil, "m104", 2); ok {
 		t.Error("nothing in view, want none")
 	}
+	// monsters' appearances leave realm_node unset (0): unknown, not another node
+	unsent := map[uint64]eliteView{52: {template: "m104", alive: true}, 1: {template: "m101", alive: true}}
+	if id, ok := eliteTarget(unsent, "m104", 2); !ok || id != 52 {
+		t.Errorf("eliteTarget with realm_node unset = %d %v, want 52", id, ok)
+	}
 }
 
 func TestPanelDiffComparesEveryWantedStat(t *testing.T) {

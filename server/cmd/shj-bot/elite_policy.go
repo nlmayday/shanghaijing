@@ -23,11 +23,13 @@ type eliteView struct {
 }
 
 // eliteTarget is the live entity of template born at node in view, the
-// lowest entity ID when there are several.
+// lowest entity ID when there are several. Monsters' appearances leave
+// realm_node unset (0), which counts as unknown; the caller checks the
+// node by the elite's HP max.
 func eliteTarget(views map[uint64]eliteView, template string, node uint32) (uint64, bool) {
 	best, found := uint64(0), false
 	for id, v := range views {
-		if v.alive && v.template == template && v.node == node && (!found || id < best) {
+		if v.alive && v.template == template && (v.node == node || v.node == 0) && (!found || id < best) {
 			best, found = id, true
 		}
 	}
