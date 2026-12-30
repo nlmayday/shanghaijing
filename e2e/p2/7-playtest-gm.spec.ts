@@ -1,4 +1,4 @@
-// P2-C16 试玩清单里靠 GM 加速的步骤（docs/tasks/P2/README.md“试玩清单”8、9、12；13、14、17 后半、18 下一批）。
+// P2-C16 试玩清单里靠 GM 加速的步骤（docs/tasks/P2/README.md“试玩清单”8、9、12、13；14、17 后半、18 下一批）。
 // 只用 GM 测试号 验收甲（c15-jia，testAccount=true）；口令 SHJ_GM_KEY 由后端注入，没有时整组跳过。
 // 可重复跑：开头用 GM 把节点设回起点（SetTestRealmNode 允许降节点），背包里 GM 发的东西用正式丢弃命令清掉（总指挥 2026-12-31）。
 // 资产与境界断言读服务端（GM 只读查询 InspectCharacter），界面只核对表现。不点确认顶号。
@@ -6,8 +6,9 @@ import { existsSync, readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { webBaseURL } from "../tests/targets";
 import { ensureAlive } from "../tests/world-entry";
-import { dist, hitTarget, pickHostile, position, walkTo, type Pos } from "../p1/world";
-import { GM_KEY_MISSING, grantCultivation, grantStack, hasGmKey, inspect, inspectByName, setNode } from "./gm";
+import { dist, hitTarget, monsterById, pickHostile, pickMonster, position, walkTo, type Pos } from "../p1/world";
+import { GM_KEY_MISSING, grantCultivation, grantStack, hasGmKey, inspect, inspectByName, setNode, setQuest } from "./gm";
+import { aliveTemplate, castEnded, heavyCastOf, sidestep, waitPoll } from "./elite";
 import { fightUntil } from "../p1/combat";
 import { closeWindows, lockedSlot, openRealm } from "./realm-ui";
 
@@ -29,6 +30,14 @@ const SHALLOW = ["断岳", "剑气回环"] as const;
 const CAMP: Pos = { x: 25, y: 30 };
 const GRASS: Pos = { x: 72, y: 52 };
 const UI_MS = 15_000;
+/** 精英点 EL-QH-1（spawn_groups.yaml qingqiu_elite，青丘妖卫 m104，刷新 4–8 分钟）与 MQ105（required_node 3）。 */
+const ELITE_POINT: Pos = { x: 118, y: 72 };
+const ELITE = "m104";
+const MQ105 = "mq105";
+const ELITE_WAIT_MS = 540_000;
+const ELITE_FIGHT_MS = 360_000;
+/** 吃一次重击后多久内应看到控制提示（UI-HUD 控制条 hud-control）。 */
+const STUN_SEEN_MS = 3_000;
 /** 塞背包用的堆叠：item_templates.yaml item_hp_potion_t1（BAG，单格 99）。开跑前与跑完都把它整堆丢掉，起点是背包里没有它。 */
 const FILLER = "item_hp_potion_t1";
 const FILLER_STACK = 99;
@@ -186,5 +195,44 @@ test("12 炼气后期：第三技能槽与两条功法浅层技能解锁；营�
   await closeWindows(page);
 });
 
+
+
+test("13 精英青丘妖卫：抬手时有扇形预警，侧移躲开；故意吃一次被眩晕；妖卫死后 MQ105 两个目标完成", async ({ request }) => {
+  test.setTimeout(ELITE_WAIT_MS + ELITE_FIGHT_MS + 240_000);
+  await closeWindows(page);
+  expect((await inspect(request, characterId)).node, "MQ105 要炼气后期（第 12 步设好）").toBeGreaterThanOrEqual(NODE_LATE);
+  await setQuest(request, characterId, MQ105, "ACTIVE");
+  await walkTo(page, ELITE_POINT, { arriveM: 6, timeoutMs: 240_000 });
+  await expect.poll(async () => (await aliveTemplate(page, ELITE)) !== undefined, { timeout: ELITE_WAIT_MS, intervals: [5_000], message: "精英点等到青丘妖卫" }).toBe(true);
+  const elite = await aliveTemplate(page, ELITE);
+  if (elite === undefined) return;
+
+  let dodged = false;
+  let stunned = false;
+  const shapes: string[] = [];
+  const end = Date.now() + ELITE_FIGHT_MS;
+  while (Date.now() < end && (await monsterById(page, elite.id))?.alive === true) {
+    const cast = await heavyCastOf(page, elite.id);
+    if (cast?.shape) {
+      shapes.push(cast.shape.kind);
+      if (!dodged) {
+        await sidestep(page, cast.shape);
+        dodged = true;
+      } else if (!stunned) {
+        await expect(page.getByTestId("hud-control"), "吃了重击被眩晕").toBeVisible({ timeout: cast.windupRemainingMs + STUN_SEEN_MS });
+        stunned = true;
+      }
+      await castEnded(page, elite.id);
+      continue;
+    }
+    await pickMonster(page, elite.id).catch(() => undefined);
+    await page.keyboard.press("Space");
+    await waitPoll(page);
+  }
+  expect(shapes.length, "妖卫放过带预警的重击").toBeGreaterThan(0);
+  expect(shapes[0], "重击预警是扇形").toBe("SECTOR");
+  expect(dodged && stunned, "躲过一次、吃过一次").toBe(true);
+  await expect.poll(async () => (await inspect(request, characterId)).quests.get(MQ105) ?? "", { timeout: UI_MS, message: "MQ105 两个目标都完成" }).toMatch(/COMPLETABLE$/u);
+});
 
 // 四个门派各跑一遍“建角到炼气中期”见 p2/8-sect-mid（青冥剑宗用测试号 bot_c16_0，其余三派跳过）。

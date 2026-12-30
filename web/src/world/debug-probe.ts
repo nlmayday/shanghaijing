@@ -1,7 +1,7 @@
 // 只读调试对象（P1-C14）：e2e 断言读实体表、自身、连接状态与死亡 tick，不比截图。
 // 只在开发与 devhost 构建里由世界页挂到 window.__shjDebug；正式构建不打包（与调试面板同一开关）。
 import { EntityKind } from "../gen/shj/v1/common_types_pb";
-import { LifeState } from "../gen/shj/v1/world_combat_pb";
+import { LifeState, ShapeKind, type CastStarted } from "../gen/shj/v1/world_combat_pb";
 import { CorrectionReason } from "../gen/shj/v1/world_pb";
 import type { TutorialStepUpdate } from "../gen/shj/v1/world_progress_pb";
 
@@ -42,6 +42,29 @@ export interface ProbeEntity {
   readonly hp: number;
   readonly hpMax: number;
   readonly lifeState: LifeState;
+  /** 正在施法（带预警形状）；状态层实体有这一项，测试替身可以不给。 */
+  readonly casting?: CastStarted | null;
+}
+
+/** 一次进行中的施法（P2-C16 第 13 步躲重击用）：形状换成米与度。 */
+export interface ProbeCastView {
+  readonly casterId: string;
+  readonly templateId: string;
+  readonly skillId: string;
+  readonly heavy: boolean;
+  readonly windupMs: number;
+  readonly windupRemainingMs: number;
+  readonly commitAtUnixMs: number;
+  readonly shape: {
+    readonly kind: string;
+    readonly x: number;
+    readonly y: number;
+    readonly facingDeg: number;
+    readonly radiusM: number;
+    readonly lengthM: number;
+    readonly widthM: number;
+    readonly angleDeg: number;
+  } | null;
 }
 
 export interface ProbeCorrection {
@@ -178,6 +201,8 @@ export interface DebugProbe {
   /** 自己的属性原值，键为服务端 StatID（P2-C04 穿戴前后对照对比预告）。 */
   stats(): Readonly<Record<string, number>>;
   entities(): readonly ProbeEntityView[];
+  /** 正在施法的实体与预警形状（画在画布上，DOM 读不到）。 */
+  casts(): readonly ProbeCastView[];
   net(): string;
   /** 收到 EntityDied 时由世界会话调用：记下实体与服务端 tick。 */
   recordDeath(id: bigint, tick: number): void;
@@ -232,6 +257,34 @@ function hitView(src: ProbeSource, hit: ProbeHit, self: ProbeSelf): ProbeHitView
   };
 }
 
+const MDEG_PER_DEG = 1000;
+
+function castView(e: ProbeEntity, c: CastStarted): ProbeCastView {
+  const w = c.warning;
+  return {
+    casterId: String(e.id),
+    templateId: e.templateId,
+    skillId: c.skillId,
+    heavy: c.heavy,
+    windupMs: c.windupMs,
+    windupRemainingMs: c.windupRemainingMs,
+    commitAtUnixMs: Number(c.commitAtUnixMs),
+    shape:
+      w === undefined
+        ? null
+        : {
+            kind: (ShapeKind[w.kind] ?? String(w.kind)).replace(/^SHAPE_KIND_/u, ""),
+            x: (w.origin?.xMm ?? 0) / MM_PER_M,
+            y: (w.origin?.yMm ?? 0) / MM_PER_M,
+            facingDeg: (w.facing?.angleMdeg ?? 0) / MDEG_PER_DEG,
+            radiusM: w.radiusMm / MM_PER_M,
+            lengthM: w.lengthMm / MM_PER_M,
+            widthM: w.widthMm / MM_PER_M,
+            angleDeg: w.angleMdeg / MDEG_PER_DEG,
+          },
+  };
+}
+
 export function createDebugProbe(src: ProbeSource): DebugProbe {
   const deaths: { id: string; tick: number }[] = [];
   let hits: readonly ProbeHitView[] = [];
@@ -280,6 +333,7 @@ export function createDebugProbe(src: ProbeSource): DebugProbe {
         alive: e.lifeState === LifeState.ALIVE,
       }));
     },
+    casts: () => [...src.entities().values()].flatMap((e) => (e.casting ? [castView(e, e.casting)] : [])),
     net: () => src.net(),
     recordDeath(id, tick) {
       deaths.push({ id: String(id), tick });

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { EntityKind } from "../gen/shj/v1/common_types_pb";
-import { LifeState } from "../gen/shj/v1/world_combat_pb";
+import { CastStartedSchema, LifeState, ShapeKind } from "../gen/shj/v1/world_combat_pb";
 import { create } from "@bufbuild/protobuf";
 import { TutorialStepUpdateSchema } from "../gen/shj/v1/world_progress_pb";
 import { createDebugProbe, type ProbeSource } from "./debug-probe";
@@ -45,6 +45,25 @@ describe("调试对象（只读）", () => {
     expect(createDebugProbe(source()).entities()).toEqual([
       { id: "7", kind: "monster", name: "m101", templateId: "m101", x: 9, y: 6, hp: 40, hpMax: 90, alive: true },
       { id: "9", kind: "player", name: "乙", templateId: "", x: 12, y: 6, hp: 100, hpMax: 100, alive: true },
+    ]);
+  });
+
+  // P2-C16 第 13 步：e2e 要在精英抬手时知道扇形朝向与半径，侧移躲开；画在画布上，DOM 里读不到。
+  it("施法中的实体：技能、重型标记、前摇与预警形状（米、度）；不在施法的不列", () => {
+    const casting = create(CastStartedSchema, {
+      skillId: "m104_cleave",
+      heavy: true,
+      windupMs: 1200,
+      windupRemainingMs: 900,
+      commitAtUnixMs: 5_000n,
+      warning: { kind: ShapeKind.SECTOR, origin: { xMm: 9000, yMm: 6000 }, facing: { angleMdeg: 180_000 }, radiusMm: 5000, angleMdeg: 90_000 },
+    });
+    const entities = new Map([
+      [7n, { id: 7n, kind: EntityKind.MONSTER, name: "m104", templateId: "m104", position: { xMm: 9000, yMm: 6000 }, hp: 40, hpMax: 90, lifeState: LifeState.ALIVE, casting }],
+      [8n, { id: 8n, kind: EntityKind.MONSTER, name: "m101", templateId: "m101", position: { xMm: 1000, yMm: 6000 }, hp: 40, hpMax: 90, lifeState: LifeState.ALIVE, casting: null }],
+    ]);
+    expect(createDebugProbe(source({ entities: () => entities })).casts()).toEqual([
+      { casterId: "7", templateId: "m104", skillId: "m104_cleave", heavy: true, windupMs: 1200, windupRemainingMs: 900, commitAtUnixMs: 5000, shape: { kind: "SECTOR", x: 9, y: 6, facingDeg: 180, radiusM: 5, lengthM: 0, widthM: 0, angleDeg: 90 } },
     ]);
   });
 
