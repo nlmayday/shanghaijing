@@ -48,6 +48,9 @@ func (s *DebugServer) d09Routes(routes map[string]handler) {
 	if s.cfg.Quests != nil {
 		routes[QuestStateMethod] = s.setTestQuestState
 	}
+	if s.cfg.Equips != nil {
+		routes[EquipTestItemMethod] = s.equipTestItem
+	}
 	if s.cfg.Inspector != nil {
 		routes[InspectCharacterMethod] = unary(func() *pb.InspectCharacterRequest { return &pb.InspectCharacterRequest{} },
 			checkInspect, func(ctx context.Context, _ port.GMCaller, r *pb.InspectCharacterRequest) (*pb.InspectCharacterResponse, error) {

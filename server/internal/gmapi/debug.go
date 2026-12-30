@@ -111,6 +111,9 @@ type DebugConfig struct {
 	// Inspector, when set, enables InspectCharacter (P2-D09; dev and test
 	// only).
 	Inspector CharacterInspector
+	// Equips, when set, enables EquipTestItem (P2-D09 workshop equipment
+	// part; dev and test only).
+	Equips TestEquipper
 }
 
 // devOnly names the dev-and-test hooks that are set (for the refusal to
@@ -122,7 +125,8 @@ func (c DebugConfig) devOnly() string {
 	}{{"bot provisioning", c.Bots != nil}, {"test item grants", c.Grants != nil},
 		{"test realm node sets", c.RealmNodes != nil}, {"case runs", c.Cases != nil},
 		{"test character rename", c.TestRename != nil}, {"loot sampling", c.Loot != nil},
-		{"test quest state sets", c.Quests != nil}, {"character inspection", c.Inspector != nil}} {
+		{"test quest state sets", c.Quests != nil}, {"character inspection", c.Inspector != nil},
+		{"test equips", c.Equips != nil}} {
 		if h.set {
 			return h.name
 		}

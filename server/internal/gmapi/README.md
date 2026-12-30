@@ -15,6 +15,7 @@ GM 与运营接口、数值工作台计算接口。
 | `realmnode.go` | 为测试账号的角色设置境界节点 SetTestRealmNode 的形状校验与 `RealmNodeSetter` 接口（P2-S06b；实现在 `domain/realm`，由游戏服装配） |
 | `lootsample.go` | 掉落重复抽样 SampleLoot（P2-D09）：游戏服同一套击杀结算计划，只算不落库 |
 | `queststate.go` | 任务跳转 SetTestQuestState 的形状校验与 `QuestStateSetter` 接口、只读查询 InspectCharacter 与 `CharacterInspector` 接口（P2-D09；实现在 `domain/quest` 与游戏服装配） |
+| `equip.go` | 工坊页装备部分 EquipTestItem 的形状校验与 `TestEquipper` 接口（P2-D09；资产命令在 `domain/inventory/gmequip.go`，服务在游戏服 `gmequip.go`，面板在 `world/gmpanel.go`） |
 
 ## GM 调试接口（P1-D07）
 
@@ -62,13 +63,14 @@ curl -sS -X POST "http://$SHJ_DEV_HOST:18010/shj.v1.GmDebugService/SetTestRealmN
 
 ## GM 试验场 P2 能力（P2-D09）
 
-全部只在 dev、test 环境且 GM 调试开启时装配，只在运维端口；`Loot`、`Quests`、`Inspector` 与 `Disabled` 同时设置拒绝启动。每次调用照常写一条带测试标记的 `ops.action.executed`（拒绝时 result 为 `REJECTED`、带 `reason_code`）。
+全部只在 dev、test 环境且 GM 调试开启时装配，只在运维端口；`Loot`、`Quests`、`Inspector`、`Equips` 与 `Disabled` 同时设置拒绝启动。每次调用照常写一条带测试标记的 `ops.action.executed`（拒绝时 result 为 `REJECTED`、带 `reason_code`）。
 
 - **货币与修为**：并在 `GrantTestItems`（同一资产命令 `ASSET_OPERATION_GM_GRANT`、同一事务）。`currencies` 每行写一条钱包分录、`cultivation` 写一条修为分录，来源分类都是 `TEST`、business_type `GM_GRANT`；修为经境界入账路径（`domain/realm` 的 `CreditTest`），照常受节点边界截断，到达小节点照常记到达，并发 `progress.cultivation.changed`（来源 `GM_TEST`，带测试标记；ISS-403，总指挥 2026-12-30）。设境界节点只写审计、不写分录（S06b；ISS-402）。给了修为且角色在图里时通知世界重读成长进度（响应 `progressRefreshed`）。没有任何“设余额”的方法（TX-015 无入口，`TestD09NoDirectBalanceEntry` 守着路由表）。
-- **红线**：写方法（发物品与装备、货币、修为、设节点、任务跳转）只认测试账号的角色，正式账号回 403 `GM_NOT_TEST_ACCOUNT`、库里不变；品阶 `natural_source_rule = DROP_ONLY`（仙、神）与兽魂种类（`soul/soul_species` 的 id）作为模板一律 `GM_VALUE_OUT_OF_RANGE`。
+- **红线**：写方法（发物品与装备、货币、修为、设节点、任务跳转、穿戴）只认测试账号的角色，正式账号回 403 `GM_NOT_TEST_ACCOUNT`、库里不变；品阶 `natural_source_rule = DROP_ONLY`（仙、神）与兽魂种类（`soul/soul_species` 的 id）作为模板一律 `GM_VALUE_OUT_OF_RANGE`。
 - **任务跳转边界**：`SetTestQuestState` 只走 可接→进行中、进行中→可交、→放弃 三条边，每条一个资产命令 `GM_SET_QUEST_STATE`；领奖、失败、迁移三条边不支持，回 `GM_VALUE_OUT_OF_RANGE`（总指挥 2026-12-30 接受）。产生的 `quest.*` 事件带测试标记（`tx.Work.MarkTest`，ISS-404）。
 - **SampleLoot**：对 `monsterId` 抽 `count` 次（1–200000），第 i 次死亡事件 ID 为 `seedFrom + i`；击杀者是虚拟角色，独占首击（首领为唯一达标贡献者）；节点不给取该怪第一个刷新池的节点。返回按维度（`ROLL`、`ROLL_HIT`、`GRADE`、`SLOT`、`APTITUDE`、`TEMPLATE`）的计数与灵石、修为合计。抽样器不持有数据库连接；计划器与 `world/lootbind.go` 的 `lootPlanner` 逐字相同（`TestD09SamplerPlannerMatchesGameServer`）。
 - **SetTestQuestState**：资产命令 `ASSET_OPERATION_GM_SET_QUEST_STATE`（`domain/quest` 的 `RegisterGM`，迁移 00056 放宽请求表取值），一次走一条状态机的边：`AVAILABLE→ACTIVE`（等同接取）、`ACTIVE→COMPLETABLE`（补满目标，每条一行进度事件，根事件 `gm:<request_id>`；有未选的对话选择目标时拒绝）、`ACTIVE/COMPLETABLE→ABANDONED`（主线不能放弃）。不是边为 `QUEST_NOT_AVAILABLE`，领奖、失败等其余边为 `GM_VALUE_OUT_OF_RANGE`。
+- **EquipTestItem**（工坊页装备部分，P2-D09）：请求 `{"characterId","requestId","itemId","equipSlot"}`，`itemId` 是角色背包里已有的装备实例（先用 `GrantTestItems` 按模板、品阶、等级、资质、词条发一件），`equipSlot` 可不填（按正式穿戴的规则选位：部位的第一个空位，都占着时第一个位，原装备与新装备原地交换）。走资产命令 `ASSET_OPERATION_GM_EQUIP_ITEM`（`domain/inventory` 的 `RegisterGMEquip`，迁移 00057 放宽请求表取值）：查完测试账号后调用 `ITEM_EQUIP` 的同一个处理器，规则、交换、拒绝码与事件和正式穿戴相同，事件全部带测试标记（`tx.Work.MarkTest`）。地图循环的战斗状态预检（`WORLD_IN_COMBAT`）不适用：GM 命令不经过地图循环。正式账号 403 `GM_NOT_TEST_ACCOUNT`；物品不在背包（仓库、别人的、不存在）400 `ASSET_NOT_FOUND`；不是装备或穿戴位不属于该部位 400 `EQUIP_SLOT_MISMATCH`；职业或境界不够 400 `EQUIP_REQUIREMENT_UNMET`；角色不存在 404 `CHARACTER_NOT_FOUND`。幂等：同一 `requestId` 重发返回原结果，`replayed = true`、`panelBefore` 为空。返回 `result`、`equipSlot`（实际穿上的位）、`panelBefore`、`panelAfter`（有效属性，与 `AttributesSync` 同口径，服务端整体重算）、`inWorld`、`budget`（按库里的生成输入做 `item.Recheck`，与工作台 `GenerateEquipment` 同一份换算，只报告不调整）。面板：角色在地图里时（`inWorld = true`）前后都从角色所在循环读，穿上后服务端同步重读身上装备并在该循环应用（玩家同时收到 `AttributesSync` 与背包视图）；不在地图里时（`inWorld = false`）按库里的职业、境界节点与穿戴用世界同一个聚合器重算，不含状态、功法被动与 GM 改属性（这些只在循环里）。审计 target `character:<ID> item:<物品> slot:<位>`。
 - **InspectCharacter**：只读，返回全部容器与物品、钱包、节点与修为、进行中与已完成的任务，供端到端测试核对；不要求测试账号（返回 `testAccount` 供页面判断）。`characterId` 与 `name` 二选一：`name` 按角色当前显示名精确匹配（ops 发放面板按角色名查角色 ID 与是否测试账号，总指挥 2026-12-31），查不到回 `CHARACTER_NOT_FOUND`。
 
 ## GM 公告（P2-B18）

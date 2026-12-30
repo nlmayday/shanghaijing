@@ -12,6 +12,7 @@ import (
 
 	"github.com/nlmayday/shanghaijing/server/internal/asset/tx"
 	"github.com/nlmayday/shanghaijing/server/internal/domain/quest"
+	"github.com/nlmayday/shanghaijing/server/internal/gamedata/bind"
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/gmapi"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/accountdb"
@@ -44,6 +45,7 @@ type d09Hooks struct {
 	loot      *gmapi.LootSampler
 	quests    gmapi.QuestStateSetter
 	inspector gmapi.CharacterInspector
+	equips    gmapi.TestEquipper
 }
 
 func (a *app) d09HooksFor(pool *pgxpool.Pool) (d09Hooks, error) {
@@ -52,6 +54,13 @@ func (a *app) d09HooksFor(pool *pgxpool.Pool) (d09Hooks, error) {
 	}
 	h := d09Hooks{quests: questStates{exec: a.assets.exec, accounts: itemdb.New(pool), pool: pool, rules: a.assets.quests,
 		clk: a.clk}, inspector: inspector{pool: pool, accounts: itemdb.New(pool), tests: accountdb.New(pool)}}
+	if bind.Bind(a.p.snap).Item.OK() {
+		eq, err := newTestEquips(a.p, a.assets.exec, pool, a.world, a.clk)
+		if err != nil {
+			return d09Hooks{}, err
+		}
+		h.equips = eq
+	}
 	if slices.Contains(a.p.snap.Tables(), lootProfilesTable) {
 		s, err := gmapi.NewLootSampler(a.p.snap)
 		if err != nil {

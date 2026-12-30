@@ -17,6 +17,15 @@ import (
 // milliToMicro converts BudgetRecheck's thousandths of an EPU to _micro.
 const milliToMicro = 1000
 
+// BudgetOf is a budget recheck (item.Recheck, item.FitBudget) as the
+// protocol's EquipmentBudget, in micro-EPU (also the GM workshop equip's
+// budget, P2-D09).
+func BudgetOf(b item.BudgetRecheck) *pb.EquipmentBudget {
+	return &pb.EquipmentBudget{NaturalBudgetEpuMicro: b.Natural * milliToMicro, BaseEpuMicro: b.Base * milliToMicro,
+		AffixEpuMicro: b.Affix * milliToMicro, ReserveEpuMicro: b.Reserved * milliToMicro,
+		TotalEpuMicro: (b.Base + b.Affix + b.Reserved) * milliToMicro, WithinBudget: b.Fits}
+}
+
 // generateEquipment turns GenerateEquipment into item.Generate with RNG_GEN
 // seeded from ctx.seed (02_requirements/07 §15).
 func generateEquipment(c *call, req *pb.GenerateEquipmentRequest) (proto.Message, error) {
@@ -192,8 +201,7 @@ func equipmentResponse(p item.Params, res item.GenerateResult, seed uint64) (*pb
 	b := res.Budget
 	resp := &pb.GenerateEquipmentResponse{Item: it, RuleVersion: res.FormulaVersion, SeedBranch: fmt.Sprintf("RNG_GEN/%d", seed),
 		OverBudgetHandled: len(b.Actions) > 0,
-		Budget: &pb.EquipmentBudget{NaturalBudgetEpuMicro: b.Natural * milliToMicro, BaseEpuMicro: b.Base * milliToMicro, AffixEpuMicro: b.Affix * milliToMicro,
-			ReserveEpuMicro: b.Reserved * milliToMicro, TotalEpuMicro: (b.Base + b.Affix + b.Reserved) * milliToMicro, WithinBudget: b.Fits}}
+		Budget:            BudgetOf(b)}
 	for i, a := range b.Actions {
 		resp.Adjustments = append(resp.Adjustments, &pb.BudgetAdjustment{Order: int32(i + 1), Action: adjustmentOf(a), AffixIndex: -1, After: a})
 	}

@@ -146,6 +146,9 @@ func newAssetKernel(p *prepared, pool *pgxpool.Pool, clk clock.Clock, ids id.Gen
 	if err := registerGMQuest(k.registry, k.quests, k.rewards, p, accountdb.New(pool)); err != nil {
 		return nil, err
 	}
+	if err := registerGMEquip(k.registry, p, pool); err != nil {
+		return nil, err
+	}
 	if err := registerTransport(k.registry, p, pool, clk, ids, events); err != nil {
 		return nil, err
 	}

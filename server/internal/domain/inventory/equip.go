@@ -105,9 +105,19 @@ type containerRow = itemdb.ContainerRow
 
 func (h equipHandlers) equip(ctx context.Context, w *tx.Work) (tx.Outcome, error) {
 	b := w.Cmd.Body.GetItemEquip()
+	if b == nil {
+		return invalid()
+	}
+	return h.equipPiece(ctx, w, b.GetInstanceId(), b.GetEquipSlot())
+}
+
+// equipPiece puts the bag piece instance on, into the named equip slot or
+// the one chooseSlot picks: ITEM_EQUIP's body, and GM_EQUIP_ITEM's payload
+// (gmequip.go) after its test-account check.
+func (h equipHandlers) equipPiece(ctx context.Context, w *tx.Work, instanceID, named string) (tx.Outcome, error) {
 	c := h.begin(w)
-	id, ok := c.target(b.GetInstanceId())
-	if b == nil || !ok || len(w.Cmd.TargetIDs) != 1 {
+	id, ok := c.target(instanceID)
+	if !ok || len(w.Cmd.TargetIDs) != 1 {
 		return invalid()
 	}
 	it, refused, err := c.lockOwned(ctx, id)
@@ -131,10 +141,10 @@ func (h equipHandlers) equip(ctx context.Context, w *tx.Work) (tx.Outcome, error
 		return tx.Reject(code), err
 	}
 	slots, _ := item.EquipSlots(h.items, build.TemplateID(it.TemplateID))
-	if b.GetEquipSlot() != "" && !slices.Contains(slots, b.GetEquipSlot()) {
+	if named != "" && !slices.Contains(slots, named) {
 		return reject(pb.ErrorCode_ERROR_CODE_EQUIP_SLOT_MISMATCH)
 	}
-	return h.wear(ctx, c, it, eq, slots, b.GetEquipSlot())
+	return h.wear(ctx, c, it, eq, slots, named)
 }
 
 // wearable checks the template against the wearer's class and node:

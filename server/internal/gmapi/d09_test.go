@@ -113,13 +113,13 @@ func TestD09WriteMethodsRefuseFormalAccountAudited(t *testing.T) {
 // credits of GrantTestItems.
 func TestD09NoDirectBalanceEntry(t *testing.T) {
 	f := newFixture(t, withGrants(&fakeGranter{}), withRealmNodes(&fakeNodeSetter{}), withQuests(&fakeQuests{}),
-		withInspector(&fakeInspector{}), withLoot(t), withBots(&fakeBots{}))
+		withInspector(&fakeInspector{}), withLoot(t), withBots(&fakeBots{}), withEquips(&fakeEquips{}))
 	var got []string
 	for m := range f.srv.routes {
 		got = append(got, m)
 	}
 	slices.Sort(got)
-	want := []string{"ClearCooldowns", "CloseRange", "GetDamagePerSecond", "GrantTestItems", "InspectCharacter",
+	want := []string{"ClearCooldowns", "CloseRange", "EquipTestItem", "GetDamagePerSecond", "GrantTestItems", "InspectCharacter",
 		"OpenRange", "PlaceDummy", "ProvisionBotAccounts", "SampleLoot", "SetAttributes",
 		"SetInvincible", "SetSpawnTuning", "SetTestQuestState", "SetTestRealmNode", "SpawnMonster", "SubscribeCombatLog",
 		"SwitchManual", "Teleport", "UnlockSkills"}

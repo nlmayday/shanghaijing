@@ -26,3 +26,20 @@ func TestGMQuestStateOperationSchema(t *testing.T) {
 		}
 	}
 }
+
+// P2-D09 workshop equipment part (00057): the GM equip's operation
+// GM_EQUIP_ITEM is a stored request operation of both request tables.
+func TestGMEquipItemOperationSchema(t *testing.T) {
+	t.Parallel()
+	f := persisttest.New(t)
+	for _, table := range []string{"asset_requests", "account_asset_requests"} {
+		var def string
+		if err := f.Pool.QueryRow(t.Context(), `SELECT pg_get_constraintdef(oid) FROM pg_constraint
+			WHERE conname = $1 AND connamespace = current_schema()::regnamespace`, table+"_operation_check").Scan(&def); err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(def, "'GM_EQUIP_ITEM'") || !strings.Contains(def, "'GM_SET_QUEST_STATE'") {
+			t.Errorf("%s operations miss GM_EQUIP_ITEM: %s", table, def)
+		}
+	}
+}

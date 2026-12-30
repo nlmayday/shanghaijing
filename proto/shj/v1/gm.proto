@@ -19,6 +19,7 @@ package shj.v1;
 
 import "shj/v1/asset.proto";
 import "shj/v1/common_types.proto";
+import "shj/v1/gm_calc_item.proto";
 import "shj/v1/world_combat.proto";
 
 option go_package = "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1;pb";
@@ -63,6 +64,8 @@ service GmDebugService {
   rpc SetTestQuestState(SetTestQuestStateRequest) returns (SetTestQuestStateResponse);
   // 只读：按角色查背包与各容器、钱包、境界与修为、任务（供端到端测试核对；只在 dev、test 装配）。
   rpc InspectCharacter(InspectCharacterRequest) returns (InspectCharacterResponse);
+  // 给测试账号的角色穿上背包里的一件装备（工坊页装备部分；走正式穿戴处理器），返回面板前后对比与这件装备的预算重查（只在 dev、test 装配）。
+  rpc EquipTestItem(EquipTestItemRequest) returns (EquipTestItemResponse);
   // ── P2-B18：登录页公告的 GM 写接口（正式运营后台 OPS-110 的审批、预览在 P8；ISS-341） ──
   // 新建或修改一条 GM 公告。
   rpc PutAnnouncement(PutAnnouncementRequest) returns (PutAnnouncementResponse);
@@ -644,4 +647,41 @@ message InspectCharacterResponse {
   int64 cultivation = 6;
   // 进行中的任务（ACTIVE、COMPLETABLE、REWARDING、MIGRATION_REQUIRED）与已完成的任务（state = COMPLETED，无目标）。
   repeated InspectQuest quests = 7;
+}
+
+// GM 页面 → 服务端（HTTP）：给测试账号的角色穿上背包里已有的一件装备（P2-D09 工坊页装备部分）。
+message EquipTestItemRequest {
+  string character_id = 1;
+  // 幂等键：同一角色同一 request_id 重发返回原结果。
+  string request_id = 2;
+  // 角色背包里的装备实例 ID。
+  string item_id = 3;
+  // 穿戴位（装备部位配置的 slot 原值，如 "weapon"）；不填时按正式穿戴命令的规则选位。
+  string equip_slot = 4;
+}
+
+// 服务端内部命令 ASSET_OPERATION_GM_EQUIP_ITEM 的载荷（P2-D09），客户端不能发。
+message GmEquipItem {
+  string instance_id = 1;
+  string equip_slot = 2;
+  string operator = 3;
+}
+
+// 服务端 → GM 页面（HTTP）：成功时的资产命令结果、面板前后对比与这件装备的预算重查。
+// 拒绝与失败以 HTTP 4xx/5xx 加 ErrorReply 返回。审计：本次调用的 ops.action.executed（target 写角色、物品与穿戴位）。
+message EquipTestItemResponse {
+  AssetCommandResult result = 1;
+  // 实际穿上的穿戴位。
+  string equip_slot = 2;
+  // 穿戴前的有效属性（服务端整体重算的结果，与 AttributesSync 同口径）；重发（返回原结果）时为空。
+  repeated StatEntry panel_before = 3;
+  // 穿戴后的有效属性。
+  repeated StatEntry panel_after = 4;
+  // true：两份面板取自角色所在的地图循环（含状态与 GM 改属性）；
+  // false：角色不在世界里，按库里的职业、境界节点与穿戴用同一聚合器重算（不含状态、功法被动与 GM 改属性）。
+  bool in_world = 5;
+  // 这件装备按库里的生成输入做的预算重查（不做超预算处理，只报告）。
+  EquipmentBudget budget = 6;
+  // true：本次是同一 request_id 的重发，返回原结果。
+  bool replayed = 7;
 }

@@ -68,6 +68,9 @@ enum AssetOperation {
   // GM 把测试账号角色的任务沿状态机的边设到指定状态（P2-D09）：GM 调试接口 SetTestQuestState 组装，载荷 GmQuestStateSet。
   // 只在 dev、test 装配。服务端内部命令，没有 AssetCommand.body。
   ASSET_OPERATION_GM_SET_QUEST_STATE = 36;
+  // GM 为测试账号的角色穿上背包里的一件装备（P2-D09 工坊页装备部分）：GM 调试接口 EquipTestItem 组装，载荷 GmEquipItem；
+  // 与 ITEM_EQUIP 同一个穿戴处理器，另加测试账号检查，事件全部带测试标记。只在 dev、test 装配。服务端内部命令，没有 AssetCommand.body。
+  ASSET_OPERATION_GM_EQUIP_ITEM = 37;
 }
 
 // 物品实例位置，照 05_technology/02 §3 全量列出（本阶段只用到其中一部分，其余后续阶段启用，

@@ -302,6 +302,7 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 | 00054 | `00054_items_acquired_at.sql` | `items` 加列 `acquired_at`（获得时间，旧行为空） | P2-S07i | 已落地（§8.6） |
 | 00055 | `00055_landmark_qh_waystone_backfill.sql` | `landmark_discoveries` 回填青丘驿界碑 `lm_qh_waystone`：本迁移之前建的每个角色补一行界碑激活（时间取建角时间，已有的保留），去青丘的路线自此要求该界碑 | D 线（P2-D05，总指挥 2026-12-30） | 已落地 |
 | 00056 | `00056_asset_requests_gm_quest_state.sql` | `asset_requests` 与 `account_asset_requests` 的 operation 取值加 `GM_SET_QUEST_STATE`（GM 任务跳转，AssetOperation 36）；只放宽取值 | D 线（P2-D09） | 已落地 |
+| 00057 | `00057_asset_requests_gm_equip_item.sql` | `asset_requests` 与 `account_asset_requests` 的 operation 取值加 `GM_EQUIP_ITEM`（GM 工坊页穿戴，AssetOperation 37）；只放宽取值 | D 线（P2-D09） | 已落地 |
 
 编号连续是检查脚本的硬要求（§1）。00014 起的号是按任务依赖排的建议顺序：B 线某个任务先于排在它前面的任务合入时，取当时下一个空号，并在本表把后面的号顺延，不留空号；表名与归属任务不变。
 
