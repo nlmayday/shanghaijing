@@ -250,12 +250,12 @@ test("7 装备详情：品阶与绑定（与身上同部位的差值见 p2/3-equ
 
 // 以下步骤别处已覆盖或本轮不做，列在这里保持与清单一一对应。
 test.skip("6 乙点甲的掉落：保护期提示、到期同时拾取只一人得到（两台设备，见 p2/5-playtest-two）", () => undefined);
-test.skip("8 背包满时掉落留在地上继续倒计时（塞满背包需要 GM 发物品，" + GM_PENDING + "）", () => undefined);
+test.skip("8 背包满时掉落留在地上继续倒计时（见 p2/7-playtest-gm）", () => undefined);
 test.skip("9 修为到阈值弹出炼气中期、第二技能槽解锁（GM 给修为，见 p2/7-playtest-gm）", () => undefined);
 test.skip("10 买归血散连点只扣一次（见 p2/1-asset-once 购买一条）", () => undefined);
 test.skip("11 卖出、回购、存仓（见 p2/1-asset-once 出售一条；回购与存仓下一批）", () => undefined);
 test.skip("12 炼气后期切功法与战斗中不能切（GM 设节点，见 p2/7-playtest-gm）", () => undefined);
-test.skip("13 精英青丘妖卫扇形预警与 MQ105（需要境界，GM 设节点，" + GM_PENDING + "）", () => undefined);
+test.skip("13 精英青丘妖卫扇形预警与 MQ105（见 p2/7-playtest-gm）", () => undefined);
 test.skip("14 甲乙打九尾狐王：阶段提示与贡献资格（GM 设节点，" + GM_PENDING + "）", () => undefined);
 
 // —— 15–17：回城读条、山海城安全区与传送、黑水泽界碑与深泽（不靠 GM）——
@@ -481,6 +481,6 @@ test("17 步行进黑水泽激活泽畔寨界碑；回山海城传送黑水泽�
   expect(bog, "深泽里移速应明显低于营地").toBeLessThan(dry * 0.9);
   test.info().annotations.push({ type: "skip-part", description: "玄蛇统领毒域持续掉血：精英在筑基档，新号炼气初期打不了，等 GM 设节点（GM 钥匙授权）" });
 });
-test.skip("18 炼气圆满突破筑基（GM 给修为，" + GM_PENDING + "）", () => undefined);
+test.skip("18 炼气圆满突破筑基（见 p2/7-playtest-gm）", () => undefined);
 test.skip("19 断网 5 秒资产不变（见 p2/1-asset-once 最后一条）", () => undefined);
 test.skip("20 一键跳过教学、删除与恢复角色、设置跨设备（见 p2/6-playtest-roster）", () => undefined);
