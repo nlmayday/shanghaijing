@@ -18,7 +18,9 @@ func dodgePoint(w combat.Shape, me geom.Pt, margin int64) (geom.Pt, bool) {
 	return botpolicy.DodgePoint(w, me, margin)
 }
 
-func approachPoint(me, tgt geom.Pt, reach int64) geom.Pt { return botpolicy.ApproachPoint(me, tgt, reach) }
+func approachPoint(me, tgt geom.Pt, reach int64) geom.Pt {
+	return botpolicy.ApproachPoint(me, tgt, reach)
+}
 
 func nextSkill(bar []string, readyAt, heldUntil map[string]int64, now int64) string {
 	return botpolicy.NextSkill(bar, readyAt, heldUntil, now)
