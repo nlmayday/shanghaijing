@@ -169,7 +169,7 @@
   - 交前端：SelfState 37、SelfSkillsChanged 6 新增 `ManualSwitchState`（冷却到期时刻、下次费用、是否免费、货币、试修节点）；新错误码 `WORLD_NOT_IN_SAFE_ZONE`（1067）、`REALM_MANUAL_SWITCH_COOLDOWN`（2223），文案键 `loc.err.world_not_in_safe_zone`、`loc.err.realm_manual_switch_cooldown`。试玩清单那一步等前端的功法与装配界面接上。
   - [x] P2-A09b 功法页与装配拒绝理由下发（总指挥 2026-12-26）：SkillDisplay 的 unlock_node、manual_id、is_finisher；SelfState 与 SelfSkillsChanged 的 manuals（本门派功法，配置顺序，被动带 `PassiveEffectDisplay` 显示数值）与 slot_unlock_nodes；SKILL_LOADOUT_SET 被拒时 AssetCommandResult.loadout_rejected（按槽位顺序第一处违反，rules/skill 返回带类别的 `*Violation`），同一 `request_id` 重发带同样的理由。
 
-- [ ] **P2-A10 精英、稀有巡游与异种词缀**（M；依赖 P2-A02、P2-A04、P2-D04）
+- [x] **P2-A10 精英、稀有巡游与异种词缀**（M；依赖 P2-A02、P2-A04、P2-D04）
   - 依据：`02_requirements/10`§2、§3.1、§3.2、§4 的 E01、E02 两行与仇恨段落、§6、§7；`03_content/10`§5.1；`02_requirements/09`§3.3；FR-MOB-001、FR-MOB-002、FR-SPAWN-001、FR-CBT-003
   - 测试先行：
     - [x] E01 扇形重击：前摇、角度、距离、目标上限等于配置；命中附眩晕；前摇期间侧移出扇形则不命中
@@ -218,9 +218,17 @@
       - 提交与配置：基于 `origin/main` 71bc16e8，配置哈希 `3cc2fe9c…02db`（与第一轮相同）。
       - 复现同上一条命令，测试一次输出站桩、近距不停手、按利用率停手三组（`sim/elite_uptime.go`）。
     - [x] 标准构筑打精英 10 次取中位数落在 20–45 秒内（总指挥 2026-12-29 撤勾：本机试验场带走位 qmj 中位数 18.10 秒，低于下限；等数值决定，见 ISS-375。用户裁定 2026-12-30 精英生命 +12%（只改配置，07010370）后重跑本机试验场 TestRangeRecheckA10，同种子 375000–375009，qmj 中位数 20.75 秒，在区间内；仿真按 0.75 利用率四门派 21.40–33.55 秒；详见 ISS-375）
-    - [ ] 开发机试验场复核：本机试验场（P1-D15 `make range`）带走位复核已做（下一条，2026-12-29），开发机试验场复核仍待做，等 GM 钥匙授权（授权后抽 2–3 次与本机结果对照，不重做整项）
+    - [x] 开发机试验场复核：本机试验场（P1-D15 `make range`）带走位复核已做（下一条，2026-12-29）；开发机复核 2026-12-30 做完，抽 3 场，中位数 22.50 秒，在 20–45 秒内，比本机 20.75 秒长 1.75 秒（约两个出手）；本机 10 场是 18.95–22.45 秒，开发机 21.40、22.50 在其中，22.68 高出 0.23 秒
+      - 复现：`shj-bot provision -n 1 -label a10 -accounts <$TMPDIR 下 600 权限的账号文件>`，再 `cd server && SHJ_DEV_HOST=… SHJ_GM_KEY=… go run ./cmd/shj-bot elite -fights 3 -accounts <同一文件> -out a10.json`（`cmd/shj-bot/elite_*.go`，不进日常检查；口令只从环境变量读）。机器人策略与本机复核同一份代码：躲扇形、靠近点、出手选择、中位数抽到 `server/cmd/internal/botpolicy`（单测随包跑），本机复核的 `range_recheck_helpers_test.go` 改为调它。
+      - 账号与角色：GM `ProvisionBotAccounts` 新建测试账号 `bot_a10_0`（带测试标记），qmj 角色；GM `SetTestRealmNode` 设节点 2；资产命令 `MANUAL_SWITCH`、`SKILL_LOADOUT_SET` 装 qmj_sha 与技能栏 [qmj_a1, qmj_a2]，普攻 qmj_a0（都取自 `sim.G1RangeSetup`）。
+      - 属性：GM `SetAttributes` 挂 G1 标尺三条固定来源。开发机的 GM HTTP 入口只收面板属性（`gmapi` 按 `attr.AllStats` 校验），不收均攻 `ATK_AVG`（本机复核直接调世界服务，不经这道校验）；均攻来源按 `attr.StatAtkAverage` 的定义同值拆到 ATK_MIN 与 ATK_MAX 两条（`gmOverrides`）。核对：每场开打前开发机角色 31 项有效属性与仿真玩家面板逐项相等，差 0 项。31 项差 0 说明开发机角色身上（资产内核那边）没有带来额外的属性来源。
+      - 精英：GM 刷怪按 `node_lo`（1）生成，开发机不能改配置，所以不用 GM 刷怪，改打 w01 精英点（`spawn_groups` qingqiu_elite，出生节点 2，EL-QH-1 三个点位）自然刷新的 m104：GM 传送到 (118, 56) 米等它进视野，打完再等下一只刷新（4–8 分钟）。三场精英生命上限都是 1590，与配置 07010370 后节点 2 的面板一致（怪物外观不带境界节点字段，按生命上限核对）。视野内没有其他玩家，没有别人碰过精英。
+      - 与本机口径的差异：①在正式地图 w01 而非私有试验场，地形是真实地形；②随机没有固定种子（`SetRangeRandom` 只对试验场实例生效），本机是种子 375000–375009；③精英从自然刷新点出发，开打前先追近；④第 1 场开打时玩家生命 921/1461（标尺加生命上限后 90 秒内没回满），第 2、3 场满血开打；生命不影响击杀时长，三场最低 769、1172、1175，无死亡；⑤机器人读的灵力在第一次 ResourceSync 后变成 0/0（服务端把灵力放在 `resources` 字段），开打前“等灵力回满”这一步实际跳过，本机复核用同一段代码，两边一致。
+      - 服务端：开发机 build bcf753f8（P2-D05 部署后），配置哈希 `1154b737…3d75`；与本地算标尺用的 `3ca44aed…5f05b` 只差 `WORLD-MAP-RULES-V1`（烘焙检查参数，23d86208），不涉及战斗。
+      - 结果（带躲避，秒，从玩家第一下伤害到击杀）：22.68、21.40、22.50，**中位数 22.50**。E01 共 9 次（每场 3 次），全部躲开（0 次命中、0 次眩晕）。
   - 对账 2026-12-29：其余子项都已勾，代码与测试已完成，只差 ISS-375 的数值决定（标准构筑打精英中位数低于 20 秒）与开发机试验场复核（等 GM 钥匙授权）
   - 对账 2026-12-30：ISS-375 已由用户裁定（精英生命 +12%），本机试验场复测 20.75 秒，中位数子项已勾；本条仍不勾，只差开发机试验场复核（等 GM 钥匙授权）
+  - 完成 2026-12-30：开发机试验场复核做完（3 场中位数 22.50 秒，本机 20.75 秒，同在 20–45 秒内），子项全部勾上，A10 完成。
     - 本机试验场带走位复核（2026-12-29，分支 `a/range-recheck`，总指挥裁定本机试验场替开发机试验场做这项检查；数值一个没改）：
       - 复现：`cd server && SHJ_RANGE_RECHECK=1 go test -tags shjrange ./cmd/shj-gameserver -run 'TestRangeRecheckA10' -v -count=1 -timeout 40m`（`range_recheck_a10_test.go`，默认跳过；`SHJ_RANGE_RECHECK_FIGHTS=n` 改场数，`SHJ_RANGE_RECHECK_NODODGE=1` 跑不躲对照）。无头机器人走免登录入口与 WebSocket，与 D15 的测试同一条路；GM 命令以角色自己的试验场会话（`range-local-<角色>`）直接调世界服务。
       - 角色：qmj，功法 qmj_sha，节点 2，技能栏 [qmj_a1, qmj_a2]、普攻 qmj_a0，全部取自仿真 `sim.G1RangeSetup`（与 `EliteFights` 同一格的 G1 标尺玩家）。试验场没有资产内核，节点与装配用试验场专用的 `SHJ_RANGE_NODE`/`SHJ_RANGE_MANUAL`/`SHJ_RANGE_BAR`（`range_loadout.go`，只在 `shjrange` 构建里，接世界的 Growth、Loadouts 读取口）；G1 标尺装备在仿真里本来就是三条固定永久属性来源（攻击、生命、防御的差值），用 GM `SetAttributes` 原样挂同样三条。核对：试验场角色 31 项属性与仿真玩家面板逐项相等，差 0 项。TR-05 一键标准构筑仍未实现，这里不需要它。
