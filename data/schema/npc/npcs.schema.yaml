@@ -17,4 +17,6 @@ properties:
   service_ids: {$ref: ../_common/types.schema.yaml#/$defs/object_ids, x-target: npc/shops}
   risk_state: {$ref: ../_common/types.schema.yaml#/$defs/code_id}
   visual_id: {$ref: ../_common/types.schema.yaml#/$defs/resource_id}
+  # 可选：世界小人精灵的资源 ID（CFG-X-NPC-ASSET），等于 CHR_NPC<npc_id 去 npc_ 前缀和下划线大写>_DEFAULT_SPRITE_V001；客户端按 npc_id 推出同一个 ID。没有世界图的 NPC 不写。
+  asset_bundle_id: {$ref: ../_common/types.schema.yaml#/$defs/resource_id}
 unevaluatedProperties: false

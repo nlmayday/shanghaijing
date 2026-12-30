@@ -14,6 +14,8 @@ const (
 	// ExtraMonsterAsset: monster asset_bundle_id follows the template id (ISS-155②).
 	ExtraMonsterAsset = "CFG-X-MONSTER-ASSET"
 	ExtraMapRefs      = "CFG-X-MAP-REFS"
+	// ExtraNPCAsset: an NPC's optional asset_bundle_id follows its npc_id.
+	ExtraNPCAsset = "CFG-X-NPC-ASSET"
 	// P1-D06: stage scope list, telegraph shape against hit geometry, map
 	// bake product against the pinned navmesh version and hash.
 	ExtraStageScope     = "CFG-X-STAGE-SCOPE"
@@ -184,6 +186,8 @@ func secondBatch() []Check {
 		numbered("CFG-CHK-026", []string{"govern", "liveops"}, checkSanctionsAndComp),
 		{ID: ExtraMonsterAsset, Title: "怪物模板的 asset_bundle_id 等于 MON_<模板 ID 去下划线大写>_DEFAULT_SPRITE_V001（ISS-155②）；写了 art_id 时是同一对象的 ART 资源（图鉴图）",
 			Level: LevelBlocking, Domains: []string{"monster"}, Run: checkMonsterAssets, Extra: true},
+		{ID: ExtraNPCAsset, Title: "NPC 的 asset_bundle_id（可选）等于 CHR_NPC<npc_id 去 npc_ 前缀和下划线大写>_DEFAULT_SPRITE_V001",
+			Level: LevelBlocking, Domains: []string{"npc"}, Run: checkNPCAssets, Extra: true},
 		{ID: ExtraMapSource, Title: "地图源文件：Schema、map_id 与目录名、地图内 ID 唯一、样例期望文件的哈希（data/maps/README.md §2.5）",
 			Level: LevelBlocking, Run: checkMapSources, Requires: requireMaps, Extra: true},
 		{ID: ExtraStageScope, Title: "阶段范围清单：清单里的门派、技能、怪物、地图都在配置里，归属互相一致，资源 ID 合法（P1-D06）",
