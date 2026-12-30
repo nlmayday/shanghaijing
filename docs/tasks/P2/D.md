@@ -186,6 +186,7 @@
     - [x] 命令行工具与 Markdown 报告；`make reconcile`；任何差异时退出码非零
     - [x] 部署后每日定时运行一次，差异写告警日志
   - 完成标准：测试通过；P2-G04 的对账用本工具出报告
+  - 完成（2026-12-30，7039d59a，开发机 build 7039d59a）：工具在 `server/cmd/shj-reconcile`（Go 工具按惯例放 server/cmd），`make reconcile` 退出码 0 无差异、1 跑不成、2 用法错、3 有差异；连库测试 `make test-reconcile` 用临时 schema；全程只读事务（REPEATABLE READ + READ ONLY，回滚）。部署侧 compose `reconcile` 服务启动跑一次后每日一次，差异或失败写 `alerts.log`。开发机库首次只读对账 0 差异（实例 1370、钱包 636、分录 5545）。总指挥验收通过；三处口径的后续见 ISS-396（来源逐类归类、兽魂红线差异、独立宽限键 `reconcile.expiry_grace_ms`），进行中
 
 - [ ] **P2-D13 部署更新、埋点登记增量与资源清单增量**（M；依赖 P2-D08、P2-D12）
   - 依据：`06_data/03`§3–§7、§9、§13；`06_data/04`§12、§14；`docs/tasks/README.md`§8；`AGENTS.md`§11；NFR-MAINT-003、NFR-OBS-001、NFR-OBS-005
