@@ -9,12 +9,17 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/world/port"
 )
 
-// noProgressRefresh is a world with nobody in a map.
-type noProgressRefresh struct{ asked []port.CharacterID }
+// noProgressRefresh is a world counting the realm reloads it is asked
+// for (ISS-408: one per committed GM node set); inMap answers as if the
+// character were in a map.
+type noProgressRefresh struct {
+	asked []port.CharacterID
+	inMap bool
+}
 
-func (n *noProgressRefresh) RefreshProgress(c port.CharacterID) error {
+func (n *noProgressRefresh) ReloadRealm(_ context.Context, c port.CharacterID) (bool, error) {
 	n.asked = append(n.asked, c)
-	return port.Errorf(pb.ErrorCode_ERROR_CODE_WORLD_NOT_IN_MAP, "character %d is in no map", c)
+	return n.inMap, nil
 }
 
 // P2-S06b (总指挥 2026-12-25): a test account's new character plays chapter 1
@@ -65,7 +70,8 @@ func TestP2S06bChapterGatesOpenWithTheGMRealmNode(t *testing.T) {
 // and its node stays where it was.
 func TestP2S06bGMRealmNodeRefusesAFormalAccount(t *testing.T) {
 	r := newChapterRig(t)
-	setter, err := realmNodesWith(r.k, r.f.Pool, r.clk, &noProgressRefresh{}, discardLog())
+	w := &noProgressRefresh{inMap: true}
+	setter, err := realmNodesWith(r.k, r.f.Pool, r.clk, w, discardLog())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -73,6 +79,9 @@ func TestP2S06bGMRealmNodeRefusesAFormalAccount(t *testing.T) {
 		&pb.SetTestRealmNodeRequest{CharacterId: fmt.Sprint(r.char), RequestId: "gm-formal", Node: 4})
 	if port.CodeOf(err) != pb.ErrorCode_ERROR_CODE_GM_NOT_TEST_ACCOUNT {
 		t.Fatalf("formal account: %v, want GM_NOT_TEST_ACCOUNT", err)
+	}
+	if len(w.asked) != 0 {
+		t.Fatalf("refused set posted %d realm reloads, want none", len(w.asked))
 	}
 	if res := r.accept("npc_qh_01", "mq101"); res.GetResult() != pb.AssetResult_ASSET_RESULT_SUCCESS {
 		t.Fatalf("accept mq101 after the refusal: %v", res)
@@ -82,5 +91,30 @@ func TestP2S06bGMRealmNodeRefusesAFormalAccount(t *testing.T) {
 		WHERE character_id = $1), 1)`, r.char).Scan(&n)
 	if err != nil || n != 1 {
 		t.Fatalf("node %d (%v) after the refusal, want 1", n, err)
+	}
+}
+
+// ISS-408 后续: a committed set on an online test character posts exactly
+// one realm reload to its map loop and answers progress_refreshed; the
+// replay of the same request posts none.
+func TestISS408GMRealmNodePostsOneReload(t *testing.T) {
+	r := newChapterRig(t)
+	if _, err := r.f.Pool.Exec(context.Background(), `UPDATE accounts SET is_test = true WHERE account_id = $1`, r.acct); err != nil {
+		t.Fatal(err)
+	}
+	w := &noProgressRefresh{inMap: true}
+	setter, err := realmNodesWith(r.k, r.f.Pool, r.clk, w, discardLog())
+	if err != nil {
+		t.Fatal(err)
+	}
+	req := &pb.SetTestRealmNodeRequest{CharacterId: fmt.Sprint(r.char), RequestId: "gm-online", Node: 3}
+	for i := range 2 {
+		resp, err := setter.SetTestRealmNode(context.Background(), port.GMCaller{SessionID: "s", Operator: "gm"}, req)
+		if err != nil || resp.GetToNode() != 3 || resp.GetProgressRefreshed() != (i == 0) {
+			t.Fatalf("set %d: %v %v", i, resp, err)
+		}
+	}
+	if len(w.asked) != 1 || w.asked[0] != port.CharacterID(r.char) {
+		t.Fatalf("realm reloads %v, want one for %d", w.asked, r.char)
 	}
 }

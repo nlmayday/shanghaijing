@@ -54,7 +54,7 @@ func newGMEnv(t *testing.T, test bool) *gmEnv {
 	}
 	g := &gmEnv{env: v}
 	g.svc, err = realm.NewGMNodeService(realm.GMNodeServiceDeps{Exec: v.e, Accounts: itemdb.New(v.f.Pool),
-		Audit: v.f.Pool, Clock: v.clk, Refresh: func(c int64) (bool, error) {
+		Audit: v.f.Pool, Clock: v.clk, Refresh: func(_ context.Context, c int64) (bool, error) {
 			g.refreshed = append(g.refreshed, c)
 			return true, nil
 		}})

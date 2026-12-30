@@ -32,9 +32,10 @@ type GMNodeServiceDeps struct {
 	// Audit reads gm_realm_node_sets (a pool).
 	Audit progressdb.Querier
 	Clock clock.Clock
-	// Refresh asks the world to reread the character's progress when it is
-	// in a map (world.Service.RefreshProgress); false when it is not.
-	Refresh func(character int64) (bool, error)
+	// Refresh asks the world to reread the character's progress, skill
+	// loadout and capacities when it is in a map, applied on its map loop
+	// (world.Service.ReloadRealm, ISS-408); false when it is not.
+	Refresh func(ctx context.Context, character int64) (bool, error)
 	// Log records a failed refresh (the set itself is committed).
 	Log *slog.Logger
 }
@@ -94,18 +95,18 @@ func (s *GMNodeService) Set(ctx context.Context, operator string, req *pb.SetTes
 	}
 	resp := &pb.SetTestRealmNodeResponse{Result: res, FromNode: uint32(set.From), ToNode: uint32(set.To)}
 	if !reply.Replayed {
-		resp.ProgressRefreshed = s.refresh(char)
+		resp.ProgressRefreshed = s.refresh(ctx, char)
 	}
 	return resp, nil
 }
 
-// refresh tells the world to reread the progress; a failed notice is not a
-// failed set (it is committed), the next join reads the node.
-func (s *GMNodeService) refresh(char int64) bool {
+// refresh tells the world to reread what the set changed; a failed reload
+// is not a failed set (it is committed), the next join reads it all.
+func (s *GMNodeService) refresh(ctx context.Context, char int64) bool {
 	if s.d.Refresh == nil {
 		return false
 	}
-	ok, err := s.d.Refresh(char)
+	ok, err := s.d.Refresh(ctx, char)
 	if err != nil && s.d.Log != nil {
 		s.d.Log.Warn("gm realm node refresh failed", "character_id", char, "err", err)
 	}

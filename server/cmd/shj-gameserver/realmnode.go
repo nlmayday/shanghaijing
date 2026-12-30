@@ -35,16 +35,23 @@ func registerGMNode(reg *tx.Registry, rules realm.Rules, p *prepared, tests real
 		Skill: lr.Skill, Manuals: lr})
 }
 
-// progressRefresher is the world side of the set: reread the progress of
-// a character in a map.
+// progressRefresher rereads the progress of a character in a map (the GM
+// grant with cultivation, the range's node set).
 type progressRefresher interface {
 	RefreshProgress(c port.CharacterID) error
+}
+
+// realmReloader is the world side of the set: reread the progress, the
+// skill loadout and the capacities of a character in a map and apply them
+// on its map loop (world.Service.ReloadRealm, ISS-408 后续).
+type realmReloader interface {
+	ReloadRealm(ctx context.Context, c port.CharacterID) (bool, error)
 }
 
 // realmNodesFor returns the GM realm node hook for dev and test
 // environments and nil for staging and production and when GM debug is
 // disabled (like the test grant).
-func (a *app) realmNodesFor(pool *pgxpool.Pool, w progressRefresher) (gmapi.RealmNodeSetter, error) {
+func (a *app) realmNodesFor(pool *pgxpool.Pool, w realmReloader) (gmapi.RealmNodeSetter, error) {
 	if a.p.s.env.Formal() || a.p.gmDisabled {
 		return nil, nil
 	}
@@ -52,9 +59,9 @@ func (a *app) realmNodesFor(pool *pgxpool.Pool, w progressRefresher) (gmapi.Real
 }
 
 // realmNodesWith builds the hook over the asset kernel's executor.
-func realmNodesWith(k *assetKernel, pool *pgxpool.Pool, clk clock.Clock, w progressRefresher, logger log.Logger) (gmapi.RealmNodeSetter, error) {
+func realmNodesWith(k *assetKernel, pool *pgxpool.Pool, clk clock.Clock, w realmReloader, logger log.Logger) (gmapi.RealmNodeSetter, error) {
 	svc, err := realm.NewGMNodeService(realm.GMNodeServiceDeps{Exec: k.exec, Accounts: itemdb.New(pool), Audit: pool,
-		Clock: clk, Refresh: progressRefreshWith(w), Log: slog.New(bridgeHandler{log: logger})})
+		Clock: clk, Refresh: realmReloadWith(w), Log: slog.New(bridgeHandler{log: logger})})
 	if err != nil {
 		return nil, err
 	}
@@ -70,6 +77,14 @@ func progressRefreshWith(w progressRefresher) func(int64) (bool, error) {
 			return false, nil
 		}
 		return err == nil, err
+	}
+}
+
+// realmReloadWith asks the world for one realm reload; a character in no
+// map is (false, nil) (it joins at the new node).
+func realmReloadWith(w realmReloader) func(context.Context, int64) (bool, error) {
+	return func(ctx context.Context, c int64) (bool, error) {
+		return w.ReloadRealm(ctx, port.CharacterID(c))
 	}
 }
 
