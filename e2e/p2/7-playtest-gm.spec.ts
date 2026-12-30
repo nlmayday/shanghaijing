@@ -179,10 +179,13 @@ test("12 炼气后期：第三技能槽与两条功法浅层技能解锁；营�
   const cost = (await page.getByTestId("art-switch-cost").textContent()) ?? "";
   const block = page.getByTestId("art-switch-block");
   if (cost.includes("本次切换免费") && !(await block.isVisible().catch(() => false))) {
-    const other = manuals.filter({ hasNot: page.locator(".arts__active") }).first();
+    // 按功法名定位：“没有生效标记的那张”在切换后会指到原来生效的那张（后端 2026-12-31 实跑，切换其实成功了）。
+    const otherName = ((await manuals.filter({ hasNot: page.locator(".arts__active") }).first().locator(".arts__manual-name").textContent()) ?? "").trim();
+    expect(otherName, "另一条功法有名字").not.toBe("");
+    const other = manuals.filter({ has: page.locator(".arts__manual-name", { hasText: otherName }) });
     await other.getByRole("button", { name: "切换为此功法" }).click();
     await page.getByRole("button", { name: "确认切换" }).click();
-    await expect(other.locator(".arts__active"), "切换后另一条功法生效").toBeVisible({ timeout: UI_MS });
+    await expect(other, `切换后 ${otherName} 生效`).toHaveAttribute("data-active", "true", { timeout: UI_MS });
   } else {
     // ISS-408 部署前 GM 降节点不重置功法状态，“第一次免费”只能验一次（总指挥 2026-12-31）；部署后每次开跑都是免费。
     test.info().annotations.push({ type: "skip-part", description: `首次免费切换已用过：${cost} ${(await block.textContent().catch(() => "")) ?? ""}` });
