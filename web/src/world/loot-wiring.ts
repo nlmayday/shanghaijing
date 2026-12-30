@@ -5,7 +5,7 @@ import type { LootSource } from "../app/panels/loot/ConnectedLootList";
 import lootConfig from "../app/panels/loot/loot-config.json";
 import hudConfig from "../app/panels/hud/hud-config.json";
 import { ContainerKind } from "../gen/shj/v1/asset_types_pb";
-import type { DownlinkMessage } from "../net";
+import type { DownlinkMessage, IntentIssue } from "../net";
 import type { KnownPayload } from "../net/codec";
 import type { AssetSession } from "../state/asset";
 import { containerOf } from "../state/asset/view";
@@ -16,6 +16,8 @@ import type { GroundLoot } from "./scene/loot-labels";
 export interface WorldLootDeps {
   readonly sendIntent: (payload: KnownPayload, requestId?: string) => string;
   readonly subscribeDownlink: (listener: (message: DownlinkMessage) => void) => () => void;
+  /** 发送问题（断线后结果不明的拾取按 request_id 查询）。 */
+  readonly subscribeIssues?: (listener: (issue: IntentIssue) => void) => () => void;
   readonly read: () => readonly GroundLoot[];
   /** 服务端下发的拾取距离（毫米，WorldSnapshot.pickup_range_mm）；没下发为 0。 */
   readonly pickupRangeMm: () => number;
@@ -38,6 +40,7 @@ export function createWorldLoot(deps: WorldLootDeps): WorldLoot {
   const pickup = createLootPickup({
     send: deps.sendIntent,
     subscribeDownlink: deps.subscribeDownlink,
+    ...(deps.subscribeIssues === undefined ? {} : { subscribeIssues: deps.subscribeIssues }),
     drops: deps.read,
     now: deps.now,
     noticeMs: lootConfig.noticeMs,

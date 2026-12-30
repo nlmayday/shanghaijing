@@ -5,17 +5,19 @@
 import { create } from "@bufbuild/protobuf";
 import type { LootDrop, LootNotice, PickResult } from "../app/panels/loot/loot-model";
 import { noticeOf } from "../app/panels/loot/loot-model";
-import { AssetResult, type AssetCommandResult } from "../gen/shj/v1/asset_pb";
+import { AssetQueryStatus, AssetResult, AssetResultQuerySchema, type AssetCommandResult, type AssetResultQueryReply } from "../gen/shj/v1/asset_pb";
 import { AssetOperation } from "../gen/shj/v1/asset_types_pb";
 import { ErrorCode } from "../gen/shj/v1/errors_pb";
 import { PickupRequestSchema } from "../gen/shj/v1/world_loot_pb";
-import type { DownlinkMessage } from "../net";
+import type { DownlinkMessage, IntentIssue } from "../net";
 import type { KnownPayload } from "../net/codec";
 import { addGains, visibleGains, type Gain, type GainToast } from "../app/panels/hud/pickup-toasts";
 
 export interface LootPickupDeps {
   readonly send: (payload: KnownPayload, requestId?: string) => string;
   readonly subscribeDownlink: (listener: (message: DownlinkMessage) => void) => () => void;
+  /** 发送问题（断线时在途请求结果不明、离线没发出去）；给了就按 request_id 查询拾取结果（ISS-409/410）。 */
+  readonly subscribeIssues?: (listener: (issue: IntentIssue) => void) => () => void;
   /** 当前地面掉落（取名称用；结果回来时掉落可能已经移除，所以发出时记下名称）。 */
   readonly drops: () => readonly LootDrop[];
   readonly now: () => number;
@@ -55,7 +57,9 @@ function pickResultOf(result: AssetResult, code: ErrorCode, exhausted: boolean):
     case ErrorCode.BAG_FULL:
       return "bag_full";
     case ErrorCode.ASSET_PENDING:
-      // 重试期间不提示；重试到上限仍在处理才提示（总指挥 2026-12-31）。
+    case ErrorCode.ASSET_REQUEST_UNKNOWN:
+      // 重试期间不提示；重试到上限仍在处理才提示（总指挥 2026-12-31）。没处理的件（查询合并结果里的
+      // ASSET_REQUEST_UNKNOWN，ISS-409/410）同样静默重试。
       return exhausted ? "pending" : null;
     default:
       return null;
@@ -70,6 +74,8 @@ interface Sent {
   /** ASSET_PENDING 后第几次重试（首发为 0）。 */
   readonly attempt: number;
 }
+
+const RETRY_CODES: ReadonlySet<ErrorCode> = new Set([ErrorCode.ASSET_PENDING, ErrorCode.ASSET_REQUEST_UNKNOWN]);
 
 interface TimedNotice {
   readonly notice: LootNotice;
@@ -126,7 +132,7 @@ export function createLootPickup(deps: LootPickupDeps): LootPickup {
   function scheduleRetry(sent: Sent, r: AssetCommandResult | null): void {
     const cfg = deps.pendingRetry;
     if (cfg === undefined || retriesLeft(sent) === 0 || r === null) return;
-    const ids = r.pickups.filter((p) => p.result === AssetResult.FAILED_RETRYABLE && p.errorCode === ErrorCode.ASSET_PENDING).map((p) => p.dropId);
+    const ids = r.pickups.filter((p) => p.result === AssetResult.FAILED_RETRYABLE && RETRY_CODES.has(p.errorCode)).map((p) => p.dropId);
     if (ids.length === 0) return;
     waiting = new Set([...waiting, ...ids]);
     refreshPending();
@@ -137,9 +143,31 @@ export function createLootPickup(deps: LootPickupDeps): LootPickup {
     }, Math.min(cfg.ms * 2 ** sent.attempt, cfg.maxMs));
   }
 
+  const query = (requestId: string): void => {
+    deps.send({ case: "assetResultQuery", value: create(AssetResultQuerySchema, { requestId }) });
+  };
+
+  /** 查询回复：查到原结果照常结算；没受理过用同一 request_id 重发；处理中稍后再查。 */
+  const onQueryReply = (q: AssetResultQueryReply): void => {
+    const sent = inFlight.get(q.requestId);
+    if (sent === undefined) return;
+    if (q.status === AssetQueryStatus.FOUND) settle(q.requestId, q.result ?? null);
+    else if (q.status === AssetQueryStatus.NOT_FOUND) deps.send({ case: "pickupRequest", value: create(PickupRequestSchema, { dropIds: [...sent.dropIds] }) }, q.requestId);
+    else if (q.status === AssetQueryStatus.IN_PROGRESS && deps.pendingRetry) deps.pendingRetry.schedule(() => query(q.requestId), deps.pendingRetry.ms);
+    else settle(q.requestId, null);
+  };
+
+  const unsubscribeIssues = deps.subscribeIssues?.((issue) => {
+    if (!inFlight.has(issue.requestId)) return;
+    if (issue.kind === "unknown") query(issue.requestId);
+    else settle(issue.requestId, null);
+  });
+
   const unsubscribe = deps.subscribeDownlink((m) => {
-    if (m.kind !== "response" || !inFlight.has(m.requestId)) return;
+    if (m.kind !== "response") return;
     const { payload } = m.envelope;
+    if (payload.case === "assetResultQueryReply") return onQueryReply(payload.value);
+    if (!inFlight.has(m.requestId)) return;
     if (payload.case === "error") settle(m.requestId, null);
     else if (payload.case === "assetCommandResult" && payload.value.operation === AssetOperation.PICKUP) settle(m.requestId, payload.value);
   });
@@ -166,6 +194,9 @@ export function createLootPickup(deps: LootPickupDeps): LootPickup {
       return timed.map((t) => t.notice);
     },
     gains: () => visibleGains(toasts, deps.now()),
-    dispose: unsubscribe,
+    dispose() {
+      unsubscribe();
+      unsubscribeIssues?.();
+    },
   };
 }

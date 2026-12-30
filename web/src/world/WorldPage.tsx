@@ -479,6 +479,7 @@ export default function WorldPage(): ReactElement {
           worldLoot = createWorldLoot({
             sendIntent: (p, requestId) => net.sendIntent(p, requestId),
             subscribeDownlink: (l) => active.subscribeDownlink(l),
+            subscribeIssues: (l) => net.subscribeIssues(l),
             read: groundLoot,
             pickupRangeMm: () => active.store.get().pickupRangeMm,
             self: () => (active.store.get().self === null ? null : s.position()),

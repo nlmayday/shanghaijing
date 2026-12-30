@@ -2,11 +2,11 @@
 import { create } from "@bufbuild/protobuf";
 import { describe, expect, it } from "vitest";
 import type { LootDrop } from "../app/panels/loot/loot-model";
-import { AssetCommandResultSchema, AssetResult } from "../gen/shj/v1/asset_pb";
+import { AssetCommandResultSchema, AssetQueryStatus, AssetResult, AssetResultQueryReplySchema } from "../gen/shj/v1/asset_pb";
 import { AssetOperation } from "../gen/shj/v1/asset_types_pb";
 import { EnvelopeSchema } from "../gen/shj/v1/common_pb";
 import { ErrorCode } from "../gen/shj/v1/errors_pb";
-import type { DownlinkMessage } from "../net";
+import type { DownlinkMessage, IntentIssue } from "../net";
 import type { KnownPayload } from "../net/codec";
 import { createLootPickup } from "./loot-pickup";
 
@@ -28,6 +28,7 @@ function rig(retry = false) {
   const timers: { fn: () => void; ms: number }[] = [];
   const sent: { payload: KnownPayload; requestId: string | undefined }[] = [];
   const listeners: ((m: DownlinkMessage) => void)[] = [];
+  const issueListeners: ((i: IntentIssue) => void)[] = [];
   let changes = 0;
   const settled: [string, boolean][] = [];
   let now = 1000;
@@ -41,6 +42,10 @@ function rig(retry = false) {
       listeners.push(l);
       return () => listeners.splice(listeners.indexOf(l), 1);
     },
+    subscribeIssues: (l) => {
+      issueListeners.push(l);
+      return () => issueListeners.splice(issueListeners.indexOf(l), 1);
+    },
     drops: () => drops,
     now: () => now,
     noticeMs: 3000,
@@ -51,7 +56,8 @@ function rig(retry = false) {
   });
   const deliver = (m: DownlinkMessage): void => listeners.forEach((l) => l(m));
   const fire = (): void => timers.splice(0).forEach((t) => t.fn());
-  return { pickup, sent, deliver, listeners, changes: () => changes, settled, advance: (ms: number) => (now += ms), timers, fire };
+  const issue = (i: IntentIssue): void => issueListeners.forEach((l) => l(i));
+  return { pickup, sent, deliver, issue, listeners, changes: () => changes, settled, advance: (ms: number) => (now += ms), timers, fire };
 }
 
 const item = (dropId: string, result: AssetResult, errorCode = ErrorCode.UNSPECIFIED) => ({ dropId, result, errorCode });
@@ -263,5 +269,79 @@ describe("两人同时点同一件：对方的拾取还在处理（ASSET_PENDING
     r.deliver(resultMsg("r1", [pendingItem("a")]));
     expect(r.sent).toHaveLength(1);
     expect(r.pickup.notices()).toEqual([]);
+  });
+});
+
+// 断线重连（ISS-409/410，后端 67bb975d）：在途的拾取结果丢了（unknown）时按 request_id 查询；查询按 drop_ids 顺序给合并后的逐件结果，
+// 没受理就用同一 request_id 重发，处理中稍后再查；没处理的件（FAILED_RETRYABLE + ASSET_REQUEST_UNKNOWN）照 ASSET_PENDING 静默重试。
+describe("拾取：结果丢失后按 request_id 查询", () => {
+  const queryReply = (queryId: string, requestId: string, status: AssetQueryStatus, pickups: ReturnType<typeof item>[] = []): DownlinkMessage => ({
+    kind: "response",
+    requestId: queryId,
+    envelope: create(EnvelopeSchema, {
+      requestId: queryId,
+      payload: {
+        case: "assetResultQueryReply",
+        value: create(AssetResultQueryReplySchema, { requestId, status, ...(status === AssetQueryStatus.FOUND ? { result: { requestId, operation: AssetOperation.PICKUP, result: AssetResult.SUCCESS, pickups } } : {}) }),
+      },
+    }) as unknown as DownlinkMessage["envelope"],
+  });
+  const queried = (r: ReturnType<typeof rig>): readonly string[] => r.sent.flatMap((s) => (s.payload.case === "assetResultQuery" ? [s.payload.value.requestId] : []));
+
+  it("结果不明（unknown）时发结果查询；查到原结果照常结算", () => {
+    const r = rig(true);
+    r.pickup.pick(["a"], "r1");
+    r.issue({ kind: "unknown", requestId: "r1" });
+    expect(queried(r)).toEqual(["r1"]);
+    expect([...r.pickup.pending()]).toEqual(["a"]);
+    r.deliver(queryReply("gen", "r1", AssetQueryStatus.FOUND, [item("a", AssetResult.SUCCESS)]));
+    expect([...r.pickup.pending()]).toEqual([]);
+    expect(r.pickup.gains().map((g) => g.name)).toEqual(["青锋剑"]);
+  });
+
+  it("服务端没受理过（NOT_FOUND）：用同一 request_id 重发拾取", () => {
+    const r = rig(true);
+    r.pickup.pick(["a"], "r1");
+    r.issue({ kind: "unknown", requestId: "r1" });
+    r.deliver(queryReply("gen", "r1", AssetQueryStatus.NOT_FOUND));
+    const picks = r.sent.filter((s) => s.payload.case === "pickupRequest");
+    expect(picks.map((s) => s.requestId)).toEqual(["r1", "r1"]);
+    expect([...r.pickup.pending()]).toEqual(["a"]);
+  });
+
+  it("仍在处理（IN_PROGRESS）：稍后再查，不重发", () => {
+    const r = rig(true);
+    r.pickup.pick(["a"], "r1");
+    r.issue({ kind: "unknown", requestId: "r1" });
+    r.deliver(queryReply("gen", "r1", AssetQueryStatus.IN_PROGRESS));
+    expect(r.sent.filter((s) => s.payload.case === "pickupRequest")).toHaveLength(1);
+    r.fire();
+    expect(queried(r)).toEqual(["r1", "r1"]);
+  });
+
+  it("没发出去（offline）：条目退出在途，不提示", () => {
+    const r = rig(true);
+    r.pickup.pick(["a"], "r1");
+    r.issue({ kind: "offline", requestId: "r1" });
+    expect([...r.pickup.pending()]).toEqual([]);
+    expect(r.pickup.notices()).toEqual([]);
+  });
+
+  it("合并结果里没处理的件（FAILED_RETRYABLE + ASSET_REQUEST_UNKNOWN）静默重试，不提示", () => {
+    const r = rig(true);
+    r.pickup.pick(["a", "b"], "r1");
+    r.deliver(resultMsg("r1", [item("a", AssetResult.SUCCESS), item("b", AssetResult.FAILED_RETRYABLE, ErrorCode.ASSET_REQUEST_UNKNOWN)]));
+    expect(r.pickup.notices()).toEqual([]);
+    expect([...r.pickup.pending()]).toEqual(["b"]);
+    r.fire();
+    const last = r.sent.at(-1)?.payload;
+    expect(last?.case === "pickupRequest" ? last.value.dropIds : []).toEqual(["b"]);
+  });
+
+  it("别人的请求、不在途的请求的问题不管", () => {
+    const r = rig(true);
+    r.pickup.pick(["a"], "r1");
+    r.issue({ kind: "unknown", requestId: "other" });
+    expect(queried(r)).toEqual([]);
   });
 });
