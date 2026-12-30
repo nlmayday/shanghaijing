@@ -20,7 +20,6 @@ const (
 	queryTries      = 10               // result queries after reconnecting
 	queryGap        = time.Second      // between two queries that found no final result
 	pickupTimeout   = 15 * time.Second // both racers' answers
-	reconnectSlack  = 30 * time.Second // reconnect with the configured back-off
 	errSuiteDropMsg = "suite: connection dropped after the command"
 )
 
@@ -179,9 +178,9 @@ func (se *suiteEnv) dropCase(ctx context.Context, a *actor, name string, cmd *pb
 		time.Sleep(time.Millisecond)
 	}
 	a.s.c.fail(errors.New(errSuiteDropMsg))
-	rctx, cancel := context.WithTimeout(ctx, reconnectSlack)
-	defer cancel()
-	if err := reconnect(rctx, se.e, a.s); err != nil {
+	// The new connection lives on ctx: a context cancelled when this case
+	// returns would close it (reconnect's tries are bounded by config).
+	if err := reconnect(ctx, se.e, a.s); err != nil {
 		return failed(name, fmt.Errorf("重连：%w", err))
 	}
 	rec, err := se.settle(ctx, a, env, rid)
