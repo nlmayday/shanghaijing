@@ -281,10 +281,8 @@ func (se *suiteEnv) reconnectBuy(ctx context.Context, a *actor) caseOut {
 	if err != nil {
 		return failed("buy", err)
 	}
-	a.c.shop = nil
-	a.s.c.send(&pb.Envelope{RequestId: requestID(), Payload: &pb.Envelope_ShopViewRequest{ShopViewRequest: &pb.ShopViewRequest{ShopId: se.e.loot.shopID, NpcEntityId: ent}}})
-	if err := a.run(ctx, 15*time.Second, func(time.Time) bool { return a.c.shop != nil }); err != nil {
-		return failed("buy", fmt.Errorf("商店视图：%w", err))
+	if err := se.openShop(ctx, a, ent); err != nil {
+		return failed("buy", err)
 	}
 	balance, _ := a.c.wallet(se.e.loot.stoneWallet)
 	offer := cheapestOffer(a.c.shop, balance)

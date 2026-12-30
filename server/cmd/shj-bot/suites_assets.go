@@ -32,6 +32,9 @@ import (
 const (
 	replayBurst = 40
 	replayGap   = 25 * time.Millisecond
+	settleWait  = time.Second     // stand still after walking up to an NPC
+	shopTries   = 5               // shop view requests
+	shopWait    = 3 * time.Second // per shop view request
 )
 
 type assetsFlags struct {
@@ -285,7 +288,29 @@ func (se *suiteEnv) walkTo(ctx context.Context, a *actor, st lootStand) (uint64,
 	if err != nil {
 		return 0, fmt.Errorf("走到 %s：%w", st.npc, err)
 	}
+	a.br.mv.halt(a.s)
+	if err := a.run(ctx, settleWait, func(time.Time) bool { return false }); err != nil && !isTimeout(err) {
+		return 0, err
+	}
 	return ent, nil
+}
+
+// openShop asks for the shop view until it comes (an NPC_OUT_OF_RANGE
+// right after walking up is retried).
+func (se *suiteEnv) openShop(ctx context.Context, a *actor, ent uint64) error {
+	for i := 0; i < shopTries; i++ {
+		a.c.shop = nil
+		a.s.c.send(&pb.Envelope{RequestId: requestID(), Payload: &pb.Envelope_ShopViewRequest{
+			ShopViewRequest: &pb.ShopViewRequest{ShopId: se.e.loot.shopID, NpcEntityId: ent}}})
+		err := a.run(ctx, shopWait, func(time.Time) bool { return a.c.shop != nil })
+		if err == nil {
+			return nil
+		}
+		if !isTimeout(err) {
+			return fmt.Errorf("商店视图：%w", err)
+		}
+	}
+	return fmt.Errorf("商店视图：%d 次请求都没有回应", shopTries)
 }
 
 func (se *suiteEnv) dupPickup(ctx context.Context, a *actor) caseOut {
@@ -328,15 +353,17 @@ func (se *suiteEnv) dupEquip(ctx context.Context, a *actor) caseOut {
 }
 
 func (se *suiteEnv) dupSell(ctx context.Context, a *actor) caseOut {
-	low := se.e.loot.lowQuality
-	if err := se.farmUntil(ctx, a, false, func() bool { return len(planCamp(a.c.items, a.c.stacks, low).sell) > 0 }); err != nil {
-		return failed("sell", fmt.Errorf("背包里没有可卖的凡品：%w", err))
+	if err := se.farmUntil(ctx, a, false, func() bool { return len(saleItem(a)) > 0 }); err != nil {
+		return failed("sell", fmt.Errorf("背包里没有可卖的装备：%w", err))
 	}
 	ent, err := se.walkTo(ctx, a, se.e.loot.camp)
 	if err != nil {
 		return failed("sell", err)
 	}
-	item := planCamp(a.c.items, a.c.stacks, low).sell[:1]
+	item := saleItem(a)
+	if len(item) == 0 {
+		return failed("sell", errors.New("可卖的装备没了"))
+	}
 	a.preview = nil
 	am, _, _ := amounts(item)
 	a.s.c.send(&pb.Envelope{RequestId: requestID(), Payload: &pb.Envelope_ShopSellPreviewRequest{
@@ -358,10 +385,8 @@ func (se *suiteEnv) dupBuy(ctx context.Context, a *actor) caseOut {
 	if err != nil {
 		return failed("buy", err)
 	}
-	a.c.shop = nil
-	a.s.c.send(&pb.Envelope{RequestId: requestID(), Payload: &pb.Envelope_ShopViewRequest{ShopViewRequest: &pb.ShopViewRequest{ShopId: se.e.loot.shopID, NpcEntityId: ent}}})
-	if err := a.run(ctx, 15*time.Second, func(time.Time) bool { return a.c.shop != nil }); err != nil {
-		return failed("buy", fmt.Errorf("商店视图：%w", err))
+	if err := se.openShop(ctx, a, ent); err != nil {
+		return failed("buy", err)
 	}
 	balance, _ := a.c.wallet(se.e.loot.stoneWallet)
 	offer := cheapestOffer(a.c.shop, balance)
@@ -388,4 +413,22 @@ func cheapestOffer(v *pb.ShopView, balance int64) *pb.ShopOffer {
 		}
 	}
 	return best
+}
+
+// saleItem is the bag's sellable piece with the lowest ID, of any quality
+// (nil if none).
+func saleItem(a *actor) []itemRef {
+	var best *pb.ItemInstanceView
+	for _, it := range a.c.items {
+		if it.GetLocation() != pb.ItemLocation_ITEM_LOCATION_BAG || it.GetPendingRequestId() != "" || !sellable(it, it.GetQualityId()) {
+			continue
+		}
+		if best == nil || it.GetInstanceId() < best.GetInstanceId() {
+			best = it
+		}
+	}
+	if best == nil {
+		return nil
+	}
+	return []itemRef{{id: best.GetInstanceId(), amount: 1, version: best.GetVersion()}}
 }

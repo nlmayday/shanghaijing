@@ -120,3 +120,24 @@ func TestJudgeReconnect(t *testing.T) {
 		}
 	}
 }
+
+// The sale case takes any sellable bag piece, whatever its quality, and
+// never a starter, test-marked or equipped one.
+func TestSaleItemAnyQuality(t *testing.T) {
+	piece := func(id, q string, src pb.SourceClass, loc pb.ItemLocation) *pb.ItemInstanceView {
+		return &pb.ItemInstanceView{InstanceId: id, QualityId: q, ItemClass: pb.ItemClass_ITEM_CLASS_EQUIPMENT, SourceClass: src, Location: loc}
+	}
+	bag, nat := pb.ItemLocation_ITEM_LOCATION_BAG, pb.SourceClass_SOURCE_CLASS_NATURAL
+	a := &actor{c: &ch1State{items: map[string]*pb.ItemInstanceView{
+		"a": piece("a", "fan", pb.SourceClass_SOURCE_CLASS_STARTER, bag),
+		"b": piece("b", "fan", nat, pb.ItemLocation_ITEM_LOCATION_EQUIPPED),
+		"c": piece("c", "liang", nat, bag),
+	}}}
+	if got := saleItem(a); len(got) != 1 || got[0].id != "c" {
+		t.Fatalf("sale %v", got)
+	}
+	delete(a.c.items, "c")
+	if got := saleItem(a); got != nil {
+		t.Fatalf("nothing sellable, got %v", got)
+	}
+}

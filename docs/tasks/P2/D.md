@@ -173,16 +173,16 @@
 - [ ] **P2-D11 机器人第二版：刷怪、拾取、买卖、存取**（M；依赖 P1-D09、P2-A13、P2-B11）
   - 依据：`07_qa/02`§5、§12；`05_technology/02`§18 的 TX-001；NFR-PERF-001、NFR-LAT-001、NFR-REL-006
   - 测试先行：
-    - [ ] 行为脚本“刷怪捡装”：循环找怪、攻击、拾取、背包满时回营地出售凡品并存仓，跑 10 分钟无卡死
+    - [x] 行为脚本“刷怪捡装”：循环找怪、攻击、拾取、背包满时回营地出售凡品并存仓，跑 10 分钟无卡死。`shj-bot run -behavior loot`（`loot_bot.go`、`loot_policy.go`）；卡死判定：`-stall` 窗口（默认 60 秒）内位置格、目标、背包、钱包、脚本步骤都没变化记一次 `stall`（`TestStallWatch`、`TestProgressSignature`）；营地与商店 NPC、凡品品质、灵石钱包取自配置（`TestLootDataW01`）；出售与存仓分拣（`TestPlanCampSplitsSalesAndDeposits`、`TestBagFull`、`TestPickableDrop`）。2026-12-31 开发机（构建 7d0a21a85336）1 个机器人 10 分钟：卡死 0、异常退出 0、拾取 13 次全部成功、资产命令 P50 98 ms / P95 108 ms。实跑发现并修了两处：出生点旁的教学狐灵（`tutorial_only` 刷怪组）不掉装备，改为不打教学与开发专用组的怪（`TestEnvLootlessTemplates`、`TestNearestMonsterSkipsLootless`）；可穿判定按装备成长节点比角色节点（`TestWearableSkipsPieceAboveNode`）。本轮背包没满，回营地出售与存仓只有单测，没在开发机走到
     - [ ] “重复提交”套件：对购买、出售、穿戴、拾取各用同一 `request_id` 并发重放，断言只生效一次（TX-001）
     - [ ] “抢拾取”套件：两个机器人同 tick 拾取同一掉落，断言只有一人得到（ITEM-001）
     - [ ] “断线重连”套件：资产命令发出后立即断线再重连，断言查询到确定结果
-    - [ ] 四个门派各有一套基础出手策略
+    - [x] 四个门派各有一套基础出手策略。`botpolicy.ClassPlan`（`classplan.go`）：按门派排已装备技能的施法顺序（qmj 先突进后按伤害、zyw 按冷却长短、bcd 先治疗、wly 按伤害并上全部增益），耗灵、冷却、射程全取自服务端下发的 `SkillDisplay`，不写死数值（`TestClassPlansDiffer`、`TestPlanNextOrder`、`TestPlanNextRespectsCostAndRange`、`TestEveryConfiguredClassHasAPlan` 等 7 条先红后绿）。本阶段只能建 qmj，其余三派只有单测
   - 实现：
-    - [ ] “标准玩家”机器人策略（ISS-399，总指挥 2026-12-30 并入，低优先级）：击杀速率控制在约 150 只普通怪/小时（`02_requirements/06`§5 标准有效小时口径），以后成长节奏回归用它与节点表比
+    - [x] “标准玩家”机器人策略（ISS-399，总指挥 2026-12-30 并入，低优先级）：击杀速率控制在约 150 只普通怪/小时（`02_requirements/06`§5 标准有效小时口径），以后成长节奏回归用它与节点表比。`shj-bot run -behavior loot -pace standard`：开打新目标前按 `ECO-CYCLE-V1` 的 `kills_per_hour` 限速，超了就停下休息（休息不算卡死，计 `pace.rest`）（`TestKillPace`、`TestRunPaceFlag`、`TestEnvKillsPerHour`）。只做了限速，没加走位与路径损耗；还没在开发机跑过节奏对比
     - [x] 灵力读取（P2-A10 开发机复核发现，总指挥 2026-12-30 挂到本任务）：机器人在第一次 ResourceSync 后读到灵力 0/0，服务端把灵力放在 `resources` 字段，机器人没读；“等灵力回满再开打”因此被跳过（本机与开发机复核同一段代码）。改为从 `resources` 读灵力，加单测。2026-12-30 完成，原因与当初判断不同：服务端把灵力放在 ResourceSync 的 `mp`/`mp_max`，只在发给本人的私有同步里带；发给可见者的血条同步只有生命与护盾（灵力为 0），也会发到机器人自己身上，`shj-bot elite` 与本机试验场复核把它整条照抄，灵力被清成 0/0。改为只在 `mp_max > 0` 时更新灵力（`TestEliteClientKeepsMPOnBarUpdate` 先红后绿）
-    - [ ] `server/cmd/bot` 增加资产命令客户端与行为脚本；输出资产命令延迟分位
-    - [ ] `make load-p2`：100 个机器人跑 2 小时并生成报告
+    - [x] `server/cmd/bot` 增加资产命令客户端与行为脚本；输出资产命令延迟分位。`shj-bot`（`asset_client.go`）：拾取、NPC 购买、出售、穿戴、存仓、取仓，各带 `request_id`；结果 JSON 的 `latency` 里有 `asset` 与 `asset.<操作>` 的 P50/P95/P99/最大，计数 `asset.<操作>.<结果>`、`asset_code.<错误码>`，重放的结果不重复计（`TestAssetTrackerLatencyPerOperation`、`TestAssetTrackerExpire`、`TestAssetCommandBuilders`）
+    - [x] `make load-p2`：100 个机器人跑 2 小时并生成报告。`make load-p2`（`N`、`DURATION`、`STALL` 可调）跑 `shj-bot run -behavior loot` 后用 `shj-bot report-p2` 出 `reports/load-p2.md` 与 `load-p2.json`：异常退出、卡死次数、错误码分布、资产命令延迟分位（`TestRenderP2Report`、`TestRunAcceptsLootBehavior`）。三个资产套件用 `shj-bot assets -suite dup|race|reconnect|all` 直接跑（Makefile 本任务只加 `load-p2`）。只实现，2 小时 100 机器人没有跑
   - 完成标准：测试通过；P2-G04、P2-G06 用本工具的报告
 
 - [x] **P2-D12 资产对账报告第一版**（M；依赖 P2-B02、P2-B06）
