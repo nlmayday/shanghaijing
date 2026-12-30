@@ -190,7 +190,7 @@
   - 完成标准：测试通过；P2-G04 的对账用本工具出报告
   - 完成（2026-12-30，7039d59a，开发机 build 7039d59a）：工具在 `server/cmd/shj-reconcile`（Go 工具按惯例放 server/cmd），`make reconcile` 退出码 0 无差异、1 跑不成、2 用法错、3 有差异；连库测试 `make test-reconcile` 用临时 schema；全程只读事务（REPEATABLE READ + READ ONLY，回滚）。部署侧 compose `reconcile` 服务启动跑一次后每日一次，差异或失败写 `alerts.log`。开发机库首次只读对账 0 差异（实例 1370、钱包 636、分录 5545）。总指挥验收通过；三处口径的后续见 ISS-396（来源逐类归类、兽魂红线差异、独立宽限键 `reconcile.expiry_grace_ms`），进行中
 
-- [ ] **P2-D13 部署更新、埋点登记增量与资源清单增量**（M；依赖 P2-D08、P2-D12）
+- [x] **P2-D13 部署更新、埋点登记增量与资源清单增量**（M；依赖 P2-D08、P2-D12）
   - 依据：`06_data/03`§3–§7、§9、§13；`06_data/04`§12、§14；`docs/tasks/README.md`§8；`AGENTS.md`§11；NFR-MAINT-003、NFR-OBS-001、NFR-OBS-005
   - 测试先行：
     - [x] 事件登记清单增加本阶段事件：状态、治疗、掉落抽取、实例创建与移动、拾取、穿戴、钱包分录、商店购买与出售与回购、修为与节点、任务与奖励、教学、对白、导航、确认框
@@ -202,6 +202,7 @@
     - [x] 资源清单登记：其余三门派 24 个技能图标、状态图标、22 个装备模板图标、材料与消耗品图标、青丘与黑水怪物精灵、服务 NPC 精灵与服务图标；缺图的用占位生成
     - [x] 三个新门派的角色精灵映射到 Flare 素材并登记许可
   - 完成标准：冒烟通过；`make assets-report` 列出本阶段资源的占位状态；试玩一遍后落盘文件里能查到 `wallet.entry.posted`、`loot.instance.picked`、`quest.reward.claimed`
+  - 完成 2026-12-30：部署 2a5ae07a 冒烟 11/11（含“本阶段地图都在 running”），部署后对账无差异；`make assets-report` 共 1073 项、占位 299 项；开发机构建 b760a25b 上 `shj-bot chapter1 -potion-first` 走完 MQ101–MQ106（81:40）后，游戏服落盘目录 2026-12-30 当天 `wallet.entry.posted` 431 行、`loot.instance.picked` 1 行、`quest.reward.claimed` 12 行
   - 进展 2026-12-30（d/P2-D13，提交 18d401ec；整条不勾，待“试玩后落盘文件能查到三种事件”由总指挥验收）：
     - 事件登记：本阶段全部事件（状态、治疗、掉落抽取、实例创建与移动、拾取、穿戴、钱包分录、商店三种、修为与节点、任务与奖励、教学、对白、导航、确认框）此前已随 A、B、C 线登记，含 `combat.heal.applied`；补两条守卫测试：`TestP2D13PhaseEventsRegistered`（清单逐条在册）、`TestP2D13EmittedEventsAreRegistered`（扫服务端代码里全部事件名字面量，未登记的失败）。没有新增事件、没有新增字段，也就没有需前端同步的 `CLIENT_EVENT_NAMES` 改动。
     - 来源分类：新规则 `CFG-X-EVENT-SOURCE`（`gamedata/check/events_source.go`，`shj-cfg check` 读 `server/internal/telemetry/events.yaml`）；反例 `TestP2D13EventSourceMissingRejected`（六种）、正例 `TestP2D13EventSourcePresentPasses`、真实登记表 `TestP2D13RepositoryEventsHaveSourceClass`、未载入时说明原因 `TestP2D13EventSourceDisabledWithoutRegistry`。字段口径见 ISS-398①。
