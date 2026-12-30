@@ -65,15 +65,15 @@
 - [ ] **P2-D05 地图数据：青丘外围完整、黑水泽、山海城**（M；依赖 P2-S02、P1-D02）
   - 依据：`03_content/10`§2.1、§3.1、§3.2、§3.6、§6、§7；`02_requirements/09`§3.1、§4.1、§4.2；FR-MAP-001、FR-WORLD-001
   - 测试先行：
-    - [ ] 烘焙工具增量检查：成对区域出口两端都存在且坐标在本图范围内；出口圆距怪物出生圆、精英点、妖王场地边缘不小于规定距离；每个出口可从本图营地步行到达
-    - [ ] 减速区多边形可通行、不属于阻挡；不覆盖出口与地标
-    - [ ] 精英点、妖王场地距安全区边缘不小于规定距离；两个精英点的直线距离不低于规定值
+    - [x] 烘焙工具增量检查：成对区域出口两端都存在且坐标在本图范围内；出口圆距怪物出生圆、精英点、妖王场地边缘不小于规定距离；每个出口可从本图营地步行到达（对账 2026-12-30：27a97b52 MAP-GATE-PAIR（shj-mapbake 全量烘焙后按 world/portals）、MAP-GATE-GAP（`map_rules.gate_spawn_gap_m` 8 米）、MAP-CAMP-PATH 扩到出口 / `mapbake` `TestGatePairs`、`TestP2D05GatePairsOnFormalData`、`TestLevelRules`、`shj-mapbake` `TestGatePairIssuesSkipForeignMaps`）
+    - [x] 减速区多边形可通行、不属于阻挡；不覆盖出口与地标（对账 2026-12-30：27a97b52 MAP-SLOW-ZONE / `TestLevelRules` 的 slow zone 四例）
+    - [x] 精英点、妖王场地距安全区边缘不小于规定距离；两个精英点的直线距离不低于规定值（对账 2026-12-30：27a97b52 MAP-ELITE-SAFE 35 米、MAP-ELITE-SPREAD 60 米 / `TestLevelRules`）
     - [x] 山海城：160 米见方，全图安全区，场景类型为“安全”，没有刷新池（对账 2026-12-29：`world/maps` town01 `scene_type: SAFE`、160×160 / `gamedata/mapbake` `TestW02AndTown01BakeWithDistanceRules`、`TestTown01HasTheWhiteBoxObjects`）
-    - [ ] NPC 站位之间的间距不小于规定值，都不在阻挡多边形内
-    - [ ] 三张地图各自从营地到每个刷新池、精英点、妖王场地、区域出口都可达
-    - [ ] 洞天入口、撤离点、渡劫台只录位置并标记“未启用”
+    - [x] NPC 站位之间的间距不小于规定值，都不在阻挡多边形内（对账 2026-12-30：27a97b52 MAP-NPC-STAND 4 米 / `TestLevelRules`）
+    - [x] 三张地图各自从营地到每个刷新池、精英点、妖王场地、区域出口都可达（对账 2026-12-30：27a97b52 MAP-CAMP-PATH（刷新池原有，精英点、妖王场地、出口新增）/ `TestLevelRules`、`TestP2D05MapsPassLevelRules`）
+    - [x] 洞天入口、撤离点、渡劫台只录位置并标记“未启用”（对账 2026-12-30：27a97b52 MAP-STAGE-OFF / `TestStageInactiveMarkers`、`TestP2D05StageInactiveOnFormalData`）
   - 实现：
-    - [ ] 青丘外围：启用精英点、稀有巡线、妖王场地、地标、界碑、区域出口、主线交互点
+    - [x] 青丘外围：启用精英点、稀有巡线、妖王场地、地标、界碑、区域出口、主线交互点（对账 2026-12-30：249a5b35 界碑标记 `lm_qh_waystone`（原摆件驿路界台改录）、黑水裂隙启用，其余已启用 / `TestP2D05W01OuterObjects`；w01 哈希 931df628 → 56d72565。`world/landmarks` 的 is_waystone 行、`npc/transport` 去青丘要求界碑、教学第 1 步改指界碑（ISS-327）待前端先加文案键 `loc.world.landmark.qh_waystone`）
     - [x] 黑水泽：营地、三环路、三个普通池、两个精英点、稀有巡线、妖王场地、深泽区、地标、区域出口、阻挡（对账 2026-12-29：28e13e4f、366dd12f、a08f5439 / `TestW02HasTheWhiteBoxObjects`、`TestNewMapsPointsAndGatesReachable`）
     - [x] 山海城：城门、功能点、街道、阻挡、服务 NPC 站位、驿站传送台落点（对账 2026-12-29：947871b8 / `TestTown01HasTheWhiteBoxObjects`、`TestTown01BakeLayout`、`TestTown01NPCStands`）
     - [x] 三张地图的调试图（对账 2026-12-29：`make maps` 为每张图写 `map.debug.svg`，`gamedata/mapbake` `debug_test.go`）
