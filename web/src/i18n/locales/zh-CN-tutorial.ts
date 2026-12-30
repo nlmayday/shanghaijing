@@ -57,9 +57,9 @@ export const zhCNTutorial = {
   "loc.ui.tutorial.sample.help_disabled": "战斗中不能重看教学：脱离战斗后再试。",
   // 正式教学文本（tutorial_flows.yaml、tutorial_steps.yaml 的键，经 TutorialStep 与帮助列表下发；覆盖由 i18n/tutorial-copy.test.ts 检查）。
   "loc.tutorial.tut_forced.name": "初入青丘",
-  "loc.tutorial.tut_forced_move.name": "走到猎营",
+  "loc.tutorial.tut_forced_move.name": "走到界碑",
   "loc.tutorial.tut_forced_move.title": "初入青丘",
-  "loc.tutorial.tut_forced_move.hint": "走到前方的猎营，踏进光圈。",
+  "loc.tutorial.tut_forced_move.hint": "走到营地里的青丘驿界碑，踏进光圈。",
   "loc.tutorial.tut_forced_kill.name": "击败狐灵",
   "loc.tutorial.tut_forced_kill.title": "初试身手",
   "loc.tutorial.tut_forced_kill.hint": "选中教学狐灵（出生点南边，跟着光圈走），用普攻击败它。",
