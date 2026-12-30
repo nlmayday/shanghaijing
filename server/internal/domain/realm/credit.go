@@ -88,6 +88,36 @@ func (r Rules) Credit(ctx context.Context, q progressdb.Querier, e Entry) (Poste
 	if err := e.check(); err != nil {
 		return Posted{}, err
 	}
+	p, err := r.credit(ctx, q, e)
+	if err != nil {
+		return Posted{}, err
+	}
+	p.Events = append([]telemetry.Event{cultivationEvent(p)}, p.Events...)
+	return p, nil
+}
+
+// sourceClassTest is the source class of a GM test cultivation entry.
+const sourceClassTest = "TEST"
+
+// CreditTest posts a GM test cultivation grant (P2-D09) like Credit: the
+// same thresholds, boundaries and arrivals, an entry with source class
+// TEST and no budget account. It has no cultivation source (the catalogue's
+// cultivation sources have no GM value), so it emits no
+// progress.cultivation.changed; the GM call's ops.action.executed is its
+// audit event, the entry its record. Node arrivals are emitted as usual.
+func (r Rules) CreditTest(ctx context.Context, q progressdb.Querier, e Entry) (Posted, error) {
+	switch {
+	case e.Amount <= 0 || e.BaseAmount < 0 || e.CharacterID <= 0 || len(e.Multipliers) == 0:
+		return Posted{}, fmt.Errorf("%w: character %d amount %d base %d", ErrBadEntry, e.CharacterID, e.Amount, e.BaseAmount)
+	case e.SourceClass != sourceClassTest || e.Source != "" || e.BudgetAccount != "":
+		return Posted{}, fmt.Errorf("%w: a test credit has source class TEST, no source and no budget account", ErrBadEntry)
+	}
+	return r.credit(ctx, q, e)
+}
+
+// credit is the shared posting of Credit and CreditTest: lock, threshold
+// credit, the entry and the arrivals (with their events).
+func (r Rules) credit(ctx context.Context, q progressdb.Querier, e Entry) (Posted, error) {
 	row, err := progressdb.Lock(ctx, q, e.CharacterID, e.CreatedAt)
 	if err != nil {
 		return Posted{}, err
@@ -110,7 +140,6 @@ func (r Rules) Credit(ctx context.Context, q progressdb.Querier, e Entry) (Poste
 		RequestID: e.RequestID, RootEventID: e.RootEventID, ConfigHash: e.ConfigHash, CreatedAt: e.CreatedAt}); err != nil {
 		return Posted{}, err
 	}
-	p.Events = append(p.Events, cultivationEvent(p))
 	arrival := arrival{character: e.CharacterID, at: e.CreatedAt, cause: CauseCultivation, request: e.RequestID, root: e.RootEventID}
 	if p.Reached, err = r.reach(ctx, q, arrival, s.Reached); err != nil {
 		return Posted{}, err

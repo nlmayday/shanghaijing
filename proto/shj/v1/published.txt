@@ -36,6 +36,7 @@ E shj.v1.AssetOperation 32 ASSET_OPERATION_HOTBAR_WRITE
 E shj.v1.AssetOperation 33 ASSET_OPERATION_TUTORIAL_GRANT
 E shj.v1.AssetOperation 34 ASSET_OPERATION_QUEST_PIN_SET
 E shj.v1.AssetOperation 35 ASSET_OPERATION_GM_SET_REALM_NODE
+E shj.v1.AssetOperation 36 ASSET_OPERATION_GM_SET_QUEST_STATE
 E shj.v1.AssetOperation 4 ASSET_OPERATION_STACK_MERGE
 E shj.v1.AssetOperation 5 ASSET_OPERATION_CONTAINER_SORT
 E shj.v1.AssetOperation 6 ASSET_OPERATION_ITEM_LOCK
@@ -1614,12 +1615,17 @@ F shj.v1.GmAnnouncement 8 withdrawn_at_unix_ms optional int64 -
 F shj.v1.GmAnnouncement 9 updated_by optional string -
 F shj.v1.GmEntityInInstance 1 map_instance_id optional string -
 F shj.v1.GmEntityInInstance 2 entity_id optional uint64 -
+F shj.v1.GmQuestStateSet 1 quest_id optional string -
+F shj.v1.GmQuestStateSet 2 state optional string -
+F shj.v1.GmQuestStateSet 3 operator optional string -
 F shj.v1.GmRealmNodeSet 1 node optional uint32 -
 F shj.v1.GmRealmNodeSet 2 operator optional string -
 F shj.v1.GmTarget 1 character_id optional string target
 F shj.v1.GmTarget 2 entity optional shj.v1.GmEntityInInstance target
 F shj.v1.GrantAffixSpec 1 affix_id optional string -
 F shj.v1.GrantAffixSpec 2 tier optional uint32 -
+F shj.v1.GrantCurrencySpec 1 currency_id optional string -
+F shj.v1.GrantCurrencySpec 2 amount optional int64 -
 F shj.v1.GrantEquipmentSpec 1 template_id optional string -
 F shj.v1.GrantEquipmentSpec 2 quality_id optional string -
 F shj.v1.GrantEquipmentSpec 3 item_level optional uint32 -
@@ -1635,6 +1641,8 @@ F shj.v1.GrantTestItemsRequest 1 character_id optional string -
 F shj.v1.GrantTestItemsRequest 2 request_id optional string -
 F shj.v1.GrantTestItemsRequest 3 stacks repeated shj.v1.GrantStackSpec -
 F shj.v1.GrantTestItemsRequest 4 equipment repeated shj.v1.GrantEquipmentSpec -
+F shj.v1.GrantTestItemsRequest 5 currencies repeated shj.v1.GrantCurrencySpec -
+F shj.v1.GrantTestItemsRequest 6 cultivation optional int64 -
 F shj.v1.GrantTestItemsResponse 1 result optional shj.v1.AssetCommandResult -
 F shj.v1.GrantTestItemsResponse 2 view_refreshed optional bool -
 F shj.v1.GrottoCollateral 1 grotto_id optional string -
@@ -1758,6 +1766,20 @@ F shj.v1.InheritOutcome 3 transferred_equivalent_amount optional int64 -
 F shj.v1.InheritOutcome 4 source_level_after optional int32 -
 F shj.v1.InheritOutcome 5 target_level_after optional int32 -
 F shj.v1.InheritOutcome 6 surplus_equivalent_amount optional int64 -
+F shj.v1.InspectCharacterRequest 1 character_id optional string -
+F shj.v1.InspectCharacterResponse 1 character_id optional string -
+F shj.v1.InspectCharacterResponse 2 account_id optional string -
+F shj.v1.InspectCharacterResponse 3 test_account optional bool -
+F shj.v1.InspectCharacterResponse 4 assets optional shj.v1.AssetViewSync -
+F shj.v1.InspectCharacterResponse 5 node optional uint32 -
+F shj.v1.InspectCharacterResponse 6 cultivation optional int64 -
+F shj.v1.InspectCharacterResponse 7 quests repeated shj.v1.InspectQuest -
+F shj.v1.InspectObjective 1 objective_id optional string -
+F shj.v1.InspectObjective 2 progress optional int64 -
+F shj.v1.InspectObjective 3 target optional int64 -
+F shj.v1.InspectQuest 1 quest_id optional string -
+F shj.v1.InspectQuest 2 state optional string -
+F shj.v1.InspectQuest 3 objectives repeated shj.v1.InspectObjective -
 F shj.v1.InteractGroupProgress 1 group_id optional string -
 F shj.v1.InteractGroupProgress 2 done_marker_ids repeated string -
 F shj.v1.InteractGroupProgress 3 order_reset optional bool -
@@ -1890,6 +1912,9 @@ F shj.v1.LoginResponse 4 session_expires_at_unix_ms optional int64 -
 F shj.v1.LoginResponse 5 takeover_token optional string -
 F shj.v1.LoginResponse 6 takeover_expires_at_unix_ms optional int64 -
 F shj.v1.LoginResponse 7 real_name_check optional shj.v1.RealNameCheck -
+F shj.v1.LootSampleCell 1 dimension optional string -
+F shj.v1.LootSampleCell 2 key optional string -
+F shj.v1.LootSampleCell 3 count optional int64 -
 F shj.v1.LuckComparison 1 quality_id optional string -
 F shj.v1.LuckComparison 2 without_luck_micro optional int64 -
 F shj.v1.LuckComparison 3 with_luck_micro optional int64 -
@@ -2219,6 +2244,19 @@ F shj.v1.RewardGrant 3 bound optional bool -
 F shj.v1.RewardGrant 4 ref_id optional string -
 F shj.v1.RewardGrant 5 icon_asset_id optional string -
 F shj.v1.RewardGrant 6 capped optional bool -
+F shj.v1.SampleLootRequest 1 monster_id optional string -
+F shj.v1.SampleLootRequest 2 seed_from optional uint64 -
+F shj.v1.SampleLootRequest 3 count optional uint32 -
+F shj.v1.SampleLootRequest 4 node optional uint32 -
+F shj.v1.SampleLootResponse 1 monster_id optional string -
+F shj.v1.SampleLootResponse 2 node optional uint32 -
+F shj.v1.SampleLootResponse 3 deaths optional uint32 -
+F shj.v1.SampleLootResponse 4 cells repeated shj.v1.LootSampleCell -
+F shj.v1.SampleLootResponse 5 spirit_stone_total optional int64 -
+F shj.v1.SampleLootResponse 6 spirit_stone_min optional int64 -
+F shj.v1.SampleLootResponse 7 spirit_stone_max optional int64 -
+F shj.v1.SampleLootResponse 8 cultivation_total optional int64 -
+F shj.v1.SampleLootResponse 9 config_hash optional string -
 F shj.v1.SelectCharacterRequest 1 character_id optional string -
 F shj.v1.SelectCharacterResponse 1 connection_ticket optional string -
 F shj.v1.SelectCharacterResponse 2 ticket_expires_at_unix_ms optional int64 -
@@ -2307,6 +2345,13 @@ F shj.v1.SetSpawnTuningRequest 4 respawn_scale_ratio_fp optional uint32 -
 F shj.v1.SetSpawnTuningResponse 1 pool_id optional string -
 F shj.v1.SetSpawnTuningResponse 2 alive_limit optional uint32 -
 F shj.v1.SetSpawnTuningResponse 3 respawn_scale_ratio_fp optional uint32 -
+F shj.v1.SetTestQuestStateRequest 1 character_id optional string -
+F shj.v1.SetTestQuestStateRequest 2 request_id optional string -
+F shj.v1.SetTestQuestStateRequest 3 quest_id optional string -
+F shj.v1.SetTestQuestStateRequest 4 state optional string -
+F shj.v1.SetTestQuestStateResponse 1 result optional shj.v1.AssetCommandResult -
+F shj.v1.SetTestQuestStateResponse 2 from_state optional string -
+F shj.v1.SetTestQuestStateResponse 3 to_state optional string -
 F shj.v1.SetTestRealmNodeRequest 1 character_id optional string -
 F shj.v1.SetTestRealmNodeRequest 2 request_id optional string -
 F shj.v1.SetTestRealmNodeRequest 3 node optional uint32 -
@@ -2989,9 +3034,11 @@ T shj.v1.GetSettlementDetailsRequest world_range.proto
 T shj.v1.GetSettlementDetailsResponse world_range.proto
 T shj.v1.GmAnnouncement gm.proto
 T shj.v1.GmEntityInInstance gm.proto
+T shj.v1.GmQuestStateSet gm.proto
 T shj.v1.GmRealmNodeSet gm.proto
 T shj.v1.GmTarget gm.proto
 T shj.v1.GrantAffixSpec gm.proto
+T shj.v1.GrantCurrencySpec gm.proto
 T shj.v1.GrantEquipmentSpec gm.proto
 T shj.v1.GrantStackSpec gm.proto
 T shj.v1.GrantTestItemsRequest gm.proto
@@ -3026,6 +3073,10 @@ T shj.v1.HourlyExpectation gm_calc_item.proto
 T shj.v1.ImpactReport gm_calc.proto
 T shj.v1.InheritInput gm_calc_item.proto
 T shj.v1.InheritOutcome gm_calc_item.proto
+T shj.v1.InspectCharacterRequest gm.proto
+T shj.v1.InspectCharacterResponse gm.proto
+T shj.v1.InspectObjective gm.proto
+T shj.v1.InspectQuest gm.proto
 T shj.v1.InteractGroupProgress world_npc.proto
 T shj.v1.InteractReceipt world_npc.proto
 T shj.v1.InteractRequest world_npc.proto
@@ -3077,6 +3128,7 @@ T shj.v1.LoginRequest account.proto
 T shj.v1.LoginResponse account.proto
 T shj.v1.LogoutRequest account.proto
 T shj.v1.LogoutResponse account.proto
+T shj.v1.LootSampleCell gm.proto
 T shj.v1.LuckComparison gm_calc_item.proto
 T shj.v1.ManualDisplay world.proto
 T shj.v1.ManualOutput gm_calc_combat.proto
@@ -3187,6 +3239,8 @@ T shj.v1.ReverifyPurpose account.proto
 T shj.v1.ReviewItem gm_calc.proto
 T shj.v1.ReviewValue gm_calc.proto
 T shj.v1.RewardGrant common_types.proto
+T shj.v1.SampleLootRequest gm.proto
+T shj.v1.SampleLootResponse gm.proto
 T shj.v1.SelectCharacterRequest account.proto
 T shj.v1.SelectCharacterResponse account.proto
 T shj.v1.SelfCombatState world_combat.proto
@@ -3206,6 +3260,8 @@ T shj.v1.SetRangeTimeRequest world_range.proto
 T shj.v1.SetRangeTimeResponse world_range.proto
 T shj.v1.SetSpawnTuningRequest gm.proto
 T shj.v1.SetSpawnTuningResponse gm.proto
+T shj.v1.SetTestQuestStateRequest gm.proto
+T shj.v1.SetTestQuestStateResponse gm.proto
 T shj.v1.SetTestRealmNodeRequest gm.proto
 T shj.v1.SetTestRealmNodeResponse gm.proto
 T shj.v1.SettingValue asset_types.proto

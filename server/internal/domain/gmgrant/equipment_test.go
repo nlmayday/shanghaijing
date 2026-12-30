@@ -7,8 +7,10 @@ import (
 
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/contract"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/item"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/item/itemtest"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 )
 
 var (
@@ -90,6 +92,37 @@ func TestGenerateEquipmentRefusals(t *testing.T) {
 		if err != nil || ref == nil || ref.code != c.want || eq != nil {
 			t.Errorf("%s: eq %v refusal %v err %v, want %s", name, eq, ref, err, c.want)
 		}
+	}
+}
+
+// P2-D09 (条文 2026-12-29: over budget reruns the generation, 总指挥): given
+// affixes and aptitude that overrun the natural budget are not refused; the
+// over-budget handling of the formula library (item.FitBudget) lowers the
+// base share and downgrades tiers until the instance fits, and only that
+// fitted generation input is stored.
+func TestGenerateEquipmentOverBudgetRefits(t *testing.T) {
+	p := testParams(t)
+	spec := &pb.GrantEquipmentSpec{TemplateId: "eq-lq-ring", QualityId: "bao", AptitudeMicro: i64(1_200_000),
+		Affixes: []*pb.GrantAffixSpec{{AffixId: "aff_atk", Tier: 5}, {AffixId: "aff_boss_dmg", Tier: 5},
+			{AffixId: "aff_percent_pen", Tier: 5}}}
+	eq, ref, err := generateEquipment(p, spec, 9004, 11)
+	if err != nil || ref != nil || eq == nil {
+		t.Fatalf("eq %v refusal %v err %v", eq, ref, err)
+	}
+	inst := build.EquipmentInstance{TemplateID: "eq-lq-ring", ItemLevel: eq.ItemLevel, Node: build.Node(eq.Node),
+		Slot: build.SlotID(eq.SlotID), Grade: build.Grade(eq.QualityID), Aptitude: num.BPS(eq.AptitudeMicro / microPerBPS),
+		BaseShare: num.BPS(eq.BaseShare)}
+	lowered := false
+	for _, a := range eq.Affixes {
+		inst.Affixes = append(inst.Affixes, build.Affix{AffixID: build.AffixID(a.AffixID), Tier: a.Tier, Value: a.Value})
+		lowered = lowered || a.Tier < 5
+	}
+	if len(eq.Affixes) == 0 || !lowered {
+		t.Errorf("over-budget affixes kept as given: %+v", eq.Affixes)
+	}
+	fit, err := item.FitBudget(p, inst, contract.PlatformStreams{}, 9004)
+	if err != nil || !fit.Budget.Fits || len(fit.Budget.Actions) != 0 {
+		t.Errorf("stored instance does not fit: fits %v actions %v err %v", fit.Budget.Fits, fit.Budget.Actions, err)
 	}
 }
 

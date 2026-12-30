@@ -10,6 +10,7 @@ const (
 	boundOnAcquire          = "CHARACTER_ON_ACQUIRE"
 	qualitiesTable          = "item/qualities"
 	naturalDropOnly         = "DROP_ONLY" // natural_source_rule: natural drops only
+	soulSpeciesTable        = "soul/soul_species"
 )
 
 // StackTemplate is the part of an item_templates row the grant needs.
@@ -30,6 +31,9 @@ type Templates struct {
 	// equipIcons are the equipment templates' icon_asset_id; absent when unset.
 	equipIcons map[string]string
 	dropOnly   map[string]bool
+	// souls are the soul species IDs (soul/soul_species): a grant never
+	// names one (P2-D09 red line ②: souls come only from wild drops).
+	souls map[string]bool
 }
 
 // WithEquipmentIcons returns a copy of t with the equipment templates' icon
@@ -50,7 +54,7 @@ func NewTemplates(stacks map[string]StackTemplate, equipNames map[string]string)
 // BindTemplates reads item/item_templates and item/equipment_templates.
 func BindTemplates(src bind.Source) Templates {
 	t := Templates{stacks: map[string]StackTemplate{}, equips: map[string]string{}, equipIcons: map[string]string{},
-		dropOnly: bindDropOnly(src)}
+		dropOnly: bindDropOnly(src), souls: bindIDs(src, soulSpeciesTable)}
 	for _, r := range src.ActiveRows(itemTemplatesTable) {
 		id, _ := r["template_id"].(string)
 		limit, ok := r["stack_limit_count"].(int64)
@@ -103,6 +107,36 @@ func (t Templates) WithDropOnly(qualities ...string) Templates {
 // DropOnly reports whether a quality comes only from natural drops
 // (item/qualities natural_source_rule DROP_ONLY): a grant never creates it.
 func (t Templates) DropOnly(quality string) bool { return t.dropOnly[quality] }
+
+// WithSouls returns a copy of t that treats the given IDs as soul species
+// (tests, tools).
+func (t Templates) WithSouls(ids ...string) Templates {
+	m := make(map[string]bool, len(t.souls)+len(ids))
+	for s := range t.souls {
+		m[s] = true
+	}
+	for _, s := range ids {
+		m[s] = true
+	}
+	t.souls = m
+	return t
+}
+
+// Soul reports whether a template ID names a soul species: souls come only
+// from wild drops (AGENTS.md §4), so a grant refuses it before souls exist
+// as assets (P2-D09, 总指挥 2026-12-30 ②).
+func (t Templates) Soul(templateID string) bool { return t.souls[templateID] }
+
+// bindIDs reads the id column of a table's active rows.
+func bindIDs(src bind.Source, table string) map[string]bool {
+	out := map[string]bool{}
+	for _, r := range src.ActiveRows(table) {
+		if v, _ := r["id"].(string); v != "" {
+			out[v] = true
+		}
+	}
+	return out
+}
 
 // bindDropOnly reads the natural-drop-only qualities from item/qualities.
 func bindDropOnly(src bind.Source) map[string]bool {

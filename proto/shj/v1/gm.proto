@@ -56,6 +56,13 @@ service GmDebugService {
   rpc GrantTestItems(GrantTestItemsRequest) returns (GrantTestItemsResponse);
   // 为测试账号的角色设置境界节点（P2-S06b，总指挥 2026-12-25；走资产内核正式命令，不发资产；只在 dev、test 装配）。
   rpc SetTestRealmNode(SetTestRealmNodeRequest) returns (SetTestRealmNodeResponse);
+  // ── P2-D09：GM 试验场 P2 能力 ──
+  // 对指定怪物用一段死亡事件种子重复抽掉落：只算不落库，返回分布（只在 dev、test 装配）。
+  rpc SampleLoot(SampleLootRequest) returns (SampleLootResponse);
+  // 把测试账号角色的一个任务沿任务状态机允许的边设到指定状态（走资产内核正式命令；只在 dev、test 装配）。
+  rpc SetTestQuestState(SetTestQuestStateRequest) returns (SetTestQuestStateResponse);
+  // 只读：按角色查背包与各容器、钱包、境界与修为、任务（供端到端测试核对；只在 dev、test 装配）。
+  rpc InspectCharacter(InspectCharacterRequest) returns (InspectCharacterResponse);
   // ── P2-B18：登录页公告的 GM 写接口（正式运营后台 OPS-110 的审批、预览在 P8；ISS-341） ──
   // 新建或修改一条 GM 公告。
   rpc PutAnnouncement(PutAnnouncementRequest) returns (PutAnnouncementResponse);
@@ -418,6 +425,18 @@ message GrantTestItemsRequest {
   string request_id = 2;
   repeated GrantStackSpec stacks = 3;
   repeated GrantEquipmentSpec equipment = 4;
+  // P2-D09：给角色钱包入账的货币。每行写一条钱包分录（来源分类 TEST，business_type GM_GRANT）；
+  // 币种不在配置里为 GM_CONFIG_ID_UNKNOWN，不是角色钱包的币种为 GM_VALUE_OUT_OF_RANGE。没有“设余额”，只有入账。
+  repeated GrantCurrencySpec currencies = 5;
+  // P2-D09：给的修为，0 为不给。经境界的入账路径写一条修为分录（来源分类 TEST），照常受节点边界与最后一个节点截断，
+  // 到达小节点照常记到达；响应的 grants 带实际到账量与是否被截断。
+  int64 cultivation = 6;
+}
+
+// 一行货币入账（P2-D09）：币种取 commerce/currencies（角色钱包的币种），数量为正。
+message GrantCurrencySpec {
+  string currency_id = 1;
+  int64 amount = 2;
 }
 
 // 服务端 → 调用方（HTTP）：成功时的资产命令结果（含背包视图与到手清单 grants）。
@@ -426,6 +445,8 @@ message GrantTestItemsResponse {
   AssetCommandResult result = 1;
   // true：角色在线，已投递视图刷新；false：角色不在地图里，下次进图时读到新视图。
   bool view_refreshed = 2;
+  // P2-D09：本次给了修为且角色在地图里时为 true（已通知世界重读成长进度）。
+  bool progress_refreshed = 3;
 }
 
 // GM 页面或冒烟脚本 → 服务端（HTTP）：把一个角色的境界节点直接设为 node（P2-S06b，总指挥 2026-12-25），
@@ -519,4 +540,100 @@ message ListGmAnnouncementsRequest {}
 // 服务端 → GM 页面（HTTP）：全部 GM 公告，按 announcement_id 从新到旧。
 message ListGmAnnouncementsResponse {
   repeated GmAnnouncement announcements = 1;
+}
+
+// ── P2-D09：掉落重复抽样、任务跳转、只读查询 ──
+
+// GM 页面 → 服务端（HTTP）：对 monster_id 抽 count 次掉落（P2-D09）。第 i 次（0 起）的死亡事件 ID 为 seed_from + i，
+// 掉落随机流按死亡事件 ID 分流（02_requirements/05 §3.3），同一请求总得到同一分布。
+// 走游戏服同一套击杀结算计划（world/loot 的 Freeze 与 Planner，公式在 rules），只算不落库：不写实例、账本、钱包与地面掉落。
+// 击杀者为一名虚拟角色，独占首击（首领为唯一达标的贡献者）。count 至少 1，上限是工程界（防滥用），越界为 GM_VALUE_OUT_OF_RANGE；
+// 怪物不在掉落配置里为 GM_CONFIG_ID_UNKNOWN。
+message SampleLootRequest {
+  string monster_id = 1;
+  uint64 seed_from = 2;
+  uint32 count = 3;
+  // 死亡时的节点；不给取该怪物第一个刷新池给的节点（与离线核对工具相同），再没有取配置的 node_lo。
+  optional uint32 node = 4;
+}
+
+// 分布的一格：维度（ROLL、ROLL_HIT、GRADE、SLOT、APTITUDE、TEMPLATE）下的一个取值与次数。
+// ROLL、ROLL_HIT 的 key 为抽取种类（结算计划的 roll kind）；GRADE、SLOT、APTITUDE 只数装备；TEMPLATE 为模板 ID，次数为件数之和。
+message LootSampleCell {
+  string dimension = 1;
+  string key = 2;
+  int64 count = 3;
+}
+
+message SampleLootResponse {
+  string monster_id = 1;
+  uint32 node = 2;
+  uint32 deaths = 3;
+  repeated LootSampleCell cells = 4;
+  // 灵石：总额与单次最小、最大。
+  int64 spirit_stone_total = 5;
+  int64 spirit_stone_min = 6;
+  int64 spirit_stone_max = 7;
+  int64 cultivation_total = 8;
+  // 本次抽样用的配置哈希。
+  string config_hash = 9;
+}
+
+// GM 页面或端到端脚本 → 服务端（HTTP）：把测试账号角色的任务 quest_id 设到 state（P2-D09）。
+// 只走 05_technology/02 §10 状态机允许的边，从当前状态出发一次走一条边：
+//   AVAILABLE → ACTIVE（等同接取：冻结版本与目标，节点门槛与同类上限照常）；
+//   ACTIVE → COMPLETABLE（把未完成的目标补满，每条写一行进度事件，根事件 gm:<request_id>；含未选择的对话选择目标时拒绝）；
+//   ACTIVE、COMPLETABLE → ABANDONED（主线照常不能放弃）。
+// 其余状态机允许的边（领奖、失败、迁移）本接口不做，为 GM_VALUE_OUT_OF_RANGE；不是状态机边的为 QUEST_NOT_AVAILABLE。
+// 只能设测试账号的角色，否则 GM_NOT_TEST_ACCOUNT，状态不变。request_id 按 (character_id, request_id) 幂等。
+message SetTestQuestStateRequest {
+  string character_id = 1;
+  string request_id = 2;
+  string quest_id = 3;
+  // 目标状态（05_technology/02 §10 的状态名，如 ACTIVE、COMPLETABLE、ABANDONED）。
+  string state = 4;
+}
+
+// 服务端内部命令 ASSET_OPERATION_GM_SET_QUEST_STATE 的载荷（P2-D09），客户端不能发。
+message GmQuestStateSet {
+  string quest_id = 1;
+  string state = 2;
+  string operator = 3;
+}
+
+message SetTestQuestStateResponse {
+  AssetCommandResult result = 1;
+  string from_state = 2;
+  string to_state = 3;
+}
+
+// 只读查询（P2-D09）：不改任何状态，不要求测试账号。
+message InspectCharacterRequest {
+  string character_id = 1;
+}
+
+// 一个任务的当前状态与目标进度。
+message InspectQuest {
+  string quest_id = 1;
+  string state = 2;
+  repeated InspectObjective objectives = 3;
+}
+
+message InspectObjective {
+  string objective_id = 1;
+  int64 progress = 2;
+  int64 target = 3;
+}
+
+message InspectCharacterResponse {
+  string character_id = 1;
+  string account_id = 2;
+  bool test_account = 3;
+  // 全部容器（背包、仓库、穿戴位、任务容器）与其中物品，以及全部钱包。
+  AssetViewSync assets = 4;
+  uint32 node = 5;
+  // 当前节点内修为。
+  int64 cultivation = 6;
+  // 进行中的任务（ACTIVE、COMPLETABLE、REWARDING、MIGRATION_REQUIRED）与已完成的任务（state = COMPLETED，无目标）。
+  repeated InspectQuest quests = 7;
 }

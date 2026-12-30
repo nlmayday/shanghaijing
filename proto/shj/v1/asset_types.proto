@@ -65,6 +65,9 @@ enum AssetOperation {
   // GM 为测试账号的角色设置境界节点（P2-S06b，总指挥 2026-12-25）：GM 调试接口 SetTestRealmNode 组装，
   // 载荷 GmRealmNodeSet；只写节点与审计行，不动资产。只在 dev、test 装配。服务端内部命令，没有 AssetCommand.body。
   ASSET_OPERATION_GM_SET_REALM_NODE = 35;
+  // GM 把测试账号角色的任务沿状态机的边设到指定状态（P2-D09）：GM 调试接口 SetTestQuestState 组装，载荷 GmQuestStateSet。
+  // 只在 dev、test 装配。服务端内部命令，没有 AssetCommand.body。
+  ASSET_OPERATION_GM_SET_QUEST_STATE = 36;
 }
 
 // 物品实例位置，照 05_technology/02 §3 全量列出（本阶段只用到其中一部分，其余后续阶段启用，

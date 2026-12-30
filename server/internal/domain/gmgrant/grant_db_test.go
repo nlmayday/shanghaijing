@@ -3,6 +3,7 @@ package gmgrant_test
 import (
 	"context"
 	"log/slog"
+	"path/filepath"
 	"strconv"
 	"sync"
 	"testing"
@@ -10,12 +11,18 @@ import (
 
 	"github.com/nlmayday/shanghaijing/server/internal/asset/instance"
 	"github.com/nlmayday/shanghaijing/server/internal/asset/tx"
+	"github.com/nlmayday/shanghaijing/server/internal/asset/wallet"
 	"github.com/nlmayday/shanghaijing/server/internal/domain/gmgrant"
+	"github.com/nlmayday/shanghaijing/server/internal/domain/realm"
+	"github.com/nlmayday/shanghaijing/server/internal/gamedata"
+	"github.com/nlmayday/shanghaijing/server/internal/gamedata/bind"
+	"github.com/nlmayday/shanghaijing/server/internal/gamedata/schema"
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/accountdb"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/assetinit"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/persisttest"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/requestdb"
+	"github.com/nlmayday/shanghaijing/server/internal/persist/walletdb"
 	"github.com/nlmayday/shanghaijing/server/internal/platform/clock"
 	"github.com/nlmayday/shanghaijing/server/internal/platform/id"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/item/itemtest"
@@ -74,18 +81,64 @@ func newEnv(t *testing.T, test bool, bagCap int) *env {
 		"token":   {Limit: 1, Container: "BAG", Bound: true, NameKey: "loc.item.token.name"},
 		"q_scrap": {Limit: 999, Container: "QUEST", NameKey: "loc.item.q_scrap.name"},
 	}, map[string]string{"eq-lq-wpn-qm": "loc.item.eq-lq-wpn-qm.name", "eq-lq-ring": "loc.item.eq-lq-ring.name"}).
-		WithEquipmentIcons(map[string]string{"eq-lq-wpn-qm": "ICON_WPN_QM"}).WithDropOnly("xian", "shen")
-	if err := gmgrant.Register(reg, gmgrant.Deps{Templates: tpl, Item: &p, Tests: accountdb.New(f.Pool)}); err != nil {
+		WithEquipmentIcons(map[string]string{"eq-lq-wpn-qm": "ICON_WPN_QM"}).WithDropOnly("xian", "shen").
+		WithSouls("qiongqi")
+	clk, ids := clock.NewFake(t0), id.NewSequence(70000)
+	ledger, cult := walletAndRealm(t, f, clk, ids, v.evs)
+	if err := gmgrant.Register(reg, gmgrant.Deps{Templates: tpl, Item: &p, Tests: accountdb.New(f.Pool),
+		Ledger: ledger, Cultivator: cult}); err != nil {
 		t.Fatal(err)
 	}
-	e, err := tx.NewExecutor(tx.Deps{Store: requestdb.New(f.Pool), Registry: reg, Clock: clock.NewFake(t0),
-		IDs: id.NewSequence(70000), ConfigHash: func() string { return "cfg-1" }, Events: v.evs,
+	e, err := tx.NewExecutor(tx.Deps{Store: requestdb.New(f.Pool), Registry: reg, Clock: clk,
+		IDs: ids, ConfigHash: func() string { return "cfg-1" }, Events: v.evs,
 		Log: slog.New(slog.DiscardHandler), Config: tx.Config{CommitTimeout: 10 * time.Second, ResultRetention: 24 * time.Hour}})
 	if err != nil {
 		t.Fatal(err)
 	}
 	v.e = e
 	return v
+}
+
+var (
+	cfgOnce sync.Once
+	cfgSnap *gamedata.Snapshot
+	cfgErr  error
+)
+
+// walletAndRealm binds the wallet ledger and the realm credit path from the
+// formal configuration (P2-D09: currencies and cultivation of a grant).
+func walletAndRealm(t *testing.T, f *persisttest.Fixture, clk clock.Clock, ids id.Generator, evs telemetry.Emitter) (*wallet.Ledger, realm.Rules) {
+	t.Helper()
+	cfgOnce.Do(func() {
+		data := filepath.Join("..", "..", "..", "..", "data")
+		reg, err := schema.Load(filepath.Join(data, "schema"))
+		if err != nil {
+			cfgErr = err
+			return
+		}
+		cfgSnap, cfgErr = (&gamedata.Loader{Schemas: reg, Clock: clock.NewFake(t0)}).Load(filepath.Join(data, "config"))
+	})
+	if cfgErr != nil {
+		t.Fatal(cfgErr)
+	}
+	b := bind.Bind(cfgSnap)
+	if !b.Realm.OK() {
+		t.Fatal(b.Realm.Err)
+	}
+	cur, err := wallet.CurrenciesFromRows(cfgSnap.ActiveRows("eco/currencies"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	ledger, err := wallet.NewLedger(wallet.Deps{Store: walletdb.New(f.Pool), Clock: clk, IDs: ids, Currencies: cur,
+		TestAccounts: accountdb.New(f.Pool), Events: evs})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rr, err := realm.BindRules(cfgSnap, b.Realm.Params, "test")
+	if err != nil {
+		t.Fatal(err)
+	}
+	return ledger, rr
 }
 
 func (v *env) exec(t *testing.T, sql string, args ...any) {

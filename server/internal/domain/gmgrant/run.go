@@ -8,9 +8,11 @@ import (
 
 	"github.com/nlmayday/shanghaijing/server/internal/asset/instance"
 	"github.com/nlmayday/shanghaijing/server/internal/asset/tx"
+	"github.com/nlmayday/shanghaijing/server/internal/asset/wallet"
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/assetview"
 	"github.com/nlmayday/shanghaijing/server/internal/persist/itemdb"
+	"github.com/nlmayday/shanghaijing/server/internal/telemetry"
 )
 
 // questContainer is item_templates.container of quest items: they live in
@@ -23,6 +25,12 @@ type grantCtx struct {
 	st   *itemdb.Store
 	op   *instance.Op
 	root string // the grant's generating root event "test:<ref>"
+	// P2-D09: the wallet entries, the grant lines of currencies and
+	// cultivation and the realm events.
+	posted     []wallet.Posted
+	lines      []*pb.RewardGrant
+	others     []telemetry.Event
+	ledger     *wallet.Ledger
 }
 
 func newGrantCtx(w *tx.Work) *grantCtx {
@@ -34,7 +42,7 @@ func newGrantCtx(w *tx.Work) *grantCtx {
 
 func (h handler) run(ctx context.Context, w *tx.Work) (tx.Outcome, error) {
 	req, ok := w.Cmd.Payload.(*pb.GrantTestItemsRequest)
-	if !ok || len(req.GetStacks())+len(req.GetEquipment()) == 0 {
+	if !ok || empty(req) {
 		return tx.FailFinal(pb.ErrorCode_ERROR_CODE_INVALID_ARGUMENT), nil
 	}
 	test, err := h.d.Tests.IsTestAccount(ctx, w.Cmd.Account)
@@ -43,6 +51,9 @@ func (h handler) run(ctx context.Context, w *tx.Work) (tx.Outcome, error) {
 	}
 	if !test {
 		return tx.Reject(pb.ErrorCode_ERROR_CODE_GM_NOT_TEST_ACCOUNT), nil
+	}
+	if out := h.checkMoney(req); out != nil {
+		return *out, nil
 	}
 	c := newGrantCtx(w)
 	bag, ok, err := c.st.ContainerOf(ctx, w.Cmd.Actor, w.Cmd.Account, bagContainer)
@@ -69,7 +80,15 @@ func (h handler) run(ctx context.Context, w *tx.Work) (tx.Outcome, error) {
 			return fail(err)
 		}
 	}
-	return c.done(ctx, grants)
+	if out, err := c.money(ctx, h.d, req); out != nil || err != nil {
+		return deref(out), err
+	}
+	return c.done(ctx, append(grants, c.lines...))
+}
+
+// empty reports a grant that gives nothing.
+func empty(req *pb.GrantTestItemsRequest) bool {
+	return len(req.GetStacks())+len(req.GetEquipment())+len(req.GetCurrencies()) == 0 && req.GetCultivation() == 0
 }
 
 func deref(o *tx.Outcome) tx.Outcome {
@@ -97,7 +116,7 @@ func (h handler) plan(req *pb.GrantTestItemsRequest, w *tx.Work, capacity int) (
 		return nil, nil, &out, nil
 	}
 	for _, e := range req.GetEquipment() {
-		if h.d.Templates.DropOnly(e.GetQualityId()) {
+		if h.d.Templates.DropOnly(e.GetQualityId()) || h.d.Templates.Soul(e.GetTemplateId()) {
 			// Natural-drop-only qualities are never granted, test assets
 			// included (总指挥 2026-12-08; item/qualities natural_source_rule).
 			out := tx.Reject(pb.ErrorCode_ERROR_CODE_GM_VALUE_OUT_OF_RANGE)
@@ -123,6 +142,9 @@ func (h handler) planStack(s *pb.GrantStackSpec, room int) ([]piece, *pb.RewardG
 	tpl, ok := h.d.Templates.Stack(s.GetTemplateId())
 	var code pb.ErrorCode
 	switch {
+	case h.d.Templates.Soul(s.GetTemplateId()):
+		// Souls come only from wild drops (P2-D09 red line ②).
+		code = pb.ErrorCode_ERROR_CODE_GM_VALUE_OUT_OF_RANGE
 	case !ok:
 		code = pb.ErrorCode_ERROR_CODE_GM_CONFIG_ID_UNKNOWN
 	case tpl.Container == questContainer || s.GetAmount() <= 0:
@@ -187,10 +209,21 @@ func (c *grantCtx) done(ctx context.Context, grants []*pb.RewardGrant) (tx.Outco
 	if err != nil {
 		return tx.Outcome{}, fmt.Errorf("gmgrant: views: %w", err)
 	}
-	for _, ev := range c.op.Events() {
+	if len(c.posted) > 0 {
+		wv, err := assetview.Wallets(ctx, c.w.Tx, c.w.Cmd.Actor, c.w.Cmd.Account)
+		if err != nil {
+			return tx.Outcome{}, fmt.Errorf("gmgrant: wallet views: %w", err)
+		}
+		v.Wallets = wv.GetWallets()
+		posted, ledger := c.posted, c.ledger
+		c.w.AfterCommit(func() { ledger.Announce(posted) })
+	}
+	for _, ev := range append(c.op.Events(), c.others...) {
 		c.w.Emit(ev)
 	}
-	return tx.Success(v, grants...), nil
+	out := tx.Success(v, grants...)
+	out.WalletEntries = wallet.EntryViews(c.posted)
+	return out, nil
 }
 
 // fail maps a primitive error: an unknown stored location freezes the path

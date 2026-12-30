@@ -17,7 +17,10 @@ import (
 
 	"github.com/nlmayday/shanghaijing/server/internal/asset/instance"
 	"github.com/nlmayday/shanghaijing/server/internal/asset/tx"
+	"github.com/nlmayday/shanghaijing/server/internal/asset/wallet"
+	"github.com/nlmayday/shanghaijing/server/internal/domain/realm"
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
+	"github.com/nlmayday/shanghaijing/server/internal/persist/progressdb"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/item"
 )
 
@@ -27,6 +30,12 @@ type TestAccounts interface {
 	IsTestAccount(ctx context.Context, accountID int64) (bool, error)
 }
 
+// Cultivator posts a GM test cultivation entry through the realm credit
+// path (domain/realm.Rules.CreditTest, P2-D09).
+type Cultivator interface {
+	CreditTest(ctx context.Context, q progressdb.Querier, e realm.Entry) (realm.Posted, error)
+}
+
 // Deps are the handler's collaborators.
 type Deps struct {
 	Templates Templates
@@ -34,6 +43,12 @@ type Deps struct {
 	// bind, then equipment grants fail with UNAVAILABLE (stacks still work).
 	Item  *item.Params
 	Tests TestAccounts
+	// Ledger posts the currency lines (P2-D09); nil: currency lines are
+	// UNAVAILABLE.
+	Ledger *wallet.Ledger
+	// Cultivator posts the cultivation (P2-D09); nil: a cultivation grant
+	// is UNAVAILABLE.
+	Cultivator Cultivator
 }
 
 // sourceClass is the grant's source_class (06_data/03 §2): TEST marks the
@@ -47,7 +62,8 @@ func Register(reg *tx.Registry, d Deps) error {
 	}
 	h := handler{d: d}
 	return reg.Register(tx.Handler{Operation: pb.AssetOperation_ASSET_OPERATION_GM_GRANT, Scope: tx.ScopeCharacter,
-		ServerOnly: true, Events: []string{instance.EventCreated}, Codes: codes, Locks: locks, Run: h.run})
+		ServerOnly: true, Events: []string{instance.EventCreated, wallet.EventEntryPosted, realm.EventNodeReached},
+		Codes: codes, Locks: locks, Run: h.run})
 }
 
 // codes are the refusals the grant may answer with.
