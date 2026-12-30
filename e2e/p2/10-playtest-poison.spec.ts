@@ -1,5 +1,5 @@
 // P2-C16 试玩清单第 17 步后半：被玄蛇统领（m205，黑水泽精英点 EL-BS-2）的毒域罩住时持续掉血，走出范围后停止。
-// 用测试号验收乙（第 13、18 步占着验收甲）；GM 只设乙的节点（m205 node 5–8）并把乙传送到精英点，不对自然刷新的精英下 GM 命令。
+// 用测试号验收乙（第 13、18 步占着验收甲）；GM 只设乙的节点（m205 node 5–8 取 8）并把乙传送到精英点，不对自然刷新的精英下 GM 命令。
 // 毒域是地面圆（skills.yaml e02_m205：GROUND_POINT、CIRCLE、PER_TICK、PERSISTENT），按开发探针 casts() 读落点与半径，
 // 按 hitsTaken() 的 damageType 把毒域跳伤和远程普攻分开。不开无敌：要看真的掉血。
 import { expect, test, type Page } from "@playwright/test";
@@ -18,8 +18,8 @@ const ELITE = "m205";
 const POISON_SKILL = "e02_m205";
 const PERSISTENT = "PERSISTENT";
 const ELITE_POINT = circle(MAP, "spawn_circles", "sc_el_bs_2_a");
-/** 筑基初期：m205 的节点下限（monster_templates node_lo 5）。 */
-const NODE = 5;
+/** m205 节点范围的上端（monster_templates node_hi 8）：不开无敌，活下来的余量大；这一步验毒域跳伤与走出后停止，不验生死（后端 2026-12-31）。 */
+const NODE = 8;
 const ELITE_WAIT_MS = 540_000;
 const FIGHT_MS = 300_000;
 /** 毒域里至少看到这么多次跳伤才算“持续掉血”。 */
