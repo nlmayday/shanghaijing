@@ -2,11 +2,13 @@
 // 按字段引用缓存：世界状态每 tick 换新 self 对象，相关字段没变就返回同一个对象，useSyncExternalStore 不会引起重绘。
 import type { RealmLive } from "../app/panels/realm/ConnectedRealmWindow";
 import type { ArtsSource } from "../app/panels/realm/arts-assets";
+import type { AttrRow } from "../app/panels/character/character-model";
+import { attrRowsOf } from "./character-stats";
 
 /** 读取用的自身状态子集（世界状态层 SelfStatus 满足它）。 */
-export type RealmLiveSelf = Omit<RealmLive, "arts"> & ArtsSource;
+export type RealmLiveSelf = Omit<RealmLive, "arts" | "nodeUpAttrsBefore"> & ArtsSource;
 
-const EMPTY: RealmLive = { realmNode: 0, cultivation: null, inCombat: false, inSafeZone: true, lastNodeUp: null, arts: null };
+const EMPTY: RealmLive = { realmNode: 0, cultivation: null, inCombat: false, inSafeZone: true, lastNodeUp: null, nodeUpAttrsBefore: null, arts: null };
 
 const ARTS_KEYS = ["manualId", "realmNode", "manuals", "slotUnlockNodes", "equippedSkillIds", "basicAttackSkillId", "unlockedSkillIds", "skills", "cooldowns", "manualSwitch"] as const satisfies readonly (keyof ArtsSource)[];
 
@@ -36,7 +38,9 @@ export function realmLiveReader(readSelf: () => RealmLiveSelf | null): () => Rea
     const self = readSelf();
     if (self === null) return EMPTY;
     const arts = sameArts(last.arts, self) ? last.arts : artsOf(self);
-    const next: RealmLive = { realmNode: self.realmNode, cultivation: self.cultivation, inCombat: self.inCombat, inSafeZone: self.inSafeZone, lastNodeUp: self.lastNodeUp, arts };
+    const up = self.lastNodeUp;
+    const nodeUpAttrsBefore: readonly AttrRow[] | null = up === null ? null : up === last.lastNodeUp && last.nodeUpAttrsBefore != null ? last.nodeUpAttrsBefore : attrRowsOf(up.statsBefore);
+    const next: RealmLive = { realmNode: self.realmNode, cultivation: self.cultivation, inCombat: self.inCombat, inSafeZone: self.inSafeZone, lastNodeUp: up, nodeUpAttrsBefore, arts };
     if (!same(last, next)) last = next;
     return last;
   };

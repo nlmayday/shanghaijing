@@ -183,7 +183,7 @@ function applyOne(state: WorldState, ev: WorldEvent, tick: number, atUnixMs: num
     case "realmNodeChanged": {
       const v = body.value;
       if (!state.self) return none(state);
-      const lastNodeUp = { fromNode: v.fromNode, toNode: v.toNode, unlockIds: v.unlockIds, nameKey: v.nameKey, tick };
+      const lastNodeUp = { fromNode: v.fromNode, toNode: v.toNode, unlockIds: v.unlockIds, nameKey: v.nameKey, tick, statsBefore: state.self.stats };
       const cultivation = v.state === undefined ? state.self.cultivation : cultivationOf(v.state);
       return none({ ...state, self: { ...state.self, realmNode: v.toNode, cultivation, lastNodeUp } });
     }

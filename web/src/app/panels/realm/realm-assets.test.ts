@@ -73,7 +73,7 @@ describe("节点提升提示（RealmNodeChanged + 同 tick 的 AttributesSync）
       { id: "defense" as const, effective: 15, cap: null, overflow: 0, unit: "flat" as const },
     ];
     const label = (id: string) => `属:${id}`;
-    expect(nodeUpOf({ fromNode: 4, toNode: 5, unlockIds: ["qmj_a3"], nameKey: "", tick: 9 }, before, after, name, label)).toEqual({
+    expect(nodeUpOf({ fromNode: 4, toNode: 5, unlockIds: ["qmj_a3"], nameKey: "", tick: 9, statsBefore: new Map() }, before, after, name, label)).toEqual({
       node: 5,
       attrs: [
         { label: "属:hp_max", before: "720", after: "800" },

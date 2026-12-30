@@ -2,7 +2,7 @@
 // 突破走资产命令（目标为下一节点），等服务端结果，被拒显示错误码文案。
 // 功法页（P2-A09、P2-A09b）：视图取世界状态的功法与技能栏（live.arts）；切换走 MANUAL_SWITCH，保存装配走 SKILL_LOADOUT_SET，
 // 装配违规被拒时按服务端给的违规种类写明是哪条规则，改草稿后说明收起。
-import { useEffect, useMemo, useRef, useState, type ReactElement } from "react";
+import { useMemo, useState, type ReactElement } from "react";
 import { hasCopy, lookupCopy } from "../../../i18n";
 import { realmNodeLabel } from "../../../i18n/realm";
 import { tr } from "../../../i18n/realm-panel";
@@ -27,6 +27,8 @@ export interface RealmLive {
   readonly inCombat: boolean;
   readonly inSafeZone: boolean;
   readonly lastNodeUp: NodeUp | null;
+  /** 提升前的属性行（lastNodeUp.statsBefore 换成的行）；没有提升记录时为 null，旧调用方可以不给。 */
+  readonly nodeUpAttrsBefore?: readonly AttrRow[] | null;
   /** 功法页要的自身状态；快照未到时为 null（功法页显示即将开放）。 */
   readonly arts: ArtsSource | null;
 }
@@ -61,19 +63,10 @@ function emitSwitchDecision(telemetry: UiTelemetry | undefined, arts: ArtsView |
   });
 }
 
-/** 节点提升提示：lastNodeUp 换了（按 tick）就用提升前记下的属性与现在比；关掉后同一次不再出。 */
-function useNodeUp(up: NodeUp | null, attrs: readonly AttrRow[], skillName: (id: string) => string, attrLabel: (id: string) => string): readonly [NodeUpView | null, () => void] {
-  const before = useRef<{ readonly tick: number; readonly attrs: readonly AttrRow[] }>({ tick: up?.tick ?? -1, attrs });
+/** 节点提升提示：提升前的属性行（状态层在提升那一刻记下）与当前面板比，面板后到时跟着重算；关掉后同一次不再出。 */
+function useNodeUp(up: NodeUp | null, before: readonly AttrRow[] | null, attrs: readonly AttrRow[], skillName: (id: string) => string, attrLabel: (id: string) => string): readonly [NodeUpView | null, () => void] {
   const [dismissed, setDismissed] = useState<number | null>(null);
-  const [notice, setNotice] = useState<NodeUpView | null>(() => (up === null ? null : nodeUpOf(up, attrs, attrs, skillName, attrLabel)));
-  useEffect(() => {
-    if (up === null || up.tick === before.current.tick) {
-      before.current = { tick: before.current.tick, attrs };
-      return;
-    }
-    setNotice(nodeUpOf(up, before.current.attrs, attrs, skillName, attrLabel));
-    before.current = { tick: up.tick, attrs };
-  }, [up, attrs, skillName, attrLabel]);
+  const notice = useMemo(() => (up === null ? null : nodeUpOf(up, before ?? attrs, attrs, skillName, attrLabel)), [up, before, attrs, skillName, attrLabel]);
   const shown = up !== null && dismissed !== up.tick ? notice : null;
   return [shown, () => setDismissed(up?.tick ?? null)];
 }
@@ -137,7 +130,7 @@ export function ConnectedRealmWindow({ session, live, attrs, skillName, attrLabe
   const realm = realmViewOf(live, snapshot.assets, skillName);
   const spec = useMemo(() => breakthroughSpec(live.realmNode + 1), [live.realmNode]);
   const cmd = useAssetCommand(session, spec);
-  const [nodeUp, dismissNodeUp] = useNodeUp(live.lastNodeUp, attrs, skillName, attrLabel);
+  const [nodeUp, dismissNodeUp] = useNodeUp(live.lastNodeUp, live.nodeUpAttrsBefore ?? null, attrs, skillName, attrLabel);
   const arts = useArts(session, snapshot, live.arts, skillName);
   return (
     <RealmWindow

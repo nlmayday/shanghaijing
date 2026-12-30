@@ -124,7 +124,9 @@ describe("协议任务 b 字段进状态层", () => {
     const self = store.get().self;
     expect(self?.realmNode).toBe(4);
     expect(self?.cultivation).toEqual({ current: 0, required: 2000, breakthroughReady: false, nodeNameKey: "loc.realm.node.4", breakthroughEnabled: false, nextUnlockIds: [], full: false, nextNode: 0 });
-    expect(self?.lastNodeUp).toEqual({ fromNode: 3, toNode: 4, unlockIds: ["unlock_bag_10"], nameKey: "loc.realm.node.4", tick: 101 });
+    // statsBefore：提升前那一刻的属性面板（P2-C16 实跑：窗口在提升后才打开、或面板晚到时，提示没有属性变化）。
+    expect(self?.lastNodeUp).toEqual({ fromNode: 3, toNode: 4, unlockIds: ["unlock_bag_10"], nameKey: "loc.realm.node.4", tick: 101, statsBefore: self?.lastNodeUp?.statsBefore });
+    expect(self?.lastNodeUp?.statsBefore).toBeInstanceOf(Map);
   });
 
   it("任务追踪（B13）：快照给全量，QuestTrackerUpdate 按 questId 覆盖、移除，不改旧数组", () => {

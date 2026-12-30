@@ -49,3 +49,21 @@ describe("境界窗口的自己状态读取：相关字段不变就返回同一�
     expect(read()).not.toBe(b);
   });
 });
+
+// P2-C16 实跑（2026-12-31）：境界窗口在提升之后才打开时，提示里没有属性变化。提升前的面板由状态层记在 lastNodeUp.statsBefore，
+// 这里换成属性行给窗口，窗口拿它和当前面板比。
+describe("境界窗口的自己状态读取：节点提升前的属性行", () => {
+  it("有提升记录时按 statsBefore 给出提升前的属性行；同一次提升返回同一对象", () => {
+    const up = { fromNode: 1, toNode: 2, unlockIds: [], nameKey: "", tick: 5, statsBefore: new Map([["HP_MAX", 1200]]) };
+    let self: RealmLiveSelf | null = { ...base, lastNodeUp: up };
+    const read = realmLiveReader(() => self);
+    const a = read();
+    expect(a.nodeUpAttrsBefore?.find((r) => r.id === "hp_max")?.effective).toBe(1200);
+    self = { ...self, inCombat: true };
+    expect(read().nodeUpAttrsBefore).toBe(a.nodeUpAttrsBefore);
+  });
+
+  it("没有提升记录时为 null", () => {
+    expect(realmLiveReader(() => base)().nodeUpAttrsBefore).toBeNull();
+  });
+});

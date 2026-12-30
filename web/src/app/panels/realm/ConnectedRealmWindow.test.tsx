@@ -19,6 +19,7 @@ import { createAssetSession } from "../../../state/asset";
 import { createFakeAssetNet } from "../../../state/asset/testing/fake-net";
 import { result, resultPayload, sync, syncPayload } from "../../../state/asset/testing/fixtures";
 import { createBufferedTelemetry, type UiTelemetry } from "../../../telemetry/ui-events";
+import type { AttrRow } from "../character/character-model";
 import { ConnectedRealmWindow, type RealmLive } from "./ConnectedRealmWindow";
 
 afterEach(cleanup);
@@ -32,13 +33,13 @@ const LIVE: RealmLive = {
   arts: null,
 };
 
-function setup(live: RealmLive = LIVE, telemetry?: UiTelemetry) {
+function setup(live: RealmLive = LIVE, telemetry?: UiTelemetry, attrs: readonly AttrRow[] = []) {
   const net = createFakeAssetNet();
   const session = createAssetSession({ net, clock: createFakeClock(0), requestIds: sequentialRequestIds("a"), clientBuild: "test" });
   session.start();
   act(() => net.deliver(syncPayload(sync({ full: true, configHash: "cfg-1" })), net.sentOf("assetViewRequest")[0]?.requestId));
-  const view = render(<ConnectedRealmWindow session={session} live={live} attrs={[]} skillName={(id) => `技:${id}`} attrLabel={(id) => id} inline initial={{ x: 0, y: 0 }} onClose={vi.fn()} telemetry={telemetry} />);
-  return { net, view };
+  const view = render(<ConnectedRealmWindow session={session} live={live} attrs={attrs} skillName={(id) => `技:${id}`} attrLabel={(id) => id} inline initial={{ x: 0, y: 0 }} onClose={vi.fn()} telemetry={telemetry} />);
+  return { net, view, session };
 }
 
 /** 境界页：窗口默认停在功法页（巡检 2026-12-29），先点“境界”页签。 */
@@ -78,8 +79,21 @@ describe("ConnectedRealmWindow", () => {
     expect(errorCopyKey(ErrorCode.REALM_CULTIVATION_INSUFFICIENT)).toBe("loc.err.realm_cultivation_insufficient");
   });
 
+  // P2-C16 实跑（2026-12-31）：窗口在提升后才打开，提示里一条属性变化都没有；面板晚于提升到达也不会重算。
+  it("节点提升：提升后才打开窗口，也按提升前的面板列出属性变化；面板后到时跟着更新", () => {
+    const hp = (effective: number): AttrRow => ({ id: "hp_max", effective, cap: null, overflow: 0 }) as AttrRow;
+    const up = { fromNode: 1, toNode: 2, unlockIds: [], nameKey: "", tick: 9, statsBefore: new Map() };
+    const live = { ...LIVE, realmNode: 2, lastNodeUp: up, nodeUpAttrsBefore: [hp(1200)] };
+    const { view, session } = setup(live, undefined, [hp(1200)]);
+    toRealm();
+    expect(screen.getByTestId("realm-node-up").querySelectorAll(".realm__attr")).toHaveLength(0);
+    view.rerender(<ConnectedRealmWindow session={session} live={live} attrs={[hp(1427)]} skillName={(id) => `技:${id}`} attrLabel={(id) => id} inline initial={{ x: 0, y: 0 }} onClose={vi.fn()} />);
+    expect(screen.getByTestId("realm-node-up").textContent).toContain("1427");
+    expect(screen.getByTestId("realm-node-up").querySelectorAll(".realm__attr")).toHaveLength(1);
+  });
+
   it("节点提升：显示提升提示（解锁技能名），可关闭", () => {
-    setup({ ...LIVE, realmNode: 5, lastNodeUp: { fromNode: 4, toNode: 5, unlockIds: ["qmj_a3"], nameKey: "", tick: 9 } });
+    setup({ ...LIVE, realmNode: 5, lastNodeUp: { fromNode: 4, toNode: 5, unlockIds: ["qmj_a3"], nameKey: "", tick: 9, statsBefore: new Map() } });
     toRealm();
     expect(screen.getByTestId("realm-node-up").textContent).toContain("技:qmj_a3");
     fireEvent.click(within(screen.getByTestId("realm-node-up")).getByRole("button"));

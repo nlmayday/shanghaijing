@@ -195,6 +195,8 @@ export interface NodeUp {
   readonly unlockIds: readonly string[];
   readonly nameKey: string;
   readonly tick: number;
+  /** 提升前那一刻自己的属性面板（StatID → 值）：境界窗口的提升提示拿它和当前面板比，窗口后打开、面板后到都对。 */
+  readonly statsBefore: ReadonlyMap<string, number>;
 }
 
 export type WorldPhase = "empty" | "ready";
