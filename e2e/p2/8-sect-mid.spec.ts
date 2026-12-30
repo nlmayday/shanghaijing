@@ -9,6 +9,7 @@ import { randomHanName } from "../tests/accounts";
 import { webBaseURL } from "../tests/targets";
 import { playTutorial } from "../tests/tutorial-run";
 import { ensureAlive } from "../tests/world-entry";
+import { closeWindows, lockedSlot, openRealm } from "./realm-ui";
 import { GM_KEY_MISSING, grantCultivation, hasGmKey, inspect, setNode } from "./gm";
 
 test.use({ baseURL: webBaseURL(), viewport: { width: 1920, height: 1080 } });
@@ -75,11 +76,14 @@ test(`四门派建角到炼气中期：${SECT}（bot_c16_0）`, async ({ page, r
   await ensureAlive(page);
   await playTutorial(page);
 
-  await expect(page.getByTestId("skill-slot-empty-s2"), "炼气初期第二技能槽锁着").toHaveAttribute("data-state", "locked", { timeout: UI_MS });
+  await openRealm(page, "功法");
+  await expect(lockedSlot(page, "炼气中期"), "炼气初期第二技能槽锁着（功法页装配栏）").toHaveCount(1, { timeout: UI_MS });
+  await closeWindows(page);
   await grantCultivation(request, a.character_id, NODE_01_REQUIRED);
   await expect.poll(async () => (await inspect(request, a.character_id)).node, { timeout: UI_MS, message: "服务端节点到炼气中期" }).toBe(NODE_MID);
   await expect(page.getByTestId("hud-chat-list")).toContainText("境界提升：炼气中期", { timeout: UI_MS });
-  await expect(page.getByTestId("skill-slot-empty-s2"), "第二技能槽解锁").toHaveCount(0, { timeout: UI_MS });
+  await openRealm(page, "功法");
+  await expect(lockedSlot(page, "炼气中期"), "第二技能槽开放").toHaveCount(0, { timeout: UI_MS });
 });
 
 const NOT_OPEN = "本阶段 creatable_this_phase=false，等 F 线";

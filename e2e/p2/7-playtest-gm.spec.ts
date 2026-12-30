@@ -9,6 +9,7 @@ import { ensureAlive } from "../tests/world-entry";
 import { dist, hitTarget, pickHostile, position, walkTo, type Pos } from "../p1/world";
 import { GM_KEY_MISSING, grantCultivation, grantStack, hasGmKey, inspect, inspectByName, setNode } from "./gm";
 import { fightUntil } from "../p1/combat";
+import { closeWindows, lockedSlot, openRealm } from "./realm-ui";
 
 test.use({ baseURL: webBaseURL(), viewport: { width: 1920, height: 1080 } });
 test.describe.configure({ mode: "serial" });
@@ -83,18 +84,6 @@ async function enterAsTester(p: Page): Promise<void> {
   await ensureAlive(p);
 }
 
-async function openRealm(tab: "境界" | "功法"): Promise<void> {
-  // 境界窗口的两个页签（UI-REALM-001 的 data-screen 只在境界页签上，按页签判断窗口开着没有）。
-  const tabEl = page.getByRole("tab", { name: tab, exact: true });
-  if (!(await tabEl.isVisible().catch(() => false))) await page.keyboard.press("KeyK");
-  await expect(tabEl).toBeVisible({ timeout: UI_MS });
-  await tabEl.click();
-}
-
-async function closeWindows(): Promise<void> {
-  for (let i = 0; i < 4 && (await page.locator(".ui-window, [role='dialog']").count()) > 0; i += 1) await page.keyboard.press("Escape");
-}
-
 test.beforeAll(async ({ browser, request }) => {
   test.skip(!hasGmKey(), GM_KEY_MISSING);
   test.setTimeout(180_000);
@@ -137,14 +126,16 @@ test("8 背包满时走到自己的掉落旁：提示背包已满，掉落留在
 test("9 修为到阈值：弹出炼气中期，面板属性上升，第二技能槽与第二个核心技能解锁", async ({ request }) => {
   test.setTimeout(180_000);
   expect((await inspect(request, characterId)).node, "起点是炼气初期").toBe(NODE_EARLY);
-  await expect(page.getByTestId("skill-slot-empty-s2"), "炼气初期第二技能槽锁着").toHaveAttribute("data-state", "locked");
+  await openRealm(page, "功法");
+  await expect(lockedSlot(page, "炼气中期"), "炼气初期第二技能槽锁着（功法页装配栏）").toHaveCount(1, { timeout: UI_MS });
+  await closeWindows(page);
 
   await grantCultivation(request, characterId, NODE_01_REQUIRED);
   await expect.poll(async () => (await inspect(request, characterId)).node, { timeout: UI_MS, message: "服务端节点到炼气中期" }).toBe(NODE_MID);
   await expect(page.getByTestId("hud-chat-list"), "聊天栏系统消息").toContainText("境界提升：炼气中期", { timeout: UI_MS });
   await expect(page.getByTestId("hud-exp-track")).toHaveAttribute("data-flash", "true");
 
-  await openRealm("境界");
+  await openRealm(page, "境界");
   const notice = page.getByTestId("realm-node-up");
   await expect(notice).toContainText("境界提升：炼气中期", { timeout: UI_MS });
   const rises = await notice.locator(".realm__attr dd").allTextContents();
@@ -152,19 +143,20 @@ test("9 修为到阈值：弹出炼气中期，面板属性上升，第二技能
   const unlocks = await notice.locator(".realm__list li").allTextContents();
   expect(unlocks, "解锁第二个核心技能").toContain(SKILL_A2);
   expect(unlocks.filter((u) => /^[a-z0-9_.]+$/u.test(u)), "解锁项不显示原始 ID").toEqual([]);
-  await closeWindows();
-  await expect(page.getByTestId("skill-slot-empty-s2"), "第二技能槽不再是锁定空槽").toHaveCount(0, { timeout: UI_MS });
+  await closeWindows(page);
+  await openRealm(page, "功法");
+  await expect(lockedSlot(page, "炼气中期"), "第二技能槽开放").toHaveCount(0, { timeout: UI_MS });
+  await closeWindows(page);
 });
 
 test("12 炼气后期：第三技能槽与两条功法浅层技能解锁；营地里切功法并装配，战斗中切换被拒", async ({ request }) => {
   test.setTimeout(420_000);
-  await closeWindows();
+  await closeWindows(page);
   if (dist(await position(page), CAMP) > 3) await walkTo(page, CAMP, { timeoutMs: 120_000 });
   await setNode(request, characterId, NODE_LATE);
   await expect.poll(async () => (await inspect(request, characterId)).node, { timeout: UI_MS }).toBe(NODE_LATE);
-  await expect(page.getByTestId("skill-slot-empty-s3"), "第三技能槽不再是锁定空槽").toHaveCount(0, { timeout: UI_MS });
-
-  await openRealm("功法");
+  await openRealm(page, "功法");
+  await expect(lockedSlot(page, "炼气后期"), "第三技能槽开放").toHaveCount(0, { timeout: UI_MS });
   const manuals = page.getByTestId("art-manual");
   await expect(manuals).toHaveCount(2, { timeout: UI_MS });
   for (const name of SHALLOW) await expect(page.locator(".arts__col--loadout, .arts__col").filter({ hasText: name }).first(), `浅层技能 ${name}`).toBeVisible();
@@ -183,15 +175,15 @@ test("12 炼气后期：第三技能槽与两条功法浅层技能解锁；营�
   }
   const save = page.getByRole("button", { name: "保存装配" });
   if (await save.isEnabled().catch(() => false)) await save.click();
-  await closeWindows();
+  await closeWindows(page);
 
   // 出营地进战斗，再开功法页：切换按钮不可点，提示战斗中不能切换（战斗优先于“只能在安全区”，realm-model switchBlock）。
   await walkTo(page, GRASS, { timeoutMs: 180_000 });
   await pickHostile(page);
   await hitTarget(page, 60_000);
-  await openRealm("功法");
+  await openRealm(page, "功法");
   await expect(page.getByTestId("art-switch-block"), "战斗中切换被拒").toContainText("战斗中不能切换", { timeout: 30_000 });
-  await closeWindows();
+  await closeWindows(page);
 });
 
 
