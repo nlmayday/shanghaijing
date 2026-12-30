@@ -91,6 +91,9 @@ type Context struct {
 	// Scope is the stage scope list (P1-D06); nil means no scope: count and
 	// resource checks run on every object.
 	Scope *Scope
+	// Events is the telemetry event registration list (P2-D13,
+	// CFG-X-EVENT-SOURCE); nil disables that check.
+	Events *EventRegistry
 }
 
 // LoadSupport reads the targets and state-machine list under schemaDir.

@@ -35,10 +35,10 @@ done
 
 # 部署步骤（P1-D12；P2-D16 加 packs：构建后可选上传对象存储）：演练模式按执行顺序打印 step 行；迁移先于切换版本，冒烟在最后。
 steps="$(sed -n 's/^step \([a-z-]*\)$/\1/p' <<<"${out}" | tr '\n' ' ')"
-if [[ "${steps}" == "build packs sync tls stores migrate up smoke " ]]; then
+if [[ "${steps}" == "build packs sync tls stores migrate up smoke reconcile " ]]; then
   pass "部署步骤：构建、资源包、同步、证书、起存储、迁移、切换、冒烟"
 else
-  bad "部署步骤顺序是「${steps}」，应为「build packs sync tls stores migrate up smoke 」"
+  bad "部署步骤顺序是「${steps}」，应为「build packs sync tls stores migrate up smoke reconcile 」"
 fi
 # 迁移失败必须在切换前退出：deploy.sh 经 migrate_wait.sh 执行迁移，失败时 exit，且出现在 up 之前。
 # 迁移不能再用附着方式（compose run --rm … migrate）：colima 下附着流会在容器退出后卡住（2026-12-15）。
@@ -269,5 +269,51 @@ else
   pass "对账循环拒绝不合格的间隔"
 fi
 rm -rf "${rec_tmp}"
+
+
+# P2-D13：部署冒烟断言健康接口里本阶段地图都在 running；部署后自动跑一次对账（退出码 0 无差异、3 有差异、其余失败）。
+# 本阶段地图取自 data/schema/_common/stage_scope.yaml 的 maps（演练模式打印 expect_map 行）。
+scope_maps="$(sed -n '/^maps:/,/^[a-z_]*:/p' "${root}/data/schema/_common/stage_scope.yaml" | sed -n 's/^  - id: \([a-z0-9_]*\)$/\1/p' | tr '\n' ' ')"
+printed_maps="$(sed -n 's/^expect_map \([a-z0-9_]*\)$/\1/p' <<<"${out}" | tr '\n' ' ')"
+if [[ -n "${scope_maps}" && "${printed_maps}" == "${scope_maps}" ]]; then pass "演练打印本阶段地图（${printed_maps}）"; else bad "演练打印的本阶段地图「${printed_maps}」与范围清单「${scope_maps}」不一致"; fi
+steps="$(sed -n 's/^step \([a-z-]*\)$/\1/p' <<<"${out}" | tr '\n' ' ')"
+if [[ "${steps}" == "build packs sync tls stores migrate up smoke reconcile " ]]; then pass "部署步骤以对账收尾"; else bad "部署步骤「${steps}」应以 smoke reconcile 结尾"; fi
+
+maps_check="${root}/deploy/smoke_maps.sh"
+run_maps() { "${maps_check}" "$1" w01 w02 town01 2>&1; }
+ok_body='{"status":"ok","build":"b","config_hash":"h","maps":[{"map_id":"w01","state":"running"},{"map_id":"w02","state":"running"},{"map_id":"town01","state":"running"}]}'
+if [[ -x "${maps_check}" ]] && run_maps "${ok_body}" >/dev/null; then pass "冒烟地图检查：本阶段地图都在 running 时通过"; else bad "冒烟地图检查没有在地图齐全时通过"; fi
+if out_m="$(run_maps '{"status":"ok","maps":[{"map_id":"w01","state":"running"},{"map_id":"w02","state":"running"}]}')"; then bad "缺一张地图时冒烟地图检查通过了"; elif grep -q 'town01' <<<"${out_m}"; then pass "冒烟地图检查：缺地图时失败并点名"; else bad "缺地图时没有点名 town01"; fi
+if out_m="$(run_maps '{"status":"degraded","maps":[{"map_id":"w01","state":"running"},{"map_id":"w02","state":"stopped"},{"map_id":"town01","state":"running"}]}')"; then bad "地图停转时冒烟地图检查通过了"; elif grep -q 'w02' <<<"${out_m}"; then pass "冒烟地图检查：地图没在 running 时失败并点名"; else bad "地图停转时没有点名 w02"; fi
+if run_maps '' >/dev/null; then bad "健康接口无响应时冒烟地图检查通过了"; else pass "冒烟地图检查：无响应时失败"; fi
+if grep -q 'smoke_maps.sh' "${root}/deploy/smoke.sh" && grep -q 'stage_scope.yaml' "${root}/deploy/smoke.sh"; then pass "smoke.sh 调用地图检查并读范围清单"; else bad "smoke.sh 没有调用 smoke_maps.sh 或没有读范围清单"; fi
+# GM 端口只在内网：compose 里 gm-api 只绑回环，冒烟从外部探测不可达。
+if grep -q '127.0.0.1:${SHJ_GM_PORT' "${root}/deploy/compose.yaml" && grep -q 'for p in "${gm}" "${game}"' "${root}/deploy/smoke.sh"; then pass "GM 端口只绑回环且冒烟探测不可达"; else bad "GM 端口绑定或冒烟探测不对"; fi
+# 迁移从 P1 的库前向执行：persist 里有该测试，冒烟的 P2 表检查读 smoke_p2.sql。
+if grep -rq 'func TestMigrationsForwardFromP1' "${root}/server/internal/persist"; then pass "有迁移从 P1 库前向执行的测试"; else bad "没有 TestMigrationsForwardFromP1"; fi
+
+post="${root}/deploy/post_reconcile.sh"
+rec_after() {
+  SHJ_RECONCILE_CMD="exit $1" "${post}" 2>&1
+}
+if [[ -x "${post}" ]]; then
+  r0=0; o0="$(rec_after 0)" || r0=$?
+  r3=0; o3="$(rec_after 3)" || r3=$?
+  r1=0; o1="$(rec_after 1)" || r1=$?
+  r2=0; o2="$(rec_after 2)" || r2=$?
+  if ((r0 == 0)) && grep -q '无差异' <<<"${o0}"; then pass "部署后对账：退出码 0 打印无差异、部署成功"; else bad "对账退出码 0 的处理不对（${r0}）：${o0}"; fi
+  if ((r3 == 0)) && grep -q '有差异' <<<"${o3}"; then pass "部署后对账：退出码 3 打印有差异、部署不失败"; else bad "对账退出码 3 的处理不对（${r3}）：${o3}"; fi
+  if ((r1 != 0)) && grep -q '没有跑成' <<<"${o1}"; then pass "部署后对账：退出码 1 让部署报告失败"; else bad "对账退出码 1 的处理不对（${r1}）：${o1}"; fi
+  if ((r2 != 0)); then pass "部署后对账：其余退出码按失败"; else bad "对账退出码 2 没有按失败处理"; fi
+else
+  bad "deploy/post_reconcile.sh 不存在"
+fi
+dl="$(grep -n 'post_reconcile.sh' "${root}/deploy/deploy.sh" | grep -v '^[0-9]*:#' | head -1 | cut -d: -f1 || true)"
+sl="$(grep -n 'deploy/smoke.sh' "${root}/deploy/deploy.sh" | grep -v '^[0-9]*:#' | head -1 | cut -d: -f1 || true)"
+if [[ -n "${dl}" && -n "${sl}" ]] && ((dl > sl)) && ! sed -n "${dl},\$p" "${root}/deploy/deploy.sh" | grep -Eq 'compose .*(down|rollback)'; then
+  pass "deploy.sh 在冒烟之后跑对账，不回滚"
+else
+  bad "deploy.sh 没有在冒烟之后调用 post_reconcile.sh，或对账失败后回滚"
+fi
 
 exit "${fail}"

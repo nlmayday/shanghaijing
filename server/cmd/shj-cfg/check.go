@@ -115,6 +115,14 @@ func (a app) runCheck(args []string) int {
 		fmt.Fprintf(a.out, "shj-cfg check: %v\n", err)
 		return exitUsage
 	}
+	// P2-D13: the telemetry event registration list is checked for source
+	// classification (CFG-X-EVENT-SOURCE); a root without it leaves the check off.
+	if evPath := filepath.Join(*root, "server", "internal", "telemetry", "events.yaml"); fileExists(evPath) {
+		if ctx.Events, err = check.LoadEvents(evPath); err != nil {
+			fmt.Fprintf(a.out, "shj-cfg check: %v\n", err)
+			return exitUsage
+		}
+	}
 	ctx.IssuingValidation = true
 	rep := checkReport{Report: check.Default().Run(ctx, issues)}
 	rep.Documents, err = validateDocuments(reg, *root, c.schema)
@@ -229,4 +237,9 @@ func validateDocument(reg *schema.Registry, path, kind string) Document {
 	}
 	d.Findings = append(d.Findings, check.Finding{Check: "TESTCASE", File: d.File, Message: err.Error(), Blocking: true})
 	return d
+}
+
+func fileExists(p string) bool {
+	_, err := os.Stat(p)
+	return err == nil
 }

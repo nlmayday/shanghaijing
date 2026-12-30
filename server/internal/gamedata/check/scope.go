@@ -32,6 +32,12 @@ type Scope struct {
 	// rejected. domain/quest's implemented list must agree (its test reads
 	// this file).
 	ObjectiveTypes []string `json:"objective_types"`
+	// EquipmentTemplates, ItemTemplates are the equipment and item (material,
+	// consumable) templates the stage has switched on (P2-D13); with them
+	// CFG-CHK-011 checks their icons. NPCs are in scope when they stand on a
+	// map of the list. An empty list leaves the table uncovered (尚无数据).
+	EquipmentTemplates []string `json:"equipment_templates"`
+	ItemTemplates      []string `json:"item_templates"`
 	// StageTargets are the counts the stage plan names (keys maps, monsters,
 	// class_skills, monster_skills, service_npcs, main_quests). A difference to what the list
 	// holds is reported as a warning, never bent (P2-D08).
@@ -98,6 +104,12 @@ func (s *Scope) covers(table string, d map[string]any) (covered, in bool) {
 		return true, s.hasMap(str(d, "map_id"))
 	case "quest/quests":
 		return len(s.Quests) > 0, slices.Contains(s.Quests, str(d, "quest_id"))
+	case "item/equipment_templates":
+		return len(s.EquipmentTemplates) > 0, slices.Contains(s.EquipmentTemplates, str(d, "id"))
+	case "item/item_templates":
+		return len(s.ItemTemplates) > 0, slices.Contains(s.ItemTemplates, str(d, "id"))
+	case "npc/npcs":
+		return len(s.Maps) > 0, s.hasMap(str(d, "map_id"))
 	}
 	return false, false
 }
@@ -121,6 +133,8 @@ func checkStageScope(c *Context) []Finding {
 	out = append(out, c.scopeIDs("class/classes", "classes", s.Classes, "id")...)
 	out = append(out, c.scopeIDs("skill/skills", "skills", s.Skills, "id")...)
 	out = append(out, c.scopeIDs("monster/monster_templates", "monsters", s.Monsters, "id")...)
+	out = append(out, c.scopeIDs("item/equipment_templates", "equipment_templates", s.EquipmentTemplates, "id")...)
+	out = append(out, c.scopeIDs("item/item_templates", "item_templates", s.ItemTemplates, "id")...)
 	out = append(out, c.scopeIDs("quest/quests", "quests", s.Quests, "quest_id")...)
 	mapIDs := make([]string, len(s.Maps))
 	for i, m := range s.Maps {

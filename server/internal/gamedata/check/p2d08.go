@@ -31,6 +31,8 @@ func p2d08Batch() []Check {
 			Level: LevelBlocking, Domains: []string{"quest"}, Run: checkObjectiveTypes, Requires: requireObjectiveTypes, Extra: true},
 		{ID: ExtraMainRedLine, Title: "主线奖励不生成神品装备或仙神兽魂（14§16 自动验证 7）",
 			Level: LevelBlocking, Domains: []string{"quest"}, Run: checkMainRedLine, Extra: true},
+		{ID: ExtraEventSource, Title: "事件登记：产生或消耗资产、货币、修为的事件必须带必填的来源分类字段（P2-D13，06_data/03 §5–§7）",
+			Level: LevelBlocking, Run: checkEventSource, Requires: requireEvents, Extra: true},
 		{ID: ExtraSourceQuality, Title: "资格表达式：商店与任务来源不产出高于 source_max_quality（宝品）的装备；商店不卖装备",
 			Level: LevelBlocking, Domains: []string{"quest", "npc"}, Run: checkSourceQuality, Extra: true},
 	}

@@ -139,8 +139,8 @@ func TestCheckJSON(t *testing.T) {
 	}
 	// 26 numbered checks + 29 extras (CFG-X-BASIC-TIMING since P1-S07; six more in P2-S02; CFG-X-ASSET-TX in P2-B04;
 	// CFG-X-POTION-EFFECT for ISS-263④; CFG-X-TEST-RENAME for the GM test rename; CFG-X-LOOT-OWNERSHIP in P2-A12a;
-	// CFG-X-QUEST-NPC-SERVICE 2026-12-26; CFG-X-INTERACT-GROUP in P2-A19; CFG-X-ESCORT in P2-A18; CFG-X-OBJ-PREREQ in P2-B21; CFG-X-HP-REGEN-REALM for ISS-360; CFG-X-QUEST-TRIGGER in P2-B20; CFG-X-QUEST-AGGRO and CFG-X-SPAWN-BAND for ISS-371; CFG-X-RECONCILE for ISS-396).
-	if len(rep.Results) != 65 || rep.Blocking || len(rep.Identity.ConfigHash) != 64 || !strings.HasPrefix(rep.ValidationID, "VAL-"+rep.Identity.ConfigHash[:12]) {
+	// CFG-X-QUEST-NPC-SERVICE 2026-12-26; CFG-X-INTERACT-GROUP in P2-A19; CFG-X-ESCORT in P2-A18; CFG-X-OBJ-PREREQ in P2-B21; CFG-X-HP-REGEN-REALM for ISS-360; CFG-X-QUEST-TRIGGER in P2-B20; CFG-X-QUEST-AGGRO and CFG-X-SPAWN-BAND for ISS-371; CFG-X-RECONCILE for ISS-396; CFG-X-EVENT-SOURCE in P2-D13).
+	if len(rep.Results) != 66 || rep.Blocking || len(rep.Identity.ConfigHash) != 64 || !strings.HasPrefix(rep.ValidationID, "VAL-"+rep.Identity.ConfigHash[:12]) {
 		t.Fatalf("report %+v", rep)
 	}
 	if len(rep.Documents) < 2 {

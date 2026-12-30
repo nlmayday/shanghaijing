@@ -192,15 +192,22 @@
 - [ ] **P2-D13 部署更新、埋点登记增量与资源清单增量**（M；依赖 P2-D08、P2-D12）
   - 依据：`06_data/03`§3–§7、§9、§13；`06_data/04`§12、§14；`docs/tasks/README.md`§8；`AGENTS.md`§11；NFR-MAINT-003、NFR-OBS-001、NFR-OBS-005
   - 测试先行：
-    - [ ] 事件登记清单增加本阶段事件：状态、治疗、掉落抽取、实例创建与移动、拾取、穿戴、钱包分录、商店购买与出售与回购、修为与节点、任务与奖励、教学、对白、导航、确认框
-    - [ ] 产生或消耗资产、货币、修为的事件缺来源分类时被拒
-    - [ ] 资源清单校验：本阶段配置引用的图标、精灵、预警资源都在清单里并有占位（CFG-CHK-011）
-    - [ ] 部署冒烟：迁移从 P1 的库前向执行；三张地图循环都在健康检查里；GM 端口仍然只在内网
+    - [x] 事件登记清单增加本阶段事件：状态、治疗、掉落抽取、实例创建与移动、拾取、穿戴、钱包分录、商店购买与出售与回购、修为与节点、任务与奖励、教学、对白、导航、确认框
+    - [x] 产生或消耗资产、货币、修为的事件缺来源分类时被拒
+    - [x] 资源清单校验：本阶段配置引用的图标、精灵、预警资源都在清单里并有占位（CFG-CHK-011）
+    - [x] 部署冒烟：迁移从 P1 的库前向执行；三张地图循环都在健康检查里；GM 端口仍然只在内网
   - 实现：
-    - [ ] 部署脚本支持多地图循环与新迁移；`make deploy` 后自动跑一次 `make reconcile`
-    - [ ] 资源清单登记：其余三门派 24 个技能图标、状态图标、22 个装备模板图标、材料与消耗品图标、青丘与黑水怪物精灵、服务 NPC 精灵与服务图标；缺图的用占位生成
-    - [ ] 三个新门派的角色精灵映射到 Flare 素材并登记许可
+    - [x] 部署脚本支持多地图循环与新迁移；`make deploy` 后自动跑一次 `make reconcile`
+    - [x] 资源清单登记：其余三门派 24 个技能图标、状态图标、22 个装备模板图标、材料与消耗品图标、青丘与黑水怪物精灵、服务 NPC 精灵与服务图标；缺图的用占位生成
+    - [x] 三个新门派的角色精灵映射到 Flare 素材并登记许可
   - 完成标准：冒烟通过；`make assets-report` 列出本阶段资源的占位状态；试玩一遍后落盘文件里能查到 `wallet.entry.posted`、`loot.instance.picked`、`quest.reward.claimed`
+  - 进展 2026-12-30（d/P2-D13，提交号见合入记录；整条不勾，待“试玩后落盘文件能查到三种事件”由总指挥验收）：
+    - 事件登记：本阶段全部事件（状态、治疗、掉落抽取、实例创建与移动、拾取、穿戴、钱包分录、商店三种、修为与节点、任务与奖励、教学、对白、导航、确认框）此前已随 A、B、C 线登记，含 `combat.heal.applied`；补两条守卫测试：`TestP2D13PhaseEventsRegistered`（清单逐条在册）、`TestP2D13EmittedEventsAreRegistered`（扫服务端代码里全部事件名字面量，未登记的失败）。没有新增事件、没有新增字段，也就没有需前端同步的 `CLIENT_EVENT_NAMES` 改动。
+    - 来源分类：新规则 `CFG-X-EVENT-SOURCE`（`gamedata/check/events_source.go`，`shj-cfg check` 读 `server/internal/telemetry/events.yaml`）；反例 `TestP2D13EventSourceMissingRejected`（六种）、正例 `TestP2D13EventSourcePresentPasses`、真实登记表 `TestP2D13RepositoryEventsHaveSourceClass`、未载入时说明原因 `TestP2D13EventSourceDisabledWithoutRegistry`。字段口径见 ISS-398①。
+    - 资源清单（CFG-CHK-011）：范围清单加 `equipment_templates`（炼气、筑基 22 个）、`item_templates`（15 个）、NPC 按范围内地图覆盖；`resources` 登记 NPC 半身像 34、装备模板图标 22、材料与消耗品图标 6、区域妖王与精英怪精灵与图鉴 14、技能图标 6、三门派技能图标 24；`TestP2D13ScopeReachesEquipItemsNPCs`、`TestP2D13OutOfScopeRowsNotChecked`、`TestP2D13RepositoryScopeListsEquipItemsNPCs`（Go），`p2d13.test.ts`（清单登记表覆盖范围清单的每个资源）。`ASSETS_STRICT=1 make assets` 通过，缺图的由占位图工具生成（生成物不进 git）；`make assets-report` 列出占位状态。
+    - 角色精灵：`data/assets/registry.yaml` 加 `CHR_ZYW/BCD/WLY_DEFAULT_SPRITE_V001` 映射 Flare 基础身体层，`ASSET_LICENSES.csv` 各一行（CC-BY-SA 3.0）；测试 `p2d13.test.ts` 的“three new classes”。
+    - 部署：多地图循环与新迁移本就由游戏服按配置起、`persist` 的 `TestMigrationsForwardFromP1` 与冒烟的 P2 表检查已覆盖，不重做，补断言。新增 `deploy/smoke_maps.sh`（健康接口里范围清单的每张地图都在 running）、`deploy/post_reconcile.sh`（部署后对账：0 无差异、3 打印有差异不失败、其余失败不回滚）；`deploy.sh` 步骤加 `reconcile` 并打印 `expect_map`，`smoke.sh` 调地图检查；`deploy_test.sh` 加相应断言，原“部署步骤”期望由 `…up smoke` 改为 `…up smoke reconcile`。GM 端口不对外沿用原冒烟探测并加断言。
+    - 阶段范围清单：其余三门派 24 个技能进 `skills`、`classes` 加 zyw、bcd、wly，门派技能 32/32；`CFG-X-SKILL-TELEGRAPH`、其余检查无阻塞。`stage_targets` 未动（地图 4/3、怪物 20/14、服务 NPC 34/22 仍告警）。
 
 - [ ] **P2-D14 试验场：对象浏览器**（M；依赖 P1-D16、P2-D08）
   - 依据：`docs/architecture/test-range.md` 的 TR-11、TR-12、TR-13；`06_data/04`§2；FR-GM-002

@@ -11,7 +11,48 @@ stage: P2
 objective_types: [KILL, INTERACT, VISIT, MECHANIC, CHOICE, COLLECT]
 # 2026-12-30 总指挥裁定：门派主动技能与怪物技能分开计数（class_skills 计划 32，monster_skills 按实际 19）。
 stage_targets: {maps: 3, monsters: 14, class_skills: 32, monster_skills: 19, service_npcs: 22, main_quests: 6}
-classes: [qmj]
+classes: [qmj, zyw, bcd, wly]
+# 2026-12-30 P2-D13：本阶段启用的装备模板（炼气、筑基各 11 个部位）与全部物品模板（材料、消耗品、任务物）；
+# CFG-CHK-011 据此检查它们的图标与装备外观资源，NPC 取站在范围内地图上的全部（item/equipment_templates、item/item_templates、npc/npcs 加进范围覆盖）。
+equipment_templates:
+  - eq_lq_wpn_qm
+  - eq_lq_wpn_zy
+  - eq_lq_wpn_bc
+  - eq_lq_wpn_wl
+  - eq_lq_robe
+  - eq_lq_head
+  - eq_lq_wrist
+  - eq_lq_boots
+  - eq_lq_neck
+  - eq_lq_ring
+  - eq_lq_jade
+  - eq_zj_wpn_qm
+  - eq_zj_wpn_zy
+  - eq_zj_wpn_bc
+  - eq_zj_wpn_wl
+  - eq_zj_robe
+  - eq_zj_head
+  - eq_zj_wrist
+  - eq_zj_boots
+  - eq_zj_neck
+  - eq_zj_ring
+  - eq_zj_jade
+item_templates:
+  - mat_ref_lq
+  - mat_ref_zj
+  - item_hp_potion_t1
+  - item_hp_potion_t2
+  - item_hp_potion_t3
+  - item_hp_potion_t4
+  - item_hp_potion_t5
+  - item_mp_potion_t1
+  - item_mp_potion_t2
+  - item_mp_potion_t3
+  - item_mp_potion_t4
+  - item_mp_potion_t5
+  - item_return_talisman
+  - item_help_flare
+  - item_xinglu_jade
 maps:
   - id: w01
     navmesh_version: 3
@@ -103,6 +144,31 @@ quests: [mq101, mq102, mq103, mq104, mq105, mq106, sq102, sq103, sq104, sq105, s
 # 2026-12-29 P2-D04：黑水泽精英 m204、m205（EL-BS-1/2，heishui_el1_elite、heishui_el2_elite）与稀有 m206（rare_bs_m206 巡线，heishui_rare）进本阶段。
 monsters: [m101, m101_tut, m102, m103, m104, m104_sq106, m105, m106, m106_sq105, m108, m201, m202, m203, m204, m205, m206, m208, m301, m302, m303]
 skills:
+  # 2026-12-30 P2-D13：其余三门派（阵修、百草、巫灵）门派主动技能 24 个，门派技能合计 32（stage_targets.class_skills）。
+  - zyw_a0
+  - zyw_a1
+  - zyw_a2
+  - zyw_a3
+  - zyw_j1
+  - zyw_j2
+  - zyw_x1
+  - zyw_x2
+  - bcd_a0
+  - bcd_a1
+  - bcd_a2
+  - bcd_a3
+  - bcd_d1
+  - bcd_d2
+  - bcd_h1
+  - bcd_h2
+  - wly_a0
+  - wly_a1
+  - wly_a2
+  - wly_a3
+  - wly_q1
+  - wly_q2
+  - wly_f1
+  - wly_f2
   - qmj_a0
   - qmj_a1
   - qmj_a2
@@ -281,3 +347,111 @@ resources:
   - UI_SAFEZONE_DEFAULT_ICON_V001
   - UI_DEATH_DEFAULT_ICON_V001
   - UI_RESPAWN_DEFAULT_ICON_V001
+  # 2026-12-30 P2-D13：本阶段范围内的 NPC 半身像、装备模板图标、材料与消耗品图标、区域妖王与精英怪精灵和图鉴、技能图标（按 CFG-CHK-011 报出的缺项登记；缺图的由占位图工具按 ID 生成）。
+  - CHR_NPC_BS01_BUST_V001
+  - CHR_NPC_BS02_BUST_V001
+  - CHR_NPC_BS04_BUST_V001
+  - CHR_NPC_BS05_BUST_V001
+  - CHR_NPC_CX01_BUST_V001
+  - CHR_NPC_CY01_BUST_V001
+  - CHR_NPC_CY02_BUST_V001
+  - CHR_NPC_CY05_BUST_V001
+  - CHR_NPC_CY06_BUST_V001
+  - CHR_NPC_CY07_BUST_V001
+  - CHR_NPC_KL02_BUST_V001
+  - CHR_NPC_QH01_BUST_V001
+  - CHR_NPC_QH02_BUST_V001
+  - CHR_NPC_QH03_BUST_V001
+  - CHR_NPC_QH04_BUST_V001
+  - CHR_NPC_QH05_BUST_V001
+  - CHR_NPC_QH06_BUST_V001
+  - CHR_NPC_QH07_BUST_V001
+  - CHR_NPC_QM02_BUST_V001
+  - CHR_NPC_SH01_BUST_V001
+  - CHR_NPC_SH02_BUST_V001
+  - CHR_NPC_SH03_BUST_V001
+  - CHR_NPC_SH04_BUST_V001
+  - CHR_NPC_SH05_BUST_V001
+  - CHR_NPC_SH06_BUST_V001
+  - CHR_NPC_SH07_BUST_V001
+  - CHR_NPC_SH08_BUST_V001
+  - CHR_NPC_SH09_BUST_V001
+  - CHR_NPC_SH10_BUST_V001
+  - CHR_NPC_SH11_BUST_V001
+  - CHR_NPC_SH12_BUST_V001
+  - CHR_NPC_WL02_BUST_V001
+  - CHR_NPC_XS01_BUST_V001
+  - CHR_NPC_ZY02_BUST_V001
+  - EQP_EQLQBOOTS_DEFAULT_ICON_V001
+  - EQP_EQLQHEAD_DEFAULT_ICON_V001
+  - EQP_EQLQJADE_DEFAULT_ICON_V001
+  - EQP_EQLQNECK_DEFAULT_ICON_V001
+  - EQP_EQLQRING_DEFAULT_ICON_V001
+  - EQP_EQLQROBE_DEFAULT_ICON_V001
+  - EQP_EQLQWPNBC_DEFAULT_ICON_V001
+  - EQP_EQLQWPNQM_DEFAULT_ICON_V001
+  - EQP_EQLQWPNWL_DEFAULT_ICON_V001
+  - EQP_EQLQWPNZY_DEFAULT_ICON_V001
+  - EQP_EQLQWRIST_DEFAULT_ICON_V001
+  - EQP_EQZJBOOTS_DEFAULT_ICON_V001
+  - EQP_EQZJHEAD_DEFAULT_ICON_V001
+  - EQP_EQZJJADE_DEFAULT_ICON_V001
+  - EQP_EQZJNECK_DEFAULT_ICON_V001
+  - EQP_EQZJRING_DEFAULT_ICON_V001
+  - EQP_EQZJROBE_DEFAULT_ICON_V001
+  - EQP_EQZJWPNBC_DEFAULT_ICON_V001
+  - EQP_EQZJWPNQM_DEFAULT_ICON_V001
+  - EQP_EQZJWPNWL_DEFAULT_ICON_V001
+  - EQP_EQZJWPNZY_DEFAULT_ICON_V001
+  - EQP_EQZJWRIST_DEFAULT_ICON_V001
+  - EQP_MATREFLQ_DEFAULT_ICON_V001
+  - EQP_MATREFZJ_DEFAULT_ICON_V001
+  - EQP_SHOPFLARE01_DEFAULT_ICON_V001
+  - EQP_SHOPHP01_DEFAULT_ICON_V001
+  - EQP_SHOPMP01_DEFAULT_ICON_V001
+  - EQP_SHOPRETURN01_DEFAULT_ICON_V001
+  - MON_M105_DEFAULT_ART_V001
+  - MON_M105_DEFAULT_SPRITE_V001
+  - MON_M106_DEFAULT_ART_V001
+  - MON_M106_DEFAULT_SPRITE_V001
+  - MON_M108_DEFAULT_ART_V001
+  - MON_M108_DEFAULT_SPRITE_V001
+  - MON_M204_DEFAULT_ART_V001
+  - MON_M204_DEFAULT_SPRITE_V001
+  - MON_M205_DEFAULT_ART_V001
+  - MON_M205_DEFAULT_SPRITE_V001
+  - MON_M206_DEFAULT_ART_V001
+  - MON_M206_DEFAULT_SPRITE_V001
+  - MON_M208_DEFAULT_ART_V001
+  - MON_M208_DEFAULT_SPRITE_V001
+  - SKL_E02_DEFAULT_ICON_V001
+  - SKL_P01_DEFAULT_ICON_V001
+  - SKL_W01FAN_DEFAULT_ICON_V001
+  - SKL_W01FIELD_DEFAULT_ICON_V001
+  - SKL_W01PHANTOM_DEFAULT_ICON_V001
+  - SKL_W02TIDE_DEFAULT_ICON_V001
+  # 2026-12-30 P2-D13：其余三门派（阵修、百草、巫灵）24 个门派技能图标（占位图按 ID 生成）。
+  - SKL_BCDA0_DEFAULT_ICON_V001
+  - SKL_BCDA1_DEFAULT_ICON_V001
+  - SKL_BCDA2_DEFAULT_ICON_V001
+  - SKL_BCDA3_DEFAULT_ICON_V001
+  - SKL_BCDD1_DEFAULT_ICON_V001
+  - SKL_BCDD2_DEFAULT_ICON_V001
+  - SKL_BCDH1_DEFAULT_ICON_V001
+  - SKL_BCDH2_DEFAULT_ICON_V001
+  - SKL_WLYA0_DEFAULT_ICON_V001
+  - SKL_WLYA1_DEFAULT_ICON_V001
+  - SKL_WLYA2_DEFAULT_ICON_V001
+  - SKL_WLYA3_DEFAULT_ICON_V001
+  - SKL_WLYF1_DEFAULT_ICON_V001
+  - SKL_WLYF2_DEFAULT_ICON_V001
+  - SKL_WLYQ1_DEFAULT_ICON_V001
+  - SKL_WLYQ2_DEFAULT_ICON_V001
+  - SKL_ZYWA0_DEFAULT_ICON_V001
+  - SKL_ZYWA1_DEFAULT_ICON_V001
+  - SKL_ZYWA2_DEFAULT_ICON_V001
+  - SKL_ZYWA3_DEFAULT_ICON_V001
+  - SKL_ZYWJ1_DEFAULT_ICON_V001
+  - SKL_ZYWJ2_DEFAULT_ICON_V001
+  - SKL_ZYWX1_DEFAULT_ICON_V001
+  - SKL_ZYWX2_DEFAULT_ICON_V001

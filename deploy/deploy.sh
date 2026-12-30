@@ -94,8 +94,10 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 bundle="${root}/deploy/.bundle"
 SSH=(ssh -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 -o ServerAliveCountMax=4)
 remote_env="export PATH='${remote_path_prefix}':\$PATH; cd '${remote_dir}'"
-# 部署步骤，按执行顺序（deploy_test.sh 核对：迁移先于切换版本）。
-steps=(build packs sync tls stores migrate up smoke)
+# 本阶段地图（P2-D13）：取自阶段范围清单 maps，冒烟断言它们在健康接口里都是 running（多地图循环由游戏服按配置起）。
+stage_maps="$(sed -n '/^maps:/,/^[a-z_]*:/p' "${root}/data/schema/_common/stage_scope.yaml" | sed -n 's/^  - id: \([a-z0-9_]*\)$/\1/p' | tr '\n' ' ')"
+# 部署步骤，按执行顺序（deploy_test.sh 核对：迁移先于切换版本；对账在冒烟之后，P2-D13）。
+steps=(build packs sync tls stores migrate up smoke reconcile)
 
 if ((dry_run)); then
   echo "host ${host}"
@@ -104,6 +106,7 @@ if ((dry_run)); then
   echo "action ${action}"
   for k in "${port_keys[@]}"; do echo "port $(port "${k}") ${k}"; done
   for s in "${steps[@]}"; do echo "step ${s}"; done
+  for m in ${stage_maps}; do echo "expect_map ${m}"; done
   echo "reconcile every ${reconcile_interval_s}s window ${reconcile_window} keep ${reconcile_keep_days}d"
   # P2-D16：资源包去向与将写入 index.html 的根地址、皮肤（细节用 publish_packs.sh、pack_meta.sh 的 --dry-run 看）。
   if [[ -n "${SHJ_PACKS_S3_URI:-}" ]]; then echo "packs object-storage ${SHJ_PACKS_S3_URI}"; else echo "packs same-origin"; fi
@@ -297,6 +300,13 @@ if ! SHJ_DEV_HOST="${host}" SHJ_STACK="${stack}" "${root}/deploy/smoke.sh"; then
   echo "[deploy] 冒烟没有通过，用 make logs 查看" >&2
   exit 1
 fi
+# ---- step reconcile（P2-D13）：部署后跑一次资产对账。3（有差异）不让部署失败，1 及其余让部署报告失败；都不回滚。
+reconcile_failed=0
+"${root}/deploy/post_reconcile.sh" || reconcile_failed=1
 echo "[deploy] 玩家网页 https/wss 入口 https://${host##*@}:$(port player-web-tls)/（内网 CA，P1 试玩仍走 http/ws）"
 echo "[deploy] 就绪：玩家网页 http://${host##*@}:$(port player-web)/  工作台与 GM 页面 http://${host##*@}:$(port ops-web)/"
 echo "[deploy] PostgreSQL ${host##*@}:$(port postgres)  Redis ${host##*@}:$(port redis)"
+if ((reconcile_failed)); then
+  echo "[deploy] 部署已完成并通过冒烟，但部署后对账没有跑成（见上）；报告失败，未回滚" >&2
+  exit 1
+fi
