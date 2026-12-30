@@ -62,6 +62,7 @@
     - [ ] 扣料点进程退出后重启：要么父魂、灵粹、灵石全部恢复，要么完整提交（TX-003）
     - [ ] 同一请求重放返回同一个产物，不重抽随机结果（TX-001）
     - [ ] 任一父魂带测试标记时产物带测试标记
+    - [ ] **红线测试**：合成拒绝带测试标记的材料，产物不得洗掉测试标记（ISS-405，总指挥 2026-12-30）
   - 实现：
     - [ ] 状态 `VALIDATING → LOCKED → COST_RESERVED → RESULT_COMPUTED → COMMITTED | ROLLED_BACK`；父魂按实例编号排序加锁
     - [ ] 发 `craft.process.completed`（带随机证明）、`asset.instance.destroyed`、`asset.instance.created`、`wallet.entry.posted`

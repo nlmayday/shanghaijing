@@ -514,7 +514,8 @@ events:
       after: {kind: int}
       node_before: {kind: int}
       node_after: {kind: int}
-      source: {kind: string, enum: [KILL, QUEST, TRIAL, MEDITATION, OFFLINE, AUTO, HELPER, BREAKTHROUGH]}
+      # GM_TEST：GM 给测试账号发修为（P2-D09，总指挥 2026-12-30），事件带测试标记
+      source: {kind: string, enum: [KILL, QUEST, TRIAL, MEDITATION, OFFLINE, AUTO, HELPER, BREAKTHROUGH, GM_TEST]}
       # 预算账户（CULT-OFFLINE、CULT-CATCHUP、CULT-PASS 等）；击杀修为没有，发空串
       budget_id: {kind: string}
       catchup_multiplier: {kind: int, optional: true}

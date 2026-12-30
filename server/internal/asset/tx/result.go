@@ -168,6 +168,9 @@ func fill(w *Work, ev telemetry.Event) telemetry.Event {
 	if ev.Account == 0 {
 		ev.Account = w.Cmd.Account
 	}
+	if w.testMarked {
+		ev.TestMarked = true
+	}
 	return ev
 }
 

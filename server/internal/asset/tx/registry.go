@@ -119,8 +119,10 @@ type Work struct {
 
 	events   []telemetry.Event
 	refusals []telemetry.Event
-	after    []func()
-	lookup   func(ctx context.Context, k Key) (Record, bool, error)
+	// testMarked test-marks every event of the command (MarkTest).
+	testMarked bool
+	after      []func()
+	lookup     func(ctx context.Context, k Key) (Record, bool, error)
 }
 
 // ResultOf reads the stored result of another request (ISS-284: whether a
@@ -132,6 +134,12 @@ func (w *Work) ResultOf(ctx context.Context, k Key) (Record, bool, error) {
 	}
 	return w.lookup(ctx, k)
 }
+
+// MarkTest test-marks every event the command emits (telemetry
+// TestMarked). A handler that only runs for test accounts calls it once it
+// checked the account (P2-D09 GM quest jumps run the shared quest paths;
+// 总指挥 2026-12-30).
+func (w *Work) MarkTest() { w.testMarked = true }
 
 // Emit queues a domain event; the executor emits it after the commit,
 // filled with the request ID, root event and server tick, never before.

@@ -79,6 +79,7 @@ func (h gmHandler) run(ctx context.Context, w *tx.Work) (tx.Outcome, error) {
 	if !test {
 		return tx.Reject(pb.ErrorCode_ERROR_CODE_GM_NOT_TEST_ACCOUNT), nil
 	}
+	w.MarkTest() // the quest.* events of the jump carry the account's test mark (P2-B17)
 	q, ok := h.d.Rules.Quest(p.GetQuestId())
 	if !ok {
 		return tx.Reject(pb.ErrorCode_ERROR_CODE_GM_CONFIG_ID_UNKNOWN), nil

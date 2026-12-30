@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
+	"github.com/nlmayday/shanghaijing/server/internal/telemetry"
 )
 
 // P2-D09 on a temporary schema: currencies and cultivation through the GM
@@ -71,10 +72,20 @@ func TestD09GrantCurrencyAndCultivationWriteTestEntries(t *testing.T) {
 	if len(lines) != 2 {
 		t.Errorf("grant lines %v, want a currency line and a cultivation line", rep.Result.GetGrants())
 	}
+	cultEvents := 0
 	for _, ev := range v.evs.evs {
 		if !ev.TestMarked {
 			t.Errorf("event %s not test-marked", ev.Name)
 		}
+		if ev.Name == "progress.cultivation.changed" {
+			cultEvents++
+			if src := eventString(ev, "source"); src != "GM_TEST" {
+				t.Errorf("cultivation event source %q, want GM_TEST (总指挥 2026-12-30: CFG-X-EVENT-SOURCE)", src)
+			}
+		}
+	}
+	if cultEvents != 1 {
+		t.Errorf("%d progress.cultivation.changed events, want 1", cultEvents)
 	}
 	if again := v.grant(t, req); !again.Replayed || v.int(t, `SELECT count(*) FROM wallet_entries`) != 1 ||
 		v.int(t, `SELECT count(*) FROM cultivation_entries`) != 1 {
@@ -147,4 +158,14 @@ func TestD09SoulTemplatesAndDropOnlyQualitiesRefused(t *testing.T) {
 		}
 	}
 	sameCounts(t, before, v.assetCounts(t))
+}
+
+// eventString is the string field name of ev ("" when absent).
+func eventString(ev telemetry.Event, name string) string {
+	for _, f := range ev.Fields {
+		if f.Key == name {
+			return f.Str
+		}
+	}
+	return ""
 }

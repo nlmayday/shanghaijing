@@ -99,12 +99,17 @@ func (r Rules) Credit(ctx context.Context, q progressdb.Querier, e Entry) (Poste
 // sourceClassTest is the source class of a GM test cultivation entry.
 const sourceClassTest = "TEST"
 
+// SourceGMTest is the progress.cultivation.changed source of a GM test
+// grant (总指挥 2026-12-30, CFG-X-EVENT-SOURCE: no cultivation change goes
+// unseen in telemetry). Like BREAKTHROUGH it is an event source only, not
+// a row of the cultivation source catalogue; the entry itself keeps no
+// source (source class TEST says where it came from).
+const SourceGMTest rrealm.CultivationSource = "GM_TEST"
+
 // CreditTest posts a GM test cultivation grant (P2-D09) like Credit: the
 // same thresholds, boundaries and arrivals, an entry with source class
-// TEST and no budget account. It has no cultivation source (the catalogue's
-// cultivation sources have no GM value), so it emits no
-// progress.cultivation.changed; the GM call's ops.action.executed is its
-// audit event, the entry its record. Node arrivals are emitted as usual.
+// TEST and no budget account. It emits progress.cultivation.changed with
+// source GM_TEST before the node arrivals; the caller test-marks them.
 func (r Rules) CreditTest(ctx context.Context, q progressdb.Querier, e Entry) (Posted, error) {
 	switch {
 	case e.Amount <= 0 || e.BaseAmount < 0 || e.CharacterID <= 0 || len(e.Multipliers) == 0:
@@ -112,7 +117,18 @@ func (r Rules) CreditTest(ctx context.Context, q progressdb.Querier, e Entry) (P
 	case e.SourceClass != sourceClassTest || e.Source != "" || e.BudgetAccount != "":
 		return Posted{}, fmt.Errorf("%w: a test credit has source class TEST, no source and no budget account", ErrBadEntry)
 	}
-	return r.credit(ctx, q, e)
+	p, err := r.credit(ctx, q, e)
+	if err != nil {
+		return Posted{}, err
+	}
+	ev := cultivationEvent(p)
+	for i := range ev.Fields {
+		if ev.Fields[i].Key == "source" {
+			ev.Fields[i] = telemetry.String("source", string(SourceGMTest))
+		}
+	}
+	p.Events = append([]telemetry.Event{ev}, p.Events...)
+	return p, nil
 }
 
 // credit is the shared posting of Credit and CreditTest: lock, threshold

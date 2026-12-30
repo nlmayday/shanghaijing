@@ -97,6 +97,16 @@ func TestD09GMQuestStateAlongEdges(t *testing.T) {
 	if s := v.state(t, "q_kill"); s != "ABANDONED" {
 		t.Errorf("state %s", s)
 	}
+	// 总指挥 2026-12-30 (P2-B17): the quest.* events of a GM jump carry the
+	// account's test mark, like every other test-account event.
+	if len(v.events.evs) == 0 {
+		t.Fatal("no quest events from the GM jumps")
+	}
+	for _, ev := range v.events.evs {
+		if !ev.TestMarked {
+			t.Errorf("event %s of a GM quest jump not test-marked", ev.Name)
+		}
+	}
 }
 
 // Only edges: a target that is not an edge from the current state is
