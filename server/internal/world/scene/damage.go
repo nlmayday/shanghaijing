@@ -3,6 +3,7 @@ package scene
 import (
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/attr"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
 	"github.com/nlmayday/shanghaijing/server/internal/telemetry"
 	"github.com/nlmayday/shanghaijing/server/internal/world/combat/api"
@@ -112,6 +113,9 @@ func (s *Scene) combatScene(a, b *entity.Entity) combat.SceneType {
 // sees it, combat.damage.applied, and the full detail to the debug log.
 func (s *Scene) damaged(t zone.Tick, root uint64, marked bool, d *resolve.Detail) {
 	s.fight.damageSeq++
+	if d.DamageType == "" { // ticks and transfers: the skill's type (05 §8; colours, 04_ux/01)
+		d.DamageType = s.damageTypeOf(d.Skill)
+	}
 	a := &d.Applied
 	atk, _ := s.ents.Get(d.Attacker)
 	tgt, _ := s.ents.Get(d.Target)
@@ -242,4 +246,15 @@ func (s *Scene) sessionEnded(t zone.Tick, e *entity.Entity, end session.End, rea
 		telemetry.Int("duration_ms", int64(end.Duration)), telemetry.String("end_reason", reason))
 	s.tellCombat(t, e)
 	s.leftCombat(t, e)
+}
+
+// damageTypeOf is the configured damage type of skill, DIRECT for a
+// settlement without a skill or a skill without a type (as effectContract).
+func (s *Scene) damageTypeOf(skill build.SkillID) string {
+	if skill != "" && s.cfg.Skills != nil {
+		if en, ok := s.cfg.Skills.Book().Entry(skill); ok && en.Contract.DamageType != "" {
+			return en.Contract.DamageType
+		}
+	}
+	return damageTypeDirect
 }
