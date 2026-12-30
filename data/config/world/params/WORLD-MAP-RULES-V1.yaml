@@ -2,7 +2,7 @@
 # 出生圆到安全区边缘、阻挡到主环路的下限取自 03_content/10§6（§7 第 7、10 项同口径）。
 # 步行时间上限取自 02_requirements/09§3.1（营地到首个刷怪带、刷怪点到最近撤离点），按 CLASS-BASE-STATS-V1 的 base_move_speed_mm_s 换算成距离。
 param_set: WORLD-MAP-RULES-V1
-sources: [03_content/10§6, 03_content/10§7, 02_requirements/09§3.1]
+sources: [03_content/10§2.1, 03_content/10§6, 03_content/10§7, 02_requirements/09§3.1]
 meta:
   schema_version: 1
   content_version: 1
@@ -30,5 +30,12 @@ params:
   # 刷怪带圈的余量（总指挥 2026-12-28，ISS-371）：小地图画的带圈要如实框住怪，带里每个固定刷新点的圆心到带心的距离加这个值
   # 不超过带圈半径（CFG-X-SPAWN-BAND）。
   map_rules.spawn_band_point_margin_m: {type: _m, value: 2}
+  # P2-D05 关卡烘焙检查（shj-mapbake）：出口圆边离怪物出生圆、精英点、妖王场地边缘的下限取自 03_content/10§2.1（8 米）；
+  # 精英点与妖王场地边缘离安全区边缘的下限取自 02_requirements/09§3.1 与 03_content/10§7 第 7 项（35 米）；
+  # 两个精英点圆心直线距离下限取自 02_requirements/09§3.1（60 米）；营地 NPC 站位间距下限取自 03_content/10§6、§3.6（4 米）。
+  map_rules.gate_spawn_gap_m: {type: _m, value: 8}
+  map_rules.elite_boss_safe_zone_gap_m: {type: _m, value: 35}
+  map_rules.elite_spacing_m: {type: _m, value: 60}
+  map_rules.npc_spacing_m: {type: _m, value: 4}
   map_rules.camp_to_pool_walk_max_ms: {type: _ms, value: 35000}
   map_rules.pool_to_extraction_walk_max_ms: {type: _ms, value: 55000}

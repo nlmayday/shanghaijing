@@ -4,7 +4,7 @@
 # 网格步行距离（毫米）×1000 ≤ 上限 × CLASS-BASE-STATS-V1.base_move_speed_mm_s 即通过，整数比较，无取整。
 # test_ 样例地图默认不跑这些规则（data/maps/README.md §7；P1-S05 合同变更）。
 $schema: https://json-schema.org/draft/2020-12/schema
-x-sources: [03_content/10§6, 03_content/10§7, 02_requirements/09§3.1]
+x-sources: [03_content/10§2.1, 03_content/10§6, 03_content/10§7, 02_requirements/09§3.1]
 type: object
 properties:
   params:
@@ -13,7 +13,8 @@ properties:
     required: [map_rules.spawn_circle_safe_zone_gap_m, map_rules.blocker_main_loop_gap_m, map_rules.camp_to_pool_walk_max_ms,
       map_rules.pool_to_extraction_walk_max_ms, map_rules.tutorial_spawn_safe_zone_gap_m,
       map_rules.quest_point_aggro_gap_m, map_rules.quest_point_normal_node_gap,
-      map_rules.spawn_band_point_margin_m]
+      map_rules.spawn_band_point_margin_m, map_rules.gate_spawn_gap_m, map_rules.elite_boss_safe_zone_gap_m,
+      map_rules.elite_spacing_m, map_rules.npc_spacing_m]
     properties:
       # 怪物出生圆边缘到安全区边缘的最小距离。
       map_rules.spawn_circle_safe_zone_gap_m:
@@ -41,6 +42,22 @@ properties:
       map_rules.spawn_band_point_margin_m:
         $ref: ../../_common/param_entry.schema.yaml#/$defs/m
         properties: {value: {minimum: 0}}
+      # 启用的区域出口圆边缘到启用的怪物出生圆、精英点、妖王场地边缘的最小距离（P2-D05）。
+      map_rules.gate_spawn_gap_m:
+        $ref: ../../_common/param_entry.schema.yaml#/$defs/m
+        properties: {value: {exclusiveMinimum: 0}}
+      # 启用的精英点、妖王场地边缘到安全区边缘的最小距离（P2-D05）。
+      map_rules.elite_boss_safe_zone_gap_m:
+        $ref: ../../_common/param_entry.schema.yaml#/$defs/m
+        properties: {value: {exclusiveMinimum: 0}}
+      # 两个启用的精英点圆心之间的最小直线距离（P2-D05）。
+      map_rules.elite_spacing_m:
+        $ref: ../../_common/param_entry.schema.yaml#/$defs/m
+        properties: {value: {exclusiveMinimum: 0}}
+      # 两个启用的 NPC 站位圆心之间的最小距离（P2-D05）；站位圆心还不能在阻挡里。
+      map_rules.npc_spacing_m:
+        $ref: ../../_common/param_entry.schema.yaml#/$defs/m
+        properties: {value: {exclusiveMinimum: 0}}
       # 阻挡多边形到主环路的最小距离。
       map_rules.blocker_main_loop_gap_m:
         $ref: ../../_common/param_entry.schema.yaml#/$defs/m

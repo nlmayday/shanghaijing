@@ -27,11 +27,12 @@ func check(l *layout, r Rules) []Issue {
 	g, gr := l.geomGrid()
 	c.points(g)
 	c.footprints()
-	c.reach(g, gr)
+	label := c.reach(g, gr)
 	if r.Distance {
 		c.spawnSafeGap(r.SpawnSafeGapMM, r.TutorialSpawnSafeGapMM)
 		c.blockerLoopGap(r.BlockerLoopGapMM)
 		c.walkTimes(g, gr, r)
+		c.levelRules(g, gr, label, r)
 	}
 	return c.issues
 }

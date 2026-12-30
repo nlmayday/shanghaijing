@@ -109,7 +109,9 @@ func TestRulesFromParamsRejectsMissing(t *testing.T) {
 	full := gamedata.ParamSet{ID: RulesParamSet, Params: map[string]gamedata.Param{
 		paramSpawnSafeGap: {Type: "_m", Value: int64(18)}, paramBlockerLoopGM: {Type: "_m", Value: int64(4)},
 		paramTutorialSafeGap: {Type: "_m", Value: int64(3)},
-		paramCampToPoolMS:    {Type: "_ms", Value: int64(1)}, paramPoolToExtract: {Type: "_ms", Value: int64(1)}}}
+		paramGateSpawnGap:    {Type: "_m", Value: int64(8)}, paramEliteSafeGap: {Type: "_m", Value: int64(35)},
+		paramEliteSpacing: {Type: "_m", Value: int64(60)}, paramNPCSpacing: {Type: "_m", Value: int64(4)},
+		paramCampToPoolMS: {Type: "_ms", Value: int64(1)}, paramPoolToExtract: {Type: "_ms", Value: int64(1)}}}
 	if _, err := RulesFromParams(full, empty(ClassParamSet)); err == nil || !strings.Contains(err.Error(), paramWalkSpeedMMPS) {
 		t.Fatalf("missing walking speed: %v", err)
 	}

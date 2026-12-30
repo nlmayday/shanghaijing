@@ -35,10 +35,15 @@ const (
 	// (ISS-330).
 	paramTutorialSafeGap = "map_rules.tutorial_spawn_safe_zone_gap_m"
 	paramCampToPoolMS    = "map_rules.camp_to_pool_walk_max_ms"
-	paramPoolToExtract   = "map_rules.pool_to_extraction_walk_max_ms"
-	ClassParamSet        = "CLASS-BASE-STATS-V1"
-	paramWalkSpeedMMPS   = "base_move_speed_mm_s"
-	msPerSecond          = 1000
+	// P2-D05 level-design distances (03_content/10§2.1, §6; 02_requirements/09§3.1).
+	paramGateSpawnGap  = "map_rules.gate_spawn_gap_m"
+	paramEliteSafeGap  = "map_rules.elite_boss_safe_zone_gap_m"
+	paramEliteSpacing  = "map_rules.elite_spacing_m"
+	paramNPCSpacing    = "map_rules.npc_spacing_m"
+	paramPoolToExtract = "map_rules.pool_to_extraction_walk_max_ms"
+	ClassParamSet      = "CLASS-BASE-STATS-V1"
+	paramWalkSpeedMMPS = "base_move_speed_mm_s"
+	msPerSecond        = 1000
 )
 
 // Check labels of the issues Check reports.
@@ -70,6 +75,18 @@ type Rules struct {
 	CampToPoolWalkMS       int64 // 02_requirements/09§3.1
 	PoolToExtractWalkMS    int64 // 02_requirements/09§3.1
 	WalkSpeedMMPerS        int64 // CLASS-BASE-STATS-V1 base_move_speed_mm_s
+	// GateSpawnGapMM is the least gap from an exit circle to a spawn circle,
+	// elite spot or boss arena edge (03_content/10§2.1).
+	GateSpawnGapMM int64
+	// EliteSafeGapMM is the least gap from an elite spot or boss arena edge
+	// to a safe zone edge (02_requirements/09§3.1, 03_content/10§7 item 7).
+	EliteSafeGapMM int64
+	// EliteSpacingMM is the least straight-line distance between two elite
+	// spot centres (02_requirements/09§3.1).
+	EliteSpacingMM int64
+	// NPCSpacingMM is the least distance between two NPC stands
+	// (03_content/10§6, §3.6).
+	NPCSpacingMM int64
 	// Footprints is the prop footprint table (data/maps/prop_footprints.yaml,
 	// README §2.7): props and enabled markers whose art it lists become
 	// blockers prop:<id>. Nil makes no prop solid (unit fixtures only; make
@@ -82,7 +99,8 @@ type Rules struct {
 func RulesFromParams(rules, class gamedata.ParamSet) (Rules, error) {
 	r := Rules{Distance: true}
 	for key, dst := range map[string]*int64{paramSpawnSafeGap: &r.SpawnSafeGapMM, paramBlockerLoopGM: &r.BlockerLoopGapMM,
-		paramTutorialSafeGap: &r.TutorialSpawnSafeGapMM} {
+		paramTutorialSafeGap: &r.TutorialSpawnSafeGapMM, paramGateSpawnGap: &r.GateSpawnGapMM, paramEliteSafeGap: &r.EliteSafeGapMM,
+		paramEliteSpacing: &r.EliteSpacingMM, paramNPCSpacing: &r.NPCSpacingMM} {
 		p, ok := rules.Params[key]
 		if !ok {
 			return Rules{}, fmt.Errorf("%s: parameter %s missing", RulesParamSet, key)

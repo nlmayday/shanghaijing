@@ -18,7 +18,8 @@
 // nothing stale is left to load. Probe segments come from the map source's
 // probe_segments (DEC-2026-111①); expected.probes.json is never read. Props
 // and markers whose art <maps>/prop_footprints.yaml lists bake as blockers
-// (P2-D18, README §2.7). Exit
+// (P2-D18, README §2.7). After a full bake (no map IDs) the region exits of
+// world/portals must pair up across the baked maps (P2-D05). Exit
 // status: 0 all baked, 1 some map rejected, 2 usage or
 // setup error.
 package main
@@ -79,7 +80,7 @@ func run(args []string, out io.Writer) int {
 		fmt.Fprintln(out, "shj-mapbake:", err)
 		return exitUsage
 	}
-	reg, rules, err := setup(o)
+	reg, rules, portals, err := setup(o)
 	if err != nil {
 		fmt.Fprintln(out, "shj-mapbake:", err)
 		return exitUsage
@@ -92,8 +93,9 @@ func run(args []string, out io.Writer) int {
 		}
 	}
 	code := exitOK
+	baked := map[string]*mapbake.Map{}
 	for _, id := range ids {
-		hash, err := bakeOne(o, reg, rules, id)
+		m, hash, err := bakeOne(o, reg, rules, id)
 		if err != nil {
 			fmt.Fprintf(out, "shj-mapbake: %s: %v\n", id, err)
 			code = exitRejected
@@ -102,37 +104,46 @@ func run(args []string, out io.Writer) int {
 			}
 			continue
 		}
+		baked[id] = m
 		fmt.Fprintf(out, "shj-mapbake: %s baked, content_hash %s\n", id, hash)
+	}
+	if len(o.ids) == 0 && code == exitOK {
+		for _, is := range gatePairIssues(baked, portals) {
+			fmt.Fprintf(out, "shj-mapbake: exits: %s\n", is)
+			code = exitRejected
+		}
 	}
 	return code
 }
 
-func setup(o options) (*schema.Registry, mapbake.Rules, error) {
+// setup loads the schemas, the distance rules and the region exits of
+// world/portals (paired after a full bake, P2-D05).
+func setup(o options) (*schema.Registry, mapbake.Rules, []mapbake.Portal, error) {
 	reg, err := schema.Load(o.schema)
 	if err != nil {
-		return nil, mapbake.Rules{}, err
+		return nil, mapbake.Rules{}, nil, err
 	}
 	snap, err := (&gamedata.Loader{Schemas: reg}).Load(o.config)
 	if err != nil {
-		return nil, mapbake.Rules{}, fmt.Errorf("configuration: %w", err)
+		return nil, mapbake.Rules{}, nil, fmt.Errorf("configuration: %w", err)
 	}
 	ps, ok := snap.ParamSet(mapbake.RulesParamSet)
 	if !ok {
-		return nil, mapbake.Rules{}, fmt.Errorf("configuration has no parameter set %s", mapbake.RulesParamSet)
+		return nil, mapbake.Rules{}, nil, fmt.Errorf("configuration has no parameter set %s", mapbake.RulesParamSet)
 	}
 	class, ok := snap.ParamSet(mapbake.ClassParamSet)
 	if !ok {
-		return nil, mapbake.Rules{}, fmt.Errorf("configuration has no parameter set %s", mapbake.ClassParamSet)
+		return nil, mapbake.Rules{}, nil, fmt.Errorf("configuration has no parameter set %s", mapbake.ClassParamSet)
 	}
 	rules, err := mapbake.RulesFromParams(ps, class)
 	if err != nil {
-		return nil, mapbake.Rules{}, err
+		return nil, mapbake.Rules{}, nil, err
 	}
 	// Solid props (P2-D18): <maps>/prop_footprints.yaml, absent = none.
 	if rules.Footprints, err = mapbake.LoadFootprints(o.maps); err != nil {
-		return nil, mapbake.Rules{}, fmt.Errorf("map sources: %w", err)
+		return nil, mapbake.Rules{}, nil, fmt.Errorf("map sources: %w", err)
 	}
-	return reg, rules, nil
+	return reg, rules, mapbake.PortalsFromRows(snap.ActiveRows(mapbake.PortalTable)), nil
 }
 
 func allMaps(dir string) ([]string, error) {
@@ -150,31 +161,31 @@ func allMaps(dir string) ([]string, error) {
 	return ids, nil
 }
 
-func bakeOne(o options, reg *schema.Registry, rules mapbake.Rules, id string) (string, error) {
+func bakeOne(o options, reg *schema.Registry, rules mapbake.Rules, id string) (*mapbake.Map, string, error) {
 	dir := filepath.Join(o.maps, id)
 	src, err := os.ReadFile(filepath.Join(dir, mapsrc.SourceFile))
 	if err != nil {
-		return "", err
+		return nil, "", err
 	}
 	root, err := validate(reg, filepath.Join(dir, mapsrc.SourceFile), src, id)
 	if err != nil {
-		return "", err
+		return nil, "", err
 	}
 	rules.Distance = o.distance == "on" || (o.distance == "auto" && !sampleMap(id, root))
 	res, err := mapbake.Bake(src, rules)
 	if err != nil {
-		return "", err
+		return nil, "", err
 	}
 	outDir := filepath.Join(o.out, id)
 	if err := os.MkdirAll(outDir, 0o755); err != nil {
-		return "", err
+		return nil, "", err
 	}
 	for name, data := range map[string][]byte{mapbake.BakeFile: res.Bake, mapbake.ProbesFile: res.Probes, mapbake.DebugFile: res.Debug} {
 		if err := writeAtomic(filepath.Join(outDir, name), data); err != nil {
-			return "", err
+			return nil, "", err
 		}
 	}
-	return contentHash(res.Bake), nil
+	return res.Map, contentHash(res.Bake), nil
 }
 
 // sampleMap reports a test_ sample map, which bakes without the distance

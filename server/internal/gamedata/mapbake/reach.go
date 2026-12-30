@@ -100,7 +100,8 @@ func meets(a, b map[int]bool) bool {
 // is reachable from a spawn point and has a path to a camp safe zone (a safe
 // zone holding a player spawn point, DEC-2026-111③). Points that are not
 // standable are already reported by points and skipped here.
-func (c *checker) reach(g *geom, gr *grid) {
+// It returns the component labels for the later reach checks.
+func (c *checker) reach(g *geom, gr *grid) []int {
 	label := gr.components()
 	type entered struct {
 		id    string
@@ -133,9 +134,26 @@ func (c *checker) reach(g *geom, gr *grid) {
 		}
 	}
 	c.campPaths(g, gr, label)
+	return label
 }
 
 func (c *checker) campPaths(g *geom, gr *grid, label []int) {
+	campComps, ok := c.campComponents(gr, label)
+	for _, s := range c.m.SpawnCircles {
+		switch {
+		case !s.Enabled || !g.standable(s.Circle.C):
+		case !ok:
+			c.add(CheckCampPath, s.ID, "no camp safe zone: no safe zone holds a player spawn point")
+		case !meets(gr.entry(g, label, s.Circle.C), campComps):
+			c.add(CheckCampPath, s.ID, "no walkable path to a camp safe zone")
+		}
+	}
+}
+
+// campComponents are the grid components with a walkable cell centre in a
+// camp safe zone (a safe zone holding a player spawn point,
+// DEC-2026-111③); ok is false when the map has no camp.
+func (c *checker) campComponents(gr *grid, label []int) (map[int]bool, bool) {
 	var camps []SafeZone
 	for _, z := range c.m.SafeZones {
 		for _, s := range c.m.SpawnPoints {
@@ -158,13 +176,5 @@ func (c *checker) campPaths(g *geom, gr *grid, label []int) {
 			}
 		}
 	}
-	for _, s := range c.m.SpawnCircles {
-		switch {
-		case !s.Enabled || !g.standable(s.Circle.C):
-		case len(camps) == 0:
-			c.add(CheckCampPath, s.ID, "no camp safe zone: no safe zone holds a player spawn point")
-		case !meets(gr.entry(g, label, s.Circle.C), campComps):
-			c.add(CheckCampPath, s.ID, "no walkable path to a camp safe zone")
-		}
-	}
+	return campComps, len(camps) > 0
 }
