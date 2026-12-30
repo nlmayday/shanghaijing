@@ -162,7 +162,8 @@ code,
 }
 
 input,
-select {
+select,
+textarea {
   background: var(--c-surface-raised);
   color: var(--c-text);
   border: var(--border-hairline) solid var(--c-border);
@@ -173,6 +174,7 @@ select {
 
 input:focus,
 select:focus,
+textarea:focus,
 .btn:focus-visible {
   outline: var(--border-thick) solid var(--c-focus);
 }

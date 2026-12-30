@@ -10,7 +10,7 @@ export const ARENA_TEXT = {
   characterId: "角色 ID",
   inspect: "查询",
   characterName: "角色名",
-  inspectByName: "按名字查",
+  inspectByName: "按角色名查",
   tabInspect: "只读查询",
   tabGrant: "发放",
   tabGrowth: "成长",
