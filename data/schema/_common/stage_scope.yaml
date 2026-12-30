@@ -9,7 +9,8 @@ stage: P2
 # 2026-12-30 P2-D08：阶段改为 P2；加 objective_types（本阶段已实现的任务目标类型，同 domain/quest 的 implemented，CFG-X-OBJECTIVE-TYPE）
 # 与 stage_targets（阶段计划数；与清单实际数不符只告警，不改数据去凑，CFG-X-STAGE-SCOPE）。
 objective_types: [KILL, INTERACT, VISIT, MECHANIC, CHOICE, COLLECT]
-stage_targets: {maps: 3, monsters: 14, skills: 32, service_npcs: 22, main_quests: 6}
+# 2026-12-30 总指挥裁定：门派主动技能与怪物技能分开计数（class_skills 计划 32，monster_skills 按实际 19）。
+stage_targets: {maps: 3, monsters: 14, class_skills: 32, monster_skills: 19, service_npcs: 22, main_quests: 6}
 classes: [qmj]
 maps:
   - id: w01

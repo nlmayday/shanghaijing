@@ -33,7 +33,7 @@ type Scope struct {
 	// this file).
 	ObjectiveTypes []string `json:"objective_types"`
 	// StageTargets are the counts the stage plan names (keys maps, monsters,
-	// skills, service_npcs, main_quests). A difference to what the list
+	// class_skills, monster_skills, service_npcs, main_quests). A difference to what the list
 	// holds is reported as a warning, never bent (P2-D08).
 	StageTargets map[string]int64 `json:"stage_targets"`
 }
@@ -162,8 +162,10 @@ func (c *Context) stageTargetDiffs() []Finding {
 			main++
 		}
 	}
+	classSkills, monsterSkills := c.scopeSkillOwners()
 	actual := map[string]int64{
-		"maps": int64(len(s.Maps)), "monsters": int64(len(s.Monsters)), "skills": int64(len(s.Skills)),
+		"maps": int64(len(s.Maps)), "monsters": int64(len(s.Monsters)),
+		"class_skills": classSkills, "monster_skills": monsterSkills,
 		"service_npcs": int64(len(c.rows("npc/npcs"))), "main_quests": main,
 	}
 	var out []Finding
@@ -177,6 +179,24 @@ func (c *Context) stageTargetDiffs() []Finding {
 		out = append(out, f)
 	}
 	return out
+}
+
+// scopeSkillOwners counts the in-scope skills by owner: a class skill names
+// class_owner, a monster skill monster_owner (总指挥 2026-12-30: the plan
+// counts the two apart).
+func (c *Context) scopeSkillOwners() (class, monster int64) {
+	for _, r := range c.rows("skill/skills") {
+		if !slices.Contains(c.Scope.Skills, rowID(r)) {
+			continue
+		}
+		switch {
+		case str(r.Data, "class_owner") != "":
+			class++
+		case str(r.Data, "monster_owner") != "":
+			monster++
+		}
+	}
+	return class, monster
 }
 
 // scopeIDs checks one list against its table: unique, and present when the

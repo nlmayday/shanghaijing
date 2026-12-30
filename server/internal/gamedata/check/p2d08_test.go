@@ -189,16 +189,32 @@ func TestP2D08RepositoryScopeIsP2(t *testing.T) {
 // reason to bend the data.
 func TestP2D08ScopeTargetsDifferenceWarns(t *testing.T) {
 	f, s := scopeFixture(t)
-	s.StageTargets = map[string]int64{"skills": 32}
+	s.StageTargets = map[string]int64{"class_skills": 32}
 	fs := runScope(f, &s, ExtraStageScope)
 	mustPass(t, fs)
-	mustWarn(t, fs, ExtraStageScope, "skills", "32", "1")
-	s.StageTargets = map[string]int64{"skills": 1}
+	mustWarn(t, fs, ExtraStageScope, "class_skills", "32", "1")
+	s.StageTargets = map[string]int64{"class_skills": 1}
 	for _, fd := range runScope(f, &s, ExtraStageScope) {
 		if fd.Check == ExtraStageScope {
 			t.Fatalf("matching counts must not report: %s", fd)
 		}
 	}
+}
+
+// Class skills and monster skills are counted apart (总指挥 2026-12-30): the
+// plan names one number for each, and the old joint "skills" key is gone.
+func TestP2D08ScopeTargetsSplitSkills(t *testing.T) {
+	f, s := scopeFixture(t)
+	s.StageTargets = map[string]int64{"class_skills": 1, "monster_skills": 0}
+	for _, fd := range runScope(f, &s, ExtraStageScope) {
+		if fd.Check == ExtraStageScope {
+			t.Fatalf("one class skill, no monster skill must match: %s", fd)
+		}
+	}
+	s.StageTargets = map[string]int64{"class_skills": 32, "monster_skills": 1}
+	fs := runScope(f, &s, ExtraStageScope)
+	mustWarn(t, fs, ExtraStageScope, "class_skills", "32", "1")
+	mustWarn(t, fs, ExtraStageScope, "monster_skills", "1", "0")
 }
 
 // ---- telegraph exemption (ISS-303) ----
