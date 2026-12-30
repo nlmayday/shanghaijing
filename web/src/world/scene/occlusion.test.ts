@@ -14,6 +14,14 @@ describe("遮挡半透明：挡住自己的、画在自己前面的大物体变�
     expect([...occludersOf(self, [front, behind, aside], 8)]).toEqual(["front"]);
   });
 
+  // 总指挥 2026-12-30：怪物彼此叠在一起时不淡化，只有挡住自己角色的才淡化。
+  it("两只怪互相遮挡、都没挡住自己：都不淡化", () => {
+    const big = { halfWidthPx: 60, heightPx: 150 };
+    const a: OccluderBox = { id: "a", x: 24, y: 26, ...big };
+    const b: OccluderBox = { id: "b", x: 24.5, y: 26.5, ...big };
+    expect(occludersOf(self, [a, b], 8).size).toBe(0);
+  });
+
   it("矮的东西在前面但够不着自己的身体：不算", () => {
     const stump: OccluderBox = { id: "stump", x: 18, y: 18, halfWidthPx: 20, heightPx: 10 };
     expect(occludersOf(self, [stump], 8).size).toBe(0);
@@ -30,6 +38,8 @@ describe("遮挡半透明：挡住自己的、画在自己前面的大物体变�
     expect(occlusionAlpha(false)).toBe(1);
     expect(config.occlusion.alpha).toBeGreaterThan(0);
     expect(config.occlusion.alpha).toBeLessThan(1);
+    // 总指挥 2026-12-30：0.45 太虚，像鬼影；改为约 0.6。
+    expect(config.occlusion.alpha).toBeCloseTo(0.6, 5);
   });
 });
 
