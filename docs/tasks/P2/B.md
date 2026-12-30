@@ -196,7 +196,7 @@
     - 待确认的假设（设计没写死，没有编值）：穿戴节点要求取“装备实例节点 ≤ 角色境界节点”；对比结论按差值符号判（全增 BETTER、全减 WORSE、有增有减 MIXED），设计里没有战力公式；强化加成本阶段按 0；世界侧角色节点仍是初始节点（境界推进在 P2-B09），领域侧校验读 `character_progress`。
     - 旧测试期望：`telemetry/registry_test` 事件清单加 `asset.instance.equipped`，只增不删。
 
-- [ ] **P2-B08 角色仓库与账号仓库**（S；依赖 P2-B05）
+- [x] **P2-B08 角色仓库与账号仓库**（S；依赖 P2-B05）
   - 依据：`02_requirements/15`§7；`06_data/04`§10.1 的 `inventory_rules`；FR-WH-001、FR-ASSET-001
   - 测试先行：
     - [x] 存取校验容量、绑定、实例版本、角色状态（`TestWarehouseOwnerStatus`）
@@ -209,7 +209,7 @@
     - [x] `domain/warehouse`：存、取、仓库内整理（放在 `domain/inventory`，见合入说明）
   - 完成标准：BASE-B06 中角色仓库与账号仓库两条路径通过
   - 对账 2026-12-29：剩余“角色状态”校验与“删除回收期内的角色仓库不能被其他角色访问”两项。P2-B16 已勾，但仓库存取处理函数里没找到对删除回收期的检查，也没有对应测试
-  - 进展 2026-12-30（分支 b/P2-B08-status；后端协调连开发机库复跑：`TestWarehouse*` 5 项通过、0 跳过；去掉实现时 `TestWarehouseOwnerStatus` 失败，`TestWarehousePendingDeleteNotReachable` 本来就过，是钉住现有行为；主框待总指挥确认“回收期内角色自己存取也拒绝（2056）”这一取舍后再勾）：
+  - 进展 2026-12-30（分支 b/P2-B08-status；后端协调连开发机库复跑：`TestWarehouse*` 5 项通过、0 跳过；去掉实现时 `TestWarehouseOwnerStatus` 失败，`TestWarehousePendingDeleteNotReachable` 本来就过，是钉住现有行为；回收期内角色自己存取也拒绝（2056）：总指挥裁定 2026-12-30，见 ISS-397；BASE-B06 两条路径 `TestWarehouseDepositAndWithdraw`、`TestWarehouseRules` 连库通过，主框勾）：
     - 存取在事务内、容量检查之前先 `SELECT lifecycle ... FOR SHARE` 锁住本角色行（`itemdb.Store.LockLifecycle`、`warehouse.go` 的 `actorStatus`），删除请求要改这一行，所以与它串行。回收期内的角色自己发起存取：设计写了“不可登录”，没写自己存取，按拒绝处理，`CHARACTER_PENDING_DELETE`（2056）；已永久删除或不存在：`CHARACTER_NOT_FOUND`（2048）。没有新增错误码。
     - 其他角色访问：容器按发起角色解析、实例按所有者校验，本来就够不到别人的角色仓库（`ASSET_NOT_FOUND`），新测试在回收期状态下把这点钉住；账号仓库不受回收期影响。
     - 两个测试要连库，本次只编译通过，未连库运行；红灯证据无（离线全部跳过）。
