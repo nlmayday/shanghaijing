@@ -182,6 +182,53 @@ func TestHandoffRunEndsWhenJoinHangs(t *testing.T) {
 	}
 }
 
+// The other end of a hung-looking join: the destination loop runs the join
+// and only then the run's deadline arrives (fired in the same marsh tick,
+// right after the join). onLoop lets a started task finish, so the
+// character has arrived: on the destination map, nothing left on the
+// source map, the forward position transaction stands and no rollback.
+func TestHandoffRunJoinStartedBeforeDeadlineArrives(t *testing.T) {
+	r := handoffHarness(t)
+	deadlines := runDeadlines(r.s)
+	r.placeAt(cityMap, 9, cityGate)
+	cancel := recv(t, deadlines, "the handoff run")
+	marsh := r.s.instances[marshMap]
+	fired := false
+	for range 400 {
+		if !fired {
+			if err := marsh.z.Exec(func(zone.Tick) {
+				if _, ok := marsh.sc.Entities().ByCharacter(9); ok {
+					cancel() // the run deadline, after the join ran
+					fired = true
+				}
+			}); err != nil {
+				t.Fatal(err)
+			}
+		}
+		r.stepMap(cityMap)
+		r.stepMap(marshMap)
+		if fired && r.mapOf(9) == marshMap {
+			break
+		}
+	}
+	if !fired {
+		t.Fatal("the join never ran on the destination loop")
+	}
+	r.steps(40) // whatever the run still does past its deadline
+	if got := r.mapOf(9); got != marshMap {
+		t.Fatalf("on %q, want the destination map", got)
+	}
+	if e, ok := r.playerOn(marshMap, 9); !ok || e.Handoff {
+		t.Fatalf("on the destination map %v, handoff %v", ok, e.Handoff)
+	}
+	if _, ok := r.playerOn(cityMap, 9); ok {
+		t.Fatal("entity left behind on the source map")
+	}
+	if calls := r.reloc.list(); len(calls) != 1 || calls[0].Compensation || calls[0].To != marshMap {
+		t.Fatalf("position transactions %+v, want only the forward one to the destination", calls)
+	}
+}
+
 // A recall whose position transaction hangs: at the run deadline the
 // outcome counts as unknown (not moved, told WORLD_BUSY) and the run ends.
 func TestRecallRunEndsWhenRelocatorHangs(t *testing.T) {
