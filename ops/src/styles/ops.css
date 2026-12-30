@@ -421,3 +421,22 @@ select:focus,
   margin: 0;
   font-family: var(--font-number);
 }
+
+/* GM 测试页（P2-D09）：朴素表单，只做 PC 宽屏。 */
+.arena-page {
+  max-width: calc(1200 * var(--u));
+}
+
+.arena-banner {
+  margin: 0;
+  padding: var(--sp-2) var(--sp-3);
+  background: var(--c-warn);
+  color: var(--c-on-accent);
+  font-weight: bold;
+  border-radius: var(--r-md);
+}
+
+.arena-text {
+  min-height: calc(72 * var(--u));
+  font-family: var(--font-number);
+}

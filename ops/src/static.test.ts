@@ -19,8 +19,8 @@ const files = walk(SRC);
 const sources = files.filter((f) => /\.(ts|tsx)$/.test(f) && !/\.test\.(ts|tsx)$/.test(f));
 const styles = files.filter((f) => f.endsWith(".css"));
 
-/** 允许的数字：小整数与单位换算的十进位、每小时秒数；其余数字都要来自接口响应。 */
-const ALLOWED = new Set(["0", "1", "2", "3", "4", "5", "6", "10", "12", "100", "500", "1000", "3600", "10000", "1000000"]);
+/** 允许的数字：小整数与单位换算的十进位、每小时秒数、GM 测试页用到的 HTTP 状态码（200、409）；其余数字都要来自接口响应。 */
+const ALLOWED = new Set(["0", "1", "2", "3", "4", "5", "6", "10", "12", "100", "200", "409", "500", "1000", "3600", "10000", "1000000"]);
 
 function stripComments(src: string): string {
   return src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`])\/\/.*$/gm, "$1");

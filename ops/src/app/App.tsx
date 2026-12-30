@@ -6,10 +6,14 @@ import { NO_OVERRIDES, OverrideBanner, OverridePanel, type OverrideState } from 
 import { CalcPage } from "./CalcPage";
 import { PAGES, pageById } from "./pages";
 import { RANGE_TEXT } from "../i18n/range";
+import { ARENA_TEXT } from "../i18n/arena";
 import { RANGE_HASH, rangeConnFromEnv, rangeWebFromEnv } from "../range/env";
 
 // 试验场页单独分包（P1-D16），不进工作台首屏。
 const RangePage = lazy(() => import("../range/RangePage").then((m) => ({ default: m.RangePage })));
+// GM 测试页单独分包（P2-D09）。
+const ArenaPage = lazy(() => import("../arena/ArenaPage").then((m) => ({ default: m.ArenaPage })));
+const ARENA_HASH = "arena";
 
 type Catalog = Readonly<Record<string, readonly string[]>>;
 
@@ -53,7 +57,7 @@ export function App(): ReactNode {
         <ul>
           {PAGES.map((p) => (
             <li key={p.id}>
-              <a href={`#/${p.id}`} aria-current={pageId !== RANGE_HASH && p.id === page.id ? "page" : undefined}>
+              <a href={`#/${p.id}`} aria-current={pageId !== RANGE_HASH && pageId !== ARENA_HASH && p.id === page.id ? "page" : undefined}>
                 {PAGE_TITLES[p.id] ?? p.id}
               </a>
             </li>
@@ -63,12 +67,23 @@ export function App(): ReactNode {
               {RANGE_TEXT.navTitle}
             </a>
           </li>
+          <li>
+            <a href={`#/${ARENA_HASH}`} aria-current={pageId === ARENA_HASH ? "page" : undefined}>
+              {ARENA_TEXT.navTitle}
+            </a>
+          </li>
         </ul>
       </nav>
       {pageId === RANGE_HASH ? (
         <main className="main">
           <Suspense fallback={<div className="result result-loading">{RANGE_TEXT.stateLoading}</div>}>
             <RangePage conn={rangeConnFromEnv()} webUrl={rangeWebFromEnv()} />
+          </Suspense>
+        </main>
+      ) : pageId === ARENA_HASH ? (
+        <main className="main">
+          <Suspense fallback={<div className="result result-loading">{ARENA_TEXT.stateLoading}</div>}>
+            <ArenaPage />
           </Suspense>
         </main>
       ) : (
