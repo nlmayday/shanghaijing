@@ -36,6 +36,9 @@ type Store interface {
 	LoadEquipment(ctx context.Context, itemID int64) (instance.Equipment, error)
 	// Wearer reads a character's class and realm node (P2-B07).
 	Wearer(ctx context.Context, character int64) (string, int, error)
+	// LockLifecycle reads a character's lifecycle state under a share lock
+	// held to the end of the transaction (P2-B08).
+	LockLifecycle(ctx context.Context, character int64) (string, error)
 }
 
 // ViewReader reads the actor's containers of the given kinds inside the

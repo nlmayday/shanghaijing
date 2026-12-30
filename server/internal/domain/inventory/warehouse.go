@@ -2,6 +2,8 @@ package inventory
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"slices"
 
 	"github.com/nlmayday/shanghaijing/server/internal/asset/instance"
@@ -96,6 +98,9 @@ func (h handlers) shift(ctx context.Context, w *tx.Work, to, from pb.ContainerKi
 
 // planShift locks and checks every item and assigns its target slot.
 func (h handlers) planShift(ctx context.Context, c *cmdCtx, to, from pb.ContainerKind, ids, amounts []int64) ([]transfer, *tx.Outcome, error) {
+	if out, err := c.actorStatus(ctx); out != nil || err != nil {
+		return nil, out, err
+	}
 	got, err := c.st.Lock(ctx, ids...)
 	if err != nil {
 		out, ferr := c.fail(ctx, err)
@@ -166,6 +171,32 @@ func (c *cmdCtx) slotPlace(k pb.ContainerKind, containerID int64, slot int) inst
 	}
 	name := kindName(k)
 	return instance.InSlot(instance.Location(name), containerID, name, slot, c.w.Cmd.Actor)
+}
+
+// actorStatus refuses the command when the acting character is no longer
+// ACTIVE (15 §3.3, §7): in the deletion grace period it cannot log in and
+// its warehouse is closed, so its own deposits and withdrawals are refused
+// (CHARACTER_PENDING_DELETE); a purged or missing one is CHARACTER_NOT_FOUND.
+// The row is share-locked in the command's transaction, the same one that
+// checks capacity. Other characters never reach this character's warehouse:
+// containers resolve by the acting character and instances by owner.
+func (c *cmdCtx) actorStatus(ctx context.Context) (*tx.Outcome, error) {
+	state, err := c.st.LockLifecycle(ctx, c.w.Cmd.Actor)
+	var code pb.ErrorCode
+	switch {
+	case errors.Is(err, instance.ErrNotFound):
+		code = pb.ErrorCode_ERROR_CODE_CHARACTER_NOT_FOUND
+	case err != nil:
+		return nil, fmt.Errorf("warehouse: actor status: %w", err)
+	case state == "ACTIVE":
+		return nil, nil
+	case state == "PENDING_DELETE":
+		code = pb.ErrorCode_ERROR_CODE_CHARACTER_PENDING_DELETE
+	default:
+		code = pb.ErrorCode_ERROR_CODE_CHARACTER_NOT_FOUND
+	}
+	out := tx.Reject(code)
+	return &out, nil
 }
 
 // apply moves the whole instance, or splits the asked part off a stack.

@@ -29,6 +29,22 @@ func (s *Store) Wearer(ctx context.Context, character int64) (string, int, error
 	return class, node, nil
 }
 
+// LockLifecycle reads a character's lifecycle state and keeps the row
+// share-locked until the transaction ends, so a deletion request cannot
+// commit between the check and the change (P2-B08). A missing character is
+// instance.ErrNotFound.
+func (s *Store) LockLifecycle(ctx context.Context, character int64) (string, error) {
+	var state string
+	err := s.tx.QueryRow(ctx, `SELECT lifecycle FROM characters WHERE character_id = $1 FOR SHARE`, character).Scan(&state)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", fmt.Errorf("%w: character %d", instance.ErrNotFound, character)
+	}
+	if err != nil {
+		return "", fmt.Errorf("itemdb: lifecycle of %d: %w", character, err)
+	}
+	return state, nil
+}
+
 // WornPiece is one equipment instance in a character's equipped container.
 type WornPiece struct {
 	Item      instance.Item
