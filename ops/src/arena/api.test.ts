@@ -1,6 +1,6 @@
 // GM 测试页（P2-D09）的接口调用：GM 钥匙由操作者粘贴、只在内存里，只发往同源 GM 路由；报错不带钥匙。
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { arenaCall, newSession } from "./api";
+import { arenaCall, newRequestId, newSession } from "./api";
 
 interface Seen {
   readonly url: string;
@@ -70,5 +70,16 @@ describe("newSession", () => {
     const b = newSession();
     expect(a).not.toBe(b);
     expect(a).toMatch(/^[!-~]{1,64}$/);
+  });
+});
+
+describe("非安全上下文（开发机是内网 http）", () => {
+  it("没有 crypto.randomUUID 时会话与请求 ID 照常生成", () => {
+    vi.stubGlobal("crypto", { getRandomValues: globalThis.crypto.getRandomValues.bind(globalThis.crypto) });
+    const s = newSession();
+    expect(s).toMatch(/^arena-[!-~]+$/);
+    expect(s.length).toBeLessThanOrEqual(64);
+    expect(newRequestId("grant")).toMatch(/^grant-[!-~]+$/);
+    expect(newSession()).not.toBe(s);
   });
 });

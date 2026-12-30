@@ -55,12 +55,17 @@ export async function arenaCall(ctx: ArenaCtx, method: string, body: JsonObject)
   }
 }
 
+/** 随机串：只用 getRandomValues（内网 http 不是安全上下文，没有 crypto.randomUUID）。 */
+function randomDigits(): string {
+  return [...crypto.getRandomValues(new Uint32Array(4))].map(String).join("");
+}
+
 /** 新的 GM 会话 ID（可见 ASCII，服务端限 64 字符）。 */
 export function newSession(): string {
-  return `arena-${crypto.randomUUID().replace(/-/g, "")}`;
+  return `arena-${randomDigits()}`;
 }
 
 /** 新的资产命令 request_id（服务端限 128 字符）；每次点击一个新的。 */
 export function newRequestId(prefix: string): string {
-  return `${prefix}-${crypto.randomUUID()}`;
+  return `${prefix}-${randomDigits()}`;
 }
