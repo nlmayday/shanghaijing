@@ -296,7 +296,7 @@
   - 完成标准：ITEM-001 通过；一张地图同时存在 200 件地面掉落时循环耗时在预算内（基准测试）
   - 完成（9f93fb4d）：ITEM-001 见 `world/scene` 的 TestTwoPickupsSameTick；200 件地面掉落整 tick 约 8.9 µs（BenchmarkGroundTick200 8851 ns/op、2 allocs/op，-race 约 74 µs），TestTwoHundredDropsWithinTickBudget 要求低于 tick 间隔的十分之一。拾取距离 LOOT-GROUND-V1 `ground.pickup_range_m`=3（ISS-287），随 `WorldSnapshot.pickup_range_mm` 下发；高价值规则表 `loot/high_value_rules`（ISS-286），只影响显示与到期前 30 秒提示（`ground.high_value_warning_lead_ms`）；消耗品与任务道具地面存续暂 60 秒（ISS-294）。重试返回“已拾取”及所有者摘要由 B 线内核按已存结果回答，世界侧把墓碑期内的重试转交内核
 
-- [ ] **P2-A14 多地图、区域出口与跨图交接；山海城与黑水泽**（M；依赖 P2-S04、P2-D05）
+- [x] **P2-A14 多地图、区域出口与跨图交接；山海城与黑水泽**（M；依赖 P2-S04、P2-D05）
   - 依据：`03_content/10`§2.1、§3.2、§3.6；`02_requirements/09`§2.1、§3.1、§4.2、§7 末条；`05_technology/02`§1.1 失败回滚第 4、5 条；FR-MAP-001、FR-WORLD-001、FR-MOVE-002
   - 测试先行：
     - [x] 三张地图各一个循环，互不共享内存
@@ -333,8 +333,9 @@
       - ③补偿事务（`world/handoff_rollback.go`）：位置已提交（区域出口的位置事务，或传送扣费与位置的事务）后角色死亡、交接被取消、离图前预检失败、目的图加入失败时，先提交反向位置事务，成功后才留在或放回源图。派生规则：请求号 = 原请求号 + `:rollback`（区域出口原请求号 `handoff:<源实例>:<角色>:<tick>`，传送为资产命令的 `request_id`）；原因同原事务，From/To 对调，`portal_id` 空，落点是交接开始时角色所在处（交接中不能移动），内容全由交接请求决定，重发得同一请求。补偿失败：把角色从源图移出、不存世界态（以数据库已提交位置为准，下次登录照数据库位置加载）、释放在线占位、按 `Downlink.Disconnect`（错误码取补偿失败的码）断开，网关随后的离开找不到地图，玩家可重新进入。位置事务被拒（未提交）照旧不补偿；登出或已被别的途径移走的角色不补偿（它自己的存档与位置为准，补偿可能覆盖更新的移动）。“位置事务不推进 snapshot_at”保留。ISS-274⑤ 一并按此处理：传送提交时角色已死，场景交出 `Undo` 请求，世界只补偿位置（本图与跨图路线都是），扣费退还不在本次。
       - 测试：`scene/handoff_lock_test.go`（注册表登记与解析、`IN_COMBAT` 经注册表判定、交接请求字段、移动施法自动攻击被拒、受伤与进战取消、回城等待不取消、`HandoffCheck` 重做预检、死后传送提交交出 `Undo`），`world/handoff_rollback_test.go`（登记状态拦截、未登记状态装配失败、提交后死亡补偿并留下、派生请求确定、补偿失败不进任何图并断开且不存档、加入失败补偿后放回、等待中进战补偿、提交前取消不提交、离图前预检失败补偿、传送提交后死亡补偿位置）。原有断言未改；`fakeRelocator` 加了 `hook`、`failWhen`，测试 `frames` 记录断开。
       - 待裁决：补偿事务的原因沿用原事务（TELEPORT/REGION_EXIT），`MapTransferReason` 没有“回滚”值；B 线若将来在位置事务里按 TELEPORT 收费（`relocdb.Fees`），需按请求号后缀 `:rollback` 跳过，或另加原因值（改 proto，未做）。正式 `world/portals` 若列出尚未登记的状态（GRAY_NAME 等 24§6.2 的禁止状态），服务启动会失败：D05 录出口时先只填已登记的状态，或请总指挥定是否改为“未登记的状态暂不拦截、只告警”。
+  - 对账 2026-12-30（勾选）：试玩清单“走进山海城”“步行进入黑水泽”已在开发机 build 34d6c87f 实跑通过（5651b6dd，e2e/p2/4-playtest.spec.ts 第 16、17 步，2026-12-29；第 17 步经山海城东门进黑水泽，青丘东侧出口只有离线可达性测试 TestNewMapsPointsAndGatesReachable）；ISS-395 交接卡在传送中已修（a2bbd858、5b7ebb42，已部署）
 
-- [ ] **P2-A15 回城读条、界碑发现与传送落点**（S；依赖 P2-A14；扣费依赖 P2-B12）
+- [x] **P2-A15 回城读条、界碑发现与传送落点**（S；依赖 P2-A14；扣费依赖 P2-B12）
   - 依据：`02_requirements/09`§7；`02_requirements/24`§6；`04_ux/02`§4.2 的 UI-HUD-007；FR-TELE-001
   - 测试先行：
     - [x] 回城读条时长读配置；受到有效敌对伤害、移动、施法任一发生即中断并返回原因；中断后进入冷却
@@ -373,6 +374,7 @@
     - 过渡做法（后端协调定，总指挥同意）：字段暂可省略，省略时按 CAMP 语义（营地或最近复活点），不看场景类型；`world.NewService` 对每张没填的图记一条告警（带 `map_id`）。正式 w01 未填（数据不动），D05 全部填好后改必填（D.md 他方请求）。
     - ISS-279②：缴械不打断读条（状态字典 disarm 原本就没填 `interrupts_channel`，行为不变）；“硬控打断所有读条”处（`scene.channelOnStatus`）已有注释：出现不可打断的读条时回来重审（f1313dcf）。
     - 测试：`world` `TestRecallModeOmittedIsCamp`、`TestRecallModeForbidden`、`TestRecallModeChecksAtAssembly`、`TestRecallModeOmittedWarnsPerMap`；`scene` `TestRecallForbidden`，`TestRecallCampAndTown` 末段期望改为 IN_CITY 配了营地也拒绝；`gamedata/check` `TestMapRecallMode`。夹具 `testdata/handoff/config.yaml` 的 test_city 填 `recall_mode: IN_CITY`（`TestRecallInTownRefused` 断言不变）。
+  - 对账 2026-12-30（勾选）：试玩清单“回城”“传送”已在开发机实跑通过（5651b6dd，e2e 第 15–17 步，build 34d6c87f，2026-12-29；回城读条、走动中断、传送扣 71 灵石与“未发现”分支都覆盖）；ISS-395 回城卡在传送中已修（a2bbd858、5b7ebb42）
 
 - [ ] **P2-A16 消耗品使用：药品与归营符**（S；依赖 P2-A03、P2-A15；消耗事务依赖 P2-B05）
   - 依据：`02_requirements/24`§3.1；`02_requirements/05`§6.4、§10.2“药品恢复增幅”一行；FR-NPC-001、FR-BAG-001
@@ -411,7 +413,7 @@
     - 待裁决：①消耗与位置是两个事务（内核 ITEM_USE 先、位置事务后），位置事务在消耗之后失败时符已消耗、人不动；②打断的拒绝码借用 `BAG_ITEM_NOT_USABLE`（没有专用码，原因看 `ChannelInterrupted`）；③模板上的 CONSUMABLE 冷却组是占位，`world/itemuse` 不给归营符使用规则，所以不设也不查冷却组，只有归营符打断冷却。
     - `use_closed` 未去：`domain/inventory` 的 `TestFormalConsumablesUseClosed` 断言归营符仍关闭，A 线不改 B 线目录，已在 `B.md` 他方请求登记；测试改好后去掉 `item_return_talisman` 的 `use_closed` 即开放。求援烟标保持 `use_closed`（ISS-263⑤：标记位置 60 秒的使用效果本表无字段，随后续任务）。
 
-- [ ] **P2-A17 NPC 实体与服务交互：刷出、可见、可选中，打开服务与距离前置检查**（M；依赖 P2-S04、P2-B04；青丘驿 6 名 NPC 的站位与服务数据依赖 P2-D06 的青丘驿部分，之前用测试夹具配置；总指挥 2026-12-08 补入，排在 P2-S06 之后、P2-B10 其余与 P2-B11 之前）
+- [x] **P2-A17 NPC 实体与服务交互：刷出、可见、可选中，打开服务与距离前置检查**（M；依赖 P2-S04、P2-B04；青丘驿 6 名 NPC 的站位与服务数据依赖 P2-D06 的青丘驿部分，之前用测试夹具配置；总指挥 2026-12-08 补入，排在 P2-S06 之后、P2-B10 其余与 P2-B11 之前）
   - 起因：任务清单漏了 NPC 实体与交互。P2-D06 只有配置，P2-A14 管多地图与交接，P2-S04 只写了“距离某类 NPC”的前置检查表，P2-C14 是客户端。现在 `EntityKind` 只有玩家、怪、木桩，服务端不看 `npc_entity_id`，等于仓库、商店可以远程存取，与 `02_requirements/24`§1 不符。
   - 依据：`02_requirements/24`§1、§4、§9、§11（`npc_definition`、`npc_service` 两表）；`05_technology/02`§1.1 前置检查表；`02_requirements/15`§8；`04_ux/02` 的 NPC 交互与服务菜单；FR-NPC-001
   - 协议增量（只增不改；编号落地时在 `README.md` 合同变更登记）：`EntityKind` 加 NPC；实体外观带 `npc_id` 与 `art_id`（已有字段 18）；上行“对 NPC 打开服务”意图（`npc_entity_id`）；下行服务菜单（`npc_entity_id`、`npc_id`、每项服务的 `service_id`、类型、是否开放与不开放原因）。距离不够、状态不允许都用已有错误码（`ERROR_CODE_WORLD_NPC_OUT_OF_RANGE` 1060 等），不新增错误码。
@@ -427,6 +429,7 @@
   - 裁决与后续（总指挥 2026-12-08）：①资产命令也套用该服务的 `state_requirements`（战斗中不能存取仓库，15§7），被挡回该状态的错误码、不打待处理标记；`NO_OPEN_ASSET_TRANSACTION` 只用于打开服务，不用于资产命令（命令之间靠待处理标记串行）——已做，`TestAssetCommandsMeetTheServicesStateRequirements`；②站位标记 `enabled: false` 的 NPC 不刷出——已做，`TestDisabledStandMarkerSpawnsNoNPC`；③`ShopSell` 归 BUYBACK、任务与对话归 QUEST、地图迁移中暂用 `WORLD_BUSY` 1003，按暂定执行；④“未开放”改为配置开关，D 线在 `npc_service` 加列，落地后 A 线改读该列
   - 完成标准：测试通过；青丘驿 6 名 NPC 在开发机 w01 可见、可点；前端据此打开 P2-C03 仓库开关与 P2-C07 商店入口（P2-C14 的 NPC 显示与交互）
   - 对账 2026-12-29：代码与测试已完成（子项全勾；`world/npc`、`scene` 的 NPC 测试本次离线复跑通过；青丘驿 NPC 数据由 P2-D06 录入），只差开发机 w01 上“可见、可点”的实机核对与前端入口确认
+  - 对账 2026-12-30（勾选）：青丘驿 NPC 在开发机 w01 可见、可点，由 e2e 在 build 34d6c87f 上实跑（陆沉舟、顾长林、鹿青崖三处站位点开服务菜单；4-playtest、1-asset-once）；商店入口走 P2-C07。其余 3 名 NPC 走同一套刷出与点击路径，未逐个实点
 
 - [x] **贴墙滑（总指挥 2026-12-08 裁决，用户反馈）**（S）
   - 起因：客户端预测（`web/src/world/predict/step.ts` 的 `walkDirection`）斜撞阻挡时贴墙滑，服务端在第一个被挡的步就停住，长时间斜推墙两边分叉、出现拉回。
