@@ -55,10 +55,11 @@ const COUNTDOWN_GAP_MS = 3_000;
 /** 看倒计时期间离掉落出现时的站位超过这么远就走回去（米）。 */
 const SPOT_DRIFT_M = 0.5;
 
-interface ProbeHolding { readonly id: string; readonly templateId: string; readonly location: string }
+interface ProbeHolding { readonly id: string; readonly templateId: string; readonly location: string; readonly discardable?: boolean; readonly questItem?: boolean }
 interface ProbeSnap { readonly containers: readonly { readonly kind: string; readonly capacity: number }[]; readonly holdings: readonly ProbeHolding[] }
 const snap = (): Promise<ProbeSnap> => page.evaluate(() => (window as unknown as { __shjAsset: { snapshot(): ProbeSnap } }).__shjAsset.snapshot());
-const inBag = (h: ProbeHolding): boolean => h.location === "BAG";
+/** 占普通背包格的：位置 BAG 且不是任务物品（任务物品在任务背包里，位置同样记 BAG）。 */
+const inBag = (h: ProbeHolding): boolean => h.location === "BAG" && h.questItem !== true;
 
 async function bagUse(): Promise<{ used: number; capacity: number }> {
   const s = await snap();
@@ -74,8 +75,9 @@ async function discardFromBag(pick: (h: ProbeHolding) => boolean): Promise<void>
   }
 }
 
-/** 第 8 步开头清空背包（测试号）：背包里已有没堆满的同类材料时，满包也能把掉落叠进去，等不到“留在地上”（后端 2026-12-31 实跑捡进了青石砂）。 */
-const clearBag = (): Promise<void> => discardFromBag(() => true);
+/** 第 8 步开头清空背包（测试号）：背包里已有没堆满的同类材料时，满包也能把掉落叠进去，等不到“留在地上”（后端 2026-12-31 实跑捡进了青石砂）。
+ * 只丢能丢的：任务物品在任务背包里（位置同样记 BAG）、锁定的，按设计丢不掉，也不占普通格。 */
+const clearBag = (): Promise<void> => discardFromBag((h) => h.discardable === true);
 
 /** 把背包里的塞包堆叠整堆丢掉。 */
 async function clearFiller(): Promise<void> {

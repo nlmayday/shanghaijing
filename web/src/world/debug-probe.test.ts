@@ -133,6 +133,12 @@ describe("位置纠正记录（P1-C14 第 6 步定位“被拉回”）", () => 
     expect(createDebugProbe(source()).predicted()).toBeNull();
   });
 
+  it("受伤时记下的自身位置优先取本地预测位置（服务端快照只在纠正时更新，2026-12-31 实跑停在传送点）", () => {
+    const p = createDebugProbe(source({ predicted: () => ({ x: 6.5, y: 2 }) }));
+    p.recordHit({ tick: 1, sourceId: 7n, targetId: 1n, hpDamage: 3, lethal: false });
+    expect(p.hitsTaken()[0]).toMatchObject({ selfX: 6.5, selfY: 2 });
+  });
+
   it("本人受到的伤害只留最近 20 条；来源已不在视野时种类与坐标为空", () => {
     const p = createDebugProbe(source());
     for (let i = 0; i < 25; i++) p.recordHit({ tick: i, sourceId: 404n, targetId: 1n, hpDamage: 1, lethal: i === 24 });

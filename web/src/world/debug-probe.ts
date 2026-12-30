@@ -250,6 +250,8 @@ const kindOf = (k: EntityKind): ProbeEntityView["kind"] => (k === EntityKind.PLA
 
 function hitView(src: ProbeSource, hit: ProbeHit, self: ProbeSelf): ProbeHitView {
   const from = src.entities().get(hit.sourceId);
+  // 自身位置优先取本地预测：服务端快照里的自身位置只在纠正时更新（2026-12-31 实跑一直停在传送点）。
+  const here = src.predicted?.() ?? null;
   return {
     tick: hit.tick,
     sourceId: String(hit.sourceId),
@@ -257,8 +259,8 @@ function hitView(src: ProbeSource, hit: ProbeHit, self: ProbeSelf): ProbeHitView
     templateId: from === undefined ? null : from.templateId,
     sourceX: from === undefined ? null : from.position.xMm / MM_PER_M,
     sourceY: from === undefined ? null : from.position.yMm / MM_PER_M,
-    selfX: self.position.xMm / MM_PER_M,
-    selfY: self.position.yMm / MM_PER_M,
+    selfX: here?.x ?? self.position.xMm / MM_PER_M,
+    selfY: here?.y ?? self.position.yMm / MM_PER_M,
     hpDamage: hit.hpDamage,
     lethal: hit.lethal,
     skillId: hit.skillId ?? "",

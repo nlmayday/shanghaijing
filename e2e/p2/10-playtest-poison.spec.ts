@@ -17,6 +17,13 @@ const MAP = "w02";
 const ELITE = "m205";
 const POISON_SKILL = "e02_m205";
 const ELITE_POINT = circle(MAP, "spawn_circles", "sc_el_bs_2_a");
+/** 开打前回血的地方：泽畔寨复活点（离精英点很远）。脱战后自然回血（out_of_combat_ms.pve 5 秒、base_regen_bps）。 */
+const CAMP = circle(MAP, "respawn_points", "respawn_bs");
+/** 生命回到这个比例再去精英点（后端 2026-12-31：两轮之间不回满，开跑时只剩 260/2422）。 */
+const HEAL_TO = 0.9;
+const HEAL_MS = 180_000;
+/** 检测到毒域后走到离圆心这么近再数跳伤（米）：落点是施法时服务端认的位置，普攻会把人带走。 */
+const INSIDE_M = 1;
 /** m205 节点范围的上端（monster_templates node_hi 8）：不开无敌，活下来的余量大；这一步验毒域跳伤与走出后停止，不验生死（后端 2026-12-31）。 */
 const NODE = 8;
 const ELITE_WAIT_MS = 540_000;
@@ -45,12 +52,16 @@ const poisonSince = async (p: Page, tick: number): Promise<readonly HitTaken[]> 
 
 test.beforeAll(async ({ browser, request }) => {
   test.skip(!hasGmKey(), GM_KEY_MISSING);
-  test.setTimeout(240_000);
+  test.setTimeout(240_000 + HEAL_MS);
   characterId = (await inspectByName(request, YI.name)).characterId;
   await setNode(request, characterId, NODE);
   const ctx = await browser.newContext({ baseURL: webBaseURL(), viewport: { width: 1920, height: 1080 } });
   page = await ctx.newPage();
   await enterAsTester(page, YI);
+  await teleport(request, characterId, instanceOf(MAP), CAMP);
+  await expect
+    .poll(async () => { const b = await selfBars(page); return b.hpMax > 0 ? b.hp / b.hpMax : 0; }, { timeout: HEAL_MS, intervals: [5_000], message: "在泽畔寨回血" })
+    .toBeGreaterThanOrEqual(HEAL_TO);
   await teleport(request, characterId, instanceOf(MAP), ELITE_POINT);
 });
 
@@ -81,8 +92,10 @@ test("17 后半 玄蛇统领的毒域：罩住时持续掉血，走出范围后�
   if (field === null) throw new Error(`打了 ${FIGHT_MS / 1000} 秒没见到玄蛇统领放毒域；受伤记录：${await hitsText(page)}`);
   const center: Pos = { x: field.x, y: field.y };
 
-  // 站在毒域里（落点就是自己脚下）：停手不再追怪（普攻会走近精英），看几次跳伤、生命在掉。
+  // 站在毒域里：先停手（普攻会自动走近精英、走出圈），再走回圆心附近（位置取本地预测，不取受伤记录里的），看几次跳伤、生命在掉。
   if ((await targetHp(page)) !== null) await page.keyboard.press("Escape");
+  if (dist(await position(page), center) > INSIDE_M) await walkTo(page, center, { arriveM: INSIDE_M * 0.6, timeoutMs: 6_000 }).catch(() => undefined);
+  expect(dist(await position(page), center), `回到毒域圆心附近（半径 ${field.radiusM} 米）`).toBeLessThan(field.radiusM - 0.5);
   const hpBefore = (await selfBars(page)).hp;
   const since = await lastTick(page);
   await expect

@@ -3,7 +3,7 @@
 // 写（只为联调，界面不会这样用）：发一条整理背包命令、丢弃背包里的一件（P2-C16 把测试号背包清回起点）、用同一个 request_id 原样重发、发结果查询。
 import { create } from "@bufbuild/protobuf";
 import { AssetQueryStatus, AssetResult, AssetResultQuerySchema, AssetViewKind, type AssetViewSync } from "../gen/shj/v1/asset_pb";
-import { ContainerKind, ItemLocation } from "../gen/shj/v1/asset_types_pb";
+import { ContainerKind, ItemLocation, StackCategory } from "../gen/shj/v1/asset_types_pb";
 import { ErrorCode } from "../gen/shj/v1/errors_pb";
 import type { DownlinkMessage, KnownPayload, NetClient } from "../net";
 import type { AssetSession } from "../state/asset";
@@ -45,6 +45,10 @@ export interface Holding {
   readonly location: string;
   /** 实例记 1，堆叠记数量。 */
   readonly amount: number;
+  /** 能不能走丢弃命令：在普通背包里、不是任务物品、没锁定。 */
+  readonly discardable: boolean;
+  /** 任务物品：在任务背包里，不占普通背包格（位置同样记 BAG）。 */
+  readonly questItem: boolean;
 }
 
 export interface AssetProbe {
@@ -102,17 +106,18 @@ function entryOf(message: DownlinkMessage): AssetLogEntry | null {
 /** 背包里一件物品的丢弃命令：装备数量填 0，堆叠整堆；不在背包里（穿戴中、仓库里）或不存在为 null。 */
 export function discardSpecFor(assets: AssetState, id: string): AssetCommandSpec | null {
   const item = assets.items.get(id);
-  if (item !== undefined) return item.location === ItemLocation.BAG ? discardSpec({ itemId: id, version: item.version }, 0n) : null;
+  if (item !== undefined) return item.location === ItemLocation.BAG && !item.locked ? discardSpec({ itemId: id, version: item.version }, 0n) : null;
   const stack = assets.stacks.get(id);
-  if (stack === undefined || stack.location !== ItemLocation.BAG) return null;
+  // 任务物品在任务背包里（位置同样记 BAG），按设计丢不掉；锁定的也丢不掉。
+  if (stack === undefined || stack.location !== ItemLocation.BAG || stack.category === StackCategory.QUEST_ITEM || stack.locked) return null;
   return discardSpec({ itemId: id, version: stack.version }, stack.amount);
 }
 
 export function holdingsOf(assets: AssetState): Holding[] {
   const where = (l: ItemLocation): string => ItemLocation[l] ?? String(l);
   const rows = [
-    ...[...assets.items.values()].map((i) => ({ id: i.instanceId, templateId: i.templateId, location: where(i.location), amount: 1 })),
-    ...[...assets.stacks.values()].map((s) => ({ id: s.stackId, templateId: s.templateId, location: where(s.location), amount: Number(s.amount) })),
+    ...[...assets.items.values()].map((i) => ({ id: i.instanceId, templateId: i.templateId, location: where(i.location), amount: 1, discardable: discardSpecFor(assets, i.instanceId) !== null, questItem: false })),
+    ...[...assets.stacks.values()].map((s) => ({ id: s.stackId, templateId: s.templateId, location: where(s.location), amount: Number(s.amount), discardable: discardSpecFor(assets, s.stackId) !== null, questItem: s.category === StackCategory.QUEST_ITEM })),
   ];
   return rows.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
 }
