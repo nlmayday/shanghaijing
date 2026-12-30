@@ -75,7 +75,8 @@ type assets struct{ d AssetDeps }
 // skipAll is TUTORIAL_SKIP: allowed while the character's forced flow is
 // not finished (and not a replay) and another character of the account
 // completed it; grants the flow's skip bundle unless the tutorial already
-// delivered one, and finishes the flow as SKIPPED.
+// delivered one, activates the flow's waystones, and finishes the flow as
+// SKIPPED.
 func (h assets) skipAll(ctx context.Context, w *tx.Work) (tx.Outcome, error) {
 	f, ok := h.d.Rules().Flow(w.Cmd.Body.GetTutorialSkip().GetFlowId())
 	if !ok || f.Mode != ModeForced || !f.SkipAll {
@@ -105,6 +106,9 @@ func (h assets) skipAll(ctx context.Context, w *tx.Work) (tx.Outcome, error) {
 	s, _ := f.step(row)
 	next := skip(row, w.Now)
 	if err := write(ctx, w.Tx, next, found, w); err != nil {
+		return tx.Outcome{}, err
+	}
+	if err := grantWaystones(ctx, w, f); err != nil {
 		return tx.Outcome{}, err
 	}
 	w.Emit(skippedEvent(row, s, reasonSkipAll, w.Now))

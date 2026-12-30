@@ -28,6 +28,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgconn"
@@ -179,4 +180,34 @@ func wrap(a port.WaystoneActivation, err error) error {
 		return err
 	}
 	return fmt.Errorf("landmarkdb: activate waystone %q for character %d: %w", a.LandmarkID, a.Character, err)
+}
+
+// Execer is what Grant needs: an open transaction.
+type Execer interface {
+	Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error)
+}
+
+// Grant is a waystone activation written inside another command's
+// transaction (the tutorial's one-click skip passes over the step that
+// walks the character into the start waystone, P2-D05).
+type Grant struct {
+	Character         int64
+	Landmark, Map     string
+	RequestID, RootID string
+	At                time.Time
+}
+
+// GrantWaystone records g's activation unless the character already has
+// the waystone (its row and time stay) or g's request ID was committed.
+func GrantWaystone(ctx context.Context, q Execer, g Grant) error {
+	if g.RequestID == "" || g.RootID == "" || g.Landmark == "" || g.Map == "" {
+		return fmt.Errorf("landmarkdb: grant %+v lacks a request, root, waystone or map", g)
+	}
+	_, err := q.Exec(ctx, `INSERT INTO landmark_discoveries (character_id, landmark_id, map_id, discovered_at,
+		request_id, root_event_id, waystone) VALUES ($1, $2, $3, $4, $5, $6, true) ON CONFLICT DO NOTHING`,
+		g.Character, g.Landmark, g.Map, g.At.UTC(), g.RequestID, g.RootID)
+	if err != nil {
+		return fmt.Errorf("landmarkdb: grant waystone %s to character %d: %w", g.Landmark, g.Character, err)
+	}
+	return nil
 }

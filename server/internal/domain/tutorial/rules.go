@@ -104,6 +104,9 @@ type Flow struct {
 	Replayable         bool
 	SkipBundle         string
 	Steps              []Step
+	// Waystones are the waystones the flow's ENTER_RADIUS steps walk into;
+	// a one-click skip activates them (waystone.go).
+	Waystones []Waystone
 }
 
 // Fact is a committed world fact a step may complete on: Kind is the
@@ -177,7 +180,11 @@ func BindRules(src Source) (Rules, error) {
 	if r.forced == "" {
 		return Rules{}, errors.New("tutorial: no forced flow")
 	}
-	return r, r.bindSteps(src)
+	if err := r.bindSteps(src); err != nil {
+		return Rules{}, err
+	}
+	r.bindWaystones(src)
+	return r, nil
 }
 
 func (r *Rules) bindParams(src Source) error {

@@ -729,6 +729,8 @@ PostgreSQL 是账号、凭据、角色、角色名和世界态快照的唯一事
 
 领域事件：`06_data/03` 没有界碑激活事件，`telemetry/events.yaml` 也未登记，本实现不发事件；口径定下后在提交之后发。传送扣费（P2-B12）读本表判定 `TELEPORT_NOT_DISCOVERED`（`landmarkdb.IsActivated`，在资产事务里读），目的地列表读角色的全部已激活界碑（`landmarkdb.Activated`）。
 
+教学跳过补发（P2-D05，总指挥 2026-12-30）：一键跳过强制教学（TUTORIAL_SKIP）在同一个事务里经 `landmarkdb.GrantWaystone` 写入该教学 ENTER_RADIUS 步骤指向的界碑激活（现为青丘驿界碑 `lm_qh_waystone`），请求 ID `tutorial-skip-waystone:<角色>:<landmark_id>`，根事件为跳过命令的请求号；已有激活保留原行（ON CONFLICT DO NOTHING）。
+
 普通地标发现（00048，P2-S07e，ISS-333②）：同一张表、同一个事务也记普通地标（`world/landmarks` 里 `is_waystone: false`、地图标记启用的地标）的发现。世界按 `landmark:<角色>:<landmark_id>` 构造请求 ID，`WaystoneActivation.Plain = true`，写 `waystone = false`。列 `waystone boolean NOT NULL DEFAULT true`：00048 之前的行都是界碑，默认值即回填。传送（`IsActivated`、`Activated`）与城中药铺档位（`shopdb.ActivatedMaps`）只读 `waystone = true`；任务接取预填（`questdb.Discovered`）两种都读。
 
 ### 8.15 地图发现（00044、00045，总指挥 2026-12-25，ISS-321）
