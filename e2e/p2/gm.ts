@@ -169,3 +169,8 @@ export async function weakenSpawned(request: APIRequestContext, mapInstanceId: s
   const stats = Object.entries(overrides).map(([statId, value]) => ({ statId, value: String(value) }));
   await gmOk(request, "SetAttributes", { target: { entity: { mapInstanceId, entityId } }, overrides: stats, replaceAll: true });
 }
+
+/** 删掉 GM 刷出来的实体（ISS-411）：不结算、不掉落，以 DESPAWNED 离开视野。只对 GM 刷的怪有效，自然怪与玩家回 403。 */
+export async function despawn(request: APIRequestContext, mapInstanceId: string, entityId: string): Promise<GmReply> {
+  return gmCall(request, "DespawnEntity", { mapInstanceId, entityId });
+}

@@ -1,12 +1,12 @@
 // P2-C16 试玩清单第 14 步：甲乙两人打九尾狐王（m108），看阶段提示与贡献资格。
 // GM 准备：两个测试号设到炼气圆满、开无敌、传送到妖王场地 sc_boss_qh_a 旁，在场地中心刷一只狐王（GM 刷的怪不进刷怪组）。
 // 甲打满（达标），乙只打一下就停手（未达标，写明还差多少）；门槛读配置，不写死。只对两个测试号和刷出来的这只怪下 GM 命令；
-// 场上已有自然刷新的狐王就整条跳过，免得两只混在一起（后端 2026-12-31）。ISS-411（GM 刷的怪掉落带标记、DespawnEntity）部署后再上开发机。
+// 场上已有自然刷新的狐王就整条跳过，免得两只混在一起（后端 2026-12-31）。ISS-411 起 GM 刷的怪掉落一律带测试标记，收尾用 DespawnEntity 删掉没打死的狐王。
 import { expect, test, type Browser, type Page } from "@playwright/test";
 import { webBaseURL } from "../tests/targets";
 import { entities, pickMonster, position, walkTo, type Pos } from "../p1/world";
 import { circle } from "../p1/map-data";
-import { GM_KEY_MISSING, hasGmKey, inspectByName, instanceOf, setInvincible, setNode, spawnMonster, teleport, weakenSpawned } from "./gm";
+import { despawn, GM_KEY_MISSING, hasGmKey, inspectByName, instanceOf, setInvincible, setNode, spawnMonster, teleport, weakenSpawned } from "./gm";
 import { bossContributionMinBps } from "./realm-config";
 import { enterAsTester, JIA, YI, type Tester } from "./testers";
 
@@ -28,7 +28,7 @@ const POLL_MS = 200;
 /** 甲先把狐王打到剩一半（万分比）乙再出手：乙几下的伤害相对甲打掉的一半生命很小，份额才稳定低于门槛。 */
 const YI_JOIN_BELOW_BPS = 5_000;
 const FULL_BPS = 10_000;
-/** 收尾把没打死的狐王压到这么低再打死（ISS-411 的 DespawnEntity 上线后改用它）。 */
+/** DespawnEntity 删不掉时，把没打死的狐王压到这么低再打死。 */
 const WEAKEN = { HP_MAX: 1_000, DEF: 0 } as const;
 
 interface Side {
@@ -72,6 +72,8 @@ test.beforeAll(async ({ browser, request }) => {
 
 test.afterAll(async ({ request }) => {
   if (!hasGmKey()) return;
+  // 收尾先用 DespawnEntity 删掉没打死的狐王（ISS-411，不结算、不掉落）；删不掉才压低属性把它打死。
+  if (bossId !== "" && (await boss(jia.page))?.alive === true && (await despawn(request, instanceOf(MAP), bossId)).status === 200) bossId = "";
   if (bossId !== "" && (await boss(jia.page))?.alive === true) {
     await weakenSpawned(request, instanceOf(MAP), bossId, WEAKEN).catch(() => undefined);
     const end = Date.now() + FINISH_MS;
