@@ -3,6 +3,8 @@ package tx
 import (
 	"context"
 	"errors"
+	"slices"
+	"strings"
 	"sync"
 
 	"github.com/jackc/pgx/v5"
@@ -22,6 +24,7 @@ type memStore struct {
 	failBegin  error
 	failLookup error
 	failFinal  error
+	failSubs   error   // returned by LookupSubKeys
 	lockErr    error   // returned by every Lock
 	commitMode string  // "", "lost" (commits, then errors) or "fail" (errors without committing)
 	dupOnSave  *Record // stored by "another process" right before SaveResult
@@ -51,6 +54,24 @@ func (s *memStore) Lookup(_ context.Context, k Key) (Record, bool, error) {
 	}
 	r, ok := s.rows[k]
 	return r, ok, nil
+}
+
+// LookupSubKeys implements SubKeyLookup: every per-sub-key row of the
+// request, by sub key.
+func (s *memStore) LookupSubKeys(_ context.Context, k Key) ([]Record, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.failSubs != nil {
+		return nil, s.failSubs
+	}
+	var out []Record
+	for rk, r := range s.rows {
+		if rk.Scope == k.Scope && rk.Actor == k.Actor && rk.RequestID == k.RequestID && rk.SubKey != "" {
+			out = append(out, r)
+		}
+	}
+	slices.SortFunc(out, func(a, b Record) int { return strings.Compare(a.SubKey, b.SubKey) })
+	return out, nil
 }
 
 func (s *memStore) SaveFinal(_ context.Context, r Record) error {

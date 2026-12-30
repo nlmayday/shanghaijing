@@ -160,7 +160,10 @@ func (e *Executor) fromRecord(ctx context.Context, cmd Command, rec Record) Repl
 
 // Query answers AssetResultQuery for a key (P2-S07b semantics): FOUND with
 // the stored result, IN_PROGRESS while the command runs here or when the
-// store cannot be read, NOT_FOUND with ASSET_REQUEST_UNKNOWN otherwise.
+// store cannot be read, NOT_FOUND with ASSET_REQUEST_UNKNOWN otherwise. A
+// key without a sub key that has no row of its own also finds the
+// request's per-sub-key results (pickups) merged into one (ISS-409,
+// querySubKeys).
 func (e *Executor) Query(ctx context.Context, k Key) *pb.AssetResultQueryReply {
 	reply := &pb.AssetResultQueryReply{RequestId: k.RequestID, Status: pb.AssetQueryStatus_ASSET_QUERY_STATUS_IN_PROGRESS}
 	if e.inflight.has(k) {
@@ -172,9 +175,11 @@ func (e *Executor) Query(ctx context.Context, k Key) *pb.AssetResultQueryReply {
 			slog.Int64("actor", k.Actor), slog.String("error", err.Error()))
 		return reply
 	}
+	if !found && k.SubKey == "" {
+		return e.querySubKeys(ctx, k)
+	}
 	if !found {
-		reply.Status, reply.ErrorCode = pb.AssetQueryStatus_ASSET_QUERY_STATUS_NOT_FOUND, pb.ErrorCode_ERROR_CODE_ASSET_REQUEST_UNKNOWN
-		return reply
+		return notFound(k)
 	}
 	var r pb.AssetCommandResult
 	if err := proto.Unmarshal(rec.Result, &r); err != nil {

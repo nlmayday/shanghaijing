@@ -35,6 +35,19 @@ type Handler struct {
 	// Codes are the error codes Run may answer with.
 	Codes []pb.ErrorCode
 	Run   func(ctx context.Context, w *Work) (Outcome, error)
+	// MergeSubKeys answers a result query by request_id alone for a
+	// PerSubKey command (AssetResultQuery has no sub key; ISS-409): it
+	// folds the request's stored sub-key results into one result. Nil for
+	// commands without sub keys.
+	MergeSubKeys func(requestID string, subs []SubResult) *pb.AssetCommandResult
+}
+
+// SubResult is one stored sub-key result of a request, as MergeSubKeys
+// sees it. Result is the stored result itself; the merge must not change it.
+type SubResult struct {
+	SubKey      string
+	CommittedAt time.Time
+	Result      *pb.AssetCommandResult
 }
 
 // IdempotencyKey describes the handler's idempotency key.
@@ -81,6 +94,8 @@ func (h Handler) check() error {
 		return fmt.Errorf("tx: %s: Locks and Run are required", h.Operation)
 	case len(h.Events) == 0 && !h.NoEvents:
 		return fmt.Errorf("tx: %s: no domain events declared", h.Operation)
+	case h.MergeSubKeys != nil && !h.PerSubKey:
+		return fmt.Errorf("tx: %s: MergeSubKeys on a command without sub keys", h.Operation)
 	case len(h.Events) > 0 && h.NoEvents:
 		return fmt.Errorf("tx: %s: events declared on a NoEvents command", h.Operation)
 	}

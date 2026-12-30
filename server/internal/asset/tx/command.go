@@ -123,6 +123,14 @@ type Command struct {
 	// the executor stores REJECTED with it unless the request already has
 	// a result.
 	Refused pb.ErrorCode
+	// SubKeyOrder are the sub keys of the whole request in the order the
+	// initiator sent them (pickup: the frame's drop IDs, deduplicated, the
+	// ones the map loop refused included), for a per-sub-key command only.
+	// Not part of the request hash. Each sub key's stored result records
+	// it (AssetCommandResult.pickups, drop IDs only), so a query by
+	// request_id alone lays the merged result out in this order and names
+	// the sub keys that have no result (ISS-409).
+	SubKeyOrder []string
 }
 
 // Spot is a position on a map instance, in millimetres.

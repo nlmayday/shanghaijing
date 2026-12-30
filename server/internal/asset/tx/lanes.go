@@ -87,6 +87,19 @@ func (f *inflight) add(k Key) func() {
 	}
 }
 
+// hasRequest reports a command of k's initiator and request_id being
+// executed under any sub key.
+func (f *inflight) hasRequest(k Key) bool {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	for x, n := range f.m {
+		if n > 0 && x.Scope == k.Scope && x.Actor == k.Actor && x.RequestID == k.RequestID {
+			return true
+		}
+	}
+	return false
+}
+
 func (f *inflight) has(k Key) bool {
 	f.mu.Lock()
 	defer f.mu.Unlock()

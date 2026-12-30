@@ -117,6 +117,12 @@ type Deps struct {
 	// BeforeCommit is a fault-injection point for tests: it runs before
 	// the settlement or expiry commit; an error rolls back.
 	BeforeCommit func(ctx context.Context) error
+	// Decorate fills the configuration-derived view fields (item class,
+	// allowed classes, store blocks, name keys: domain/inventory Catalog,
+	// the commit pool's Decorate) in the views of every pickup answer
+	// (ISS-410). It runs on the caller's goroutine, outside any map loop.
+	// Nil leaves the views as the transaction built them.
+	Decorate func(v *pb.AssetViewSync)
 }
 
 // Service implements the settlement, pickup, expiry and live drop query.

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
 	"time"
 
@@ -45,7 +46,7 @@ func Register(reg *tx.Registry, stacks StackTemplates, overflow Overflow, hooks 
 		Locks: func(c tx.Command) ([]tx.LockKey, error) {
 			return []tx.LockKey{{Type: tx.ResCharacter, ID: c.Actor}}, nil
 		},
-		Events: events, Codes: pickupCodes, Run: h.run})
+		Events: events, Codes: pickupCodes, Run: h.run, MergeSubKeys: mergePickups})
 }
 
 // PickupHook sees every pickup inside its transaction after the instance
@@ -78,9 +79,14 @@ type Picked struct {
 }
 
 // NewPickupCommand builds the PICKUP command of one drop: request hash
-// over the drop, sub key the drop ID, receipt time and tick from the loop.
+// over the drop, sub key the drop ID, receipt time and tick from the loop,
+// and the frame's drop order (stored with the result, ISS-409); an order
+// that does not list the drop is malformed.
 func NewPickupCommand(r lootplan.PickupRequest, account int64, now time.Time) (tx.Command, error) {
 	drop := strconv.FormatInt(r.DropID, 10)
+	if len(r.Order) > 0 && !slices.Contains(r.Order, drop) {
+		return tx.Command{}, fmt.Errorf("%w: drop %s not in the request order", tx.ErrInvalid, drop)
+	}
 	if r.ReceivedUnixMs > 0 {
 		now = time.UnixMilli(r.ReceivedUnixMs).UTC()
 	}
@@ -90,6 +96,9 @@ func NewPickupCommand(r lootplan.PickupRequest, account int64, now time.Time) (t
 		return tx.Command{}, err
 	}
 	cmd.SubKey, cmd.Tick = drop, r.Tick
+	if len(r.Order) > 0 {
+		cmd.SubKeyOrder = slices.Clone(r.Order)
+	}
 	return cmd, nil
 }
 
@@ -113,11 +122,16 @@ func (s *Service) Pickup(ctx context.Context, r lootplan.PickupRequest) (*pb.Ass
 	if err != nil {
 		return nil, refuse(pb.ErrorCode_ERROR_CODE_INVALID_ARGUMENT, "pickup: %v", err)
 	}
-	return withPickup(s.d.Exec.Execute(ctx, cmd).Result, r.DropID), nil
+	out := withPickup(s.d.Exec.Execute(ctx, cmd).Result, r.DropID)
+	if s.d.Decorate != nil && out.GetViews() != nil {
+		s.d.Decorate(out.Views) // ISS-410: the same view decoration as the commit pool's answers
+	}
+	return out, nil
 }
 
-// withPickup adds the one pickups entry to a result (stored results do not
-// carry it, so a replay gets it the same way).
+// withPickup adds the one pickups entry to a result (stored results carry
+// at most the request's drop order, ISS-409; a replay gets it the same
+// way). It returns a copy: the stored result is not changed.
 func withPickup(res *pb.AssetCommandResult, drop int64) *pb.AssetCommandResult {
 	out := proto.Clone(res).(*pb.AssetCommandResult)
 	out.Pickups = []*pb.PickupItemResult{{DropId: strconv.FormatInt(drop, 10), Result: res.GetResult(),

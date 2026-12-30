@@ -28,6 +28,11 @@ func (e *Executor) result(cmd Command, out Outcome, root string, at time.Time) *
 	if out.Views != nil {
 		r.Views = proto.Clone(out.Views).(*pb.AssetViewSync)
 	}
+	for _, k := range cmd.SubKeyOrder {
+		// The request's layout for a query by request_id (ISS-409); the
+		// pickup answer replaces it with its own entry (loot.withPickup).
+		r.Pickups = append(r.Pickups, &pb.PickupItemResult{DropId: k})
+	}
 	if out.Status == StatusSuccess && len(out.WalletEntries) > 0 {
 		if r.Views == nil {
 			r.Views = &pb.AssetViewSync{}

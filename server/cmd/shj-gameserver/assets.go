@@ -171,8 +171,15 @@ func newAssetKernel(p *prepared, pool *pgxpool.Pool, clk clock.Clock, ids id.Gen
 		return nil, err
 	}
 	late.e = k.exec
+	// The view decorator is bound below; pickups run only once the server
+	// serves, after assembly (ISS-410).
+	decorate := func(v *pb.AssetViewSync) {
+		if k.decorate != nil {
+			k.decorate(v)
+		}
+	}
 	if k.loot, err = newLootPort(p, pool, k.exec, clk, ids, events, logger, realmCultivator{rules: k.growth},
-		questKillHook{}); err != nil {
+		questKillHook{}, decorate); err != nil {
 		return nil, err
 	}
 	if k.cleaner, err = tx.NewCleaner(k.store, clk, p.assetTx.CleanupBatch, p.assetTx.CleanupInterval, sl); err != nil {

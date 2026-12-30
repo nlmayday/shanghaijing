@@ -30,6 +30,10 @@ type PickupRequest struct {
 	Drops          []int64
 	Tick           uint64
 	ReceivedUnixMs int64
+	// Order are all the frame's drop IDs in order (deduplicated), the
+	// refused ones included: the kernel stores it so a result query by
+	// request_id lays out every drop (ISS-409).
+	Order []string
 }
 
 // Requests are the per-drop kernel requests of the pickup.
@@ -37,7 +41,7 @@ func (q PickupRequest) Requests() []lootplan.PickupRequest {
 	out := make([]lootplan.PickupRequest, len(q.Drops))
 	for i, d := range q.Drops {
 		out[i] = lootplan.PickupRequest{CharacterID: int64(q.Character), RequestID: q.RequestID, DropID: d,
-			Tick: q.Tick, ReceivedUnixMs: q.ReceivedUnixMs}
+			Tick: q.Tick, ReceivedUnixMs: q.ReceivedUnixMs, Order: q.Order}
 	}
 	return out
 }
@@ -103,7 +107,8 @@ func (s *Scene) pickupCommand(t zone.Tick, cmd *port.Command, e *entity.Entity) 
 		s.cfg.Assets.Begin(t.Seq, cmd.Character, cmd.Conn, &pb.AssetCommand{RequestId: req,
 			Operation: pb.AssetOperation_ASSET_OPERATION_PICKUP, TargetIds: w.order}, cmd.ReceivedUnixMs)
 	}
-	q := PickupRequest{Character: cmd.Character, RequestID: req, Drops: fwd, Tick: t.Seq, ReceivedUnixMs: cmd.ReceivedUnixMs}
+	q := PickupRequest{Character: cmd.Character, RequestID: req, Drops: fwd, Tick: t.Seq, ReceivedUnixMs: cmd.ReceivedUnixMs,
+		Order: w.order}
 	if s.cfg.Pickup == nil {
 		outs := make([]PickupOutcome, len(fwd))
 		for i, d := range fwd {
@@ -249,75 +254,11 @@ func (s *Scene) answerPickup(t zone.Tick, c port.CharacterID, req string, w *pic
 		}
 		out.Pickups = append(out.Pickups, it)
 	}
-	out.Result, out.ErrorCode = overall(out.Pickups, all)
+	out.Result, out.ErrorCode = lootplan.PickupOverall(out.Pickups, all)
 	for _, r := range w.res {
-		mergeResult(out, r)
+		lootplan.MergePickupResult(out, r)
 	}
 	s.sendPickup(t, c, w.conn, out)
-}
-
-// overall is the result of the whole request (asset.proto pickups): any
-// SUCCESS is SUCCESS, else any UNKNOWN is UNKNOWN, else the first failure.
-func overall(items []*pb.PickupItemResult, all pb.ErrorCode) (pb.AssetResult, pb.ErrorCode) {
-	if len(items) == 0 {
-		return pb.AssetResult_ASSET_RESULT_REJECTED, all
-	}
-	for _, want := range []pb.AssetResult{pb.AssetResult_ASSET_RESULT_SUCCESS, pb.AssetResult_ASSET_RESULT_UNKNOWN} {
-		if slices.ContainsFunc(items, func(it *pb.PickupItemResult) bool { return it.GetResult() == want }) {
-			return want, pb.ErrorCode_ERROR_CODE_UNSPECIFIED
-		}
-	}
-	return items[0].GetResult(), items[0].GetErrorCode()
-}
-
-// mergeResult folds one drop's kernel result into the request's result:
-// grants add up, views merge (later container and item states replace
-// earlier ones), the last commit time and the first root event stay.
-func mergeResult(out, r *pb.AssetCommandResult) {
-	out.Grants = append(out.Grants, r.GetGrants()...)
-	out.CommittedAtUnixMs = max(out.CommittedAtUnixMs, r.GetCommittedAtUnixMs())
-	if out.RootEventId == "" {
-		out.RootEventId = r.GetRootEventId()
-	}
-	if v := r.GetViews(); v != nil {
-		if out.Views == nil {
-			out.Views = &pb.AssetViewSync{}
-		}
-		mergeViews(out.Views, v)
-	}
-}
-
-func mergeViews(dst, src *pb.AssetViewSync) {
-	for _, c := range src.GetContainers() {
-		dst.Containers = slices.DeleteFunc(dst.Containers, func(x *pb.ContainerView) bool { return x.GetKind() == c.GetKind() })
-		dst.Containers = append(dst.Containers, c)
-	}
-	for _, it := range src.GetItems() {
-		dst.Items = slices.DeleteFunc(dst.Items, func(x *pb.ItemInstanceView) bool { return x.GetInstanceId() == it.GetInstanceId() })
-		dst.Items = append(dst.Items, it)
-	}
-	for _, st := range src.GetStacks() {
-		dst.Stacks = slices.DeleteFunc(dst.Stacks, func(x *pb.StackView) bool { return x.GetStackId() == st.GetStackId() })
-		dst.Stacks = append(dst.Stacks, st)
-	}
-	for _, id := range src.GetRemovedItemIds() {
-		if !slices.Contains(dst.RemovedItemIds, id) {
-			dst.RemovedItemIds = append(dst.RemovedItemIds, id)
-		}
-	}
-	for _, id := range src.GetPendingCleared() {
-		if !slices.Contains(dst.PendingCleared, id) {
-			dst.PendingCleared = append(dst.PendingCleared, id)
-		}
-	}
-	for _, k := range src.GetKindsIncluded() {
-		if !slices.Contains(dst.KindsIncluded, k) {
-			dst.KindsIncluded = append(dst.KindsIncluded, k)
-		}
-	}
-	if src.GetConfigHash() != "" {
-		dst.ConfigHash = src.GetConfigHash()
-	}
 }
 
 // sendPickup sends a pickup result through the asset gateway (pending

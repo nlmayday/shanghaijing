@@ -240,6 +240,12 @@ type PickupRequest struct {
 	Tick        uint64
 	// ReceivedUnixMs: when the gateway received the frame (logs only).
 	ReceivedUnixMs int64
+	// Order are the frame's drop IDs in order, deduplicated, the drops the
+	// loop refused included (PickupRequest.drop_ids). It is stored with
+	// the drop's result so a query by request_id alone can lay out every
+	// drop in this order (ISS-409); empty: not recorded. Not part of the
+	// idempotency key or the request hash.
+	Order []string
 }
 
 // ExpireRequest asks the kernel to destroy a drop whose ground expiry the

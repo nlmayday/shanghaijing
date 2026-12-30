@@ -29,9 +29,10 @@ const (
 type Store struct{ pool *pgxpool.Pool }
 
 var (
-	_ tx.Store  = (*Store)(nil)
-	_ tx.Purger = (*Store)(nil)
-	_ tx.Tx     = (*Tx)(nil)
+	_ tx.Store        = (*Store)(nil)
+	_ tx.Purger       = (*Store)(nil)
+	_ tx.SubKeyLookup = (*Store)(nil)
+	_ tx.Tx           = (*Tx)(nil)
 )
 
 // New wraps a pool.
@@ -82,6 +83,43 @@ func (s *Store) Lookup(ctx context.Context, k tx.Key) (tx.Record, bool, error) {
 		r.RootEventID = *root
 	}
 	return r, true, nil
+}
+
+// LookupSubKeys implements tx.SubKeyLookup: every result of the initiator
+// and request whose sub key is not empty (pickup: one per drop, ISS-409),
+// by sub key. It reads the primary key's prefix (initiator, request_id).
+func (s *Store) LookupSubKeys(ctx context.Context, k tx.Key) ([]tx.Record, error) {
+	tbl, col, err := table(k.Scope)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := s.pool.Query(ctx, `SELECT sub_key, operation, request_hash, status, error_code, result, root_event_id,
+		config_hash, accepted_at, committed_at, retain_until FROM `+tbl+` WHERE `+col+` = $1 AND request_id = $2
+		AND sub_key <> '' ORDER BY sub_key`, k.Actor, k.RequestID)
+	if err != nil {
+		return nil, fmt.Errorf("requestdb: lookup sub keys %s: %w", k.RequestID, err)
+	}
+	defer rows.Close()
+	var out []tx.Record
+	for rows.Next() {
+		r := tx.Record{Key: k}
+		var code, root *string
+		if err := rows.Scan(&r.SubKey, &r.Operation, &r.RequestHash, &r.Status, &code, &r.Result, &root, &r.ConfigHash,
+			&r.AcceptedAt, &r.CommittedAt, &r.RetainUntil); err != nil {
+			return nil, fmt.Errorf("requestdb: lookup sub keys %s: %w", k.RequestID, err)
+		}
+		if code != nil {
+			r.ErrorCode = *code
+		}
+		if root != nil {
+			r.RootEventID = *root
+		}
+		out = append(out, r)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("requestdb: lookup sub keys %s: %w", k.RequestID, err)
+	}
+	return out, nil
 }
 
 // PurgeExpired implements tx.Purger: it deletes at most limit rows of the

@@ -53,6 +53,14 @@ type Store interface {
 	SaveFinal(ctx context.Context, r Record) error
 }
 
+// SubKeyLookup is a Store that lists the per-sub-key results of one
+// request (ISS-409: a result query by request_id alone for pickups).
+type SubKeyLookup interface {
+	// LookupSubKeys reads every stored result of k's initiator and
+	// request_id whose sub key is not empty; k.SubKey is ignored.
+	LookupSubKeys(ctx context.Context, k Key) ([]Record, error)
+}
+
 // Record is one stored result row.
 type Record struct {
 	Key
