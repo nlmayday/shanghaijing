@@ -48,6 +48,12 @@ func (h handler) sell(ctx context.Context, w *tx.Work) (tx.Outcome, error) {
 	if !ok || len(ids) > s.rules.Cap {
 		return invalid()
 	}
+	// The seller's test mark, read once in this transaction (ISS-407): it
+	// decides whether test-marked pieces sell and marks the postings.
+	var err error
+	if s.test, err = s.st.OwnerIsTest(ctx, instance.Place{OwnerChar: w.Cmd.Actor}); err != nil {
+		return tx.Outcome{}, fmt.Errorf("shop: test mark of character %d: %w", w.Cmd.Actor, err)
+	}
 	if out, err := h.judgeSale(ctx, s, ids); out != nil || err != nil {
 		return deref(out), err
 	}
@@ -56,10 +62,6 @@ func (h handler) sell(ctx context.Context, w *tx.Work) (tx.Outcome, error) {
 	}
 	if w.Cmd.Body.GetShopSell().GetExpectedTotal() != s.total {
 		return reject(pb.ErrorCode_ERROR_CODE_SHOP_PRICE_CHANGED)
-	}
-	var err error
-	if s.test, err = h.d.Tests.IsTestAccount(ctx, w.Cmd.Account); err != nil {
-		return tx.Outcome{}, fmt.Errorf("shop: test mark of account %d: %w", w.Cmd.Account, err)
 	}
 	return h.commitSale(ctx, s)
 }
@@ -101,7 +103,7 @@ func (h handler) judgeSale(ctx context.Context, s *sale, ids []int64) (*tx.Outco
 	if err != nil {
 		return nil, err
 	}
-	if s.lines, s.total, err = judge(items, facts, w.Cmd.Actor, s.rules); err != nil {
+	if s.lines, s.total, err = judge(items, facts, w.Cmd.Actor, s.test, s.rules); err != nil {
 		return nil, err
 	}
 	for _, l := range s.lines {

@@ -23,7 +23,9 @@ const starterSource = "STARTER"
 // batch or alone; UNSPECIFIED when it does (24 §7.1, §7.2; 15 §8):
 //   - only the character's own bag: equipped pieces say EQUIPPED, quest
 //     container items QUEST_ITEM, anything elsewhere NOT_BUYABLE;
-//   - test-marked instances (GM, TEST) never (AGENTS.md §4);
+//   - test-marked instances (GM, TEST, or marked as a test account's,
+//     ISS-407) only from a test account (sellerTest; 总指挥 2026-12-31),
+//     never from a regular one (AGENTS.md §4);
 //   - locked pieces never (P2-B05);
 //   - stacks never: materials are not bought for spirit stone, bought-bound
 //     goods sell back for 0, souls go to their own systems (24 §7.2);
@@ -37,7 +39,8 @@ const starterSource = "STARTER"
 //
 // Tutorial gear sells (for 0, econ.SaleProceeds). The pending mark and the
 // unlock cooldown are judged elsewhere (the map loop; the handler).
-func sellBlock(it instance.Item, f saleFacts, batch bool, character int64, rules bind.Buyback) pb.SellBlockReason {
+func sellBlock(it instance.Item, f saleFacts, batch bool, character int64, sellerTest bool,
+	rules bind.Buyback) pb.SellBlockReason {
 	switch {
 	case it.Place.Location == instance.LocEquipped:
 		return pb.SellBlockReason_SELL_BLOCK_REASON_EQUIPPED
@@ -45,7 +48,7 @@ func sellBlock(it instance.Item, f saleFacts, batch bool, character int64, rules
 		return pb.SellBlockReason_SELL_BLOCK_REASON_QUEST_ITEM
 	case it.Place.Location != instance.LocBag || it.Place.OwnerChar != character:
 		return pb.SellBlockReason_SELL_BLOCK_REASON_NOT_BUYABLE
-	case it.TestMarked():
+	case it.TestMarked() && !sellerTest:
 		return pb.SellBlockReason_SELL_BLOCK_REASON_TEST_MARKED
 	case it.Locked:
 		return pb.SellBlockReason_SELL_BLOCK_REASON_LOCKED
@@ -79,14 +82,16 @@ type saleLine struct {
 }
 
 // judge judges every piece and prices the sellable ones; total is the sum
-// of their proceeds.
-func judge(items []instance.Item, facts map[int64]saleFacts, character int64, rules bind.Buyback) ([]saleLine, int64, error) {
+// of their proceeds. sellerTest: the character's account is a test account
+// (read in the command's transaction, or the preview's read).
+func judge(items []instance.Item, facts map[int64]saleFacts, character int64, sellerTest bool,
+	rules bind.Buyback) ([]saleLine, int64, error) {
 	batch := len(items) > 1
 	lines := make([]saleLine, len(items))
 	var total int64
 	for i, it := range items {
 		f := facts[it.ID]
-		l := saleLine{it: it, facts: f, block: sellBlock(it, f, batch, character, rules)}
+		l := saleLine{it: it, facts: f, block: sellBlock(it, f, batch, character, sellerTest, rules)}
 		if l.block == pb.SellBlockReason_SELL_BLOCK_REASON_UNSPECIFIED {
 			p, err := econ.SaleProceeds(f.Liability, f.Entitlement)
 			if err != nil {

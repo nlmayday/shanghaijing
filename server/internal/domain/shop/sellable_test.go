@@ -65,6 +65,10 @@ func TestSellBlock(t *testing.T) {
 		{"test marked", bagged(func(it *instance.Item) { it.Source.Class = "TEST" }), base, false,
 			pb.SellBlockReason_SELL_BLOCK_REASON_TEST_MARKED},
 		{"locked", bagged(func(it *instance.Item) { it.Locked = true }), base, false, pb.SellBlockReason_SELL_BLOCK_REASON_LOCKED},
+		// ISS-407 (总指挥 2026-12-31): a test-marked natural piece (a test
+		// account's drop) is refused from a regular account too.
+		{"natural piece with the test mark", bagged(func(it *instance.Item) { it.TestMark = true }), base, false,
+			pb.SellBlockReason_SELL_BLOCK_REASON_TEST_MARKED},
 		{"stack", bagged(func(it *instance.Item) { it.Kind = instance.KindStack }), base, false,
 			pb.SellBlockReason_SELL_BLOCK_REASON_NOT_BUYABLE},
 		{"set", bagged(nil), with(func(f *saleFacts) { f.SetID = "s" }), false, pb.SellBlockReason_SELL_BLOCK_REASON_NOT_BUYABLE},
@@ -85,7 +89,38 @@ func TestSellBlock(t *testing.T) {
 			with(func(f *saleFacts) { f.Entitlement = true }), true, pb.SellBlockReason_SELL_BLOCK_REASON_NOT_BUYABLE},
 	}
 	for _, c := range cases {
-		if got := sellBlock(c.it, c.f, c.batch, 11, rules); got != c.want {
+		if got := sellBlock(c.it, c.f, c.batch, 11, false, rules); got != c.want {
+			t.Errorf("%s: %s, want %s", c.name, got, c.want)
+		}
+	}
+}
+
+// ISS-407 (总指挥 2026-12-31): a test account sells its test-marked pieces
+// (GM, TEST or test-marked natural ones); the other rules still apply.
+func TestSellBlockForTestAccount(t *testing.T) {
+	rules := formalBuyback(t)
+	base := saleFacts{Quality: "ling", Band: "normal", Liability: 2}
+	piece := func(mod func(*instance.Item)) instance.Item {
+		it := instance.Item{ID: 1, Kind: instance.KindEquipment, Source: instance.Source{Class: "NATURAL"},
+			Place: instance.InSlot(instance.LocBag, 9, "BAG", 0, 11)}
+		mod(&it)
+		return it
+	}
+	cases := []struct {
+		name string
+		it   instance.Item
+		want pb.SellBlockReason
+	}{
+		{"marked natural", piece(func(it *instance.Item) { it.TestMark = true }), pb.SellBlockReason_SELL_BLOCK_REASON_UNSPECIFIED},
+		{"TEST source", piece(func(it *instance.Item) { it.Source.Class = "TEST" }), pb.SellBlockReason_SELL_BLOCK_REASON_UNSPECIFIED},
+		{"GM source", piece(func(it *instance.Item) { it.Source.Class = "GM" }), pb.SellBlockReason_SELL_BLOCK_REASON_UNSPECIFIED},
+		{"marked and locked", piece(func(it *instance.Item) { it.TestMark, it.Locked = true, true }),
+			pb.SellBlockReason_SELL_BLOCK_REASON_LOCKED},
+		{"marked stack", piece(func(it *instance.Item) { it.TestMark, it.Kind = true, instance.KindStack }),
+			pb.SellBlockReason_SELL_BLOCK_REASON_NOT_BUYABLE},
+	}
+	for _, c := range cases {
+		if got := sellBlock(c.it, base, false, 11, true, rules); got != c.want {
 			t.Errorf("%s: %s, want %s", c.name, got, c.want)
 		}
 	}

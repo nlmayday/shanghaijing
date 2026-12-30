@@ -120,7 +120,11 @@ func (v *Viewer) SellPreview(ctx context.Context, character, account int64, item
 	if err != nil {
 		return nil, err
 	}
-	lines, total, err := judge(known, facts, character, rules)
+	test, err := itemdb.New(v.q).OwnerIsTest(ctx, instance.Place{OwnerChar: character})
+	if err != nil {
+		return nil, fmt.Errorf("shop: sell preview test mark of %d: %w", character, err)
+	}
+	lines, total, err := judge(known, facts, character, test, rules)
 	if err != nil {
 		return nil, err
 	}
