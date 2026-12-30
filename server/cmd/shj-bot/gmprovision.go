@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"google.golang.org/protobuf/encoding/protojson"
+	"google.golang.org/protobuf/proto"
 
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 )
@@ -43,7 +44,8 @@ func gmURLDefault(getenv func(string) string) string {
 	return ""
 }
 
-// gmClient calls the GM ProvisionBotAccounts method (DEC-2026-142①). The key
+// gmClient calls GM methods: ProvisionBotAccounts (DEC-2026-142①) and the
+// elite recheck's test commands (shj-bot elite). The key
 // comes from the environment (SHJ_GM_KEY), never from a file or a flag.
 type gmClient struct {
 	base    string
@@ -65,13 +67,23 @@ func newGMClient(base, key string) (*gmClient, error) {
 
 // provision asks the server to create the accounts and returns its results.
 func (g *gmClient) provision(ctx context.Context, specs []*pb.BotAccountSpec) (*pb.ProvisionBotAccountsResponse, error) {
-	body, err := protojson.Marshal(&pb.ProvisionBotAccountsRequest{Accounts: specs})
-	if err != nil {
+	var out pb.ProvisionBotAccountsResponse
+	if err := g.call(ctx, "ProvisionBotAccounts", &pb.ProvisionBotAccountsRequest{Accounts: specs}, &out); err != nil {
 		return nil, err
 	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, g.base+"/shj.v1.GmDebugService/ProvisionBotAccounts", bytes.NewReader(body))
+	return &out, nil
+}
+
+// call posts one GmDebugService method (protojson in and out); a refusal
+// comes back as an apiError with the ErrorReply's code.
+func (g *gmClient) call(ctx context.Context, method string, in, out proto.Message) error {
+	body, err := protojson.Marshal(in)
 	if err != nil {
-		return nil, err
+		return err
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodPost, g.base+"/shj.v1.GmDebugService/"+method, bytes.NewReader(body))
+	if err != nil {
+		return err
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set(gmHeaderKey, g.key)
@@ -80,25 +92,24 @@ func (g *gmClient) provision(ctx context.Context, specs []*pb.BotAccountSpec) (*
 	req.Header.Set("X-Request-Id", requestID())
 	resp, err := g.http.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("ProvisionBotAccounts: %w", err)
+		return fmt.Errorf("%s: %w", method, err)
 	}
 	defer resp.Body.Close()
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
 	if err != nil {
-		return nil, fmt.Errorf("ProvisionBotAccounts: read: %w", err)
+		return fmt.Errorf("%s: read: %w", method, err)
 	}
 	if resp.StatusCode != http.StatusOK {
 		var reply pb.ErrorReply
 		if err := protojson.Unmarshal(raw, &reply); err != nil {
-			return nil, &apiError{Status: resp.StatusCode, Detail: "ProvisionBotAccounts: non-ErrorReply body"}
+			return &apiError{Status: resp.StatusCode, Detail: method + ": non-ErrorReply body"}
 		}
-		return nil, &apiError{Status: resp.StatusCode, Code: reply.GetCode(), Detail: "ProvisionBotAccounts: " + reply.GetDetail()}
+		return &apiError{Status: resp.StatusCode, Code: reply.GetCode(), Detail: method + ": " + reply.GetDetail()}
 	}
-	var out pb.ProvisionBotAccountsResponse
-	if err := (protojson.UnmarshalOptions{DiscardUnknown: true}).Unmarshal(raw, &out); err != nil {
-		return nil, fmt.Errorf("ProvisionBotAccounts: decode: %w", err)
+	if err := (protojson.UnmarshalOptions{DiscardUnknown: true}).Unmarshal(raw, out); err != nil {
+		return fmt.Errorf("%s: decode: %w", method, err)
 	}
-	return &out, nil
+	return nil
 }
 
 // fillViaGM tops the pool up to n ready accounts through the GM interface,

@@ -8,6 +8,8 @@
 //	shj-bot report    -run run.json -server server.json -out report.md
 //	shj-bot chapter1  -out ch1.json -md ch1.md   one fresh character plays the tutorial and the
 //	                             main chain (MQ101–MQ106) with no GM, recording the pacing
+//	shj-bot elite     -fights 3 -out a10.json   P2-A10 dev host recheck: the G1 standard build
+//	                             against the live map's elite (needs SHJ_GM_KEY, a bot_a10_ account)
 //
 // The target site comes from -base, SHJ_BOT_BASE_URL, or
 // http://$SHJ_DEV_HOST:18020 (the player nginx entry, deploy/PORTS.md).
@@ -27,7 +29,7 @@ func main() {
 
 func dispatch(args []string, out, errOut io.Writer, getenv func(string) string) int {
 	if len(args) == 0 {
-		fmt.Fprintln(errOut, "用法：shj-bot run|provision|report|chapter1 [参数]")
+		fmt.Fprintln(errOut, "用法：shj-bot run|provision|report|chapter1|elite [参数]")
 		return 2
 	}
 	switch args[0] {
@@ -37,6 +39,8 @@ func dispatch(args []string, out, errOut io.Writer, getenv func(string) string) 
 		return cmdProvision(args[1:], out, errOut, getenv)
 	case "chapter1":
 		return cmdChapter1(args[1:], out, errOut, getenv)
+	case "elite":
+		return cmdElite(args[1:], out, errOut, getenv)
 	case "report":
 		return cmdReport(args[1:], out, errOut)
 	}

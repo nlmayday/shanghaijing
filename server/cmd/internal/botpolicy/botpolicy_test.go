@@ -1,16 +1,15 @@
-//go:build shjrange
-
-package main
+package botpolicy
 
 import (
 	"testing"
 
+	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
 )
 
-// Unit tests of the range recheck bot's helpers (P2-A10 ISS-375, P2-F04):
-// they run in check-range; the recheck itself waits for SHJ_RANGE_RECHECK.
+// Unit tests of the recheck bots' policy helpers (P2-A10 ISS-375, P2-F04),
+// shared by the local range recheck and the dev host's shj-bot elite.
 
 func fan(origin geom.Pt, facing uint32) combat.Shape {
 	return combat.Shape{Kind: combat.ShapeSector, Origin: origin, Facing: facing, Radius: 4000, AngleMdeg: 90_000}
@@ -33,7 +32,7 @@ func TestRangeRecheckDodgeLeavesTheFan(t *testing.T) {
 		{"already outside (beside)", fan(o, 0), geom.Pt{X: 50_500, Y: 52_000}, false, 0},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			to, move := dodgePoint(c.w, c.me, dodgeMarginMM)
+			to, move := DodgePoint(c.w, c.me, DodgeMarginMM)
 			if move != c.move {
 				t.Fatalf("move %v, want %v", move, c.move)
 			}
@@ -46,10 +45,10 @@ func TestRangeRecheckDodgeLeavesTheFan(t *testing.T) {
 			if c.w.Contains(to) {
 				t.Errorf("destination %v is still inside the fan", to)
 			}
-			if d := isqrt(geom.Dist2(to, c.me)); d > c.maxLen {
+			if d := Isqrt(geom.Dist2(to, c.me)); d > c.maxLen {
 				t.Errorf("step %d mm, want at most %d", d, c.maxLen)
 			}
-			if inMargin(c.w, to, dodgeMarginMM/2) {
+			if inMargin(c.w, to, DodgeMarginMM/2) {
 				t.Errorf("destination %v hugs the edge", to)
 			}
 		})
@@ -68,10 +67,10 @@ func inMargin(w combat.Shape, p geom.Pt, m int64) bool {
 
 func TestRangeRecheckApproachPoint(t *testing.T) {
 	me, tgt := geom.Pt{X: 0, Y: 0}, geom.Pt{X: 10_000, Y: 0}
-	if p := approachPoint(me, tgt, 1_500); p != (geom.Pt{X: 8_500, Y: 0}) {
+	if p := ApproachPoint(me, tgt, 1_500); p != (geom.Pt{X: 8_500, Y: 0}) {
 		t.Errorf("approach %v, want 1.5 m short of the target", p)
 	}
-	if p := approachPoint(geom.Pt{X: 9_000, Y: 0}, tgt, 1_500); p != (geom.Pt{X: 9_000, Y: 0}) {
+	if p := ApproachPoint(geom.Pt{X: 9_000, Y: 0}, tgt, 1_500); p != (geom.Pt{X: 9_000, Y: 0}) {
 		t.Errorf("already within range: stays, got %v", p)
 	}
 }
@@ -79,13 +78,13 @@ func TestRangeRecheckApproachPoint(t *testing.T) {
 func TestRangeRecheckNextSkill(t *testing.T) {
 	bar := []string{"s1", "s2", "s3"}
 	ready := map[string]int64{"s1": 5_000, "s2": 900}
-	if got := nextSkill(bar, ready, nil, 1_000); got != "s2" {
+	if got := NextSkill(bar, ready, nil, 1_000); got != "s2" {
 		t.Errorf("first ready in bar order: %s, want s2", got)
 	}
-	if got := nextSkill(bar, ready, map[string]int64{"s2": 1_200}, 1_000); got != "s3" {
+	if got := NextSkill(bar, ready, map[string]int64{"s2": 1_200}, 1_000); got != "s3" {
 		t.Errorf("s2 held back after a refusal: %s, want s3", got)
 	}
-	if got := nextSkill(bar, map[string]int64{"s1": 9e3, "s2": 9e3, "s3": 9e3}, nil, 1_000); got != "" {
+	if got := NextSkill(bar, map[string]int64{"s1": 9e3, "s2": 9e3, "s3": 9e3}, nil, 1_000); got != "" {
 		t.Errorf("nothing ready: %q, want the basic attack (empty)", got)
 	}
 }
@@ -102,7 +101,7 @@ func TestRangeRecheckMedian(t *testing.T) {
 		{[]int64{4, 1, 3, 2}, 2},                          // floored
 	} {
 		in := append([]int64(nil), c.in...)
-		if got := medianMs(c.in); got != c.want {
+		if got := MedianMs(c.in); got != c.want {
 			t.Errorf("median %v = %d, want %d", c.in, got, c.want)
 		}
 		for i := range in {
@@ -110,5 +109,32 @@ func TestRangeRecheckMedian(t *testing.T) {
 				t.Fatalf("median reordered its input %v", c.in)
 			}
 		}
+	}
+}
+
+func TestAngleTo(t *testing.T) {
+	o := geom.Pt{}
+	for _, c := range []struct {
+		to   geom.Pt
+		want uint32
+	}{
+		{geom.Pt{X: 1000}, 0},
+		{geom.Pt{Y: 1000}, 90_000},
+		{geom.Pt{X: -1000}, 180_000},
+		{geom.Pt{Y: -1000}, 270_000},
+	} {
+		if got := AngleTo(o, c.to); got != c.want {
+			t.Errorf("AngleTo %v = %d, want %d", c.to, got, c.want)
+		}
+	}
+}
+
+func TestShapeOfReadsTheWarning(t *testing.T) {
+	w := &pb.WarningShape{Kind: pb.ShapeKind_SHAPE_KIND_SECTOR, Origin: &pb.Vec2{XMm: 1, YMm: 2},
+		Facing: &pb.Direction{AngleMdeg: 45_000}, RadiusMm: 4000, AngleMdeg: 90_000}
+	got := ShapeOf(w)
+	want := combat.Shape{Kind: combat.ShapeSector, Origin: geom.Pt{X: 1, Y: 2}, Facing: 45_000, Radius: 4000, AngleMdeg: 90_000}
+	if got != want {
+		t.Errorf("ShapeOf = %+v, want %+v", got, want)
 	}
 }

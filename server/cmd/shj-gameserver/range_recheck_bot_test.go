@@ -8,11 +8,9 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
-	"math"
 	"net/http"
 	"os"
 	"slices"
-	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -22,7 +20,6 @@ import (
 
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/platform/log"
-	"github.com/nlmayday/shanghaijing/server/internal/rules/combat"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
 	"github.com/nlmayday/shanghaijing/server/internal/world"
 	"github.com/nlmayday/shanghaijing/server/internal/world/port"
@@ -369,21 +366,4 @@ func (b *rbot) cast(skill string, target uint64, pos *geom.Pt) uint32 {
 
 func (b *rbot) cancelCast(seq uint32) {
 	b.send(&pb.Envelope{ProtocolVersion: 2, Payload: &pb.Envelope_SkillCancel{SkillCancel: &pb.SkillCancel{CastSeq: seq}}})
-}
-
-// angleTo is the facing from a to b in millidegrees (0 = +x, counter-
-// clockwise, as the protocol's Direction).
-func angleTo(a, b geom.Pt) uint32 {
-	deg := math.Atan2(float64(b.Y-a.Y), float64(b.X-a.X)) * 180 / math.Pi
-	if deg < 0 {
-		deg += 360
-	}
-	return uint32(math.Round(deg*1000)) % 360_000
-}
-
-// shapeOf is a warning as the hit test reads it.
-func shapeOf(w *pb.WarningShape) combat.Shape {
-	kind := strings.TrimPrefix(w.GetKind().String(), "SHAPE_KIND_")
-	return combat.Shape{Kind: kind, Origin: ptOfV(w.GetOrigin()), Facing: w.GetFacing().GetAngleMdeg(),
-		Radius: int64(w.GetRadiusMm()), Length: int64(w.GetLengthMm()), Width: int64(w.GetWidthMm()), AngleMdeg: w.GetAngleMdeg()}
 }
