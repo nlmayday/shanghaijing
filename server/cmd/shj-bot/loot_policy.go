@@ -2,8 +2,10 @@ package main
 
 import (
 	"hash/fnv"
+	"slices"
 	"sort"
 	"strconv"
+	"strings"
 	"time"
 
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
@@ -30,6 +32,23 @@ const (
 // pieces to the NPC, store the rest in the character warehouse.
 type campPlan struct {
 	sell, deposit []itemRef
+}
+
+// previewCode is the first block reason of an unsellable preview
+// (UNSPECIFIED when no line names one).
+func previewCode(p *pb.ShopSellPreview) string {
+	for _, l := range p.GetLines() {
+		if r := l.GetBlockReason(); r != pb.SellBlockReason_SELL_BLOCK_REASON_UNSPECIFIED {
+			return strings.TrimPrefix(r.String(), "SELL_BLOCK_REASON_")
+		}
+	}
+	return "UNSPECIFIED"
+}
+
+// withoutSales is the plan once the NPC refuses sales: what would have
+// been sold goes to the warehouse too.
+func (p campPlan) withoutSales() campPlan {
+	return campPlan{deposit: append(slices.Clone(p.deposit), p.sell...)}
 }
 
 // planCamp splits the bag: natural lowest-quality equipment the NPC buys

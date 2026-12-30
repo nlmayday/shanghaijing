@@ -56,6 +56,10 @@ type lootBot struct {
 	equipTried   map[string]bool
 	campSold     bool // the sale of this visit is done (or refused)
 	campLastRid  string
+	campLastSale bool // the last camp command was a sale
+	// noSale: the NPC refused a sale (ISS-407: test accounts' items are
+	// test-marked); from then on the bot only deposits.
+	noSale       bool
 	campRefusals int
 	debugAt      time.Time
 	// killsPerHour caps engagements per hour since startedAt (the
@@ -209,11 +213,15 @@ func (b *lootBot) camp(now time.Time) bool {
 		return b.fightBack(now)
 	}
 	plan := planCamp(b.a.c.items, b.a.c.stacks, b.a.d.lowQuality)
+	if b.noSale {
+		plan = plan.withoutSales()
+	}
 	if len(plan.sell) > 0 && !b.campSold {
 		return b.sell(plan.sell[:min(len(plan.sell), saleBatch)], ent, now)
 	}
 	if len(plan.deposit) > 0 {
 		b.campCmds++
+		b.campLastSale = false
 		b.campLastRid = b.a.s.sendAsset(depositCommand(pb.ContainerKind_CONTAINER_KIND_CHAR_WAREHOUSE, plan.deposit, ent)).GetRequestId()
 		return true
 	}
@@ -225,13 +233,27 @@ func (b *lootBot) noteCampResult() {
 	if b.campLastRid == "" || len(b.a.results[b.campLastRid]) == 0 {
 		return
 	}
-	if b.a.results[b.campLastRid][0].GetResult() != pb.AssetResult_ASSET_RESULT_SUCCESS {
+	r := b.a.results[b.campLastRid][0]
+	switch {
+	case r.GetResult() != pb.AssetResult_ASSET_RESULT_SUCCESS && b.campLastSale:
+		b.refuseSales(codeName(r.GetErrorCode()))
+	case r.GetResult() != pb.AssetResult_ASSET_RESULT_SUCCESS:
 		b.campRefusals++
-	} else {
+	default:
 		b.campSold = false // sell the next batch, if any
 	}
 	delete(b.a.results, b.campLastRid)
 	b.campLastRid = ""
+}
+
+// refuseSales records a refused sale by its code and turns the bot to
+// deposit only for the rest of the run (ISS-407).
+func (b *lootBot) refuseSales(code string) {
+	b.a.s.stats.count("camp.sale_refused." + code)
+	if !b.noSale && b.a.log != nil {
+		b.a.log.Info("出售被拒，改为只存仓", "account", b.a.s.acct.Name, "code", code)
+	}
+	b.noSale = true
 }
 
 func (b *lootBot) leaveCamp(now time.Time) bool {
@@ -259,9 +281,11 @@ func (b *lootBot) sell(items []itemRef, npc uint64, now time.Time) bool {
 	b.a.preview, b.campSold = nil, true
 	if !p.GetSellable() {
 		b.a.s.stats.count("camp.preview_unsellable")
+		b.refuseSales(previewCode(p))
 		return true
 	}
 	b.campCmds++
+	b.campLastSale = true
 	b.campLastRid = b.a.s.sendAsset(sellCommand(items, p.GetTotal(), p.GetEvictCount(), npc)).GetRequestId()
 	return true
 }

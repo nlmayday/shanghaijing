@@ -138,6 +138,46 @@ func TestKillPace(t *testing.T) {
 	}
 }
 
+// Once the NPC refuses sales, what would have been sold goes to the
+// warehouse instead.
+func TestWithoutSales(t *testing.T) {
+	p := campPlan{sell: []itemRef{{id: "s1"}}, deposit: []itemRef{{id: "d1"}}}
+	got := p.withoutSales()
+	if len(got.sell) != 0 || len(got.deposit) != 2 || got.deposit[0].id != "d1" || got.deposit[1].id != "s1" {
+		t.Fatalf("plan %+v", got)
+	}
+	if len(p.sell) != 1 || len(p.deposit) != 1 {
+		t.Fatalf("original plan changed: %+v", p)
+	}
+}
+
+// A refused sale (ISS-407: items of test accounts are test-marked and the
+// NPC does not buy them) is recorded by its error code and turns the bot
+// to deposit only; it is not a camp refusal (which ends the visit).
+func TestSaleRefusalTurnsToDepositOnly(t *testing.T) {
+	st := newStats()
+	a := &actor{results: map[string][]*pb.AssetCommandResult{}, s: &session{stats: st}}
+	b := newLootBot(a, time.Minute)
+	b.campLastRid, b.campLastSale = "r", true
+	a.results["r"] = []*pb.AssetCommandResult{{RequestId: "r", Result: pb.AssetResult_ASSET_RESULT_REJECTED,
+		ErrorCode: pb.ErrorCode_ERROR_CODE_SHOP_NOT_SELLABLE}}
+	b.noteCampResult()
+	if !b.noSale || b.campRefusals != 0 || st.counters["camp.sale_refused.SHOP_NOT_SELLABLE"] != 1 {
+		t.Fatalf("noSale %v refusals %d counters %v", b.noSale, b.campRefusals, st.counters)
+	}
+}
+
+// An unsellable preview names the first line's block reason.
+func TestPreviewCode(t *testing.T) {
+	p := &pb.ShopSellPreview{Lines: []*pb.ShopSellLine{{ItemId: "a"}, {ItemId: "b", BlockReason: pb.SellBlockReason_SELL_BLOCK_REASON_TEST_MARKED}}}
+	if got := previewCode(p); got != "TEST_MARKED" {
+		t.Fatalf("code %q", got)
+	}
+	if got := previewCode(&pb.ShopSellPreview{}); got != "UNSPECIFIED" {
+		t.Fatalf("empty preview %q", got)
+	}
+}
+
 // Monsters of tutorial-only spawn groups drop nothing: the loot script
 // hunts the others.
 func TestNearestMonsterSkipsLootless(t *testing.T) {
