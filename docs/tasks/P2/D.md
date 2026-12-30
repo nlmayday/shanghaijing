@@ -135,7 +135,7 @@
   - 完成标准：`make data-check` 全绿；CFG-CHK-001 全量通过
   - 对账 2026-12-30（D08 代理）：新增 CFG-X-PORTAL-PAIR、CFG-X-OBJECTIVE-TYPE、CFG-X-MAIN-REDLINE、CFG-X-SOURCE-QUALITY，预警豁免进 CFG-X-SKILL-TELEGRAPH，阶段范围清单改 P2 并加 objective_types 与 stage_targets。未勾两项：范围清单实际数与任务书不符（地图 4/3、怪物 20/14、技能 27/32、服务 NPC 34/22，主线 6/6，只告警不改数据）；CFG-X-SKILL-TELEGRAPH 对清单内 27 个技能阻塞，其余三门派 24 个技能未进清单（D13 前）。回购表、烘焙层成对出口坐标检查（D05/D06）未做。
 
-- [ ] **P2-D09 GM 试验场 P2 能力与接口**（M；依赖 P2-S06、P2-B06、P2-B09、P2-B13）
+- [x] **P2-D09 GM 试验场 P2 能力与接口**（M；依赖 P2-S06、P2-B06、P2-B09、P2-B13）
   - 依据：`docs/tasks/README.md`§7 的 P2 一行；`AGENTS.md`§4“产品红线”末条；`05_technology/02`§14 末段；`06_data/03`§2、§11 的 `ops.action.executed`；FR-ASSET-003、NFR-SEC-004
   - 测试先行：
     - [x] `gmapi`：发指定模板、品阶、资质、词条的装备：实例经资产内核创建，来源分类 `TEST`、带测试标记；非法组合（词条不属于该部位、档位越出品阶允许范围）被拒；超预算时重跑生成（条文 2026-12-29 改，总指挥裁定：原写“超预算被拒”，按实现改为重跑生成）
@@ -146,11 +146,12 @@
     - [x] 只读查询：按角色查背包、钱包、修为、任务（供端到端测试核对）
     - [x] 每次调用写 `ops.action.executed`
   - 实现：
-    - [ ] 工坊页（P1-D16）加装备部分：按模板、品质、资质、词条拼一件装备并穿上，显示面板变化和装备预算检查结果
+    - [x] 工坊页（P1-D16）加装备部分：按模板、品质、资质、词条拼一件装备并穿上，显示面板变化和装备预算检查结果
     - [x] `server/internal/gmapi` 增量接口
     - [x] `ops/arena/` 增加：装备生成器（选模板、品阶、资质、词条）、成长面板（节点、修为、灵石）、掉落抽样面板（分布图与基线对比）、任务面板
     - [x] 测试物品发放入口（总指挥 2026-12-08 并入）：`ops/arena/` 加发放面板，按角色名查角色 ID 与是否测试账号，选堆叠（模板、数量、格位、绑定）与装备（模板、品质、格位），调 P2-S06 的 `GmDebugService/GrantTestItems`；显示发放结果与错误码（非测试账号 3007、仙品神品被拒）；口令只走 GM 页面现有的登录方式，不进仓库
     - [x] 测试角色改名面板（总指挥 2026-12-08 并入）：调 `GmDebugService/RenameTestCharacters`，先显示演练清单（账号、角色、旧名、新名、在线、状态与计数），操作人确认后带清单哈希执行，显示执行结果；清单变化（409）时提示重新演练。开发机上现存的乱码测试角色名届时用它一并处理
+  - 完成（2026-12-31，开发机 build 02200c3b）：工坊装备部分由 GM 穿戴 EquipTestItem 完成（02200c3b，资产命令 GM_EQUIP_ITEM、迁移 00057，走正式穿戴同一个处理器，只对测试号，返回面板前后对比、预算重查与面板来源 inWorld），页面在 ops-web `#/arena` 发放页签“穿上装备”（前端 d6516bd7、e2802189）。总指挥裁定：GM 战斗中换装只限测试号可以；离线面板不含状态、功法被动、GM 改属性，页面按 inWorld 明示。开发机实拍：给验收甲发灵品头冠并穿上，面板 HP_MAX +92、DEF +3、DAMAGE_REDUCTION +100，预算 201.333/288.15 在预算内；同一请求 ID 重发返回原结果
   - 进展（2026-12-31）：ops 页面部分由前端完成（0cd9d76c、d8cdc6c4、6b7ddbac、e541f2e3，入口 ops-web `#/arena`“GM 测试”），总指挥看过开发机 build 7d0a21a8 的四张验收截图后通过；InspectCharacter 加按角色名查（d541dbe3）。剩工坊装备部分（GM 穿戴方法，服务端进行中），主框未勾
   - 进展（2026-12-30，服务端部分；ops 页面与工坊装备部分未做，主框不勾）：分支 `d/P2-D09`。货币与修为并进 `GrantTestItems`（同一 GM_GRANT 事务，钱包分录与修为分录都是 `TEST`/`GM_GRANT`，修为走 `domain/realm` 新增的 `CreditTest`）；兽魂种类与仙、神品阶在发放入口一律拒绝；新增 `SampleLoot`（游戏服同一计划器，只算不落库）、`SetTestQuestState`（新资产命令 `GM_SET_QUEST_STATE`，迁移 00056，只走状态机边）、`InspectCharacter`（只读）。总指挥 2026-12-30 三条红线各有测试：正式账号写方法全拒且库里不变并审计 REJECTED、GM 不产仙神与兽魂、抽样前后资产表行数与内容不变。SetTestRealmNode 只写审计行 `gm_realm_node_sets`，不写钱包或修为分录（S06b 合同原样）；GM 物品不能卖 NPC 由 shop `TestSellBlock`、不能挂市场/交易/邮寄由 `TestTR32GrantedAssetsRefusedAtTransferEntries` 证明，对账单列由 shj-reconcile `TestSourcesCountedApart`、`TestCurrencyByBusinessType` 证明；合成在资产内核没有通用测试标记拦截点（P2 无合成系统）。
   - 完成标准：测试通过；试玩清单里用到 GM 的步骤都能在页面上完成
