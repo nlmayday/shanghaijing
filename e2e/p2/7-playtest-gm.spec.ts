@@ -127,6 +127,7 @@ test("12 炼气后期：第三技能槽与两条功法浅层技能解锁；营�
     await page.getByRole("button", { name: "确认切换" }).click();
     await expect(other.locator(".arts__active"), "切换后另一条功法生效").toBeVisible({ timeout: UI_MS });
   } else {
+    // ISS-408 部署前 GM 降节点不重置功法状态，“第一次免费”只能验一次（总指挥 2026-12-31）；部署后每次开跑都是免费。
     test.info().annotations.push({ type: "skip-part", description: `首次免费切换已用过：${cost} ${(await block.textContent().catch(() => "")) ?? ""}` });
   }
   const save = page.getByRole("button", { name: "保存装配" });
@@ -142,7 +143,5 @@ test("12 炼气后期：第三技能槽与两条功法浅层技能解锁；营�
   await closeWindows();
 });
 
-// 四个门派各跑一遍“建角到炼气中期”：本阶段只有青冥剑宗可建，青冥剑宗这条由上面第 9 步在 GM 测试号上覆盖
-// （新注册的号不是测试号，GM 写会被拒；新建测试号的方式等后端答复）。其余三派与清单第 1 步的丹修跳过（总指挥 2026-12-31）。
-const NOT_OPEN = "本阶段 creatable_this_phase=false，等 F 线";
-for (const sect of ["镇岳武宗", "百草丹谷（丹修，清单第 1 步）", "万灵御宗"]) test.skip(`四门派建角到炼气中期：${sect}（${NOT_OPEN}）`, () => undefined);
+
+// 四个门派各跑一遍“建角到炼气中期”见 p2/8-sect-mid（青冥剑宗用测试号 bot_c16_0，其余三派跳过）。
