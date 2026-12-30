@@ -18,6 +18,7 @@
   - 实现：
     - [ ] `domain/soul` 的实例仓储与创建事务；迁移文件
     - [ ] 每次创建发 `asset.instance.created`，`source_ref` 指向掉落、合成或 GM 事件
+    - [ ] shj-reconcile 接兽魂实例读取，兽魂红线从“未核对”变成实际核对（ISS-396，红线，P3 门禁前必须完成）
   - 完成标准：测试通过；从实例能反查到来源事件和规则版本
 
 - [ ] **P3-B02 本命兽魂：试契、选择、升品与重选**（M；依赖 P3-B01）
@@ -256,6 +257,7 @@
   - 实现：
     - [ ] 发起、取消、结束三个命令；锁顺序为发起者角色、引物实例、事件实例，助战包按助战者编号升序
     - [ ] 发 `progress.breakthrough.started`、`progress.breakthrough.ended`、`asset.instance.moved`、`reward.bundle.claimed`
+    - [ ] 补 shj-reconcile 位置规则和对应的对账（ISS-396②：BREAKTHROUGH_ESCROW）
   - 完成标准：TX-040、TX-041（可验的两支）、PROG-B05 通过
 
 ## 他方请求
