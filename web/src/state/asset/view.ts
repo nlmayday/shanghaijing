@@ -119,11 +119,26 @@ function applyFull(state: AssetState, sync: AssetViewSync, kinds: ReadonlySet<As
   };
 }
 
+/**
+ * 增量里整个覆盖的容器：原在格里、新视图里不在、也不在任何容器里的物品已离开（proto AssetViewSync.full 注释，
+ * 丢弃、喝掉最后一瓶不另发 removed_item_ids）。本次带了详情的不算（位置由详情说明）；旧版本没生效的容器不算。
+ */
+function departedIds(state: AssetState, containers: ReadonlyMap<string, ContainerView>, sync: AssetViewSync): string[] {
+  const held = new Set([...containers.values()].flatMap((c) => c.slots.map((s) => s.itemId)));
+  const detailed = new Set([...sync.items.map((i) => i.instanceId), ...sync.stacks.map((st) => st.stackId)]);
+  return sync.containers.flatMap((c) => {
+    const key = containerKey(c);
+    if (containers.get(key) !== c) return [];
+    return (state.containers.get(key)?.slots ?? []).map((s) => s.itemId).filter((id) => !held.has(id) && !detailed.has(id));
+  });
+}
+
 function applyDelta(state: AssetState, sync: AssetViewSync): AssetState {
-  const removed = sync.removedItemIds;
+  const containers = overlay(state.containers, sync.containers, containerKey, ver);
+  const removed = [...sync.removedItemIds, ...departedIds(state, containers, sync)];
   const merged: AssetState = {
     ...state,
-    containers: overlay(state.containers, sync.containers, containerKey, ver),
+    containers,
     items: without(overlay(state.items, sync.items, (i) => i.instanceId, ver), removed),
     stacks: without(overlay(state.stacks, sync.stacks, (s) => s.stackId, ver), removed),
     wallets: overlay(state.wallets, sync.wallets, (w) => w.currencyId, ver),

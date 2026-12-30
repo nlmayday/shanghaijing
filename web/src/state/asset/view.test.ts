@@ -49,6 +49,35 @@ describe("资产视图：快照与增量", () => {
     expect(walletOf(base, "lingshi")?.balance).toBe(1200n);
   });
 
+  // proto AssetViewSync.full 注释：带了的容器整个覆盖，原在格里、新视图里不在的物品已离开（丢弃、喝掉最后一瓶不另发 removed_item_ids）。
+  // 2026-12-31 C16 实跑：丢弃一堆归血散后背包格没了它，堆叠表里却一直留着（开发探针与按堆叠表计数的地方读到旧值）。
+  it("增量覆盖的容器里不再有的堆叠与实例从表里删掉（没带 removed_item_ids 也删）", () => {
+    const base = applyAssetViewSync(EMPTY_ASSETS, fullView());
+    const next = applyAssetViewSync(base, sync({ full: false, containers: [container(ContainerKind.BAG, "bag", 30, ["eq-1"], 2n)] }));
+    expect(ids(next, ContainerKind.BAG)).toEqual(["eq-1"]);
+    expect(next.stacks.has("st-1")).toBe(false);
+    expect(next.items.has("eq-1")).toBe(true);
+  });
+
+  it("从一个容器移到另一个容器（两个容器都在本次增量里）的不删", () => {
+    const base = applyAssetViewSync(EMPTY_ASSETS, fullView());
+    const next = applyAssetViewSync(
+      base,
+      sync({ full: false, containers: [container(ContainerKind.BAG, "bag", 30, ["st-1"], 2n), container(ContainerKind.CHAR_WAREHOUSE, "wh-char", 40, ["eq-3", "eq-1"], 2n)] }),
+    );
+    expect(next.items.has("eq-1")).toBe(true);
+    expect(ids(next, ContainerKind.CHAR_WAREHOUSE)).toEqual(["eq-3", "eq-1"]);
+  });
+
+  it("本次增量里带了详情的不删（移到容器以外的地方由详情的位置说明）；旧版本的容器视图不生效也不删", () => {
+    const base = applyAssetViewSync(EMPTY_ASSETS, fullView());
+    const moved = applyAssetViewSync(base, sync({ full: false, containers: [container(ContainerKind.BAG, "bag", 30, ["eq-1"], 2n)], stacks: [stack("st-1", 12n, { version: 2n })] }));
+    expect(moved.stacks.has("st-1")).toBe(true);
+    const newer = applyAssetViewSync(base, sync({ full: false, containers: [container(ContainerKind.BAG, "bag", 30, ["eq-1", "st-1"], 5n)] }));
+    const stale = applyAssetViewSync(newer, sync({ full: false, containers: [container(ContainerKind.BAG, "bag", 30, ["eq-1"], 3n)] }));
+    expect(stale.stacks.has("st-1")).toBe(true);
+  });
+
   it("增量不带钱包（只带账本行的推送、钱包为空）时余额保留，不清成 0（P2-C12b）", () => {
     const base = applyAssetViewSync(EMPTY_ASSETS, fullView());
     const next = applyAssetViewSync(base, sync({ full: false, wallets: [] }));
