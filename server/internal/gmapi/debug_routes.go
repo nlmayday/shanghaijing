@@ -2,6 +2,7 @@ package gmapi
 
 import (
 	"strconv"
+	"strings"
 
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/attr"
@@ -147,6 +148,27 @@ var statDictionary = func() map[string]bool {
 	return m
 }()
 
+// baseStatList names the settable stats for a refusal's detail.
+var baseStatList = func() string {
+	ids := make([]string, 0, len(attr.AllStats()))
+	for _, s := range attr.AllStats() {
+		ids = append(ids, string(s))
+	}
+	return strings.Join(ids, ", ")
+}()
+
+// unknownStat is the refusal of a stat GM cannot set. GM sets base stats
+// only (总指挥 2026-12-30): a derived stat such as ATK_AVG (from ATK_MIN and
+// ATK_MAX) is never set directly, so the panel cannot show an average that
+// disagrees with its range.
+func unknownStat(id string) error {
+	if id == string(attr.StatAtkAverage) {
+		return port.Errorf(pb.ErrorCode_ERROR_CODE_GM_STAT_UNKNOWN,
+			"stat %q is derived and cannot be set: give ATK_MIN and ATK_MAX the same value instead", id)
+	}
+	return port.Errorf(pb.ErrorCode_ERROR_CODE_GM_STAT_UNKNOWN, "stat %q is not a base stat; settable: %s", id, baseStatList)
+}
+
 // checkSetAttributes accepts only stat IDs of the attribute dictionary
 // (02_requirements/05 §2.1, attr.AllStats) and values in the safety range.
 func checkSetAttributes(r *pb.SetAttributesRequest) (string, error) {
@@ -158,7 +180,7 @@ func checkSetAttributes(r *pb.SetAttributesRequest) (string, error) {
 	for _, o := range r.GetOverrides() {
 		switch {
 		case !statDictionary[o.GetStatId()]:
-			return t, port.Errorf(pb.ErrorCode_ERROR_CODE_GM_STAT_UNKNOWN, "stat %q is not in the attribute dictionary", o.GetStatId())
+			return t, unknownStat(o.GetStatId())
 		case seen[o.GetStatId()]:
 			return t, invalid("stat %q given twice", o.GetStatId())
 		case o.GetValue() < 0 || o.GetValue() > maxStatValue:

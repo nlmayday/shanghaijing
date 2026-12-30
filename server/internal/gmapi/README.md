@@ -20,6 +20,7 @@ GM 与运营接口、数值工作台计算接口。
 - 请求头：`X-Shj-Gm-Key`（内网口令，环境变量 `SHJ_GM_KEY`，至少 16 字符）、`X-Shj-Gm-Session`（GM 页面会话）、`X-Shj-Gm-Operator`（操作者）、可选 `X-Request-Id`。同一会话不能换操作者。
 - 只能内网访问：装配时用 `gmapi.Listen(addr)`，地址只接受回环、RFC 1918、IPv6 ULA 与 `localhost`；`0.0.0.0`、`::`、空主机和公网地址拒绝启动（NFR-SEC-004、P1-G02）。
 - 每个调试命令只转成一次 `WorldDebugger` 调用，由 world 投递到地图循环执行；gmapi 不碰世界内存。输入先按属性字典与工程安全界校验，不合格的不进 world。
+- `SetAttributes` 只收基础属性（`attr.AllStats()`）。派生属性不可设（总指挥 2026-12-30）：均攻 `ATK_AVG` 由 `ATK_MIN`、`ATK_MAX` 派生，要设均攻就给 `ATK_MIN`、`ATK_MAX` 同一个值，免得面板出现平均值与上下限对不上。设派生或未知属性回 `GM_STAT_UNKNOWN`，`detail` 写明原因并列出可设的基础属性。
 - 调试解锁、切功法等状态挂在 GM 会话上：会话空闲 `SessionIdle` 后 `Sweep`（装配时 `go Run(ctx, 间隔)`）调用 world 的 `SessionEnder.EndGMSession` 清掉，有日志流的会话不过期（DEC-2026-106①）。
 - 每次调用、每次会话结束写一条 `ops.action.executed`（带测试标记）。
 - 每秒伤害由 gmapi 从订阅过的战斗日志计算（按 `event_id` 去重），与日志逐条相加一致；按角色查询需要 world 实现 `TargetResolver`。
