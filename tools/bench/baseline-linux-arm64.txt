@@ -1,0 +1,495 @@
+goos: linux
+goarch: arm64
+pkg: github.com/nlmayday/shanghaijing/server/internal/gamedata
+BenchmarkLoadAll-10    	       7	 159103027 ns/op	117224107 B/op	 1827967 allocs/op
+BenchmarkLoadAll-10    	       7	 163111808 ns/op	117313882 B/op	 1828006 allocs/op
+BenchmarkLoadAll-10    	       7	 158219603 ns/op	117308745 B/op	 1827974 allocs/op
+BenchmarkLoadAll-10    	       6	 170637504 ns/op	118565506 B/op	 1848171 allocs/op
+BenchmarkLoadAll-10    	       7	 158744113 ns/op	117304259 B/op	 1827985 allocs/op
+goos: linux
+goarch: arm64
+pkg: github.com/nlmayday/shanghaijing/server/internal/gamedata/mapbake
+BenchmarkBakeW03-10    	      18	  63220591 ns/op	42030745 B/op	  355550 allocs/op
+BenchmarkBakeW03-10    	      16	  63986768 ns/op	42037352 B/op	  355550 allocs/op
+BenchmarkBakeW03-10    	      19	  62126501 ns/op	42029975 B/op	  355547 allocs/op
+BenchmarkBakeW03-10    	      19	  62970737 ns/op	42034890 B/op	  355553 allocs/op
+BenchmarkBakeW03-10    	      18	  61939610 ns/op	42044463 B/op	  355549 allocs/op
+goos: linux
+goarch: arm64
+pkg: github.com/nlmayday/shanghaijing/server/internal/gateway
+BenchmarkEnvelopeDecode-10    	 2969088	       398.8 ns/op	     304 B/op	       6 allocs/op
+BenchmarkEnvelopeDecode-10    	 3130378	       381.9 ns/op	     304 B/op	       6 allocs/op
+BenchmarkEnvelopeDecode-10    	 3165427	       379.3 ns/op	     304 B/op	       6 allocs/op
+BenchmarkEnvelopeDecode-10    	 3126531	       381.5 ns/op	     304 B/op	       6 allocs/op
+BenchmarkEnvelopeDecode-10    	 3143422	       395.2 ns/op	     304 B/op	       6 allocs/op
+BenchmarkRateLimit-10         	308282139	         3.864 ns/op	       0 B/op	       0 allocs/op
+BenchmarkRateLimit-10         	330545894	         3.892 ns/op	       0 B/op	       0 allocs/op
+BenchmarkRateLimit-10         	318387094	         3.870 ns/op	       0 B/op	       0 allocs/op
+BenchmarkRateLimit-10         	307671673	         3.856 ns/op	       0 B/op	       0 allocs/op
+BenchmarkRateLimit-10         	315241364	         3.904 ns/op	       0 B/op	       0 allocs/op
+goos: linux
+goarch: arm64
+pkg: github.com/nlmayday/shanghaijing/server/internal/platform/rng
+BenchmarkCombatDeriveAndDraw-10    	15022326	        80.64 ns/op	     112 B/op	       1 allocs/op
+BenchmarkCombatDeriveAndDraw-10    	14902873	        79.76 ns/op	     112 B/op	       1 allocs/op
+BenchmarkCombatDeriveAndDraw-10    	14626766	        82.27 ns/op	     112 B/op	       1 allocs/op
+BenchmarkCombatDeriveAndDraw-10    	14670520	        79.50 ns/op	     112 B/op	       1 allocs/op
+BenchmarkCombatDeriveAndDraw-10    	15259296	        78.53 ns/op	     112 B/op	       1 allocs/op
+BenchmarkUint64-10                 	413367265	         2.943 ns/op	       0 B/op	       0 allocs/op
+BenchmarkUint64-10                 	405875120	         3.001 ns/op	       0 B/op	       0 allocs/op
+BenchmarkUint64-10                 	413042432	         2.948 ns/op	       0 B/op	       0 allocs/op
+BenchmarkUint64-10                 	404260161	         2.935 ns/op	       0 B/op	       0 allocs/op
+BenchmarkUint64-10                 	410605510	         2.964 ns/op	       0 B/op	       0 allocs/op
+goos: linux
+goarch: arm64
+pkg: github.com/nlmayday/shanghaijing/server/internal/rules/attr
+BenchmarkAggregate-10    	   60124	     18499 ns/op	   24032 B/op	      10 allocs/op
+BenchmarkAggregate-10    	   63624	     18273 ns/op	   24032 B/op	      10 allocs/op
+BenchmarkAggregate-10    	   63940	     18246 ns/op	   24032 B/op	      10 allocs/op
+BenchmarkAggregate-10    	   66462	     18478 ns/op	   24032 B/op	      10 allocs/op
+BenchmarkAggregate-10    	   65163	     18490 ns/op	   24032 B/op	      10 allocs/op
+goos: linux
+goarch: arm64
+pkg: github.com/nlmayday/shanghaijing/server/internal/rules/combat
+BenchmarkApplyControlTo-10      	33271399	        35.64 ns/op	       0 B/op	       0 allocs/op
+BenchmarkApplyControlTo-10      	33571537	        35.88 ns/op	       0 B/op	       0 allocs/op
+BenchmarkApplyControlTo-10      	32525832	        35.80 ns/op	       0 B/op	       0 allocs/op
+BenchmarkApplyControlTo-10      	33130369	        36.47 ns/op	       0 B/op	       0 allocs/op
+BenchmarkApplyControlTo-10      	33963666	        35.81 ns/op	       0 B/op	       0 allocs/op
+BenchmarkSkillDamageRange-10    	  963189	      1155 ns/op	    2418 B/op	      15 allocs/op
+BenchmarkSkillDamageRange-10    	 1000000	      1146 ns/op	    2418 B/op	      15 allocs/op
+BenchmarkSkillDamageRange-10    	  998192	      1196 ns/op	    2418 B/op	      15 allocs/op
+BenchmarkSkillDamageRange-10    	  926934	      1192 ns/op	    2418 B/op	      15 allocs/op
+BenchmarkSkillDamageRange-10    	 1000000	      1165 ns/op	    2418 B/op	      15 allocs/op
+BenchmarkResolveHit-10          	 4330389	       277.9 ns/op	       0 B/op	       0 allocs/op
+BenchmarkResolveHit-10          	 4345827	       280.6 ns/op	       0 B/op	       0 allocs/op
+BenchmarkResolveHit-10          	 4350945	       280.6 ns/op	       0 B/op	       0 allocs/op
+BenchmarkResolveHit-10          	 4288917	       277.9 ns/op	       0 B/op	       0 allocs/op
+BenchmarkResolveHit-10          	 4315478	       277.2 ns/op	       0 B/op	       0 allocs/op
+goos: linux
+goarch: arm64
+pkg: github.com/nlmayday/shanghaijing/server/internal/rules/combat/timeline
+BenchmarkDuel120s-10       	     924	   1299243 ns/op	 2504982 B/op	    4769 allocs/op
+BenchmarkDuel120s-10       	     938	   1260407 ns/op	 2504966 B/op	    4769 allocs/op
+BenchmarkDuel120s-10       	     807	   1289849 ns/op	 2504966 B/op	    4769 allocs/op
+BenchmarkDuel120s-10       	     951	   1250794 ns/op	 2504968 B/op	    4769 allocs/op
+BenchmarkDuel120s-10       	     937	   1261607 ns/op	 2504960 B/op	    4768 allocs/op
+BenchmarkManuals60s-10     	     224	   5053863 ns/op	 8255051 B/op	   16181 allocs/op
+BenchmarkManuals60s-10     	     242	   5019290 ns/op	 8255037 B/op	   16181 allocs/op
+BenchmarkManuals60s-10     	     244	   4935122 ns/op	 8254991 B/op	   16180 allocs/op
+BenchmarkManuals60s-10     	     244	   4921416 ns/op	 8255012 B/op	   16180 allocs/op
+BenchmarkManuals60s-10     	     230	   5068436 ns/op	 8255071 B/op	   16181 allocs/op
+BenchmarkDuelFar120s-10    	     793	   1537611 ns/op	 2505265 B/op	    4770 allocs/op
+BenchmarkDuelFar120s-10    	     807	   1512109 ns/op	 2505272 B/op	    4770 allocs/op
+BenchmarkDuelFar120s-10    	     792	   1518125 ns/op	 2505273 B/op	    4770 allocs/op
+BenchmarkDuelFar120s-10    	     786	   1545490 ns/op	 2505274 B/op	    4770 allocs/op
+BenchmarkDuelFar120s-10    	     794	   1525218 ns/op	 2505275 B/op	    4770 allocs/op
+goos: linux
+goarch: arm64
+pkg: github.com/nlmayday/shanghaijing/server/internal/rules/geom
+BenchmarkSegmentsTouch-10    	412866589	         2.629 ns/op	       0 B/op	       0 allocs/op
+BenchmarkSegmentsTouch-10    	454456392	         2.621 ns/op	       0 B/op	       0 allocs/op
+BenchmarkSegmentsTouch-10    	453602694	         2.646 ns/op	       0 B/op	       0 allocs/op
+BenchmarkSegmentsTouch-10    	459075740	         2.659 ns/op	       0 B/op	       0 allocs/op
+BenchmarkSegmentsTouch-10    	456478395	         2.632 ns/op	       0 B/op	       0 allocs/op
+BenchmarkSightBlocked-10     	 3980354	       306.4 ns/op	       0 B/op	       0 allocs/op
+BenchmarkSightBlocked-10     	 3913294	       304.7 ns/op	       0 B/op	       0 allocs/op
+BenchmarkSightBlocked-10     	 3876394	       304.0 ns/op	       0 B/op	       0 allocs/op
+BenchmarkSightBlocked-10     	 3922972	       305.5 ns/op	       0 B/op	       0 allocs/op
+BenchmarkSightBlocked-10     	 3898363	       304.3 ns/op	       0 B/op	       0 allocs/op
+goos: linux
+goarch: arm64
+pkg: github.com/nlmayday/shanghaijing/server/internal/rules/item/band
+BenchmarkStockFeasible-10             	   49374	     24576 ns/op	       0 B/op	       0 allocs/op
+BenchmarkStockFeasible-10             	   49293	     24322 ns/op	       0 B/op	       0 allocs/op
+BenchmarkStockFeasible-10             	   49668	     24383 ns/op	       0 B/op	       0 allocs/op
+BenchmarkStockFeasible-10             	   48440	     24411 ns/op	       0 B/op	       0 allocs/op
+BenchmarkStockFeasible-10             	   49452	     24285 ns/op	       0 B/op	       0 allocs/op
+BenchmarkStockFeasibleReference-10    	   48063	     24157 ns/op	       0 B/op	       0 allocs/op
+BenchmarkStockFeasibleReference-10    	   49945	     23768 ns/op	       0 B/op	       0 allocs/op
+BenchmarkStockFeasibleReference-10    	   49510	     24036 ns/op	       0 B/op	       0 allocs/op
+BenchmarkStockFeasibleReference-10    	   51205	     23753 ns/op	       0 B/op	       0 allocs/op
+BenchmarkStockFeasibleReference-10    	   50610	     23834 ns/op	       0 B/op	       0 allocs/op
+BenchmarkStockAssign-10               	   56611	     21323 ns/op	      32 B/op	       1 allocs/op
+BenchmarkStockAssign-10               	   56334	     21536 ns/op	      32 B/op	       1 allocs/op
+BenchmarkStockAssign-10               	   55232	     21377 ns/op	      32 B/op	       1 allocs/op
+BenchmarkStockAssign-10               	   56694	     21513 ns/op	      32 B/op	       1 allocs/op
+BenchmarkStockAssign-10               	   56979	     21242 ns/op	      32 B/op	       1 allocs/op
+BenchmarkStockAssignReference-10      	   40968	     30773 ns/op	  131104 B/op	       9 allocs/op
+BenchmarkStockAssignReference-10      	   39775	     30254 ns/op	  131104 B/op	       9 allocs/op
+BenchmarkStockAssignReference-10      	   38624	     30762 ns/op	  131104 B/op	       9 allocs/op
+BenchmarkStockAssignReference-10      	   36405	     31456 ns/op	  131104 B/op	       9 allocs/op
+BenchmarkStockAssignReference-10      	   39544	     30964 ns/op	  131104 B/op	       9 allocs/op
+goos: linux
+goarch: arm64
+pkg: github.com/nlmayday/shanghaijing/server/internal/rules/loot
+BenchmarkContributions-10    	  536385	      2192 ns/op	       0 B/op	       0 allocs/op
+BenchmarkContributions-10    	  551139	      2180 ns/op	       0 B/op	       0 allocs/op
+BenchmarkContributions-10    	  554274	      2202 ns/op	       0 B/op	       0 allocs/op
+BenchmarkContributions-10    	  533233	      2193 ns/op	       0 B/op	       0 allocs/op
+BenchmarkContributions-10    	  555778	      2183 ns/op	       0 B/op	       0 allocs/op
+goos: linux
+goarch: arm64
+pkg: github.com/nlmayday/shanghaijing/server/internal/sim
+BenchmarkGraduationG2-10             	      90	  13238309 ns/op	 2499673 B/op	    9534 allocs/op
+BenchmarkGraduationG2-10             	      96	  13463609 ns/op	 2498619 B/op	    9531 allocs/op
+BenchmarkGraduationG2-10             	      94	  13582764 ns/op	 2498147 B/op	    9530 allocs/op
+BenchmarkGraduationG2-10             	      80	  13237819 ns/op	 2498592 B/op	    9531 allocs/op
+BenchmarkGraduationG2-10             	      84	  13200986 ns/op	 2498278 B/op	    9530 allocs/op
+BenchmarkGraduationG2Reference-10    	      22	  60495618 ns/op	45119295 B/op	   35286 allocs/op
+BenchmarkGraduationG2Reference-10    	      20	  55389814 ns/op	45119169 B/op	   35285 allocs/op
+BenchmarkGraduationG2Reference-10    	      21	  53545130 ns/op	45119794 B/op	   35287 allocs/op
+BenchmarkGraduationG2Reference-10    	      21	  52469676 ns/op	45119382 B/op	   35287 allocs/op
+BenchmarkGraduationG2Reference-10    	      21	  52413874 ns/op	45119219 B/op	   35285 allocs/op
+BenchmarkGraduationG3-10             	       4	 287765859 ns/op	 3112566 B/op	   23071 allocs/op
+BenchmarkGraduationG3-10             	       4	 277285828 ns/op	 3112614 B/op	   23072 allocs/op
+BenchmarkGraduationG3-10             	       4	 271043493 ns/op	 3111270 B/op	   23069 allocs/op
+BenchmarkGraduationG3-10             	       4	 263582825 ns/op	 3112152 B/op	   23070 allocs/op
+BenchmarkGraduationG3-10             	       4	 258737148 ns/op	 3112120 B/op	   23070 allocs/op
+BenchmarkGraduationG3Reference-10    	       1	1101548963 ns/op	56944976 B/op	   52663 allocs/op
+BenchmarkGraduationG3Reference-10    	       1	1100100516 ns/op	56946096 B/op	   52664 allocs/op
+BenchmarkGraduationG3Reference-10    	       1	1128086151 ns/op	56945280 B/op	   52669 allocs/op
+BenchmarkGraduationG3Reference-10    	       1	1113535448 ns/op	56944800 B/op	   52665 allocs/op
+BenchmarkGraduationG3Reference-10    	       1	1044614790 ns/op	56946824 B/op	   52672 allocs/op
+BenchmarkDuelSeed-10                 	     402	   3152351 ns/op	 4987504 B/op	    7886 allocs/op
+BenchmarkDuelSeed-10                 	     403	   2972506 ns/op	 4987510 B/op	    7885 allocs/op
+BenchmarkDuelSeed-10                 	     406	   2950164 ns/op	 4987513 B/op	    7885 allocs/op
+BenchmarkDuelSeed-10                 	     403	   2959893 ns/op	 4987527 B/op	    7886 allocs/op
+BenchmarkDuelSeed-10                 	     400	   3086324 ns/op	 4987503 B/op	    7886 allocs/op
+goos: linux
+goarch: arm64
+pkg: github.com/nlmayday/shanghaijing/server/internal/world
+BenchmarkZoneTick-10          	     949	   1220567 ns/op	         1.177 p50-ms	         1.866 p99-ms	  301260 B/op	    2509 allocs/op
+BenchmarkZoneTick-10          	     963	   1217341 ns/op	         1.166 p50-ms	         1.979 p99-ms	  301473 B/op	    2511 allocs/op
+BenchmarkZoneTick-10          	     979	   1221436 ns/op	         1.175 p50-ms	         1.895 p99-ms	  300996 B/op	    2508 allocs/op
+BenchmarkZoneTick-10          	     943	   1209381 ns/op	         1.166 p50-ms	         1.815 p99-ms	  301325 B/op	    2510 allocs/op
+BenchmarkZoneTick-10          	     968	   1216718 ns/op	         1.173 p50-ms	         1.792 p99-ms	  301422 B/op	    2511 allocs/op
+BenchmarkZoneTickDetail-10    	     852	   1238657 ns/op	         1.204 p50-ms	         1.811 p99-ms	  307199 B/op	    2570 allocs/op
+BenchmarkZoneTickDetail-10    	     972	   1236322 ns/op	         1.198 p50-ms	         1.922 p99-ms	  306254 B/op	    2561 allocs/op
+BenchmarkZoneTickDetail-10    	     982	   1233134 ns/op	         1.194 p50-ms	         1.857 p99-ms	  305954 B/op	    2558 allocs/op
+BenchmarkZoneTickDetail-10    	     938	   1246009 ns/op	         1.208 p50-ms	         1.953 p99-ms	  306584 B/op	    2563 allocs/op
+BenchmarkZoneTickDetail-10    	     982	   1244846 ns/op	         1.205 p50-ms	         1.907 p99-ms	  305955 B/op	    2558 allocs/op
+goos: linux
+goarch: arm64
+pkg: github.com/nlmayday/shanghaijing/server/internal/world/ai
+BenchmarkChase60-10          	  143137	      8598 ns/op	      16 B/op	       1 allocs/op
+BenchmarkChase60-10          	  137222	      8473 ns/op	      16 B/op	       1 allocs/op
+BenchmarkChase60-10          	  137028	      8605 ns/op	      16 B/op	       1 allocs/op
+BenchmarkChase60-10          	  142936	      8525 ns/op	      16 B/op	       1 allocs/op
+BenchmarkChase60-10          	  139099	      8519 ns/op	      16 B/op	       1 allocs/op
+BenchmarkRotation60/signature-10         	  221898	      5407 ns/op	       0 B/op	       0 allocs/op
+BenchmarkRotation60/signature-10         	  223652	      5390 ns/op	       0 B/op	       0 allocs/op
+BenchmarkRotation60/signature-10         	  224491	      5476 ns/op	       0 B/op	       0 allocs/op
+BenchmarkRotation60/signature-10         	  223515	      5425 ns/op	       0 B/op	       0 allocs/op
+BenchmarkRotation60/signature-10         	  219324	      5497 ns/op	       0 B/op	       0 allocs/op
+BenchmarkRotation60/tied-10              	  212698	      5580 ns/op	     186 B/op	       1 allocs/op
+BenchmarkRotation60/tied-10              	  213560	      5653 ns/op	     186 B/op	       1 allocs/op
+BenchmarkRotation60/tied-10              	  216026	      5710 ns/op	     186 B/op	       1 allocs/op
+BenchmarkRotation60/tied-10              	  212589	      5626 ns/op	     186 B/op	       1 allocs/op
+BenchmarkRotation60/tied-10              	  213880	      5645 ns/op	     186 B/op	       1 allocs/op
+BenchmarkPatrol60-10                     	  269244	      4381 ns/op	      24 B/op	       1 allocs/op
+BenchmarkPatrol60-10                     	  271292	      4370 ns/op	      24 B/op	       1 allocs/op
+BenchmarkPatrol60-10                     	  269224	      4330 ns/op	      24 B/op	       1 allocs/op
+BenchmarkPatrol60-10                     	  268663	      4337 ns/op	      24 B/op	       1 allocs/op
+BenchmarkPatrol60-10                     	  267579	      4359 ns/op	      24 B/op	       1 allocs/op
+BenchmarkSightChase60-10                 	   54583	     21746 ns/op	       0 B/op	       0 allocs/op
+BenchmarkSightChase60-10                 	   54504	     22276 ns/op	       0 B/op	       0 allocs/op
+BenchmarkSightChase60-10                 	   54337	     22107 ns/op	       0 B/op	       0 allocs/op
+BenchmarkSightChase60-10                 	   54112	     22067 ns/op	       0 B/op	       0 allocs/op
+BenchmarkSightChase60-10                 	   53638	     22198 ns/op	       0 B/op	       0 allocs/op
+BenchmarkSpreadCrowd60-10                	  111462	     10829 ns/op	       0 B/op	       0 allocs/op
+BenchmarkSpreadCrowd60-10                	  111008	     10865 ns/op	       0 B/op	       0 allocs/op
+BenchmarkSpreadCrowd60-10                	  111229	     10820 ns/op	       0 B/op	       0 allocs/op
+BenchmarkSpreadCrowd60-10                	  111454	     10855 ns/op	       0 B/op	       0 allocs/op
+BenchmarkSpreadCrowd60-10                	  108289	     10899 ns/op	       0 B/op	       0 allocs/op
+BenchmarkThreatTerms-10                  	 2735005	       436.7 ns/op	       0 B/op	       0 allocs/op
+BenchmarkThreatTerms-10                  	 2717494	       444.5 ns/op	       0 B/op	       0 allocs/op
+BenchmarkThreatTerms-10                  	 2703720	       441.6 ns/op	       0 B/op	       0 allocs/op
+BenchmarkThreatTerms-10                  	 2616610	       450.2 ns/op	       0 B/op	       0 allocs/op
+BenchmarkThreatTerms-10                  	 2707354	       442.4 ns/op	       0 B/op	       0 allocs/op
+goos: linux
+goarch: arm64
+pkg: github.com/nlmayday/shanghaijing/server/internal/world/aoi
+BenchmarkAOI200-10    	   19568	     55352 ns/op	       1 B/op	       0 allocs/op
+BenchmarkAOI200-10    	   19460	     55538 ns/op	       1 B/op	       0 allocs/op
+BenchmarkAOI200-10    	   19338	     54902 ns/op	       1 B/op	       0 allocs/op
+BenchmarkAOI200-10    	   19491	     55161 ns/op	       1 B/op	       0 allocs/op
+BenchmarkAOI200-10    	   18939	     56603 ns/op	       1 B/op	       0 allocs/op
+goos: linux
+goarch: arm64
+pkg: github.com/nlmayday/shanghaijing/server/internal/world/attrs
+BenchmarkRefresh/unsubscribed-10         	   36626	     31535 ns/op	   36847 B/op	      43 allocs/op
+BenchmarkRefresh/unsubscribed-10         	   38148	     31090 ns/op	   36847 B/op	      43 allocs/op
+BenchmarkRefresh/unsubscribed-10         	   38560	     31585 ns/op	   36848 B/op	      43 allocs/op
+BenchmarkRefresh/unsubscribed-10         	   36526	     31938 ns/op	   36848 B/op	      43 allocs/op
+BenchmarkRefresh/unsubscribed-10         	   38996	     31148 ns/op	   36848 B/op	      43 allocs/op
+BenchmarkRefresh/subscribed-10           	   24976	     48181 ns/op	   52910 B/op	     719 allocs/op
+BenchmarkRefresh/subscribed-10           	   24974	     48794 ns/op	   52910 B/op	     719 allocs/op
+BenchmarkRefresh/subscribed-10           	   24015	     49177 ns/op	   52910 B/op	     719 allocs/op
+BenchmarkRefresh/subscribed-10           	   25108	     48153 ns/op	   52911 B/op	     719 allocs/op
+BenchmarkRefresh/subscribed-10           	   24982	     48260 ns/op	   52911 B/op	     719 allocs/op
+goos: linux
+goarch: arm64
+pkg: github.com/nlmayday/shanghaijing/server/internal/world/combat/hit
+BenchmarkHitFan5-10    	 7391557	       164.4 ns/op	       0 B/op	       0 allocs/op
+BenchmarkHitFan5-10    	 7254760	       164.8 ns/op	       0 B/op	       0 allocs/op
+BenchmarkHitFan5-10    	 7293277	       163.8 ns/op	       0 B/op	       0 allocs/op
+BenchmarkHitFan5-10    	 7285851	       163.8 ns/op	       0 B/op	       0 allocs/op
+BenchmarkHitFan5-10    	 7350194	       163.3 ns/op	       0 B/op	       0 allocs/op
+goos: linux
+goarch: arm64
+pkg: github.com/nlmayday/shanghaijing/server/internal/world/combat/resolve
+BenchmarkResolveHit-10          	 1000000	      1120 ns/op	     224 B/op	       2 allocs/op
+BenchmarkResolveHit-10          	 1000000	      1079 ns/op	     224 B/op	       2 allocs/op
+BenchmarkResolveHit-10          	 1000000	      1082 ns/op	     224 B/op	       2 allocs/op
+BenchmarkResolveHit-10          	 1000000	      1079 ns/op	     224 B/op	       2 allocs/op
+BenchmarkResolveHit-10          	 1000000	      1094 ns/op	     224 B/op	       2 allocs/op
+BenchmarkResolveSharedHit-10    	  740972	      1629 ns/op	     224 B/op	       2 allocs/op
+BenchmarkResolveSharedHit-10    	  741180	      1614 ns/op	     224 B/op	       2 allocs/op
+BenchmarkResolveSharedHit-10    	  755698	      1611 ns/op	     224 B/op	       2 allocs/op
+BenchmarkResolveSharedHit-10    	  746216	      1612 ns/op	     224 B/op	       2 allocs/op
+BenchmarkResolveSharedHit-10    	  755422	      1673 ns/op	     224 B/op	       2 allocs/op
+goos: linux
+goarch: arm64
+pkg: github.com/nlmayday/shanghaijing/server/internal/world/combat/status
+BenchmarkStatusTick-10    	 2109368	       568.7 ns/op	       0 B/op	       0 allocs/op
+BenchmarkStatusTick-10    	 2118685	       566.9 ns/op	       0 B/op	       0 allocs/op
+BenchmarkStatusTick-10    	 2048887	       568.7 ns/op	       0 B/op	       0 allocs/op
+BenchmarkStatusTick-10    	 2105580	       567.3 ns/op	       0 B/op	       0 allocs/op
+BenchmarkStatusTick-10    	 2115486	       570.4 ns/op	       0 B/op	       0 allocs/op
+goos: linux
+goarch: arm64
+pkg: github.com/nlmayday/shanghaijing/server/internal/world/loot
+BenchmarkBookStepInFlight-10        	126646339	         9.473 ns/op	       0 B/op	       0 allocs/op
+BenchmarkBookStepInFlight-10        	126746847	         9.461 ns/op	       0 B/op	       0 allocs/op
+BenchmarkBookStepInFlight-10        	100000000	        10.35 ns/op	       0 B/op	       0 allocs/op
+BenchmarkBookStepInFlight-10        	126503934	         9.466 ns/op	       0 B/op	       0 allocs/op
+BenchmarkBookStepInFlight-10        	127150746	         9.497 ns/op	       0 B/op	       0 allocs/op
+BenchmarkContributionLedger30-10    	  432302	      2759 ns/op	       0 B/op	       0 allocs/op
+BenchmarkContributionLedger30-10    	  432520	      2766 ns/op	       0 B/op	       0 allocs/op
+BenchmarkContributionLedger30-10    	  441822	      2734 ns/op	       0 B/op	       0 allocs/op
+BenchmarkContributionLedger30-10    	  442584	      2736 ns/op	       0 B/op	       0 allocs/op
+BenchmarkContributionLedger30-10    	  439938	      2777 ns/op	       0 B/op	       0 allocs/op
+goos: linux
+goarch: arm64
+pkg: github.com/nlmayday/shanghaijing/server/internal/world/mapdata
+BenchmarkSegmentBlocked-10    	19917270	        59.44 ns/op	       0 B/op	       0 allocs/op
+BenchmarkSegmentBlocked-10    	20496189	        59.36 ns/op	       0 B/op	       0 allocs/op
+BenchmarkSegmentBlocked-10    	20441169	        59.58 ns/op	       0 B/op	       0 allocs/op
+BenchmarkSegmentBlocked-10    	19997221	        59.80 ns/op	       0 B/op	       0 allocs/op
+BenchmarkSegmentBlocked-10    	20274214	        59.12 ns/op	       0 B/op	       0 allocs/op
+BenchmarkStandable-10         	34939149	        34.54 ns/op	       0 B/op	       0 allocs/op
+BenchmarkStandable-10         	35259505	        34.68 ns/op	       0 B/op	       0 allocs/op
+BenchmarkStandable-10         	34526311	        34.83 ns/op	       0 B/op	       0 allocs/op
+BenchmarkStandable-10         	33858616	        34.50 ns/op	       0 B/op	       0 allocs/op
+BenchmarkStandable-10         	35360246	        34.18 ns/op	       0 B/op	       0 allocs/op
+BenchmarkSightBlocked-10      	94225773	        13.02 ns/op	       0 B/op	       0 allocs/op
+BenchmarkSightBlocked-10      	93877159	        13.07 ns/op	       0 B/op	       0 allocs/op
+BenchmarkSightBlocked-10      	92927223	        12.95 ns/op	       0 B/op	       0 allocs/op
+BenchmarkSightBlocked-10      	90094539	        12.97 ns/op	       0 B/op	       0 allocs/op
+BenchmarkSightBlocked-10      	92260078	        12.93 ns/op	       0 B/op	       0 allocs/op
+goos: linux
+goarch: arm64
+pkg: github.com/nlmayday/shanghaijing/server/internal/world/mapdata/nav
+BenchmarkPath40m-10    	    5299	    220188 ns/op	       3 B/op	       0 allocs/op
+BenchmarkPath40m-10    	    5172	    219439 ns/op	       3 B/op	       0 allocs/op
+BenchmarkPath40m-10    	    5403	    218301 ns/op	       3 B/op	       0 allocs/op
+BenchmarkPath40m-10    	    5252	    218835 ns/op	       3 B/op	       0 allocs/op
+BenchmarkPath40m-10    	    4700	    219288 ns/op	       3 B/op	       0 allocs/op
+goos: linux
+goarch: arm64
+pkg: github.com/nlmayday/shanghaijing/server/internal/world/move
+BenchmarkMoveValidate-10              	 3410444	       339.0 ns/op	       0 B/op	       0 allocs/op
+BenchmarkMoveValidate-10              	 3546802	       338.2 ns/op	       0 B/op	       0 allocs/op
+BenchmarkMoveValidate-10              	 3571924	       342.7 ns/op	       0 B/op	       0 allocs/op
+BenchmarkMoveValidate-10              	 3525247	       340.5 ns/op	       0 B/op	       0 allocs/op
+BenchmarkMoveValidate-10              	 3534580	       338.5 ns/op	       0 B/op	       0 allocs/op
+BenchmarkMoveValidateSlideDense-10    	  295114	      4094 ns/op	       0 B/op	       0 allocs/op
+BenchmarkMoveValidateSlideDense-10    	  293364	      4055 ns/op	       0 B/op	       0 allocs/op
+BenchmarkMoveValidateSlideDense-10    	  297205	      4085 ns/op	       0 B/op	       0 allocs/op
+BenchmarkMoveValidateSlideDense-10    	  291202	      4059 ns/op	       0 B/op	       0 allocs/op
+BenchmarkMoveValidateSlideDense-10    	  291540	      4072 ns/op	       0 B/op	       0 allocs/op
+BenchmarkMoveValidateSlide-10         	 1000000	      1105 ns/op	       0 B/op	       0 allocs/op
+BenchmarkMoveValidateSlide-10         	 1000000	      1111 ns/op	       0 B/op	       0 allocs/op
+BenchmarkMoveValidateSlide-10         	 1000000	      1105 ns/op	       0 B/op	       0 allocs/op
+BenchmarkMoveValidateSlide-10         	 1000000	      1107 ns/op	       0 B/op	       0 allocs/op
+BenchmarkMoveValidateSlide-10         	 1000000	      1118 ns/op	       0 B/op	       0 allocs/op
+goos: linux
+goarch: arm64
+pkg: github.com/nlmayday/shanghaijing/server/internal/world/scene
+BenchmarkBehaviorDispatch-10           	100000000	        10.90 ns/op	       0 B/op	       0 allocs/op
+BenchmarkBehaviorDispatch-10           	100000000	        10.97 ns/op	       0 B/op	       0 allocs/op
+BenchmarkBehaviorDispatch-10           	100000000	        10.97 ns/op	       0 B/op	       0 allocs/op
+BenchmarkBehaviorDispatch-10           	100000000	        11.03 ns/op	       0 B/op	       0 allocs/op
+BenchmarkBehaviorDispatch-10           	100000000	        10.96 ns/op	       0 B/op	       0 allocs/op
+BenchmarkEffectPhaseOrder200-10        	   37407	     32528 ns/op	      11 B/op	       0 allocs/op
+BenchmarkEffectPhaseOrder200-10        	   37698	     32000 ns/op	      11 B/op	       0 allocs/op
+BenchmarkEffectPhaseOrder200-10        	   37753	     31702 ns/op	      11 B/op	       0 allocs/op
+BenchmarkEffectPhaseOrder200-10        	   36498	     32293 ns/op	      11 B/op	       0 allocs/op
+BenchmarkEffectPhaseOrder200-10        	   37447	     31893 ns/op	      11 B/op	       0 allocs/op
+BenchmarkSettleDotKernel-10            	 5137268	       324.3 ns/op	     128 B/op	       0 allocs/op
+BenchmarkSettleDotKernel-10            	 9725749	       161.0 ns/op	     132 B/op	       0 allocs/op
+BenchmarkSettleDotKernel-10            	13237213	       182.3 ns/op	     122 B/op	       0 allocs/op
+BenchmarkSettleDotKernel-10            	 6240063	       160.6 ns/op	     132 B/op	       0 allocs/op
+BenchmarkSettleDotKernel-10            	13791331	       179.1 ns/op	     146 B/op	       0 allocs/op
+BenchmarkAffixAuraTick200-10           	  136644	      8944 ns/op	       0 B/op	       0 allocs/op
+BenchmarkAffixAuraTick200-10           	  136369	      8532 ns/op	       0 B/op	       0 allocs/op
+BenchmarkAffixAuraTick200-10           	  134394	      8258 ns/op	       0 B/op	       0 allocs/op
+BenchmarkAffixAuraTick200-10           	  150274	      8310 ns/op	       0 B/op	       0 allocs/op
+BenchmarkAffixAuraTick200-10           	  140998	      8235 ns/op	       0 B/op	       0 allocs/op
+BenchmarkAreaTick/targets=8-10         	   18686	     59355 ns/op	  146942 B/op	     137 allocs/op
+BenchmarkAreaTick/targets=8-10         	   24058	     89714 ns/op	  144416 B/op	     137 allocs/op
+BenchmarkAreaTick/targets=8-10         	   24357	     61990 ns/op	  143200 B/op	     137 allocs/op
+BenchmarkAreaTick/targets=8-10         	   33406	     53228 ns/op	  134852 B/op	     137 allocs/op
+BenchmarkAreaTick/targets=8-10         	   35528	     85576 ns/op	  129741 B/op	     137 allocs/op
+BenchmarkAreaTick/targets=32-10        	    7069	    185008 ns/op	  517567 B/op	     545 allocs/op
+BenchmarkAreaTick/targets=32-10        	    8269	    261942 ns/op	  541064 B/op	     545 allocs/op
+BenchmarkAreaTick/targets=32-10        	    8154	    333363 ns/op	  546166 B/op	     545 allocs/op
+BenchmarkAreaTick/targets=32-10        	    8380	    283319 ns/op	  536273 B/op	     545 allocs/op
+BenchmarkAreaTick/targets=32-10        	    6188	    345793 ns/op	  564635 B/op	     545 allocs/op
+BenchmarkAreaTick/targets=128-10       	    2060	   1046188 ns/op	 2167459 B/op	    2177 allocs/op
+BenchmarkAreaTick/targets=128-10       	    1778	   1300045 ns/op	 2060202 B/op	    2177 allocs/op
+BenchmarkAreaTick/targets=128-10       	    2125	   1130595 ns/op	 2123043 B/op	    2177 allocs/op
+BenchmarkAreaTick/targets=128-10       	    2132	   1422908 ns/op	 2118421 B/op	    2177 allocs/op
+BenchmarkAreaTick/targets=128-10       	    2100	   1098817 ns/op	 2139801 B/op	    2177 allocs/op
+BenchmarkAreaTargets/targets=8-10      	 5445126	       208.2 ns/op	       0 B/op	       0 allocs/op
+BenchmarkAreaTargets/targets=8-10      	 6120115	       191.0 ns/op	       0 B/op	       0 allocs/op
+BenchmarkAreaTargets/targets=8-10      	 6290122	       191.3 ns/op	       0 B/op	       0 allocs/op
+BenchmarkAreaTargets/targets=8-10      	 6313164	       192.4 ns/op	       0 B/op	       0 allocs/op
+BenchmarkAreaTargets/targets=8-10      	 6153729	       192.5 ns/op	       0 B/op	       0 allocs/op
+BenchmarkAreaTargets/targets=32-10     	  973424	      1238 ns/op	       0 B/op	       0 allocs/op
+BenchmarkAreaTargets/targets=32-10     	  977094	      1232 ns/op	       0 B/op	       0 allocs/op
+BenchmarkAreaTargets/targets=32-10     	  978920	      1244 ns/op	       0 B/op	       0 allocs/op
+BenchmarkAreaTargets/targets=32-10     	  969517	      1244 ns/op	       0 B/op	       0 allocs/op
+BenchmarkAreaTargets/targets=32-10     	  951357	      1235 ns/op	       0 B/op	       0 allocs/op
+BenchmarkAreaTargets/targets=128-10    	   73238	     16503 ns/op	       0 B/op	       0 allocs/op
+BenchmarkAreaTargets/targets=128-10    	   72112	     16513 ns/op	       0 B/op	       0 allocs/op
+BenchmarkAreaTargets/targets=128-10    	   69720	     16361 ns/op	       0 B/op	       0 allocs/op
+BenchmarkAreaTargets/targets=128-10    	   74353	     16224 ns/op	       0 B/op	       0 allocs/op
+BenchmarkAreaTargets/targets=128-10    	   74089	     16406 ns/op	       0 B/op	       0 allocs/op
+BenchmarkAreaSync20-10                 	  621055	      1946 ns/op	       0 B/op	       0 allocs/op
+BenchmarkAreaSync20-10                 	  587220	      1934 ns/op	       0 B/op	       0 allocs/op
+BenchmarkAreaSync20-10                 	  624852	      1947 ns/op	       0 B/op	       0 allocs/op
+BenchmarkAreaSync20-10                 	  626716	      1995 ns/op	       0 B/op	       0 allocs/op
+BenchmarkAreaSync20-10                 	  610138	      1926 ns/op	       0 B/op	       0 allocs/op
+BenchmarkSceneMovement200-10           	   98034	     11894 ns/op	       0 B/op	       0 allocs/op
+BenchmarkSceneMovement200-10           	  100886	     11573 ns/op	       0 B/op	       0 allocs/op
+BenchmarkSceneMovement200-10           	  100123	     11663 ns/op	       0 B/op	       0 allocs/op
+BenchmarkSceneMovement200-10           	   99207	     11582 ns/op	       0 B/op	       0 allocs/op
+BenchmarkSceneMovement200-10           	  100725	     11737 ns/op	       0 B/op	       0 allocs/op
+BenchmarkControlLanding-10             	  695920	      2704 ns/op	    1535 B/op	       2 allocs/op
+BenchmarkControlLanding-10             	 1000000	      1829 ns/op	    1630 B/op	       2 allocs/op
+BenchmarkControlLanding-10             	  987579	      1719 ns/op	    1644 B/op	       2 allocs/op
+BenchmarkControlLanding-10             	 1000000	      1465 ns/op	    1630 B/op	       2 allocs/op
+BenchmarkControlLanding-10             	 1000000	      1350 ns/op	    1630 B/op	       2 allocs/op
+BenchmarkEffectSyncTick200-10          	  170620	      7247 ns/op	       0 B/op	       0 allocs/op
+BenchmarkEffectSyncTick200-10          	  160032	      7323 ns/op	       0 B/op	       0 allocs/op
+BenchmarkEffectSyncTick200-10          	  171979	      7251 ns/op	       0 B/op	       0 allocs/op
+BenchmarkEffectSyncTick200-10          	  156123	      7106 ns/op	       0 B/op	       0 allocs/op
+BenchmarkEffectSyncTick200-10          	  169136	      7230 ns/op	       0 B/op	       0 allocs/op
+BenchmarkModStacksRead-10              	83119858	        14.15 ns/op	       0 B/op	       0 allocs/op
+BenchmarkModStacksRead-10              	84948384	        14.24 ns/op	       0 B/op	       0 allocs/op
+BenchmarkModStacksRead-10              	84699338	        14.43 ns/op	       0 B/op	       0 allocs/op
+BenchmarkModStacksRead-10              	85618832	        14.15 ns/op	       0 B/op	       0 allocs/op
+BenchmarkModStacksRead-10              	83780470	        14.47 ns/op	       0 B/op	       0 allocs/op
+BenchmarkSettleDotPipeline-10          	  275078	      4823 ns/op	    7823 B/op	      18 allocs/op
+BenchmarkSettleDotPipeline-10          	  324298	      4538 ns/op	    7833 B/op	      18 allocs/op
+BenchmarkSettleDotPipeline-10          	  339831	      3906 ns/op	    7750 B/op	      18 allocs/op
+BenchmarkSettleDotPipeline-10          	  296686	      3568 ns/op	    7719 B/op	      18 allocs/op
+BenchmarkSettleDotPipeline-10          	  337066	      3637 ns/op	    7764 B/op	      18 allocs/op
+BenchmarkDotTickPipeline-10            	  300529	      3356 ns/op	    7163 B/op	      17 allocs/op
+BenchmarkDotTickPipeline-10            	  360960	      3503 ns/op	    7232 B/op	      17 allocs/op
+BenchmarkDotTickPipeline-10            	  357694	      3629 ns/op	    7247 B/op	      17 allocs/op
+BenchmarkDotTickPipeline-10            	  359030	      3378 ns/op	    7241 B/op	      17 allocs/op
+BenchmarkDotTickPipeline-10            	  354232	      3540 ns/op	    7263 B/op	      17 allocs/op
+BenchmarkGroundTick200-10              	  106845	     11230 ns/op	     320 B/op	       2 allocs/op
+BenchmarkGroundTick200-10              	  106608	     11594 ns/op	     320 B/op	       2 allocs/op
+BenchmarkGroundTick200-10              	  104613	     11891 ns/op	     320 B/op	       2 allocs/op
+BenchmarkGroundTick200-10              	  104186	     11013 ns/op	     320 B/op	       2 allocs/op
+BenchmarkGroundTick200-10              	  107307	     11531 ns/op	     320 B/op	       2 allocs/op
+BenchmarkGroundTick200Waiting-10       	  104592	     12032 ns/op	     603 B/op	       2 allocs/op
+BenchmarkGroundTick200Waiting-10       	  106209	     11681 ns/op	     603 B/op	       2 allocs/op
+BenchmarkGroundTick200Waiting-10       	  102868	     12047 ns/op	     551 B/op	       2 allocs/op
+BenchmarkGroundTick200Waiting-10       	  104760	     11475 ns/op	     603 B/op	       2 allocs/op
+BenchmarkGroundTick200Waiting-10       	  106860	     11784 ns/op	     601 B/op	       2 allocs/op
+BenchmarkHandoffsOverdue-10            	36248812	        33.22 ns/op	       0 B/op	       0 allocs/op
+BenchmarkHandoffsOverdue-10            	35979930	        32.93 ns/op	       0 B/op	       0 allocs/op
+BenchmarkHandoffsOverdue-10            	36688179	        33.24 ns/op	       0 B/op	       0 allocs/op
+BenchmarkHandoffsOverdue-10            	35231343	        33.08 ns/op	       0 B/op	       0 allocs/op
+BenchmarkHandoffsOverdue-10            	36034910	        33.26 ns/op	       0 B/op	       0 allocs/op
+BenchmarkHealHooks-10                  	 4807516	       248.7 ns/op	       0 B/op	       0 allocs/op
+BenchmarkHealHooks-10                  	 4600207	       259.7 ns/op	       0 B/op	       0 allocs/op
+BenchmarkHealHooks-10                  	 4718655	       258.0 ns/op	       0 B/op	       0 allocs/op
+BenchmarkHealHooks-10                  	 4832672	       250.4 ns/op	       0 B/op	       0 allocs/op
+BenchmarkHealHooks-10                  	 4814330	       248.4 ns/op	       0 B/op	       0 allocs/op
+BenchmarkHealResolve-10                	  990835	      1305 ns/op	    1872 B/op	       5 allocs/op
+BenchmarkHealResolve-10                	 1000000	      1197 ns/op	    1862 B/op	       5 allocs/op
+BenchmarkHealResolve-10                	 1000000	      1062 ns/op	    1862 B/op	       5 allocs/op
+BenchmarkHealResolve-10                	 1303873	      1159 ns/op	    1815 B/op	       5 allocs/op
+BenchmarkHealResolve-10                	 1000000	      1013 ns/op	    1862 B/op	       5 allocs/op
+BenchmarkLandmarkPassStanding200-10    	  103687	     11293 ns/op	       0 B/op	       0 allocs/op
+BenchmarkLandmarkPassStanding200-10    	  112650	     10818 ns/op	       0 B/op	       0 allocs/op
+BenchmarkLandmarkPassStanding200-10    	  111001	     10871 ns/op	       0 B/op	       0 allocs/op
+BenchmarkLandmarkPassStanding200-10    	  110244	     11228 ns/op	       0 B/op	       0 allocs/op
+BenchmarkLandmarkPassStanding200-10    	  109296	     11457 ns/op	       0 B/op	       0 allocs/op
+BenchmarkObserveChannels/players=16-10 	59146506	        19.91 ns/op	       0 B/op	       0 allocs/op
+BenchmarkObserveChannels/players=16-10 	60194614	        19.97 ns/op	       0 B/op	       0 allocs/op
+BenchmarkObserveChannels/players=16-10 	65494989	        19.98 ns/op	       0 B/op	       0 allocs/op
+BenchmarkObserveChannels/players=16-10 	62965233	        19.15 ns/op	       0 B/op	       0 allocs/op
+BenchmarkObserveChannels/players=16-10 	64068739	        18.64 ns/op	       0 B/op	       0 allocs/op
+BenchmarkObserveChannels/players=128-10         	 6454269	       183.8 ns/op	       0 B/op	       0 allocs/op
+BenchmarkObserveChannels/players=128-10         	 6464022	       174.8 ns/op	       0 B/op	       0 allocs/op
+BenchmarkObserveChannels/players=128-10         	 6363201	       184.4 ns/op	       0 B/op	       0 allocs/op
+BenchmarkObserveChannels/players=128-10         	 6437066	       177.4 ns/op	       0 B/op	       0 allocs/op
+BenchmarkObserveChannels/players=128-10         	 6848468	       180.1 ns/op	       0 B/op	       0 allocs/op
+BenchmarkPersonalStep/players=16-10             	 9040765	       130.2 ns/op	       0 B/op	       0 allocs/op
+BenchmarkPersonalStep/players=16-10             	 9310729	       132.2 ns/op	       0 B/op	       0 allocs/op
+BenchmarkPersonalStep/players=16-10             	 9246128	       129.8 ns/op	       0 B/op	       0 allocs/op
+BenchmarkPersonalStep/players=16-10             	 8916372	       129.8 ns/op	       0 B/op	       0 allocs/op
+BenchmarkPersonalStep/players=16-10             	 9282116	       130.4 ns/op	       0 B/op	       0 allocs/op
+BenchmarkPersonalStep/players=128-10            	 1301841	       906.2 ns/op	       0 B/op	       0 allocs/op
+BenchmarkPersonalStep/players=128-10            	 1321138	       907.3 ns/op	       0 B/op	       0 allocs/op
+BenchmarkPersonalStep/players=128-10            	 1310263	       931.8 ns/op	       0 B/op	       0 allocs/op
+BenchmarkPersonalStep/players=128-10            	 1329578	       915.7 ns/op	       0 B/op	       0 allocs/op
+BenchmarkPersonalStep/players=128-10            	 1319461	       927.6 ns/op	       0 B/op	       0 allocs/op
+BenchmarkEffectsInCombat-10                     	28787540	        41.66 ns/op	       0 B/op	       0 allocs/op
+BenchmarkEffectsInCombat-10                     	28833350	        41.55 ns/op	       0 B/op	       0 allocs/op
+BenchmarkEffectsInCombat-10                     	29115673	        41.52 ns/op	       0 B/op	       0 allocs/op
+BenchmarkEffectsInCombat-10                     	28943499	        42.00 ns/op	       0 B/op	       0 allocs/op
+BenchmarkEffectsInCombat-10                     	28348657	        41.72 ns/op	       0 B/op	       0 allocs/op
+BenchmarkTriggerHooks-10                        	 5886554	       205.2 ns/op	       0 B/op	       0 allocs/op
+BenchmarkTriggerHooks-10                        	 5896714	       203.8 ns/op	       0 B/op	       0 allocs/op
+BenchmarkTriggerHooks-10                        	 5915532	       205.6 ns/op	       0 B/op	       0 allocs/op
+BenchmarkTriggerHooks-10                        	 5886212	       205.6 ns/op	       0 B/op	       0 allocs/op
+BenchmarkTriggerHooks-10                        	 5822774	       205.4 ns/op	       0 B/op	       0 allocs/op
+goos: linux
+goarch: arm64
+pkg: github.com/nlmayday/shanghaijing/server/internal/world/sync
+BenchmarkEventForSeen-10      	 8888904	       135.4 ns/op	       0 B/op	       0 allocs/op
+BenchmarkEventForSeen-10      	 8892879	       136.3 ns/op	       0 B/op	       0 allocs/op
+BenchmarkEventForSeen-10      	 8678186	       137.2 ns/op	       0 B/op	       0 allocs/op
+BenchmarkEventForSeen-10      	 8813708	       135.8 ns/op	       0 B/op	       0 allocs/op
+BenchmarkEventForSeen-10      	 8922132	       135.2 ns/op	       0 B/op	       0 allocs/op
+BenchmarkEventForHidden-10    	 6666192	       158.6 ns/op	       0 B/op	       0 allocs/op
+BenchmarkEventForHidden-10    	 7541115	       159.1 ns/op	       0 B/op	       0 allocs/op
+BenchmarkEventForHidden-10    	 7534285	       158.5 ns/op	       0 B/op	       0 allocs/op
+BenchmarkEventForHidden-10    	 7640809	       179.7 ns/op	       0 B/op	       0 allocs/op
+BenchmarkEventForHidden-10    	 7472618	       160.2 ns/op	       0 B/op	       0 allocs/op
+BenchmarkSync200-10           	     322	   3862307 ns/op	      2056 B/frame	  861290 B/op	    1605 allocs/op
+BenchmarkSync200-10           	     320	   3825194 ns/op	      2056 B/frame	  861304 B/op	    1605 allocs/op
+BenchmarkSync200-10           	     309	   3816920 ns/op	      2057 B/frame	  861378 B/op	    1605 allocs/op
+BenchmarkSync200-10           	     312	   3866097 ns/op	      2057 B/frame	  861357 B/op	    1605 allocs/op
+BenchmarkSync200-10           	     312	   3828295 ns/op	      2057 B/frame	  861357 B/op	    1605 allocs/op
+BenchmarkSync200Casts-10      	     196	   5898104 ns/op	      2073 B/frame	 1066948 B/op	    3009 allocs/op
+BenchmarkSync200Casts-10      	     200	   5966896 ns/op	      2072 B/frame	 1066863 B/op	    3009 allocs/op
+BenchmarkSync200Casts-10      	     204	   5948704 ns/op	      2071 B/frame	 1066782 B/op	    3008 allocs/op
+BenchmarkSync200Casts-10      	     201	   5987157 ns/op	      2072 B/frame	 1066844 B/op	    3009 allocs/op
+BenchmarkSync200Casts-10      	     196	   5981939 ns/op	      2073 B/frame	 1066950 B/op	    3009 allocs/op
+goos: linux
+goarch: arm64
+pkg: github.com/nlmayday/shanghaijing/server/internal/world/zone
+BenchmarkZoneTickEmpty-10    	28802463	        42.17 ns/op	       0 B/op	       0 allocs/op
+BenchmarkZoneTickEmpty-10    	28885308	        41.77 ns/op	       0 B/op	       0 allocs/op
+BenchmarkZoneTickEmpty-10    	28700750	        42.08 ns/op	       0 B/op	       0 allocs/op
+BenchmarkZoneTickEmpty-10    	28277589	        41.68 ns/op	       0 B/op	       0 allocs/op
+BenchmarkZoneTickEmpty-10    	28869603	        41.89 ns/op	       0 B/op	       0 allocs/op
