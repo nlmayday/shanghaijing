@@ -3,7 +3,7 @@ param_set: MONSTER-MONSTER-TEMPLATES-V1
 sources: [02_requirements/10§2, 02_requirements/05§3.2]
 meta:
   schema_version: 1
-  content_version: 2
+  content_version: 3
   status: active
   owner_role: system_design
   effective_at: '2026-11-28T00:00:00Z'
@@ -11,7 +11,7 @@ meta:
   environment_scope: [dev, test, staging, production]
   server_scope: [all]
   tags: []
-  change_id: CHG-ISS-350
+  change_id: CHG-ISS-375
   id: monster-monster-templates-v1
   display_name_key: loc.param.monster_monster_templates_v1.name
 params:
@@ -32,7 +32,8 @@ params:
   rank.rare.def_fp: {type: _fp, value: 3500}
   rank.rare.atk_fp: {type: _fp, value: 6000}
   rank.rare.attack_interval_ms: {type: _ms, value: 1600}
-  rank.elite.hp_fp: {type: _fp, value: 200000}
+  # 精英生命 +12%（2.0→2.24）：用户裁定 2026-12-30（ISS-375），只改配置；与 COMBAT-MATRIX-V1 一致。
+  rank.elite.hp_fp: {type: _fp, value: 224000}
   rank.elite.def_fp: {type: _fp, value: 4500}
   rank.elite.atk_fp: {type: _fp, value: 7500}
   rank.elite.attack_interval_ms: {type: _ms, value: 1800}

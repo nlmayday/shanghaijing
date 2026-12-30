@@ -12,7 +12,8 @@ import "testing"
 func TestISS350NormalMonsterHP(t *testing.T) {
 	want := map[string]int64{
 		"normal_melee": 48000, "normal_ranged": 39000,
-		"normal_heavy": 42000, "rare": 110000, "elite": 200000,
+		"normal_heavy": 42000, "rare": 110000, "elite": 224000, // elite +12%: ISS-375
+
 		"cave_boss": 700000, "region_boss": 2400000,
 	}
 	matrix := map[string]int64{"monster.raid_boss.hp_fp": 6000000}
