@@ -35,9 +35,25 @@ describe("zonePose", () => {
 describe("hitReactPose", () => {
   it("flashes white at the start and fades to nothing", () => {
     const p0 = hitReactPose(0, "light");
-    expect(p0?.white).toBeGreaterThan(0.5);
+    expect(p0?.white).toBeGreaterThan(0);
     const p1 = hitReactPose(config.hitReact.light.whiteMs - 1, "light");
     expect(p1?.white ?? 0).toBeLessThan(p0?.white ?? 0);
+  });
+
+  // 总指挥 2026-12-30：闪白最多叠 35% 白色、约 80 毫秒，所有单位一样。
+  it("never mixes in more than the white cap and is over in about 80 ms", () => {
+    const cap = config.hitReact.whiteCap;
+    expect(cap).toBeCloseTo(0.35, 5);
+    for (const s of ["light", "heavy"] as const) {
+      for (let t = 0; t < 200; t += 5) expect(hitReactPose(t, s)?.white ?? 0).toBeLessThanOrEqual(cap + 1e-9);
+      expect(hitReactPose(0, s)?.white).toBeCloseTo(cap, 5);
+      expect(hitReactPose(85, s)?.white ?? 0).toBe(0);
+    }
+  });
+
+  it("keeps the other whitening (cast flash, monster charge) under the same cap", () => {
+    expect(config.hitReact.castFlashPeak).toBeLessThanOrEqual(config.hitReact.whiteCap);
+    expect(config.actions.chargeWhitePeak).toBeLessThanOrEqual(config.hitReact.whiteCap);
   });
 
   it("shakes within the configured amplitude and stops", () => {

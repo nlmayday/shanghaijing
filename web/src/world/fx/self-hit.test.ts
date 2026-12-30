@@ -11,8 +11,8 @@ describe("自己受击", () => {
     expect(selfWhite(1, false)).toBe(1);
   });
 
-  it("怪受击闪白：轻档满白、持续 80–120 毫秒的抖动", () => {
-    expect(config.hitReact.light.whitePeak).toBe(1);
+  it("怪受击闪白：轻档到白色上限（总指挥 2026-12-30 由满白改为最多 35%）、持续 80–120 毫秒的抖动", () => {
+    expect(config.hitReact.light.whitePeak).toBe(config.hitReact.whiteCap);
     expect(config.hitReact.light.shakeMs).toBeGreaterThanOrEqual(80);
     expect(config.hitReact.light.shakeMs).toBeLessThanOrEqual(120);
   });

@@ -51,6 +51,39 @@ describe("单位动作状态（每个实体一份）", () => {
   });
 });
 
+// 总指挥 2026-12-30：同一个目标在 whiteMinGapMs 内最多闪一次白，多段伤害不连闪；抖动和推开照常。
+describe("受击闪白限频", () => {
+  const feel = hitFeel("light", false, false);
+  const gap = fxConfig.hitReact.whiteMinGapMs;
+
+  it("间隔内的第二下不闪白，但照样抖", () => {
+    const a = createUnitAnims();
+    a.hit(6n, "light", feel, { x: 1, y: 0 }, 0);
+    expect(a.reactOf(6n, 0)?.white ?? 0).toBeGreaterThan(0);
+    a.hit(6n, "light", feel, { x: 1, y: 0 }, 100);
+    const r = a.reactOf(6n, 101);
+    expect(r?.white ?? 0).toBe(0);
+    expect(r).not.toBeNull();
+  });
+
+  it("过了间隔再挨打又会闪；别的目标不受影响", () => {
+    const a = createUnitAnims();
+    a.hit(7n, "light", feel, { x: 1, y: 0 }, 0);
+    a.hit(8n, "light", feel, { x: 1, y: 0 }, 50);
+    expect(a.reactOf(8n, 50)?.white ?? 0).toBeGreaterThan(0);
+    a.hit(7n, "light", feel, { x: 1, y: 0 }, gap);
+    expect(a.reactOf(7n, gap)?.white ?? 0).toBeGreaterThan(0);
+  });
+
+  it("被限掉的那一下不顺延计时", () => {
+    const a = createUnitAnims();
+    a.hit(9n, "light", feel, { x: 1, y: 0 }, 0);
+    a.hit(9n, "light", feel, { x: 1, y: 0 }, gap - 10);
+    a.hit(9n, "light", feel, { x: 1, y: 0 }, gap + 5);
+    expect(a.reactOf(9n, gap + 5)?.white ?? 0).toBeGreaterThan(0);
+  });
+});
+
 // 手感裁定⑧：不画地面红圈的小怪普攻，出手时在怪身上闪一下（只闪白，不抖不推），提醒它要打了。
 describe("出手闪", () => {
   it("只闪白：有白、没有位移和倾斜；闪完消失", () => {

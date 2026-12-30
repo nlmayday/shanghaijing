@@ -101,6 +101,15 @@
   max-height: calc(var(--hh) * var(--u));
 }
 
+/* 首领条在时提示条让到它下沿以下，首领条下移时再往下（总指挥 2026-12-30）；两个 y 由 tutorial-layout.ts 算好经 --hy-boss、--hy-boss-low 传入。 */
+body:has([data-testid="hud-slot-boss-bar"]) .tutorial-slot[data-anchor="top-center"] {
+  top: calc(var(--hy-boss) * var(--u));
+}
+
+body:has([data-boss-low="true"]) .tutorial-slot[data-anchor="top-center"] {
+  top: calc(var(--hy-boss-low) * var(--u));
+}
+
 .tutorial-hint,
 .tutorial-note {
   box-sizing: border-box;

@@ -26,6 +26,8 @@ interface HitRecord {
   readonly strength: HitStrength;
   readonly feel: HitFeel;
   readonly dir: ScreenDir;
+  /** 这一下闪不闪白：距上次闪白不足 whiteMinGapMs 的不闪（多段伤害不连闪）。 */
+  readonly white: boolean;
 }
 
 interface Anim {
@@ -39,6 +41,8 @@ interface Anim {
   flashAtMs: number | null;
   /** 当前出招是玩家的（只有玩家前倾）。 */
   castByPlayer: boolean;
+  /** 上次受击闪白的时刻；没闪过为 null。 */
+  lastWhiteMs: number | null;
 }
 
 export interface UnitAnims {
@@ -61,7 +65,7 @@ export interface UnitAnims {
   forget(id: bigint): void;
 }
 
-const fresh = (): Anim => ({ cast: null, castTarget: 0n, hitAtMs: null, diedAtMs: null, alive: null, react: null, flashAtMs: null, castByPlayer: false });
+const fresh = (): Anim => ({ cast: null, castTarget: 0n, hitAtMs: null, diedAtMs: null, alive: null, react: null, flashAtMs: null, castByPlayer: false, lastWhiteMs: null });
 
 /** 出手闪此刻的白度：castFlashMs 内由峰值线性退到 0；结束返回 null。 */
 function castFlashWhite(a: Anim, nowMs: number): number | null {
@@ -99,7 +103,9 @@ export function createUnitAnims(): UnitAnims {
     hit(targetId, strength, feel, dir, nowMs) {
       const a = of(targetId);
       a.hitAtMs = nowMs;
-      a.react = { bornMs: nowMs, strength, feel, dir };
+      const white = a.lastWhiteMs === null || nowMs - a.lastWhiteMs >= fxConfig.hitReact.whiteMinGapMs;
+      if (white) a.lastWhiteMs = nowMs;
+      a.react = { bornMs: nowMs, strength, feel, dir, white };
     },
     leanOf(id, nowMs) {
       const c = anims.get(id);
@@ -154,7 +160,7 @@ export function createUnitAnims(): UnitAnims {
       }
       const push = knock?.push ?? 0;
       const lean = h.dir.x >= 0 ? 1 : -1;
-      return { white: flash?.white ?? 0, dx: (flash?.dxPx ?? 0) + h.dir.x * push, dy: h.dir.y * push, tilt: lean * (knock?.tilt ?? 0) };
+      return { white: h.white ? (flash?.white ?? 0) : 0, dx: (flash?.dxPx ?? 0) + h.dir.x * push, dy: h.dir.y * push, tilt: lean * (knock?.tilt ?? 0) };
     },
     forget(id) {
       anims.delete(id);

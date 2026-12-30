@@ -6,7 +6,7 @@ import { useEffect, useRef, type ReactElement } from "react";
 import { tt, tutorialText } from "../../../i18n/tutorial";
 import { Button } from "../../../ui";
 import { cssNumbers } from "../../../ui/css-vars";
-import { HINT_RECT } from "./tutorial-layout";
+import { HINT_RECT, HINT_Y_BELOW_BOSS, HINT_Y_BELOW_LOW_BOSS } from "./tutorial-layout";
 import { TutorialHint } from "./TutorialHint";
 import { TutorialMarks, type EmptyHud, type MarkerProjector } from "./TutorialMarks";
 import { currentStep, type FlowEdge, type TutorialView } from "./tutorial-model";
@@ -43,7 +43,7 @@ function useFlowProgress(stepId: string | null, report: (stepId: string, edge: F
   }, [stepId]);
 }
 
-const hintStyle = cssNumbers({ "--hx": HINT_RECT.x, "--hy": HINT_RECT.y, "--hw": HINT_RECT.w, "--hh": HINT_RECT.h });
+const hintStyle = cssNumbers({ "--hx": HINT_RECT.x, "--hy": HINT_RECT.y, "--hw": HINT_RECT.w, "--hh": HINT_RECT.h, "--hy-boss": HINT_Y_BELOW_BOSS, "--hy-boss-low": HINT_Y_BELOW_LOW_BOSS });
 
 /** 加载与读取失败：只在提示条位置给一句说明，不画高亮、不限制 HUD，玩家照常能移动和战斗。 */
 function Note({ view, onRetry }: { readonly view: TutorialView; readonly onRetry: (() => void) | undefined }): ReactElement | null {

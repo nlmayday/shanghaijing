@@ -2,13 +2,22 @@
 // 高亮框直接取 HUD 元素在 HUD_LAYOUT 里的格子，所以 HUD 改布局时高亮跟着走；覆盖层自己的提示条与移动提示另列在这里。
 // 这些格子只在教学期间出现（相当于 HUD 的 transient 格），不计入 HUD 常态遮挡检查。
 import type { HudElement } from "../hud/hud-elements";
-import { rectById, type HudRect } from "../hud/hud-layout";
+import { BOSS_LOW_CLEAR_PX, HUD_GAP_PX, rectById, type HudRect } from "../hud/hud-layout";
 
 /**
  * 提示条：屏幕上方中央、目标框下方，整体在顶部 20% 以内（总指挥 2026-12-02 裁决：DEC-2026-167 后底部双排技能底座上方放不下）。
  * 宽度让开左侧的自身框面板与右侧的小地图按钮列。
  */
 export const HINT_RECT: HudRect = { id: "tutorial-hint", anchor: "top-center", x: 0, y: 80, w: 560, h: 52, interactive: true };
+
+/** 首领条出现时提示条让到它下沿以下（总指挥 2026-12-30：打首领时提示条压住首领名字和血条）。 */
+export const HINT_Y_BELOW_BOSS: number = (() => {
+  const boss = rectById("boss-bar");
+  return boss.y + boss.h + HUD_GAP_PX;
+})();
+
+/** 首领条为目标状态格下移时，提示条让到下移后的首领条以下。 */
+export const HINT_Y_BELOW_LOW_BOSS: number = BOSS_LOW_CLEAR_PX;
 
 /** PC 的移动提示：左侧任务追踪与聊天框之间（DEC-2026-167 后技能底座左边是聊天框）。x 是相对屏幕中线的偏移。 */
 export const MOVE_RECT: HudRect = { id: "tutorial-move", anchor: "bottom-center", x: -506, y: 162, w: 180, h: 72, interactive: false };
