@@ -1,4 +1,4 @@
-// P2-C16 试玩清单里靠 GM 加速的步骤（docs/tasks/P2/README.md“试玩清单”9、12；8、13、14、17 后半、18 下一批）。
+// P2-C16 试玩清单里靠 GM 加速的步骤（docs/tasks/P2/README.md“试玩清单”8、9、12；13、14、17 后半、18 下一批）。
 // 只用 GM 测试号 验收甲（c15-jia，testAccount=true）；口令 SHJ_GM_KEY 由后端注入，没有时整组跳过。
 // 可重复跑：开头用 GM 把节点设回起点（SetTestRealmNode 允许降节点），背包里 GM 发的东西用正式丢弃命令清掉（总指挥 2026-12-31）。
 // 资产与境界断言读服务端（GM 只读查询 InspectCharacter），界面只核对表现。不点确认顶号。
@@ -7,7 +7,8 @@ import { expect, test, type Page } from "@playwright/test";
 import { webBaseURL } from "../tests/targets";
 import { ensureAlive } from "../tests/world-entry";
 import { dist, hitTarget, pickHostile, position, walkTo, type Pos } from "../p1/world";
-import { GM_KEY_MISSING, grantCultivation, hasGmKey, inspect, inspectByName, setNode } from "./gm";
+import { GM_KEY_MISSING, grantCultivation, grantStack, hasGmKey, inspect, inspectByName, setNode } from "./gm";
+import { fightUntil } from "../p1/combat";
 
 test.use({ baseURL: webBaseURL(), viewport: { width: 1920, height: 1080 } });
 test.describe.configure({ mode: "serial" });
@@ -27,6 +28,31 @@ const SHALLOW = ["断岳", "剑气回环"] as const;
 const CAMP: Pos = { x: 25, y: 30 };
 const GRASS: Pos = { x: 72, y: 52 };
 const UI_MS = 15_000;
+/** 塞背包用的堆叠：item_templates.yaml item_hp_potion_t1（BAG，单格 99）。开跑前与跑完都把它整堆丢掉，起点是背包里没有它。 */
+const FILLER = "item_hp_potion_t1";
+const FILLER_STACK = 99;
+/** 打到自己的掉落为止的上限（掉落是概率事件）。 */
+const DROP_HUNT_MS = 480_000;
+/** 背包满时看掉落还在、倒计时在走：隔这么久再读一次剩余秒数。 */
+const COUNTDOWN_GAP_MS = 3_000;
+
+interface ProbeHolding { readonly id: string; readonly templateId: string; readonly location: string }
+interface ProbeSnap { readonly containers: readonly { readonly kind: string; readonly capacity: number }[]; readonly holdings: readonly ProbeHolding[] }
+const snap = (): Promise<ProbeSnap> => page.evaluate(() => (window as unknown as { __shjAsset: { snapshot(): ProbeSnap } }).__shjAsset.snapshot());
+const inBag = (h: ProbeHolding): boolean => h.location === "BAG";
+
+async function bagUse(): Promise<{ used: number; capacity: number }> {
+  const s = await snap();
+  return { used: s.holdings.filter(inBag).length, capacity: s.containers.find((c) => c.kind === "BAG")?.capacity ?? 0 };
+}
+
+/** 把背包里的塞包堆叠整堆丢掉（正式的丢弃命令，开发探针 __shjAsset.discard）。 */
+async function clearFiller(): Promise<void> {
+  for (const h of (await snap()).holdings.filter((x) => inBag(x) && x.templateId === FILLER)) {
+    await page.evaluate((id) => (window as unknown as { __shjAsset: { discard(id: string): string | null } }).__shjAsset.discard(id), h.id);
+    await expect.poll(async () => (await snap()).holdings.some((x) => x.id === h.id), { timeout: UI_MS, message: `丢弃 ${h.id}` }).toBe(false);
+  }
+}
 
 let page: Page;
 let characterId = "";
@@ -81,6 +107,31 @@ test.beforeAll(async ({ browser, request }) => {
 
 test.afterAll(async () => {
   await page?.close();
+});
+
+test("8 背包满时走到自己的掉落旁：提示背包已满，掉落留在地上继续倒计时", async ({ request }) => {
+  test.setTimeout(DROP_HUNT_MS + 240_000);
+  await clearFiller();
+  try {
+    const { used, capacity } = await bagUse();
+    expect(capacity, "背包容量来自服务端视图").toBeGreaterThan(0);
+    if (capacity > used) await grantStack(request, characterId, FILLER, (capacity - used) * FILLER_STACK);
+    await expect.poll(async () => (await bagUse()).used, { timeout: UI_MS, message: "背包塞满" }).toBe(capacity);
+
+    await walkTo(page, GRASS, { arriveM: 4, timeoutMs: 180_000 });
+    const mine = page.locator("[data-testid^='loot-row-'][data-owner='self']");
+    await fightUntil(page, async () => (await mine.count()) > 0, DROP_HUNT_MS);
+    const row = mine.first();
+    await expect(page.getByTestId("loot-bag-full"), "列表顶部提示背包已满").toContainText("背包已满");
+    await expect(row).toHaveAttribute("data-blocked", "bag_full");
+    const secondsOf = async (): Promise<number> => Number(/(\d+)/u.exec((await row.locator(".hud-loot__expire").textContent()) ?? "")?.[1] ?? Number.NaN);
+    const t0 = await secondsOf();
+    await page.waitForTimeout(COUNTDOWN_GAP_MS);
+    await expect(row, "掉落没有消失").toBeVisible();
+    expect(await secondsOf(), "倒计时继续").toBeLessThan(t0);
+  } finally {
+    await clearFiller();
+  }
 });
 
 test("9 修为到阈值：弹出炼气中期，面板属性上升，第二技能槽与第二个核心技能解锁", async ({ request }) => {

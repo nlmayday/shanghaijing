@@ -135,3 +135,8 @@ export async function grantCultivation(request: APIRequestContext, characterId: 
 export async function setQuest(request: APIRequestContext, characterId: string, questId: string, target: "ACTIVE" | "COMPLETABLE" | "ABANDONED"): Promise<void> {
   await gmOk(request, "SetTestQuestState", { characterId, requestId: newRequestId("c16-quest"), questId, state: target });
 }
+
+/** 发堆叠物品（GrantTestItems 的 stacks；超过单格上限服务端自动分堆，每堆占一格）。 */
+export async function grantStack(request: APIRequestContext, characterId: string, templateId: string, amount: number): Promise<Record<string, unknown>> {
+  return gmOk(request, "GrantTestItems", { characterId, requestId: newRequestId("c16-stack"), stacks: [{ templateId, amount: String(amount) }] });
+}
