@@ -148,9 +148,10 @@
   - 实现：
     - [ ] 工坊页（P1-D16）加装备部分：按模板、品质、资质、词条拼一件装备并穿上，显示面板变化和装备预算检查结果
     - [x] `server/internal/gmapi` 增量接口
-    - [ ] `ops/arena/` 增加：装备生成器（选模板、品阶、资质、词条）、成长面板（节点、修为、灵石）、掉落抽样面板（分布图与基线对比）、任务面板
-    - [ ] 测试物品发放入口（总指挥 2026-12-08 并入）：`ops/arena/` 加发放面板，按角色名查角色 ID 与是否测试账号，选堆叠（模板、数量、格位、绑定）与装备（模板、品质、格位），调 P2-S06 的 `GmDebugService/GrantTestItems`；显示发放结果与错误码（非测试账号 3007、仙品神品被拒）；口令只走 GM 页面现有的登录方式，不进仓库
-    - [ ] 测试角色改名面板（总指挥 2026-12-08 并入）：调 `GmDebugService/RenameTestCharacters`，先显示演练清单（账号、角色、旧名、新名、在线、状态与计数），操作人确认后带清单哈希执行，显示执行结果；清单变化（409）时提示重新演练。开发机上现存的乱码测试角色名届时用它一并处理
+    - [x] `ops/arena/` 增加：装备生成器（选模板、品阶、资质、词条）、成长面板（节点、修为、灵石）、掉落抽样面板（分布图与基线对比）、任务面板
+    - [x] 测试物品发放入口（总指挥 2026-12-08 并入）：`ops/arena/` 加发放面板，按角色名查角色 ID 与是否测试账号，选堆叠（模板、数量、格位、绑定）与装备（模板、品质、格位），调 P2-S06 的 `GmDebugService/GrantTestItems`；显示发放结果与错误码（非测试账号 3007、仙品神品被拒）；口令只走 GM 页面现有的登录方式，不进仓库
+    - [x] 测试角色改名面板（总指挥 2026-12-08 并入）：调 `GmDebugService/RenameTestCharacters`，先显示演练清单（账号、角色、旧名、新名、在线、状态与计数），操作人确认后带清单哈希执行，显示执行结果；清单变化（409）时提示重新演练。开发机上现存的乱码测试角色名届时用它一并处理
+  - 进展（2026-12-31）：ops 页面部分由前端完成（0cd9d76c、d8cdc6c4、6b7ddbac、e541f2e3，入口 ops-web `#/arena`“GM 测试”），总指挥看过开发机 build 7d0a21a8 的四张验收截图后通过；InspectCharacter 加按角色名查（d541dbe3）。剩工坊装备部分（GM 穿戴方法，服务端进行中），主框未勾
   - 进展（2026-12-30，服务端部分；ops 页面与工坊装备部分未做，主框不勾）：分支 `d/P2-D09`。货币与修为并进 `GrantTestItems`（同一 GM_GRANT 事务，钱包分录与修为分录都是 `TEST`/`GM_GRANT`，修为走 `domain/realm` 新增的 `CreditTest`）；兽魂种类与仙、神品阶在发放入口一律拒绝；新增 `SampleLoot`（游戏服同一计划器，只算不落库）、`SetTestQuestState`（新资产命令 `GM_SET_QUEST_STATE`，迁移 00056，只走状态机边）、`InspectCharacter`（只读）。总指挥 2026-12-30 三条红线各有测试：正式账号写方法全拒且库里不变并审计 REJECTED、GM 不产仙神与兽魂、抽样前后资产表行数与内容不变。SetTestRealmNode 只写审计行 `gm_realm_node_sets`，不写钱包或修为分录（S06b 合同原样）；GM 物品不能卖 NPC 由 shop `TestSellBlock`、不能挂市场/交易/邮寄由 `TestTR32GrantedAssetsRefusedAtTransferEntries` 证明，对账单列由 shj-reconcile `TestSourcesCountedApart`、`TestCurrencyByBusinessType` 证明；合成在资产内核没有通用测试标记拦截点（P2 无合成系统）。
   - 完成标准：测试通过；试玩清单里用到 GM 的步骤都能在页面上完成
 
