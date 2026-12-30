@@ -40,7 +40,7 @@ flare_sprites:
   MON_M101TUT_DEFAULT_SPRITE_V001: sprites/enemies/goblin_runner.json
   CHR_QMJ_DEFAULT_SPRITE_V001: { path: sprites/avatar/male/default_chest.json, license: CHR_QMJ_DEFAULT_SPRITE_V001@flare }
   # P2-D13：其余三门派（阵修 zyw、百草 bcd、巫灵 wly）的角色精灵，占位借 Flare 基础身体层（CC-BY-SA 3.0），P9 换原创；每个 ID 自己有一行许可。
-  CHR_ZYW_DEFAULT_SPRITE_V001: sprites/avatar/male/default_chest.json
+  CHR_ZYW_DEFAULT_SPRITE_V001: { path: sprites/avatar/male/default_chest.json, license: CHR_ZYW_DEFAULT_SPRITE_V001@flare }
   CHR_BCD_DEFAULT_SPRITE_V001: sprites/avatar/female/default_chest.json
   CHR_WLY_DEFAULT_SPRITE_V001: sprites/avatar/female/default_chest.json
 
