@@ -2,6 +2,7 @@ package main
 
 import (
 	"errors"
+	"slices"
 
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
@@ -98,4 +99,26 @@ func bindLootQuality(d *lootData, rows func(string) []gamedata.Row) {
 			d.stoneWallet = str(r.Data["id"])
 		}
 	}
+}
+
+// lootlessTemplates are the monster templates that only spawn in
+// tutorial_only or dev_only spawn groups (world/spawn_groups): they give
+// no equipment, so the loot script does not hunt them.
+func lootlessTemplates(rows func(string) []gamedata.Row) map[string]bool {
+	normal, special := map[string]bool{}, map[string]bool{}
+	for _, r := range rows("world/spawn_groups") {
+		tags := strs(r.Data["tags"])
+		avoid := slices.Contains(tags, "dev_only") || slices.Contains(tags, "tutorial_only")
+		for _, t := range strs(r.Data["monster_pool"]) {
+			if avoid {
+				special[t] = true
+			} else {
+				normal[t] = true
+			}
+		}
+	}
+	for t := range normal {
+		delete(special, t)
+	}
+	return special
 }

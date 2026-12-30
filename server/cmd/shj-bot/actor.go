@@ -91,6 +91,15 @@ func (a *actor) onFrame(m inbound) {
 
 func (a *actor) onEvents(evs []*pb.WorldEvent) {
 	for _, ev := range evs {
+		if d := ev.GetEntityDied(); d != nil && d.GetKillerEntityId() == a.s.st.self && a.s.st.self != 0 {
+			a.s.stats.count("loot.kill")
+		}
+		if g := ev.GetGroundDropUpsert(); g != nil {
+			a.s.stats.count("loot.drop_seen")
+			if g.GetOwnedByYou() {
+				a.s.stats.count("loot.drop_own")
+			}
+		}
 		if r := ev.GetResourceSync(); r != nil && r.GetEntityId() == a.s.st.self && r.GetMpMax() > 0 {
 			a.mp = r.GetMp() // only the private sync carries MP (world_combat.proto)
 		}

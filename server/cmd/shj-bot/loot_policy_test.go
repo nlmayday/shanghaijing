@@ -6,6 +6,7 @@ import (
 	"time"
 
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
 )
 
 // Unit tests of the "hunt and loot" script's pure decisions (P2-D11):
@@ -134,5 +135,20 @@ func TestKillPace(t *testing.T) {
 		if got := paceAllows(c.kills, c.elapsed, c.perHour); got != c.want {
 			t.Errorf("paceAllows(%d,%v,%d)=%v", c.kills, c.elapsed, c.perHour, got)
 		}
+	}
+}
+
+// Monsters of tutorial-only spawn groups drop nothing: the loot script
+// hunts the others.
+func TestNearestMonsterSkipsLootless(t *testing.T) {
+	s := &worldState{entities: map[uint64]*entityView{
+		1: {kind: pb.EntityKind_ENTITY_KIND_MONSTER, pos: geom.Pt{X: 1000}, alive: true, template: "m101_tut"},
+		2: {kind: pb.EntityKind_ENTITY_KIND_MONSTER, pos: geom.Pt{X: 5000}, alive: true, template: "m101"},
+	}}
+	if id, ok := s.nearestMonsterExcept(map[string]bool{"m101_tut": true}); !ok || id != 2 {
+		t.Fatalf("got %d %v", id, ok)
+	}
+	if id, _ := s.nearestMonsterExcept(nil); id != 1 {
+		t.Fatalf("no filter got %d", id)
 	}
 }

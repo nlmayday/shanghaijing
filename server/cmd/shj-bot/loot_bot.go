@@ -57,6 +57,7 @@ type lootBot struct {
 	campSold     bool // the sale of this visit is done (or refused)
 	campLastRid  string
 	campRefusals int
+	debugAt      time.Time
 	// killsPerHour caps engagements per hour since startedAt (the
 	// standard player, ISS-399); 0 is no cap.
 	killsPerHour int64
@@ -73,6 +74,7 @@ func (b *lootBot) correct(s *session, now time.Time) { b.a.br.correct(s, now) }
 
 func (b *lootBot) think(s *session, now time.Time) {
 	b.watchStall(now)
+	b.debug(now)
 	s.assets.expire(now, assetAnswerTimeout, s.stats)
 	if !s.st.alive() {
 		b.target = 0
@@ -162,7 +164,7 @@ func (b *lootBot) nearestDrop(now time.Time) *pb.GroundDrop {
 // hunt chases and fights the nearest living monster in range.
 func (b *lootBot) hunt(now time.Time) bool {
 	s := b.a.s
-	id, ok := s.st.nearestMonster()
+	id, ok := s.st.nearestMonsterExcept(b.a.e.lootless)
 	if !ok || geom.Dist2(s.st.pos, s.st.entities[id].pos) > lootAggroMm*lootAggroMm {
 		b.target = 0
 		return false
@@ -278,4 +280,14 @@ func (b *lootBot) rest() {
 	b.a.br.mv.halt(b.a.s)
 	b.watch.seen = false
 	b.a.s.stats.count("pace.rest")
+}
+
+// debug logs the script's state every half minute (-v).
+func (b *lootBot) debug(now time.Time) {
+	if now.Before(b.debugAt) {
+		return
+	}
+	b.debugAt = now.Add(30 * time.Second)
+	b.a.log.Debug("loot", "account", b.a.s.acct.Name, "step", b.step, "target", b.target, "drops", len(b.a.c.drops),
+		"bag", b.a.bagUsed(), "bag_cap", b.a.bagCap, "views", b.a.fullSeen, "pending", b.a.s.assets.pending(), "pos", ptM(b.a.s.st.pos))
 }

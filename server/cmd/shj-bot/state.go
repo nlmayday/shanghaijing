@@ -15,6 +15,8 @@ type entityView struct {
 	pos   geom.Pt
 	hp    int64
 	alive bool
+	// template is the monster or NPC template ID.
+	template string
 }
 
 // worldState is the bot's copy of the authoritative state it was sent. The
@@ -71,7 +73,8 @@ func (s *worldState) applyStats(stats []*pb.StatEntry) {
 
 func (s *worldState) enter(e *pb.EntityAppearance) {
 	s.entities[e.GetRef().GetEntityId()] = &entityView{kind: e.GetRef().GetKind(), pos: toPt(e.GetMove().GetPosition()),
-		hp: e.GetHp(), alive: e.GetLifeState() == pb.LifeState_LIFE_STATE_ALIVE || e.GetLifeState() == pb.LifeState_LIFE_STATE_UNSPECIFIED}
+		hp: e.GetHp(), alive: e.GetLifeState() == pb.LifeState_LIFE_STATE_ALIVE || e.GetLifeState() == pb.LifeState_LIFE_STATE_UNSPECIFIED,
+		template: e.GetTemplateId()}
 }
 
 // applyTick applies one WorldTickUpdate and returns its correction, if any.
@@ -146,11 +149,14 @@ func (s *worldState) applyRespawn(r *pb.RespawnResult) {
 func (s *worldState) alive() bool { return s.self != 0 && s.life == pb.LifeState_LIFE_STATE_ALIVE }
 
 // nearestMonster is the closest living monster (ties by lower ID).
-func (s *worldState) nearestMonster() (uint64, bool) {
+func (s *worldState) nearestMonster() (uint64, bool) { return s.nearestMonsterExcept(nil) }
+
+// nearestMonsterExcept is nearestMonster skipping the templates in skip.
+func (s *worldState) nearestMonsterExcept(skip map[string]bool) (uint64, bool) {
 	var best uint64
 	var bestD int64 = -1
 	for id, e := range s.entities {
-		if e.kind != pb.EntityKind_ENTITY_KIND_MONSTER || !e.alive {
+		if e.kind != pb.EntityKind_ENTITY_KIND_MONSTER || !e.alive || skip[e.template] {
 			continue
 		}
 		d := geom.Dist2(s.pos, e.pos)

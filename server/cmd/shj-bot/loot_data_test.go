@@ -28,3 +28,11 @@ func TestEnvKillsPerHour(t *testing.T) {
 		t.Fatalf("kills per hour %d", e.killsPerHour)
 	}
 }
+
+// Tutorial-only spawn groups give no loot: the loot script skips them.
+func TestEnvLootlessTemplates(t *testing.T) {
+	e, _ := w01Env(t)
+	if !e.lootless["m101_tut"] || e.lootless["m101"] {
+		t.Fatalf("lootless %v", e.lootless)
+	}
+}

@@ -34,6 +34,8 @@ type env struct {
 	// killsPerHour is the standard player's kill rate
 	// (ECO-CYCLE-V1 kills_per_hour, ISS-399).
 	killsPerHour int64
+	// lootless are the monster templates the loot script skips.
+	lootless map[string]bool
 }
 
 // loadEnv loads the configuration and bakes map mapID from the repository
@@ -68,6 +70,7 @@ func loadEnv(dataDir, mapID string) (*env, error) {
 	if p, err := snap.ResolveParam(killsPerHourRef); err == nil {
 		e.killsPerHour = paramInt(p.Value)
 	}
+	e.lootless = lootlessTemplates(snap.TableRows)
 	if d, err := bindLootData(snap.TableRows, e.nv.m); err == nil {
 		e.loot = d
 	}
