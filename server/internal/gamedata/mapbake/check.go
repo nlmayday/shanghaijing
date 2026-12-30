@@ -26,6 +26,7 @@ func check(l *layout, r Rules) []Issue {
 	}
 	g, gr := l.geomGrid()
 	c.points(g)
+	c.pointGround(g)
 	c.footprints()
 	label := c.reach(g, gr)
 	if r.Distance {
