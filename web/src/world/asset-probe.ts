@@ -1,12 +1,13 @@
 // 资产通道的开发探针（P2-B04 联调 e2e 用）：挂到 window.__shjAsset。只在开发与 devhost 构建里由世界页动态导入
 // （__SHJ_DEV_PAGES__ 判断，正式构建里连同本文件被摇掉）。读：资产会话的快照摘要、收到的资产下行记录。
-// 写（只为联调，界面不会这样用）：发一条整理背包命令、用同一个 request_id 原样重发、发结果查询。
+// 写（只为联调，界面不会这样用）：发一条整理背包命令、丢弃背包里的一件（P2-C16 把测试号背包清回起点）、用同一个 request_id 原样重发、发结果查询。
 import { create } from "@bufbuild/protobuf";
 import { AssetQueryStatus, AssetResult, AssetResultQuerySchema, AssetViewKind, type AssetViewSync } from "../gen/shj/v1/asset_pb";
 import { ContainerKind, ItemLocation } from "../gen/shj/v1/asset_types_pb";
 import { ErrorCode } from "../gen/shj/v1/errors_pb";
 import type { DownlinkMessage, KnownPayload, NetClient } from "../net";
 import type { AssetSession } from "../state/asset";
+import { discardSpec } from "../state/asset/bag-commands";
 import { claimSpec, sortSpec } from "../state/asset/inventory-commands";
 import type { AssetCommandSpec } from "../state/asset/command";
 import { containerOf, type AssetState } from "../state/asset/view";
@@ -53,6 +54,8 @@ export interface AssetProbe {
   sortBag(): string | null;
   /** 领取全部奖励暂存（同上；不依赖容器 ID）。上一条可重试时按原 request_id 重发。 */
   claimAll(): string | null;
+  /** 丢弃背包里的一件（装备整件、堆叠整堆，走正式的丢弃命令）；不在背包里或被拦时为 null。 */
+  discard(id: string): string | null;
   /** 用同一个 request_id 原样重发探针发过的那条命令体（幂等联调）。 */
   resend(requestId: string): void;
   query(requestId: string): void;
@@ -94,6 +97,15 @@ function entryOf(message: DownlinkMessage): AssetLogEntry | null {
   }
   if (payload.case === "error" && requestId !== "") return { ...base, type: "error", requestId: "", ...EMPTY_VIEW, result: "", errorCode: ErrorCode[payload.value.code] ?? "", status: "" };
   return null;
+}
+
+/** 背包里一件物品的丢弃命令：装备数量填 0，堆叠整堆；不在背包里（穿戴中、仓库里）或不存在为 null。 */
+export function discardSpecFor(assets: AssetState, id: string): AssetCommandSpec | null {
+  const item = assets.items.get(id);
+  if (item !== undefined) return item.location === ItemLocation.BAG ? discardSpec({ itemId: id, version: item.version }, 0n) : null;
+  const stack = assets.stacks.get(id);
+  if (stack === undefined || stack.location !== ItemLocation.BAG) return null;
+  return discardSpec({ itemId: id, version: stack.version }, stack.amount);
 }
 
 export function holdingsOf(assets: AssetState): Holding[] {
@@ -140,6 +152,10 @@ export function attachAssetProbe(net: NetClient, session: AssetSession, clientBu
       return bag === null ? null : submit(sortSpec(ContainerKind.BAG, bag.containerId, bag.version));
     },
     claimAll: () => submit(claimSpec([])),
+    discard(id) {
+      const spec = discardSpecFor(session.get().assets, id);
+      return spec === null ? null : submit(spec);
+    },
     resend(requestId) {
       const payload = payloads.get(requestId);
       if (payload !== undefined) net.sendIntent(payload, requestId);
