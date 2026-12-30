@@ -2,6 +2,8 @@ package formal
 
 import (
 	"fmt"
+	"path/filepath"
+	"regexp"
 	"testing"
 )
 
@@ -155,5 +157,103 @@ func TestP2D03QuestItemsInQuestContainer(t *testing.T) {
 	}
 	if n == 0 {
 		t.Error("no quest item for chapter one")
+	}
+}
+
+// P2-D03: the 炼气 and 筑基 series have 11 equipment templates each (21§2.1,
+// §2.2). Each names its own icon (06_data/04§12; ID format 03_content/13§2,
+// domain EQP, type ICON), and the icon is on the stage resource list, which
+// the placeholder tool's manifest covers (P2-D13), so every one is registered.
+func TestP2D03EquipmentIconsRegistered(t *testing.T) {
+	iconID := regexp.MustCompile(`^EQP_[A-Z0-9]+_[A-Z0-9]+_ICON_V[0-9]{3}$`)
+	scope := map[string]bool{}
+	for _, id := range strs(obj(readYAML(t, filepath.Join(repoData, "schema", "_common", "stage_scope.yaml")))["resources"]) {
+		scope[id] = true
+	}
+	count := map[string]int{}
+	seen := map[string]string{}
+	for _, r := range table(t, "item/equipment_templates") {
+		band := str(r["realm_band"])
+		if band != "lianqi" && band != "zhuji" {
+			continue
+		}
+		count[band]++
+		id, icon := str(r["id"]), str(r["icon_asset_id"])
+		switch {
+		case !iconID.MatchString(icon):
+			t.Errorf("%s: icon_asset_id %q is not an EQP ICON resource ID", id, icon)
+		case seen[icon] != "":
+			t.Errorf("%s: icon %s already used by %s", id, icon, seen[icon])
+		case !scope[icon]:
+			t.Errorf("%s: icon %s is not on the stage resource list", id, icon)
+		}
+		seen[icon] = id
+	}
+	if count["lianqi"] != 11 || count["zhuji"] != 11 {
+		t.Errorf("templates per band %v, want 11 炼气 and 11 筑基", count)
+	}
+}
+
+// P2-D03: the QR-E transition gear (25§1.1). It has no template table of its
+// own: a reward bundle's equipment grant generates it from the slot's G0
+// tutorial template (P2-D07). Every grant is 灵品, aptitude 1.00, one T1
+// affix, character-bound; the bundle prices it at zero (no equipment value,
+// no equipment budget share). Stage P2 is chapter 1 (炼气 only), whose
+// QR-E rows are MQ101 (sect weapon, node 1) and MQ103 (robe, node 2) per
+// 25§3; the 筑基 pieces start with MQ202 in chapter 2.
+func TestP2D03TransitionGearMatchesContract(t *testing.T) {
+	type piece struct {
+		slot string
+		node int64
+	}
+	got := map[string][]piece{}
+	for _, b := range table(t, "quest/reward_bundles") {
+		id := str(b["id"])
+		grants, _ := b["equipment_grants"].([]any)
+		if len(grants) == 0 {
+			continue
+		}
+		if ival(t, b["equipment_expected_value"]) != 0 || ival(t, obj(b["budget_vector"])["equipment"]) != 0 {
+			t.Errorf("%s: transition gear priced (equipment_expected_value %v, budget equipment %v), want 0",
+				id, b["equipment_expected_value"], obj(b["budget_vector"])["equipment"])
+		}
+		for _, g := range grants {
+			m := obj(g)
+			gen := obj(m["tutorial_gen"])
+			if str(gen["quality_id"]) != "ling" || ival(t, gen["aptitude_bps"]) != 10000 ||
+				ival(t, gen["affix_count"]) != 1 || ival(t, gen["affix_tier"]) != 1 || str(m["binding"]) != "CHARACTER" {
+				t.Errorf("%s %s: tutorial_gen %v binding %v, want ling, 10000, 1 affix of tier 1, CHARACTER", id, str(m["slot_id"]), gen, m["binding"])
+			}
+			got[id] = append(got[id], piece{str(m["slot_id"]), ival(t, gen["node"])})
+		}
+	}
+	for id, want := range map[string]piece{"bundle_mq101": {"weapon", 1}, "bundle_mq103": {"robe", 2}} {
+		if len(got[id]) != 1 || got[id][0] != want {
+			t.Errorf("%s: QR-E pieces %v, want %v (25§3)", id, got[id], want)
+		}
+	}
+}
+
+// P2-D03: every item template (materials, consumables, quest items) carries
+// a name key and a description key that follow loc.item.<id>.<field>; no key
+// is used twice. The texts are the client's (web text table).
+func TestP2D03ItemLocKeys(t *testing.T) {
+	seen := map[string]string{}
+	rows := table(t, "item/item_templates")
+	if len(rows) != 15 {
+		t.Fatalf("%d item templates, want 15", len(rows))
+	}
+	for _, r := range rows {
+		id := str(r["id"])
+		for field, want := range map[string]string{"display_name_key": "loc.item." + id + ".name", "desc_key": "loc.item." + id + ".desc"} {
+			got := str(r[field])
+			if got != want {
+				t.Errorf("%s: %s = %q, want %q", id, field, got, want)
+			}
+			if prev, dup := seen[got]; dup && got != "" {
+				t.Errorf("%s: %s %q already used by %s", id, field, got, prev)
+			}
+			seen[got] = id
+		}
 	}
 }

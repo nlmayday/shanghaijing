@@ -16,6 +16,7 @@ defaults:
 rows:
 - id: mat_ref_hs
   display_name_key: loc.item.mat_ref_hs.name
+  desc_key: loc.item.mat_ref_hs.desc
   template_id: mat_ref_hs
   category: MATERIAL
   container: BAG

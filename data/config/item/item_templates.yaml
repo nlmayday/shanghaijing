@@ -20,6 +20,7 @@ rows:
 # 商店购买与合成才绑定（24§3.2、22§1），绑定是实例属性，模板为 UNBOUND；可交易、不以灵石收购（24§7.2“可交易炼器材料”）；丢弃：占位，设计未给。
 - id: mat_ref_lq
   display_name_key: loc.item.mat_ref_lq.name
+  desc_key: loc.item.mat_ref_lq.desc
   template_id: mat_ref_lq
   category: MATERIAL
   container: BAG
@@ -31,6 +32,7 @@ rows:
   icon_asset_id: EQP_MATREFLQ_DEFAULT_ICON_V001
 - id: mat_ref_zj
   display_name_key: loc.item.mat_ref_zj.name
+  desc_key: loc.item.mat_ref_zj.desc
   template_id: mat_ref_zj
   category: MATERIAL
   container: BAG
@@ -44,6 +46,7 @@ rows:
 # 每阶一个模板，因为堆叠按模板区分，不同阶不能混堆；五阶共用一个图标（E.md P2-E03：阶只用界面角标区分）。丢弃：占位，设计未给。
 - id: item_hp_potion_t1
   display_name_key: loc.item.item_hp_potion_t1.name
+  desc_key: loc.item.item_hp_potion_t1.desc
   template_id: item_hp_potion_t1
   category: CONSUMABLE
   container: BAG
@@ -60,6 +63,7 @@ rows:
   icon_asset_id: EQP_SHOPHP01_DEFAULT_ICON_V001
 - id: item_hp_potion_t2
   display_name_key: loc.item.item_hp_potion_t2.name
+  desc_key: loc.item.item_hp_potion_t2.desc
   template_id: item_hp_potion_t2
   category: CONSUMABLE
   container: BAG
@@ -76,6 +80,7 @@ rows:
   icon_asset_id: EQP_SHOPHP01_DEFAULT_ICON_V001
 - id: item_hp_potion_t3
   display_name_key: loc.item.item_hp_potion_t3.name
+  desc_key: loc.item.item_hp_potion_t3.desc
   template_id: item_hp_potion_t3
   category: CONSUMABLE
   container: BAG
@@ -92,6 +97,7 @@ rows:
   icon_asset_id: EQP_SHOPHP01_DEFAULT_ICON_V001
 - id: item_hp_potion_t4
   display_name_key: loc.item.item_hp_potion_t4.name
+  desc_key: loc.item.item_hp_potion_t4.desc
   template_id: item_hp_potion_t4
   category: CONSUMABLE
   container: BAG
@@ -108,6 +114,7 @@ rows:
   icon_asset_id: EQP_SHOPHP01_DEFAULT_ICON_V001
 - id: item_hp_potion_t5
   display_name_key: loc.item.item_hp_potion_t5.name
+  desc_key: loc.item.item_hp_potion_t5.desc
   template_id: item_hp_potion_t5
   category: CONSUMABLE
   container: BAG
@@ -125,6 +132,7 @@ rows:
 # 回灵散一至五阶（24§3.1：同归血散，恢复最大 MP；与归血散共享药品冷却）。
 - id: item_mp_potion_t1
   display_name_key: loc.item.item_mp_potion_t1.name
+  desc_key: loc.item.item_mp_potion_t1.desc
   template_id: item_mp_potion_t1
   category: CONSUMABLE
   container: BAG
@@ -141,6 +149,7 @@ rows:
   icon_asset_id: EQP_SHOPMP01_DEFAULT_ICON_V001
 - id: item_mp_potion_t2
   display_name_key: loc.item.item_mp_potion_t2.name
+  desc_key: loc.item.item_mp_potion_t2.desc
   template_id: item_mp_potion_t2
   category: CONSUMABLE
   container: BAG
@@ -157,6 +166,7 @@ rows:
   icon_asset_id: EQP_SHOPMP01_DEFAULT_ICON_V001
 - id: item_mp_potion_t3
   display_name_key: loc.item.item_mp_potion_t3.name
+  desc_key: loc.item.item_mp_potion_t3.desc
   template_id: item_mp_potion_t3
   category: CONSUMABLE
   container: BAG
@@ -173,6 +183,7 @@ rows:
   icon_asset_id: EQP_SHOPMP01_DEFAULT_ICON_V001
 - id: item_mp_potion_t4
   display_name_key: loc.item.item_mp_potion_t4.name
+  desc_key: loc.item.item_mp_potion_t4.desc
   template_id: item_mp_potion_t4
   category: CONSUMABLE
   container: BAG
@@ -189,6 +200,7 @@ rows:
   icon_asset_id: EQP_SHOPMP01_DEFAULT_ICON_V001
 - id: item_mp_potion_t5
   display_name_key: loc.item.item_mp_potion_t5.name
+  desc_key: loc.item.item_mp_potion_t5.desc
   template_id: item_mp_potion_t5
   category: CONSUMABLE
   container: BAG
@@ -206,6 +218,7 @@ rows:
 # 归营符（24§3.1：引导 10 秒返回本区域营地；购买即角色绑定；堆叠 20；共享药品冷却组——schema 要求消耗品都带冷却，冷却组归属：占位，设计未给）。
 - id: item_return_talisman
   display_name_key: loc.item.item_return_talisman.name
+  desc_key: loc.item.item_return_talisman.desc
   template_id: item_return_talisman
   category: CONSUMABLE
   container: BAG
@@ -223,6 +236,7 @@ rows:
 # 本表没有对应字段，随使用逻辑任务（P2 后续）录入。
 - id: item_help_flare
   display_name_key: loc.item.item_help_flare.name
+  desc_key: loc.item.item_help_flare.desc
   template_id: item_help_flare
   category: CONSUMABLE
   container: BAG
@@ -240,6 +254,7 @@ rows:
 # 任务结束后的处理（DELETE 或 KEEP）设计只写“按配置删除”（14§14），玉牌“临时”故取 DELETE：占位，设计未给。无专用图标（P2-E03 未含）。
 - id: item_xinglu_jade
   display_name_key: loc.item.item_xinglu_jade.name
+  desc_key: loc.item.item_xinglu_jade.desc
   template_id: item_xinglu_jade
   category: QUEST_ITEM
   container: QUEST

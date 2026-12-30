@@ -7,9 +7,11 @@ $ref: ../_common/meta.schema.yaml
 type: object
 x-sources: [02_requirements/15§6.1, 02_requirements/24§3.1, 02_requirements/24§7.2, 02_requirements/14§14]
 x-primary: template_id
-required: [template_id, category, container, stack_limit_count, bound_policy, tradable, droppable, sellable_to_npc]
+required: [template_id, desc_key, category, container, stack_limit_count, bound_policy, tradable, droppable, sellable_to_npc]
 properties:
   template_id: {$ref: ../_common/types.schema.yaml#/$defs/object_id}
+  # 物品说明文案键（P2-D03），约定 loc.item.<id>.desc，文案在客户端文案表。
+  desc_key: {$ref: ../_common/types.schema.yaml#/$defs/key}
   category: {enum: [MATERIAL, CONSUMABLE, QUEST_ITEM]}
   # 任务物进独立任务容器，不占普通格（15§6.1、14§14）。
   container: {enum: [BAG, QUEST]}
