@@ -142,6 +142,7 @@
       - 埋点 `asset.instance.locked` / `asset.instance.unlocked`（BUSINESS，ISS-265）登记进 `telemetry/events.yaml`：instance_id、location、quantity、request_id、state_version（去重用的状态版本），unlocked 另带 unlock_cooldown_until（Unix 毫秒）。重复锁定不发。`asset.instance.created/moved/destroyed` 还没登记进 events.yaml，落盘时会被拒，另需补。
     - “背包满时入包被拒”现在覆盖拆分；取出、卸下、购买、拾取随 B08、B07、B10、B06 各自接入。任务物进任务容器随拾取与任务发放（B06、B13）接入。
   - 复跑 2026-12-30（开发机库，-race，asset/loot、domain/inventory、domain/reward 全过、0 跳过）：背包满拒绝且源位置不变的 TestPickupBagFull、TestEquipSwapsWithAFullBag、仓库与拆分满包用例通过。12-30 两类例外（总指挥裁定）：归营符退还背包满转入待领取（1623b247，TestRefundBagFullGoesToPendingClaims），起始武器与跳过教学发放背包满转入待领取（afcbafb5）；未接暂存的装配仍回 BAG_FULL（TestUseRefundBagFull）。剩“任务物品进独立任务容器”的断言测试待补（总指挥 2026-12-30），补上后勾
+  - 任务物进任务容器断言测试已补（分支 b/P2-B05-questbag，待连库复跑后勾）：离线已跑 `asset/loot` `TestPickupContainerKind`、`TestLowestFreeSlotPerContainer`，`domain/reward` `TestBundleGrantContainer`、`TestQuestPieceUsesQuestShelfOnly`、`TestQuestShelfCapacityIsItsOwn`；待连库 `asset/loot` `TestPickupQuestItemGoesToQuestBagNotBag`（背包满仍进任务容器、不占普通格、非任务物不进任务容器）、`TestPickupQuestBagHasItsOwnCapacity`（任务容器按自己的格数满，回 BAG_FULL）
 
 - [x] **P2-B06 击杀结算提交与拾取入包**（M；依赖 P2-B04、P2-S05）
   - 约束（ISS-278）：叠进已有堆叠时一律经 `instance.MergeIn`，发 `asset.instance.merged_in` 并带本路径的 source_type；不另写加数量的路径。拾取路径已由 ISS-293（总指挥 2026-12-10）改为 `instance.Merge`、不发 `merged_in`（产出在结算时按 created 计）
