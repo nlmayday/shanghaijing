@@ -4,7 +4,7 @@
 // 按 hitsTaken() 的技能 ID 把毒域伤害和远程普攻分开。不开无敌：要看真的掉血。
 import { expect, test, type Page } from "@playwright/test";
 import { webBaseURL } from "../tests/targets";
-import { dist, hitsTaken as hitsText, pickMonster, position, selfBars, targetHp, walkTo, type HitTaken, type Pos } from "../p1/world";
+import { dist, hitsTaken as hitsText, holdKeys, keysToward, pickMonster, position, selfBars, targetHp, walkTo, type HitTaken, type Pos } from "../p1/world";
 import { circle } from "../p1/map-data";
 import { GM_KEY_MISSING, hasGmKey, inspectByName, instanceOf, setNode, teleport } from "./gm";
 import { aliveTemplate, casts, type CastShape } from "./elite";
@@ -27,6 +27,8 @@ const INSIDE_WATCH_MS = 6_000;
 /** 走出毒域后离圆边多远（米），再看这么久没有新的毒域跳伤。 */
 const OUT_MARGIN_M = 4;
 const OUT_WATCH_MS = 4_000;
+/** walkTo 没走出去（被精英卡住、被减速）时按住方向键多久。 */
+const OUT_HOLD_MS = 1_500;
 /** 验完退到这么远，让精英回巢（m205 回巢 30 米）。 */
 const DISENGAGE_M = 40;
 const POLL_MS = 150;
@@ -92,11 +94,21 @@ test("17 后半 玄蛇统领的毒域：罩住时持续掉血，走出范围后�
   const me = await position(page);
   const away = Math.atan2(me.y - center.y, me.x - center.x) || 0;
   const out = { x: center.x + Math.cos(away) * (field.radiusM + OUT_MARGIN_M), y: center.y + Math.sin(away) * (field.radiusM + OUT_MARGIN_M) };
-  await walkTo(page, out, { arriveM: 1, timeoutMs: 20_000 });
-  expect(dist(await position(page), center), "已经走出毒域").toBeGreaterThan(field.radiusM);
+  await walkTo(page, out, { arriveM: 1, timeoutMs: 20_000 }).catch(() => undefined);
+  if (dist(await position(page), center) < field.radiusM + 1) await holdKeys(page, keysToward(await position(page), out, 0.2), OUT_HOLD_MS);
+  expect(dist(await position(page), center), "已经走出毒域（离圆边至少 1 米）").toBeGreaterThan(field.radiusM + 1);
+  // 只看第一片：冷却到了精英会在新位置再放一片（后端 2026-12-31 按 tick 对过），见到下一次施放就收口。
   const outAt = await lastTick(page);
-  await page.waitForTimeout(OUT_WATCH_MS);
-  const after = (await poisonSince(page, outAt)).filter((h) => dist({ x: h.selfX, y: h.selfY }, center) > field.radiusM);
+  let cutoff = Number.POSITIVE_INFINITY;
+  const watchEnd = Date.now() + OUT_WATCH_MS;
+  while (Date.now() < watchEnd) {
+    if ((await casts(page)).some((c) => c.casterId === elite.id && c.skillId === POISON_SKILL)) {
+      cutoff = await lastTick(page);
+      break;
+    }
+    await page.waitForTimeout(POLL_MS);
+  }
+  const after = (await poisonSince(page, outAt)).filter((h) => h.tick <= cutoff && dist({ x: h.selfX, y: h.selfY }, center) > field.radiusM);
   expect(after, `走出范围后毒域不再掉血：${await hitsText(page)}`).toEqual([]);
 
   // 脱离：退远让精英回巢，不留在精英身边。

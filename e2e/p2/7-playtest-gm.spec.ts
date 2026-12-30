@@ -65,7 +65,19 @@ async function bagUse(): Promise<{ used: number; capacity: number }> {
   return { used: s.holdings.filter(inBag).length, capacity: s.containers.find((c) => c.kind === "BAG")?.capacity ?? 0 };
 }
 
-/** 把背包里的塞包堆叠整堆丢掉（正式的丢弃命令，开发探针 __shjAsset.discard）。 */
+/** 丢掉背包里符合条件的物品（正式的丢弃命令，开发探针 __shjAsset.discard；锁定等丢不掉的跳过）。 */
+async function discardFromBag(pick: (h: ProbeHolding) => boolean): Promise<void> {
+  for (const h of (await snap()).holdings.filter((x) => inBag(x) && pick(x))) {
+    const sent = await page.evaluate((id) => (window as unknown as { __shjAsset: { discard(id: string): string | null } }).__shjAsset.discard(id), h.id);
+    if (sent === null) continue;
+    await expect.poll(async () => (await snap()).holdings.some((x) => x.id === h.id), { timeout: UI_MS, message: `丢弃 ${h.id}` }).toBe(false);
+  }
+}
+
+/** 第 8 步开头清空背包（测试号）：背包里已有没堆满的同类材料时，满包也能把掉落叠进去，等不到“留在地上”（后端 2026-12-31 实跑捡进了青石砂）。 */
+const clearBag = (): Promise<void> => discardFromBag(() => true);
+
+/** 把背包里的塞包堆叠整堆丢掉。 */
 async function clearFiller(): Promise<void> {
   for (const h of (await snap()).holdings.filter((x) => inBag(x) && x.templateId === FILLER)) {
     await page.evaluate((id) => (window as unknown as { __shjAsset: { discard(id: string): string | null } }).__shjAsset.discard(id), h.id);
@@ -92,7 +104,7 @@ test.afterAll(async () => {
 
 test("8 背包满时走到自己的掉落旁：提示背包已满，掉落留在地上继续倒计时", async ({ request }) => {
   test.setTimeout(DROP_HUNT_MS + 240_000);
-  await clearFiller();
+  await clearBag();
   try {
     const { used, capacity } = await bagUse();
     expect(capacity, "背包容量来自服务端视图").toBeGreaterThan(0);
