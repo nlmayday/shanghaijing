@@ -300,7 +300,10 @@ func (b *rbot) onEvent(ev *pb.WorldEvent) {
 		b.lockedUntil = 0
 	case ev.GetResourceSync() != nil && ev.GetResourceSync().GetEntityId() == b.me:
 		r := ev.GetResourceSync()
-		b.hp, b.hpMax, b.mp, b.mpMax = r.GetHp(), r.GetHpMax(), r.GetMp(), r.GetMpMax()
+		b.hp, b.hpMax = r.GetHp(), r.GetHpMax()
+		if r.GetMpMax() > 0 { // only the private sync carries MP (world_combat.proto)
+			b.mp, b.mpMax = r.GetMp(), r.GetMpMax()
+		}
 	case ev.GetDamageDealt() != nil && ev.GetDamageDealt().GetTargetEntityId() == b.me:
 		b.hp = ev.GetDamageDealt().GetTargetHpAfter()
 	case ev.GetMoveLockSync() != nil:

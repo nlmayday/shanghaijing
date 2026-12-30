@@ -152,7 +152,12 @@ func (c *eliteClient) onEvent(ev *pb.WorldEvent) {
 		c.lockedUntil = 0
 	case ev.GetResourceSync() != nil && ev.GetResourceSync().GetEntityId() == c.me:
 		r := ev.GetResourceSync()
-		c.hp, c.hpMax, c.mp, c.mpMax = r.GetHp(), r.GetHpMax(), r.GetMp(), r.GetMpMax()
+		c.hp, c.hpMax = r.GetHp(), r.GetHpMax()
+		// Only the private sync carries MP; the bar update everyone who sees
+		// the bot gets has MP 0 and must not wipe it (world_combat.proto).
+		if r.GetMpMax() > 0 {
+			c.mp, c.mpMax = r.GetMp(), r.GetMpMax()
+		}
 	case ev.GetDamageDealt() != nil && ev.GetDamageDealt().GetTargetEntityId() == c.me:
 		c.hp = ev.GetDamageDealt().GetTargetHpAfter()
 	case ev.GetEntityDied() != nil:
