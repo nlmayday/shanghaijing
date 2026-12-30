@@ -202,10 +202,7 @@ func (r *eliteRun) me() *pb.GmTarget {
 // setRuler gives the character the G1 ruler as GM attribute sources and
 // compares the dev host panel with the sim's.
 func (r *eliteRun) setRuler(ctx context.Context) error {
-	req := &pb.SetAttributesRequest{ReplaceAll: true, Target: r.me()}
-	for _, s := range r.g.Ruler {
-		req.Overrides = append(req.Overrides, &pb.StatEntry{StatId: string(s.Stat), Value: s.Raw})
-	}
+	req := &pb.SetAttributesRequest{ReplaceAll: true, Target: r.me(), Overrides: gmOverrides(r.g.Ruler)}
 	var res pb.SetAttributesResponse
 	if err := r.gm.call(ctx, "SetAttributes", req, &res); err != nil {
 		return err
@@ -269,8 +266,14 @@ func (r *eliteRun) prepare(ctx context.Context) (uint64, error) {
 			return 0, err
 		}
 	}
-	wait := time.Now().Add(r.f.eliteWait)
+	fmt.Fprintf(r.out, "传送到 %s %v（快照地图 %s 位置 %v）；生命 %d/%d 灵力 %d/%d；等精英\n", tp.GetMapInstanceId(), ptOfV(tp.GetPosition()),
+		r.c.snap.GetMapId(), r.c.at(), r.c.hp, r.c.hpMax, r.c.mp, r.c.mpMax)
+	wait, report := time.Now().Add(r.f.eliteWait), time.Now()
 	for {
+		if time.Since(report) >= 30*time.Second {
+			report = time.Now()
+			fmt.Fprintf(r.out, "  等精英：视野内 %s\n", viewSummary(r.c.views, r.c.ents))
+		}
 		if id, ok := eliteTarget(r.c.views, r.f.template, uint32(r.f.node)); ok {
 			var cd pb.ClearCooldownsResponse
 			if err := r.gm.call(ctx, "ClearCooldowns", &pb.ClearCooldownsRequest{Target: r.me()}, &cd); err != nil {

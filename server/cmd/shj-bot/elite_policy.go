@@ -4,9 +4,11 @@ import (
 	"fmt"
 	"slices"
 	"strconv"
+	"strings"
 
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/attr"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
 )
 
 // Pure helpers of shj-bot elite (the P2-A10 dev host recheck).
@@ -54,6 +56,55 @@ func panelDiff(got []*pb.StatEntry, want map[attr.StatID]attr.StatValue) (int, [
 	}
 	slices.Sort(diff)
 	return same, diff
+}
+
+// viewSummary lists the monsters in view by entity ID (template@node,
+// dead or alive, position in metres) and counts the players, for the
+// progress log while the recheck waits for the elite.
+func viewSummary(views map[uint64]eliteView, ents map[uint64]geom.Pt) string {
+	ids := make([]uint64, 0, len(views))
+	players := 0
+	for id, v := range views {
+		switch v.kind {
+		case pb.EntityKind_ENTITY_KIND_MONSTER:
+			ids = append(ids, id)
+		case pb.EntityKind_ENTITY_KIND_PLAYER:
+			players++
+		}
+	}
+	slices.Sort(ids)
+	rows := make([]string, 0, len(ids))
+	for _, id := range ids {
+		v, p := views[id], ents[id]
+		state := ""
+		if !v.alive {
+			state = " dead"
+		}
+		rows = append(rows, fmt.Sprintf("%d %s@%d%s (%.1f,%.1f)", id, v.template, v.node, state, float64(p.X)/1000, float64(p.Y)/1000))
+	}
+	return fmt.Sprintf("monsters [%s], players %d", strings.Join(rows, "; "), players)
+}
+
+// gmOverrides is the ruler as GM SetAttributes overrides, one per stat,
+// sorted. The GM HTTP interface takes only panel stats (attr.AllStats), so
+// an average-attack source, which contributes its value to ATK_MIN and
+// ATK_MAX alike (attr.StatAtkAverage), goes onto both.
+func gmOverrides(ruler []attr.Source) []*pb.StatEntry {
+	sum := map[attr.StatID]int64{}
+	for _, s := range ruler {
+		if s.Stat == attr.StatAtkAverage {
+			sum[attr.StatAtkMin] += s.Raw
+			sum[attr.StatAtkMax] += s.Raw
+			continue
+		}
+		sum[s.Stat] += s.Raw
+	}
+	out := make([]*pb.StatEntry, 0, len(sum))
+	for id, v := range sum {
+		out = append(out, &pb.StatEntry{StatId: string(id), Value: v})
+	}
+	slices.SortFunc(out, func(a, b *pb.StatEntry) int { return strings.Compare(a.GetStatId(), b.GetStatId()) })
+	return out
 }
 
 // barSlots is the SkillLoadoutSet body that puts bar into the first slots

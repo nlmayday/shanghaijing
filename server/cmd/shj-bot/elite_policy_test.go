@@ -6,6 +6,7 @@ import (
 
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/attr"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
 )
 
 func TestEliteTargetPicksTheLiveEliteAtTheNode(t *testing.T) {
@@ -54,5 +55,37 @@ func TestBarSlotsPutsTheBarFirstAndClearsTheRest(t *testing.T) {
 	}
 	if _, err := barSlots([]string{""}, []string{"a1", "a2"}); err == nil {
 		t.Error("bar longer than the slots: want an error")
+	}
+}
+
+func TestViewSummaryListsMonstersByID(t *testing.T) {
+	views := map[uint64]eliteView{
+		7: {kind: pb.EntityKind_ENTITY_KIND_MONSTER, template: "m104", node: 2, alive: true},
+		3: {kind: pb.EntityKind_ENTITY_KIND_MONSTER, template: "m101", node: 1, alive: false},
+		5: {kind: pb.EntityKind_ENTITY_KIND_PLAYER},
+	}
+	ents := map[uint64]geom.Pt{7: {X: 118_000, Y: 72_000}, 3: {X: 1_500, Y: 2_000}}
+	want := "monsters [3 m101@1 dead (1.5,2.0); 7 m104@2 (118.0,72.0)], players 1"
+	if got := viewSummary(views, ents); got != want {
+		t.Errorf("viewSummary = %q, want %q", got, want)
+	}
+}
+
+func TestGMOverridesSplitTheAverageAttack(t *testing.T) {
+	ruler := []attr.Source{
+		{Stat: "ATK_AVG", Raw: 120}, {Stat: "HP_MAX", Raw: 300}, {Stat: "ATK_MIN", Raw: 5}, {Stat: "DEF", Raw: 40},
+	}
+	got := gmOverrides(ruler)
+	want := map[string]int64{"ATK_MIN": 125, "ATK_MAX": 120, "HP_MAX": 300, "DEF": 40}
+	if len(got) != len(want) {
+		t.Fatalf("overrides %v, want %v", got, want)
+	}
+	for i, e := range got {
+		if want[e.GetStatId()] != e.GetValue() {
+			t.Errorf("%s = %d, want %d", e.GetStatId(), e.GetValue(), want[e.GetStatId()])
+		}
+		if i > 0 && got[i-1].GetStatId() >= e.GetStatId() {
+			t.Errorf("overrides not sorted by stat: %v", got)
+		}
 	}
 }
