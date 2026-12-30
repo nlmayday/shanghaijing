@@ -137,6 +137,62 @@ describe("GM 测试页：发放", () => {
   });
 });
 
+describe("GM 测试页：穿上装备", () => {
+  const INSPECT = {
+    characterId: CHAR,
+    testAccount: true,
+    assets: { items: [{ instanceId: "11", templateId: "eq_lq_wpn_qm", qualityId: "ling", itemLevel: 3, location: "ITEM_LOCATION_BAG" }] },
+  };
+  const EQUIPPED = {
+    result: { result: "ASSET_RESULT_SUCCESS" },
+    equipSlot: "weapon",
+    panelBefore: [{ statId: "attack", value: "100" }],
+    panelAfter: [{ statId: "attack", value: "130" }],
+    budget: { totalEpuMicro: "1500000", naturalBudgetEpuMicro: "2000000", withinBudget: true },
+  };
+
+  async function equipFlow(reply: unknown): Promise<Seen[]> {
+    const seen = stub({ InspectCharacter: { json: INSPECT }, EquipTestItem: { json: reply } });
+    render(<ArenaPage />);
+    connect();
+    tab(ARENA_TEXT.tabGrant);
+    fireEvent.click(screen.getByRole("button", { name: ARENA_TEXT.listBag }));
+    await screen.findByRole("option", { name: "eq_lq_wpn_qm · ling · 3" });
+    fireEvent.change(screen.getByLabelText(ARENA_TEXT.bagItem), { target: { value: "11" } });
+    fireEvent.click(screen.getByRole("button", { name: ARENA_TEXT.equip }));
+    return seen;
+  }
+
+  it("列出背包装备，选一件穿上：显示装备位、面板前后对比与预算；在线时没有离线提示", async () => {
+    const seen = await equipFlow({ ...EQUIPPED, inWorld: true });
+    const row = (await screen.findByText("+30")).closest("tr");
+    expect(row && within(row).getByText("attack")).not.toBeNull();
+    expect(screen.getByText("weapon")).not.toBeNull();
+    expect(screen.getByText("1.5")).not.toBeNull();
+    expect(screen.queryByText(ARENA_TEXT.offlinePanel)).toBeNull();
+    expect(screen.queryByText(ARENA_TEXT.replayed)).toBeNull();
+    const call = seen.find((x) => x.url.endsWith("/EquipTestItem"));
+    expect(call?.body).toMatchObject({ characterId: CHAR, itemId: "11" });
+    expect(String(call?.body.requestId)).toMatch(/^equip-/);
+  });
+
+  it("离线重算（inWorld=false）显示提示；重发（replayed=true）显示出来", async () => {
+    await equipFlow({ ...EQUIPPED, inWorld: false, replayed: true, panelBefore: [] });
+    expect(await screen.findByText(ARENA_TEXT.offlinePanel)).not.toBeNull();
+    expect(screen.getByText(ARENA_TEXT.replayed)).not.toBeNull();
+  });
+
+  it("没选装备：显示字段错，不调穿戴接口", async () => {
+    const seen = stub({});
+    render(<ArenaPage />);
+    connect();
+    tab(ARENA_TEXT.tabGrant);
+    fireEvent.click(screen.getByRole("button", { name: ARENA_TEXT.equip }));
+    expect((await screen.findByRole("alert")).textContent).toContain(ARENA_FIELD_ERRORS.itemId);
+    expect(seen).toEqual([]);
+  });
+});
+
 describe("GM 测试页：成长、任务、抽样", () => {
   it("设节点与给灵石", async () => {
     const seen = stub({

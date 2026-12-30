@@ -5,6 +5,9 @@ import {
   buildQuest,
   buildRealmNode,
   buildRename,
+  bagEquipment,
+  buildEquip,
+  panelDiff,
   buildSample,
   commandFailure,
   FormError,
@@ -140,5 +143,49 @@ describe("改名", () => {
   it("演练不带哈希；执行带演练返回的哈希（snake_case）", () => {
     expect(buildRename(undefined)).toEqual({ execute: false });
     expect(buildRename("abc")).toEqual({ execute: true, plan_hash: "abc" });
+  });
+});
+
+describe("穿上装备", () => {
+  it("背包装备：只列位置为背包的实例", () => {
+    const list = bagEquipment({
+      assets: {
+        items: [
+          { instanceId: "11", templateId: "eq_lq_wpn_qm", qualityId: "ling", itemLevel: 3, location: "ITEM_LOCATION_BAG" },
+          { instanceId: "12", templateId: "eq_lq_head", qualityId: "fan", itemLevel: 1, location: "ITEM_LOCATION_EQUIPPED" },
+          { instanceId: "13", templateId: "eq_lq_ring", qualityId: "bao", location: "ITEM_LOCATION_CHAR_WAREHOUSE" },
+        ],
+      },
+    });
+    expect(list).toEqual([{ itemId: "11", label: "eq_lq_wpn_qm · ling · 3" }]);
+    expect(bagEquipment({})).toEqual([]);
+  });
+
+  it("请求：itemId 必填，装备位可选", () => {
+    expect(buildEquip("7", "11", "", "r")).toEqual({ characterId: "7", requestId: "r", itemId: "11" });
+    expect(buildEquip("7", "11", " weapon ", "r")).toEqual({ characterId: "7", requestId: "r", itemId: "11", equipSlot: "weapon" });
+    expect(fieldOf(() => buildEquip("7", "", "", "r"))).toBe("itemId");
+  });
+
+  it("面板前后按属性 ID 对齐，变化量带符号；只在一边出现的属性另一边为空", () => {
+    expect(
+      panelDiff(
+        [{ statId: "attack", value: "100" }, { statId: "hp_max", value: "500" }, { statId: "old", value: "3" }],
+        [{ statId: "attack", value: "130" }, { statId: "hp_max", value: "480" }, { statId: "crit_bps", value: "200" }],
+      ),
+    ).toEqual([
+      { statId: "attack", before: "100", after: "130", delta: "+30" },
+      { statId: "hp_max", before: "500", after: "480", delta: "-20" },
+      { statId: "crit_bps", before: "", after: "200", delta: "" },
+      { statId: "old", before: "3", after: "", delta: "" },
+    ]);
+  });
+
+  it("重发（panelBefore 为空）：只有后值，没有变化量", () => {
+    expect(panelDiff([], [{ statId: "attack", value: "130" }])).toEqual([{ statId: "attack", before: "", after: "130", delta: "" }]);
+  });
+
+  it("没有变化的属性变化量为 0", () => {
+    expect(panelDiff([{ statId: "a", value: "5" }], [{ statId: "a", value: "5" }])[0]?.delta).toBe("0");
   });
 });

@@ -208,3 +208,57 @@ export function buildInspect(characterId: string): JsonObject {
 export function buildInspectByName(name: string): JsonObject {
   return { name: required(name, "name") };
 }
+
+export interface BagEquipment {
+  readonly itemId: string;
+  readonly label: string;
+}
+
+/** 只读查询回复里位置为背包的装备实例（ItemInstanceView.location = ITEM_LOCATION_BAG）。 */
+export function bagEquipment(inspect: JsonObject): BagEquipment[] {
+  const assets = isObject(inspect.assets) ? inspect.assets : {};
+  const items = Array.isArray(assets.items) ? assets.items.filter(isObject) : [];
+  return items
+    .filter((i) => i.location === "ITEM_LOCATION_BAG")
+    .map((i) => ({
+      itemId: String(i.instanceId ?? ""),
+      label: [i.templateId, i.qualityId, i.itemLevel].filter((v) => v !== undefined && v !== "").map(String).join(" · "),
+    }));
+}
+
+/** EquipTestItem：装备位不填时服务端按正式穿戴规则选位。 */
+export function buildEquip(characterId: string, itemId: string, equipSlot: string, requestId: string): JsonObject {
+  const out: JsonObject = { characterId: required(characterId, "characterId"), requestId, itemId: required(itemId, "itemId") };
+  if (equipSlot.trim()) out.equipSlot = equipSlot.trim();
+  return out;
+}
+
+export interface PanelRow {
+  readonly statId: string;
+  readonly before: string;
+  readonly after: string;
+  /** 后减前（带符号）；只在一边出现时为空。 */
+  readonly delta: string;
+}
+
+function statMap(v: JsonValue | undefined): Map<string, string> {
+  const rows = Array.isArray(v) ? v.filter(isObject) : [];
+  return new Map(rows.map((r) => [String(r.statId ?? ""), String(r.value ?? "0")]));
+}
+
+/** 面板前后按属性 ID 对齐：先按穿后的顺序，再补只在穿前出现的属性。显示用的差值，不是玩法计算。 */
+export function panelDiff(before: JsonValue | undefined, after: JsonValue | undefined): PanelRow[] {
+  const b = statMap(before);
+  const a = statMap(after);
+  const ids = [...a.keys(), ...[...b.keys()].filter((k) => !a.has(k))];
+  return ids.map((statId) => {
+    const bv = b.get(statId) ?? "";
+    const av = a.get(statId) ?? "";
+    let delta = "";
+    if (bv && av) {
+      const d = BigInt(av) - BigInt(bv);
+      delta = d > 0n ? `+${d}` : d.toString();
+    }
+    return { statId, before: bv, after: av, delta };
+  });
+}

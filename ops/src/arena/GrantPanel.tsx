@@ -3,6 +3,7 @@ import type { JsonObject } from "@bufbuild/protobuf";
 import { useState, type ReactNode } from "react";
 import { ARENA_TEXT as T } from "../i18n/arena";
 import { newRequestId } from "./api";
+import { EquipSection } from "./EquipSection";
 import { buildGrant, type EquipInput } from "./forms";
 import { ArenaResult, Field, list, Table, text, useArena, yesNo, type PanelProps } from "./ui";
 
@@ -58,6 +59,7 @@ export function GrantPanel({ ctx, characterId }: PanelProps): ReactNode {
         </button>
       </div>
       <ArenaResult state={state}>{(json) => <GrantView json={json} />}</ArenaResult>
+      <EquipSection ctx={ctx} characterId={characterId} />
     </div>
   );
 }
