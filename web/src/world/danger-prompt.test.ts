@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { MonsterRank } from "../gen/shj/v1/world_pb";
-import { DANGER_PROMPT_MIN_WINDUP_MS, dangerPromptOf, drawsGroundTelegraph, GROUND_MIN_WINDUP_MS, promptWorthy, type DangerSource } from "./danger-prompt";
+import { createDangerLinger, DANGER_PROMPT_MIN_WINDUP_MS, dangerPromptOf, drawsGroundTelegraph, GROUND_MIN_WINDUP_MS, promptWorthy, type DangerPrompt, type DangerSource } from "./danger-prompt";
+import config from "./render-config.json";
 
 const SELF = 1n;
 // 以 (0,0) 为中心、边长 4 米的方形范围。
@@ -69,5 +70,45 @@ describe("地面预警画不画", () => {
     expect(drawsGroundTelegraph({ ...base, heavy: true })).toBe(true);
     expect(drawsGroundTelegraph({ ...base, casterRank: MonsterRank.UNSPECIFIED })).toBe(true);
     expect(drawsGroundTelegraph({ ...base, hostile: false })).toBe(true);
+  });
+});
+
+// 总指挥 2026-12-30：走出圈后横幅留 promptLingerMs 再消失（标记 leaving 由样式淡出），免得在圈边闪烁；回到圈里立即恢复。
+describe("关键提示离开圈后的停留", () => {
+  const linger = config.telegraph.promptLingerMs;
+  const area: DangerPrompt = { kind: "area", remainingMs: 900 };
+
+  it("配置为 200 毫秒", () => {
+    expect(linger).toBe(200);
+  });
+
+  it("在圈里照常显示；刚走出去时保留并标记 leaving，倒计时继续走", () => {
+    const l = createDangerLinger();
+    expect(l.step(area, 1_000)).toEqual(area);
+    const left = l.step(null, 1_050);
+    expect(left?.leaving).toBe(true);
+    expect(left?.kind).toBe("area");
+    expect(left?.remainingMs).toBe(850);
+  });
+
+  it("停留满 promptLingerMs 后消失", () => {
+    const l = createDangerLinger();
+    l.step(area, 1_000);
+    l.step(null, 1_050);
+    expect(l.step(null, 1_050 + linger - 1)).not.toBeNull();
+    expect(l.step(null, 1_050 + linger)).toBeNull();
+  });
+
+  it("倒计时走完就不再停留", () => {
+    const l = createDangerLinger();
+    l.step({ kind: "area", remainingMs: 50 }, 1_000);
+    expect(l.step(null, 1_060)).toBeNull();
+  });
+
+  it("停留中又回到圈里：立即恢复正常显示，不带 leaving", () => {
+    const l = createDangerLinger();
+    l.step(area, 1_000);
+    l.step(null, 1_050);
+    expect(l.step({ kind: "area", remainingMs: 700 }, 1_100)).toEqual({ kind: "area", remainingMs: 700 });
   });
 });

@@ -305,6 +305,8 @@
     "fpsBandMid": 30,
     "promptNote": "屏幕中央关键提示（UI-HUD-005）的门槛：前摇达到 promptMinWindupMs 毫秒或带重型标记才弹，不看怪物品阶（总指挥 2026-12-26 E01 裁定①，替代 12-25 的精英首领一律弹）",
     "promptMinWindupMs": 800,
+    "promptLingerNote": "走出预警范围后中央提示再留 promptLingerMs 毫秒并淡出，免得在圈边闪烁；回到圈里立即恢复（总指挥 2026-12-30）",
+    "promptLingerMs": 200,
     "groundNote": "地面红圈的门槛（总指挥 2026-12-26 手感裁定⑧）：怪物前摇短于 groundMinWindupMs 毫秒的非重型技能不画地面预警，只在怪身上做出手闪；首领的技能与重型技能一律画，精英、稀有按普通怪处理（E01 裁定①）。客户端显示层规则，服务端数据不动",
     "groundMinWindupMs": 400
   },

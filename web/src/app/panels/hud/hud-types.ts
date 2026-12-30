@@ -288,4 +288,6 @@ export const EMPTY_HUD_VIEW: HudView = {
 export interface HudDanger {
   readonly kind: "area" | "targeted";
   readonly remainingMs: number;
+  /** 刚走出范围、停留淡出中（总指挥 2026-12-30）。 */
+  readonly leaving?: true;
 }

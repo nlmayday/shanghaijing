@@ -23,4 +23,11 @@ describe("关键提示（UI-HUD-005）：屏幕中央，图标＋文字＋倒计
     render(<DangerPrompt danger={{ kind: "area", remainingMs: 300 }} />);
     expect(screen.getByRole("alert")).toBeTruthy();
   });
+  it("刚走出范围停留时标 data-leaving（样式淡出）；在范围里不标", () => {
+    render(<DangerPrompt danger={{ kind: "area", remainingMs: 600, leaving: true }} />);
+    expect(screen.getByTestId("hud-danger").getAttribute("data-leaving")).toBe("true");
+    cleanup();
+    render(<DangerPrompt danger={{ kind: "area", remainingMs: 600 }} />);
+    expect(screen.getByTestId("hud-danger").hasAttribute("data-leaving")).toBe(false);
+  });
 });

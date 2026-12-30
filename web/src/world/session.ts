@@ -60,7 +60,7 @@ import { groundAreaDraws } from "./scene/ground-area-draws";
 import { readDocumentAreaPalette } from "./scene/ground-area-style";
 import { groundAreaViewsOf } from "./ground-areas";
 import { telegraphVisibleEvent } from "./telegraph-report";
-import { dangerPromptOf, drawsGroundTelegraph, promptWorthy, type DangerPrompt, type DangerSource } from "./danger-prompt";
+import { createDangerLinger, dangerPromptOf, drawsGroundTelegraph, promptWorthy, type DangerPrompt, type DangerSource } from "./danger-prompt";
 import { MonsterRank } from "../gen/shj/v1/world_pb";
 import type { UiTelemetry } from "../telemetry/ui-events";
 import { createCueBuilder } from "./fx/cues";
@@ -325,6 +325,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
   const damageLayer = createDamageLayer(scene.layers.damage, deps.damagePalette, palette.bg);
   const telegraphs = createTelegraphTracker();
   let danger: DangerPrompt | null = null;
+  const dangerLinger = createDangerLinger();
   const lootLayer = createSessionLoot(scene, deps.loot, palette.bg);
   const interactRings = createInteractRingLayer(scene.layers.objects, palette.quest);
   const motion = createMotionReader();
@@ -623,7 +624,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
     }
     telegraphLayer.show(draws);
     areaLayer.show(groundAreaDraws(groundAreaViewsOf(state.groundAreas, feed.store.serverUnixMs(t)), areaPalette));
-    danger = dangerPromptOf(dangers, state.self?.entityId ?? null, position);
+    danger = dangerLinger.step(dangerPromptOf(dangers, state.self?.entityId ?? null, position), t);
     for (const end of update.ended) deps.telemetry.emit(telegraphVisibleEvent(end, scene.app.ticker.FPS));
     for (const fact of pendingDamage.splice(0)) {
       if (!damageOn) continue;

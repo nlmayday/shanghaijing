@@ -50,6 +50,8 @@ export interface DangerPrompt {
   /** area：站在敌方范围预警里；targeted：被敌方单体技能锁定。 */
   readonly kind: "area" | "targeted";
   readonly remainingMs: number;
+  /** 刚走出范围、还在停留淡出（promptLingerMs）。 */
+  readonly leaving?: true;
 }
 
 /** 射线法判断点在封闭折线内。 */
@@ -81,4 +83,37 @@ export function dangerPromptOf(sources: readonly DangerSource[], selfId: bigint 
     if (kind !== null && (best === null || s.remainingMs < best.remainingMs)) best = { kind, remainingMs: s.remainingMs };
   }
   return best;
+}
+
+/** 走出范围后中央提示的停留时长（毫秒，render-config telegraph.promptLingerMs）。 */
+export const DANGER_PROMPT_LINGER_MS: number = config.telegraph.promptLingerMs;
+
+export interface DangerLinger {
+  /** 每帧喂入这一刻算出的提示，返回该显示的提示：刚变空时保留最后一个 promptLingerMs（标 leaving，倒计时照走）。 */
+  step(next: DangerPrompt | null, nowMs: number): DangerPrompt | null;
+}
+
+export function createDangerLinger(lingerMs: number = DANGER_PROMPT_LINGER_MS): DangerLinger {
+  let last: DangerPrompt | null = null;
+  let lastAtMs = 0;
+  let leftAtMs: number | null = null;
+  return {
+    step(next, nowMs) {
+      if (next !== null) {
+        last = next;
+        lastAtMs = nowMs;
+        leftAtMs = null;
+        return next;
+      }
+      if (last === null) return null;
+      leftAtMs ??= nowMs;
+      const remainingMs = last.remainingMs - (nowMs - lastAtMs);
+      if (nowMs - leftAtMs >= lingerMs || remainingMs <= 0) {
+        last = null;
+        leftAtMs = null;
+        return null;
+      }
+      return { kind: last.kind, remainingMs, leaving: true };
+    },
+  };
 }
