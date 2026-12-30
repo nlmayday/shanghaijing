@@ -1,6 +1,7 @@
 package formal
 
 import (
+	"path/filepath"
 	"slices"
 	"testing"
 )
@@ -66,6 +67,23 @@ func TestP2D02RealmNodeUnlocksMatchDesign(t *testing.T) {
 		if !slices.Equal(got, exp) {
 			t.Errorf("node %d unlock_ids\n got  %v\n want %v (06§9, 04§2.2)", n, got, exp)
 		}
+	}
+}
+
+// ISS-385 (总指挥 2026-12-29): P2 adds only the unlock kinds that have a
+// config object (map entry, NPC shop); every other 06§9 kind (组队, 本命兽魂试用,
+// 市场, 洞天, 构筑, 重铸, 悬赏 ...) joins the vocabulary with the task that builds
+// it, so the vocabulary is exactly the kinds the nodes above use.
+func TestP2D02UnlockVocabularyHasNoFutureKinds(t *testing.T) {
+	vocab := strs(obj(readYAML(t, filepath.Join(repoData, "schema", "_common", "check_targets.yaml")))["unlock_ids"])
+	var want []string
+	for _, ids := range p2d02ExtraUnlocks {
+		want = append(want, ids...)
+	}
+	slices.Sort(vocab)
+	slices.Sort(want)
+	if !slices.Equal(vocab, want) {
+		t.Errorf("check_targets unlock_ids\n got  %v\n want %v (ISS-385: only kinds with a config object in P2)", vocab, want)
 	}
 }
 
