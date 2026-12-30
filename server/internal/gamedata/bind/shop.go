@@ -3,6 +3,7 @@ package bind
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"time"
 
@@ -115,6 +116,11 @@ func (s Shops) Shop(id string) (Shop, bool) {
 func (s Shops) Offer(id string) (ShopOffer, bool) {
 	o, ok := s.offers[id]
 	return o, ok
+}
+
+// OfferIDs lists every offer ID, sorted.
+func (s Shops) OfferIDs() []string {
+	return slices.Sorted(maps.Keys(s.offers))
 }
 
 // Offers lists a shop's offers in configuration order.

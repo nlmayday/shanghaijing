@@ -47,6 +47,19 @@ type Scope struct {
 	// really hold on a planned map warns; extra objects are only noted.
 	PlannedServiceNPCs []string `json:"planned_service_npcs"`
 	PlannedMonsters    []string `json:"planned_monsters"`
+	// PlannedNPCServices is what each roster NPC offers by 02_requirements/24
+	// §4 (ISS-398⑥, 总指挥 2026-12-30): the service types it must offer, and
+	// the 24§4 services that have no service type yet (pending).
+	PlannedNPCServices map[string]PlannedServices `json:"planned_npc_services"`
+	// ClosedServiceTypes are the service types this stage has not built: every
+	// service of such a type is open: false (P2-D06; 24§1).
+	ClosedServiceTypes []string `json:"closed_service_types"`
+}
+
+// PlannedServices is one roster NPC's 24§4 service list.
+type PlannedServices struct {
+	Types   []string `json:"types"`
+	Pending []string `json:"pending"`
 }
 
 // ScopeMap is one enabled map with the navmesh version and the content hash
@@ -202,6 +215,7 @@ func (c *Context) stageTargetDiffs() []Finding {
 		out = append(out, f)
 	}
 	out = append(out, c.rosterMissing("planned_service_npcs", s.PlannedServiceNPCs, c.countedServiceNPCIDs())...)
+	out = append(out, c.rosterServices()...)
 	return append(out, c.rosterMissing("planned_monsters", s.PlannedMonsters, c.spawnedMonsters())...)
 }
 
@@ -212,7 +226,11 @@ func (c *Context) rosterMissing(list string, planned, actual []string) []Finding
 		if slices.Contains(actual, id) {
 			continue
 		}
-		f := failTable(ExtraStageScope, "stage_scope", "%s: %s is in the stage plan but the data does not hold it on a planned map", list, id)
+		note := ""
+		if list == "planned_service_npcs" {
+			note = c.pendingNote(id)
+		}
+		f := failTable(ExtraStageScope, "stage_scope", "%s: %s is in the stage plan but the data does not hold it on a planned map%s", list, id, note)
 		f.Blocking = false
 		out = append(out, f)
 	}
@@ -244,7 +262,7 @@ func rosterExtras(c *Context) []string {
 			out = append(out, fmt.Sprintf("%s：数据里多出名单外 %d 个（信息，不告警）：%s", e.list, len(extra), strings.Join(extra, "、")))
 		}
 	}
-	return out
+	return append(out, c.pendingNotes()...)
 }
 
 // countedMaps counts the list's maps that belong to the stage plan; preview

@@ -1,0 +1,35 @@
+# 测试夹具（P2-D06，只在 test 环境；NS-01、NS-05、NS-06、NS-13 用）：昆仑古原的替身地图，只为让昆仑驿的商品与路线有地方落。
+# 没有地图源与烘焙产物，不进阶段范围清单，不会被游戏服加载；坐标、容量全是夹具值，不是正式数据。
+table: maps
+sources: [02_requirements/24§12]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-12-30T00:00:00Z'
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: [test_fixture]
+  change_id: CHG-P2-D06-NS
+rows:
+- id: ns_kl01
+  display_name_key: loc.world.map.ns_kl01
+  map_id: ns_kl01
+  region_id: kunlun
+  scene_type: FIELD
+  bounds_m: {min_x: 0, min_y: 0, max_x: 100, max_y: 100}
+  capacity: 10
+  pk_rule_id: field
+  death_rule_id: death_v1
+  spawn_refs: []
+  respawn_refs: []
+  extraction_refs: []
+  portal_refs: []
+  npc_refs: []
+  event_refs: []
+  navmesh_version: 1
+  camp_point_id: lm_ns_kl_waystone
+  recall_mode: CAMP
+  art_bundle_id: ENV_W02_MARSH_ATLAS_V001

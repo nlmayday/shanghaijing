@@ -13,6 +13,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata/check"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/build"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/econ"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/econ/arb"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/item"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/loot"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
@@ -71,5 +72,11 @@ func forgeBinding(s *gamedata.Snapshot) (check.ForgeBinding, error) {
 		}
 		return v, nil
 	}
-	return check.ForgeBinding{Params: b.Forge.Params, Vendor: vendor}, nil
+	// P2-D06: the shop and buyback edges of CFG-CHK-007 (24§3.2, §8.2).
+	shops, err := newShopEdges(s)
+	if err != nil {
+		return check.ForgeBinding{}, err
+	}
+	extra := []arb.EdgeSource{shops, buybackEdges{price: econ.BuybackPrice}}
+	return check.ForgeBinding{Params: b.Forge.Params, Vendor: vendor, Extra: extra}, nil
 }

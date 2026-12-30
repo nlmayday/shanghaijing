@@ -76,18 +76,22 @@ func requireForge(c *Context) string {
 // econ/arb (P0-B15) on the bound production parameters and reject any
 // positive-gain cycle.
 func checkArbitrage(c *Context) []Finding {
+	out := shopArbitrage(c)
+	if c.Binders.Forge == nil {
+		return out
+	}
 	b, err := c.Binders.Forge(c.Snap)
 	if err != nil {
-		return []Finding{failTable(chk007, "prod", "binding production parameters: %v", err)}
+		return append(out, failTable(chk007, "prod", "binding production parameters: %v", err))
 	}
 	g, err := arb.Build(b.Params, b.Vendor, b.Extra...)
 	if err != nil {
-		return []Finding{failTable(chk007, "prod", "building the arbitrage graph: %v", err)}
+		return append(out, failTable(chk007, "prod", "building the arbitrage graph: %v", err))
 	}
 	if cycle, found := arb.FindPositiveCycle(g); found {
-		return []Finding{failTable(chk007, "prod", "positive-gain cycle without outside input: %s", arb.FormatCycle(cycle))}
+		return append(out, failTable(chk007, "prod", "positive-gain cycle without outside input: %s", arb.FormatCycle(cycle)))
 	}
-	return nil
+	return out
 }
 
 // effectPricing runs item.CheckEffectPricing (P0-B06) when an item binding

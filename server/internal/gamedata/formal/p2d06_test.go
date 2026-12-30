@@ -250,7 +250,9 @@ func TestP2D06OffersOnShopServicesOnly(t *testing.T) {
 		if !ok || str(s["type"]) != "SHOP" {
 			t.Errorf("offer %s: shop %s is not a SHOP service", str(o["id"]), str(o["shop_id"]))
 		}
-		if str(o["item_id"]) == "mat_ref_zj" {
+		// P2-D06: 泽畔寨墨铆 sells 玄水铁 (24§3.2, §4 NPC-BS-05); only 青丘驿's
+		// shops (svc_qh_*) are kept to 青石砂.
+		if str(o["item_id"]) == "mat_ref_zj" && strings.HasPrefix(str(o["shop_id"]), "svc_qh_") {
 			t.Errorf("offer %s sells 玄水铁 in 青丘驿 (24§3.2: only this region's material)", str(o["id"]))
 		}
 	}

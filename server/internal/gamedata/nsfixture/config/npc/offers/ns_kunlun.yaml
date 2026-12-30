@@ -1,0 +1,17 @@
+# 测试夹具（P2-D06，只在 test 环境）：NS-01 昆仑购买 1 份昆仑玉砂，扣 100 灵石（24§3.2：基础价 25，昆仑化神 r=4.00，
+# ceil(25×4.00)=100），角色绑定，每角色每日 5 份。形状同正式的 offer_qh_ref_lq。
+table: offers
+sources: [02_requirements/24§2, 02_requirements/24§3.2, 02_requirements/24§12]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-12-30T00:00:00Z'
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: [test_fixture]
+  change_id: CHG-P2-D06-NS
+rows:
+- {id: offer_ns_kl_ref_hs, display_name_key: loc.npc.offer.offer_ns_kl_ref_hs, offer_id: offer_ns_kl_ref_hs, offer_version: 1, shop_id: svc_ns_kl_04_shop, item_id: mat_ref_hs, currency: SPIRIT_STONE, base_price: 25, r_source: SHOP_REGION, binding: CHARACTER_ON_PURCHASE, stock: null, limit: 5, limit_scope: CHARACTER, reset: BUSINESS_DAY, buyback_eligible: false}

@@ -1,0 +1,16 @@
+# 测试夹具（P2-D06，只在 test 环境）：昆仑驿界碑的替身。NS-05 未激活它时从青丘传送被拒，NS-06 激活后可传（24§6.1）。
+table: landmarks
+sources: [02_requirements/24§6.1, 02_requirements/24§12]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-12-30T00:00:00Z'
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: [test_fixture]
+  change_id: CHG-P2-D06-NS
+rows:
+- {id: lm_ns_kl_waystone, display_name_key: loc.world.landmark.ns_kl_waystone, landmark_id: lm_ns_kl_waystone, map_id: ns_kl01, marker_id: lm_ns_kl_waystone, is_waystone: true, discover_radius_m: 8, map_reveal: AREA, lore_key: null, reward_id: null}

@@ -1,0 +1,18 @@
+# 测试夹具（P2-D06，只在 test 环境）：昆仑驿的两名服务 NPC 替身（24§4 NPC-KL-03 容七的炼器补差由 NPC-KL-04 天工巡炉使出售，
+# NPC-KL-02 迟星野的区域传送）。站位标记不在任何地图源里：夹具不跑地图引用检查。
+table: npcs
+sources: [02_requirements/24§4, 02_requirements/24§12]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-12-30T00:00:00Z'
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: [test_fixture]
+  change_id: CHG-P2-D06-NS
+rows:
+- {id: npc_ns_kl_04, display_name_key: loc.npc.ns_kl_04.name, npc_id: npc_ns_kl_04, region: kunlun, map_id: ns_kl01, stand_marker_id: npc_ns_kl_04_stand, faction: NEUTRAL, service_ids: [svc_ns_kl_04_shop], risk_state: SAFE, visual_id: CHR_NPC_KL04_BUST_V001}
+- {id: npc_ns_kl_02, display_name_key: loc.npc.ns_kl_02.name, npc_id: npc_ns_kl_02, region: kunlun, map_id: ns_kl01, stand_marker_id: npc_ns_kl_02_stand, faction: NEUTRAL, service_ids: [svc_ns_kl_02_transport], risk_state: SAFE, visual_id: CHR_NPC_KL02_BUST_V001}

@@ -1,6 +1,7 @@
 package check
 
 import (
+	"fmt"
 	"slices"
 	"sort"
 	"strings"
@@ -232,7 +233,9 @@ func sortedIDs(m map[string]mapsrc.Circle) []string {
 // realm tier for every item-realm-priced offer.
 func checkNPCs(c *Context) []Finding {
 	var out []Finding
-	if c.loaded("npc/npcs") {
+	// With a stage roster (ISS-398⑤⑥) CFG-X-STAGE-SCOPE checks the stage's
+	// service NPCs one by one; the whole game's 35 is 尚无数据 (noDataNPCs).
+	if c.loaded("npc/npcs") && (c.Scope == nil || len(c.Scope.PlannedServiceNPCs) == 0) {
 		out = append(out, c.countTarget(chk010, "npc/npcs", "service_npcs", len(c.rows("npc/npcs")))...)
 	}
 	ix := c.buildIndex()
@@ -260,6 +263,21 @@ func checkNPCs(c *Context) []Finding {
 		}
 	}
 	return out
+}
+
+// noDataNPCs is the 尚无数据 note of CFG-CHK-010 under a stage roster: the
+// check_targets count is the whole game's service NPCs (06_data/04§9.3:
+// 五区 23＋山海城 12), the stage holds only its roster.
+func noDataNPCs(c *Context) []string {
+	if len(c.Scope.PlannedServiceNPCs) == 0 {
+		return nil
+	}
+	want, ok := c.Targets.Count("service_npcs")
+	if !ok {
+		return nil
+	}
+	return []string{fmt.Sprintf("service_npcs：本阶段名单 %d 个（stage_scope planned_service_npcs，由 CFG-X-STAGE-SCOPE 逐个核对），全游戏目标 %d，其余尚无数据（npc/npcs）",
+		len(c.Scope.PlannedServiceNPCs), want)}
 }
 
 // checkSKUs is CFG-CHK-012: every SKU names its regions, a price for each,

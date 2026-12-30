@@ -1,0 +1,17 @@
+# 测试夹具（P2-D06，只在 test 环境）：昆仑驿的补差商店与区域传送服务，形状同正式的 svc_qh_07_shop、svc_bs_02_transport。
+table: shops
+sources: [02_requirements/24§3.2, 02_requirements/24§6, 02_requirements/24§12]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-12-30T00:00:00Z'
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: [test_fixture]
+  change_id: CHG-P2-D06-NS
+rows:
+- {id: svc_ns_kl_04_shop, display_name_key: loc.npc.svc.svc_ns_kl_04_shop, service_id: svc_ns_kl_04_shop, type: SHOP, distance: 3, state_requirements: [OUT_OF_COMBAT, ALIVE, NOT_CHANNELING, NO_OPEN_ASSET_TRANSACTION, NOT_MAP_TRANSFER], permission: ALL, error_text: loc.npc.error.svc_ns_kl_04_shop, purchase_undo_window_ms_ref: "param:NPC-SHOP-V1/undo_window_ms", tier_source: REGION}
+- {id: svc_ns_kl_02_transport, display_name_key: loc.npc.svc.svc_ns_kl_02_transport, service_id: svc_ns_kl_02_transport, type: TRANSPORT, distance: 3, state_requirements: [OUT_OF_COMBAT, ALIVE, NOT_CHANNELING, NO_OPEN_ASSET_TRANSACTION, NOT_MAP_TRANSFER], permission: ALL, error_text: loc.npc.error.svc_ns_kl_02_transport, route_ids: [route_ns_kl_city]}

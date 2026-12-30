@@ -1,0 +1,26 @@
+# 测试夹具（P2-D06，只在 test 环境）：昆仑玉砂（24§3.2 SHOP-REF-HS；prod/refine_material 已有 mat_ref_hs）的物品模板，
+# 形状同正式的 mat_ref_lq、mat_ref_zj。正式数据录入 mat_ref_hs 模板时删掉这一行。
+table: item_templates
+sources: [02_requirements/24§3.2, 02_requirements/24§12]
+defaults:
+  schema_version: 1
+  content_version: 1
+  status: active
+  owner_role: system_design
+  effective_at: '2026-12-30T00:00:00Z'
+  expires_at: null
+  environment_scope: [test]
+  server_scope: [all]
+  tags: [test_fixture]
+  change_id: CHG-P2-D06-NS
+rows:
+- id: mat_ref_hs
+  display_name_key: loc.item.mat_ref_hs.name
+  template_id: mat_ref_hs
+  category: MATERIAL
+  container: BAG
+  stack_limit_count: 999
+  bound_policy: UNBOUND
+  tradable: true
+  droppable: true
+  sellable_to_npc: false
