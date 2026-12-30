@@ -158,6 +158,22 @@ describe("增量批量", () => {
     expect(s.self).toMatchObject({ hp: 100, hpMax: 100, mp: 40, mpMax: 50 });
   });
 
+  it("本人先收私有同步（带灵力），再收发给可见者的血条同步（灵力为 0）：灵力保持私有同步的值，生命与护盾取血条同步", () => {
+    // 总指挥 2026-12-30：后端机器人把血条同步整条照抄，本人灵力被清零；网页客户端只在 mp_max>0 时更新灵力。
+    const store = createWorldStore(TEST_PARAMS);
+    store.applyEnvelope(snapshotEnvelope(100, [appearance(7n)]), 0);
+    store.applyEnvelope(
+      updateEnvelope(101, {
+        events: [
+          ev({ event: { case: "resourceSync", value: create(ResourceSyncSchema, { entityId: SELF_ID, hp: 80n, hpMax: 100n, mp: 33n, mpMax: 90n }) } }),
+          ev({ event: { case: "resourceSync", value: create(ResourceSyncSchema, { entityId: SELF_ID, hp: 75n, hpMax: 100n, mp: 0n, mpMax: 0n, shieldTotal: 6n }) } }),
+        ],
+      }),
+      50,
+    );
+    expect(store.get().self).toMatchObject({ hp: 75, hpMax: 100, shieldTotal: 6, mp: 33, mpMax: 90 });
+  });
+
   it("状态位（EntityFlagsChanged 给变化后的全集）：进出安全区更新本人与别的实体；怪物回位中开始与结束", () => {
     const store = createWorldStore(TEST_PARAMS);
     store.applyEnvelope(snapshotEnvelope(100, [appearance(7n)]), 0);
