@@ -50,6 +50,10 @@ type ScopeMap struct {
 	ID              string `json:"id"`
 	NavmeshVersion  int64  `json:"navmesh_version"`
 	BakeContentHash string `json:"bake_content_hash"`
+	// Preview marks a map that runs on the dev host ahead of its stage
+	// (总指挥 2026-12-30, ISS-398③): bake and resource checks cover it, but it
+	// and its NPCs are not counted against stage_targets.
+	Preview bool `json:"preview"`
 }
 
 // ScopeFile is the stage scope list under data/schema.
@@ -178,9 +182,9 @@ func (c *Context) stageTargetDiffs() []Finding {
 	}
 	classSkills, monsterSkills := c.scopeSkillOwners()
 	actual := map[string]int64{
-		"maps": int64(len(s.Maps)), "monsters": int64(len(s.Monsters)),
+		"maps": c.countedMaps(), "monsters": int64(len(s.Monsters)),
 		"class_skills": classSkills, "monster_skills": monsterSkills,
-		"service_npcs": int64(len(c.rows("npc/npcs"))), "main_quests": main,
+		"service_npcs": c.countedServiceNPCs(), "main_quests": main,
 	}
 	var out []Finding
 	for _, k := range sortedKeys(s.StageTargets) {
@@ -193,6 +197,32 @@ func (c *Context) stageTargetDiffs() []Finding {
 		out = append(out, f)
 	}
 	return out
+}
+
+// countedMaps counts the list's maps that belong to the stage plan; preview
+// maps are left out (ISS-398③).
+func (c *Context) countedMaps() int64 {
+	var n int64
+	for _, m := range c.Scope.Maps {
+		if !m.Preview {
+			n++
+		}
+	}
+	return n
+}
+
+// countedServiceNPCs counts NPCs standing on a counted map that offer at
+// least one service (ISS-398③).
+func (c *Context) countedServiceNPCs() int64 {
+	var n int64
+	for _, r := range c.rows("npc/npcs") {
+		id := str(r.Data, "map_id")
+		counted := slices.ContainsFunc(c.Scope.Maps, func(m ScopeMap) bool { return m.ID == id && !m.Preview })
+		if svcs, _ := r.Data["service_ids"].([]any); counted && len(svcs) > 0 {
+			n++
+		}
+	}
+	return n
 }
 
 // scopeSkillOwners counts the in-scope skills by owner: a class skill names

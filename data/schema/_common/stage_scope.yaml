@@ -9,6 +9,7 @@ stage: P2
 # 2026-12-30 P2-D08：阶段改为 P2；加 objective_types（本阶段已实现的任务目标类型，同 domain/quest 的 implemented，CFG-X-OBJECTIVE-TYPE）
 # 与 stage_targets（阶段计划数；与清单实际数不符只告警，不改数据去凑，CFG-X-STAGE-SCOPE）。
 objective_types: [KILL, INTERACT, VISIT, MECHANIC, CHOICE, COLLECT]
+# 2026-12-30 总指挥裁定（ISS-398③）：maps 与 service_npcs 只算计划地图（preview 的不算）；service_npcs 只算至少有一项服务的 NPC。
 # 2026-12-30 总指挥裁定：门派主动技能与怪物技能分开计数（class_skills 计划 32，monster_skills 按实际 19）。
 stage_targets: {maps: 3, monsters: 14, class_skills: 32, monster_skills: 19, service_npcs: 22, main_quests: 6}
 classes: [qmj, zyw, bcd, wly]
@@ -118,6 +119,10 @@ maps:
   # 2026-12-25 总指挥：w03 野外装饰去掉借来的绿色灌木（W01SET_SCRUB 74 件，改撒青丘岩 A），只动不挡路摆件，blockers 与格子不变，navmesh_version 仍 1；后端按用户授权自行更新哈希（81e8faf5…→de8392c9…）。
   # 2026-12-25 总指挥：普通怪 m301–m303 补技能与 Flare 占位精灵后进本阶段、三个池启用（只改配置，未动地图源，哈希不变）。
   - id: w03
+    # 2026-12-30 总指挥裁定（ISS-398③）：w03 在开发机运行，但不属 P2 计划地图（w01、w02、town01），记为预备（preview）：
+    # 烘焙与资源校验照常覆盖，不计入 stage_targets 的 maps 与 service_npcs。
+    # 超出本阶段（预备）的 NPC：npc_cy_01、npc_cy_02、npc_cy_05、npc_cy_06、npc_cy_07、npc_kl_02、npc_cx_01（7 个）。
+    preview: true
     navmesh_version: 1
     # 2026-12-28 ISS-371c（总指挥）：刷怪带圈按实际刷新点最小外接圆重算（半径=最远点+2 米向上取整），带圈只做小地图展示，刷新点不动（刷怪圆不是几何，navmesh_version 不变）。总指挥已批准更新哈希。
     bake_content_hash: e5a737bf60003d49256a9e56923582e4ccc3b966d14a17346f251601a3221aec

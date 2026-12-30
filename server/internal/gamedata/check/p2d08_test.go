@@ -2,6 +2,7 @@ package check
 
 import (
 	"slices"
+	"strings"
 	"testing"
 )
 
@@ -215,6 +216,41 @@ func TestP2D08ScopeTargetsSplitSkills(t *testing.T) {
 	fs := runScope(f, &s, ExtraStageScope)
 	mustWarn(t, fs, ExtraStageScope, "class_skills", "32", "1")
 	mustWarn(t, fs, ExtraStageScope, "monster_skills", "1", "0")
+}
+
+// A preview map (总指挥 2026-12-30, ISS-398③: w03 runs on the dev host but
+// is outside the stage plan) stays in the list for bake and resource checks,
+// but its map and its NPCs are not counted. service_npcs counts NPCs on a
+// counted map that offer at least one service.
+func TestScopePreviewMapNotCounted(t *testing.T) {
+	f, s := scopeFixture(t)
+	f.use("npc/npcs")
+	base := f.row("npc/npcs", 0)
+	mk := func(id, mapID string, svcs ...any) map[string]any {
+		r := map[string]any{}
+		for k, v := range base {
+			r[k] = v
+		}
+		r["id"], r["npc_id"], r["map_id"], r["service_ids"] = id, id, mapID, svcs
+		return r
+	}
+	f.setRows("npc/npcs", []map[string]any{
+		mk("n_plan_svc", "m_plan", "svc_a"),
+		mk("n_plan_none", "m_plan"),
+		mk("n_prev_svc", "m_prev", "svc_b"),
+	})
+	h := strings.Repeat("a", 64)
+	s.Maps = []ScopeMap{{ID: "m_plan", NavmeshVersion: 1, BakeContentHash: h}, {ID: "m_prev", NavmeshVersion: 1, BakeContentHash: h, Preview: true}}
+	s.StageTargets = map[string]int64{"maps": 1, "service_npcs": 1}
+	for _, fd := range runScope(f, &s, ExtraStageScope) {
+		if fd.Check == ExtraStageScope && strings.Contains(fd.String(), "stage_targets") {
+			t.Fatalf("one counted map and one counted service NPC must match: %s", fd)
+		}
+	}
+	s.StageTargets = map[string]int64{"maps": 2, "service_npcs": 3}
+	fs := runScope(f, &s, ExtraStageScope)
+	mustWarn(t, fs, ExtraStageScope, "stage_targets.maps", "2", "1")
+	mustWarn(t, fs, ExtraStageScope, "stage_targets.service_npcs", "3", "1")
 }
 
 // ---- telegraph exemption (ISS-303) ----
