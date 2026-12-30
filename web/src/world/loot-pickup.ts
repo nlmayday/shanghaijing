@@ -28,9 +28,10 @@ export interface LootPickupDeps {
   readonly onSettled?: (requestId: string, ok: boolean) => void;
   /**
    * 两人同时点同一件时，后到的一方被告知“对方的拾取还在处理”（ASSET_PENDING，可重试），不知道结果。
-   * 配了就等 ms 毫秒用新的 request_id 把这几件重发一次，拿到“已被拾取”或真的捡到（C16 第 6 步，2026-12-30）。
+   * 配了就用新的 request_id 静默重试这几件，直到拿到确定结果（真的捡到或“已被拾取”）；间隔从 ms 起逐次翻倍、
+   * 不超过 maxMs，最多 attempts 次，到上限仍在处理才提示（总指挥 2026-12-31）。
    */
-  readonly pendingRetry?: { readonly ms: number; readonly schedule: (fn: () => void, ms: number) => void };
+  readonly pendingRetry?: { readonly ms: number; readonly maxMs: number; readonly attempts: number; readonly schedule: (fn: () => void, ms: number) => void };
 }
 
 export interface LootPickup {
@@ -44,7 +45,7 @@ export interface LootPickup {
 }
 
 /** 逐件结果码 → 拾取列表的结果；不提示的返回 null。 */
-function pickResultOf(result: AssetResult, code: ErrorCode, retried: boolean): PickResult | null {
+function pickResultOf(result: AssetResult, code: ErrorCode, exhausted: boolean): PickResult | null {
   if (result === AssetResult.SUCCESS) return "ok";
   switch (code) {
     case ErrorCode.LOOT_ALREADY_PICKED:
@@ -54,8 +55,8 @@ function pickResultOf(result: AssetResult, code: ErrorCode, retried: boolean): P
     case ErrorCode.BAG_FULL:
       return "bag_full";
     case ErrorCode.ASSET_PENDING:
-      // 第一次先等重发的结果；重发后仍在处理才提示（总指挥 2026-12-30）。
-      return retried ? "pending" : null;
+      // 重试期间不提示；重试到上限仍在处理才提示（总指挥 2026-12-31）。
+      return exhausted ? "pending" : null;
     default:
       return null;
   }
@@ -66,8 +67,8 @@ interface Sent {
   readonly names: ReadonlyMap<string, string>;
   /** 发出时的掉落（名称、品质、数量），成功后进拾取提示。 */
   readonly drops: ReadonlyMap<string, Gain>;
-  /** 这是 ASSET_PENDING 后的重发（只重发一次）。 */
-  readonly retry: boolean;
+  /** ASSET_PENDING 后第几次重试（首发为 0）。 */
+  readonly attempt: number;
 }
 
 interface TimedNotice {
@@ -87,6 +88,12 @@ export function createLootPickup(deps: LootPickupDeps): LootPickup {
     pendingIds = new Set([...[...inFlight.values()].flatMap((s) => s.dropIds), ...waiting]);
   };
 
+  /** 还能重试几次；没配重试时为 -1（ASSET_PENDING 不提示也不重发）。 */
+  const retriesLeft = (sent: Sent): number => {
+    const cfg = deps.pendingRetry;
+    return cfg === undefined ? -1 : Math.max(0, cfg.attempts - sent.attempt);
+  };
+
   const settle = (requestId: string, r: AssetCommandResult | null): void => {
     const sent = inFlight.get(requestId);
     if (sent === undefined) return;
@@ -95,7 +102,7 @@ export function createLootPickup(deps: LootPickupDeps): LootPickup {
     const untilMs = deps.now() + deps.noticeMs;
     const fresh = (r?.pickups ?? []).flatMap((p) => {
       const name = sent.names.get(p.dropId);
-      const res = pickResultOf(p.result, p.errorCode, sent.retry);
+      const res = pickResultOf(p.result, p.errorCode, retriesLeft(sent) === 0);
       if (name === undefined || res === null) return [];
       const notice = noticeOf({ dropId: p.dropId, name } as LootDrop, res);
       return notice === null ? [] : [{ notice, untilMs }];
@@ -109,25 +116,25 @@ export function createLootPickup(deps: LootPickupDeps): LootPickup {
     deps.onChange();
   };
 
-  const send = (ids: readonly string[], base: Pick<Sent, "names" | "drops">, retry: boolean, requestId?: string): string => {
+  const send = (ids: readonly string[], base: Pick<Sent, "names" | "drops">, attempt: number, requestId?: string): string => {
     const id = deps.send({ case: "pickupRequest", value: create(PickupRequestSchema, { dropIds: [...ids] }) }, requestId);
-    inFlight.set(id, { dropIds: ids, names: base.names, drops: base.drops, retry });
+    inFlight.set(id, { dropIds: ids, names: base.names, drops: base.drops, attempt });
     refreshPending();
     return id;
   };
 
   function scheduleRetry(sent: Sent, r: AssetCommandResult | null): void {
     const cfg = deps.pendingRetry;
-    if (cfg === undefined || sent.retry || r === null) return;
+    if (cfg === undefined || retriesLeft(sent) === 0 || r === null) return;
     const ids = r.pickups.filter((p) => p.result === AssetResult.FAILED_RETRYABLE && p.errorCode === ErrorCode.ASSET_PENDING).map((p) => p.dropId);
     if (ids.length === 0) return;
     waiting = new Set([...waiting, ...ids]);
     refreshPending();
     cfg.schedule(() => {
       waiting = new Set([...waiting].filter((id) => !ids.includes(id)));
-      send(ids, sent, true);
+      send(ids, sent, sent.attempt + 1);
       deps.onChange();
-    }, cfg.ms);
+    }, Math.min(cfg.ms * 2 ** sent.attempt, cfg.maxMs));
   }
 
   const unsubscribe = deps.subscribeDownlink((m) => {
@@ -148,7 +155,7 @@ export function createLootPickup(deps: LootPickupDeps): LootPickup {
       });
       const names = new Map(known.map((d) => [d.dropId, d.name] as const));
       const drops = new Map(known.map((d) => [d.dropId, { name: d.name, quality: d.quality, count: d.count }] as const));
-      const id = send(ids, { names, drops }, false, requestId);
+      const id = send(ids, { names, drops }, 0, requestId);
       deps.onChange();
       return id;
     },

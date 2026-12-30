@@ -144,6 +144,8 @@ test("6 乙点甲的掉落：保护期内提示归属保护中；到期后两人
   const gained = [(await heldTotal(jia)) > before[0], (await heldTotal(yi)) > before[1]];
   expect(gained.filter(Boolean), "只有一人得到").toHaveLength(1);
   const loser = gained[0] ? yi : jia;
-  await expect(loser.locator(".hud-loot__notices"), "没抢到的一方提示已被拾取").toContainText("已被拾取", { timeout: 5_000 });
+  // ASSET_PENDING 时客户端静默退避重试到有确定结果（总指挥 2026-12-31，loot-config.json pendingRetry），最终必须是“已被拾取”，不能停在“处理中”。
+  await expect(loser.locator(".hud-loot__notices"), "没抢到的一方最终提示已被拾取").toContainText("已被拾取", { timeout: 20_000 });
+  await expect(loser.locator(".hud-loot__notices"), "不能停在处理中").not.toContainText("处理中");
   test.info().annotations.push({ type: "winner", description: gained[0] ? "甲" : "乙" });
 });

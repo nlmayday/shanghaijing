@@ -47,7 +47,7 @@ function rig(retry = false) {
     toast: { ms: 2000, max: 3 },
     onChange: () => (changes += 1),
     onSettled: (requestId, ok) => settled.push([requestId, ok]),
-    ...(retry ? { pendingRetry: { ms: 400, schedule: (fn: () => void, ms: number) => void timers.push({ fn, ms }) } } : {}),
+    ...(retry ? { pendingRetry: { ms: 400, maxMs: 1600, attempts: 4, schedule: (fn: () => void, ms: number) => void timers.push({ fn, ms }) } } : {}),
   });
   const deliver = (m: DownlinkMessage): void => listeners.forEach((l) => l(m));
   const fire = (): void => timers.splice(0).forEach((t) => t.fn());
@@ -176,7 +176,7 @@ describe("拾取（P2-C13）", () => {
   });
 });
 
-describe("两人同时点同一件：对方的拾取还在处理（ASSET_PENDING）时重发一次（C16 第 6 步，2026-12-30 实跑）", () => {
+describe("两人同时点同一件：对方的拾取还在处理（ASSET_PENDING）时静默退避重试，直到有确定结果（总指挥 2026-12-31）", () => {
   const pendingItem = (id: string) => item(id, AssetResult.FAILED_RETRYABLE, ErrorCode.ASSET_PENDING);
   const dropIdsOf = (p: KnownPayload | undefined): readonly string[] => (p?.case === "pickupRequest" ? p.value.dropIds : []);
 
@@ -196,17 +196,50 @@ describe("两人同时点同一件：对方的拾取还在处理（ASSET_PENDING
     expect([...r.pickup.pending()]).toEqual([]);
   });
 
-  it("只重发一次：重发仍是 ASSET_PENDING 就不再发", () => {
+  it("仍是 ASSET_PENDING 就继续重试，间隔逐次翻倍到上限，期间不提示；拿到已被拾取才提示", () => {
+    const r = rig(true);
+    r.pickup.pick(["a"], "r1");
+    r.deliver(resultMsg("r1", [pendingItem("a")]));
+    const delays: number[] = [];
+    for (let i = 0; i < 3; i += 1) {
+      delays.push(...r.timers.map((t) => t.ms));
+      r.fire();
+      r.deliver(resultMsg("gen", [pendingItem("a")]));
+      expect(r.pickup.notices()).toEqual([]);
+      expect([...r.pickup.pending()]).toEqual(["a"]);
+    }
+    expect(delays).toEqual([400, 800, 1600]);
+    expect(r.timers.map((t) => t.ms)).toEqual([1600]);
+    r.fire();
+    r.deliver(resultMsg("gen", [item("a", AssetResult.FAILED_FINAL, ErrorCode.LOOT_ALREADY_PICKED)]));
+    expect(r.pickup.notices()).toEqual([{ dropId: "a", name: "青锋剑", kind: "taken" }]);
+    expect([...r.pickup.pending()]).toEqual([]);
+  });
+
+  it("重试到上限仍在处理才提示（异常），不再发", () => {
+    const r = rig(true);
+    r.pickup.pick(["a"], "r1");
+    r.deliver(resultMsg("r1", [pendingItem("a")]));
+    for (let i = 0; i < 4; i += 1) {
+      r.fire();
+      r.deliver(resultMsg("gen", [pendingItem("a")]));
+    }
+    expect(r.sent).toHaveLength(5);
+    expect(r.timers).toEqual([]);
+    expect([...r.pickup.pending()]).toEqual([]);
+    expect(r.pickup.notices()).toEqual([{ dropId: "a", name: "青锋剑", kind: "failed", reason: "pending" }]);
+  });
+
+  it("重试中拿到真的捡到：不提示失败，进获得提示", () => {
     const r = rig(true);
     r.pickup.pick(["a"], "r1");
     r.deliver(resultMsg("r1", [pendingItem("a")]));
     r.fire();
     r.deliver(resultMsg("gen", [pendingItem("a")]));
-    expect(r.timers).toEqual([]);
-    expect(r.sent).toHaveLength(2);
-    expect([...r.pickup.pending()]).toEqual([]);
-    // 重发后仍在处理：提示“拾取处理中，请稍后再试”，不能不出声（总指挥 2026-12-30）。
-    expect(r.pickup.notices()).toEqual([{ dropId: "a", name: "青锋剑", kind: "failed", reason: "pending" }]);
+    r.fire();
+    r.deliver(resultMsg("gen", [item("a", AssetResult.SUCCESS)]));
+    expect(r.pickup.notices()).toEqual([]);
+    expect(r.pickup.gains().map((g) => g.name)).toEqual(["青锋剑"]);
   });
 
   it("第一次收到 ASSET_PENDING 时先不提示（等重发的结果）", () => {
