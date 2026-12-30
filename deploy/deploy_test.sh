@@ -305,6 +305,11 @@ if [[ -x "${post}" ]]; then
   if ((r3 == 0)) && grep -q '有差异' <<<"${o3}"; then pass "部署后对账：退出码 3 打印有差异、部署不失败"; else bad "对账退出码 3 的处理不对（${r3}）：${o3}"; fi
   if ((r1 != 0)) && grep -q '没有跑成' <<<"${o1}"; then pass "部署后对账：退出码 1 让部署报告失败"; else bad "对账退出码 1 的处理不对（${r1}）：${o1}"; fi
   if ((r2 != 0)); then pass "部署后对账：其余退出码按失败"; else bad "对账退出码 2 没有按失败处理"; fi
+  # 总指挥 2026-12-30：有差异时醒目打印“对账有差异 N 条”（N 取自 shj-reconcile 自己打印的条数）。
+  r5=0; o5="$(SHJ_RECONCILE_CMD='echo "shj-reconcile: 5 条差异，报告 reports/reconcile.md" >&2; exit 3' "${post}" 2>&1)" || r5=$?
+  if ((r5 == 0)) && grep -q '对账有差异 5 条' <<<"${o5}"; then pass "部署后对账：有差异时打印“对账有差异 N 条”"; else bad "有差异时没有打印“对账有差异 5 条”（${r5}）：${o5}"; fi
+  r6=0; o6="$(SHJ_RECONCILE_CMD='exit 3' "${post}" 2>&1)" || r6=$?
+  if ((r6 == 0)) && grep -q '对账有差异 ? 条' <<<"${o6}"; then pass "部署后对账：取不到条数时打印“对账有差异 ? 条”"; else bad "取不到条数时没有打印“对账有差异 ? 条”（${r6}）：${o6}"; fi
 else
   bad "deploy/post_reconcile.sh 不存在"
 fi

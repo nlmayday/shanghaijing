@@ -9,12 +9,18 @@ set -uo pipefail
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cmd="${SHJ_RECONCILE_CMD:-make -C '${root}' reconcile}"
 echo "[deploy] 部署后对账（make reconcile）"
-bash -c "${cmd}"
-code=$?
+# 输出照常显示，同时留一份用来取差异条数（shj-reconcile 打印“shj-reconcile: N 条差异，报告 …”）。
+out="$(mktemp)"
+trap 'rm -f "${out}"' EXIT
+bash -c "${cmd}" 2>&1 | tee "${out}"
+code=${PIPESTATUS[0]}
 case "${code}" in
   0) echo "[deploy] 对账：无差异" ;;
   3)
-    echo "[deploy] 对账：有差异（退出码 3，部署不因此失败；见 reports/reconcile.md 与对账告警日志）"
+    n="$(sed -n 's/.*shj-reconcile: \([0-9][0-9]*\) 条差异.*/\1/p' "${out}" | tail -1)"
+    # 总指挥 2026-12-30：有差异不挡部署，但要醒目打印条数；开发机资产差异按第一优先级查。
+    echo "[deploy] !!!!!!!! 对账有差异 ${n:-?} 条（第一优先级，报告 reports/reconcile.md，告警日志见对账卷）!!!!!!!!"
+    echo "[deploy] 对账：有差异（退出码 3，部署不因此失败）"
     code=0 ;;
   *)
     echo "[deploy] 对账：没有跑成（退出码 ${code}）；版本已切换，不回滚，用 make reconcile 单独复跑" >&2 ;;
