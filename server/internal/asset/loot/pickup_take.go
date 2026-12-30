@@ -157,8 +157,12 @@ func (h pickupHandler) place(ctx context.Context, st *itemdb.Store, op *instance
 		return instance.Item{}, false, err
 	}
 	if limit, known := h.stacks.StackLimit(it.TemplateID); known && it.Kind == instance.KindStack {
+		arriving, err := instance.MarkedFor(ctx, st, it, instance.InSlot(instance.LocBag, c.ID, c.Kind, 0, op.Character))
+		if err != nil {
+			return instance.Item{}, false, err
+		}
 		for _, x := range items {
-			if x.Locked || x.Amount+it.Amount > limit || instance.CanStack(it, x) != nil {
+			if x.Locked || x.Amount+it.Amount > limit || instance.CanStack(arriving, x) != nil {
 				continue
 			}
 			_, dest, err := instance.Merge(ctx, st, op, it.ID, it.Version, x.ID, x.Version, it.Amount, limit)

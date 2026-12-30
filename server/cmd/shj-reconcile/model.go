@@ -20,11 +20,13 @@ const (
 	// §4 red line), and a source class the report cannot group.
 	CatSoulRedLine        Category = "SOUL_RED_LINE"
 	CatUnclassifiedSource Category = "UNCLASSIFIED_SOURCE"
+	// ISS-407⑤: a live instance a test account holds without the test mark.
+	CatTestUnmarked Category = "TEST_UNMARKED"
 )
 
 // Categories lists every category in report order.
 var Categories = []Category{CatTwoPlaces, CatNoPlace, CatWalletSum, CatNegative, CatNoGenesis, CatStackLedger,
-	CatGroundOverdue, CatBuybackOverdue, CatSoulRedLine, CatUnclassifiedSource}
+	CatGroundOverdue, CatBuybackOverdue, CatSoulRedLine, CatUnclassifiedSource, CatTestUnmarked}
 
 var categoryLabels = map[Category]string{
 	CatTwoPlaces:          "实例同时在两个位置",
@@ -37,6 +39,7 @@ var categoryLabels = map[Category]string{
 	CatBuybackOverdue:     "回购条目已到期未清理",
 	CatSoulRedLine:        "仙品神品兽魂不是野外真实掉落",
 	CatUnclassifiedSource: "来源类未归类",
+	CatTestUnmarked:       "测试账号名下有未带测试标记的实例",
 }
 
 // Label is the category's Chinese name in the report.
@@ -97,6 +100,10 @@ type Item struct {
 	RefID        int64
 	OwnerChar    int64
 	OwnerAccount int64
+	// TestMarked is items.test_marked; OwnerTest whether the owner
+	// (character or account) is a test account (ISS-407).
+	TestMarked bool
+	OwnerTest  bool
 	// Events is the number of ledger rows; Genesis whether one of them
 	// creates the instance (CREATED, or the new half of a SPLIT, whose
 	// amount before is 0); LedgerNet the sum of amount_after − amount_before.

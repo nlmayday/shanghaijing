@@ -122,7 +122,7 @@ func TestReportHeader(t *testing.T) {
 	out := b.String()
 	for _, want := range []string{"abc123def456", strings.Repeat("c", 64), strings.Repeat("e", 64),
 		"2026-12-29T12:00:00Z", "2026-12-30T12:00:00Z", "cfg-v9", "transaction_read_only=on", strings.Repeat("d", 64),
-		CatNegative.Label(), "wallet 801", "实例 7（未终态 5）",
+		CatNegative.Label(), "wallet 801", "实例 9（未终态 6）",
 		"reconcile.expiry_grace_ms", "兽魂红线"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("report lacks %q:\n%s", want, out)

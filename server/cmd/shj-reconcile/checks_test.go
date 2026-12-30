@@ -36,6 +36,13 @@ func cleanState() State {
 				OwnerChar: 11, Amount: 2, RootEvent: "split:1", Events: 1, Genesis: true, LedgerNet: 2},
 			{ID: 7, Kind: "EQUIPMENT", Template: "eq_c", Source: "NATURAL", Location: "DESTROYED",
 				Amount: 1, RootEvent: "kill:4", Events: 2, Genesis: true, LedgerNet: 0},
+			// ISS-407: a test account's marked stack, and its consumed
+			// unmarked one (terminal rows are never changed again).
+			{ID: 20, Kind: "STACK", Template: "mat_a", Source: "NATURAL", Location: "BAG", ContainerID: 103,
+				OwnerChar: 12, OwnerTest: true, TestMarked: true, Amount: 1, RootEvent: "kill:5", Events: 1,
+				Genesis: true, LedgerNet: 1},
+			{ID: 21, Kind: "STACK", Template: "mat_a", Source: "NATURAL", Location: "CONSUMED",
+				OwnerChar: 12, OwnerTest: true, Amount: 1, RootEvent: "kill:6", Events: 2, Genesis: true, LedgerNet: 0},
 		},
 		Wallets: []Wallet{{ID: 801, Currency: "spirit_stone", Balance: 110, Credits: 130, Debits: 20, Entries: 3}},
 		Drops: []Drop{
@@ -122,6 +129,10 @@ func TestEachFaultIsFound(t *testing.T) {
 		{"回购条目已到期未清理", CatBuybackOverdue, "buyback 601", func(s *State) {
 			s.Buybacks[0].ExpiresAt = asOf.Add(-grace - time.Minute)
 		}},
+		{"测试账号名下有未带标记的实例", CatTestUnmarked, "item 1", func(s *State) { s.Items[0].OwnerTest = true }},
+		{"测试账号账号仓库里未带标记的实例", CatTestUnmarked, "item 6", func(s *State) {
+			s.Items[5].OwnerChar, s.Items[5].OwnerAccount, s.Items[5].OwnerTest = 0, 2, true
+		}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			s := cleanState()
@@ -154,10 +165,10 @@ func TestExpiryWithinGraceIsNotADiscrepancy(t *testing.T) {
 }
 
 // The eight categories of P2-D12, the soul red line and the unclassified
-// source of ISS-396.
+// source of ISS-396, and the unmarked test-account instance of ISS-407.
 func TestCategoriesHaveLabels(t *testing.T) {
-	if len(Categories) != 10 {
-		t.Fatalf("%d categories, want the 8 of P2-D12 plus the 2 of ISS-396", len(Categories))
+	if len(Categories) != 11 {
+		t.Fatalf("%d categories, want the 8 of P2-D12, the 2 of ISS-396 and the 1 of ISS-407", len(Categories))
 	}
 	for _, c := range Categories {
 		if c.Label() == "" || c.Label() == string(c) {

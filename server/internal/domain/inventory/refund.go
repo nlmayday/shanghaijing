@@ -240,12 +240,13 @@ func (c *cmdCtx) placeRefund(ctx context.Context, d Deps, orig instance.Item,
 }
 
 // refundPiece is the new one-piece stack a refund creates: the original's
-// template, binding and bound owner (never reset), source class (so test
-// mark) and expiry, rooted at the refund; the caller sets its place.
+// template, binding and bound owner (never reset), source class, test mark
+// (ISS-407: never cleared) and expiry, rooted at the refund; the caller
+// sets its place.
 func refundPiece(c *cmdCtx, orig instance.Item) instance.Item {
 	return instance.Item{ID: int64(c.w.IDs.Next()), Kind: instance.KindStack, TemplateID: orig.TemplateID,
 		Amount: refundAmount, Binding: orig.Binding, BoundOwnerID: orig.BoundOwnerID, Source: orig.Source,
-		RootEventID: c.op.RootEventID, ExpiresAt: orig.ExpiresAt}
+		RootEventID: c.op.RootEventID, ExpiresAt: orig.ExpiresAt, TestMark: orig.TestMarked()}
 }
 
 // stashRefund creates the refunded piece in the reward stash when the bag
@@ -304,7 +305,7 @@ func refundTarget(orig instance.Item, items []instance.Item, limit int64) (insta
 func takesRefund(orig, it instance.Item, limit int64) bool {
 	return it.Kind == instance.KindStack && !it.Place.Location.Terminal() && it.TemplateID == orig.TemplateID &&
 		it.Binding == orig.Binding && it.BoundOwnerID == orig.BoundOwnerID && it.Source.Class == orig.Source.Class &&
-		it.Locked == orig.Locked && it.ExpiresAt.Equal(orig.ExpiresAt) && it.Amount+refundAmount <= limit
+		it.TestMarked() == orig.TestMarked() && it.Locked == orig.Locked && it.ExpiresAt.Equal(orig.ExpiresAt) && it.Amount+refundAmount <= limit
 }
 
 // lowestFreeSlot is the lowest slot below capacity no item occupies; the

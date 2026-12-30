@@ -205,6 +205,27 @@ func TestDBCleanFixtureAndFaults(t *testing.T) {
 	}
 }
 
+// ISS-407⑤: an instance a test account holds without the test mark is a
+// discrepancy; the clean fixture's test account holds only a marked (GM)
+// stack, so it has none.
+func TestDBTestAccountUnmarkedInstance(t *testing.T) {
+	f := persisttest.New(t)
+	s := seedClean(t, f)
+	s.item(20, "STACK", "NATURAL", "BAG", 2, 102, 1, nil, 12)
+	s.itemEvent(20, "CREATED", nil, "BAG", 0, 2)
+	s.item(21, "STACK", "NATURAL", "BAG", 2, 102, 2, nil, 12)
+	s.itemEvent(21, "CREATED", nil, "BAG", 0, 2)
+	mustExec(t, f, `UPDATE items SET test_marked = true WHERE item_id = 21`)
+	st, _, _ := readFixture(t, f)
+	fs := Check(st)
+	if got := subjects(fs, CatTestUnmarked); !slices.Equal(got, []string{"item 20"}) {
+		t.Fatalf("unmarked test-account instances %v, want [item 20]; findings %+v", got, fs)
+	}
+	if got := categories(fs); !slices.Equal(got, []Category{CatTestUnmarked}) {
+		t.Errorf("categories %v, want only %s", got, CatTestUnmarked)
+	}
+}
+
 // The tool only reads: its transaction is READ ONLY, a write fails.
 func TestDBReadTransactionRejectsWrites(t *testing.T) {
 	f := persisttest.New(t)

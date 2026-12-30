@@ -151,7 +151,7 @@ func (s *Store) Insert(ctx context.Context, it instance.Item, now time.Time) err
 }
 
 // Update implements instance.Store. The test mark is only ever added
-// (test_marked OR …, ISS-407; the 00057 trigger refuses clearing it).
+// (test_marked OR …, ISS-407; the 00058 trigger refuses clearing it).
 func (s *Store) Update(ctx context.Context, it instance.Item, old int64, now time.Time) error {
 	p := it.Place
 	tag, err := s.tx.Exec(ctx, `UPDATE items SET amount = $3, location = $4, container_id = $5, container_kind = $6,

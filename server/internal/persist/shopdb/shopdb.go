@@ -207,11 +207,12 @@ func RecentOrders(ctx context.Context, q Querier, character int64, shopID string
 
 // Untouched reports whether an instance's ledger shows nothing since its
 // creation but locks, unlocks and moves inside the bag with the same
-// amount: no use, split, merge or transfer (24 §8.1).
+// amount: no use, split, merge or transfer (24 §8.1). A TEST_MARKED row
+// (the ISS-407 backfill) only marks it and does not count.
 func Untouched(ctx context.Context, q Querier, itemID int64) (bool, error) {
 	var other bool
 	err := q.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM item_events WHERE item_id = $1 AND NOT (
-		event_type IN ('CREATED', 'LOCKED', 'UNLOCKED')
+		event_type IN ('CREATED', 'LOCKED', 'UNLOCKED', 'TEST_MARKED')
 		OR (event_type = 'MOVED' AND from_location = 'BAG' AND to_location = 'BAG' AND amount_before = amount_after)))`,
 		itemID).Scan(&other)
 	if err != nil {

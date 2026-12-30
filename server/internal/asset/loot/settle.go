@@ -63,10 +63,14 @@ func (s *Service) SettleKill(ctx context.Context, p lootplan.Plan) (lootplan.Set
 	if err != nil {
 		return lootplan.SettleResult{}, err
 	}
+	test, err := s.killIsTest(ctx, p, recips)
+	if err != nil {
+		return lootplan.SettleResult{}, err
+	}
 	var out settled
 	err = s.inTx(ctx, func(ctx context.Context, q pgx.Tx) error {
 		var werr error
-		out, werr = s.write(ctx, q, p, recips)
+		out, werr = s.write(ctx, q, p, recips, test)
 		return werr
 	})
 	if errors.Is(err, errReplay) {
@@ -148,7 +152,9 @@ func (s *Service) recipients(ctx context.Context, gs []lootplan.Grant) (map[int6
 }
 
 // write is the settlement transaction's body.
-func (s *Service) write(ctx context.Context, q pgx.Tx, p lootplan.Plan, recips map[int64]recipient) (settled, error) {
+// test: the death belongs to a test account, so its drops are test-marked.
+func (s *Service) write(ctx context.Context, q pgx.Tx, p lootplan.Plan, recips map[int64]recipient,
+	test bool) (settled, error) {
 	now := s.d.Clock.Now()
 	out := settled{recipients: recips, result: lootplan.SettleResult{DeathEvent: p.DeathEvent,
 		CommittedAtUnixMs: now.UnixMilli()}}
@@ -163,7 +169,7 @@ func (s *Service) write(ctx context.Context, q pgx.Tx, p lootplan.Plan, recips m
 	if !inserted {
 		return out, errReplay
 	}
-	if out.op, out.result.Drops, err = s.createDrops(ctx, q, p, now); err != nil {
+	if out.op, out.result.Drops, err = s.createDrops(ctx, q, p, now, test); err != nil {
 		return out, err
 	}
 	if out.wallet, err = s.postStone(ctx, q, p, recips); err != nil {
@@ -243,7 +249,7 @@ func settlementRow(p lootplan.Plan, now time.Time) (lootdb.Settlement, error) {
 
 // createDrops creates every instance on the ground with its drop row and,
 // for equipment, the vendor liability accrued at generation (ISS-292).
-func (s *Service) createDrops(ctx context.Context, q pgx.Tx, p lootplan.Plan, now time.Time) (*instance.Op,
+func (s *Service) createDrops(ctx context.Context, q pgx.Tx, p lootplan.Plan, now time.Time, test bool) (*instance.Op,
 	[]lootplan.DropStatus, error) {
 	root := p.DeathEvent.RootEvent()
 	op := &instance.Op{RequestID: root, RootEventID: root, BusinessType: BusinessKill, BusinessID: p.DeathEvent.String(),
@@ -251,6 +257,7 @@ func (s *Service) createDrops(ctx context.Context, q pgx.Tx, p lootplan.Plan, no
 	st := itemdb.New(q)
 	out := make([]lootplan.DropStatus, 0, len(p.Drops))
 	for _, d := range p.Drops {
+		d.Item.TestMark = d.Item.TestMark || test // ISS-407②: a test account's kill
 		if _, err := instance.Create(ctx, st, op, d.Item, d.Equipment); err != nil {
 			if errors.Is(err, instance.ErrBadInput) || errors.Is(err, instance.ErrRootEvent) {
 				return nil, nil, refuse(pb.ErrorCode_ERROR_CODE_INVALID_ARGUMENT, "drop %d: %v", d.DropID, err)

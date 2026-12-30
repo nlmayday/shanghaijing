@@ -23,6 +23,14 @@ func markForOwner(ctx context.Context, st Store, it Item, to Place) (Item, error
 	return it, nil
 }
 
+// MarkedFor is it as it would be on arriving at to: test-marked when to's
+// owner is a test account. Callers use it to pick a stack the arrival may
+// merge into (CanStack compares test marks); the primitives apply the same
+// rule themselves.
+func MarkedFor(ctx context.Context, st Store, it Item, to Place) (Item, error) {
+	return markForOwner(ctx, st, it, to)
+}
+
 // markOnOwnerChange applies markForOwner when a change gives the instance
 // a different owner; a change inside the same holding reads nothing.
 func markOnOwnerChange(ctx context.Context, st Store, it Item, from, to Place) (Item, error) {

@@ -20,6 +20,7 @@ func Check(s State) []Finding {
 	for _, it := range s.Items {
 		out = append(out, checkPlace(it, refs[it.ID], claims)...)
 		out = append(out, checkLedger(it)...)
+		out = append(out, checkTestMark(it)...)
 	}
 	for _, w := range s.Wallets {
 		out = append(out, checkWallet(w)...)
@@ -157,6 +158,21 @@ func checkLedger(it Item) []Finding {
 			fmt.Sprintf("%s %s 数量 %d，账本累计 %d（应为 %d）", it.Kind, it.Template, it.Amount, it.LedgerNet, want)})
 	}
 	return out
+}
+
+// checkTestMark: a live instance a test account holds, in a character's
+// holding or its account warehouse, carries the test mark (ISS-407⑤, 总指挥
+// 2026-12-31). Terminal rows never change again and are not listed.
+func checkTestMark(it Item) []Finding {
+	if !it.OwnerTest || it.TestMarked || terminalLocation[it.Location] {
+		return nil
+	}
+	holder := fmt.Sprintf("角色 %d", it.OwnerChar)
+	if it.OwnerChar == 0 {
+		holder = fmt.Sprintf("账号 %d", it.OwnerAccount)
+	}
+	return []Finding{{CatTestUnmarked, itemSubject(it.ID),
+		fmt.Sprintf("%s %s（来源 %s）在测试账号的%s名下，%s，未带测试标记", it.Kind, it.Template, it.Source, holder, where(it))}}
 }
 
 // checkWallet: the balance is the sum of the entries and never negative

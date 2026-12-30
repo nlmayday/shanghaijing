@@ -125,7 +125,7 @@ func TestItemRowShape(t *testing.T) {
 	if err := f.Pool.QueryRow(t.Context(), `SELECT test_marked FROM items WHERE item_id = 3004`).Scan(&marked); err != nil || !marked {
 		t.Errorf("TEST source must be test-marked: %v %v", marked, err)
 	}
-	// ISS-407 (00057): test_marked is stored; a GM or TEST source keeps it
+	// ISS-407 (00058): test_marked is stored; a GM or TEST source keeps it
 	// set whatever an UPDATE writes, and clearing any mark is refused
 	// (schema_iss407_test.go).
 	mustExec(t, f, `UPDATE items SET test_marked = false WHERE item_id = 3004`)

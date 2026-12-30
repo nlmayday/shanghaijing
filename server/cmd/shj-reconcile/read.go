@@ -29,10 +29,11 @@ type ReadInfo struct {
 
 // itemsSQL: every instance with its ledger folded in. A split's new half
 // starts with a SPLIT row from amount 0 (asset/instance stack.go).
-const itemsSQL = `SELECT i.item_id, i.kind, i.template_id, i.source_class, i.location, i.root_event_id, i.amount,
+var itemsSQL = `SELECT i.item_id, i.kind, i.template_id, i.source_class, i.location, i.root_event_id, i.amount,
 		coalesce(i.container_id, 0), coalesce(i.location_ref_id, 0), coalesce(i.owner_character_id, 0),
-		coalesce(i.owner_account_id, 0), coalesce(e.n, 0), coalesce(e.genesis, false), coalesce(e.net, 0)
-	FROM items i LEFT JOIN (
+		coalesce(i.owner_account_id, 0), i.test_marked, coalesce(a.is_test, false),
+		coalesce(e.n, 0), coalesce(e.genesis, false), coalesce(e.net, 0)
+	FROM items i ` + fmt.Sprintf(holderTestSQL, "i") + ` LEFT JOIN (
 		SELECT item_id, count(*) AS n,
 			bool_or(event_type = 'CREATED' OR (event_type = 'SPLIT' AND amount_before = 0)) AS genesis,
 			sum(amount_after - amount_before)::bigint AS net
@@ -126,7 +127,8 @@ func readState(ctx context.Context, tx pgx.Tx, in ReadInput) (State, error) {
 	if st.Items, err = collect(ctx, tx, "items", itemsSQL, func(r pgx.Rows) (Item, error) {
 		var it Item
 		return it, r.Scan(&it.ID, &it.Kind, &it.Template, &it.Source, &it.Location, &it.RootEvent, &it.Amount,
-			&it.ContainerID, &it.RefID, &it.OwnerChar, &it.OwnerAccount, &it.Events, &it.Genesis, &it.LedgerNet)
+			&it.ContainerID, &it.RefID, &it.OwnerChar, &it.OwnerAccount, &it.TestMarked, &it.OwnerTest, &it.Events,
+			&it.Genesis, &it.LedgerNet)
 	}); err != nil {
 		return st, err
 	}
