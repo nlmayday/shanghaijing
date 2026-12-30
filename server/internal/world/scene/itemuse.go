@@ -8,6 +8,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/world/itemuse"
 	"github.com/nlmayday/shanghaijing/server/internal/world/port"
 	wsync "github.com/nlmayday/shanghaijing/server/internal/world/sync"
+	"github.com/nlmayday/shanghaijing/server/internal/world/zone"
 )
 
 // Consumable use (P2-A16; 02_requirements/24 §3.1). An ITEM_USE is an
@@ -26,6 +27,7 @@ const CooldownGroupPrefix = "group:"
 // (world/itemuse).
 type ItemRules interface {
 	Use(template string) (itemuse.Rule, bool)
+	GroupCooldown(template string) (itemuse.Group, bool)
 }
 
 // usePrecheck checks an ITEM_USE: an item no relayed view named is
@@ -74,10 +76,7 @@ func (s *Scene) itemUsed(c port.CharacterID, ac *pb.AssetCommand, template strin
 		return
 	}
 	t := s.now()
-	key := CooldownGroupPrefix + u.Group
-	e.Combat.SetCooldown(entity.Cooldown{Skill: key, ReadyAt: t.At + u.Cooldown, Total: u.Cooldown})
-	s.Emit(t, wsync.Event{Subject: e.ID, Private: true, Msg: &pb.WorldEvent{Event: &pb.WorldEvent_CooldownSync{CooldownSync: &pb.CooldownSync{
-		Cooldowns: []*pb.CooldownEntry{{SkillId: key, ReadyAtUnixMs: int64(t.At + u.Cooldown), TotalMs: uint32(u.Cooldown)}}}}}})
+	s.startGroupCooldown(t, e, u.Group, u.Cooldown)
 	item, err := realm.TierMultiplier(s.cfg.Skills.Book().Realm(), u.Tier)
 	if err != nil {
 		s.fight.errs++
@@ -99,4 +98,29 @@ func (s *Scene) holderRealm(e *entity.Entity) num.RealmRadicand {
 		return 1
 	}
 	return r
+}
+
+// startGroupCooldown starts e's cooldown group (absolute expiry) and tells
+// the player.
+func (s *Scene) startGroupCooldown(t zone.Tick, e *entity.Entity, group string, length num.Millis) {
+	key := CooldownGroupPrefix + group
+	e.Combat.SetCooldown(entity.Cooldown{Skill: key, ReadyAt: t.At + length, Total: length})
+	s.Emit(t, wsync.Event{Subject: e.ID, Private: true, Msg: &pb.WorldEvent{Event: &pb.WorldEvent_CooldownSync{CooldownSync: &pb.CooldownSync{
+		Cooldowns: []*pb.CooldownEntry{{SkillId: key, ReadyAtUnixMs: int64(t.At + length), TotalMs: uint32(length)}}}}}})
+}
+
+// groupCooldownCode is BAG_ITEM_ON_COOLDOWN while template's cooldown
+// group (when it names one) runs for e.
+func (s *Scene) groupCooldownCode(e *entity.Entity, template string) pb.ErrorCode {
+	if s.cfg.Items == nil {
+		return pb.ErrorCode_ERROR_CODE_UNSPECIFIED
+	}
+	g, ok := s.cfg.Items.GroupCooldown(template)
+	if !ok {
+		return pb.ErrorCode_ERROR_CODE_UNSPECIFIED
+	}
+	if cd, ok := e.Combat.CooldownOf(CooldownGroupPrefix + g.Group); ok && cd.ReadyAt > s.at {
+		return pb.ErrorCode_ERROR_CODE_BAG_ITEM_ON_COOLDOWN
+	}
+	return pb.ErrorCode_ERROR_CODE_UNSPECIFIED
 }

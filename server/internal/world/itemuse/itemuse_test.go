@@ -50,3 +50,27 @@ func TestFormalPotionRules(t *testing.T) {
 		}
 	}
 }
+
+// P2-A16 (ISS-275③): any template with a cooldown group and a cooldown
+// reference has a group cooldown, the talisman included (same group and
+// length as the potions, read from config); a template without both has
+// none.
+func TestFormalGroupCooldowns(t *testing.T) {
+	r, err := itemuse.Bind(formal(t))
+	if err != nil {
+		t.Fatal(err)
+	}
+	hp, _ := r.Use("item_hp_potion_t1")
+	g, ok := r.GroupCooldown("item_return_talisman")
+	if !ok || g.Group != hp.Group || g.Cooldown != hp.Cooldown {
+		t.Fatalf("talisman group %+v %v, potion %+v", g, ok, hp)
+	}
+	if g, ok := r.GroupCooldown("item_hp_potion_t1"); !ok || g.Group != "CONSUMABLE" || g.Cooldown != 30_000 {
+		t.Fatalf("potion group %+v %v", g, ok)
+	}
+	for _, id := range []string{"mat_ref_lq", "nope"} {
+		if _, ok := r.GroupCooldown(id); ok {
+			t.Errorf("%s has a group cooldown", id)
+		}
+	}
+}

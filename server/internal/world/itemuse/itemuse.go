@@ -25,20 +25,37 @@ type Rule struct {
 	Tier     int        // realm_tier (realm_order of the item's realm)
 }
 
-// Rules are the use rules by template ID.
-type Rules struct{ by map[string]Rule }
+// Group is a template's shared cooldown group and its length.
+type Group struct {
+	Group    string
+	Cooldown num.Millis
+}
+
+// Rules are the use rules by template ID, and the cooldown groups of every
+// template that names one (the talisman's CONSUMABLE group, ISS-275③).
+type Rules struct {
+	by     map[string]Rule
+	groups map[string]Group
+}
 
 // Bind reads the rules of the recovery potions.
 func Bind(src bind.Source) (Rules, error) {
 	res := bind.Resolver{Src: src}
-	out := Rules{by: map[string]Rule{}}
+	out := Rules{by: map[string]Rule{}, groups: map[string]Group{}}
 	for _, r := range src.ActiveRows(table) {
 		id, _ := r["template_id"].(string)
 		kind, _ := r["use_kind"].(string)
+		ref, _ := r["cooldown_ms_ref"].(string)
+		g, err := bindGroup(res, r, id, ref)
+		if err != nil {
+			return Rules{}, err
+		}
+		if g.Group != "" {
+			out.groups[id] = g
+		}
 		if id == "" || !useKinds[kind] {
 			continue
 		}
-		ref, _ := r["cooldown_ms_ref"].(string)
 		cd, err := res.Int(ref)
 		if err != nil {
 			return Rules{}, fmt.Errorf("itemuse: %s cooldown: %w", id, err)
@@ -58,4 +75,28 @@ func Bind(src bind.Source) (Rules, error) {
 func (r Rules) Use(template string) (Rule, bool) {
 	u, ok := r.by[template]
 	return u, ok
+}
+
+// bindGroup reads a row's cooldown group and length; a row naming no group
+// or no length reference has none (the zero Group).
+func bindGroup(res bind.Resolver, r map[string]any, id, ref string) (Group, error) {
+	grp, _ := r["cooldown_group"].(string)
+	if id == "" || grp == "" || ref == "" {
+		return Group{}, nil
+	}
+	cd, err := res.Int(ref)
+	if err != nil {
+		return Group{}, fmt.Errorf("itemuse: %s cooldown: %w", id, err)
+	}
+	if cd <= 0 {
+		return Group{}, fmt.Errorf("itemuse: %s group %s needs a positive cooldown", id, grp)
+	}
+	return Group{Group: grp, Cooldown: num.Millis(cd)}, nil
+}
+
+// GroupCooldown is template's cooldown group and length; false when it
+// names none.
+func (r Rules) GroupCooldown(template string) (Group, bool) {
+	g, ok := r.groups[template]
+	return g, ok
 }

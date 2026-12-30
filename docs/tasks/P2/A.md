@@ -387,7 +387,7 @@
   - 实现：
     - [x] 消耗品效果表（数据驱动）；循环内前置检查后提交 B 线的消耗事务（对账 2026-12-29：af6074cc、0cf47920 / `world/itemuse` `TestFormalPotionRules`，`scene` `TestPotionUseAppliesAfterCommit`、`TestTalismanConsumedWhenChannelCompletes`）
     - [x] 落地时去掉 `item/item_templates` 里各消耗品的 `use_closed: true` 标记（总指挥 2026-12-08 裁决：P2-A16 前 ITEM_USE 拒绝读条类与带冷却组的消耗品，B 线 P2-B05 已按此标记拒绝）；求援烟标按 ISS-263⑤ 暂时保持关闭（条文 2026-12-29 补，总指挥裁定；药品 af6074cc、归营符 662142e2 已去掉）
-    - [ ] 药品冷却组接通时，归营符同时查模板上的 CONSUMABLE 冷却组（ISS-275③，现只有归营符自己的打断冷却）
+    - [x] 药品冷却组接通时，归营符同时查模板上的 CONSUMABLE 冷却组（ISS-275③，现只有归营符自己的打断冷却）
     - [x] ISS-274②④、ISS-275② 裁决落地：自己取消不进冷却；硬控按状态字典“打断施法”标记打断；读条被打断统一回 `CHANNEL_INTERRUPTED`（进展见 P2-A15 “ISS-274、ISS-275 裁决落地”）
     - [x] ISS-275① 位置失败退还 1 张符（派生 request_id、原绑定、账本记退还）：B 线退还接口（ad4afa6e、02208396）由世界侧接上（进展见下“ISS-275① 世界侧接线”）
   - 完成标准：测试通过；NS-02 的恢复折算部分通过
@@ -399,6 +399,10 @@
     - 配置：去掉归血散、回灵散 10 个模板的 `use_closed`；归营符、求援烟标仍关闭。
     - 测试：`world/assets` `TestGateKnowsTemplatesFromViews`、`TestGateUsedHookOncePerCommittedUse`；`world/itemuse` `TestFormalPotionRules`；`rules/realm` `TestTierMultiplier`；`scene` `TestPotionUseAppliesAfterCommit`、`TestPotionsShareCooldownAndRefuseWithoutConsuming`、`TestPotionResendAppliesOnce`、`TestLowTierPotionScaledByRealm`；`domain/inventory` `TestFormalConsumablesUseClosed` 改为药品开放。
     - 网关的模板表来自经手视图：没有任何视图提到过的物品，使用一律回 `BAG_ITEM_NOT_USABLE`、不交内核消耗（`TestUnknownItemUseRefused`），所以客户端进图后要先拉整份背包视图。
+  - 进展（2026-12-30，ISS-275③ 归营符查 CONSUMABLE 冷却组）：
+    - 流程：`world/itemuse` 新增 `Rules.GroupCooldown(template)`，凡模板同时写了 `cooldown_group` 与 `cooldown_ms_ref` 的都有组冷却（归营符 `item_return_talisman` 读到 `CONSUMABLE`、`potion_cooldown_ms` 30 秒，与药品同组同长，时长走配置解析，不写死；没写组或引用的模板不查不设）。`scene/talisman.go` 的 `talismanDefer` 在读条前查组冷却，冷却中回 `BAG_ITEM_ON_COOLDOWN`，与药品被拒同一处理（命令交内核存档为拒绝，不开读条、不消耗）；消耗提交成功且角色落到营地时（`talismanUsed` 的落地分支）才设组冷却（绝对到期，时间取场景时钟，发 `CooldownSync`，与药品共用 `startGroupCooldown`）。读条被打断、被拒、以及落地失败退还的符不设组冷却。
+    - 取舍：配置核对后“只查不设”的备选不成立（模板引用指向 `ITEM-CONSUMABLES-V1/potion_cooldown_ms`，非空），所以查也设。死亡、离图时符退还，同样不设组冷却。
+    - 测试：`itemuse` `TestFormalGroupCooldowns`；`scene` `TestTalismanChecksConsumableGroupCooldown`、`TestTalismanStartsConsumableGroupCooldownOnCommit`。
   - 进展（2026-12-09，ISS-275① 世界侧接线）：
     - 接口：`port.TalismanRefunder`（`RefundTalisman(ctx, character, useRequestID) (*pb.AssetCommandResult, error)`，`world.Deps.Refunds`）；`cmd/shj-gameserver` 的 `talismanRefunds` 由角色查账号（itemdb `AccountOf`）后调 `inventory.Refunder.RefundChannelledUse`。查账号失败视为结果未知；Refunder 的错误（请求格式错）视为确定失败。
     - 流程：场景把归营符那条使用的 request_id 放进位置事务请求（`scene.RecallRequest.UseRequestID`，回城键为空）。位置事务被拒或重发用完仍未知（人没动）时，世界在回城自己的协程里退还（`world/talisman_refund.go`），每次发送受资产提交超时约束；结果未知（非 `*port.Error` 的错误、无结果或 `UNKNOWN`）用同一请求按 `asset_tx.unknown_query_attempts_count`、`unknown_query_backoff_ms` 重发；结果投递回地图循环 `Scene.TalismanRefunded`：重新拉背包视图（`CONTAINERS`），退还回 `BAG_FULL` 时给玩家发 `BAG_FULL` 错误帧（审计事件由内核写，世界只记告警日志），其他失败只记错误日志（玩家已收到位置失败的错误码）。未装配退还接口时只记日志。

@@ -32,11 +32,12 @@ import (
 // refunds one talisman outside the loop (ISS-275①, world/talisman_refund.go)
 // and ends it here (TalismanRefunded).
 //
+// The template's CONSUMABLE cooldown group (ISS-275③) is checked at the
+// start like a potion's (BAG_ITEM_ON_COOLDOWN, refused through the kernel)
+// and started when the consumption commits and the player lands; an
+// interrupted or refunded use starts none.
+//
 // Still open:
-//   - the template's CONSUMABLE cooldown group is a placeholder in
-//     item_templates (no use rule in world/itemuse): no group cooldown
-//     starts and none is checked; only the talisman interrupt cooldown
-//     (ISS-275③, checked once potion cooldown groups are wired);
 //   - neither the recall key nor another talisman starts a channel while
 //     a completed talisman's use commits (one relocation at a time).
 
@@ -67,6 +68,9 @@ func (s *Scene) talismanDefer(_ uint64, c port.CharacterID, ac *pb.AssetCommand)
 		return true, 0
 	}
 	if code := s.usePrecheck(c, ac); code != 0 {
+		return true, code
+	}
+	if code := s.groupCooldownCode(e, tp); code != 0 {
 		return true, code
 	}
 	if code := s.recallCheck(e, rule); code != 0 {
@@ -130,9 +134,22 @@ func (s *Scene) talismanUsed(c port.CharacterID, ac *pb.AssetCommand, template s
 	case !e.Alive:
 		s.refundTalisman(c, ac.GetRequestId(), pb.RefundReason_REFUND_REASON_DEATH)
 	default:
+		s.talismanGroupCooldown(e, template)
 		s.recallLand(s.now(), e, w.channel, w.use)
 	}
 	return true
+}
+
+// talismanGroupCooldown starts the template's CONSUMABLE cooldown group
+// once the consumption committed (ISS-275③; length from the template's
+// cooldown_ms_ref, like a potion). A refunded talisman starts none.
+func (s *Scene) talismanGroupCooldown(e *entity.Entity, template string) {
+	if s.cfg.Items == nil {
+		return
+	}
+	if g, ok := s.cfg.Items.GroupCooldown(template); ok {
+		s.startGroupCooldown(s.now(), e, g.Group, g.Cooldown)
+	}
 }
 
 // refundTalisman hands the refund of player c's spent use out of the loop.

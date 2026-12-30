@@ -8,6 +8,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/rules/num"
 	"github.com/nlmayday/shanghaijing/server/internal/world/assets"
 	"github.com/nlmayday/shanghaijing/server/internal/world/entity"
+	"github.com/nlmayday/shanghaijing/server/internal/world/itemuse"
 	"github.com/nlmayday/shanghaijing/server/internal/world/port"
 	"github.com/nlmayday/shanghaijing/server/internal/world/scene"
 	"github.com/nlmayday/shanghaijing/server/internal/world/travel"
@@ -306,5 +307,71 @@ func TestTalismanRefundedRefreshesTheBag(t *testing.T) {
 				t.Errorf("pushed %v, want the stashed refund's result", pushed[0])
 			}
 		})
+	}
+}
+
+// useRules is the formal item rules (potion and talisman cooldown groups).
+func useRules(t *testing.T) itemuse.Rules {
+	t.Helper()
+	combatKit(t)
+	rules, err := itemuse.Bind(formalCombat.snap)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return rules
+}
+
+const consumableGroup = scene.CooldownGroupPrefix + "CONSUMABLE"
+
+// P2-A16 (ISS-275③): a talisman used while the template's CONSUMABLE
+// cooldown group runs (a potion was just drunk) is refused with
+// BAG_ITEM_ON_COOLDOWN through the kernel: no channel, nothing consumed.
+// Once the group is ready the channel starts as usual.
+func TestTalismanChecksConsumableGroupCooldown(t *testing.T) {
+	r := newTalismanRig(t, func(c *scene.Config) { c.Items = useRules(t) })
+	ready := r.at() + 20_000
+	r.pl.Combat.SetCooldown(entity.Cooldown{Skill: consumableGroup, ReadyAt: ready, Total: 30_000})
+	r.use("cd1")
+	got := r.submitted()
+	if len(got) != 1 || got[0].RequestID != "cd1" || got[0].Refused != pb.ErrorCode_ERROR_CODE_BAG_ITEM_ON_COOLDOWN {
+		t.Fatalf("kernel got %+v, want the use refused with BAG_ITEM_ON_COOLDOWN", got)
+	}
+	if s := seeChannels(r.fr.takeFor("c9")); len(s.started) != 0 || r.pl.Channel.Active() {
+		t.Fatalf("channel started on cooldown: %v", s.started)
+	}
+	for r.at() < ready {
+		r.tick()
+	}
+	r.fr.take()
+	r.use("cd2")
+	if s := seeChannels(r.fr.takeFor("c9")); len(s.started) != 1 || len(r.submitted()) != 1 {
+		t.Fatalf("after the cooldown: started %v submitted %+v", s.started, r.submitted())
+	}
+}
+
+// P2-A16 (ISS-275③): the committed consumption starts the group cooldown
+// (length from the template's cooldown_ms_ref, absolute expiry); an
+// interrupted channel starts none.
+func TestTalismanStartsConsumableGroupCooldownOnCommit(t *testing.T) {
+	r := newTalismanRig(t, func(c *scene.Config) { c.Items = useRules(t) })
+	r.use("tl1")
+	for range 170 {
+		r.tick()
+	}
+	if _, ok := r.pl.Combat.CooldownOf(consumableGroup); ok {
+		t.Fatal("group cooldown started before the use committed")
+	}
+	r.commitLast()
+	cd, ok := r.pl.Combat.CooldownOf(consumableGroup)
+	if !ok || cd.Total != 30_000 || cd.ReadyAt <= r.at() || cd.ReadyAt > r.at()+30_000 {
+		t.Fatalf("group cooldown %+v %v at %d", cd, ok, r.at())
+	}
+
+	q := newTalismanRig(t, func(c *scene.Config) { c.Items = useRules(t) })
+	q.use("tl1")
+	q.tick()
+	q.tick(recallCancel("esc"))
+	if _, ok := q.pl.Combat.CooldownOf(consumableGroup); ok {
+		t.Fatal("interrupted channel started the group cooldown")
 	}
 }
