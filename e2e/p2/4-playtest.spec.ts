@@ -10,6 +10,7 @@ import { playTutorial } from "../tests/tutorial-run";
 import { ensureAlive, enterWorld } from "../tests/world-entry";
 import { fightUntil } from "../p1/combat";
 import { deaths, dist, entities, position, walkLine, walkTo, type Pos } from "../p1/world";
+import { clickWorld as clickWorldAt, questRow as questRowAt } from "./npc";
 
 test.use({ baseURL: webBaseURL(), viewport: { width: 1920, height: 1080 }, ...(localDistDir() === null ? {} : { launchOptions: { args: [...LOCAL_DIST_LAUNCH_ARGS] } }) });
 test.describe.configure({ mode: "serial" });
@@ -23,8 +24,6 @@ const TUTORIAL_TARGET_MS = 180_000;
 const GUIDE_STAND: Pos = { x: 25, y: 30 };
 /** npc_wl_02_stand（鹿青崖：MQ102 交付人，quests.yaml submit_npc_id）。 */
 const LU_STAND: Pos = { x: 35, y: 42.5 };
-const ROW_WAIT_MS = 15_000;
-const STAND_MATCH_M = 2;
 /** 草谷（p1/w01.ts GRASS 一带，m101、m102 刷新点）。 */
 const GRASS: Pos = { x: 72, y: 52 };
 const KILLS = 3;
@@ -35,8 +34,6 @@ const MQ102_POTION = "item_hp_potion_t1";
 const MQ102_POTIONS = 2;
 /** 三处调查目标在追踪栏里的文案（loc.quest.obj.obj_mq102_trace_1..3）：按它判进度，不看整条追踪文字（寻路状态也在里面）。 */
 const CLUE_LABELS = ["调查第一处狐火痕迹", "调查第二处狐火痕迹", "调查第三处狐火痕迹"] as const;
-/** 点 NPC 前站到离站位这么远的南侧：站在 NPC 身上时点击会落在自己身上，菜单打不开（2026-12-29 实跑）。 */
-const NPC_STANDOFF_M = 3;
 const NAV_TIMEOUT_MS = 300_000;
 /** 寻路中位置这么久没变算卡住。 */
 const STALL_MS = 15_000;
@@ -61,53 +58,11 @@ const stones = async (): Promise<number> => Number((await snapshot()).wallets.fi
 const held = async (templateId: string): Promise<number> => ((await snapshot()).holdings ?? []).filter((h) => h.templateId === templateId).reduce((n, h) => n + h.amount, 0);
 const expText = (): Promise<string> => page.getByTestId("hud-exp-value").innerText();
 
-/** 点世界里的一个点；liftPx 往上抬（点单位时点身体，和玩家一样，不点正脚底）。 */
-async function clickWorld(at: Pos, liftPx = 0): Promise<void> {
-  const p = await page.evaluate(({ x, y }) => window.__shjDebug?.screenAt?.(x, y) ?? null, at);
-  if (p === null) throw new Error("调试对象没有 screenAt：部署带它的版本，或设 SHJ_LOCAL_DIST 用本机构建");
-  await page.mouse.click(p.x, p.y - liftPx);
-}
-
-/** 点 NPC 时点在脚底上方这么多像素（身体中部）。 */
+/** 驿丞站位匹配半径与点 NPC 身体的抬高像素（同 npc.ts）。 */
+const STAND_MATCH_M = 2;
 const NPC_BODY_LIFT_PX = 30;
-
-/** 走到站位旁点那里的 NPC，等服务菜单。 */
-async function openNpc(stand: Pos): Promise<void> {
-  if (await page.getByTestId("npc-menu").isVisible().catch(() => false)) await page.keyboard.press("Escape");
-  await walkTo(page, { x: stand.x, y: stand.y - NPC_STANDOFF_M }, { arriveM: 1, timeoutMs: 120_000 });
-  const npc = (await entities(page)).find((e) => e.kind !== "monster" && e.kind !== "player" && dist(e, stand) <= STAND_MATCH_M);
-  if (npc === undefined) throw new Error(`站位 ${JSON.stringify(stand)} 旁没有 NPC，停在 ${JSON.stringify(await position(page))}`);
-  await clickWorld(npc, NPC_BODY_LIFT_PX);
-  await expect(page.getByTestId("npc-menu")).toBeVisible({ timeout: 15_000 });
-}
-
-/** 在站位的 NPC 菜单里点带 tag（可接、对话、可交付）的任务行，翻完对白后确认或选第一个选项。
- *  任务状态变化随推送到，行一时没出现就关了菜单重开再找。 */
-async function questRow(stand: Pos, tag: string): Promise<void> {
-  const deadline = Date.now() + ROW_WAIT_MS;
-  for (;;) {
-    if (!(await page.getByTestId("npc-menu").isVisible().catch(() => false))) await openNpc(stand);
-    const row = page.getByTestId("npc-menu").getByRole("menuitem").filter({ hasText: tag }).first();
-    if (await row.isVisible().catch(() => false)) {
-      await row.click();
-      break;
-    }
-    if (Date.now() > deadline) throw new Error(`NPC 菜单里没有“${tag}”行：${(await page.getByTestId("npc-menu").innerText()).replace(/\s+/gu, " ")}`);
-    await page.keyboard.press("Escape");
-    await page.waitForTimeout(1_500);
-  }
-  const talk = page.getByTestId("npc-quest-talk");
-  await expect(talk).toBeVisible();
-  for (let i = 0; i < 8; i += 1) {
-    const next = talk.getByRole("button", { name: "继续" });
-    if (!(await next.isVisible().catch(() => false))) break;
-    await next.click();
-  }
-  const option = talk.locator(".npc-talk__options button").first();
-  if (await option.isVisible().catch(() => false)) await option.click();
-  else await talk.getByRole("button", { name: /接受任务|交付任务/u }).click();
-  await expect(talk).toBeHidden({ timeout: 10_000 });
-}
+const clickWorld = (at: Pos, liftPx = 0): Promise<void> => clickWorldAt(page, at, liftPx);
+const questRow = (stand: Pos, tag: string): Promise<void> => questRowAt(page, stand, tag);
 
 /** 卡住时的现场：移动锁、移速、生命状态、施法、最近四条移动上报。 */
 async function stallProbe(): Promise<string> {

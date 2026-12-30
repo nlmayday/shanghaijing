@@ -8,6 +8,7 @@ import { dist, hitTarget, monsterById, pickHostile, pickMonster, position, targe
 import { GM_KEY_MISSING, grantCultivation, grantStack, hasGmKey, inspect, inspectByName, setNode, setQuest } from "./gm";
 import { aliveTemplate, castEnded, heavyCastOf, sidestep, waitPoll } from "./elite";
 import { huntUntil } from "./hunt";
+import { completeChain, QINGQIU_MAIN_TO_MQ104 } from "./quest-chain";
 import { cultivationRequired, freeBagCapacity } from "./realm-config";
 import { closeWindows, lockedSlot, openRealm, readyForStep } from "./realm-ui";
 import { enterAsTester, JIA } from "./testers";
@@ -36,6 +37,8 @@ const ELITE = "m104";
 const MQ105 = "mq105";
 const ELITE_WAIT_MS = 540_000;
 const ELITE_FIGHT_MS = 360_000;
+/** 走完前置主线（四次到营地 NPC 处交任务）的上限。 */
+const CHAIN_MS = 300_000;
 /** 吃一次重击后多久内应看到控制提示（UI-HUD 控制条 hud-control）。 */
 const STUN_SEEN_MS = 3_000;
 /** 塞背包用的堆叠：item_templates.yaml item_hp_potion_t1（BAG，单格 99）。开跑前与跑完都把它整堆丢掉，起点是背包里没有它。 */
@@ -192,10 +195,14 @@ test("12 炼气后期：第三技能槽与两条功法浅层技能解锁；营�
 
 
 test("13 精英青丘妖卫：抬手时有扇形预警，侧移躲开；故意吃一次被眩晕；妖卫死后 MQ105 两个目标完成", async ({ request }) => {
-  test.setTimeout(ELITE_WAIT_MS + ELITE_FIGHT_MS + 240_000);
+  test.setTimeout(ELITE_WAIT_MS + ELITE_FIGHT_MS + CHAIN_MS + 240_000);
   await readyForStep(page);
   expect((await inspect(request, characterId)).node, "MQ105 要炼气后期（第 12 步设好）").toBeGreaterThanOrEqual(NODE_LATE);
-  await setQuest(request, characterId, MQ105, "ACTIVE");
+  // GM 设任务状态只走一条边：前置 mq101–mq104 没交完时 MQ105 不是 AVAILABLE，不能直接到 ACTIVE（后端 2026-12-31 实跑 QUEST_NOT_AVAILABLE）。
+  await completeChain(page, request, characterId, "w01", QINGQIU_MAIN_TO_MQ104);
+  const mq105 = (await inspect(request, characterId)).quests.get(MQ105) ?? "";
+  if (/COMPLETABLE$/u.test(mq105)) test.info().annotations.push({ type: "skip-part", description: "MQ105 上一轮已经完成目标（主线不能放弃重接）：本轮只验预警、躲避与眩晕" });
+  else if (!/ACTIVE$/u.test(mq105)) await setQuest(request, characterId, MQ105, "ACTIVE");
   await walkTo(page, ELITE_POINT, { arriveM: 6, timeoutMs: 240_000 });
   await expect.poll(async () => (await aliveTemplate(page, ELITE)) !== undefined, { timeout: ELITE_WAIT_MS, intervals: [5_000], message: "精英点等到青丘妖卫" }).toBe(true);
   const elite = await aliveTemplate(page, ELITE);
