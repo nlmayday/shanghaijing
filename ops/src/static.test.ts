@@ -59,6 +59,17 @@ describe("ops/src 静态检查", () => {
     }
   });
 
+  // 开发机是内网 http（非安全上下文）：这些 API 在那里不存在，直接调用会抛错白屏（P2-D09 GM 测试页 2026-12-31）。
+  // 剪贴板只经 api/clipboard.ts；随机 ID 用 crypto.getRandomValues。
+  it("不直接调用只在安全上下文可用的 API", () => {
+    const banned = /crypto\.randomUUID|crypto\.subtle|navigator\.serviceWorker|navigator\.credentials|navigator\.share\b/;
+    for (const f of sources) {
+      const code = stripComments(readFileSync(f, "utf8"));
+      expect(code.match(banned)?.[0] ?? "", relative(SRC, f)).toBe("");
+      if (!f.endsWith(join("api", "clipboard.ts"))) expect(/navigator\.clipboard/.test(code), relative(SRC, f)).toBe(false);
+    }
+  });
+
   it("样式只用 tokens 变量", () => {
     for (const f of styles) {
       const css = readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");

@@ -440,3 +440,12 @@ select:focus,
   min-height: calc(72 * var(--u));
   font-family: var(--font-number);
 }
+
+/* 剪贴板退路用的隐藏文本框（api/clipboard.ts）。 */
+.visually-hidden {
+  position: fixed;
+  top: 0;
+  left: 0;
+  opacity: 0;
+  pointer-events: none;
+}

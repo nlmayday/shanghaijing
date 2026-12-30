@@ -15,6 +15,7 @@ export const TEXT = {
   configVersion: "配置版本",
   formulaVersion: "公式版本",
   copy: "复制输入与输出",
+  copyFailed: "复制失败，请手动选中复制",
   copied: "已复制",
   submit: "计算",
   input: "输入",
