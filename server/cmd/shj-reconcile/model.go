@@ -1,0 +1,187 @@
+package main
+
+import "time"
+
+// Category is one kind of discrepancy of P2-D12. Any finding blocks
+// (07_qa/02 §5: 任何差异均是阻塞，而非允许误差).
+type Category string
+
+// The eight categories of the task, in report order.
+const (
+	CatTwoPlaces      Category = "TWO_PLACES"
+	CatNoPlace        Category = "NO_PLACE"
+	CatWalletSum      Category = "WALLET_SUM"
+	CatNegative       Category = "NEGATIVE_BALANCE"
+	CatNoGenesis      Category = "NO_GENESIS"
+	CatStackLedger    Category = "STACK_LEDGER"
+	CatGroundOverdue  Category = "GROUND_OVERDUE"
+	CatBuybackOverdue Category = "BUYBACK_OVERDUE"
+)
+
+// Categories lists every category in report order.
+var Categories = []Category{CatTwoPlaces, CatNoPlace, CatWalletSum, CatNegative, CatNoGenesis, CatStackLedger,
+	CatGroundOverdue, CatBuybackOverdue}
+
+var categoryLabels = map[Category]string{
+	CatTwoPlaces:      "实例同时在两个位置",
+	CatNoPlace:        "实例没有位置",
+	CatWalletSum:      "钱包余额不等于分录累计",
+	CatNegative:       "余额为负",
+	CatNoGenesis:      "实例没有生成根事件",
+	CatStackLedger:    "堆叠数量与账本不符",
+	CatGroundOverdue:  "地面掉落已到期未销毁",
+	CatBuybackOverdue: "回购条目已到期未清理",
+}
+
+// Label is the category's Chinese name in the report.
+func (c Category) Label() string {
+	if l, ok := categoryLabels[c]; ok {
+		return l
+	}
+	return string(c)
+}
+
+// Finding is one discrepancy: its category, the row it is about ("item
+// 12", "wallet 801", "drop 503", "buyback 604") and what is wrong.
+type Finding struct {
+	Category Category
+	Subject  string
+	Detail   string
+}
+
+// State is the committed asset state the checks read, as of AsOf.
+type State struct {
+	AsOf time.Time
+	// Grace is how long an expiry may stay open before it is a finding: one
+	// clean-up interval of the asset kernel (ASSET-TX-V1
+	// asset_tx.cleanup_interval_ms), the sweep's own lag.
+	Grace    time.Duration
+	Items    []Item
+	Wallets  []Wallet
+	Drops    []Drop
+	Buybacks []Buyback
+	Claims   []Claim
+}
+
+// Item is one row of items with its ledger (item_events) folded in.
+type Item struct {
+	ID           int64
+	Kind         string
+	Template     string
+	Source       string
+	Location     string
+	RootEvent    string
+	Amount       int64
+	ContainerID  int64
+	RefID        int64
+	OwnerChar    int64
+	OwnerAccount int64
+	// Events is the number of ledger rows; Genesis whether one of them
+	// creates the instance (CREATED, or the new half of a SPLIT, whose
+	// amount before is 0); LedgerNet the sum of amount_after − amount_before.
+	Events    int64
+	Genesis   bool
+	LedgerNet int64
+}
+
+// Wallet is one wallet with its entries folded in.
+type Wallet struct {
+	ID       int64
+	Currency string
+	Balance  int64
+	Credits  int64
+	Debits   int64
+	// MinAfter is the lowest balance_before or balance_after of any entry
+	// (0 without entries).
+	MinAfter int64
+	Entries  int64
+}
+
+// Drop is one ground drop (ground_drops).
+type Drop struct {
+	ID        int64
+	ItemID    int64
+	State     string
+	ExpiresAt time.Time
+}
+
+// Buyback is one buyback entry (buyback_entries).
+type Buyback struct {
+	ID          int64
+	ItemID      int64
+	CharacterID int64
+	State       string
+	ExpiresAt   time.Time
+}
+
+// Claim is one pending claim (pending_claims).
+type Claim struct {
+	ID          int64
+	CharacterID int64
+	State       string
+}
+
+// Window is the flow time range [Since, Until); a zero Since is the
+// beginning of the ledger.
+type Window struct{ Since, Until time.Time }
+
+// ItemOutput is the pieces produced in the window (CREATED and MERGED_IN
+// ledger rows) of one source class and item kind, split by whether the
+// holder is a test account.
+type ItemOutput struct {
+	Source      string
+	Kind        string
+	TestAccount bool
+	Events      int64
+	Pieces      int64
+}
+
+// WalletFlow is the wallet entries of the window summed by currency,
+// business type, class and direction.
+type WalletFlow struct {
+	Currency     string
+	BusinessType string
+	Source       string
+	SinkSubclass string
+	Origin       string
+	Direction    string
+	Reversal     bool
+	TestAccount  bool
+	Count        int64
+	Amount       int64
+}
+
+// HashCount is one configuration hash seen in the window's ledgers.
+type HashCount struct {
+	Hash string
+	Rows int64
+}
+
+// Flows are the window's ledgers, summed.
+type Flows struct {
+	Items        []ItemOutput
+	Wallet       []WalletFlow
+	ConfigHashes []HashCount
+}
+
+// Database values the checks compare against (migrations 00010, 00027,
+// 00035, 00043).
+const (
+	locGround   = "GROUND"
+	locBuyback  = "NPC_BUYBACK_ESCROW"
+	locClaim    = "PENDING_CLAIM"
+	locConsumed = "CONSUMED"
+	locDestroy  = "DESTROYED"
+
+	buybackAvailable = "BUYBACK_AVAILABLE"
+	dirCredit        = "CREDIT"
+	dirDebit         = "DEBIT"
+)
+
+var (
+	liveDropStates   = map[string]bool{"CREATED": true, "PROTECTED": true, "PUBLIC": true}
+	openClaimStates  = map[string]bool{"DELIVERING": true, "AVAILABLE": true}
+	containerHomes   = map[string]bool{"BAG": true, "EQUIPPED": true, "CHAR_WAREHOUSE": true, "ACCOUNT_WAREHOUSE": true, "GUILD_WAREHOUSE": true}
+	referencedHomes  = map[string]bool{locGround: true, locBuyback: true, locClaim: true}
+	terminalLocation = map[string]bool{locConsumed: true, locDestroy: true}
+)

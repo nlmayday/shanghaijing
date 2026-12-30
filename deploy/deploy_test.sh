@@ -219,4 +219,55 @@ for v in SHJ_PACKS_S3_URI SHJ_PACKS_S3_ENDPOINT SHJ_PACKS_ACCESS_KEY_ID SHJ_PACK
   if grep -Eq "^${v}=$" "${root}/.env.example"; then pass ".env.example 有 ${v}（空占位）"; else bad ".env.example 缺 ${v} 或填了值"; fi
 done
 
+# P2-D12：资产对账每日定时。参数在 deploy.conf，经 deploy.sh 写进开发机 .env；compose 的 reconcile 服务
+# 只读挂配置、报告进卷；deploy.sh 构建并同步它的二进制与镜像文件。
+if grep -Eq '^SHJ_RECONCILE_INTERVAL_S=[1-9][0-9]*$' "${root}/deploy/deploy.conf" &&
+   grep -Eq '^SHJ_RECONCILE_WINDOW=[1-9][0-9]*[hms]$' "${root}/deploy/deploy.conf" &&
+   grep -Eq '^SHJ_RECONCILE_KEEP_DAYS=[1-9][0-9]*$' "${root}/deploy/deploy.conf"; then
+  pass "对账间隔、窗口、保留天数在 deploy.conf"
+else
+  bad "deploy.conf 缺对账参数（SHJ_RECONCILE_INTERVAL_S、SHJ_RECONCILE_WINDOW、SHJ_RECONCILE_KEEP_DAYS）"
+fi
+if grep -q '^reconcile every 86400s window 24h keep 30d$' <<<"${out}"; then pass "演练显示对账定时参数"; else bad "演练没有显示对账定时参数"; fi
+if grep -q 'shj-gameserver shj-reconcile' "${root}/deploy/deploy.sh" && grep -q 'reconcile-loop.sh' "${root}/deploy/deploy.sh" &&
+   grep -q 'SHJ_RECONCILE_INTERVAL_S=%s' "${root}/deploy/deploy.sh" && grep -q '^!bin/shj-reconcile$' "${root}/deploy/dockerignore"; then
+  pass "deploy.sh 构建、同步对账工具并写入定时参数"
+else
+  bad "deploy.sh 没有构建或同步 shj-reconcile、reconcile-loop.sh，或没写定时参数"
+fi
+if grep -q '^  reconcile:$' "${compose}" && grep -q 'dockerfile: reconcile.Dockerfile' "${compose}" &&
+   grep -q 'SHJ_RECONCILE_INTERVAL_S: ${SHJ_RECONCILE_INTERVAL_S:?' "${compose}" && grep -q 'reconcile:/var/lib/shj/reconcile' "${compose}"; then
+  pass "compose 有 reconcile 服务，参数从 .env 来，报告进卷"
+else
+  bad "compose 没有 reconcile 服务或参数、卷不对"
+fi
+rec_tmp="$(mktemp -d)"
+printf '%s\n' '#!/bin/sh' 'echo "$*" >> "${FAKE_REC_LOG}"' 'exit "${FAKE_REC_EXIT}"' >"${rec_tmp}/fake-reconcile"
+chmod +x "${rec_tmp}/fake-reconcile"
+rec_run() {
+  FAKE_REC_LOG="${rec_tmp}/args" FAKE_REC_EXIT="$1" SHJ_RECONCILE_BIN="${rec_tmp}/fake-reconcile" \
+    SHJ_RECONCILE_DIR="${rec_tmp}/out" SHJ_CONFIG_DIR=/cfg SHJ_RECONCILE_INTERVAL_S=86400 SHJ_RECONCILE_WINDOW=24h \
+    SHJ_RECONCILE_KEEP_DAYS=30 SHJ_RECONCILE_ONCE=1 "${root}/deploy/reconcile-loop.sh" 2>/dev/null
+}
+rec_run 3 || true
+if grep -q -- '-config /cfg -since 24h -out .*/out/reconcile-.*\.md -alert-log .*/out/alerts.log' "${rec_tmp}/args" &&
+   [[ -L "${rec_tmp}/out/latest.md" ]]; then
+  pass "对账循环按窗口跑工具、写报告与告警日志路径、latest.md 指向报告"
+else
+  bad "对账循环的调用参数或 latest.md 不对：$(cat "${rec_tmp}/args" 2>/dev/null)"
+fi
+rec_run 139 || true
+if grep -q '"event":"asset.reconcile.failed".*exit 139' "${rec_tmp}/out/alerts.log" 2>/dev/null; then
+  pass "工具异常退出时对账循环补写告警"
+else
+  bad "工具异常退出时 alerts.log 没有告警"
+fi
+if SHJ_RECONCILE_BIN=/bin/true SHJ_RECONCILE_DIR="${rec_tmp}/x" SHJ_RECONCILE_INTERVAL_S=0 SHJ_RECONCILE_WINDOW=24h \
+  SHJ_RECONCILE_KEEP_DAYS=30 SHJ_RECONCILE_ONCE=1 "${root}/deploy/reconcile-loop.sh" 2>/dev/null; then
+  bad "对账循环接受了间隔 0"
+else
+  pass "对账循环拒绝不合格的间隔"
+fi
+rm -rf "${rec_tmp}"
+
 exit "${fail}"

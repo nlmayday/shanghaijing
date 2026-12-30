@@ -37,6 +37,10 @@ extra_origins="${SHJ_DEPLOY_EXTRA_ORIGINS:-}"
 conf="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/deploy.conf"
 conf_get() { sed -n "s/^$1=\\([0-9A-Za-z._-]*\\)\$/\\1/p" "${conf}" 2>/dev/null | tail -1; }
 migrate_wait_s="${SHJ_MIGRATE_WAIT_S:-$(conf_get SHJ_MIGRATE_WAIT_S)}"
+# 资产对账定时任务（P2-D12）：间隔、流水窗口、报告保留天数，写进开发机 .env 给 compose 的 reconcile 服务。
+reconcile_interval_s="${SHJ_RECONCILE_INTERVAL_S:-$(conf_get SHJ_RECONCILE_INTERVAL_S)}"
+reconcile_window="${SHJ_RECONCILE_WINDOW:-$(conf_get SHJ_RECONCILE_WINDOW)}"
+reconcile_keep_days="${SHJ_RECONCILE_KEEP_DAYS:-$(conf_get SHJ_RECONCILE_KEEP_DAYS)}"
 
 if [[ -z "${host}" ]]; then
   echo "[deploy] 没有设置 SHJ_DEV_HOST（开发机地址，写在 .env）" >&2
@@ -53,6 +57,9 @@ require_plain SHJ_DEPLOY_GOARCH "${goarch}" '^(arm64|amd64)$'
 require_plain SHJ_TLS_DIR_REMOTE "${tls_dir_name}" '^[A-Za-z0-9._][A-Za-z0-9._/-]*$'
 require_plain SHJ_REMOTE_PATH_PREFIX "${remote_path_prefix}" '^[A-Za-z0-9._/:-]+$'
 require_plain SHJ_MIGRATE_WAIT_S "${migrate_wait_s}" '^[1-9][0-9]*$'
+require_plain SHJ_RECONCILE_INTERVAL_S "${reconcile_interval_s}" '^[1-9][0-9]*$'
+require_plain SHJ_RECONCILE_WINDOW "${reconcile_window}" '^[1-9][0-9]*[hms]$'
+require_plain SHJ_RECONCILE_KEEP_DAYS "${reconcile_keep_days}" '^[1-9][0-9]*$'
 if [[ -n "${extra_origins}" ]]; then
   require_plain SHJ_DEPLOY_EXTRA_ORIGINS "${extra_origins}" '^[A-Za-z0-9.:/,_-]+$'
 fi
@@ -97,6 +104,7 @@ if ((dry_run)); then
   echo "action ${action}"
   for k in "${port_keys[@]}"; do echo "port $(port "${k}") ${k}"; done
   for s in "${steps[@]}"; do echo "step ${s}"; done
+  echo "reconcile every ${reconcile_interval_s}s window ${reconcile_window} keep ${reconcile_keep_days}d"
   # P2-D16：资源包去向与将写入 index.html 的根地址、皮肤（细节用 publish_packs.sh、pack_meta.sh 的 --dry-run 看）。
   if [[ -n "${SHJ_PACKS_S3_URI:-}" ]]; then echo "packs object-storage ${SHJ_PACKS_S3_URI}"; else echo "packs same-origin"; fi
   echo "meta shj-pack-base ${SHJ_PACK_BASE_URL:-（不改，packs/）}"
@@ -132,7 +140,7 @@ config_hash="$(cd "${root}/server" && go run ./cmd/shj-cfg hash -config "${root}
 config_hash="${config_hash:-unknown}"
 buildinfo="github.com/nlmayday/shanghaijing/server/cmd/internal/buildinfo"
 ldflags="-s -w -X ${buildinfo}.commit=${commit} -X ${buildinfo}.builtAt=${built_at} -X ${buildinfo}.configHash=${config_hash}"
-for prog in shj-workbench shj-gameserver; do
+for prog in shj-workbench shj-gameserver shj-reconcile; do
   echo "[deploy] 构建 ${prog}（linux/${goarch}，${commit}）"
   (cd "${root}/server" && CGO_ENABLED=0 GOOS=linux GOARCH="${goarch}" \
     go build -trimpath -ldflags="${ldflags}" -o "${bundle}/bin/${prog}" "./cmd/${prog}")
@@ -166,7 +174,8 @@ rsync -az --delete -- "${bundle}/bin/" "${host}:${remote_dir}/bin/"
 rsync -az --delete -- "${bundle}/site/" "${host}:${remote_dir}/site/"
 rsync -az --delete --delete-excluded --exclude '.*' -- "${root}/data/" "${host}:${remote_dir}/data/"
 rsync -az -- "${root}/deploy/compose.yaml" "${root}/deploy/nginx.conf" "${root}/deploy/workbench.Dockerfile" \
-  "${root}/deploy/gameserver.Dockerfile" "${root}/deploy/gameserver-entry.sh" "${host}:${remote_dir}/"
+  "${root}/deploy/gameserver.Dockerfile" "${root}/deploy/gameserver-entry.sh" \
+  "${root}/deploy/reconcile.Dockerfile" "${root}/deploy/reconcile-loop.sh" "${host}:${remote_dir}/"
 rsync -az -- "${root}/deploy/dockerignore" "${host}:${remote_dir}/.dockerignore"
 
 # ---- step tls：幂等。开发机上没有证书（或证书不覆盖当前地址、不足 30 天到期）才生成，否则跳过。
@@ -227,7 +236,7 @@ secret() {
 }
 origins="http://${host##*@}:$(port player-web),https://${host##*@}:$(port player-web-tls)"
 if [[ -n "${extra_origins}" ]]; then origins="${origins},${extra_origins}"; fi
-managed='COMPOSE_PROJECT_NAME|SHJ_DB_PASSWORD|SHJ_REDIS_PASSWORD|SHJ_GM_KEY|SHJ_TELEMETRY_ANON_KEY|SHJ_ALLOWED_ORIGINS|SHJ_DB_PORT|SHJ_REDIS_PORT|SHJ_WORKBENCH_PORT|SHJ_OPS_WEB_PORT|SHJ_PLAYER_WEB_PORT|SHJ_GAMESERVER_PORT|SHJ_GM_PORT|SHJ_PLAYER_TLS_PORT|SHJ_TLS_DIR'
+managed='COMPOSE_PROJECT_NAME|SHJ_DB_PASSWORD|SHJ_REDIS_PASSWORD|SHJ_GM_KEY|SHJ_TELEMETRY_ANON_KEY|SHJ_ALLOWED_ORIGINS|SHJ_DB_PORT|SHJ_REDIS_PORT|SHJ_WORKBENCH_PORT|SHJ_OPS_WEB_PORT|SHJ_PLAYER_WEB_PORT|SHJ_GAMESERVER_PORT|SHJ_GM_PORT|SHJ_PLAYER_TLS_PORT|SHJ_TLS_DIR|SHJ_RECONCILE_INTERVAL_S|SHJ_RECONCILE_WINDOW|SHJ_RECONCILE_KEEP_DAYS'
 {
   printf 'COMPOSE_PROJECT_NAME=%s\n' "${project}"
   printf 'SHJ_DB_PASSWORD=%s\n' "$(secret .db-password)"
@@ -239,6 +248,8 @@ managed='COMPOSE_PROJECT_NAME|SHJ_DB_PASSWORD|SHJ_REDIS_PASSWORD|SHJ_GM_KEY|SHJ_
   printf 'SHJ_WORKBENCH_PORT=%s\nSHJ_OPS_WEB_PORT=%s\nSHJ_PLAYER_WEB_PORT=%s\n' "$(port workbench-api)" "$(port ops-web)" "$(port player-web)"
   printf 'SHJ_GAMESERVER_PORT=%s\nSHJ_GM_PORT=%s\n' "$(port gameserver)" "$(port gm-api)"
   printf 'SHJ_PLAYER_TLS_PORT=%s\nSHJ_TLS_DIR=%s\n' "$(port player-web-tls)" "${tls_dir}"
+  printf 'SHJ_RECONCILE_INTERVAL_S=%s\nSHJ_RECONCILE_WINDOW=%s\nSHJ_RECONCILE_KEEP_DAYS=%s\n' \
+    "${reconcile_interval_s}" "${reconcile_window}" "${reconcile_keep_days}"
 } | "${SSH[@]}" -- "${host}" "umask 077 && cd '${remote_dir}' && touch .env && { grep -v -E '^(${managed})=' .env || true; cat; } > .env.next && mv .env.next .env"
 
 # ---- step stores

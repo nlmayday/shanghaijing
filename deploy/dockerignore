@@ -4,3 +4,5 @@
 !bin/shj-workbench
 !bin/shj-gameserver
 !gameserver-entry.sh
+!bin/shj-reconcile
+!reconcile-loop.sh

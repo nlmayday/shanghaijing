@@ -80,7 +80,7 @@ STEP := tools/checks/step.sh $(CHECK_LOG_DIR)
 .PHONY: help check check-quick check-main check-gate gen-enums check-go-lint check-go-tests check-web check-misc \
 	check-quick-go check-quick-web check-quick-fast check-cache-safety check-fmt check-vet check-staticcheck check-go-test check-go-norace check-cover \
 	check-imports check-forbid check-ts check-size check-bench check-selftest check-data \
-	test test-persist test-offline gen gen-ensure build bench bench-baseline \
+	test test-persist test-reconcile reconcile test-offline gen gen-ensure build bench bench-baseline \
 	data-check design-check design-link maps assets asset-catalog assets-report \
 	sim-combat sim-extreme sim-loot loot-check sim-growth sim-graduation sim-economy sim-ledger sim-repair-cap \
 	deploy deploy-dry-run status logs down e2e hooks check-guard check-scripts ci workbench \
@@ -282,6 +282,12 @@ test-persist: ## 只跑 server/internal/persist 全部子包的连开发机测�
 	@$(MAKE) -s gen-ensure
 	@$(STORE_ENV) go -C $(GO_DIR) test -count=1 $(GOTESTFLAGS) ./internal/persist/...
 
+test-reconcile: ## 只跑资产对账工具（P2-D12）的测试，含连开发机临时 schema 的夹具库测试（-count=1）
+	@test -n "$(SHJ_DEV_HOST)" || { echo "没有设置 SHJ_DEV_HOST（写在 .env）"; exit 1; }
+	@test -s '$(SECRETS_DIR)/.db-password' || { echo "缺 deploy/.db-password：先执行 make deploy"; exit 1; }
+	@$(MAKE) -s gen-ensure
+	@$(STORE_ENV) go -C $(GO_DIR) test -count=1 $(GOTESTFLAGS) ./cmd/shj-reconcile/...
+
 test-offline: gen-ensure ## 不连开发机的测试：集成测试跳过并说明原因
 	$(OFFLINE_ENV) go -C $(GO_DIR) test -race -count=1 ./...
 	pnpm -r --if-present run test
@@ -437,6 +443,19 @@ LOOT_CHECK ?= offline
 loot-check: ## 掉落抽样核对（P2-D10）：默认离线 100 万次固定种子（含区域妖王归属），LOOT_CHECK=db 读 $$SHJ_DATABASE_URL 的掉落审计；报告写到 reports/loot-check.md
 	@mkdir -p $(REPORTS)
 	go -C $(GO_DIR) run ./cmd/shj-lootcheck $(LOOT_CHECK) -config $(CURDIR)/data/config -out $(CURDIR)/$(REPORTS)/loot-check.md
+
+RECONCILE_ARGS ?=
+
+reconcile: gen-ensure ## 资产对账报告（P2-D12）：只读事务读 $$SHJ_DATABASE_URL（未设置时连开发机 PostgreSQL），核对实例位置唯一、钱包总账、生成根事件、堆叠账本与到期清理，按来源与业务类型汇总产出；报告写到 reports/reconcile.md，有差异时退出码 3；RECONCILE_ARGS 传 -since 24h、-alert-log 等
+	@mkdir -p $(REPORTS)
+	@url="$${SHJ_DATABASE_URL:-}"; \
+	if [ -z "$$url" ]; then \
+		test -n "$(SHJ_DEV_HOST)" || { echo "没有设置 SHJ_DATABASE_URL 或 SHJ_DEV_HOST（写在 .env）"; exit 1; }; \
+		test -s '$(SECRETS_DIR)/.db-password' || { echo "缺 deploy/.db-password：先执行 make deploy"; exit 1; }; \
+		url="postgres://shj:$(DB_PASSWORD)@$(SHJ_DEV_HOST):$(DB_PORT)/shj?sslmode=disable"; \
+	fi; \
+	SHJ_DATABASE_URL="$$url" go -C $(GO_DIR) run -ldflags "$(LDFLAGS)" ./cmd/shj-reconcile \
+		-config $(CURDIR)/data/config -out $(CURDIR)/$(REPORTS)/reconcile.md $(RECONCILE_ARGS)
 
 sim-growth: ## 成长时间报告（P0-D12），写到 reports/sim-growth.md、.json
 	@mkdir -p $(REPORTS)

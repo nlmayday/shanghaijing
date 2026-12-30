@@ -11,6 +11,16 @@
 `deploy.conf`（进 git）放部署脚本的参数，同名环境变量优先。现有：
 
 - `SHJ_MIGRATE_WAIT_S`：迁移容器的等待上限（秒），超过即按迁移失败处理、不切换版本。
+- `SHJ_RECONCILE_INTERVAL_S`、`SHJ_RECONCILE_WINDOW`、`SHJ_RECONCILE_KEEP_DAYS`：资产对账定时任务（P2-D12）的运行间隔（秒）、
+  每次汇总的流水窗口、报告保留天数，经 deploy.sh 写进开发机 `.env`。
+
+## 资产对账定时任务（P2-D12）
+
+compose 的 `reconcile` 服务（`reconcile.Dockerfile`、`reconcile-loop.sh`）在部署切换版本后起来先跑一次
+`shj-reconcile`，之后每日一次。工具只开只读事务，不改数据。报告在 `reconcile` 卷的
+`reconcile-<UTC 时间>.md`，`latest.md` 指向最新一份；有差异或没跑成时往同卷的 `alerts.log` 追加一行 JSON
+告警（`asset.reconcile.discrepancy`、`asset.reconcile.failed`），同时打到 `docker compose logs reconcile`。
+本机手动对账用 `make reconcile`。
 
 ## 已知问题：colima 下 compose run 的附着流可能卡住
 

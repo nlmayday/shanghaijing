@@ -163,6 +163,39 @@ services:
     restart: unless-stopped
     logging: *logging
 
+  # 资产对账定时任务（P2-D12）：deploy/reconcile-loop.sh 起来先跑一次 shj-reconcile，之后按
+  # SHJ_RECONCILE_INTERVAL_S 每日一次；工具只开只读事务。报告与告警日志（alerts.log，一行一条 JSON）在
+  # reconcile 卷里，告警同时打到 docker compose logs reconcile。参数来自 deploy/deploy.conf，经 deploy.sh 写进 .env。
+  reconcile:
+    build:
+      context: .
+      dockerfile: reconcile.Dockerfile
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      SHJ_DATABASE_URL: postgres://shj:${SHJ_DB_PASSWORD:?set SHJ_DB_PASSWORD in .env}@postgres:5432/shj?sslmode=disable
+      SHJ_CONFIG_DIR: /data/config
+      SHJ_RECONCILE_DIR: /var/lib/shj/reconcile
+      SHJ_RECONCILE_INTERVAL_S: ${SHJ_RECONCILE_INTERVAL_S:?set SHJ_RECONCILE_INTERVAL_S in .env}
+      SHJ_RECONCILE_WINDOW: ${SHJ_RECONCILE_WINDOW:?set SHJ_RECONCILE_WINDOW in .env}
+      SHJ_RECONCILE_KEEP_DAYS: ${SHJ_RECONCILE_KEEP_DAYS:?set SHJ_RECONCILE_KEEP_DAYS in .env}
+      GOMEMLIMIT: 200MiB
+    volumes:
+      - ./data:/data:ro
+      - reconcile:/var/lib/shj/reconcile
+    mem_limit: 256m
+    cpus: 1
+    pids_limit: 64
+    read_only: true
+    tmpfs:
+      - /tmp:size=8m
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    logging: *logging
+
 volumes:
   pgdata:
   telemetry:
+  reconcile:
