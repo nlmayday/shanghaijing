@@ -1,7 +1,7 @@
 // P2-C16 试玩清单第 17 步后半：被玄蛇统领（m205，黑水泽精英点 EL-BS-2）的毒域罩住时持续掉血，走出范围后停止。
 // 用测试号验收乙（第 13、18 步占着验收甲）；GM 只设乙的节点（m205 node 5–8 取 8）并把乙传送到精英点，不对自然刷新的精英下 GM 命令。
 // 毒域是地面圆（skills.yaml e02_m205：GROUND_POINT、CIRCLE、PER_TICK、PERSISTENT），按开发探针 casts() 读落点与半径，
-// 按 hitsTaken() 的 damageType 把毒域跳伤和远程普攻分开。不开无敌：要看真的掉血。
+// 按 hitsTaken() 的技能 ID 把毒域伤害和远程普攻分开。不开无敌：要看真的掉血。
 import { expect, test, type Page } from "@playwright/test";
 import { webBaseURL } from "../tests/targets";
 import { dist, hitsTaken as hitsText, pickMonster, position, selfBars, targetHp, walkTo, type HitTaken, type Pos } from "../p1/world";
@@ -16,7 +16,6 @@ test.describe.configure({ mode: "serial" });
 const MAP = "w02";
 const ELITE = "m205";
 const POISON_SKILL = "e02_m205";
-const PERSISTENT = "PERSISTENT";
 const ELITE_POINT = circle(MAP, "spawn_circles", "sc_el_bs_2_a");
 /** m205 节点范围的上端（monster_templates node_hi 8）：不开无敌，活下来的余量大；这一步验毒域跳伤与走出后停止，不验生死（后端 2026-12-31）。 */
 const NODE = 8;
@@ -35,8 +34,12 @@ const POLL_MS = 150;
 let page: Page;
 let characterId = "";
 
-const poisonHits = async (p: Page): Promise<readonly HitTaken[]> =>
-  (await p.evaluate(() => window.__shjDebug?.hitsTaken?.() ?? [])).filter((h) => h.damageType === PERSISTENT || h.skillId === POISON_SKILL);
+const allHits = async (p: Page): Promise<readonly HitTaken[]> => p.evaluate(() => window.__shjDebug?.hitsTaken?.() ?? []);
+/** 毒域的伤害：按技能 ID 认（落地那一下 damageType 是 PERSISTENT，之后的跳伤 damageType 暂时为空，后端 2026-12-31 实测）。 */
+const poisonHits = async (p: Page): Promise<readonly HitTaken[]> => (await allHits(p)).filter((h) => h.skillId === POISON_SKILL);
+/** 探针只留最近 20 条受伤记录：按服务端 tick 数，不按条数差（满了以后条数不再变，2026-12-31 实跑数出 0 次）。 */
+const lastTick = async (p: Page): Promise<number> => Math.max(0, ...(await allHits(p)).map((h) => h.tick));
+const poisonSince = async (p: Page, tick: number): Promise<readonly HitTaken[]> => (await poisonHits(p)).filter((h) => h.tick > tick);
 
 test.beforeAll(async ({ browser, request }) => {
   test.skip(!hasGmKey(), GM_KEY_MISSING);
@@ -76,10 +79,13 @@ test("17 后半 玄蛇统领的毒域：罩住时持续掉血，走出范围后�
   if (field === null) throw new Error(`打了 ${FIGHT_MS / 1000} 秒没见到玄蛇统领放毒域；受伤记录：${await hitsText(page)}`);
   const center: Pos = { x: field.x, y: field.y };
 
-  // 站在毒域里（落点就是自己脚下）：看几次跳伤、生命在掉。
+  // 站在毒域里（落点就是自己脚下）：停手不再追怪（普攻会走近精英），看几次跳伤、生命在掉。
+  if ((await targetHp(page)) !== null) await page.keyboard.press("Escape");
   const hpBefore = (await selfBars(page)).hp;
-  const seen = (await poisonHits(page)).length;
-  await expect.poll(async () => (await poisonHits(page)).length - seen, { timeout: INSIDE_WATCH_MS + 4_000, message: `站在毒域里（离圆心 ${dist(await position(page), center).toFixed(1)} 米，半径 ${field.radiusM} 米）持续掉血` }).toBeGreaterThanOrEqual(MIN_TICKS);
+  const since = await lastTick(page);
+  await expect
+    .poll(async () => (await poisonSince(page, since)).length, { timeout: INSIDE_WATCH_MS + 4_000, message: `站在毒域里（离圆心 ${dist(await position(page), center).toFixed(1)} 米，半径 ${field.radiusM} 米）持续掉血；受伤记录：${await hitsText(page)}` })
+    .toBeGreaterThanOrEqual(MIN_TICKS);
   expect((await selfBars(page)).hp, "生命在掉").toBeLessThan(hpBefore);
 
   // 往离圆心更远的方向走出圆边，之后不再有毒域跳伤。
@@ -88,9 +94,9 @@ test("17 后半 玄蛇统领的毒域：罩住时持续掉血，走出范围后�
   const out = { x: center.x + Math.cos(away) * (field.radiusM + OUT_MARGIN_M), y: center.y + Math.sin(away) * (field.radiusM + OUT_MARGIN_M) };
   await walkTo(page, out, { arriveM: 1, timeoutMs: 20_000 });
   expect(dist(await position(page), center), "已经走出毒域").toBeGreaterThan(field.radiusM);
-  const outAt = (await poisonHits(page)).at(-1)?.tick ?? 0;
+  const outAt = await lastTick(page);
   await page.waitForTimeout(OUT_WATCH_MS);
-  const after = (await poisonHits(page)).filter((h) => h.tick > outAt && dist({ x: h.selfX, y: h.selfY }, center) > field.radiusM);
+  const after = (await poisonSince(page, outAt)).filter((h) => dist({ x: h.selfX, y: h.selfY }, center) > field.radiusM);
   expect(after, `走出范围后毒域不再掉血：${await hitsText(page)}`).toEqual([]);
 
   // 脱离：退远让精英回巢，不留在精英身边。
