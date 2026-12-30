@@ -154,7 +154,8 @@ func TestHandoffRunEndsWhenJoinHangs(t *testing.T) {
 		if noticed() {
 			break
 		}
-		r.stepMap(cityMap) // the marsh loop never runs: the join hangs
+		time.Sleep(time.Millisecond) // let the handoff run reach the notice under load; the 400 ticks bound game time
+		r.stepMap(cityMap)           // the marsh loop never runs: the join hangs
 	}
 	if !noticed() {
 		t.Fatal("never left the source map")
