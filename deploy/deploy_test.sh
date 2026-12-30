@@ -321,4 +321,9 @@ else
   bad "deploy.sh 没有在冒烟之后调用 post_reconcile.sh，或对账失败后回滚"
 fi
 
+# 部署后核对开发机上运行的构建号等于这次构建的提交（总指挥 2026-12-31：拉取失败时曾静默部署旧代码）
+if grep -q 'SHJ_EXPECT_BUILD' "${root}/deploy/smoke.sh" && grep -q 'SHJ_EXPECT_BUILD="${commit}"' "${root}/deploy/deploy.sh"; then pass "冒烟核对运行中的构建号等于本次构建的提交"; else bad "冒烟没有核对构建号，或 deploy.sh 没有把本次提交传给冒烟"; fi
+smoke_out="$(SHJ_EXPECT_BUILD=deadbeef0000 SHJ_DEV_HOST=127.0.0.1 SHJ_STACK=9 timeout 60 "${root}/deploy/smoke.sh" 2>&1 || true)"
+if [[ "${smoke_out}" == *'构建号不是本次部署的提交'* ]]; then pass "构建号不符时冒烟报失败"; else bad "构建号不符时冒烟没有报失败"; fi
+
 exit "${fail}"

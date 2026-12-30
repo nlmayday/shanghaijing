@@ -296,7 +296,7 @@ for _ in $(seq 1 60); do
   sleep 1
 done
 echo "[deploy] 冒烟"
-if ! SHJ_DEV_HOST="${host}" SHJ_STACK="${stack}" "${root}/deploy/smoke.sh"; then
+if ! SHJ_EXPECT_BUILD="${commit}" SHJ_DEV_HOST="${host}" SHJ_STACK="${stack}" "${root}/deploy/smoke.sh"; then
   echo "[deploy] 冒烟没有通过，用 make logs 查看" >&2
   exit 1
 fi

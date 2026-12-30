@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # 部署后冒烟（P1-D12）。在开发机以外的电脑上运行（make deploy 最后一步，也可单独执行）：
 #   1. 健康接口经 nginx 返回 200、构建号与配置哈希，不含主机地址
+#   1a. 设了 SHJ_EXPECT_BUILD（make deploy 会设）时，构建号必须等于这次构建的提交
 #   1b. 范围清单里的本阶段地图在健康接口里都是 running（P2-D13，deploy/smoke_maps.sh）
 #   2. 登录页可取
 #   3. WebSocket 握手（/ws，带玩家站点 Origin）返回 101
@@ -45,6 +46,16 @@ else
   bad "健康接口没有返回 ok、构建号与配置哈希：${health:-无响应}"
 fi
 if [[ "${health}" == *"${host}"* ]]; then bad "健康接口带出了主机地址"; fi
+# 1a. 运行中的构建号等于这次构建的提交（deploy.sh 传 SHJ_EXPECT_BUILD；单独运行冒烟时不设就跳过）。
+#     拉取失败时曾静默部署旧代码（总指挥 2026-12-31）。
+expect_build="${SHJ_EXPECT_BUILD:-}"
+if [[ -n "${expect_build}" ]]; then
+  if [[ "${health}" == *"\"build\":\"${expect_build}"* ]]; then
+    pass "构建号等于本次部署的提交 ${expect_build}"
+  else
+    bad "构建号不是本次部署的提交（期望 ${expect_build}）"
+  fi
+fi
 
 # 本阶段地图（P2-D13）：范围清单 data/schema/_common/stage_scope.yaml 的 maps，健康接口里都必须是 running。
 stage_maps="$(sed -n '/^maps:/,/^[a-z_]*:/p' "$(dirname "${BASH_SOURCE[0]}")/../data/schema/_common/stage_scope.yaml" | sed -n 's/^  - id: \([a-z0-9_]*\)$/\1/p' | tr '\n' ' ')"
