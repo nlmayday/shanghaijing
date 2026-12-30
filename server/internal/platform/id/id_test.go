@@ -1,6 +1,7 @@
 package id
 
 import (
+	"errors"
 	"sync"
 	"testing"
 	"time"
@@ -139,6 +140,21 @@ func TestSnowflakeRejectsBadArgs(t *testing.T) {
 	}
 	if _, err := NewSnowflake(nil, 0, DefaultEpoch); err == nil {
 		t.Fatal("nil clock: want error")
+	}
+}
+
+// ISS-407④ (总指挥 2026-12-31): node 1023 is reserved for migrations and
+// backfills that write IDs in SQL; no running generator may use it.
+func TestSnowflakeRefusesMigrationNode(t *testing.T) {
+	if MigrationNode != 1023 {
+		t.Fatalf("MigrationNode = %d, want 1023", MigrationNode)
+	}
+	_, err := NewSnowflake(clock.NewFake(DefaultEpoch), MigrationNode, DefaultEpoch)
+	if !errors.Is(err, ErrReservedNode) {
+		t.Fatalf("node %d: %v, want ErrReservedNode", MigrationNode, err)
+	}
+	if _, err := NewSnowflake(clock.NewFake(DefaultEpoch), MigrationNode-1, DefaultEpoch); err != nil {
+		t.Fatalf("node %d: %v", MigrationNode-1, err)
 	}
 }
 

@@ -209,6 +209,10 @@ func parseRuntime(s *settings, getenv func(string) string) error {
 		if err != nil || n < 0 || n > id.MaxNode {
 			return fmt.Errorf("%s 必须是 0..%d 的整数", envIDNode, id.MaxNode)
 		}
+		if n == id.MigrationNode {
+			return fmt.Errorf("%s=%d 不能用：节点 %d 保留给迁移和回填（ISS-407④）: %w", envIDNode, n, id.MigrationNode,
+				id.ErrReservedNode)
+		}
 		s.idNode = n
 	}
 	s.hashConcurrency = runtime.NumCPU()

@@ -12,6 +12,7 @@ import (
 
 	"github.com/nlmayday/shanghaijing/server/internal/account"
 	"github.com/nlmayday/shanghaijing/server/internal/gmapi"
+	"github.com/nlmayday/shanghaijing/server/internal/platform/id"
 )
 
 // dataDir is the repository data/ (config, schema, maps); it is in the
@@ -80,6 +81,8 @@ func TestP1D11UnsafeSettingsRefused(t *testing.T) {
 		{"node id with colon", "SHJ_NODE_ID", "a:b", nil},
 		{"bad proxy prefix", "SHJ_TRUSTED_PROXIES", "not-a-prefix/99", nil},
 		{"bad hash concurrency", "SHJ_HASH_CONCURRENCY", "0", nil},
+		// ISS-407④: Snowflake node 1023 is reserved for migrations.
+		{"reserved id node", "SHJ_ID_NODE", "1023", id.ErrReservedNode},
 	}
 	for _, c := range cases {
 		env := devEnv(t)

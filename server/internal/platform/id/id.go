@@ -5,7 +5,7 @@
 //
 //	bit 63      : always 0
 //	bits 62..22 : milliseconds since the generator epoch (41 bits, ~69 years)
-//	bits 21..12 : node number (10 bits, 0..1023)
+//	bits 21..12 : node number (10 bits, 0..1022; 1023 = MigrationNode, reserved for migrations and backfills)
 //	bits 11..0  : per-millisecond sequence (12 bits, 4096 IDs per ms)
 //
 // Sequence is a deterministic counter for tests and replays.
@@ -33,7 +33,26 @@ const (
 	MaxNode  = 1<<NodeBits - 1
 	maxSeq   = 1<<SeqBits - 1
 	nodeMask = MaxNode
+	// MigrationNode (1023) is reserved for migrations and backfills, which
+	// write Snowflake-format IDs in SQL (ISS-407④, 总指挥 2026-12-31;
+	// migration 00058). No running generator may use it.
+	MigrationNode = MaxNode
 )
+
+// ErrReservedNode: a generator asked for the node reserved for migrations.
+var ErrReservedNode = errors.New("id: node 1023 is reserved for migrations and backfills")
+
+// CheckNode accepts a node a running generator may use: 0..MaxNode except
+// MigrationNode.
+func CheckNode(node int) error {
+	switch {
+	case node < 0 || node > MaxNode:
+		return fmt.Errorf("id: node %d outside [0, %d]", node, MaxNode)
+	case node == MigrationNode:
+		return fmt.Errorf("%w (got %d)", ErrReservedNode, node)
+	}
+	return nil
+}
 
 // DefaultEpoch is the time origin for Snowflake IDs.
 var DefaultEpoch = time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
@@ -77,13 +96,14 @@ type Snowflake struct {
 	seq    int64
 }
 
-// NewSnowflake builds a generator for node (0..MaxNode) reading time from clk.
+// NewSnowflake builds a generator for node (CheckNode: 0..MaxNode except
+// MigrationNode) reading time from clk.
 func NewSnowflake(clk clock.Clock, node int, epoch time.Time) (*Snowflake, error) {
 	if clk == nil {
 		return nil, errors.New("id: snowflake needs a clock")
 	}
-	if node < 0 || node > MaxNode {
-		return nil, fmt.Errorf("id: node %d outside [0, %d]", node, MaxNode)
+	if err := CheckNode(node); err != nil {
+		return nil, err
 	}
 	return &Snowflake{clk: clk, epoch: epoch, node: int64(node), lastMs: -1}, nil
 }
