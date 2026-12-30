@@ -94,6 +94,7 @@
     - [x] 资产事务耗时、失败、未知结果的指标（NFR-OBS-002 的“事务”一项）
   - 合入说明（2026-12-08）：锁序改为 账号→角色→实例（DEC-2026-168②，ISS-246）；运行配置 `account/params/ASSET-TX-V1`（提交超时、结果保留 7 天为必填，其余工作池与清理参数标占位）与跨表校验 CFG-X-ASSET-TX；过期结果分批清理。`world/port.AssetKernel` 由 `asset/commitpool` 实现（按角色分队列保序、UNKNOWN 后按 request_id 回查、队列满回 WORLD_BUSY），`cmd/shj-gameserver` 适配；地图循环侧是 `world/assets.Gate`（待处理标记、预留、重连视图叠加、刷新通知 `Service.RefreshAssets`），只装在开放地图，试验场不装。只读视图由 `persist/assetview` 从库读取：本任务给出 CONTAINERS（五个容器，未建的容量 0）与 WALLETS 的库内字段，模板派生字段（name_key、品类、品阶、展示属性、存入限制）与回购、暂存、设置视图归 B05、B06、B07、B10、B16。预留额只对写明币种的扣款（`SHOP_BUY`）计算，经 `tx.Command.Reserved` 交给处理函数在事务里校验。世界状态前置校验表（`Gate` 的 `Precheck`）与“有待处理时离图、换图的等待”归 A 线。指标目前由 `commitpool.Pool.Metrics()` 提供并在停服日志输出，尚未接入 /healthz
   - 完成标准：TX-016、TX-017、ITEM-013 通过；故障注入测试进入持续集成
+  - 完成 2026-12-30：`domain/quest` 连库测试全部通过（开发机库，80 项通过、0 跳过，含 B20 的 8 项触发与前置用例：TestEnteringTheTriggerLandmarkAcceptsOnce、TestTriggerWaitsForThePrerequisites、TestTriggerAtTheCapWaitsForTheNextEntry、TestAbandonedTriggeredQuestIsAcceptedAgainOnEntry、TestPlayerCannotAcceptATriggeredQuest、TestEnteringTheTriggerRegionAccepts、TestLandmarkPrerequisiteGatesTheMenuAndTheAccept、TestTriggerWithoutTheDiscoveryAcceptsNothing）。实机：开发机构建 178c41c0（含 77d7ca8a 与 e7cecb1c）上 `shj-bot chapter1 -potion-first` 机器人在 MQ103 完成后走进断尾石，无 NPC 自动接到 SQ107（25:36 接取、25:47 完成），见 `docs/reports/chapter1-sidequests-2026-12-28.md`；SQ104 的“发现狐火林”前置同次通过
   - 对账 2026-12-29：子项全勾（028bdd04、3fec73a6、d08009f8），但完成标准的 TX-016、TX-017、ITEM-013 只有连库测试（`persist/requestdb` `TestPoolKilledBeforeCommitLeavesNoHalfAsset` 等），开发机库停，本次未能复跑；“故障注入测试进入持续集成”也没有找到专门的入口。任务框暂不勾，库恢复后复跑这几条再定
 
 - [ ] **P2-B05 背包：容器、建角初始资产与基础操作**（M；依赖 P2-B04）
@@ -592,7 +593,7 @@
   - 完成标准：测试通过；`make data-check` 对缺 V 键的门派视角支线报错
   - 完成（2026-12-28，机制与样例；SQ106 由 D 线录入）：`quest/dialogue_refs` 加可选 `faction_views`（每项 `class_id`→`class/classes`、`speaker_npc_id`、`text_key`，按 V01 青冥、V02 镇岳、V03 百草、V04 万灵顺序）。配了它的屏是门派视角屏：任务追踪（`QuestObjective.dialogue`）与 NPC 菜单（`NpcQuestEntry.dialogue`，接取、交付、进行中三处）都按角色 `characters.class_id` 只下发本门派那一句（该行的 `speaker_npc_id`、`text_key` 换成门派行走与 V 键，`DialogueLine.faction_class_id` 标出门派）；行自身的 `speaker_npc_id` 仍决定挂在哪个 NPC 的菜单上。本屏 `choices` 恰好一个确认选项（`affects_outcome` false），“听取本门派一句”就是列出这个 option_id 的 CHOICE 目标，沿用 DIALOGUE_CHOOSE 与根事件去重，任何门派都能完成，不授予技能、不改战力。任务日志：CHOICE 目标带 `QuestObjective.faction_views`（全部各句，只读，不是选项）。任务域绑定与 data-check `CFG-X-FACTION-VIEW` 都拒绝缺某个职业、同一职业两句、不是单个确认选项的门派视角屏。协议只增：`DialogueLine.faction_class_id = 8`、`QuestObjective.faction_views = 13`、新消息 `FactionViewLine`（字段见 `C.md` 他方请求）。新文案键 `loc.dialogue.<任务>.v01`–`v04`（如 `loc.dialogue.sq106.v01`，对应 `D_SQ106_V01`），录入时请前端补文本。门派视角以“传讯”出现、不必走到 NPC 跟前的发起方式设计没写，暂挂在行自身的 NPC 菜单上（见报告）
 
-- [ ] **P2-B20 地标前置与进入地标触发的自动接取**（S；依赖随机流核对、P2-B13；SQ104 的“发现狐火林”前置、SQ107 的断尾石自动触发用）
+- [x] **P2-B20 地标前置与进入地标触发的自动接取**（S；依赖随机流核对、P2-B13；SQ104 的“发现狐火林”前置、SQ107 的断尾石自动触发用）
   - 依据：`03_content/08`§2 SQ104（接取前置：发现狐火林）、SQ107（断尾石自动触发，前置 MQ103）；`02_requirements/14`§4 任务状态机、§5 探索行（进入区域或发现地标）
   - 测试先行：
     - [x] `domain/quest`：任务配置接取触发为某地标（或区域）时，满足前置的角色发现或进入它即在同一事务里接取（请求号由角色与任务派生，重复触发不重复接取）；前置未满足不接取，满足后再次进入才接取
