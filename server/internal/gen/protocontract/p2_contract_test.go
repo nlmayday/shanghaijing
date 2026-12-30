@@ -104,9 +104,9 @@ func TestAssetResultValues(t *testing.T) {
 
 // serverOnlyOperations are AssetOperation values the server builds itself and
 // no client sends, so they have no AssetCommand.body (P2-S06: GM_GRANT;
-// ISS-275①: ITEM_USE_REFUND).
+// ISS-275①: ITEM_USE_REFUND; P2-D09: GM_SET_QUEST_STATE).
 var serverOnlyOperations = map[string]bool{"GM_GRANT": true, "ITEM_USE_REFUND": true, "STARTER_GRANT": true,
-	"TUTORIAL_GRANT": true, "GM_SET_REALM_NODE": true}
+	"TUTORIAL_GRANT": true, "GM_SET_REALM_NODE": true, "GM_SET_QUEST_STATE": true}
 
 // Every AssetOperation value (except PICKUP, which travels as the world
 // uplink PickupRequest, and the server-only operations) has a body of the

@@ -14,6 +14,10 @@ import (
 	"github.com/nlmayday/shanghaijing/server/internal/persist/walletdb"
 )
 
+// grantBusiness is the wallet business type of GM-granted currency: a
+// literal so the wallet reason scan resolves it.
+const grantBusiness = "GM_GRANT"
+
 // Currencies and cultivation of a grant (P2-D09). Both are credits through
 // their ledgers, never a balance setter (TX-015): every currency line is one
 // wallet entry and the cultivation one cultivation entry, each with source
@@ -75,7 +79,7 @@ func (c *grantCtx) credit(ctx context.Context, l *wallet.Ledger, cur *pb.GrantCu
 		return nil, err
 	}
 	ps, err := l.PostIn(ctx, wtx, wallet.TestMarks{wl.ID: true}, wallet.Posting{WalletID: wl.ID, Direction: wallet.Credit,
-		Amount: cur.GetAmount(), BusinessType: c.op.BusinessType, BusinessID: c.w.Cmd.RequestID,
+		Amount: cur.GetAmount(), BusinessType: grantBusiness, BusinessID: c.w.Cmd.RequestID,
 		Leg: c.leg(cur.GetCurrencyId()), Source: wallet.SourceTest, RequestID: c.w.Cmd.RequestID,
 		RootEventID: c.root, ConfigHash: c.w.ConfigHash})
 	if err != nil {

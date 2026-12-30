@@ -565,6 +565,7 @@ message LootSampleCell {
   int64 count = 3;
 }
 
+// 服务端 → GM 页面（HTTP）：抽样结果，按维度计数的分布与灵石、修为合计（P2-D09）。
 message SampleLootResponse {
   string monster_id = 1;
   uint32 node = 2;
@@ -601,7 +602,7 @@ message GmQuestStateSet {
   string operator = 3;
 }
 
-// 成功时的资产命令结果与走过的边；from_state 是执行前的状态，重发（返回原结果）时为空。
+// 服务端 → GM 页面或端到端脚本（HTTP）：成功时的资产命令结果与走过的边；from_state 是执行前的状态，重发（返回原结果）时为空。
 // 拒绝与失败以 HTTP 4xx/5xx 加 ErrorReply 返回。审计：本次调用的 ops.action.executed（target 写角色、任务与边），
 // 补满目标时每条目标一行进度事件（根事件 gm:<request_id>）。
 message SetTestQuestStateResponse {
@@ -610,7 +611,7 @@ message SetTestQuestStateResponse {
   string to_state = 3;
 }
 
-// 只读查询（P2-D09）：不改任何状态，不要求测试账号。
+// GM 页面或端到端脚本 → 服务端（HTTP）：只读查询角色（P2-D09），不改任何状态，不要求测试账号。
 message InspectCharacterRequest {
   string character_id = 1;
 }
@@ -628,6 +629,7 @@ message InspectObjective {
   int64 target = 3;
 }
 
+// 服务端 → GM 页面或端到端脚本（HTTP）：角色的背包、钱包、境界节点、修为与任务。
 message InspectCharacterResponse {
   string character_id = 1;
   string account_id = 2;
