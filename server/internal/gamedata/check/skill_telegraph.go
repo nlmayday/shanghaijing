@@ -56,12 +56,26 @@ func checkSkillTelegraph(c *Context) []Finding {
 		id := rowID(r)
 		if asset == "" {
 			if why := telegraphRequired(r); why != "" {
+				if c.telegraphExempt(r) {
+					if !hasSpawnPresentation(r) {
+						out = append(out, fail(ExtraSkillTelegraph, r, "/vfx_cue",
+							"skill %s needs no ground warning (no hit area, no damage, no control) but must have a visible spawn presentation: vfx_cue or cast_cue", id))
+					}
+					continue
+				}
 				out = append(out, fail(ExtraSkillTelegraph, r, "/telegraph_asset",
 					"skill %s: telegraph_asset required: %s", id, why))
 			}
 			continue
 		}
-		out = append(out, warnOutsideScope(c, checkTelegraphAsset(r, id, asset))...)
+		fs := warnOutsideScope(c, checkTelegraphAsset(r, id, asset))
+		if legacyTelegraph(asset) && c.Scope != nil && slices.Contains(c.Scope.Skills, id) {
+			// In scope the stage needs fx_telegraph_*: the old spelling blocks (P2-D08).
+			for i := range fs {
+				fs[i].Blocking = true
+			}
+		}
+		out = append(out, fs...)
 	}
 	return out
 }
@@ -144,4 +158,47 @@ func warnOutsideScope(c *Context, fs []Finding) []Finding {
 		}
 	}
 	return fs
+}
+
+// controlCategories are the status categories that count as control for the
+// telegraph exemption (skill/status category).
+var controlCategories = []string{"HARD_CC", "ROOT", "KNOCKBACK", "BEHAVIOR_LIMIT", "SLOW"}
+
+// telegraphExempt is the ISS-303 exemption (controller 2026-12-14): a skill
+// with a windup that hits no area (shape NONE), deals no damage and applies
+// no control needs no ground warning. A heavy-tagged skill is never exempt.
+func (c *Context) telegraphExempt(r gamedata.Row) bool {
+	windup, _ := r.Data["windup_ms"].(int64)
+	if windup <= 0 || hasHeavyTag(r) || str(r.Data, "shape") != "NONE" {
+		return false
+	}
+	if v, _ := r.Data["coefficient_fp"].(int64); v > 0 {
+		return false
+	}
+	if v, _ := r.Data["flat_value"].(int64); v > 0 {
+		return false
+	}
+	effects := map[string]gamedata.Row{}
+	for _, e := range c.rows("skill/effects") {
+		effects[rowID(e)] = e
+	}
+	category := map[string]string{}
+	for _, st := range c.rows("skill/status") {
+		category[rowID(st)] = str(st.Data, "category")
+	}
+	for _, id := range strs(list(r.Data, "apply_effect_ids")) {
+		e, ok := effects[id]
+		if !ok {
+			continue
+		}
+		if str(e.Data, "effect_kind") == "DAMAGE" || slices.Contains(controlCategories, category[str(e.Data, "status_id")]) {
+			return false
+		}
+	}
+	return true
+}
+
+// hasSpawnPresentation: an exempt skill shows something when it casts.
+func hasSpawnPresentation(r gamedata.Row) bool {
+	return str(r.Data, "vfx_cue") != "" || str(r.Data, "cast_cue") != ""
 }

@@ -89,6 +89,9 @@ func Default() *Registry {
 	for _, c := range spawnBandBatch() {
 		r.Register(c)
 	}
+	for _, c := range p2d08Batch() {
+		r.Register(c)
+	}
 	return r
 }
 

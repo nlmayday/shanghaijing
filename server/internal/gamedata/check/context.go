@@ -56,6 +56,9 @@ type Targets struct {
 	// inside a dangerous aggro reach and waiting for the controller's ruling
 	// (ISS-371): reported as warnings, not errors.
 	QuestAggroPending []string `json:"quest_aggro_pending"`
+	// SourceMaxQuality is the highest equipment quality a shop or quest
+	// source may produce (P2-D08, CFG-X-SOURCE-QUALITY).
+	SourceMaxQuality string `json:"source_max_quality"`
 }
 
 // Count returns a named target count or fails loudly in the finding.

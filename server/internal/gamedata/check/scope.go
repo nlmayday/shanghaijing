@@ -27,6 +27,15 @@ type Scope struct {
 	// CFG-CHK-008 counts them instead of the 30/35 totals, which are
 	// reported as 尚无数据.
 	Quests []string `json:"quests"`
+	// ObjectiveTypes are the quest objective event types the stage has built
+	// (P2-D08, CFG-X-OBJECTIVE-TYPE); a quest in scope using another type is
+	// rejected. domain/quest's implemented list must agree (its test reads
+	// this file).
+	ObjectiveTypes []string `json:"objective_types"`
+	// StageTargets are the counts the stage plan names (keys maps, monsters,
+	// skills, service_npcs, main_quests). A difference to what the list
+	// holds is reported as a warning, never bent (P2-D08).
+	StageTargets map[string]int64 `json:"stage_targets"`
 }
 
 // ScopeMap is one enabled map with the navmesh version and the content hash
@@ -139,6 +148,33 @@ func checkStageScope(c *Context) []Finding {
 			out = append(out, failTable(ExtraStageScope, "stage_scope", "resources: duplicate %s", r))
 		}
 		seen[r] = true
+	}
+	return append(out, c.stageTargetDiffs()...)
+}
+
+// stageTargetDiffs compares the stage plan's counts with what the list
+// really holds: non-blocking, both numbers named.
+func (c *Context) stageTargetDiffs() []Finding {
+	s := c.Scope
+	main := int64(0)
+	for _, r := range c.rows("quest/quests") {
+		if slices.Contains(s.Quests, rowID(r)) && str(r.Data, "type") == c.Targets.QuestTypes.Main {
+			main++
+		}
+	}
+	actual := map[string]int64{
+		"maps": int64(len(s.Maps)), "monsters": int64(len(s.Monsters)), "skills": int64(len(s.Skills)),
+		"service_npcs": int64(len(c.rows("npc/npcs"))), "main_quests": main,
+	}
+	var out []Finding
+	for _, k := range sortedKeys(s.StageTargets) {
+		want, have := s.StageTargets[k], actual[k]
+		if want == have {
+			continue
+		}
+		f := failTable(ExtraStageScope, "stage_scope", "stage_targets.%s: the stage plan names %d, the data holds %d", k, want, have)
+		f.Blocking = false
+		out = append(out, f)
 	}
 	return out
 }

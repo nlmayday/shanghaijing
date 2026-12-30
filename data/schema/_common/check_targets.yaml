@@ -75,3 +75,5 @@ quest_aggro_pending: []  # ISS-371 裁定后清零（总指挥 2026-12-28）：�
 # 其余类别由所在阶段任务落地时补进（ISS-385 的“类别 → 承接任务”表）。
 unlock_ids: [slot.active_1, slot.active_2, slot.active_3, manual.trial, manual.finisher, capacity.bag,
   capacity.character_warehouse, map.enter, shop.npc]
+# CFG-X-SOURCE-QUALITY（P2-D08）：商店与任务来源能产出的装备最高品阶（宝品以上只来自野外掉落）。
+source_max_quality: bao

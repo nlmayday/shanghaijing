@@ -5,7 +5,11 @@
 # 必须同时把 navmesh_version 加一并更新哈希，否则 CFG-X-MAP-BAKE 拒绝。
 # 哈希取自 make maps 的输出（shj-mapbake 打印的 content_hash）。
 sources: [docs/tasks/P1/D.md P1-D06, 06_data/04§14、§16、§17]
-stage: P1
+stage: P2
+# 2026-12-30 P2-D08：阶段改为 P2；加 objective_types（本阶段已实现的任务目标类型，同 domain/quest 的 implemented，CFG-X-OBJECTIVE-TYPE）
+# 与 stage_targets（阶段计划数；与清单实际数不符只告警，不改数据去凑，CFG-X-STAGE-SCOPE）。
+objective_types: [KILL, INTERACT, VISIT, MECHANIC, CHOICE, COLLECT]
+stage_targets: {maps: 3, monsters: 14, skills: 32, service_npcs: 22, main_quests: 6}
 classes: [qmj]
 maps:
   - id: w01
