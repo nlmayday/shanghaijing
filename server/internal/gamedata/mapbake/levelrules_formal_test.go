@@ -50,6 +50,48 @@ func TestP2D05GatePairsOnFormalData(t *testing.T) {
 	}
 }
 
+// P2-D05 实现“青丘外围”: w01 enables its elite spots, rare patrol, boss
+// arena, the five landmarks of 03_content/10§3.1 (02_requirements/09§4.1),
+// a camp waystone (24§6.1; art drawn as the camp transit stone), both region
+// exits and the main-quest interaction points.
+func TestP2D05W01OuterObjects(t *testing.T) {
+	m := parseRepoMap(t, "w01")
+	markers := map[string]Marker{}
+	for _, mk := range m.Markers {
+		markers[mk.ID] = mk
+	}
+	for _, id := range []string{"el_qh_1", "el_qh_2", "boss_qh", "gate_qh_city", "gate_qh_bs",
+		"lm_qh_duanwei", "lm_qh_guci", "lm_qh_huohuolin", "lm_qh_liexi", "lm_qh_lieying", "lm_qh_waystone",
+		"int_qh_mq102_1", "int_qh_mq102_2", "int_qh_mq102_3", "int_qh_mq106_1", "int_qh_mq106_2", "int_qh_mq106_3"} {
+		if mk, ok := markers[id]; !ok || !mk.Enabled {
+			t.Errorf("w01 %s missing or not enabled", id)
+		}
+	}
+	ws := markers["lm_qh_waystone"]
+	if ws.Type != LandmarkMarker || ws.ArtID != "ENV_FIELD_CAMPTRANSIT_LANDMARK_V001" {
+		t.Errorf("waystone %+v, want a LANDMARK drawn with the camp transit art", ws)
+	}
+	inCamp := false
+	for _, z := range m.SafeZones {
+		inCamp = inCamp || shapeContains(z.Shape, ws.Circle.C)
+	}
+	if !inCamp {
+		t.Errorf("waystone %v not in the camp safe zone", ws.Circle.C)
+	}
+	for _, p := range m.Props {
+		if p.ArtID == ws.ArtID {
+			t.Errorf("prop %s still draws the transit stone the waystone marker now draws", p.ID)
+		}
+	}
+	rare := false
+	for _, r := range m.Routes {
+		rare = rare || (r.ID == "rare_qh_m106" && r.Enabled)
+	}
+	if !rare {
+		t.Error("w01 rare patrol rare_qh_m106 not enabled")
+	}
+}
+
 // 03_content/10§3.1, §3.2: w01 records one cave entrance (the second is
 // reached through the exit to w02), three extraction points and one
 // tribulation platform; w02 two cave entrances, three extraction points and

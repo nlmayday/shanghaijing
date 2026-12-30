@@ -249,7 +249,9 @@ markers:
   # 狐火林只是树冠、没有实体占地（树干是不阻挡的 props），占地半径取 0.4 米：按原文坐标 (84,150) 不压普通带 SP-QH-B
   # 的刷新圆 (88,132,18)（圆心距 18.44 米，大于 18 + 0.4）。位置不动。
   - {id: lm_qh_huohuolin, marker_type: LANDMARK, x_m: 84, y_m: 150, radius_m: 0.4, enabled: true, art_id: ENV_LMQHHUOHUOLIN_DEFAULT_LANDMARK_V002}
-  - {id: lm_qh_liexi, marker_type: LANDMARK, x_m: 200, y_m: 54, radius_m: 8, enabled: false, art_id: ENV_LMQHLIEXI_DEFAULT_LANDMARK_V001}
+  # 黑水裂隙 P2-D05 启用（实现项“地标”：09§4.1 五处地标齐）。原文坐标 (200,54) 紧挨出口 gate_qh_bs (202,54)：占地半径 8→5.5 米，
+  # 不压往图内 10 米的落点 qh_arr_bs (192,54,r2)（圆心距 8 米 ≥ 5.5 + 2）；不在占地表里，不成阻挡。发现玩法未接（world/landmarks 无行）。
+  - {id: lm_qh_liexi, marker_type: LANDMARK, x_m: 200, y_m: 54, radius_m: 5.5, enabled: true, art_id: ENV_LMQHLIEXI_DEFAULT_LANDMARK_V001}
   - {id: lm_qh_lieying, marker_type: LANDMARK, x_m: 48, y_m: 72, radius_m: 8, enabled: true, art_id: ENV_W01HUNTERCAMP_DEFAULT_LANDMARK_V001}
   - {id: lm_qh_dujietai, marker_type: LANDMARK, x_m: 36, y_m: 136, radius_m: 8, enabled: false}
   # 教学狐灵点的世界标记（ISS-330，总指挥 2026-12-25）：强制教学第 2、4 步（quest/tutorial_steps 的 world_marker_ids）指向它，
@@ -258,6 +260,11 @@ markers:
   # 不能压刷怪圆，所以放在刷怪圆北侧、木栅南缺口外 (31,8)：玩家出巷口先看到光圈，狐灵就在光圈南边 3.5 米；圆心离安全区边缘 2.2 米。半径 1 米。
   - {id: lm_qh_tut_fox, marker_type: LANDMARK, x_m: 31, y_m: 8, radius_m: 1, enabled: true}
   - {id: lm_qh_yi_rest, marker_type: LANDMARK, x_m: 27, y_m: 28, radius_m: 1, enabled: true}
+  # 青丘驿界碑（P2-D05 实现项“界碑”；24§6.1 第一次徒步到达营地并激活界碑后才开放传送）：白盒表没给位置，
+  # 原摆件 qh_transit 驿路界台 (25.7,38) 改录为界碑标记（同一张图 ENV_FIELD_CAMPTRANSIT_LANDMARK_V001，画面不变；摆件行删除）。
+  # 半径 1.5 米是小界台的占地（同 w02 lm_bs_waystone）；不在占地表里，不成阻挡。离程鹤站位 4.2 米，不压出生、复活、落点。
+  # world/landmarks 的 is_waystone 行要等前端先加文案键 loc.world.landmark.qh_waystone（quest-copy 文案覆盖测试），见 P2-D05 报告。
+  - {id: lm_qh_waystone, marker_type: LANDMARK, x_m: 25.7, y_m: 38, radius_m: 1.5, enabled: true, art_id: ENV_FIELD_CAMPTRANSIT_LANDMARK_V001}
   # 营地服务 NPC 站位（P2-D06）：坐标取 03_content/10§3.1 白盒表，半径 1 米是占位。
   # facing_deg（DEC-173 v3）：0 朝东、逆时针增加。2026-12-17 总指挥：NPC 面朝镜头一侧——陆沉舟、白砚、阿绫、程鹤、程掌柜、鹿青崖朝南 270，
   # 顾长林、祁小锤仍朝西 180，闻溪照仍朝西南 225。
@@ -352,7 +359,7 @@ markers:
 # NPC 屏幕下方（西南）3 米内不放高摆件。
 # 营地：木栅四段围住营地，四个路口（西驿路 gate_qh_city、北巷、东土路、南工坊巷）留缺口，四角放转角件；
 # 帐篷与驿棚背靠安全区边缘；驿棚在祁小锤身后。复活地印在复活点上（平板，可叠角色）；驿路界台原定 (24,38) 落在程鹤面前的 6×6 空地里，
-# 挪到最近的空处 (25.7,38)。区域出口门：西北驿路口木雨门（镜像，门道顺驿路东西向）、东侧水道口双界柱。
+# 挪到最近的空处 (25.7,38)；P2-D05 起它是界碑标记 lm_qh_waystone，不再是摆件。区域出口门：西北驿路口木雨门（镜像，门道顺驿路东西向）、东侧水道口双界柱。
 # 自然：大岩贴阻挡边，白草与灌丛沿路边和崖脚，松树成丛；狐火林冠下两棵松作树干。坐标由审图脚本生成（种子 173），不在路上、不在刷怪圈里。
 props:
   - {id: qh_fence_sw, art_id: ENV_W01CAMP_FENCESTRAIGHT_LANDMARK_V001, along: [[26, 10], [10, 10], [10, 34]], spacing_m: 4, corner_art_id: ENV_W01CAMP_FENCECORNER_LANDMARK_V001}
@@ -362,7 +369,6 @@ props:
   - {id: qh_gate_city, art_id: ENV_GATEQHCITY_DEFAULT_LANDMARK_V001, x_m: 14, y_m: 38, mirror: true}
   - {id: qh_gate_bs, art_id: ENV_GATEQHBS_DEFAULT_LANDMARK_V001, x_m: 202, y_m: 54}
   - {id: qh_respawn_seal, art_id: ENV_FIELD_CAMPRESPAWN_LANDMARK_V001, x_m: 31, y_m: 27}
-  - {id: qh_transit, art_id: ENV_FIELD_CAMPTRANSIT_LANDMARK_V001, x_m: 25.7, y_m: 38}
   - {id: qh_shed_forge, art_id: ENV_W01CAMP_SERVICESHED_LANDMARK_V001, x_m: 43.5, y_m: 20.5}
   - {id: qh_tent_shop, art_id: ENV_W01CAMP_TENTB_LANDMARK_V001, x_m: 45, y_m: 28}
   - {id: qh_tent_ne, art_id: ENV_W01CAMP_TENTA_LANDMARK_V001, x_m: 44, y_m: 45}

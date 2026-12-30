@@ -262,8 +262,10 @@ func TestW01HasTheWhiteBoxObjects(t *testing.T) {
 // delivered art name it in art_id. The moon shrine and the hunters' camp
 // are enabled; broken tail, foxfire wood and the Blackwater fissure got
 // their art on 2026-12-17 (DEC-173); broken tail is discovered since
-// P2-S07e (MQ103's landmark), the other two stay off; the tribulation
-// terrace has no art. The tutorial fox point's highlight marker (ISS-330)
+// P2-S07e (MQ103's landmark); foxfire wood since P2-D18 and the fissure
+// since P2-D05 (all five landmarks of 09§4.1 enabled); the tribulation
+// terrace has no art. P2-D05: the camp waystone lm_qh_waystone draws the
+// camp transit stone that used to be the prop qh_transit. The tutorial fox point's highlight marker (ISS-330)
 // is an enabled LANDMARK without art: nothing is drawn.
 func TestW01LandmarkArt(t *testing.T) {
 	b := bakeW01(t)
@@ -276,7 +278,8 @@ func TestW01LandmarkArt(t *testing.T) {
 		"lm_qh_lieying":   {"ENV_W01HUNTERCAMP_DEFAULT_LANDMARK_V001", true},
 		"lm_qh_duanwei":   {"ENV_LMQHDUANWEI_DEFAULT_LANDMARK_V001", true},
 		"lm_qh_huohuolin": {"ENV_LMQHHUOHUOLIN_DEFAULT_LANDMARK_V002", true}, // P2-D18 (ISS-364): SQ104's prerequisite
-		"lm_qh_liexi":     {"ENV_LMQHLIEXI_DEFAULT_LANDMARK_V001", false},
+		"lm_qh_liexi":     {"ENV_LMQHLIEXI_DEFAULT_LANDMARK_V001", true}, // P2-D05
+		"lm_qh_waystone":  {"ENV_FIELD_CAMPTRANSIT_LANDMARK_V001", true}, // P2-D05
 		"lm_qh_dujietai":  {"", false},
 		"lm_qh_tut_fox":   {"", true},
 		"lm_qh_yi_rest":   {"", true},

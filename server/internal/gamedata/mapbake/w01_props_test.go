@@ -357,9 +357,16 @@ func TestW01DecorationAnchors(t *testing.T) {
 			t.Errorf("no single %s at (%v, %v)", c.art, c.x, c.y)
 		}
 	}
+	// The camp transit stone in front of 程鹤 is the waystone marker
+	// lm_qh_waystone since P2-D05, no longer a prop.
 	transit := 0
 	for _, p := range m.Props {
 		if p.ArtID == "ENV_FIELD_CAMPTRANSIT_LANDMARK_V001" {
+			transit++
+		}
+	}
+	for _, mk := range m.Markers {
+		if mk.ArtID == "ENV_FIELD_CAMPTRANSIT_LANDMARK_V001" && mk.Enabled && mpt(mk.Circle.C) == [2]float64{25.7, 38} {
 			transit++
 		}
 	}
