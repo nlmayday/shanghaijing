@@ -48,7 +48,7 @@
   },
   "flareSpriteScale": 0.4875,
   "flareSpriteScaleNote": "只用于 Flare 占位精灵：Flare 男性角色站立约高 132 像素，按 world-projection.md §2 的 1.75 米 × 36.75 ≈ 64 像素缩放",
-  "unitFitNote": "按资源 ID 调单位的画面尺寸（P1-C19），只影响画面：heightM 把精灵按参考帧（站立第 0 帧面向镜头）脚底以上的像素缩放到这个高度（米），头顶名字与遮挡包围框也按它；draw 为 stake 时不画精灵，画程序化木桩占位（半径 stakeRadiusM 米，颜色取 tokens 的 --world-*）。displayMul 乘在序列帧图集帧表的 scale 上（首领放大：九尾狐王 1.4、洞天首领 M107 1.15，总指挥 2026-12-29；黑水泽 M202、M203 1.0，精英 M204 1.2，统领 M205 1.25，总指挥 2026-12-30），只改外观、判定半径不变。没配的资源用 flareSpriteScale",
+  "unitFitNote": "按资源 ID 调单位的画面尺寸（P1-C19），只影响画面：heightM 把精灵按参考帧（站立第 0 帧面向镜头）脚底以上的像素缩放到这个高度（米），头顶名字与遮挡包围框也按它；draw 为 stake 时不画精灵，画程序化木桩占位（半径 stakeRadiusM 米，颜色取 tokens 的 --world-*）。displayMul 乘在序列帧图集帧表的 scale 上（首领放大：九尾狐王 1.4、洞天首领 M107 1.15，总指挥 2026-12-29；黑水泽泽鳄 M202 1.2、卫兵 M203 1.0、伏泽巨鳄 M204 1.5、玄蛇统领 M205 1.5，总指挥 2026-12-30 实拍后调），只改外观、判定半径不变。没配的资源用 flareSpriteScale",
   "unitFit": {
     "stakeRadiusM": 0.22,
     "byResource": {
@@ -66,16 +66,16 @@
         "displayMul": 1.4
       },
       "MON_M202_DEFAULT_SPRITE_V001": {
-        "displayMul": 1.0
+        "displayMul": 1.2
       },
       "MON_M203_DEFAULT_SPRITE_V001": {
         "displayMul": 1.0
       },
       "MON_M204_DEFAULT_SPRITE_V001": {
-        "displayMul": 1.2
+        "displayMul": 1.5
       },
       "MON_M205_DEFAULT_SPRITE_V001": {
-        "displayMul": 1.25
+        "displayMul": 1.5
       }
     }
   },

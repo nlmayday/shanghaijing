@@ -11,8 +11,8 @@ test.use({ baseURL: webBaseURL(), viewport: { width: 1920, height: 1080 }, ...(l
 test.describe.configure({ mode: "serial" });
 
 const ROLE = "p2-roster";
-/** 回收期（account/deletion.yaml recycle_days）：卡上写“剩余 6 天 23 小时 …”。 */
-const RECYCLE_LEFT = /剩余 6 天 23 小时/u;
+/** 回收期（account/deletion.yaml recycle_days）。剩余时间向上取整：刚删完显示“7 天 0 小时 0 分”，过一分钟起是“6 天 23 小时 …”，两者都算对（总指挥 2026-12-30）。 */
+const RECYCLE_LEFT = /剩余 (?:6 天 23 小时|7 天 0 小时 0 分)/u;
 const ROSTER = '[data-screen="UI-ROLE-001"]';
 
 interface Snapshot {
