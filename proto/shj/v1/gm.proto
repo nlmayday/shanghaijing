@@ -143,6 +143,8 @@ message PlaceDummyResponse {
 // GM 页面 → 服务端（HTTP）：GM 在属性面板改值并提交时发送。
 // 只接受属性字典里的属性 ID（GM_STAT_UNKNOWN），数值越出安全范围被拒（GM_VALUE_OUT_OF_RANGE）。
 // 生效方式：作为一个 GM 属性来源，属性整体重算（docs/architecture/combat-and-items.md），不用逆运算。
+// 每个属性加一条来源，不是设值：value 是在原值上加的固定值（例如怪物 HP_MAX 原值 288、value 1000，结果 1288）。
+// 角色的 GM 来源在常驻层；怪物、木桩等以基础面板生成的实体只接受战斗层来源，GM 来源进战斗层（总指挥 2026-12-31 ②）。
 message SetAttributesRequest {
   GmTarget target = 1;
   repeated StatEntry overrides = 2;

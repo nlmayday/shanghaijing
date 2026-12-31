@@ -317,12 +317,21 @@ func (s *Service) SetAttributes(ctx context.Context, by port.GMCaller, req *pb.S
 	})
 }
 
-// setAttrsOn applies req's overrides to e (live and replay).
+// setAttrsOn applies req's overrides to e (live and replay). Each override
+// adds one fixed source of its stat; it does not set the value. A
+// character's sources are on the permanent layer; an entity built on a
+// base panel (monster, dummy) takes only combat sources on top of it
+// (attr.WithCombatSources), so its GM sources are combat sources
+// (总指挥 2026-12-31 ②).
 func setAttrsOn(t zone.Tick, sc *scene.Scene, e *entity.Entity, by port.GMCaller, req *pb.SetAttributesRequest) error {
+	layer := attr.LayerPermanent
+	if _, ok := e.Attrs.Base(); ok {
+		layer = attr.LayerCombat
+	}
 	srcs := make([]attr.Source, 0, len(req.GetOverrides()))
 	for _, o := range req.GetOverrides() {
 		srcs = append(srcs, attr.Source{ID: attr.SourceID("gm." + o.GetStatId()), Stat: attr.StatID(o.GetStatId()),
-			Kind: attr.KindFixed, Layer: attr.LayerPermanent, Raw: o.GetValue()})
+			Kind: attr.KindFixed, Layer: layer, Raw: o.GetValue()})
 	}
 	return sc.SetGMAttributes(t, e, by.SessionID, srcs, req.GetReplaceAll())
 }
