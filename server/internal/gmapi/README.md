@@ -81,3 +81,17 @@ curl -sS -X POST "http://$SHJ_DEV_HOST:18010/shj.v1.GmDebugService/SetTestRealmN
 - 新建不带 `announcementId`；修改带 `announcementId` 与 `expectedVersion`（不是当前版本为 `INVALID_ARGUMENT`）；撤回后不能再改，记录保留。
 
 归属规则见 `docs/tasks/README.md` 第 2 节。别的线需要改这里，在归属线文件的“他方请求”里登记。
+
+## 运行时画像（ISS-170）
+
+画像接口 `/gm/v1/pprof/<名>` 只在 GM 端口上，GM 端口只绑开发机回环（`deploy/PORTS.md` 的 18040）。运维端口 18010 的 nginx 不转发它（总指挥 2026-12-31），冒烟检查也会确认运维端口取不到画像。取法是 ssh 到开发机，在回环上取；GM 键从 ssh 的标准输入传，不出现在命令行：
+
+```sh
+ssh "$SHJ_DEV_HOST" 'k=$(cat); curl -s -H "X-Shj-Gm-Key: $k" "http://127.0.0.1:18040/gm/v1/pprof/profile?seconds=30"' < deploy/.gm-key > cpu.pprof
+go tool pprof -top cpu.pprof
+```
+
+`heap`、`goroutine`、`allocs` 等同理，把路径换成 `/gm/v1/pprof/heap`。
+
+验证接口时不能只看状态码：路径没被转发时，nginx 回的工作台页面也是 200。要同时看 `Content-Type` 和内容开头：画像是 gzip 的 protobuf，开头两字节是 `1f 8b`；JSON 接口是 `application/json`。2026-12-31 曾因只看状态码误判画像可取。
+

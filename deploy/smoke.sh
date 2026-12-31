@@ -6,7 +6,7 @@
 #   2. 登录页可取
 #   3. WebSocket 握手（/ws，带玩家站点 Origin）返回 101
 #   4. https 健康接口与 wss 握手 101（DEC-2026-138，内网 CA；http/ws 仍可用）
-#   5. GM 端口与游戏服直连端口从本机（开发机以外）不可达
+#   5. GM 端口与游戏服直连端口从本机（开发机以外）不可达；运维端口不转发运行时画像
 #   6. P2 表、列与约束齐全（只读：ssh 到开发机，在部署目录里 docker compose exec postgres，
 #      会话只读，只查系统目录，见 server/internal/persist/smoke_p2.sql；不写库、不传口令）
 #
@@ -91,6 +91,10 @@ lm_player="$(curl -s -o /dev/null -w '%{http_code}' -m 3 "${site}/gm/v1/loop-met
 if [[ "${lm_player}" == 404 ]]; then pass "玩家端口取不到循环指标（404）"; else bad "玩家端口 /gm/v1/loop-metrics 返回 ${lm_player}，应为 404"; fi
 lm_ops="$(curl -s -o /dev/null -w '%{http_code}' -m 3 "${ops}/gm/v1/loop-metrics" || true)"
 if [[ "${lm_ops}" == 401 ]]; then pass "运维端口循环指标无口令返回 401"; else bad "运维端口 /gm/v1/loop-metrics 无口令返回 ${lm_ops}，应为 401"; fi
+# 运行时画像只从开发机回环取（ISS-170，总指挥 2026-12-31）：运维端口不转发 /gm/v1/pprof/。
+# 不只看状态码：没转发时 nginx 回工作台页面也是 200，所以看内容开头不是 gzip（pprof 是 gzip 的 protobuf）。
+pp_head="$(curl -s -m 5 "${ops}/gm/v1/pprof/heap" 2>/dev/null | head -c 2 | od -An -tx1 | tr -d ' \n' || true)"
+if [[ "${pp_head}" != 1f8b ]]; then pass "运维端口取不到运行时画像"; else bad "运维端口 /gm/v1/pprof/heap 返回了 gzip 画像，画像应只能从开发机回环取"; fi
 
 for p in "${gm}" "${game}"; do
   if curl -s -o /dev/null -m 3 "http://${host}:${p}/" 2>/dev/null; then
