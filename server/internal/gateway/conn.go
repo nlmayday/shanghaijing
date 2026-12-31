@@ -285,8 +285,9 @@ func (c *conn) sendOut(out port.Outbound) bool {
 	c.seq++
 	b, err := out.Wire(MaxProtocolVersion, c.seq, c.lastSeq.Load())
 	if err != nil {
+		c.seq-- // nothing goes out under this seq: keep the run unbroken
 		c.seqMu.Unlock()
-		c.g.log.Error(c.ctx(), "encode envelope", slog.String("error", err.Error()))
+		c.g.log.Error(c.ctx(), "encode envelope", append(c.attrs(), slog.String("error", err.Error()))...)
 		return false
 	}
 	select {

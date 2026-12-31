@@ -71,3 +71,40 @@ func TestWireRefusesBodyWithoutRoom(t *testing.T) {
 		t.Fatal("body without header room accepted")
 	}
 }
+
+// A frame goes out once: a second Wire on the same body (any copy of the
+// Outbound shares it) is an error, and the first result is left intact.
+func TestWireOncePerBody(t *testing.T) {
+	out := Outbound{Envelope: tickEnvelope(), Body: append(NewBody(2), 0x28, 0x2a)}
+	first, err := out.Wire(1, 2, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	keep := append([]byte(nil), first...)
+	copied := out
+	if _, err := copied.Wire(1, 3, 1); err == nil {
+		t.Fatal("second Wire of one body accepted")
+	}
+	if !bytes.Equal(first, keep) {
+		t.Fatalf("first frame changed to %x by the refused second Wire, was %x", first, keep)
+	}
+}
+
+// The once-guard costs no allocation.
+func TestWireNoAllocs(t *testing.T) {
+	env := tickEnvelope()
+	bodies := make([][]byte, 0, 200)
+	for range 200 {
+		bodies = append(bodies, append(NewBody(2), 0x28, 0x2a))
+	}
+	i := 0
+	allocs := testing.AllocsPerRun(100, func() {
+		if _, err := (Outbound{Envelope: env, Body: bodies[i]}).Wire(1, uint64(i+1), 0); err != nil {
+			t.Fatal(err)
+		}
+		i++
+	})
+	if allocs != 0 {
+		t.Fatalf("%v allocs per Wire, want 0", allocs)
+	}
+}
