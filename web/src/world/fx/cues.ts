@@ -88,6 +88,7 @@ function castFactOf(v: CastStarted): CastFact {
     commitAtUnixMs: Number(v.commitAtUnixMs),
     recoveryEndUnixMs: Number(v.recoveryEndUnixMs),
     ...(v.heavy ? { heavy: true } : {}),
+    ...(v.anim !== "" ? { anim: v.anim } : {}),
   };
 }
 

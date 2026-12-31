@@ -102,6 +102,12 @@ describe("动作与打击感事实（P1 v0.1）", () => {
     expect(out.casts).toEqual([{ kind: "start", casterId: SELF, targetId: ENEMY, skillId: "qmj_s1", windupMs: 800, commitAtMs: 0, recoveryMs: 0, windupRemainingMs: 0, commitAtUnixMs: 0, recoveryEndUnixMs: 0 }]);
     expect(out.cues[0]?.commitInMs).toBe(0);
   });
+  it("施法开始带上服务端给的出招动作名（CastStarted.anim），空串不带", () => {
+    const ev = cast("w02_tide_m208", ENEMY, SELF);
+    if (ev.event.case === "castStarted") ev.event.value.anim = "attack_tide";
+    expect(builder().onEvent(ev, 1n).casts[0]).toMatchObject({ kind: "start", skillId: "w02_tide_m208", anim: "attack_tide" });
+    expect(builder().onEvent(cast("n02_bolt_m208", ENEMY, SELF), 1n).casts[0]).not.toHaveProperty("anim");
+  });
 
   it("前摇里被打断或取消：施放者收招", () => {
     const b = builder();
