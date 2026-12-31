@@ -138,7 +138,15 @@ func renderP2Report(r p2Report) string {
 	}
 	b.WriteString("\n## 错误码分布\n\n| 错误码 | 次数 |\n|---|---|\n")
 	for _, k := range sortedKeys(r.ErrorCodes) {
-		fmt.Fprintf(&b, "| %s | %d |\n", k, r.ErrorCodes[k])
+		if !contentionCodes[k] {
+			fmt.Fprintf(&b, "| %s | %d |\n", k, r.ErrorCodes[k])
+		}
+	}
+	b.WriteString("\n## 竞争性拒绝\n\n多人抢同一只怪时的正常拒绝：目标刚被别人打死移除、目标在射程边缘移动。单列，不当问题追（总指挥 2026-12-31）。\n\n| 错误码 | 次数 |\n|---|---|\n")
+	for _, k := range sortedKeys(r.ErrorCodes) {
+		if contentionCodes[k] {
+			fmt.Fprintf(&b, "| %s | %d |\n", k, r.ErrorCodes[k])
+		}
 	}
 	renderCastReject(&b, r)
 	b.WriteString("\n## 异常退出\n\n")
@@ -150,6 +158,10 @@ func renderP2Report(r p2Report) string {
 	}
 	return b.String()
 }
+
+// contentionCodes are refusals caused by bots competing for the same monster,
+// listed apart from the error codes (总指挥 2026-12-31).
+var contentionCodes = map[string]bool{"SKILL_INVALID_TARGET": true, "SKILL_OUT_OF_RANGE": true}
 
 // cmdReportP2 is shj-bot report-p2 -run run.json -out report.md [-json report.json].
 func cmdReportP2(args []string, errOut io.Writer) int {
