@@ -253,7 +253,7 @@ func (a *app) wire(st stores, ids id.Generator) error {
 	}
 	a.gm, err = gmapi.NewDebugServer(gmapi.DebugConfig{Token: a.p.s.gmKey, World: a.world, Telemetry: a.sink,
 		Clock: a.clk, Log: a.log, SessionIdle: gmSessionIdle, LogRetention: gmLogRetention, Disabled: a.p.gmDisabled,
-		Loops: a.world, Profiles: profilesOn(a.p), Bots: botProvisionerFor(a.p.s.env, a.account), Grants: grants, RealmNodes: nodes,
+		Loops: a.world, Assets: a.assets.pool, Profiles: profilesOn(a.p), Bots: botProvisionerFor(a.p.s.env, a.account), Grants: grants, RealmNodes: nodes,
 		TestRename:    testRenameFor(a.p.s.env, a.p.testRename, db, rs, a.p.accountCfg.Characters.Names),
 		Announcements: a.notices, Loot: d09.loot, Quests: d09.quests, Inspector: d09.inspector, Equips: d09.equips})
 	return err

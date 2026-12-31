@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 )
@@ -20,7 +21,9 @@ func Retry(code pb.ErrorCode) Outcome { return retry(code) }
 // run executes the command in one transaction bounded by the commit
 // timeout: begin, business locks in the global order, handler, result row,
 // commit.
-func (e *Executor) run(ctx context.Context, cmd Command, h Handler, cfg string) Reply {
+func (e *Executor) run(ctx context.Context, cmd Command, h Handler, cfg string) (rep Reply) {
+	var st Stages
+	defer func() { rep.Stages = st }()
 	locks, err := h.Locks(cmd)
 	if err == nil && !validLocks(locks) {
 		err = fmt.Errorf("%w: lock keys %v", ErrInvalid, locks)
@@ -32,11 +35,13 @@ func (e *Executor) run(ctx context.Context, cmd Command, h Handler, cfg string) 
 		IDs: e.d.IDs, lookup: e.d.Store.Lookup}
 	tctx, cancel := context.WithTimeout(ctx, e.d.Config.CommitTimeout)
 	defer cancel()
+	began := e.d.Clock.Now()
 	tx, err := e.d.Store.Begin(tctx)
+	st.Begin, st.HasBegin = e.since(began), true
 	if err != nil {
 		return e.unstored(ctx, cmd, retry(pb.ErrorCode_ERROR_CODE_UNAVAILABLE), cfg, err)
 	}
-	out, err := e.body(tctx, tx, h, w, locks)
+	out, err := e.body(tctx, tx, h, w, locks, &st)
 	if err != nil || out.Status != StatusSuccess {
 		e.rollback(ctx, tx)
 		if err != nil {
@@ -51,18 +56,24 @@ func (e *Executor) run(ctx context.Context, cmd Command, h Handler, cfg string) 
 		}
 		return rep
 	}
-	return e.commit(ctx, tctx, tx, w, out)
+	return e.commit(ctx, tctx, tx, w, out, &st)
 }
 
-// body takes the locks and runs the handler.
-func (e *Executor) body(ctx context.Context, tx Tx, h Handler, w *Work, locks []LockKey) (Outcome, error) {
+// body takes the locks and runs the handler, timing both into st.
+func (e *Executor) body(ctx context.Context, tx Tx, h Handler, w *Work, locks []LockKey, st *Stages) (Outcome, error) {
+	start := e.d.Clock.Now()
+	st.HasLock = true
 	for _, k := range SortLocks(locks) {
 		if err := tx.Lock(ctx, k); err != nil {
+			st.Lock = e.since(start)
 			return Outcome{}, fmt.Errorf("tx: lock %d/%d: %w", k.Type, k.ID, err)
 		}
 	}
+	st.Lock = e.since(start)
 	w.Tx = tx
+	start = e.d.Clock.Now()
 	out, err := h.Run(ctx, w)
+	st.DB, st.HasDB = e.since(start), true
 	if err != nil {
 		return Outcome{}, err
 	}
@@ -85,9 +96,11 @@ func (e *Executor) failed(ctx, tctx context.Context, cmd Command, cfg string, er
 	return e.unstored(ctx, cmd, retry(pb.ErrorCode_ERROR_CODE_INTERNAL), cfg, err)
 }
 
-// commit writes the result row in the business transaction and commits.
-func (e *Executor) commit(ctx, tctx context.Context, tx Tx, w *Work, out Outcome) Reply {
+// commit writes the result row in the business transaction and commits;
+// the result row counts into st.DB, the commit into st.Commit.
+func (e *Executor) commit(ctx, tctx context.Context, tx Tx, w *Work, out Outcome, st *Stages) Reply {
 	cmd := w.Cmd
+	start := e.d.Clock.Now()
 	res := e.result(cmd, out, w.RootEventID, w.Now)
 	rec, err := e.record(cmd, res, w.ConfigHash, w.Now)
 	if err == nil {
@@ -96,6 +109,7 @@ func (e *Executor) commit(ctx, tctx context.Context, tx Tx, w *Work, out Outcome
 	if err == nil && e.d.BeforeCommit != nil {
 		err = e.d.BeforeCommit(tctx, cmd)
 	}
+	st.DB += e.since(start)
 	if err != nil {
 		e.rollback(ctx, tx)
 		if errors.Is(err, ErrDuplicate) {
@@ -103,7 +117,10 @@ func (e *Executor) commit(ctx, tctx context.Context, tx Tx, w *Work, out Outcome
 		}
 		return e.failed(ctx, tctx, cmd, w.ConfigHash, err)
 	}
-	if err := tx.Commit(tctx); err != nil {
+	start = e.d.Clock.Now()
+	err = tx.Commit(tctx)
+	st.Commit, st.HasCommit = e.since(start), true
+	if err != nil {
 		return e.unknown(ctx, w, err)
 	}
 	e.announce(ctx, w)
@@ -181,3 +198,6 @@ func (e *Executor) rollback(ctx context.Context, tx Tx) {
 func (e *Executor) fresh(ctx context.Context) (context.Context, context.CancelFunc) {
 	return context.WithTimeout(context.WithoutCancel(ctx), e.d.Config.CommitTimeout)
 }
+
+// since is the time elapsed from start on the executor's clock.
+func (e *Executor) since(start time.Time) time.Duration { return e.d.Clock.Now().Sub(start) }

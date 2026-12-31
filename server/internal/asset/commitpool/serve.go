@@ -38,8 +38,14 @@ func (p *Pool) command(ctx context.Context, req Request) *pb.AssetCommandResult 
 	}
 	cmd.Reserved, cmd.Refused, cmd.NPC = req.Reserved, req.Refused, req.NPC
 	start := p.d.Clock.Now()
-	res := p.d.Executor.Execute(ctx, cmd).Result
-	p.m.observe(p.d.Clock.Now().Sub(start))
+	rep := p.d.Executor.Execute(ctx, cmd)
+	took := p.d.Clock.Now().Sub(start)
+	p.m.observe(took)
+	p.lat.each(ac.GetOperation(), func(s *stageHists) {
+		s.exec.record(took)
+		s.transaction(rep.Stages)
+	})
+	res := rep.Result
 	if res.GetResult() == pb.AssetResult_ASSET_RESULT_UNKNOWN {
 		res = p.settle(ctx, cmd.Key, res)
 	}

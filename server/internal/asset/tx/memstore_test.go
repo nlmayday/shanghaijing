@@ -29,6 +29,9 @@ type memStore struct {
 	commitMode string  // "", "lost" (commits, then errors) or "fail" (errors without committing)
 	dupOnSave  *Record // stored by "another process" right before SaveResult
 	begun      int
+	// on, when set, runs at the start of Begin, Lock, SaveResult and
+	// Commit with the call's name (stage timing tests advance a clock).
+	on func(call string)
 }
 
 var errInjected = errors.New("injected failure")
@@ -36,6 +39,7 @@ var errInjected = errors.New("injected failure")
 func newMemStore() *memStore { return &memStore{rows: map[Key]Record{}, state: map[string]int64{}} }
 
 func (s *memStore) Begin(context.Context) (Tx, error) {
+	s.hook("begin")
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.failBegin != nil {
@@ -44,6 +48,12 @@ func (s *memStore) Begin(context.Context) (Tx, error) {
 	s.begun++
 	s.locks = append(s.locks, nil)
 	return &memTx{s: s, idx: len(s.locks) - 1, staged: map[string]int64{}}, nil
+}
+
+func (s *memStore) hook(call string) {
+	if s.on != nil {
+		s.on(call)
+	}
 }
 
 func (s *memStore) Lookup(_ context.Context, k Key) (Record, bool, error) {
@@ -128,6 +138,7 @@ func (t *memTx) Query(context.Context, string, ...any) (pgx.Rows, error) {
 func (t *memTx) stage(name string, delta int64) { t.staged[name] += delta }
 
 func (t *memTx) Lock(_ context.Context, k LockKey) error {
+	t.s.hook("lock")
 	t.s.mu.Lock()
 	defer t.s.mu.Unlock()
 	if t.s.lockErr != nil {
@@ -138,6 +149,7 @@ func (t *memTx) Lock(_ context.Context, k LockKey) error {
 }
 
 func (t *memTx) SaveResult(_ context.Context, r Record) error {
+	t.s.hook("save")
 	t.s.mu.Lock()
 	defer t.s.mu.Unlock()
 	if d := t.s.dupOnSave; d != nil {
@@ -151,6 +163,7 @@ func (t *memTx) SaveResult(_ context.Context, r Record) error {
 }
 
 func (t *memTx) Commit(context.Context) error {
+	t.s.hook("commit")
 	t.s.mu.Lock()
 	defer t.s.mu.Unlock()
 	if t.done {

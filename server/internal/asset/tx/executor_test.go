@@ -60,12 +60,13 @@ type fx struct {
 	run func(ctx context.Context, w *Work) (Outcome, error)
 	// locks is what the ITEM_MOVE handler declares.
 	locks []LockKey
+	clk   *clock.Fake
 }
 
 func newFx(t *testing.T) *fx {
 	t.Helper()
 	f := &fx{s: newMemStore(), reg: NewRegistry(), rec: &recorder{}, log: &bytes.Buffer{},
-		locks: []LockKey{{ResItem, 7}}}
+		locks: []LockKey{{ResItem, 7}}, clk: clock.NewFake(t0)}
 	f.run = func(_ context.Context, w *Work) (Outcome, error) {
 		w.Tx.(*memTx).stage("moved", 1)
 		return Success(&pb.AssetViewSync{RemovedItemIds: []string{"7"}}), nil
@@ -88,7 +89,7 @@ func newFx(t *testing.T) *fx {
 			t.Fatal(err)
 		}
 	}
-	e, err := NewExecutor(Deps{Store: f.s, Registry: f.reg, Clock: clock.NewFake(t0), IDs: id.NewSequence(500),
+	e, err := NewExecutor(Deps{Store: f.s, Registry: f.reg, Clock: f.clk, IDs: id.NewSequence(500),
 		ConfigHash: func() string { return cfgHash }, Events: f.rec,
 		Log:    slog.New(slog.NewTextHandler(&lockedWriter{buf: f.log}, nil)),
 		Config: Config{CommitTimeout: time.Second, ResultRetention: 24 * time.Hour}})

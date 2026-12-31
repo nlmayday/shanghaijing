@@ -16,6 +16,7 @@ GM 与运营接口、数值工作台计算接口。
 | `lootsample.go` | 掉落重复抽样 SampleLoot（P2-D09）：游戏服同一套击杀结算计划，只算不落库 |
 | `queststate.go` | 任务跳转 SetTestQuestState 的形状校验与 `QuestStateSetter` 接口、只读查询 InspectCharacter 与 `CharacterInspector` 接口（P2-D09；实现在 `domain/quest` 与游戏服装配） |
 | `profiles.go` | Go 运行时画像 `/gm/v1/pprof/<名>`（ISS-170）：`profile?seconds=N` 为 CPU 画像，其余为 heap、goroutine、allocs 等；只在开发与测试装配，GET、要 GM 键 |
+| `assetmetrics.go` | 资产命令分阶段耗时 `GET /gm/v1/asset-metrics`（总指挥 2026-12-31）：提交池的逐阶段直方图，只读、要 GM 键、不要会话头；见下文“资产命令分阶段耗时” |
 | `equip.go` | 工坊页装备部分 EquipTestItem 的形状校验与 `TestEquipper` 接口（P2-D09；资产命令在 `domain/inventory/gmequip.go`，服务在游戏服 `gmequip.go`，面板在 `world/gmpanel.go`） |
 
 ## GM 调试接口（P1-D07）
@@ -96,4 +97,28 @@ go tool pprof -top cpu.pprof
 `heap`、`goroutine`、`allocs` 等同理，把路径换成 `/gm/v1/pprof/heap`。
 
 验证接口时不能只看状态码：路径没被转发时，nginx 回的工作台页面也是 200。要同时看 `Content-Type` 和内容开头：画像是 gzip 的 protobuf，开头两字节是 `1f 8b`；JSON 接口是 `application/json`。2026-12-31 曾因只看状态码误判画像可取。
+
+## 资产命令分阶段耗时（总指挥 2026-12-31）
+
+`GET /gm/v1/asset-metrics` 回资产提交池（`asset/commitpool`）自进程启动以来的逐阶段耗时直方图。GM 键、只读、不要会话头，调试命令关闭的正式构建照样可读（同 `loop-metrics`）。它只在 GM 端口上，不经 nginx 转发；取法同上节画像，从开发机回环取：
+
+```sh
+ssh "$SHJ_DEV_HOST" 'k=$(cat); curl -s -H "X-Shj-Gm-Key: $k" http://127.0.0.1:18040/gm/v1/asset-metrics' < deploy/.gm-key | jq .stages.total
+```
+
+JSON：`{bucket_bounds_us, stages:{queue,begin,lock,db,commit,exec,total}, operations:[{operation, stages}]}`。每个阶段是 `{count, sum_us, max_us, p50_us, p95_us, p99_us, hist}`，时长为微秒整数；`hist[i]` 计 `bucket_bounds_us[i]` 以内（且大于前一界）的次数，最后一格是开放桶（超过 2 秒）。桶界是工程尺寸：0.5、1、2、5、10、20、50、100、150、200、300、500、1000、2000 毫秒。分位取最近秩所在桶的上界，落在开放桶时取 `max_us`。`operations` 只列跑过的操作（`ITEM_MOVE` 这类去掉前缀的枚举名），按名排序。只统计资产命令；结果查询和视图加载不计。
+
+各阶段的起止点（`commitpool/serve.go`、`pool.go`，`asset/tx/run.go`；时间取平台时钟）：
+
+| 阶段 | 起 | 止 | 记录条件 |
+|---|---|---|---|
+| `queue` | 地图循环把请求放进提交池队列（`enqueue`） | 工人协程取出它（`serve` 开始） | 每条命令 |
+| `begin` | 调 `Store.Begin` 前 | 它返回后（取连接池连接加 `BEGIN`） | 执行器开了业务事务 |
+| `lock` | 第一条业务锁语句前 | 最后一条返回后。业务锁是按全局顺序逐条执行的 `SELECT … FOR UPDATE`/`FOR NO KEY UPDATE`（`requestdb.Tx.Lock`），等别人放锁的时间算在内；某条锁失败时止于它 | 开了事务 |
+| `db` | 锁全部拿到后 | `COMMIT` 发出前：处理器的语句、生成并写入结果行。处理器自己的语句顺带锁住的行算在这里，不算 `lock`。处理器拒绝或出错时止于处理器返回（回滚不计） | 处理器跑了 |
+| `commit` | `Tx.Commit` 前 | 它返回后 | 发出了 `COMMIT` |
+| `exec` | 调执行器 `Execute` 前 | 它返回后：上面四段，加角色车道等待、按 `request_id` 查重放、拒绝结果的单独事务、提交结果丢失时的回查 | 交给了执行器 |
+| `total` | `enqueue` | 结果（填好配置字段后）交回地图循环的回调前；含 `queue`、账号解析、首次补建初始资产、`exec` 与 UNKNOWN 的再查询 | 每条命令 |
+
+所以 `count` 上 `queue` = `total` ≥ `exec` ≥ `begin` ≥ `lock` ≥ `db` ≥ `commit`：重放、地图循环的拒绝、未注册的操作不开业务事务，只计 `queue`、`exec`、`total`。`total` 减去其余各段之和，是车道等待、重放查询、账号解析等没单列的部分。
 

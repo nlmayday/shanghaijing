@@ -85,6 +85,9 @@ type DebugConfig struct {
 	// Loops, when set, serves LoopMetricsPath (read-only; not affected by
 	// Disabled).
 	Loops LoopSource
+	// Assets, when set, serves AssetMetricsPath (read-only; not affected
+	// by Disabled).
+	Assets AssetLatencySource
 	// Profiles serves the runtime profiles under ProfilePathPrefix
 	// (ISS-170). Dev and test assemblies only, like Bots.
 	Profiles bool
@@ -190,6 +193,10 @@ func NewDebugServer(cfg DebugConfig) (*DebugServer, error) {
 func (s *DebugServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Path == LoopMetricsPath {
 		s.serveLoops(w, r)
+		return
+	}
+	if r.URL.Path == AssetMetricsPath {
+		s.serveAssets(w, r)
 		return
 	}
 	if strings.HasPrefix(r.URL.Path, ProfilePathPrefix) {

@@ -73,6 +73,8 @@ type Reply struct {
 	// commands of one character commit in this order (05_technology/02 §1.1
 	// character_asset_seq); other characters run in parallel.
 	Seq uint64
+	// Stages are the business transaction's stage durations.
+	Stages Stages
 }
 
 // Execute runs one command to its result. It never returns an error: every

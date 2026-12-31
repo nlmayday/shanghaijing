@@ -116,6 +116,8 @@ type job struct {
 	req  Request
 	view bool
 	done func(Reply)
+	// enq is when the request entered its worker queue (queue latency).
+	enq time.Time
 }
 
 // Pool is the commit worker pool.
@@ -124,6 +126,7 @@ type Pool struct {
 	d      Deps
 	queues []chan job
 	m      counters
+	lat    latency
 	// ensured holds the characters whose initial assets were checked in
 	// this process.
 	ensured sync.Map
@@ -162,6 +165,7 @@ func New(cfg Config, d Deps) (*Pool, error) {
 		p.queues[i] = make(chan job, cfg.QueueCap/cfg.Workers)
 	}
 	p.m.init()
+	p.lat.init()
 	return p, nil
 }
 
@@ -177,6 +181,7 @@ func (p *Pool) LoadView(req Request, done func(Reply)) error {
 
 func (p *Pool) enqueue(j job) error {
 	q := p.queues[uint64(j.req.Character)%uint64(len(p.queues))]
+	j.enq = p.d.Clock.Now()
 	select {
 	case q <- j:
 		return nil
@@ -231,9 +236,23 @@ func (p *Pool) serve(ctx context.Context, j job) {
 	case j.req.Query != nil:
 		r = Reply{QueryReply: p.query(ctx, j.req)}
 	default:
-		r = Reply{Result: p.command(ctx, j.req)}
+		taken := p.d.Clock.Now()
+		r = p.decorate(Reply{Result: p.command(ctx, j.req)})
+		p.timeCommand(j, taken)
+		j.done(r)
+		return
 	}
 	j.done(p.decorate(r))
+}
+
+// timeCommand records a command's queue time (enqueue to a worker taking
+// it) and total time (enqueue to its decorated result, before done).
+func (p *Pool) timeCommand(j job, taken time.Time) {
+	queue, total := taken.Sub(j.enq), p.d.Clock.Now().Sub(j.enq)
+	p.lat.each(j.req.Command.GetOperation(), func(s *stageHists) {
+		s.queue.record(queue)
+		s.total.record(total)
+	})
 }
 
 // decorate fills the configuration-derived fields of every view in r.
