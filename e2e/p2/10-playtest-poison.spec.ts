@@ -4,7 +4,7 @@
 // 按 hitsTaken() 的技能 ID 把毒域伤害和远程普攻分开。不开无敌：要看真的掉血。
 import { expect, test, type Page } from "@playwright/test";
 import { webBaseURL } from "../tests/targets";
-import { dist, hitsTaken as hitsText, holdKeys, keysToward, pickMonster, position, selfBars, targetHp, walkTo, type HitTaken, type Pos } from "../p1/world";
+import { dist, hitsTaken as hitsText, holdKeys, keysToward, monsterById, position, selfBars, targetHp, walkTo, type HitTaken, type Pos } from "../p1/world";
 import { circle } from "../p1/map-data";
 import { GM_KEY_MISSING, hasGmKey, inspectByName, instanceOf, setNode, teleport } from "./gm";
 import { aliveTemplate, casts, type CastShape } from "./elite";
@@ -39,6 +39,10 @@ const OUT_HOLD_MS = 1_500;
 /** 验完退到这么远，让精英回巢（m205 回巢 30 米）。 */
 const DISENGAGE_M = 40;
 const POLL_MS = 150;
+/** 离精英超过这么远（米）就走近，进它的仇恨范围；不选中它（m205 远程普攻射程 6 米）。 */
+const AGGRO_NEAR_M = 5;
+/** 看到前摇后最多等落地这么久（e02_m205 前摇 600 毫秒）。 */
+const LAND_WAIT_MS = 3_000;
 
 let page: Page;
 let characterId = "";
@@ -83,20 +87,28 @@ test("17 后半 玄蛇统领的毒域：罩住时持续掉血，走出范围后�
   while (field === null && Date.now() < end) {
     const cast = (await casts(page)).find((c) => c.casterId === elite.id && c.skillId === POISON_SKILL && c.shape !== null);
     if (cast?.shape) {
-      // 一看到前摇就停手并记下 tick：落地那一下和之后每秒的跳伤都在这之后（e02_field 只持续 5 秒，后端 2026-12-31 按 tick 对过）。
+      // 一看到前摇就记下 tick：落地那一下和之后每秒的跳伤都在这之后（e02_field 只持续 5 秒，后端 2026-12-31 按 tick 对过）。
       since = await lastTick(page);
-      if ((await targetHp(page)) !== null) await page.keyboard.press("Escape");
       field = cast.shape;
       break;
     }
-    await pickMonster(page, elite.id).catch(() => undefined);
-    await page.keyboard.press("Space");
+    // 不选中、不普攻：选中加普攻会一直自动追向精英，Esc 也取消不了，人会走出毒域（后端 2026-12-31 逐 tick 对过）。
+    // 只走到精英身边进它的仇恨范围，站着让它主动打、主动放毒域。
+    const now = (await monsterById(page, elite.id)) ?? elite;
+    if (dist(await position(page), now) > AGGRO_NEAR_M) await walkTo(page, now, { arriveM: AGGRO_NEAR_M - 1, timeoutMs: 6_000 }).catch(() => undefined);
     await page.waitForTimeout(POLL_MS);
   }
   if (field === null) throw new Error(`打了 ${FIGHT_MS / 1000} 秒没见到玄蛇统领放毒域；受伤记录：${await hitsText(page)}`);
-  const center: Pos = { x: field.x, y: field.y };
+  // 圆心取落地那一下（技能 e02_m205 的第一条伤害）时自己的位置，比施法开始时的落点可靠（后端建议）；等不到落地就用落点。
+  const landEnd = Date.now() + LAND_WAIT_MS;
+  let landing = (await poisonSince(page, since))[0];
+  while (landing === undefined && Date.now() < landEnd) {
+    await page.waitForTimeout(POLL_MS);
+    landing = (await poisonSince(page, since))[0];
+  }
+  const center: Pos = landing === undefined ? { x: field.x, y: field.y } : { x: landing.selfX, y: landing.selfY };
 
-  // 站在毒域里：停手后站着不动（落点就是前摇开始时自己的位置）；万一偏出圈才走回圆心。
+  // 站在毒域里不动；万一偏出圈才走回圆心。
   if (dist(await position(page), center) > field.radiusM - 0.5) await walkTo(page, center, { arriveM: INSIDE_M * 0.6, timeoutMs: 3_000 }).catch(() => undefined);
   const hpBefore = (await selfBars(page)).hp;
   // 落地一下加至少 MIN_TICKS 次跳伤；按服务端 tick 逐条打印再数，失败信息是结束那一刻的记录（expect.poll 的 message 只在开头算一次，2026-12-31 对不上的原因）。
