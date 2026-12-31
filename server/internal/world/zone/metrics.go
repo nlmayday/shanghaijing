@@ -12,17 +12,20 @@ import (
 // P99 line and 50 ms the 20 Hz budget; the last bucket has no upper bound.
 // 11–14 ms are 1 ms apart so a P99 just under the line reads exactly
 // (总指挥 2026-12-30, ISS-170: 100 players on w01 read as "10–15 ms").
+// 17.5, 20 and 22.5 ms split 15–25 ms so a P99 near ISS-412's 25 ms
+// trigger reads exactly (总指挥 2026-12-31).
 var TickBuckets = [TickBucketCount - 1]time.Duration{
 	100 * time.Microsecond, 250 * time.Microsecond, 500 * time.Microsecond,
 	time.Millisecond, 2 * time.Millisecond, 5 * time.Millisecond, 10 * time.Millisecond,
 	11 * time.Millisecond, 12 * time.Millisecond, 13 * time.Millisecond, 14 * time.Millisecond,
-	15 * time.Millisecond, 25 * time.Millisecond, 50 * time.Millisecond,
+	15 * time.Millisecond, 17500 * time.Microsecond, 20 * time.Millisecond, 22500 * time.Microsecond,
+	25 * time.Millisecond, 50 * time.Millisecond,
 	100 * time.Millisecond, 250 * time.Millisecond,
 }
 
 // TickBucketCount is the number of histogram buckets, the open last one
 // included.
-const TickBucketCount = 17
+const TickBucketCount = 20
 
 // Census is optionally implemented by a Stepper that can count what is on
 // its map; the loop asks it after every tick.

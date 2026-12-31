@@ -60,7 +60,7 @@ func TestMetricsTickDistributionAndPopulation(t *testing.T) {
 	}
 	// 11–14 ms buckets (总指挥 2026-12-30, ISS-170): a 12 ms tick reads as
 	// 12 ms, not as the 15 ms line.
-	if m.TickHist[0] != 1 || m.TickHist[3] != 89 || m.TickHist[8] != 10 || m.TickHist[14] != 1 {
+	if m.TickHist[0] != 1 || m.TickHist[3] != 89 || m.TickHist[8] != 10 || m.TickHist[17] != 1 {
 		t.Fatalf("histogram %v, want 1 in ≤100µs, 89 in ≤1ms, 10 in ≤12ms, 1 in ≤100ms", m.TickHist)
 	}
 	if m.P50 != time.Millisecond || m.P95 != 12*time.Millisecond || m.P99 != 12*time.Millisecond {
@@ -93,5 +93,39 @@ func TestMetricsOpenBucketUsesMax(t *testing.T) {
 	m := z.Metrics()
 	if m.TickHist[zone.TickBucketCount-1] != 1 || m.P99 != 400*time.Millisecond || m.P50 != 100*time.Microsecond {
 		t.Fatalf("open bucket %v P50 %v P99 %v", m.TickHist, m.P50, m.P99)
+	}
+}
+
+// ISS-412 (总指挥 2026-12-31): 17.5, 20 and 22.5 ms sit between the 15 ms
+// line and 25 ms, so a steady-state P99 near the 25 ms trigger reads
+// exactly instead of as "15–25 ms".
+func TestMetricsFineBucketsBetween15And25(t *testing.T) {
+	clk := clock.NewFake(epoch)
+	r := &recorder{}
+	z, err := zone.New(zone.ConfigFrom(formalRuntime(t)), clk, r)
+	if err != nil {
+		t.Fatal(err)
+	}
+	r.hook = func(tk zone.Tick, p zone.Phase) {
+		if p == zone.PhaseMovement {
+			clk.Advance(19 * time.Millisecond)
+		}
+	}
+	for k := 1; k <= 10; k++ {
+		clk.Set(epoch.Add(time.Duration(k) * z.Interval()))
+		z.Pump()
+	}
+	if m := z.Metrics(); m.P99 != 20*time.Millisecond || m.P50 != 20*time.Millisecond {
+		t.Fatalf("19 ms ticks: P50 %v P99 %v, want the 20 ms bucket", m.P50, m.P99)
+	}
+	var between []time.Duration
+	for _, b := range zone.TickBuckets {
+		if b > 15*time.Millisecond && b < 25*time.Millisecond {
+			between = append(between, b)
+		}
+	}
+	want := []time.Duration{17500 * time.Microsecond, 20 * time.Millisecond, 22500 * time.Microsecond}
+	if len(between) != len(want) || between[0] != want[0] || between[1] != want[1] || between[2] != want[2] {
+		t.Fatalf("buckets between 15 and 25 ms: %v, want %v", between, want)
 	}
 }
