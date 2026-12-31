@@ -4,7 +4,9 @@ import (
 	"bytes"
 	"testing"
 
+	"google.golang.org/protobuf/encoding/protowire"
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/reflect/protoreflect"
 
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 )
@@ -69,6 +71,18 @@ func TestWireUsesBody(t *testing.T) {
 func TestWireRefusesBodyWithoutRoom(t *testing.T) {
 	if _, err := (Outbound{Envelope: tickEnvelope(), Body: []byte{0x28, 0x2a}}).Wire(1, 2, 0); err == nil {
 		t.Fatal("body without header room accepted")
+	}
+}
+
+// The header Wire writes is Envelope's fields 1–3 (ISS-412; the rest of the
+// envelope is checked in world/sync TestWireFieldsMatchProto).
+func TestWireHeaderFieldsMatchProto(t *testing.T) {
+	fs := (&pb.Envelope{}).ProtoReflect().Descriptor().Fields()
+	for name, num := range map[string]protowire.Number{"protocol_version": envProtocolVersion, "seq": envSeq, "ack": envAck} {
+		f := fs.ByName(protoreflect.Name(name))
+		if f == nil || f.Number() != num || f.ContainingOneof() != nil {
+			t.Fatalf("改了 proto 必须同步 port/wire.go（ISS-412）: Envelope.%s is %v, want field %d", name, f, num)
+		}
 	}
 }
 

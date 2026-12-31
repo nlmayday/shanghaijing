@@ -21,7 +21,8 @@ import (
 // messages are immutable for the tick (package doc), so a pointer names
 // one encoding.
 
-// Envelope and WorldTickUpdate field numbers (proto/shj/v1).
+// Envelope and WorldTickUpdate field numbers (proto/shj/v1); wirefields.go
+// registers every field the splice assumes, checked against the descriptors.
 const (
 	envServerTick      protowire.Number = 5
 	envWorldTickUpdate protowire.Number = 201
