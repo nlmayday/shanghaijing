@@ -3,6 +3,7 @@ package main
 import (
 	"time"
 
+	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
 )
 
@@ -27,7 +28,27 @@ const (
 	rejectSelfSafe        = "self_in_safe_zone" // the bot stands in a safe zone
 	rejectRefusedBefore   = "already_refused"   // an earlier refusal already dropped it, yet it was cast at again
 	rejectOther           = "other"
+	// A target that left the view before the refusal, by EntityLeft.reason.
+	rejectLeftDied      = "left_died" // killed (by anyone) and removed
+	rejectLeftRange     = "left_out_of_range"
+	rejectLeftDespawned = "left_despawned"
+	rejectLeftMap       = "left_map"
 )
+
+// leftClass names a refusal whose target left the view, by the leave reason.
+func leftClass(r pb.LeaveReason) string {
+	switch r {
+	case pb.LeaveReason_LEAVE_REASON_DIED:
+		return rejectLeftDied
+	case pb.LeaveReason_LEAVE_REASON_OUT_OF_RANGE:
+		return rejectLeftRange
+	case pb.LeaveReason_LEAVE_REASON_DESPAWNED:
+		return rejectLeftDespawned
+	case pb.LeaveReason_LEAVE_REASON_LEFT_MAP:
+		return rejectLeftMap
+	}
+	return rejectNotInView
+}
 
 // Cast paths (who sent the SkillSubmit).
 const (
@@ -84,6 +105,9 @@ func classifyReject(c castCtx, st *worldState, safe func(geom.Pt) bool) string {
 	case c.early || c.waited > lateAfterTicks*tickInterval(st):
 		return rejectBufferedExpired
 	case e == nil:
+		if r, ok := st.left[c.target]; ok {
+			return leftClass(r)
+		}
 		return rejectNotInView
 	case e.dropped:
 		return rejectRefusedBefore

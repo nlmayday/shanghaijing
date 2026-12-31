@@ -47,6 +47,20 @@ type worldState struct {
 	cooldownMs map[string]int64
 	lockEnd    int64
 	entities   map[uint64]*entityView
+	// left is why recently gone entities left the view (EntityLeft.reason),
+	// for refusal classification only; at most maxLeftRecords entries.
+	left map[uint64]pb.LeaveReason
+}
+
+// maxLeftRecords bounds worldState.left; when full it starts over.
+const maxLeftRecords = 512
+
+// noteLeft records why id left the view.
+func (s *worldState) noteLeft(id uint64, r pb.LeaveReason) {
+	if s.left == nil || len(s.left) >= maxLeftRecords {
+		s.left = make(map[uint64]pb.LeaveReason, maxLeftRecords)
+	}
+	s.left[id] = r
 }
 
 func toPt(v *pb.Vec2) geom.Pt { return geom.Pt{X: int64(v.GetXMm()), Y: int64(v.GetYMm())} }
@@ -81,6 +95,7 @@ func (s *worldState) applyStats(stats []*pb.StatEntry) {
 }
 
 func (s *worldState) enter(e *pb.EntityAppearance) {
+	delete(s.left, e.GetRef().GetEntityId())
 	alive := e.GetLifeState() == pb.LifeState_LIFE_STATE_ALIVE || e.GetLifeState() == pb.LifeState_LIFE_STATE_UNSPECIFIED
 	if e.GetHpMax() > 0 && e.GetHp() <= 0 {
 		alive = false // shown with 0 HP: dead, not a target
@@ -98,6 +113,7 @@ func (s *worldState) applyTick(u *pb.WorldTickUpdate, tick uint64) *pb.PositionC
 	}
 	for _, l := range u.GetLeft() {
 		delete(s.entities, l.GetEntityId())
+		s.noteLeft(l.GetEntityId(), l.GetReason())
 	}
 	for _, m := range u.GetMoves() {
 		if e := s.entities[m.GetEntityId()]; e != nil {
