@@ -244,12 +244,24 @@ func (b *brain) hunt(s *session, now time.Time) bool {
 // error (counted as an error).
 const castAnswerTimeout = 3 * time.Second
 
+// attack casts the basic attack at monster id. It sends nothing, and
+// clears the target so the next step picks another, when id left the
+// bot's view, died or was already refused; and it holds (the caller walks
+// closer) while the target is outside the safe cast reach.
 func (b *brain) attack(s *session, id uint64) {
+	m := s.castTarget(id)
+	if m == nil {
+		b.target = 0
+		return
+	}
 	for seq, t := range s.pendingCast {
 		if time.Since(t) > castAnswerTimeout {
 			delete(s.pendingCast, seq)
 			s.stats.count("error.cast_unanswered")
 		}
+	}
+	if !withinCastReach(s.st.pos, m.pos, s.st.basicRange) {
+		return
 	}
 	if s.st.basicSkill == "" || len(s.pendingCast) > 0 {
 		return

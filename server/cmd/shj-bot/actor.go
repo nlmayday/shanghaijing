@@ -267,9 +267,10 @@ func (a *actor) refreshPlan(now time.Time) {
 // attack casts on monster id the class plan's next skill, or the basic
 // attack when the plan has nothing castable.
 func (a *actor) attack(id uint64, now time.Time) {
-	m := a.s.st.entities[id]
-	if m == nil || !m.alive {
-		return // the target died or left: no cast, the caller picks another
+	m := a.s.castTarget(id)
+	if m == nil {
+		a.br.target = 0 // gone, dead or refused: no cast, the caller picks another
+		return
 	}
 	a.refreshPlan(now)
 	if len(a.s.pendingCast) > 0 {
@@ -292,6 +293,9 @@ func (a *actor) attack(id uint64, now time.Time) {
 	target, at := id, m.pos
 	if onSelf {
 		target, at = a.s.st.self, a.s.st.pos
+	} else if !withinCastReach(a.s.st.pos, m.pos, a.skillRange(skill)) {
+		a.br.attack(a.s, id) // the skill would be refused out of range: basic attack instead
+		return
 	}
 	a.cast(skill, target, at)
 }

@@ -533,7 +533,11 @@ func (b *ch1Bot) grind(step ch1Step, now time.Time) {
 // first (unless the step allows only the basic attack), else the basic
 // attack at its own pace.
 func (b *ch1Bot) engage(id uint64, basicOnly, leadSkill bool, now time.Time) {
-	m := b.s.st.entities[id]
+	m := b.s.castTarget(id)
+	if m == nil {
+		b.target, b.br.target = 0, 0
+		return
+	}
 	b.target = id
 	if _, ok := b.c.engaged[id]; !ok {
 		b.c.engaged[id] = now
@@ -574,7 +578,7 @@ func (b *ch1Bot) castSkill(id uint64, at geom.Pt, now time.Time) bool {
 		if b.s.st.readyAt[sk]+castMarginMs > b.s.serverNowMs() {
 			continue
 		}
-		if r := int64(disp.GetRangeMm()); r > 0 && geom.Dist2(b.s.st.pos, at) > r*r {
+		if !withinCastReach(b.s.st.pos, at, int64(disp.GetRangeMm())) {
 			continue
 		}
 		rid := b.s.submitSkillAt(sk, id, at, int64(disp.GetRangeMm()))

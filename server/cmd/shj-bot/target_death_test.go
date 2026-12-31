@@ -53,7 +53,7 @@ func TestInvalidTargetReplyDropsTarget(t *testing.T) {
 func TestAttackSkipsDeadTarget(t *testing.T) {
 	st := targetFixture()
 	st.entities[21].alive = false
-	a := &actor{s: &session{st: *st, pendingCast: map[uint32]time.Time{}, castReq: map[string]uint32{}, stats: newStats()}}
+	a := &actor{br: &brain{target: 21}, s: &session{st: *st, pendingCast: map[uint32]time.Time{}, castReq: map[string]uint32{}, stats: newStats()}}
 	a.attack(21, time.Now()) // would panic on the nil connection if it cast
 	a.attack(99, time.Now()) // unknown entity
 	if len(a.s.pendingCast) != 0 {
