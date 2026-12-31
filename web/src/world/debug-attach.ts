@@ -2,6 +2,7 @@
 // __SHJ_DEV_PAGES__ 判断，正式构建里这段连同本文件被摇掉）；世界会话销毁时摘下。
 import { createDebugProbe, type DebugProbe, type ProbeCorrection, type ProbeOverlays, type ProbeSend } from "./debug-probe";
 import type { WorldFeed } from "./feed";
+import { castActionLog } from "./scene/cast-action-log";
 
 declare global {
   interface Window {
@@ -31,6 +32,7 @@ export function attachDebugProbe(feed: WorldFeed, extras: ProbeExtras = {}): () 
     self: () => feed.store.get().self,
     entities: () => feed.store.get().entities,
     net: () => feed.netStatus(),
+    castActions: () => castActionLog.entries(),
     ...extras,
   });
   const off = feed.subscribeDownlink((m) => {

@@ -57,3 +57,22 @@ export function effectDurationMs(effectId: string): number {
   if (!Number.isFinite(v)) throw new Error(`effects.yaml 里 ${effectId} 没有 duration_ms`);
   return v;
 }
+
+/** 怪物的技能与出招动作名（monster_templates.yaml 的 skill_ids，skills.yaml 各技能的 anim；没写 anim 为空串，播默认 attack）。 */
+export function monsterSkillAnims(monsterId: string): ReadonlyMap<string, string> {
+  const tpl = read("monster/monster_templates.yaml").split("\n");
+  const at = tpl.findIndex((l) => l.trim() === `- id: ${monsterId}`);
+  const idsLine = at < 0 ? undefined : tpl.slice(at + 1).find((l) => l.trim().startsWith("skill_ids:") || l.startsWith("- id:"));
+  const ids = idsLine === undefined || idsLine.startsWith("- id:") ? [] : (/\[([^\]]*)\]/u.exec(idsLine)?.[1] ?? "").split(",").map((s) => s.trim()).filter((s) => s !== "");
+  if (ids.length === 0) throw new Error(`monster_templates.yaml 里 ${monsterId} 没有 skill_ids`);
+  const skills = read("skill/skills.yaml").split("\n");
+  return new Map(
+    ids.map((id) => {
+      const from = skills.findIndex((l) => l.trim() === `- id: ${id}`);
+      const rest = from < 0 ? [] : skills.slice(from + 1);
+      const end = rest.findIndex((l) => l.startsWith("- id:"));
+      const line = (end < 0 ? rest : rest.slice(0, end)).find((l) => l.trim().startsWith("anim:"));
+      return [id, line === undefined ? "" : (/anim:\s*([a-z0-9_]+)/u.exec(line)?.[1] ?? "")];
+    }),
+  );
+}

@@ -16,6 +16,7 @@ import { drawPlayerMarker, drawStake } from "./markers";
 import { bossPlateRaisePx } from "./overhead-layout";
 import type { Palette } from "./palette";
 import { atlasScaleFor, bodyHeightPx, referenceFootPx, spriteScaleFor, stakeShape, unitFitOf } from "./unit-fit";
+import { castActionLog } from "./cast-action-log";
 import { warnMissingAnim } from "./missing-anim";
 
 const OUTLINE_ALPHA = 0.45;
@@ -136,8 +137,9 @@ export interface ActorOptions {
 }
 
 /** 这一层精灵此刻的动作与帧号。 */
-function frameOf(file: SpriteFile, frame: ActionFrame, onMissing?: (anim: string) => void): { a: SpriteAction; index: number } | null {
-  const name = pickFrameAction(frame, (n) => file.actions[n] !== undefined, onMissing);
+function frameOf(file: SpriteFile, frame: ActionFrame, id: ResourceId | null): { a: SpriteAction; index: number } | null {
+  const name = pickFrameAction(frame, (n) => file.actions[n] !== undefined, id === null ? undefined : (anim) => warnMissingAnim(id, anim));
+  if (id !== null && frame.mode === "progress") castActionLog.record(id, frame.variant ?? frame.action, name, performance.now());
   const a = file.actions[name] ?? file.actions["stance"];
   if (!a) return null;
   if (frame.mode === "progress" && name !== "stance") {
@@ -266,7 +268,7 @@ export function createActor(label: string, loader: AssetLoader<LoadedSprite>, pa
   };
 
   const textureOf = (sprite: LoadedSprite, frame: ActionFrame, id: ResourceId | null = null): { tex: Texture; rect: FrameRect } | null => {
-    const picked = frameOf(sprite.file, frame, id === null ? undefined : (anim) => warnMissingAnim(id, anim));
+    const picked = frameOf(sprite.file, frame, id);
     const rect = picked?.a.frames[picked.index]?.[row];
     const tex = picked && rect ? sprite.frameTexture(picked.a.image, rect) : null;
     return tex && rect ? { tex, rect } : null;

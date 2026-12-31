@@ -4,6 +4,7 @@ import { EntityKind } from "../gen/shj/v1/common_types_pb";
 import { LifeState, ShapeKind, type CastStarted } from "../gen/shj/v1/world_combat_pb";
 import { CorrectionReason } from "../gen/shj/v1/world_pb";
 import type { TutorialStepUpdate } from "../gen/shj/v1/world_progress_pb";
+import type { CastActionEntry } from "./scene/cast-action-log";
 
 const MM_PER_M = 1000;
 
@@ -51,6 +52,8 @@ export interface ProbeCastView {
   readonly casterId: string;
   readonly templateId: string;
   readonly skillId: string;
+  /** 出招动作名（CastStarted.anim），空串为默认 attack。 */
+  readonly anim: string;
   readonly heavy: boolean;
   readonly windupMs: number;
   readonly windupRemainingMs: number;
@@ -101,6 +104,8 @@ export interface ProbeSource {
   readonly sends?: () => readonly ProbeSend[];
   /** 本地预测的实时位置（米，画面上的位置）；没有自身时为 null。 */
   readonly predicted?: () => { readonly x: number; readonly y: number } | null;
+  /** 出招时精灵实际播的动作（scene/cast-action-log）。 */
+  readonly castActions?: () => readonly CastActionEntry[];
   /** 头顶表现排查（E01）：本人身上的状态、此刻服务端时间、画着的灵光环与霸体光晕。 */
   readonly overlays?: () => ProbeOverlays;
   /** 世界坐标（米，地面高度）换成页面坐标（像素）：e2e 点 NPC、点怪用。 */
@@ -225,6 +230,8 @@ export interface DebugProbe {
   entities(): readonly ProbeEntityView[];
   /** 正在施法的实体与预警形状（画在画布上，DOM 读不到）。 */
   casts(): readonly ProbeCastView[];
+  /** 出招时精灵想播与实际播的动作（换图集验收用，总指挥 2026-12-31）。 */
+  castActions(): readonly CastActionEntry[];
   net(): string;
   /** 收到 EntityDied 时由世界会话调用：记下实体与服务端 tick。 */
   recordDeath(id: bigint, tick: number): void;
@@ -296,6 +303,7 @@ function castView(e: ProbeEntity, c: CastStarted): ProbeCastView {
     casterId: String(e.id),
     templateId: e.templateId,
     skillId: c.skillId,
+    anim: c.anim,
     heavy: c.heavy,
     windupMs: c.windupMs,
     windupRemainingMs: c.windupRemainingMs,
@@ -371,6 +379,7 @@ export function createDebugProbe(src: ProbeSource): DebugProbe {
         alive: e.lifeState === LifeState.ALIVE,
       }));
     },
+    castActions: () => [...(src.castActions?.() ?? [])],
     casts: () => [...src.entities().values()].flatMap((e) => (e.casting ? [castView(e, e.casting)] : [])),
     net: () => src.net(),
     recordDeath(id, tick) {

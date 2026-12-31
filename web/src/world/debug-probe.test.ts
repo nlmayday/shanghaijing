@@ -63,8 +63,20 @@ describe("调试对象（只读）", () => {
       [8n, { id: 8n, kind: EntityKind.MONSTER, name: "m101", templateId: "m101", position: { xMm: 1000, yMm: 6000 }, hp: 40, hpMax: 90, lifeState: LifeState.ALIVE, casting: null }],
     ]);
     expect(createDebugProbe(source({ entities: () => entities })).casts()).toEqual([
-      { casterId: "7", templateId: "m104", skillId: "m104_cleave", heavy: true, windupMs: 1200, windupRemainingMs: 900, commitAtUnixMs: 5000, shape: { kind: "SECTOR", x: 9, y: 6, facingDeg: 180, radiusM: 5, lengthM: 0, widthM: 0, angleDeg: 90 } },
+      { casterId: "7", templateId: "m104", skillId: "m104_cleave", anim: "", heavy: true, windupMs: 1200, windupRemainingMs: 900, commitAtUnixMs: 5000, shape: { kind: "SECTOR", x: 9, y: 6, facingDeg: 180, radiusM: 5, lengthM: 0, widthM: 0, angleDeg: 90 } },
     ]);
+  });
+
+  // 总指挥 2026-12-31：验 m208 三招播专用动作——施法带服务端给的动作名，另列精灵实际播了哪个动作（图集缺时的回退结果）。
+  it("施法带出招动作名（CastStarted.anim）", () => {
+    const casting = create(CastStartedSchema, { skillId: "w02_tide_m208", anim: "attack_tide" });
+    const entities = new Map([[7n, { id: 7n, kind: EntityKind.MONSTER, name: "m208", templateId: "m208", position: { xMm: 9000, yMm: 6000 }, hp: 40, hpMax: 90, lifeState: LifeState.ALIVE, casting }]]);
+    expect(createDebugProbe(source({ entities: () => entities })).casts()[0]).toMatchObject({ skillId: "w02_tide_m208", anim: "attack_tide" });
+  });
+  it("出招时精灵实际播的动作：来自动作记录，没接记录时为空", () => {
+    const log = [{ resourceId: "MON_M208_DEFAULT_SPRITE_V001", wanted: "attack_tide", shown: "attack_tide", atMs: 5 }];
+    expect(createDebugProbe(source({ castActions: () => log })).castActions()).toEqual(log);
+    expect(createDebugProbe(source()).castActions()).toEqual([]);
   });
 
   it("记录实体死亡时的服务端 tick（两端比较“同一 tick 收到死亡”用）", () => {
