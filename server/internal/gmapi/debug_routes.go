@@ -146,6 +146,14 @@ func checkDummy(r *pb.PlaceDummyRequest) (string, error) {
 	if r.GetHpMax() <= 0 || r.GetHpMax() > maxDummyValue || r.GetDefense() < 0 || r.GetDefense() > maxDummyValue {
 		return t, port.Errorf(pb.ErrorCode_ERROR_CODE_GM_VALUE_OUT_OF_RANGE, "hp_max 1..%d, defense 0..%d", maxDummyValue, maxDummyValue)
 	}
+	// template_id is optional (总指挥 2026-12-31 ②); the world refuses an
+	// unknown or draft template.
+	if id := r.GetTemplateId(); id != "" {
+		if !idText(id) {
+			return t, port.Errorf(pb.ErrorCode_ERROR_CODE_GM_CONFIG_ID_UNKNOWN, "template_id too long")
+		}
+		t += " template:" + id
+	}
 	return t, nil
 }
 

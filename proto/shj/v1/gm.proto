@@ -131,8 +131,15 @@ message PlaceDummyRequest {
   int64 hp_max = 3;
   int64 defense = 4;
   // 是否还手、是否移动（test-range.md 木桩可设项）。
+  // 不带 template_id：还手或移动的木桩按木桩怪模板 m101 的普攻与移速，都不选是不动不还手的木桩。
+  // 带 template_id：用该模板的技能与行为；fights_back=false 去掉全部技能（不还手），moves=false 移速置 0（原地不动）。
   bool fights_back = 5;
   bool moves = 6;
+  // 可选，怪物模板 ID（monster/monster_templates 行 id；总指挥 2026-12-31 ②）。设了就用该模板的技能、AI 行为与首领阶段表，
+  // 只有生命上限与防御取本请求的 hp_max、defense；首领阶段阈值按新生命上限的比例算（例如 70%、35% 即 hp_max 的 70%、35%）。
+  // 它是 GM 刷出的实体，规则同 SpawnMonster：击杀结算带测试标记、不占刷怪组名额、可被 DespawnEntity 删除。
+  // 模板不存在或是草稿：GM_CONFIG_ID_UNKNOWN（同 SpawnMonster）。
+  string template_id = 7;
 }
 
 // 服务端 → GM 页面（HTTP）：木桩已生成后返回。

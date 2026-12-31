@@ -2098,6 +2098,7 @@ F shj.v1.PlaceDummyRequest 3 hp_max optional int64 -
 F shj.v1.PlaceDummyRequest 4 defense optional int64 -
 F shj.v1.PlaceDummyRequest 5 fights_back optional bool -
 F shj.v1.PlaceDummyRequest 6 moves optional bool -
+F shj.v1.PlaceDummyRequest 7 template_id optional string -
 F shj.v1.PlaceDummyResponse 1 entity_id optional uint64 -
 F shj.v1.PositionCorrection 1 position optional shj.v1.Vec2 -
 F shj.v1.PositionCorrection 2 facing optional shj.v1.Direction -

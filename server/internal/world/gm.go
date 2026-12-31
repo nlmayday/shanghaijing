@@ -228,7 +228,8 @@ func scatter(sc *scene.Scene, c geom.Pt, radius int64, i uint32) (geom.Pt, bool)
 // defense. A still dummy is the P1-A13 dummy at the initial realm node; one
 // that fights back or moves strikes and walks like the dummy monster
 // template (its attack, its speed; the other off), with a wide home circle
-// (P1-A19, as combattest, P1-A18 ⑥).
+// (P1-A19, as combattest, P1-A18 ⑥). With template_id it is that
+// template's monster with the asked HP and defense (总指挥 2026-12-31 ②).
 func (s *Service) PlaceDummy(ctx context.Context, by port.GMCaller, req *pb.PlaceDummyRequest) (*pb.PlaceDummyResponse, error) {
 	in, err := s.gmInstance(by, req.GetMapInstanceId())
 	if err != nil {
@@ -260,11 +261,18 @@ func (rt *Runtime) dummyOn(t zone.Tick, sc *scene.Scene, req *pb.PlaceDummyReque
 	return &pb.PlaceDummyResponse{EntityId: uint64(p.ID)}, 0
 }
 
-// dummy builds the entity PlaceDummy asks for.
+// dummy builds the entity PlaceDummy asks for. With template_id it is that
+// monster template (its skills, AI and boss phases; the phase thresholds
+// are shares of HP max, so they follow the asked HP) with the template's
+// home circle; fights_back=false strips its skills and moves=false roots
+// it (总指挥 2026-12-31 ②). Only HP max and defense come from req.
 func (rt *Runtime) dummy(req *pb.PlaceDummyRequest, at geom.Pt) (entity.Entity, pb.ErrorCode) {
 	var e entity.Entity
-	if req.GetFightsBack() || req.GetMoves() {
-		tpl, ok := rt.tpls[dummyMonster]
+	if id := req.GetTemplateId(); id != "" || req.GetFightsBack() || req.GetMoves() {
+		if id == "" {
+			id = dummyMonster
+		}
+		tpl, ok := rt.tpls[id] // active rows only: a draft is unknown, as in SpawnMonster
 		if !ok {
 			return e, pb.ErrorCode_ERROR_CODE_GM_CONFIG_ID_UNKNOWN
 		}
@@ -278,7 +286,10 @@ func (rt *Runtime) dummy(req *pb.PlaceDummyRequest, at geom.Pt) (entity.Entity, 
 		if !req.GetMoves() {
 			setBaseStat(&e, attr.StatMoveSpeed, 0)
 		}
-		e.Home, e.Mob.Leash = entity.Home{Pos: at, ReturnRadius: dummyLeash}, dummyLeash
+		if req.GetTemplateId() == "" {
+			e.Mob.Leash = dummyLeash
+		}
+		e.Home = entity.Home{Pos: at, ReturnRadius: e.Mob.Leash}
 	} else {
 		var err error
 		if e, err = rt.factory.Dummy(gmDummyID, at, rt.node, req.GetHpMax()); err != nil {
