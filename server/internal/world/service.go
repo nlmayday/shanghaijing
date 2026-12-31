@@ -324,7 +324,7 @@ func (s *Service) addInstance(id port.MapID, seed uint64) error {
 		out.lootIDs = s.deps.LootIDs
 		out.settleKill = func(p lootplan.Plan) { go s.settleKill(in, p) }
 	}
-	out.pickup = func(q scene.PickupRequest) { go s.pickup(in, q) }
+	out.pickup = s.pickupHandOff(in)
 	out.expireDrop = func(q lootplan.ExpireRequest) { go s.expireDrop(in, q) }
 	out.loadDrops = func(gen uint64) { go s.loadDrops(in, gen) }
 	out.handoffStale = func(q scene.HandoffQuery) { go s.resolveHandoff(in, q) }

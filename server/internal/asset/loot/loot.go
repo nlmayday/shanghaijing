@@ -123,6 +123,21 @@ type Deps struct {
 	// (ISS-410). It runs on the caller's goroutine, outside any map loop.
 	// Nil leaves the views as the transaction built them.
 	Decorate func(v *pb.AssetViewSync)
+	// Timer records the stage latencies of every Pickup call (总指挥
+	// 2026-12-31; commitpool.StageRecorder, listed as LOOT_PICKUP). It runs
+	// on the caller's goroutine, never on a map loop. Nil records nothing.
+	Timer PickupTimer
+}
+
+// PickupTimer records pickup stage latencies (gmapi README "资产命令分阶段
+// 耗时"): queue and total from the loop's hand-out, one executor call, and
+// the business transaction stages the executor reached. It must not
+// allocate.
+type PickupTimer interface {
+	Queue(d time.Duration)
+	Exec(d time.Duration)
+	Transaction(st tx.Stages)
+	Total(d time.Duration)
 }
 
 // Service implements the settlement, pickup, expiry and live drop query.

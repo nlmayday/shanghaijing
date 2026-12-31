@@ -63,6 +63,16 @@ func (s *Service) groundLoot() port.GroundLoot {
 	return s.deps.Ground
 }
 
+// pickupHandOff is in's loop's pickup output: it stamps the hand-out time
+// on the request (platform clock; the start of the pickup queue and total
+// latency stages, 总指挥 2026-12-31) and commits it on its own goroutine.
+func (s *Service) pickupHandOff(in *instance) func(scene.PickupRequest) {
+	return func(q scene.PickupRequest) {
+		q.HandedAt = s.deps.Clock.Now()
+		go s.pickup(in, q)
+	}
+}
+
 // pickup commits the drops of q and hands the outcomes to in's loop.
 func (s *Service) pickup(in *instance, q scene.PickupRequest) {
 	outs := s.pickupAll(context.Background(), q)

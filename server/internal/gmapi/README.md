@@ -16,7 +16,7 @@ GM 与运营接口、数值工作台计算接口。
 | `lootsample.go` | 掉落重复抽样 SampleLoot（P2-D09）：游戏服同一套击杀结算计划，只算不落库 |
 | `queststate.go` | 任务跳转 SetTestQuestState 的形状校验与 `QuestStateSetter` 接口、只读查询 InspectCharacter 与 `CharacterInspector` 接口（P2-D09；实现在 `domain/quest` 与游戏服装配） |
 | `profiles.go` | Go 运行时画像 `/gm/v1/pprof/<名>`（ISS-170）：`profile?seconds=N` 为 CPU 画像，其余为 heap、goroutine、allocs 等；只在开发与测试装配，GET、要 GM 键 |
-| `assetmetrics.go` | 资产命令分阶段耗时 `GET /gm/v1/asset-metrics`（总指挥 2026-12-31）：提交池的逐阶段直方图，只读、要 GM 键、不要会话头；见下文“资产命令分阶段耗时” |
+| `assetmetrics.go` | 资产命令分阶段耗时 `GET /gm/v1/asset-metrics`（总指挥 2026-12-31）：提交池的逐阶段直方图（另列地面拾取 `LOOT_PICKUP`），只读、要 GM 键、不要会话头；见下文“资产命令分阶段耗时” |
 | `equip.go` | 工坊页装备部分 EquipTestItem 的形状校验与 `TestEquipper` 接口（P2-D09；资产命令在 `domain/inventory/gmequip.go`，服务在游戏服 `gmequip.go`，面板在 `world/gmpanel.go`） |
 
 ## GM 调试接口（P1-D07）
@@ -106,7 +106,7 @@ go tool pprof -top cpu.pprof
 ssh "$SHJ_DEV_HOST" 'k=$(cat); curl -s -H "X-Shj-Gm-Key: $k" http://127.0.0.1:18040/gm/v1/asset-metrics' < deploy/.gm-key | jq .stages.total
 ```
 
-JSON：`{bucket_bounds_us, stages:{queue,begin,lock,db,commit,exec,total}, operations:[{operation, stages}]}`。每个阶段是 `{count, sum_us, max_us, p50_us, p95_us, p99_us, hist}`，时长为微秒整数；`hist[i]` 计 `bucket_bounds_us[i]` 以内（且大于前一界）的次数，最后一格是开放桶（超过 2 秒）。桶界是工程尺寸：0.5、1、2、5、10、20、50、100、150、200、300、500、1000、2000 毫秒。分位取最近秩所在桶的上界，落在开放桶时取 `max_us`。`operations` 只列跑过的操作（`ITEM_MOVE` 这类去掉前缀的枚举名），按名排序。只统计资产命令；结果查询和视图加载不计。
+JSON：`{bucket_bounds_us, stages:{queue,begin,lock,db,commit,exec,total}, operations:[{operation, stages}]}`。每个阶段是 `{count, sum_us, max_us, p50_us, p95_us, p99_us, hist}`，时长为微秒整数；`hist[i]` 计 `bucket_bounds_us[i]` 以内（且大于前一界）的次数，最后一格是开放桶（超过 2 秒）。桶界是工程尺寸：0.5、1、2、5、10、20、50、100、150、200、300、500、1000、2000 毫秒。分位取最近秩所在桶的上界，落在开放桶时取 `max_us`。`operations` 只列跑过的操作（`ITEM_MOVE` 这类去掉前缀的枚举名）和提交池以外的路径（`LOOT_PICKUP`，见下文），按名排序。只统计资产命令；结果查询和视图加载不计。
 
 各阶段的起止点（`commitpool/serve.go`、`pool.go`，`asset/tx/run.go`；时间取平台时钟）：
 
@@ -121,4 +121,24 @@ JSON：`{bucket_bounds_us, stages:{queue,begin,lock,db,commit,exec,total}, opera
 | `total` | `enqueue` | 结果（填好配置字段后）交回地图循环的回调前；含 `queue`、账号解析、首次补建初始资产、`exec` 与 UNKNOWN 的再查询 | 每条命令 |
 
 所以 `count` 上 `queue` = `total` ≥ `exec` ≥ `begin` ≥ `lock` ≥ `db` ≥ `commit`：重放、地图循环的拒绝、未注册的操作不开业务事务，只计 `queue`、`exec`、`total`。`total` 减去其余各段之和，是车道等待、重放查询、账号解析等没单列的部分。
+
+### 地面拾取 `LOOT_PICKUP`
+
+地面拾取不经提交池（P2-A13）：地图循环预检后交出 `PickupRequest`（`world/groundloot.go` 的 `pickupHandOff`），世界为每个请求开一个协程（`pickup` → `pickupAll`），按请求里的顺序逐个掉落调 `port.GroundLoot.Pickup`（游戏服 `lootPort` → `asset/loot.Service.Pickup`），每个掉落是一条独立的 `PICKUP` 资产命令、一个业务事务（DEC-2026-160②），走同一个执行器。**不批量**：一个事务只拾一个掉落；一帧拾几个就有几个事务，串行跑在同一个协程上。
+
+它的直方图在 `operations` 里单列一项 `"operation":"LOOT_PICKUP"`（`commitpool.StageRecorder`，游戏服装配时作为提交池的 `Paths` 挂上），**不计入**顶层 `stages`（顶层仍只是提交池的命令），JSON 形状不变。记录在拾取协程上，不在地图循环里；地图循环只在交出时读一次平台时钟。以每次 `Service.Pickup` 调用（即每个掉落的一次尝试）为单位：
+
+| 阶段 | 起 | 止 | 记录条件 |
+|---|---|---|---|
+| `queue` | 地图循环交出请求（`pickupHandOff` 打的 `HandedAt`） | 这个掉落的 `Service.Pickup` 开始。同一帧的第 n 个掉落含前 n−1 个掉落的事务时间（它们在同一协程上串行），相当于提交池里排在同一工人前面的命令 | 每次调用（请求带 `HandedAt`） |
+| `begin`、`lock`、`db`、`commit` | 同上表（执行器的 `tx.Stages`） | 同上表 | 同上表 |
+| `exec` | 调执行器 `Execute` 前 | 它返回后 | 交给了执行器 |
+| `total` | `HandedAt` | `Service.Pickup` 返回前（结果填好配置字段后），含 `queue`、账号解析、`exec` | 每次调用（请求带 `HandedAt`） |
+
+注意：
+
+- `PICKUP` 的业务锁只有角色锁，所以 `lock` 是等角色锁；掉落行的 `FOR UPDATE`（`lootdb.LockDrop`）是处理器自己的语句，算在 `db`，与拾取、到期抢同一行时的等待也在 `db` 里。
+- 结果未知（超时等）时世界用同一键重发（`resend`），每次重发是一次新的调用，各记一次；重发的 `queue`、`total` 从同一个 `HandedAt` 算，含此前的尝试与退避。所以 `count` 是尝试次数，正常情况下等于拾取的掉落数。
+- 拾取前就失败的（参数不合法、角色无账号、读账号失败）只计 `queue`、`total`，与提交池对读账号失败的处理一致；重放只计 `queue`、`exec`、`total`。
+- 新手掉落到期认领（`claimOwnerOnly`，同样是 `PICKUP` 命令）不经 `Service.Pickup`，不计入。
 

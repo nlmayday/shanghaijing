@@ -1,6 +1,8 @@
 package lootplan
 
 import (
+	"time"
+
 	"github.com/nlmayday/shanghaijing/server/internal/asset/instance"
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/loot"
@@ -252,6 +254,11 @@ type PickupRequest struct {
 	// drop in this order (ISS-409); empty: not recorded. Not part of the
 	// idempotency key or the request hash.
 	Order []string
+	// HandedAt: when the map loop handed the pickup out (platform clock),
+	// the start of its queue and total latency stages (总指挥 2026-12-31).
+	// Latency only: not part of the command, the key or the hash. Zero:
+	// not timed.
+	HandedAt time.Time
 }
 
 // ExpireRequest asks the kernel to destroy a drop whose ground expiry the

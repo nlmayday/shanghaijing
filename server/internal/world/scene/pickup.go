@@ -4,6 +4,7 @@ import (
 	"errors"
 	"slices"
 	"strconv"
+	"time"
 
 	"google.golang.org/protobuf/proto"
 
@@ -34,6 +35,9 @@ type PickupRequest struct {
 	// refused ones included: the kernel stores it so a result query by
 	// request_id lays out every drop (ISS-409).
 	Order []string
+	// HandedAt: when the loop handed it out (the world's hand-out stamps
+	// it; latency only, 总指挥 2026-12-31).
+	HandedAt time.Time
 }
 
 // Requests are the per-drop kernel requests of the pickup.
@@ -41,7 +45,7 @@ func (q PickupRequest) Requests() []lootplan.PickupRequest {
 	out := make([]lootplan.PickupRequest, len(q.Drops))
 	for i, d := range q.Drops {
 		out[i] = lootplan.PickupRequest{CharacterID: int64(q.Character), RequestID: q.RequestID, DropID: d,
-			Tick: q.Tick, ReceivedUnixMs: q.ReceivedUnixMs, Order: q.Order}
+			Tick: q.Tick, ReceivedUnixMs: q.ReceivedUnixMs, Order: q.Order, HandedAt: q.HandedAt}
 	}
 	return out
 }

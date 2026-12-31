@@ -48,6 +48,10 @@ type StageLatency struct {
 type Latency struct {
 	All         StageLatency
 	ByOperation map[pb.AssetOperation]StageLatency
+	// Paths are the named recorders outside the pool (Deps.Paths: the
+	// ground pickup, LOOT_PICKUP) that recorded at least once. They are
+	// not part of All.
+	Paths map[string]StageLatency
 }
 
 // histogram is one live latency histogram; record is safe for concurrent
@@ -168,4 +172,8 @@ func (l *latency) snapshot() Latency {
 
 // Latency returns the asset command latency histograms. Safe for
 // concurrent use.
-func (p *Pool) Latency() Latency { return p.lat.snapshot() }
+func (p *Pool) Latency() Latency {
+	l := p.lat.snapshot()
+	l.Paths = pathsSnapshot(p.paths)
+	return l
+}

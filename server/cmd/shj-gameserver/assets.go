@@ -178,8 +178,11 @@ func newAssetKernel(p *prepared, pool *pgxpool.Pool, clk clock.Clock, ids id.Gen
 			k.decorate(v)
 		}
 	}
+	// Ground pickups run outside the commit pool; their stage latencies
+	// are listed beside the pool's as LOOT_PICKUP (总指挥 2026-12-31).
+	pickups := &commitpool.StageRecorder{}
 	if k.loot, err = newLootPort(p, pool, k.exec, clk, ids, events, logger, realmCultivator{rules: k.growth},
-		questKillHook{}, decorate); err != nil {
+		questKillHook{}, decorate, pickups); err != nil {
 		return nil, err
 	}
 	if k.cleaner, err = tx.NewCleaner(k.store, clk, p.assetTx.CleanupBatch, p.assetTx.CleanupInterval, sl); err != nil {
@@ -206,7 +209,8 @@ func newAssetKernel(p *prepared, pool *pgxpool.Pool, clk clock.Clock, ids id.Gen
 	}
 	if k.pool, err = commitpool.New(commitpool.Config{Workers: pc.Workers, QueueCap: pc.QueueCap, UnknownAttempts: pc.UnknownAttempts,
 		UnknownBackoff: pc.UnknownBackoff}, commitpool.Deps{Executor: k.exec, Accounts: itemdb.New(pool),
-		Views: assetViews(pool, prefDeps, k.rewards), Scopes: k.registry, Clock: clk, Ensurer: ensurer, Decorate: k.decorate}); err != nil {
+		Views: assetViews(pool, prefDeps, k.rewards), Scopes: k.registry, Clock: clk, Ensurer: ensurer, Decorate: k.decorate,
+		Paths: map[string]*commitpool.StageRecorder{pickupPath: pickups}}); err != nil {
 		return nil, err
 	}
 	k.world = worldAssets{pool: k.pool}

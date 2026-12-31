@@ -35,10 +35,10 @@ func registerLoot(reg *tx.Registry, p *prepared, overflow loot.Overflow, hooks .
 // (P2-B06) behind the world's loot ports, replacing world/loot.Unavailable.
 // A loot package that did not bind refuses every plan (logged once here).
 // decorate fills the pickup answers' view fields like the commit pool's
-// (ISS-410).
+// (ISS-410). timer records the pickups' stage latencies (pickupPath).
 func newLootPort(p *prepared, pool *pgxpool.Pool, exec *tx.Executor, clk clock.Clock, ids id.Generator,
 	events telemetry.Emitter, logger log.Logger, cult loot.Cultivator, kills loot.KillHook,
-	decorate func(*pb.AssetViewSync)) (lootPort, error) {
+	decorate func(*pb.AssetViewSync), timer loot.PickupTimer) (lootPort, error) {
 	ledger, cur, err := newLedger(p, pool, clk, ids, events)
 	if err != nil {
 		return lootPort{}, err
@@ -55,12 +55,16 @@ func newLootPort(p *prepared, pool *pgxpool.Pool, exec *tx.Executor, clk clock.C
 	svc, err := loot.New(loot.Deps{Pool: pool, Exec: exec, Accounts: itemdb.New(pool), Ledger: ledger,
 		Tests: accountdb.New(pool), Catalog: catalog, Clock: clk, IDs: ids, Events: events,
 		Log: slog.New(bridgeHandler{log: logger}), CommitTimeout: p.assetTx.Config.CommitTimeout, Cultivator: cult,
-		KillHook: kills, Decorate: decorate})
+		KillHook: kills, Decorate: decorate, Timer: timer})
 	if err != nil {
 		return lootPort{}, err
 	}
 	return lootPort{svc: svc}, nil
 }
+
+// pickupPath is the ground pickups' name on the asset metrics endpoint
+// (gmapi README "资产命令分阶段耗时").
+const pickupPath = "LOOT_PICKUP"
 
 // unboundCatalog refuses every plan: the configuration's loot package did
 // not bind, so no pool or grade can be checked.

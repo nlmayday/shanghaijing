@@ -18,7 +18,7 @@ import (
 const AssetMetricsPath = "/gm/v1/asset-metrics"
 
 // AssetLatencySource exports the asset command latency histograms
-// (commitpool.Pool).
+// (commitpool.Pool; with the paths outside the pool, Latency.Paths).
 type AssetLatencySource interface {
 	Latency() commitpool.Latency
 }
@@ -79,13 +79,18 @@ type assetHist struct {
 
 func assetsReply(l commitpool.Latency) assetMetricsReply {
 	out := assetMetricsReply{BucketBoundsUs: make([]int64, 0, len(commitpool.LatencyBuckets)), Stages: stagesOf(l.All),
-		Operations: make([]assetOperation, 0, len(l.ByOperation))}
+		Operations: make([]assetOperation, 0, len(l.ByOperation)+len(l.Paths))}
 	for _, b := range commitpool.LatencyBuckets {
 		out.BucketBoundsUs = append(out.BucketBoundsUs, micros(b))
 	}
 	for op, st := range l.ByOperation {
 		out.Operations = append(out.Operations, assetOperation{
 			Operation: strings.TrimPrefix(op.String(), "ASSET_OPERATION_"), Stages: stagesOf(st)})
+	}
+	// Paths outside the pool (LOOT_PICKUP) are listed by name beside the
+	// operations; they are not in the top-level stages.
+	for name, st := range l.Paths {
+		out.Operations = append(out.Operations, assetOperation{Operation: name, Stages: stagesOf(st)})
 	}
 	sort.Slice(out.Operations, func(i, j int) bool { return out.Operations[i].Operation < out.Operations[j].Operation })
 	return out

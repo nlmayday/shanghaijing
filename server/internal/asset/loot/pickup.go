@@ -106,8 +106,10 @@ func NewPickupCommand(r lootplan.PickupRequest, account int64, now time.Time) (t
 // the AssetCommandResult with exactly one pickups entry. A resend of the
 // same (character, request, drop) returns the stored result. A malformed
 // request or a character without an account is a *Refusal; a failed
-// account read is an error (outcome unknown).
+// account read is an error (outcome unknown). Each call records its stage
+// latencies on Deps.Timer (timePickup, timeExec).
 func (s *Service) Pickup(ctx context.Context, r lootplan.PickupRequest) (*pb.AssetCommandResult, error) {
+	defer s.timePickup(r.HandedAt, s.d.Clock.Now())
 	if r.CharacterID <= 0 || r.DropID <= 0 {
 		return nil, refuse(pb.ErrorCode_ERROR_CODE_INVALID_ARGUMENT, "pickup %+v", r)
 	}
@@ -122,11 +124,35 @@ func (s *Service) Pickup(ctx context.Context, r lootplan.PickupRequest) (*pb.Ass
 	if err != nil {
 		return nil, refuse(pb.ErrorCode_ERROR_CODE_INVALID_ARGUMENT, "pickup: %v", err)
 	}
-	out := withPickup(s.d.Exec.Execute(ctx, cmd).Result, r.DropID)
+	start := s.d.Clock.Now()
+	rep := s.d.Exec.Execute(ctx, cmd)
+	s.timeExec(s.d.Clock.Now().Sub(start), rep.Stages)
+	out := withPickup(rep.Result, r.DropID)
 	if s.d.Decorate != nil && out.GetViews() != nil {
 		s.d.Decorate(out.Views) // ISS-410: the same view decoration as the commit pool's answers
 	}
 	return out, nil
+}
+
+// timeExec records one executor call and the transaction stages it
+// reached.
+func (s *Service) timeExec(took time.Duration, st tx.Stages) {
+	if s.d.Timer == nil {
+		return
+	}
+	s.d.Timer.Exec(took)
+	s.d.Timer.Transaction(st)
+}
+
+// timePickup records a Pickup call's queue (the loop's hand-out to the
+// call starting) and total (the hand-out to now, the answer built). A
+// request without a hand-out time has neither.
+func (s *Service) timePickup(handed, started time.Time) {
+	if s.d.Timer == nil || handed.IsZero() {
+		return
+	}
+	s.d.Timer.Queue(started.Sub(handed))
+	s.d.Timer.Total(s.d.Clock.Now().Sub(handed))
 }
 
 // withPickup adds the one pickups entry to a result (stored results carry

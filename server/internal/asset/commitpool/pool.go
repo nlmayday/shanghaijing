@@ -78,6 +78,10 @@ type Deps struct {
 	// Catalog) in every view, command result and query result this pool
 	// answers; nil leaves views as read.
 	Decorate func(v *pb.AssetViewSync)
+	// Paths are stage recorders of asset commands that run outside the
+	// pool, listed by name in Latency.Paths (总指挥 2026-12-31: the ground
+	// pickup, "LOOT_PICKUP"). Nil: none.
+	Paths map[string]*StageRecorder
 }
 
 // Ensurer creates whatever initial assets a character lacks; running it
@@ -127,6 +131,7 @@ type Pool struct {
 	queues []chan job
 	m      counters
 	lat    latency
+	paths  []namedPath
 	// ensured holds the characters whose initial assets were checked in
 	// this process.
 	ensured sync.Map
@@ -160,7 +165,11 @@ func New(cfg Config, d Deps) (*Pool, error) {
 	if d.Sleep == nil {
 		d.Sleep = sleep
 	}
-	p := &Pool{cfg: cfg, d: d, queues: make([]chan job, cfg.Workers)}
+	paths, err := checkPaths(d.Paths)
+	if err != nil {
+		return nil, err
+	}
+	p := &Pool{cfg: cfg, d: d, queues: make([]chan job, cfg.Workers), paths: paths}
 	for i := range p.queues {
 		p.queues[i] = make(chan job, cfg.QueueCap/cfg.Workers)
 	}
