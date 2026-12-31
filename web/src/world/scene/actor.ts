@@ -16,6 +16,7 @@ import { drawPlayerMarker, drawStake } from "./markers";
 import { bossPlateRaisePx } from "./overhead-layout";
 import type { Palette } from "./palette";
 import { atlasScaleFor, bodyHeightPx, referenceFootPx, spriteScaleFor, stakeShape, unitFitOf } from "./unit-fit";
+import { warnMissingAnim } from "./missing-anim";
 
 const OUTLINE_ALPHA = 0.45;
 /** 遮挡判断用的人体包围框：1.75 米高、左右各约 0.4 米（画面像素随投影常量换算）。 */
@@ -135,8 +136,8 @@ export interface ActorOptions {
 }
 
 /** 这一层精灵此刻的动作与帧号。 */
-function frameOf(file: SpriteFile, frame: ActionFrame): { a: SpriteAction; index: number } | null {
-  const name = pickFrameAction(frame, (n) => file.actions[n] !== undefined);
+function frameOf(file: SpriteFile, frame: ActionFrame, onMissing?: (anim: string) => void): { a: SpriteAction; index: number } | null {
+  const name = pickFrameAction(frame, (n) => file.actions[n] !== undefined, onMissing);
   const a = file.actions[name] ?? file.actions["stance"];
   if (!a) return null;
   if (frame.mode === "progress" && name !== "stance") {
@@ -264,8 +265,8 @@ export function createActor(label: string, loader: AssetLoader<LoadedSprite>, pa
     return made;
   };
 
-  const textureOf = (sprite: LoadedSprite, frame: ActionFrame): { tex: Texture; rect: FrameRect } | null => {
-    const picked = frameOf(sprite.file, frame);
+  const textureOf = (sprite: LoadedSprite, frame: ActionFrame, id: ResourceId | null = null): { tex: Texture; rect: FrameRect } | null => {
+    const picked = frameOf(sprite.file, frame, id === null ? undefined : (anim) => warnMissingAnim(id, anim));
     const rect = picked?.a.frames[picked.index]?.[row];
     const tex = picked && rect ? sprite.frameTexture(picked.a.image, rect) : null;
     return tex && rect ? { tex, rect } : null;
@@ -278,7 +279,7 @@ export function createActor(label: string, loader: AssetLoader<LoadedSprite>, pa
     const r = loader.peek(layer.id);
     if (r.status !== "ready") return null;
     // 动作图集缺失时退回站立，而不是退回占位立柱。
-    const got = textureOf(r.value, frame) ?? textureOf(r.value, { ...frame, action: "stance", mode: "clock" });
+    const got = textureOf(r.value, frame, layer.id) ?? textureOf(r.value, { ...frame, action: "stance", mode: "clock" });
     if (!got) return null;
     const { tex, rect } = got;
     const k = r.value.scale === undefined ? spriteScaleFor(layer.id, referenceFootPx(r.value.file)) : atlasScaleFor(layer.id, r.value.scale);

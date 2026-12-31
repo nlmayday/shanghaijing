@@ -91,7 +91,7 @@ export function createUnitAnims(): UnitAnims {
     cast(fact, nowMs, isPlayer, toLocal) {
       const a = of(fact.casterId);
       const timing = castTiming(fact, nowMs, castStyleOf(fact.skillId, isPlayer), toLocal);
-      const variant = castVariantOf(fact.skillId);
+      const variant = castVariantOf(fact.skillId, fact.anim);
       a.cast = variant === undefined ? timing : { ...timing, variant };
       a.castByPlayer = isPlayer;
       a.castTarget = fact.targetId;

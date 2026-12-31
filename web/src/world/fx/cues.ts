@@ -31,6 +31,8 @@ export type CastFact =
       readonly recoveryEndUnixMs: number;
       /** 重型技能（CastStarted.heavy）；地面预警画不画按它（手感裁定⑧）。 */
       readonly heavy?: boolean;
+      /** 出招专用动作名（CastStarted.anim，后端 2026-12-31）；空串或没有播默认 attack。 */
+      readonly anim?: string;
     }
   | { readonly kind: "cancel"; readonly casterId: bigint };
 

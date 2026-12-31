@@ -64,8 +64,9 @@ export function castStyleOf(skillId: string, isPlayer: boolean): CastStyle {
 
 const skillActions: Readonly<Record<string, string>> = cfg.skillActions;
 
-/** 这招的专用动作名（只有登记了的技能有）。 */
-export function castVariantOf(skillId: string): string | undefined {
+/** 这招的专用动作名：服务端 CastStarted.anim 有值就用它（后端 2026-12-31），否则取 fx-config 的登记；都没有为 undefined。 */
+export function castVariantOf(skillId: string, anim?: string): string | undefined {
+  if (anim !== undefined && anim !== "") return anim;
   return skillActions[skillId];
 }
 
@@ -166,8 +167,14 @@ export function pickAction(want: ActionName, has: (name: string) => boolean): st
   return "stance";
 }
 
-/** 这一帧该取精灵的哪个动作：出招专用动作（精灵有时）优先，否则按动作回退链。 */
-export function pickFrameAction(frame: ActionFrame, has: (name: string) => boolean): string {
-  if (frame.variant !== undefined && has(frame.variant)) return frame.variant;
+/**
+ * 这一帧该取精灵的哪个动作：出招专用动作（精灵有时）优先，否则按动作回退链。专用动作在图集里找不到时调 onMissing
+ * （服务端只校验 anim 写在怪物技能上，不比对图集，总指挥 2026-12-31），调用方在开发构建里报警告。
+ */
+export function pickFrameAction(frame: ActionFrame, has: (name: string) => boolean, onMissing?: (variant: string) => void): string {
+  if (frame.variant !== undefined) {
+    if (has(frame.variant)) return frame.variant;
+    onMissing?.(frame.variant);
+  }
   return pickAction(frame.action, has);
 }

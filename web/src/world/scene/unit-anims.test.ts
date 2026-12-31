@@ -27,6 +27,14 @@ describe("单位动作状态（每个实体一份）", () => {
     expect(a.castTargetOf(1n, 120)).toBeNull();
   });
 
+  it("出招带服务端动作名（CastStarted.anim）时，出招帧带上它；没有时照本地登记", () => {
+    const a = createUnitAnims();
+    a.cast({ ...start(2n, "w02_tide_m208", 600), anim: "attack_tide" }, 0, false);
+    expect(a.frameOf(2n, 100, false).variant).toBe("attack_tide");
+    a.cast(start(3n, "n02_bolt_m208", 600), 0, false);
+    expect(a.frameOf(3n, 100, false).variant).toBeUndefined();
+  });
+
   it("活着到死亡记下死亡时刻并播死亡；进入视野时已死直接停在最后一帧；复活恢复", () => {
     const a = createUnitAnims();
     a.life(2n, true, 0);

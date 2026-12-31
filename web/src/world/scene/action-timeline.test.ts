@@ -177,4 +177,19 @@ describe("技能专用动作（fx-config actions.skillActions）", () => {
     expect(pickFrameAction(frame, (n) => n === "attack_field" || n === "swing")).toBe("attack_field");
     expect(pickFrameAction(frame, (n) => n === "swing")).toBe("swing");
   });
+  // 服务端 CastStarted.anim（后端 2026-12-31）：有值就用它，空串或没有按 fx-config 的登记；图集里找不到时退回 attack 并报一次（总指挥）。
+  it("服务端给的动作名优先于本地登记，空串当没给", () => {
+    expect(castVariantOf("w02_miasma_m208", "attack_miasma")).toBe("attack_miasma");
+    expect(castVariantOf("w01_phantom_m108", "attack_other")).toBe("attack_other");
+    expect(castVariantOf("w01_phantom_m108", "")).toBe("attack_phantom");
+    expect(castVariantOf("n02_bolt_m208", "")).toBeUndefined();
+  });
+  it("图集里没有指定的动作：退回 attack（swing），并报告缺的动作名", () => {
+    const missing: string[] = [];
+    const frame = { action: "swing" as const, mode: "progress" as const, progress: 0.2, elapsedMs: 100, variant: "attack_tide" };
+    expect(pickFrameAction(frame, (n) => n === "swing", (v) => missing.push(v))).toBe("swing");
+    expect(missing).toEqual(["attack_tide"]);
+    expect(pickFrameAction(frame, (n) => n === "attack_tide" || n === "swing", (v) => missing.push(v))).toBe("attack_tide");
+    expect(missing).toEqual(["attack_tide"]);
+  });
 });
