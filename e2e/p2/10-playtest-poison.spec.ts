@@ -8,6 +8,7 @@ import { dist, hitsTaken as hitsText, holdKeys, keysToward, monsterById, positio
 import { circle } from "../p1/map-data";
 import { GM_KEY_MISSING, hasGmKey, inspectByName, instanceOf, setNode, teleport } from "./gm";
 import { aliveTemplate, casts, type CastShape } from "./elite";
+import { effectDurationMs, worldTickHz } from "./realm-config";
 import { closeWindows, readyForStep } from "./realm-ui";
 import { enterAsTester, YI } from "./testers";
 
@@ -39,6 +40,10 @@ const OUT_HOLD_MS = 1_500;
 /** 验完退到这么远，让精英回巢（m205 回巢 30 米）。 */
 const DISENGAGE_M = 40;
 const POLL_MS = 150;
+/** 毒域的持续伤害效果（skills.yaml e02_m205 → effects.yaml e02_field）。 */
+const FIELD_EFFECT = "e02_field";
+/** m205 远程普攻 n02_bolt_m205 的射程（米），走出毒域时退到它外面。 */
+const BOLT_RANGE_M = 6;
 /** 离精英超过这么远（米）就走近，进它的仇恨范围；不选中它（m205 远程普攻射程 6 米）。 */
 const AGGRO_NEAR_M = 5;
 /** 看到前摇后最多等落地这么久（e02_m205 前摇 600 毫秒）。 */
@@ -123,26 +128,22 @@ test("17 后半 玄蛇统领的毒域：罩住时持续掉血，走出范围后�
   expect(seen.length, `站在毒域里（离圆心 ${dist(await position(page), center).toFixed(1)} 米，半径 ${field.radiusM} 米）：落地一下加至少 ${MIN_TICKS} 次跳伤。毒域记录：${rows || "无"}；全部受伤记录：${await hitsText(page)}`).toBeGreaterThanOrEqual(1 + MIN_TICKS);
   expect((await selfBars(page)).hp, "生命在掉").toBeLessThan(hpBefore);
 
-  // 往离圆心更远的方向走出圆边，之后不再有毒域跳伤。
-  const me = await position(page);
-  const away = Math.atan2(me.y - center.y, me.x - center.x) || 0;
-  const out = { x: center.x + Math.cos(away) * (field.radiusM + OUT_MARGIN_M), y: center.y + Math.sin(away) * (field.radiusM + OUT_MARGIN_M) };
+  // 背离精英走出圆边、退到它的远程普攻射程外（往圆心外随便一个方向走，2026-12-31 正好朝着精英，走进了下一片的落点）。
+  const foe = (await monsterById(page, elite.id)) ?? elite;
+  const away = Math.atan2(center.y - foe.y, center.x - foe.x) || 0;
+  const outM = Math.max(field.radiusM + OUT_MARGIN_M, BOLT_RANGE_M + 1 - dist(center, foe));
+  const out = { x: center.x + Math.cos(away) * outM, y: center.y + Math.sin(away) * outM };
   await walkTo(page, out, { arriveM: 1, timeoutMs: 20_000 }).catch(() => undefined);
   if (dist(await position(page), center) < field.radiusM + 1) await holdKeys(page, keysToward(await position(page), out, 0.2), OUT_HOLD_MS);
   expect(dist(await position(page), center), "已经走出毒域（离圆边至少 1 米）").toBeGreaterThan(field.radiusM + 1);
-  // 只看第一片：冷却到了精英会在新位置再放一片（后端 2026-12-31 按 tick 对过），见到下一次施放就收口。
+  // 只认这一片的跳伤：它从落地起只存续 e02_field 的持续时长，之后的毒域伤害都是后来新放的（后端建议按 tick 窗口认）。
+  const landTick = landing?.tick ?? since;
+  const windowEnd = landTick + Math.ceil((effectDurationMs(FIELD_EFFECT) / 1000) * worldTickHz());
   const outAt = await lastTick(page);
-  let cutoff = Number.POSITIVE_INFINITY;
-  const watchEnd = Date.now() + OUT_WATCH_MS;
-  while (Date.now() < watchEnd) {
-    if ((await casts(page)).some((c) => c.casterId === elite.id && c.skillId === POISON_SKILL)) {
-      cutoff = await lastTick(page);
-      break;
-    }
-    await page.waitForTimeout(POLL_MS);
-  }
-  const after = (await poisonSince(page, outAt)).filter((h) => h.tick <= cutoff && dist({ x: h.selfX, y: h.selfY }, center) > field.radiusM);
-  expect(after, `走出范围后毒域不再掉血：${await hitsText(page)}`).toEqual([]);
+  await page.waitForTimeout(OUT_WATCH_MS);
+  const after = (await poisonSince(page, outAt)).filter((h) => h.tick <= windowEnd);
+  const afterRows = (await poisonSince(page, since)).map((h) => `tick ${h.tick} ${h.hpDamage} 本人 @${h.selfX.toFixed(1)},${h.selfY.toFixed(1)}${h.tick > windowEnd ? "（窗口外）" : ""}`).join("；");
+  expect(after, `走出范围后这一片不再掉血（落地 tick ${landTick}，窗口到 ${windowEnd}，走出时 tick ${outAt}）：${afterRows}`).toEqual([]);
 
   // 脱离：退远让精英回巢，不留在精英身边。
   // 有目标才按 Esc（没有目标时 Esc 打开系统菜单）。

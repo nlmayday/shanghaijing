@@ -386,7 +386,7 @@ export async function createWorldSession(host: HTMLElement, deps: SessionDeps): 
     if (st.self === null) return;
     if (targetId === st.self.entityId) recentAttackers.set(sourceId, now());
     const id = attackerToSelect({ selfId: st.self.entityId, selected: controller.combat.state().selected, sourceId, targetId, kindOf: (e) => st.entities.get(e)?.kind });
-    if (id === null || !controller.combat.select(id)) return;
+    if (id === null || !controller.combat.selectAttacker(id)) return;
     if (!shouldAttackOnSelect(autoAttackOnSelect, true)) return;
     navResume.autoEngaged();
     controller.combat.attackKey();

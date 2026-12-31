@@ -66,6 +66,11 @@ export interface CombatInput {
   attackKey(): void;
   /** 纯选中（目标切换按钮用）：不追击、不攻击；目标不存在或已死亡返回 false。 */
   select(id: bigint): boolean;
+  /**
+   * 被打时自动选中打自己的怪（手感裁定①）：玩家按 Esc 真的取消过目标之后不自动选，直到玩家自己再点怪、按攻击、
+   * 按 Tab 或走近放技能（总指挥 2026-12-31：Esc 后人原地站住）。选上返回 true。
+   */
+  selectAttacker(id: bigint): boolean;
   /** 右键：只取消目标（含追击）。 */
   /** 取消目标；返回有没有真的取消（没有目标时为 false，调用方据此打开系统菜单）。 */
   cancelTarget(): boolean;
@@ -99,6 +104,8 @@ export function createCombatInput(deps: CombatInputDeps): CombatInput {
   let resumeTarget: bigint | null = null;
   /** 这一段自动追击自己已经走了多远（毫米）与上一次的位置；进入射程、开始新的追击时清零。 */
   let leg = { traveledMm: 0, last: null as PositionMm | null };
+  /** 玩家按 Esc 取消过目标：被打时先不自动选中，等玩家下一次自己的战斗操作。 */
+  let autoTargetHeld = false;
 
   const snapshot = (): CombatInputState => ({ selected, chasing });
   const publish = (): void => deps.onChange(snapshot());
@@ -192,8 +199,37 @@ export function createCombatInput(deps: CombatInputDeps): CombatInput {
     }
   };
 
+  const selectQuietly = (id: bigint): boolean => {
+    if (!targetOf(id)) return false;
+    if (selected !== id) {
+      endChase(true);
+      selected = id;
+      publish();
+    }
+    return true;
+  };
+
+  const approach = (rangeMm: number, cast: () => void): "now" | "approach" | "none" => {
+    const e = targetOf(selected);
+    if (!chaseable(e)) return "none";
+    if (dist(deps.selfPosition(), e.position) <= rangeMm) {
+      cast();
+      return "now";
+    }
+    const resume = chasing;
+    if (engaged) deps.stopAttack();
+    engaged = false;
+    chasing = true;
+    goal = null;
+    resetLeg();
+    pendingCast = { rangeMm, cast, resume };
+    publish();
+    return "approach";
+  };
+
   return {
     clickEntity(id) {
+      autoTargetHeld = false;
       const e = deps.entities().get(id);
       if (!e || e.kind === deps.npcKind) return;
       if (selected === id && e.kind === deps.monsterKind) {
@@ -206,37 +242,29 @@ export function createCombatInput(deps: CombatInputDeps): CombatInput {
       if (deps.config.clickToAttack && e.kind === deps.monsterKind) startChase();
     },
     select(id) {
-      if (!targetOf(id)) return false;
-      if (selected !== id) {
-        endChase(true);
-        selected = id;
-        publish();
-      }
-      return true;
+      autoTargetHeld = false;
+      return selectQuietly(id);
     },
-    attackKey: startChase,
+    selectAttacker(id) {
+      if (autoTargetHeld) return false;
+      return selectQuietly(id);
+    },
+    attackKey() {
+      autoTargetHeld = false;
+      startChase();
+    },
     approachThen(rangeMm, cast) {
-      const e = targetOf(selected);
-      if (!chaseable(e)) return "none";
-      if (dist(deps.selfPosition(), e.position) <= rangeMm) {
-        cast();
-        return "now";
-      }
-      const resume = chasing;
-      if (engaged) deps.stopAttack();
-      engaged = false;
-      chasing = true;
-      goal = null;
-      resetLeg();
-      pendingCast = { rangeMm, cast, resume };
-      publish();
-      return "approach";
+      autoTargetHeld = false;
+      return approach(rangeMm, cast);
     },
     cancelTarget() {
       const had = selected !== null;
       endChase(true);
       selected = null;
-      if (had) publish();
+      if (had) {
+        autoTargetHeld = true;
+        publish();
+      }
       return had;
     },
     directMove() {

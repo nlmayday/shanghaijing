@@ -39,3 +39,21 @@ export function bossContributionMinBps(): number {
   if (m === null || m[1] === undefined) throw new Error("怪物参数里没有 contribution.min_total_bps");
   return Number(m[1]);
 }
+
+/** 世界每秒几拍（WORLD-RUNTIME-V1 world_runtime.tick_hz）。 */
+export function worldTickHz(): number {
+  const line = read("world/params/WORLD-RUNTIME-V1.yaml").split("\n").find((l) => l.trim().startsWith("world_runtime.tick_hz:"));
+  const v = line === undefined ? Number.NaN : Number(/value:\s*(\d+)/u.exec(line)?.[1]);
+  if (!Number.isFinite(v)) throw new Error("WORLD-RUNTIME-V1 没有 tick_hz");
+  return v;
+}
+
+/** 效果的持续毫秒（skill/effects.yaml 该效果的 duration_ms）。 */
+export function effectDurationMs(effectId: string): number {
+  const lines = read("skill/effects.yaml").split("\n");
+  const at = lines.findIndex((l) => l.trim() === `- id: ${effectId}`);
+  const line = at < 0 ? undefined : lines.slice(at + 1).find((l) => l.trim().startsWith("duration_ms:") || l.startsWith("- id:"));
+  const v = line === undefined || line.startsWith("- id:") ? Number.NaN : Number(line.split(":")[1]);
+  if (!Number.isFinite(v)) throw new Error(`effects.yaml 里 ${effectId} 没有 duration_ms`);
+  return v;
+}

@@ -236,6 +236,63 @@ describe("选怪与追击", () => {
     expect(s.attacks).toHaveLength(0);
   });
 
+  // 总指挥 2026-12-31：选中精英普攻追击中按 Esc，追击与自动攻击一起停下、人原地站住；之后目标怎么动、服务端事件晚到，都不再发移动或攻击意图。
+  it("追击中按 Esc：停步、关持续普攻，之后不再发移动或攻击", () => {
+    const s = setup();
+    s.input.clickEntity(MON);
+    s.input.attackKey();
+    s.input.tick(0);
+    expect(s.moves).toHaveLength(1);
+    s.setSelf({ xMm: 8500, yMm: 0 });
+    s.input.tick(1);
+    expect(s.attacks).toHaveLength(1);
+    expect(s.input.cancelTarget()).toBe(true);
+    expect(s.attackStops()).toBe(1);
+    expect(s.input.state()).toEqual({ selected: null, chasing: false });
+    s.put(MON, EntityKind.MONSTER, 14000);
+    s.input.autoAttackStopped("moved");
+    s.input.autoAttackStopped("ended");
+    for (let t = 2; t < 10; t++) s.input.tick(t);
+    s.input.directMoveEnd();
+    s.input.tick(11);
+    expect(s.moves).toHaveLength(1);
+    expect(s.attacks).toHaveLength(1);
+  });
+
+  // 2026-12-31 实跑：Esc 停下后被精英再打一下，“被打时自动选中”又把它选上并接着普攻，人又追了过去。
+  it("Esc 取消后被打不再自动选中；玩家自己再点怪、按攻击或 Tab 后恢复", () => {
+    const s = setup();
+    s.input.clickEntity(MON);
+    s.input.attackKey();
+    s.input.cancelTarget();
+    expect(s.input.selectAttacker(MON)).toBe(false);
+    expect(s.input.state().selected).toBeNull();
+    s.input.select(OTHER);
+    s.input.cancelTarget();
+    expect(s.input.selectAttacker(MON)).toBe(false);
+    s.input.clickEntity(MON);
+    s.input.cancelTarget();
+    s.input.attackKey();
+    expect(s.input.selectAttacker(MON)).toBe(true);
+    expect(s.input.state().selected).toBe(MON);
+  });
+
+  it("没按过 Esc（或 Esc 时本来没有目标）时被打照常自动选中", () => {
+    const s = setup();
+    expect(s.input.cancelTarget()).toBe(false);
+    expect(s.input.selectAttacker(MON)).toBe(true);
+  });
+
+  it("走动追击途中按 Esc：发停步", () => {
+    const s = setup();
+    s.input.clickEntity(MON);
+    s.input.attackKey();
+    s.input.tick(0);
+    const before = s.stops();
+    s.input.cancelTarget();
+    expect(s.stops()).toBe(before + 1);
+  });
+
   it("右键只取消目标，并停止追击移动", () => {
     const s = setup();
     s.input.clickEntity(MON);
