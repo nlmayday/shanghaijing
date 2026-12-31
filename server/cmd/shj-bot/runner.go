@@ -14,6 +14,7 @@ import (
 	"github.com/nlmayday/shanghaijing/server/cmd/internal/worldload"
 	"github.com/nlmayday/shanghaijing/server/internal/gamedata/bind"
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
+	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
 )
 
 // env is what every bot of a process shares: the map it plans on and the
@@ -36,6 +37,14 @@ type env struct {
 	killsPerHour int64
 	// lootless are the monster templates the loot script skips.
 	lootless map[string]bool
+}
+
+// safeZoneFn is the map's safe-zone test (nil when the env has no map).
+func (e *env) safeZoneFn() func(geom.Pt) bool {
+	if e == nil || e.nv == nil || e.nv.m == nil {
+		return nil
+	}
+	return e.nv.m.InSafeZone
 }
 
 // loadEnv loads the configuration and bakes map mapID from the repository

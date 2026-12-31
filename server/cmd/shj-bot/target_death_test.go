@@ -41,7 +41,7 @@ func TestTargetEnteredDead(t *testing.T) {
 // another one instead of retrying.
 func TestInvalidTargetReplyDropsTarget(t *testing.T) {
 	s := &session{st: *targetFixture(), stats: newStats(), pendingCast: map[uint32]time.Time{}, castReq: map[string]uint32{}}
-	s.noteCastTarget("r1", 21)
+	s.noteCast("r1", castCtx{target: 21, path: castPathActor})
 	s.handleError(&pb.ErrorReply{Code: pb.ErrorCode_ERROR_CODE_SKILL_INVALID_TARGET},
 		inbound{env: &pb.Envelope{RequestId: "r1"}, at: time.Now()})
 	if id, ok := s.st.nearestMonster(); !ok || id != 20 {

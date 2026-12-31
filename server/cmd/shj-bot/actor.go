@@ -58,6 +58,7 @@ func newActor(e *env, d *lootData, s *session, log *slog.Logger) *actor {
 		castSkill: map[string]string{}, heldUntil: map[string]int64{}}
 	a.br.basicInterval = e.basicInterval[s.st.classID]
 	s.onFrame = a.onFrame
+	s.safeZone = e.safeZoneFn()
 	return a
 }
 
@@ -295,13 +296,24 @@ func (a *actor) attack(id uint64, now time.Time) {
 	a.cast(skill, target, at)
 }
 
+// skillRange is the range in mm of a skill the bot knows, 0 when unknown.
+func (a *actor) skillRange(skill string) int64 {
+	if d := a.c.skills[skill]; d != nil {
+		return int64(d.GetRangeMm())
+	}
+	if skill == a.s.st.basicSkill {
+		return a.s.st.basicRange
+	}
+	return 0
+}
+
 func (a *actor) cast(skill string, target uint64, at geom.Pt) {
 	s := a.s
 	s.castSeq++
 	s.pendingCast[s.castSeq] = time.Now()
 	rid := requestID()
 	s.castReq[rid] = s.castSeq
-	s.noteCastTarget(rid, target)
+	s.noteCast(rid, s.newCastCtx(castPathActor, skill, target, a.skillRange(skill)))
 	a.castSkill[rid] = skill
 	s.stats.count("cast.plan." + skill)
 	s.c.send(&pb.Envelope{RequestId: rid, Payload: &pb.Envelope_SkillSubmit{SkillSubmit: &pb.SkillSubmit{

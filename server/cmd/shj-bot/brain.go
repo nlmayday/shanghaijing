@@ -263,7 +263,7 @@ func (b *brain) attack(s *session, id uint64) {
 	if !s.lastBasicAt.IsZero() && time.Since(s.lastBasicAt) < b.basicInterval+castMarginMs*time.Millisecond {
 		return
 	}
-	s.submitSkill(s.st.basicSkill, id)
+	s.submitSkillVia(castPathAuto, s.st.basicSkill, id)
 }
 
 // correct re-plans after a position correction: the predicted position

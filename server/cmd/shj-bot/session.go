@@ -44,8 +44,11 @@ type session struct {
 	pendingCast map[uint32]time.Time
 	pendingReq  map[string]time.Time
 	castReq     map[string]uint32
-	// castTarget is the target entity of each cast request in flight.
-	castTarget map[string]uint64
+	// castInfo is the send-time context of each cast request in flight.
+	castInfo map[string]castCtx
+	// safeZone tells whether a point is in a safe zone (the map's; nil when
+	// the bot has no map); only the refusal classifier reads it.
+	safeZone func(geom.Pt) bool
 	// lastCast is the latest CastStarted for this bot (windup+recovery).
 	lastCast    *pb.CastStarted
 	lastCastAt  time.Time
@@ -342,10 +345,14 @@ func codeName(c pb.ErrorCode) string { return strings.TrimPrefix(c.String(), "ER
 
 func (s *session) handleError(e *pb.ErrorReply, m inbound) {
 	s.errors = append(s.errors, e.GetCode())
-	if target, ok := s.castTarget[m.env.GetRequestId()]; ok {
-		delete(s.castTarget, m.env.GetRequestId())
-		if e.GetCode() == pb.ErrorCode_ERROR_CODE_SKILL_INVALID_TARGET {
-			s.st.dropTarget(target) // do not retry it, pick another
+	if c, ok := s.castInfo[m.env.GetRequestId()]; ok {
+		delete(s.castInfo, m.env.GetRequestId())
+		code := e.GetCode()
+		if code == pb.ErrorCode_ERROR_CODE_SKILL_INVALID_TARGET || code == pb.ErrorCode_ERROR_CODE_SKILL_OUT_OF_RANGE {
+			s.countCastReject(codeName(code), c) // classify before the target is dropped
+		}
+		if code == pb.ErrorCode_ERROR_CODE_SKILL_INVALID_TARGET {
+			s.st.dropTarget(c.target) // do not retry it, pick another
 		}
 	}
 	if seq, ok := s.castReq[m.env.GetRequestId()]; ok { // a refused cast was answered too
@@ -417,11 +424,20 @@ func (s *session) probe() {
 
 // submitSkill sends a SkillSubmit on a target and returns its cast_seq.
 func (s *session) submitSkill(skill string, target uint64) uint32 {
+	return s.submitSkillVia(castPathSubmit, skill, target)
+}
+
+// submitSkillVia is submitSkill that records which code path sent it.
+func (s *session) submitSkillVia(path, skill string, target uint64) uint32 {
 	s.castSeq++
 	s.pendingCast[s.castSeq] = time.Now()
 	rid := requestID()
 	s.castReq[rid] = s.castSeq
-	s.noteCastTarget(rid, target)
+	rng := int64(0)
+	if skill == s.st.basicSkill {
+		rng = s.st.basicRange
+	}
+	s.noteCast(rid, s.newCastCtx(path, skill, target, rng))
 	s.c.send(&pb.Envelope{RequestId: rid, Payload: &pb.Envelope_SkillSubmit{SkillSubmit: &pb.SkillSubmit{
 		CastSeq: s.castSeq, SkillId: skill, TargetEntityId: target}}})
 	return s.castSeq
@@ -449,13 +465,4 @@ func (s *session) closeConn() {
 	if s.c != nil {
 		s.c.close()
 	}
-}
-
-// noteCastTarget remembers whom a cast request aimed at, so a refusal of
-// the cast can drop that target (SKILL_INVALID_TARGET).
-func (s *session) noteCastTarget(rid string, target uint64) {
-	if s.castTarget == nil {
-		s.castTarget = map[string]uint64{}
-	}
-	s.castTarget[rid] = target
 }

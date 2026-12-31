@@ -110,6 +110,7 @@ type ch1Bot struct {
 
 func newCh1Bot(e *env, d *ch1Data, s *session, c *ch1State, rec *ch1Recorder, log *slog.Logger, now time.Time) *ch1Bot {
 	br := &brain{behavior: "hunt", nv: e.nv} // the chapter plans its own goals; only pacing and the mover are used
+	s.safeZone = e.safeZoneFn()
 	return &ch1Bot{e: e, d: d, s: s, c: c, rec: rec, log: log, br: br, done: map[string]bool{}, progAt: now, lastThink: now,
 		restBelow: defaultRestBelowPct, restUntil: defaultResumeAtPct,
 		potionBelow: potionBelowPct, potionStock: potionStock, pendingAsset: map[string]menuCmd{}, skillReq: map[string]string{}, skillWait: map[string]time.Time{},
@@ -576,7 +577,7 @@ func (b *ch1Bot) castSkill(id uint64, at geom.Pt, now time.Time) bool {
 		if r := int64(disp.GetRangeMm()); r > 0 && geom.Dist2(b.s.st.pos, at) > r*r {
 			continue
 		}
-		rid := b.s.submitSkillAt(sk, id, at)
+		rid := b.s.submitSkillAt(sk, id, at, int64(disp.GetRangeMm()))
 		b.skillReq[rid] = sk
 		return true
 	}
@@ -585,12 +586,12 @@ func (b *ch1Bot) castSkill(id uint64, at geom.Pt, now time.Time) bool {
 
 // submitSkillAt is submitSkill with the ground point and facing filled in
 // (what the client sends for a targeted cast); it returns the request ID.
-func (s *session) submitSkillAt(skill string, target uint64, at geom.Pt) string {
+func (s *session) submitSkillAt(skill string, target uint64, at geom.Pt, rangeMm int64) string {
 	s.castSeq++
 	s.pendingCast[s.castSeq] = time.Now()
 	rid := requestID()
 	s.castReq[rid] = s.castSeq
-	s.noteCastTarget(rid, target)
+	s.noteCast(rid, s.newCastCtx(castPathSubmitAt, skill, target, rangeMm))
 	s.c.send(&pb.Envelope{RequestId: rid, Payload: &pb.Envelope_SkillSubmit{SkillSubmit: &pb.SkillSubmit{
 		CastSeq: s.castSeq, SkillId: skill, TargetEntityId: target, TargetPosition: vec(at),
 		Facing: &pb.Direction{AngleMdeg: facing(s.st.pos, at)}}}})

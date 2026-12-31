@@ -37,13 +37,21 @@ type p2Report struct {
 	ErrorCodes   map[string]int64     `json:"error_codes"`
 	AssetLatency map[string]quantiles `json:"asset_latency"`
 	Exits        []botExit            `json:"exits"`
+	// CastReject counts refused casts (SKILL_INVALID_TARGET,
+	// SKILL_OUT_OF_RANGE) by code, then by class / send path; the distance
+	// buckets are for OUT_OF_RANGE (cast_reject.go).
+	CastReject     map[string]map[string]int64 `json:"cast_reject"`
+	CastRejectPath map[string]map[string]int64 `json:"cast_reject_path"`
+	CastRejectDist map[string]int64            `json:"cast_reject_dist"`
 }
 
 func buildP2Report(o runOutput) p2Report {
 	r := p2Report{StartedAt: o.StartedAt, DurationS: o.DurationS, Bots: o.Bots, Behavior: o.Behavior, ServerBuild: o.ServerBuild,
 		ConfigHash: o.ConfigHash, Abnormal: o.Abnormal, Stalls: o.Total.Counters["stall"], Errors: o.Total.Errors,
-		ErrorCodes: map[string]int64{}, AssetLatency: map[string]quantiles{}, Exits: []botExit{}}
+		ErrorCodes: map[string]int64{}, CastReject: map[string]map[string]int64{}, CastRejectPath: map[string]map[string]int64{},
+		CastRejectDist: map[string]int64{}, AssetLatency: map[string]quantiles{}, Exits: []botExit{}}
 	for k, v := range o.Total.Counters {
+		addCastReject(&r, k, v)
 		for _, p := range errorPrefixes {
 			if strings.HasPrefix(k, p) {
 				r.ErrorCodes[strings.TrimPrefix(k, p)] += v
@@ -61,6 +69,50 @@ func buildP2Report(o runOutput) p2Report {
 		}
 	}
 	return r
+}
+
+// addCastReject files a "castrej.*" counter into the report.
+func addCastReject(r *p2Report, k string, v int64) {
+	if rest, ok := strings.CutPrefix(k, "castrej.dist."); ok {
+		r.CastRejectDist[rest] += v
+		return
+	}
+	for prefix, dst := range map[string]map[string]map[string]int64{"castrej.class.": r.CastReject, "castrej.path.": r.CastRejectPath} {
+		if rest, ok := strings.CutPrefix(k, prefix); ok {
+			if code, key, ok := strings.Cut(rest, "."); ok {
+				if dst[code] == nil {
+					dst[code] = map[string]int64{}
+				}
+				dst[code][key] += v
+			}
+		}
+	}
+}
+
+func renderCastReject(b *strings.Builder, r p2Report) {
+	b.WriteString("\n## 拒绝原因分类\n\n按机器人收到拒绝时对目标的本地认知分类（安全区用地图烘焙数据判断目标最后已知位置，见 cast_reject.go）。\n")
+	if len(r.CastReject) == 0 && len(r.CastRejectDist) == 0 {
+		b.WriteString("\n无\n")
+		return
+	}
+	for _, code := range sortedKeys(r.CastReject) {
+		fmt.Fprintf(b, "\n### %s 按目标状态\n\n| 类别 | 次数 |\n|---|---|\n", code)
+		for _, k := range sortedKeys(r.CastReject[code]) {
+			fmt.Fprintf(b, "| %s | %d |\n", k, r.CastReject[code][k])
+		}
+	}
+	for _, code := range sortedKeys(r.CastRejectPath) {
+		fmt.Fprintf(b, "\n### %s 按发送路径\n\n| 路径 | 次数 |\n|---|---|\n", code)
+		for _, k := range sortedKeys(r.CastRejectPath[code]) {
+			fmt.Fprintf(b, "| %s | %d |\n", k, r.CastRejectPath[code][k])
+		}
+	}
+	if len(r.CastRejectDist) > 0 {
+		b.WriteString("\n### SKILL_OUT_OF_RANGE 发送时距离（相对技能射程）\n\n| 距离 | 次数 |\n|---|---|\n")
+		for _, k := range sortedKeys(r.CastRejectDist) {
+			fmt.Fprintf(b, "| %s | %d |\n", k, r.CastRejectDist[k])
+		}
+	}
 }
 
 func fnum(v float64) string { return strconv.FormatFloat(v, 'f', -1, 64) }
@@ -88,6 +140,7 @@ func renderP2Report(r p2Report) string {
 	for _, k := range sortedKeys(r.ErrorCodes) {
 		fmt.Fprintf(&b, "| %s | %d |\n", k, r.ErrorCodes[k])
 	}
+	renderCastReject(&b, r)
 	b.WriteString("\n## 异常退出\n\n")
 	if len(r.Exits) == 0 {
 		b.WriteString("无\n")

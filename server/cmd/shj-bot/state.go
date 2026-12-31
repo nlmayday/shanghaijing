@@ -15,6 +15,8 @@ type entityView struct {
 	pos   geom.Pt
 	hp    int64
 	alive bool
+	// dropped: a cast at it was refused as an invalid target (dropTarget).
+	dropped bool
 	// template is the monster or NPC template ID.
 	template string
 }
@@ -150,7 +152,7 @@ func (s *worldState) applyEvent(ev *pb.WorldEvent) {
 // as a cast target); a respawn or a fresh appearance brings it back.
 func (s *worldState) dropTarget(id uint64) {
 	if v := s.entities[id]; v != nil {
-		v.alive = false
+		v.alive, v.dropped = false, true
 	}
 }
 
