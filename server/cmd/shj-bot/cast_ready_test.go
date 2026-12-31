@@ -98,13 +98,13 @@ func TestClassifyBufferedExpired(t *testing.T) {
 	if got := classifyReject(c, s, safeLeft); got != rejectNotInView {
 		t.Fatalf("prompt rejection: %q", got)
 	}
-	c.waited = 51 * time.Millisecond
+	c.waited = 101 * time.Millisecond
 	if got := classifyReject(c, s, safeLeft); got != rejectBufferedExpired {
 		t.Fatalf("late rejection: %q", got)
 	}
-	c.waited = 50 * time.Millisecond
+	c.waited = 100 * time.Millisecond // tick wait plus round trip
 	if got := classifyReject(c, s, safeLeft); got == rejectBufferedExpired {
-		t.Fatal("exactly one tick is not late")
+		t.Fatal("two ticks (loop wait plus round trip) is not late")
 	}
 	c.waited, c.early = 0, true
 	if got := classifyReject(c, s, safeLeft); got != rejectBufferedExpired {

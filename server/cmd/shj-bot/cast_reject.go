@@ -64,6 +64,11 @@ type castCtx struct {
 // defaultTickMs is the world tick when the snapshot gave no rate.
 const defaultTickMs = 50
 
+// lateAfterTicks is how many ticks a refusal may take before it counts as
+// buffered: a prompt refusal waits up to one tick for the loop, plus the
+// round trip, so one tick would misfile ordinary refusals.
+const lateAfterTicks = 2
+
 // tickInterval is one world tick.
 func tickInterval(st *worldState) time.Duration {
 	if st.tickHz == 0 {
@@ -76,7 +81,7 @@ func tickInterval(st *worldState) time.Duration {
 func classifyReject(c castCtx, st *worldState, safe func(geom.Pt) bool) string {
 	e := st.entities[c.target]
 	switch {
-	case c.early || c.waited > tickInterval(st):
+	case c.early || c.waited > lateAfterTicks*tickInterval(st):
 		return rejectBufferedExpired
 	case e == nil:
 		return rejectNotInView
