@@ -85,6 +85,9 @@ type DebugConfig struct {
 	// Loops, when set, serves LoopMetricsPath (read-only; not affected by
 	// Disabled).
 	Loops LoopSource
+	// Profiles serves the runtime profiles under ProfilePathPrefix
+	// (ISS-170). Dev and test assemblies only, like Bots.
+	Profiles bool
 	// Bots, when set, enables ProvisionBotAccounts. It is for dev and test
 	// assemblies only: setting it together with Disabled is refused.
 	Bots BotProvisioner
@@ -126,7 +129,7 @@ func (c DebugConfig) devOnly() string {
 		{"test realm node sets", c.RealmNodes != nil}, {"case runs", c.Cases != nil},
 		{"test character rename", c.TestRename != nil}, {"loot sampling", c.Loot != nil},
 		{"test quest state sets", c.Quests != nil}, {"character inspection", c.Inspector != nil},
-		{"test equips", c.Equips != nil}} {
+		{"test equips", c.Equips != nil}, {"runtime profiles", c.Profiles}} {
 		if h.set {
 			return h.name
 		}
@@ -187,6 +190,10 @@ func NewDebugServer(cfg DebugConfig) (*DebugServer, error) {
 func (s *DebugServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Path == LoopMetricsPath {
 		s.serveLoops(w, r)
+		return
+	}
+	if strings.HasPrefix(r.URL.Path, ProfilePathPrefix) {
+		s.serveProfile(w, r)
 		return
 	}
 	method, ok := strings.CutPrefix(r.URL.Path, DebugRoutePrefix)

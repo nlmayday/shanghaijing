@@ -15,6 +15,7 @@ GM 与运营接口、数值工作台计算接口。
 | `realmnode.go` | 为测试账号的角色设置境界节点 SetTestRealmNode 的形状校验与 `RealmNodeSetter` 接口（P2-S06b；实现在 `domain/realm`，由游戏服装配） |
 | `lootsample.go` | 掉落重复抽样 SampleLoot（P2-D09）：游戏服同一套击杀结算计划，只算不落库 |
 | `queststate.go` | 任务跳转 SetTestQuestState 的形状校验与 `QuestStateSetter` 接口、只读查询 InspectCharacter 与 `CharacterInspector` 接口（P2-D09；实现在 `domain/quest` 与游戏服装配） |
+| `profiles.go` | Go 运行时画像 `/gm/v1/pprof/<名>`（ISS-170）：`profile?seconds=N` 为 CPU 画像，其余为 heap、goroutine、allocs 等；只在开发与测试装配，GET、要 GM 键 |
 | `equip.go` | 工坊页装备部分 EquipTestItem 的形状校验与 `TestEquipper` 接口（P2-D09；资产命令在 `domain/inventory/gmequip.go`，服务在游戏服 `gmequip.go`，面板在 `world/gmpanel.go`） |
 
 ## GM 调试接口（P1-D07）
