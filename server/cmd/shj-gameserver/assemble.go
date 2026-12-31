@@ -253,7 +253,7 @@ func (a *app) wire(st stores, ids id.Generator) error {
 	}
 	a.gm, err = gmapi.NewDebugServer(gmapi.DebugConfig{Token: a.p.s.gmKey, World: a.world, Telemetry: a.sink,
 		Clock: a.clk, Log: a.log, SessionIdle: gmSessionIdle, LogRetention: gmLogRetention, Disabled: a.p.gmDisabled,
-		Loops: a.world, Profiles: !a.p.s.env.Formal() && !a.p.gmDisabled, Bots: botProvisionerFor(a.p.s.env, a.account), Grants: grants, RealmNodes: nodes,
+		Loops: a.world, Profiles: profilesOn(a.p), Bots: botProvisionerFor(a.p.s.env, a.account), Grants: grants, RealmNodes: nodes,
 		TestRename:    testRenameFor(a.p.s.env, a.p.testRename, db, rs, a.p.accountCfg.Characters.Names),
 		Announcements: a.notices, Loot: d09.loot, Quests: d09.quests, Inspector: d09.inspector, Equips: d09.equips})
 	return err
@@ -265,3 +265,8 @@ func (a *app) gatewayConfig() gateway.Config {
 		PathMaxPoints: uint32(ac.PathMaxPoints), SendQueue: sendQueue, WriteTimeout: writeTimeout,
 		ServerBuild: buildinfo.Get().Commit, ConfigHash: a.p.configHash, NodeID: a.p.s.nodeID, AntiCheat: ac}
 }
+
+// profilesOn reports whether the GM port serves the runtime profiles
+// (ISS-170): dev and test only, and only with GM debug on; staging and
+// production never (their gmDisabled is the environment's Formal()).
+func profilesOn(p *prepared) bool { return !p.s.env.Formal() && !p.gmDisabled }
