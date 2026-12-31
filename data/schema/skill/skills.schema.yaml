@@ -249,6 +249,12 @@ properties:
     oneOf:
       - {type: "null"}
       - {$ref: ../_common/types.schema.yaml#/$defs/code_id}
+  # 施法动作（总指挥 2026-12-31，设计未给此字段）：怪物精灵图集 actions 里的动作名，随 CastStarted.anim 下发，
+  # 客户端施法时播放它。可省略：省略或 null 时客户端播放默认的 attack。只有怪物技能能写（CFG-X-SKILL-ANIM）。
+  anim:
+    oneOf:
+      - {type: "null"}
+      - {type: string, pattern: "^[a-z][a-z0-9_]*$"}
   # —— AI/UX ——
   ai_tags:
     type: array

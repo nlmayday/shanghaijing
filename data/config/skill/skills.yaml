@@ -3581,6 +3581,7 @@ rows:
   vfx_cue: null
   audio_cue: null
   animation_event: null
+  anim: attack_miasma # 精灵图集动作：总指挥 2026-12-31
   ai_tags: [boss_phase.1]
   ai_priority: 1 # 招牌技能先于普攻：总指挥定，待设计复核（ISS-316）
   recommendation_tags: []
@@ -3651,6 +3652,7 @@ rows:
   vfx_cue: null
   audio_cue: null
   animation_event: null
+  anim: attack_pounce # 精灵图集动作：总指挥 2026-12-31
   ai_tags: [boss_phase.2]
   ai_priority: 1 # 招牌技能先于普攻：总指挥定，待设计复核（ISS-316）
   recommendation_tags: []
@@ -3718,6 +3720,7 @@ rows:
   vfx_cue: null
   audio_cue: null
   animation_event: null
+  anim: attack_tide # 精灵图集动作：总指挥 2026-12-31
   ai_tags: [boss_phase.3]
   ai_priority: 1 # 招牌技能先于普攻：总指挥定，待设计复核（ISS-316）
   recommendation_tags: []

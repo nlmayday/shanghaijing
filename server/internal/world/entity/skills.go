@@ -127,6 +127,9 @@ type Casting struct {
 	Interruptible bool
 	// Heavy is the skill's HeavyCast (CastStarted.heavy).
 	Heavy bool
+	// Anim is the skill's sprite action (CastStarted.anim), empty for the
+	// client's default attack.
+	Anim string
 	// TestMarked: the cast relies on a debug unlock or runs in a test
 	// range; its records carry the test mark (DEC-2026-106①).
 	TestMarked bool

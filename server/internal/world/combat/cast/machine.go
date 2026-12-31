@@ -308,7 +308,7 @@ func (m *Machine) start(w World, e *entity.Entity, en *Entry, r Request, tgt ent
 	}
 	e.Cast = entity.Casting{Active: true, Basic: en.Basic, Skill: k.SkillID, Seq: r.Seq, Root: m.root,
 		State: skill.StartCast(k, now), Contract: k, Target: tgt, Point: r.Point, Facing: facing,
-		Interruptible: k.Interruptible && !e.Combat.CC.TakeInterruptGuard(k.SkillID), Heavy: en.HeavyCast, TestMarked: m.testMarked(w, e)}
+		Interruptible: k.Interruptible && !e.Combat.CC.TakeInterruptGuard(k.SkillID), Heavy: en.HeavyCast, Anim: en.Anim, TestMarked: m.testMarked(w, e)}
 	// A displacement skill's warning is drawn at its predicted landing
 	// (DEC-2026-140②).
 	origin := e.Move.Pos()

@@ -43,6 +43,9 @@ const (
 	// key, present with the asset kernel and not shorter than the buyback
 	// sweep (ISS-396③).
 	ExtraReconcile = "CFG-X-RECONCILE"
+	// ExtraSkillAnim: skills.anim (the cast's sprite action) only on a
+	// monster skill (总指挥 2026-12-31).
+	ExtraSkillAnim = "CFG-X-SKILL-ANIM"
 )
 
 // Default returns the registry of every implemented, waiting and disabled
@@ -194,6 +197,8 @@ func secondBatch() []Check {
 			Level: LevelBlocking, Run: checkStageScope, Requires: requireScope, Scoped: rosterExtras, Extra: true},
 		{ID: ExtraSkillTelegraph, Title: "技能预警形状与命中几何一致：fx_telegraph_circle/sector/line 对应 CIRCLE/SECTOR/LINE 并带齐几何字段（DEC-2026-114）",
 			Level: LevelBlocking, Domains: []string{"skill"}, Run: checkSkillTelegraph, Extra: true},
+		{ID: ExtraSkillAnim, Title: "技能施法动作 anim（怪物精灵图集的动作名，随 CastStarted.anim 下发）只能写在怪物技能（monster_owner 非空）上（总指挥 2026-12-31）",
+			Level: LevelBlocking, Domains: []string{"skill"}, Run: checkSkillAnim, Extra: true},
 		{ID: ExtraMapBake, Title: "范围内地图：烘焙无阻塞问题（含出生点、复活点两两可达），导航网格版本与烘焙产物哈希同阶段范围清单一致（P1-D06、DEC-2026-111）",
 			Level: LevelBlocking, Run: checkMapBake, Requires: requireBake, Extra: true},
 		{ID: ExtraMapRefs, Title: "配置引用的地图点位与区域存在且类型匹配，maps 行与地图源文件一致（DEC-2026-107③；data/maps/README.md §6）",

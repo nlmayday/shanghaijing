@@ -77,6 +77,9 @@ type Entry struct {
 	Heavy bool
 	// HeavyCast: the row carries any of gamedata.HeavyTags; CastStarted.heavy.
 	HeavyCast bool
+	// Anim is skills.anim: the monster sprite atlas action the client plays
+	// for the cast (CastStarted.anim), empty for its default attack.
+	Anim string
 	// InterruptGuard is skills.interrupt_guard_next_cast: once a windup of
 	// the skill is interrupted, its next windup takes no interrupt (ISS-337,
 	// 总指挥 2026-12-26: interrupts do not chain on the same skill).
@@ -276,7 +279,7 @@ func entryOf(c skill.Contract, row map[string]any) (*Entry, error) {
 		return nil, err
 	}
 	return &Entry{Contract: c, Cancel: cancel, Telegraph: str(row["telegraph_asset"]), Display: d, Heavy: hasTag(row, HeavyTag), HeavyCast: hasAnyTag(row, gamedata.HeavyTags),
-		InterruptGuard: row["interrupt_guard_next_cast"] == true, AI: ai}, nil
+		InterruptGuard: row["interrupt_guard_next_cast"] == true, AI: ai, Anim: str(row["anim"])}, nil
 }
 
 // HeavyTag is the skill row tag that makes its hits heavy (DamageDealt

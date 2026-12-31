@@ -26,6 +26,7 @@ func CastStarted(e *entity.Entity, at num.Millis, self bool) *pb.CastStarted {
 		WindupRemainingMs: uint32(max(c.State.StartedAt+k.Windup-at, 0)), Interruptible: c.Interruptible,
 		Warning:        warning,
 		CommitAtUnixMs: int64(c.CommitAt()), RecoveryEndUnixMs: int64(c.EndAt()), Heavy: c.Heavy,
+		Anim: c.Anim,
 	}
 	if self {
 		msg.CastSeq = c.Seq

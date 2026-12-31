@@ -122,6 +122,9 @@ message CastStarted {
   // 与数据检查 CFG-X-SKILL-TELEGRAPH 认定的重型标签是同一份。客户端只用它
   // 驱动 UI-HUD-005 屏幕中央提示（前端请求，总指挥 2026-12-25）。只增字段。
   bool heavy = 14;
+  // 施法动作（总指挥 2026-12-31）：取自技能配置 skills.anim，是怪物精灵图集里的动作名
+  // （如 attack_miasma）。空串表示客户端播放默认的 attack 动作。只有怪物技能可能非空。只增字段。
+  string anim = 15;
 }
 
 // 地面预警的来源（P2-S07d，ISS-332①）。按触发方式分，不按词缀 ID 或技能 ID 分。
