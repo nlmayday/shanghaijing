@@ -44,6 +44,8 @@ type session struct {
 	pendingCast map[uint32]time.Time
 	pendingReq  map[string]time.Time
 	castReq     map[string]uint32
+	// castTarget is the target entity of each cast request in flight.
+	castTarget map[string]uint64
 	// lastCast is the latest CastStarted for this bot (windup+recovery).
 	lastCast    *pb.CastStarted
 	lastCastAt  time.Time
@@ -340,6 +342,12 @@ func codeName(c pb.ErrorCode) string { return strings.TrimPrefix(c.String(), "ER
 
 func (s *session) handleError(e *pb.ErrorReply, m inbound) {
 	s.errors = append(s.errors, e.GetCode())
+	if target, ok := s.castTarget[m.env.GetRequestId()]; ok {
+		delete(s.castTarget, m.env.GetRequestId())
+		if e.GetCode() == pb.ErrorCode_ERROR_CODE_SKILL_INVALID_TARGET {
+			s.st.dropTarget(target) // do not retry it, pick another
+		}
+	}
 	if seq, ok := s.castReq[m.env.GetRequestId()]; ok { // a refused cast was answered too
 		if t, ok := s.pendingCast[seq]; ok {
 			s.stats.latency(classSkill, m.at.Sub(t))
@@ -413,6 +421,7 @@ func (s *session) submitSkill(skill string, target uint64) uint32 {
 	s.pendingCast[s.castSeq] = time.Now()
 	rid := requestID()
 	s.castReq[rid] = s.castSeq
+	s.noteCastTarget(rid, target)
 	s.c.send(&pb.Envelope{RequestId: rid, Payload: &pb.Envelope_SkillSubmit{SkillSubmit: &pb.SkillSubmit{
 		CastSeq: s.castSeq, SkillId: skill, TargetEntityId: target}}})
 	return s.castSeq
@@ -440,4 +449,13 @@ func (s *session) closeConn() {
 	if s.c != nil {
 		s.c.close()
 	}
+}
+
+// noteCastTarget remembers whom a cast request aimed at, so a refusal of
+// the cast can drop that target (SKILL_INVALID_TARGET).
+func (s *session) noteCastTarget(rid string, target uint64) {
+	if s.castTarget == nil {
+		s.castTarget = map[string]uint64{}
+	}
+	s.castTarget[rid] = target
 }

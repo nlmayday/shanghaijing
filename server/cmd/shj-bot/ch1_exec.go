@@ -590,6 +590,7 @@ func (s *session) submitSkillAt(skill string, target uint64, at geom.Pt) string 
 	s.pendingCast[s.castSeq] = time.Now()
 	rid := requestID()
 	s.castReq[rid] = s.castSeq
+	s.noteCastTarget(rid, target)
 	s.c.send(&pb.Envelope{RequestId: rid, Payload: &pb.Envelope_SkillSubmit{SkillSubmit: &pb.SkillSubmit{
 		CastSeq: s.castSeq, SkillId: skill, TargetEntityId: target, TargetPosition: vec(at),
 		Facing: &pb.Direction{AngleMdeg: facing(s.st.pos, at)}}}})

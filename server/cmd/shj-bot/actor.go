@@ -266,9 +266,12 @@ func (a *actor) refreshPlan(now time.Time) {
 // attack casts on monster id the class plan's next skill, or the basic
 // attack when the plan has nothing castable.
 func (a *actor) attack(id uint64, now time.Time) {
-	a.refreshPlan(now)
 	m := a.s.st.entities[id]
-	if m == nil || len(a.s.pendingCast) > 0 {
+	if m == nil || !m.alive {
+		return // the target died or left: no cast, the caller picks another
+	}
+	a.refreshPlan(now)
+	if len(a.s.pendingCast) > 0 {
 		a.br.attack(a.s, id) // clears unanswered casts
 		return
 	}
@@ -298,6 +301,7 @@ func (a *actor) cast(skill string, target uint64, at geom.Pt) {
 	s.pendingCast[s.castSeq] = time.Now()
 	rid := requestID()
 	s.castReq[rid] = s.castSeq
+	s.noteCastTarget(rid, target)
 	a.castSkill[rid] = skill
 	s.stats.count("cast.plan." + skill)
 	s.c.send(&pb.Envelope{RequestId: rid, Payload: &pb.Envelope_SkillSubmit{SkillSubmit: &pb.SkillSubmit{

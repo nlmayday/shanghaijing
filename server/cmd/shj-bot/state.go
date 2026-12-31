@@ -72,8 +72,12 @@ func (s *worldState) applyStats(stats []*pb.StatEntry) {
 }
 
 func (s *worldState) enter(e *pb.EntityAppearance) {
+	alive := e.GetLifeState() == pb.LifeState_LIFE_STATE_ALIVE || e.GetLifeState() == pb.LifeState_LIFE_STATE_UNSPECIFIED
+	if e.GetHpMax() > 0 && e.GetHp() <= 0 {
+		alive = false // shown with 0 HP: dead, not a target
+	}
 	s.entities[e.GetRef().GetEntityId()] = &entityView{kind: e.GetRef().GetKind(), pos: toPt(e.GetMove().GetPosition()),
-		hp: e.GetHp(), alive: e.GetLifeState() == pb.LifeState_LIFE_STATE_ALIVE || e.GetLifeState() == pb.LifeState_LIFE_STATE_UNSPECIFIED,
+		hp: e.GetHp(), alive: alive,
 		template: e.GetTemplateId()}
 }
 
@@ -106,6 +110,9 @@ func (s *worldState) applyEvent(ev *pb.WorldEvent) {
 	case *pb.WorldEvent_DamageDealt:
 		if v := s.entities[e.DamageDealt.GetTargetEntityId()]; v != nil {
 			v.hp = e.DamageDealt.GetTargetHpAfter()
+			if v.hp <= 0 || e.DamageDealt.GetLethal() {
+				v.alive = false // the killing blow: switch target now, EntityDied may come later
+			}
 		}
 		if e.DamageDealt.GetTargetEntityId() == s.self {
 			s.hp = e.DamageDealt.GetTargetHpAfter()
@@ -136,6 +143,14 @@ func (s *worldState) applyEvent(ev *pb.WorldEvent) {
 		if e.ResourceSync.GetEntityId() == s.self {
 			s.hp = e.ResourceSync.GetHp()
 		}
+	}
+}
+
+// dropTarget stops treating entity id as a target (the server refused it
+// as a cast target); a respawn or a fresh appearance brings it back.
+func (s *worldState) dropTarget(id uint64) {
+	if v := s.entities[id]; v != nil {
+		v.alive = false
 	}
 }
 
