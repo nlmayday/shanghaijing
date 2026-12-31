@@ -266,8 +266,8 @@ func (b *brain) attack(s *session, id uint64) {
 	if s.st.basicSkill == "" || len(s.pendingCast) > 0 {
 		return
 	}
-	if ready := s.st.readyAt[s.st.basicSkill]; ready+castMarginMs > s.serverNowMs() {
-		return
+	if !s.st.skillReady(s.st.basicSkill, s.serverNowMs()) {
+		return // cooldown or recovery: sent now, the server would buffer it
 	}
 	if time.Now().Before(s.retryAt) {
 		return

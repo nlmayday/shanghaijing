@@ -575,7 +575,7 @@ func (b *ch1Bot) castSkill(id uint64, at geom.Pt, now time.Time) bool {
 		if mvk := disp.GetMovement(); mvk != pb.SkillMovement_SKILL_MOVEMENT_NONE && mvk != pb.SkillMovement_SKILL_MOVEMENT_UNSPECIFIED {
 			continue // displacement skills would void the bot's predicted position
 		}
-		if b.s.st.readyAt[sk]+castMarginMs > b.s.serverNowMs() {
+		if !b.s.st.skillReady(sk, b.s.serverNowMs()) {
 			continue
 		}
 		if !withinCastReach(b.s.st.pos, at, int64(disp.GetRangeMm())) {

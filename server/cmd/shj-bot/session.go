@@ -348,6 +348,9 @@ func (s *session) handleError(e *pb.ErrorReply, m inbound) {
 	if c, ok := s.castInfo[m.env.GetRequestId()]; ok {
 		delete(s.castInfo, m.env.GetRequestId())
 		code := e.GetCode()
+		if !c.sentAt.IsZero() {
+			c.waited = m.at.Sub(c.sentAt)
+		}
 		if code == pb.ErrorCode_ERROR_CODE_SKILL_INVALID_TARGET || code == pb.ErrorCode_ERROR_CODE_SKILL_OUT_OF_RANGE {
 			s.countCastReject(codeName(code), c) // classify before the target is dropped
 		}

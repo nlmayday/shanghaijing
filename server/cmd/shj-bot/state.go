@@ -39,8 +39,14 @@ type worldState struct {
 	mapHash       string
 	locked        bool
 	// readyAt is each skill's cooldown end, server Unix ms.
-	readyAt  map[string]int64
-	entities map[uint64]*entityView
+	readyAt map[string]int64
+	// cooldownMs is each skill's base cooldown (SkillDisplay.cooldown_ms);
+	// lockEnd is the recovery end of the bot's latest own cast (server Unix
+	// ms): no cast goes out before it, the server would hold it in its
+	// input buffer (DEC-2026-150) and refuse it later against a stale view.
+	cooldownMs map[string]int64
+	lockEnd    int64
+	entities   map[uint64]*entityView
 }
 
 func toPt(v *pb.Vec2) geom.Pt { return geom.Pt{X: int64(v.GetXMm()), Y: int64(v.GetYMm())} }
@@ -50,9 +56,10 @@ func (s *worldState) applySnapshot(w *pb.WorldSnapshot, tick uint64) {
 	*s = worldState{self: self.GetEntityId(), pos: toPt(self.GetPosition()), hp: self.GetHp(),
 		life: self.GetLifeState(), respawnableAt: self.GetRespawnableAtUnixMs(), basicSkill: self.GetBasicAttackSkillId(), classID: self.GetClassId(),
 		tick: tick, tickHz: w.GetTickHz(), mapID: w.GetMapId(), mapHash: w.GetMapContentHash(),
-		locked: len(self.GetMoveLocks()) > 0, readyAt: map[string]int64{}, entities: map[uint64]*entityView{}}
+		locked: len(self.GetMoveLocks()) > 0, readyAt: map[string]int64{}, cooldownMs: map[string]int64{}, entities: map[uint64]*entityView{}}
 	s.applyStats(self.GetStats())
 	for _, sk := range self.GetSkills() {
+		s.cooldownMs[sk.GetSkillId()] = int64(sk.GetCooldownMs())
 		if sk.GetSkillId() == s.basicSkill {
 			s.basicRange = int64(sk.GetRangeMm())
 		}
@@ -133,6 +140,8 @@ func (s *worldState) applyEvent(ev *pb.WorldEvent) {
 		if v := s.entities[e.EntityRespawned.GetEntityId()]; v != nil {
 			v.alive, v.pos, v.hp = true, toPt(e.EntityRespawned.GetPosition()), e.EntityRespawned.GetHp()
 		}
+	case *pb.WorldEvent_CastStarted:
+		s.applyOwnCast(e.CastStarted)
 	case *pb.WorldEvent_CooldownSync:
 		for _, c := range e.CooldownSync.GetCooldowns() {
 			s.readyAt[c.GetSkillId()] = c.GetReadyAtUnixMs()
@@ -193,4 +202,26 @@ func isRejection(r pb.CorrectionReason) bool {
 		return true
 	}
 	return false
+}
+
+// applyOwnCast notes the bot's own cast: the skill is on cooldown from the
+// cast start (commit time minus commit_at_ms) for its cooldown_ms, and the
+// bot is action-locked until the recovery end. A later CooldownSync
+// replaces the cooldown estimate with the server's.
+func (s *worldState) applyOwnCast(cs *pb.CastStarted) {
+	if cs.GetCasterEntityId() != s.self {
+		return
+	}
+	start := cs.GetCommitAtUnixMs() - int64(cs.GetCommitAtMs())
+	if ready := start + s.cooldownMs[cs.GetSkillId()]; ready > s.readyAt[cs.GetSkillId()] {
+		s.readyAt[cs.GetSkillId()] = ready
+	}
+	s.lockEnd = max(cs.GetRecoveryEndUnixMs(), cs.GetCommitAtUnixMs())
+}
+
+// skillReady reports whether a cast of skill sent at nowMs (server Unix ms)
+// finds the skill off cooldown and the bot out of recovery, with the bot's
+// castMarginMs slack past both ends.
+func (s *worldState) skillReady(skill string, nowMs int64) bool {
+	return nowMs >= s.lockEnd+castMarginMs && nowMs >= s.readyAt[skill]+castMarginMs
 }

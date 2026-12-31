@@ -277,6 +277,9 @@ func (a *actor) attack(id uint64, now time.Time) {
 		a.br.attack(a.s, id) // clears unanswered casts
 		return
 	}
+	if a.s.serverNowMs() < a.s.st.lockEnd+castMarginMs {
+		return // in recovery: nothing goes out, the server would buffer it
+	}
 	st := botpolicy.CastState{Now: a.s.serverNowMs(), ReadyAt: a.s.st.readyAt, HeldUntil: a.heldUntil, MP: a.mp,
 		HPPct: 100, DistMm: botpolicy.Isqrt(geom.Dist2(a.s.st.pos, m.pos)), Skills: map[string]botpolicy.SkillInfo{}}
 	if a.c.hpMax > 0 {
@@ -295,6 +298,9 @@ func (a *actor) attack(id uint64, now time.Time) {
 		target, at = a.s.st.self, a.s.st.pos
 	} else if !withinCastReach(a.s.st.pos, m.pos, a.skillRange(skill)) {
 		a.br.attack(a.s, id) // the skill would be refused out of range: basic attack instead
+		return
+	}
+	if !a.s.st.skillReady(skill, a.s.serverNowMs()) {
 		return
 	}
 	a.cast(skill, target, at)

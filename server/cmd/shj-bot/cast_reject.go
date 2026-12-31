@@ -1,6 +1,8 @@
 package main
 
 import (
+	"time"
+
 	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
 )
 
@@ -18,12 +20,13 @@ import (
 
 // Reject classes.
 const (
-	rejectNotInView     = "not_in_view"       // unknown to the bot, or left its view
-	rejectDead          = "dead"              // alive=false or HP 0
-	rejectTargetSafe    = "in_safe_zone"      // the target's last known position is in a safe zone
-	rejectSelfSafe      = "self_in_safe_zone" // the bot stands in a safe zone
-	rejectRefusedBefore = "already_refused"   // an earlier refusal already dropped it, yet it was cast at again
-	rejectOther         = "other"
+	rejectBufferedExpired = "buffered_expired"  // held in the server's input buffer and refused when due, against a view that moved on
+	rejectNotInView       = "not_in_view"       // unknown to the bot, or left its view
+	rejectDead            = "dead"              // alive=false or HP 0
+	rejectTargetSafe      = "in_safe_zone"      // the target's last known position is in a safe zone
+	rejectSelfSafe        = "self_in_safe_zone" // the bot stands in a safe zone
+	rejectRefusedBefore   = "already_refused"   // an earlier refusal already dropped it, yet it was cast at again
+	rejectOther           = "other"
 )
 
 // Cast paths (who sent the SkillSubmit).
@@ -53,12 +56,28 @@ type castCtx struct {
 	self     geom.Pt
 	tgt      geom.Pt
 	tgtKnown bool // the target was in the bot's view at send time
+	sentAt   time.Time
+	early    bool          // sent before the skill was ready or during recovery (the server buffers it)
+	waited   time.Duration // send to refusal, set when the refusal arrives
+}
+
+// defaultTickMs is the world tick when the snapshot gave no rate.
+const defaultTickMs = 50
+
+// tickInterval is one world tick.
+func tickInterval(st *worldState) time.Duration {
+	if st.tickHz == 0 {
+		return defaultTickMs * time.Millisecond
+	}
+	return time.Second / time.Duration(st.tickHz)
 }
 
 // classifyReject names the likeliest reason from the bot's present view.
 func classifyReject(c castCtx, st *worldState, safe func(geom.Pt) bool) string {
 	e := st.entities[c.target]
 	switch {
+	case c.early || c.waited > tickInterval(st):
+		return rejectBufferedExpired
 	case e == nil:
 		return rejectNotInView
 	case e.dropped:
@@ -101,7 +120,8 @@ func (s *session) noteCast(rid string, c castCtx) {
 
 // newCastCtx captures the send-time facts.
 func (s *session) newCastCtx(path, skill string, target uint64, rangeMm int64) castCtx {
-	c := castCtx{target: target, path: path, skill: skill, rangeMm: rangeMm, self: s.st.pos}
+	c := castCtx{target: target, path: path, skill: skill, rangeMm: rangeMm, self: s.st.pos, sentAt: time.Now(),
+		early: !s.st.skillReady(skill, s.serverNowMs())}
 	if e := s.st.entities[target]; e != nil {
 		c.tgt, c.tgtKnown = e.pos, true
 	}
