@@ -11,7 +11,7 @@ export type RangeConn =
 
 export type Reply =
   | { readonly ok: true; readonly json: JsonObject }
-  | { readonly ok: false; readonly code: string; readonly detail: string };
+  | { readonly ok: false; readonly code: string; readonly detail: string; readonly status?: number };
 
 export const GM_PREFIX = "/shj.v1.GmDebugService/";
 export const LOCAL_GM_PREFIX = "/range/v1/gm/";
@@ -38,7 +38,7 @@ function errorOf(status: number, json: JsonObject): Reply {
   const code = typeof json.code === "string" ? json.code : `HTTP_${status}`;
   const detail = typeof json.detail === "string" ? json.detail : typeof json.error === "string" ? json.error : "";
   const errors = Array.isArray(json.errors) ? json.errors.map(String).join("\n") : "";
-  return { ok: false, code, detail: [detail, errors].filter(Boolean).join("\n") };
+  return { ok: false, code, detail: [detail, errors].filter(Boolean).join("\n"), status };
 }
 
 async function post(url: string, headers: Record<string, string>, body: JsonObject): Promise<Reply> {

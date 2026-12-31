@@ -54,12 +54,33 @@ export function FieldTab({ conn, session, reconnect }: FieldProps): ReactNode {
           }
         />
       </section>
+      <DespawnBlock conn={conn} instance={inst} />
       <section className="range-block">
         <Act label={RANGE_TEXT.resetField} disabled={off} onClick={reset} />
         <p className="page-note">{RANGE_TEXT.resetHint}</p>
       </section>
       <CallView state={state} disabled={off} />
     </div>
+  );
+}
+
+/** 删除 GM 刷出的怪（DespawnEntity，ISS-411）：结果单独显示，403、404 原样给出（总指挥 2026-12-31）。 */
+function DespawnBlock({ conn, instance }: { readonly conn: TabProps["conn"]; readonly instance: string }): ReactNode {
+  const [inst, setInst] = useState("");
+  const [entity, setEntity] = useState("");
+  const [state, fire] = useCall();
+  const target = inst.trim() === "" ? instance : inst.trim();
+  const id = entity.trim();
+  return (
+    <section className="range-block">
+      <div className="range-row">
+        <Input id="despawn-inst" label={RANGE_TEXT.despawnInstance} value={inst} onChange={setInst} />
+        <Input id="despawn-entity" label={RANGE_TEXT.despawnEntityId} value={entity} onChange={setEntity} />
+        <Act label={RANGE_TEXT.despawn} disabled={id === "" || target === ""} onClick={() => void fire(() => gm(conn, "DespawnEntity", { mapInstanceId: target, entityId: id }))} />
+      </div>
+      <p className="page-note">{RANGE_TEXT.despawnHint}</p>
+      <CallView state={state} />
+    </section>
   );
 }
 

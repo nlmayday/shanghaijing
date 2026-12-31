@@ -8,7 +8,7 @@ export type CallState =
   | { readonly kind: "empty" }
   | { readonly kind: "loading" }
   | { readonly kind: "ok"; readonly json: JsonObject }
-  | { readonly kind: "error"; readonly code: string; readonly detail: string };
+  | { readonly kind: "error"; readonly code: string; readonly detail: string; readonly status?: number };
 
 /** 一次调用的状态与触发函数；ok 时把回复交给 onOk。 */
 export function useCall(): [CallState, (run: () => Promise<Reply>, onOk?: (json: JsonObject) => void) => Promise<void>] {
@@ -17,7 +17,7 @@ export function useCall(): [CallState, (run: () => Promise<Reply>, onOk?: (json:
     setState({ kind: "loading" });
     const r = await run();
     if (!r.ok) {
-      setState({ kind: "error", code: r.code, detail: r.detail });
+      setState(r.status === undefined ? { kind: "error", code: r.code, detail: r.detail } : { kind: "error", code: r.code, detail: r.detail, status: r.status });
       return;
     }
     onOk?.(r.json);
@@ -43,7 +43,7 @@ export function CallView({ state, disabled, children }: CallViewProps): ReactNod
     case "error":
       return (
         <div className="result result-error" data-state="error" role="alert">
-          <code>{state.code}</code>
+          {state.status === undefined ? null : <code>{`HTTP ${state.status}`}</code>} <code>{state.code}</code>
           <p className="range-pre">{state.detail}</p>
         </div>
       );

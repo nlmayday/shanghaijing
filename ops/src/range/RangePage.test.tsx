@@ -146,3 +146,41 @@ describe("试验场页：用例与记录", () => {
     expect(await screen.findByText("ERROR_CODE_PERMISSION_DENIED")).not.toBeNull();
   });
 });
+
+// 总指挥 2026-12-31：GM 测试页加“删除 GM 刷出的怪”（DespawnEntity，ISS-411）；403（不是 GM 刷的）、404（不在该实例或已死）原样显示。
+describe("试验场页：删除 GM 刷出的怪", () => {
+  async function openField(): Promise<void> {
+    render(<RangePage conn={DEV} download={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: RANGE_TEXT.connect }));
+    await screen.findByText("range#9");
+    fireEvent.click(await screen.findByRole("tab", { name: RANGE_TEXT.tabField }));
+  }
+
+  it("调 DespawnEntity：实例默认本会话的试验场，可改；显示删掉的实体与模板", async () => {
+    const seen = stub({ "/OpenRange": { mapInstanceId: "range#9" }, "/DespawnEntity": { entityId: "42", templateId: "m108" } });
+    await openField();
+    const btn = screen.getByRole("button", { name: RANGE_TEXT.despawn }) as HTMLButtonElement;
+    expect(btn.disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText(RANGE_TEXT.despawnEntityId), { target: { value: "42" } });
+    fireEvent.click(btn);
+    expect(await screen.findByText(/m108/u)).not.toBeNull();
+    expect(seen.find((s) => s.url.endsWith("/DespawnEntity"))?.body).toEqual({ mapInstanceId: "range#9", entityId: "42" });
+    fireEvent.change(screen.getByLabelText(RANGE_TEXT.despawnInstance), { target: { value: "w01#1" } });
+    fireEvent.click(btn);
+    await waitFor(() => expect(seen.filter((s) => s.url.endsWith("/DespawnEntity")).at(-1)?.body).toEqual({ mapInstanceId: "w01#1", entityId: "42" }));
+  });
+
+  it("403、404 原样显示状态码与错误码", async () => {
+    stub({ "/OpenRange": { mapInstanceId: "range#9" } });
+    await openField();
+    vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ code: "ERROR_CODE_PERMISSION_DENIED", detail: "not gm spawned" }), { status: 403 }));
+    fireEvent.change(screen.getByLabelText(RANGE_TEXT.despawnEntityId), { target: { value: "7" } });
+    fireEvent.click(screen.getByRole("button", { name: RANGE_TEXT.despawn }));
+    expect(await screen.findByText("HTTP 403")).not.toBeNull();
+    expect(screen.getByText("ERROR_CODE_PERMISSION_DENIED")).not.toBeNull();
+    vi.stubGlobal("fetch", async () => new Response(JSON.stringify({ code: "ERROR_CODE_WORLD_NOT_IN_MAP" }), { status: 404 }));
+    fireEvent.click(screen.getByRole("button", { name: RANGE_TEXT.despawn }));
+    expect(await screen.findByText("HTTP 404")).not.toBeNull();
+    expect(screen.getByText("ERROR_CODE_WORLD_NOT_IN_MAP")).not.toBeNull();
+  });
+});
