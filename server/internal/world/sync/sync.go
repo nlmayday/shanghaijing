@@ -15,7 +15,9 @@
 //
 // Frames of one tick share their immutable sub-messages (one EntityMove
 // and one EntityAppearance per entity per tick): receivers only encode
-// them and must not modify them.
+// them and must not modify them. The syncer itself encodes each shared
+// sub-message once per tick and hands a tick update's downlink the
+// encoded body with it (port.Outbound.Body, ISS-412, encode.go).
 package sync
 
 import (
@@ -156,6 +158,8 @@ type Syncer struct {
 	// reshow are the (viewer, entity) pairs to send again since the last
 	// flush (Reshow).
 	reshow []pair
+	// enc encodes this tick's frames, each shared sub-message once (ISS-412).
+	enc frameEnc
 }
 
 // pair is a viewer and an entity it sees.
@@ -199,6 +203,7 @@ func (s *Syncer) Flush(t Tick) {
 	}
 	s.scan(t)
 	s.resetVariants()
+	s.enc.reset()
 	s.sizeEvents(t.Events)
 	ci := 0
 	for _, e := range t.Entities.All() {
@@ -248,16 +253,17 @@ func (s *Syncer) flushPlayer(t Tick, e *entity.Entity, chg []aoi.Event) {
 		o.snapped = true
 		o.pending = o.pending[:0]
 		snap := s.Snapshot(t, e, pb.SnapshotReason_SNAPSHOT_REASON_ENTER)
-		s.send(e.Conn, &pb.Envelope{ServerTick: t.Seq, Payload: &pb.Envelope_WorldSnapshot{WorldSnapshot: snap}})
+		s.send(e.Conn, port.Outbound{Envelope: &pb.Envelope{ServerTick: t.Seq, Payload: &pb.Envelope_WorldSnapshot{WorldSnapshot: snap}}})
 		return
 	}
 	if u := s.update(t, e, o, chg); u != nil {
-		s.send(e.Conn, &pb.Envelope{ServerTick: t.Seq, Payload: &pb.Envelope_WorldTickUpdate{WorldTickUpdate: u}})
+		s.send(e.Conn, port.Outbound{Envelope: &pb.Envelope{ServerTick: t.Seq, Payload: &pb.Envelope_WorldTickUpdate{WorldTickUpdate: u}},
+			Body: s.enc.tickBody(t.Seq, u)})
 	}
 }
 
-func (s *Syncer) send(c port.ConnID, env *pb.Envelope) {
-	if err := s.cfg.Downlink.Send(c, port.Outbound{Envelope: env}); err != nil {
+func (s *Syncer) send(c port.ConnID, out port.Outbound) {
+	if err := s.cfg.Downlink.Send(c, out); err != nil {
 		s.dropped++
 	}
 }

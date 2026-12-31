@@ -49,7 +49,7 @@ type conn struct {
 	// world's pushes wait here so the initial snapshot goes out first.
 	holdMu  sync.Mutex
 	holding bool
-	held    []*pb.Envelope
+	held    []port.Outbound
 
 	// lastSeq is the highest upstream seq accepted (written by the read
 	// loop, read by send for the downstream ack).
@@ -273,16 +273,17 @@ func (c *conn) disconnect(code pb.ErrorCode, reason, detail string) {
 
 // send encodes an envelope and queues it; a full queue disconnects the
 // connection as too slow. It reports whether the envelope was queued.
-func (c *conn) send(env *pb.Envelope) bool {
+func (c *conn) send(env *pb.Envelope) bool { return c.sendOut(port.Outbound{Envelope: env}) }
+
+// sendOut is send for a frame that may come pre-encoded (port.Outbound
+// Body, ISS-412): only the header is encoded here.
+func (c *conn) sendOut(out port.Outbound) bool {
 	// The seq is assigned and the envelope queued under one lock: senders on
 	// different goroutines (this connection's and the world's downlink) must
 	// not queue seq n+1 before seq n. The enqueue never blocks.
 	c.seqMu.Lock()
 	c.seq++
-	env.Seq = c.seq
-	env.Ack = c.lastSeq.Load()
-	env.ProtocolVersion = MaxProtocolVersion
-	b, err := proto.Marshal(env)
+	b, err := out.Wire(MaxProtocolVersion, c.seq, c.lastSeq.Load())
 	if err != nil {
 		c.seqMu.Unlock()
 		c.g.log.Error(c.ctx(), "encode envelope", slog.String("error", err.Error()))
@@ -326,26 +327,29 @@ func (c *conn) releaseWorldPushes(send bool) {
 	if !send {
 		return
 	}
-	for _, env := range held {
-		c.send(env)
+	for _, out := range held {
+		c.sendOut(out)
 	}
 }
 
 // sendWorld queues a push from the world (port.Downlink); while an enter is
 // in progress it is held behind the initial snapshot. The hold is bounded by
 // the send queue: more than that is a slow client like any other.
-func (c *conn) sendWorld(env *pb.Envelope) bool {
+func (c *conn) sendWorld(env *pb.Envelope) bool { return c.sendWorldOut(port.Outbound{Envelope: env}) }
+
+// sendWorldOut is sendWorld for a frame that may come pre-encoded.
+func (c *conn) sendWorldOut(out port.Outbound) bool {
 	c.holdMu.Lock()
 	if c.holding {
 		defer c.holdMu.Unlock()
 		if len(c.held) >= cap(c.out) {
 			return false
 		}
-		c.held = append(c.held, env)
+		c.held = append(c.held, out)
 		return true
 	}
 	c.holdMu.Unlock()
-	return c.send(env)
+	return c.sendOut(out)
 }
 
 func (c *conn) writeLoop() {

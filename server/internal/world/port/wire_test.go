@@ -1,0 +1,73 @@
+package port
+
+import (
+	"bytes"
+	"testing"
+
+	"google.golang.org/protobuf/proto"
+
+	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
+)
+
+func tickEnvelope() *pb.Envelope {
+	return &pb.Envelope{ServerTick: 77, Payload: &pb.Envelope_WorldTickUpdate{WorldTickUpdate: &pb.WorldTickUpdate{
+		Moves:            []*pb.EntityMove{{EntityId: 5, Position: &pb.Vec2{XMm: -3, YMm: 9}}},
+		ServerTimeUnixMs: 1_700_000_000_000,
+	}}}
+}
+
+// Wire with a Body is the header followed by Body (ISS-412), byte for byte
+// what proto.Marshal gives for the whole envelope, for every header value
+// including zeros (omitted, as proto3 does).
+func TestWireSplicesBody(t *testing.T) {
+	headers := []struct {
+		version  uint32
+		seq, ack uint64
+	}{{1, 1, 0}, {1, 300, 299}, {0, 0, 0}, {7, 1 << 40, 1 << 33}}
+	for _, h := range headers {
+		env := tickEnvelope()
+		body, err := proto.Marshal(env)
+		if err != nil {
+			t.Fatal(err)
+		}
+		want := proto.CloneOf(env)
+		want.ProtocolVersion, want.Seq, want.Ack = h.version, h.seq, h.ack
+		wantB, err := proto.Marshal(want)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, err := Outbound{Envelope: env, Body: append(NewBody(len(body)), body...)}.Wire(h.version, h.seq, h.ack)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !bytes.Equal(got, wantB) {
+			t.Fatalf("header %+v: got %x, want %x", h, got, wantB)
+		}
+		if env.GetSeq() != h.seq || env.GetAck() != h.ack || env.GetProtocolVersion() != h.version {
+			t.Fatalf("header %+v not written into the envelope: %v", h, env)
+		}
+	}
+}
+
+// Wire uses Body as given, not a fresh encoding of Envelope: the encoding
+// is the map loop's, done once.
+func TestWireUsesBody(t *testing.T) {
+	marker := append(NewBody(2), 0x28, 0x2a) // server_tick = 42
+	got, err := Outbound{Envelope: tickEnvelope(), Body: marker}.Wire(1, 2, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := []byte{0x08, 0x01, 0x10, 0x02, 0x28, 0x2a}; !bytes.Equal(got, want) {
+		t.Fatalf("got %x, want %x", got, want)
+	}
+	if &got[len(got)-1] != &marker[len(marker)-1] {
+		t.Fatal("body copied, want the header written in place")
+	}
+}
+
+// A body without its header room is refused rather than overwritten.
+func TestWireRefusesBodyWithoutRoom(t *testing.T) {
+	if _, err := (Outbound{Envelope: tickEnvelope(), Body: []byte{0x28, 0x2a}}).Wire(1, 2, 0); err == nil {
+		t.Fatal("body without header room accepted")
+	}
+}

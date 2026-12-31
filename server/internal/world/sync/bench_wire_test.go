@@ -4,8 +4,6 @@ import (
 	"fmt"
 	"testing"
 
-	"google.golang.org/protobuf/proto"
-
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/attr"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
@@ -26,8 +24,7 @@ type wireDownlink struct {
 
 func (d *wireDownlink) Send(_ port.ConnID, out port.Outbound) error {
 	d.seq++
-	out.Envelope.ProtocolVersion, out.Envelope.Seq, out.Envelope.Ack = 1, d.seq, d.seq-1
-	b, err := proto.Marshal(out.Envelope)
+	b, err := out.Wire(1, d.seq, d.seq-1)
 	if err != nil {
 		return err
 	}

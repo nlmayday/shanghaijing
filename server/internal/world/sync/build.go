@@ -21,7 +21,8 @@ type entState struct {
 	key     moveKey
 	changed bool
 	move    *pb.EntityMove
-	moveSz  int // encoded size as a repeated field, tag included
+	moveSz  int    // encoded size as a repeated field, tag included
+	moveEnc []byte // move encoded for this tick's frames (ISS-412)
 	app     *pb.EntityAppearance
 	appSz   int
 	// byStance are app with each stance set (P2-C12: stance is per viewer;

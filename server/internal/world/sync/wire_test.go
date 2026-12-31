@@ -1,6 +1,7 @@
 package sync_test
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"flag"
 	"fmt"
@@ -21,9 +22,9 @@ import (
 )
 
 // ISS-412: the bytes every observer receives are pinned. wire_golden.txt
-// was recorded from the per-observer proto.Marshal path before shared
-// sub-messages were encoded once per tick; every frame must still match it
-// byte for byte. Regenerate only for an intended wire change:
+// was recorded from the per-observer proto.Marshal path (oldWire) before
+// shared sub-messages were encoded once per tick; every frame of the new
+// path (newWire) must still match it byte for byte. Regenerate only for an intended wire change:
 // go test ./internal/world/sync -run TestWireGolden -update-wire
 var updateWire = flag.Bool("update-wire", false, "rewrite testdata/wire_golden.txt")
 
@@ -195,8 +196,27 @@ func goldenLines(t *testing.T, wire func(port.Outbound, int) []byte) []string {
 	return lines
 }
 
+// newWire is the frame as the gateway encodes it now: the header stamped
+// before the body the map loop pre-encoded (port.Outbound.Wire). Every
+// tick update must come with a body, and each frame must equal oldWire.
+func newWire(t *testing.T, out port.Outbound, n int) []byte {
+	t.Helper()
+	old := oldWire(t, out, n)
+	if out.Envelope.GetWorldTickUpdate() != nil && out.Body == nil {
+		t.Fatalf("frame %d: tick update without a pre-encoded body", n)
+	}
+	b, err := out.Wire(wireHeader(n))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !bytes.Equal(b, old) {
+		t.Fatalf("frame %d: spliced %x, per-observer encoding %x", n, b, old)
+	}
+	return b
+}
+
 func TestWireGolden(t *testing.T) {
-	got := goldenLines(t, func(out port.Outbound, n int) []byte { return oldWire(t, out, n) })
+	got := goldenLines(t, func(out port.Outbound, n int) []byte { return newWire(t, out, n) })
 	if *updateWire {
 		if err := os.MkdirAll(filepath.Dir(wireGolden), 0o755); err != nil {
 			t.Fatal(err)

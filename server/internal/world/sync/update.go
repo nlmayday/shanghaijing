@@ -199,6 +199,7 @@ func (s *Syncer) moves(u *pb.WorldTickUpdate, e *entity.Entity, o *observer, vis
 		total += st.moveSz
 	}
 	o.pending = o.pending[:0]
+	s.enc.moves = s.enc.moves[:0]
 	if len(s.cands) == 0 {
 		return
 	}
@@ -206,6 +207,7 @@ func (s *Syncer) moves(u *pb.WorldTickUpdate, e *entity.Entity, o *observer, vis
 	if total <= room {
 		for _, c := range s.cands {
 			u.Moves = append(u.Moves, c.st.move)
+			s.enc.moves = append(s.enc.moves, c.st)
 		}
 		return
 	}
@@ -239,6 +241,7 @@ func (s *Syncer) cut(u *pb.WorldTickUpdate, o *observer, room int) {
 		used += c.st.moveSz
 		s.kept[uint32(k)] = true
 		u.Moves = append(u.Moves, c.st.move)
+		s.enc.moves = append(s.enc.moves, c.st)
 	}
 	for i, c := range s.cands {
 		if !s.kept[i] {

@@ -22,8 +22,8 @@ import (
 // searches and no allocation. An observer missing some gets an immutable
 // copy with those IDs cleared, built once per message and mask of unseen
 // IDs per tick and shared by every observer with that mask (like the
-// per-stance appearances). Frames are queued and encoded off the loop, so
-// a copy is never reused across ticks or patched in place.
+// per-stance appearances). A copy is never reused across ticks or patched
+// in place: the tick's encodings are cached by message (encode.go).
 
 // viewer is what an observer sees this tick: its visible entities (ID
 // order) and its view changes. on is false without views (no AOI: nothing

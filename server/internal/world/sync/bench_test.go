@@ -3,8 +3,6 @@ package sync_test
 import (
 	"testing"
 
-	"google.golang.org/protobuf/proto"
-
 	pb "github.com/nlmayday/shanghaijing/server/internal/gen/pb/shj/v1"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/attr"
 	"github.com/nlmayday/shanghaijing/server/internal/rules/geom"
@@ -16,13 +14,14 @@ import (
 	wsync "github.com/nlmayday/shanghaijing/server/internal/world/sync"
 )
 
-// encoder encodes every frame the way the gateway does, and counts bytes.
+// encoder encodes every frame the way the gateway does (port.Outbound.Wire:
+// the pre-encoded body when the syncer gave one, ISS-412), and counts bytes.
 type encoder struct {
 	bytes, frames int
 }
 
 func (e *encoder) Send(_ port.ConnID, out port.Outbound) error {
-	b, err := proto.Marshal(out.Envelope)
+	b, err := out.Wire(1, uint64(e.frames+1), 0)
 	if err != nil {
 		return err
 	}

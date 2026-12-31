@@ -66,6 +66,14 @@ type Command struct {
 // server_tick and (for replies) request_id.
 type Outbound struct {
 	Envelope *pb.Envelope
+	// Body, when set, is Envelope already encoded without protocol_version,
+	// seq and ack (fields 1–3) from Body[HeaderRoom:]: the bytes
+	// proto.Marshal gives for Envelope with those three zero (ISS-412: the
+	// map loop encodes the sub-messages shared by many observers once per
+	// tick and splices them). The first HeaderRoom bytes are spare room
+	// where Wire writes the header in place (NewBody allocates it).
+	// Envelope still describes the same frame. Owned by the receiver.
+	Body []byte
 }
 
 // Downlink sends frames to connections. The gateway implements it (P1-B07,
