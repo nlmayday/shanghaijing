@@ -65,6 +65,7 @@
   - 依据：`02_requirements/10`§3.6、§4、§7、§9、§10.1、§10.2、§12；`02_requirements/08`§11；`03_content/10`§4.1、§5.2；`06_data/04`§6.2、§8；DEC-2026-025；FR-MOB-001、FR-SPAWN-001、FR-BOSS-001、FR-LOOT-002
   - 测试先行：
     - [ ] `gamedata`：四个洞天首领 `CAVE-BOSS-01` 至 `CAVE-BOSS-04` 的技能组合、强度节点与物种池与 `02_requirements/10`§3.6 一致；掉落、首杀与图鉴来源引用洞天首领 ID，不引用区域数值原型。
+      - 沉泽巨鳄（`CAVE-BOSS-02`，原型怪 m207，图集 MON_M207_DEFAULT_SPRITE_V001 已入库）配技能时：E01 的 `anim` 填 `attack`，P01 填 `attack_charge`（skills.yaml 的 `anim` 列，下发到 CastStarted.anim；总指挥 2026-12-31）。m207 现为 draft，技能随本任务配，之前不另编。
     - [ ] 每座洞天的资源房、精英房、首领房刷新池各有每局预算，取值与 `02_requirements/10`§7 一致。
     - [ ] 黄级与玄级洞天的装备与兽魂品阶池过滤后权重为正整数、总和合法；黄级兽魂池里仙品与神品权重为 0 且由资格层拒绝（CFG-CHK-006、CFG-CHK-020 的洞天行）。
     - [ ] 固定种子 100 万次抽取：洞天首领的兽魂品阶分布落在配置概率的 99% 置信区间内。
